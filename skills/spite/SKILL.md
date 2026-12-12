@@ -68,8 +68,8 @@ each change:
    Every build on the machine shares one cache of what it read (`%LOCALAPPDATA%\Spite\cache` on Windows,
    `~/.cache/spite` on Linux, `SPITE_CACHE` to point elsewhere), so a library or engine another program already
    loaded is read again only when its files change; it never changes a result, and deleting it only costs time.
-   The program's machine code is written at each function's first call by that server, so a start writes only what
-   runs first; behaviour is the same as a full build's. Never run `.spite/build/<program>.exe` of a `--hot-reload`
+   That server writes the machine code of what the program reaches, and of a function nothing calls (one a typed
+   line or reflection may call) at its first call; behaviour is the same as a full build's. Never run `.spite/build/<program>.exe` of a `--hot-reload`
    run alone: it needs its server (use `--build` for an executable that runs alone).
 2. **Ask the program instead of printing**, with lines of Spite: `spite --connect=4000 --command="goblin.roar()"`.
    A line sent while the constructor still runs waits until what it reads is set, never running against a
