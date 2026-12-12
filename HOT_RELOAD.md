@@ -706,7 +706,8 @@ start waiting for it. A reload's own compile (`full`) and `--check` prove everyt
 
 A run started again on the same build does not wait for a fresh server (D4438): the first typed line of a kept
 build on Theseus waited 75 s for a new server to build the whole program. When its program ends, the run (or the
-watcher, for a killed run) writes `<program>.compile_server_asks` (so running checks stop) and sends `ended`. A server
+watcher, for a killed run) writes `<program>.compile_server_asks` (so running checks stop) and sends `ended`; both
+first wait for a server that wrote the start but does not listen yet (it is still writing the manifest, D4662). A server
 that still holds the kept build, the one `<program>.build_host` and `<program>.build_key` describe, answers
 `resting <n>` and keeps listening; any other server answers `ending`, writes its stop file and ends. A server holds the
 kept build when it started on it (the running manifest was the kept one) and no answer since changed a program file

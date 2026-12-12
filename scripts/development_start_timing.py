@@ -16,7 +16,8 @@ second run, NEW becomes OLD before the third, and so on, so each run restarts af
 is put back as it was at the end. Every process it stops has FOLDER on its command line or is
 one the run started.
 Settings in the environment: TIMEOUT (seconds a run may take, default 900), SETTLE (seconds it keeps sampling once the
-program has answered, so the server's peak is seen, default 10), RUNS (default 2), MEMORY_LIMIT (MB the run's
+program has answered, so the server's peak is seen, default 10), CLOSING (seconds the run may take to end once its
+program is closed, default 300: a run whose server has not listened yet waits for it), RUNS (default 2), MEMORY_LIMIT (MB the run's
 processes may hold together before it is stopped; default none). A run also stops when under 3 GB is available.
 """
 import os
@@ -34,6 +35,7 @@ flags = sys.argv[sys.argv.index('--') + 1:]
 typed_lines = [line for line in lines_text.split('\n') if line.strip()]
 timeout = float(os.environ.get('TIMEOUT', '900'))
 settle = float(os.environ.get('SETTLE', '10'))
+closing = float(os.environ.get('CLOSING', '300'))
 runs = int(os.environ.get('RUNS', '2'))
 memory_limit = float(os.environ.get('MEMORY_LIMIT', '0')) * 1024 * 1024
 compiler_path = os.path.normcase(os.path.abspath(compiler))
@@ -115,10 +117,10 @@ def end_the_run(root, run):
                 process.kill()
             except psutil.Error:
                 pass
-    waited = 0
-    while run.poll() is None and waited < 15:
+    closed = time.time()
+    while run.poll() is None and time.time() - closed < closing:
         time.sleep(0.2)
-        waited += 0.2
+    ended_after = time.time() - closed
     if run.poll() is None:
         try:
             left = [root] + root.children(recursive=True)
@@ -130,6 +132,7 @@ def end_the_run(root, run):
                     process.kill()
                 except psutil.Error:
                     pass
+    return ended_after
 
 
 def listens(port):
@@ -238,13 +241,13 @@ def one_run(number):
                 now, private_now / 1024 / megabyte)
             break
         time.sleep(0.1)
-    end_the_run(root, run)
+    ended_after = end_the_run(root, run)
     output.close()
     errors.close()
     return root, {
         'first_line': first_line, 'first_line_text': first_line_text, 'program_at': program_at,
         'compiler_end': compiler_end, 'peaks': peaks, 'lines': line_times, 'stopped': stopped,
-        'errors_path': errors_path,
+        'errors_path': errors_path, 'ended_after': ended_after,
     }
 
 
@@ -292,6 +295,8 @@ try:
             seconds(result['compiler_end'])))
         print('  peak private: compiler {:.0f} MB, server {:.0f} MB, program {:.0f} MB'.format(
             peaks['compiler'] / megabyte, peaks['server'] / megabyte, peaks['program'] / megabyte))
+        if 'check' not in ' '.join(flags):
+            print('  the run ended {:.1f} s after its program was closed'.format(result['ended_after']))
         for line, took, answer in result['lines']:
             print('  typed {!r}: answered in {:.2f} s: {}'.format(line, took, answer))
         if result['stopped']:
