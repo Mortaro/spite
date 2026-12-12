@@ -193,7 +193,7 @@ with `--writes-the-start`, its error stream into `<name>.development_start_said`
    every lowered function, writes `<name>.reload_host` and the kept build, and then listens: it answers saves,
    typed lines and first calls. A first call asked before then waits for the server, as it waits for any answer,
    and a program that ends before then makes the run (and the watcher that rests the server when the run is
-   stopped) wait for the server to listen, so it rests with its kept build as before.
+   stopped) wait for the server to listen, so it rests with its kept build as before (D4665).
 
 When the server ends without writing `<name>.development_start` (a compile error), the batch
 writes `<name>.development_start_ended`, and the run builds and runs the program itself exactly as before, so
