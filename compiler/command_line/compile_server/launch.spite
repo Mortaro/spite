@@ -7,6 +7,7 @@ var clock = Clock()
 
 var command_line = CommandLine()
 var started_id = ""
+var wrote_the_start = false
 
 var _quiet_seconds = 300
 var _start_pause_milliseconds = 50
@@ -45,6 +46,7 @@ func starts_through_a_server(): Boolean {
         if not said.is_empty() {
             console.error(said)
         }
+        wrote_the_start = true
         return true
     }
     var stop_path = stop_path_of(started_id)
@@ -193,6 +195,9 @@ func argument_words(): List<String> {
 # ../../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
 func stop() {
     if not started_id.is_empty() {
+        if wrote_the_start {
+            wait_for_the_listening_server()
+        }
         fallback not rests_after_its_program()
         var stop_path = stop_path_of(started_id)
         write_a_file(stop_path, started_id)
@@ -216,6 +221,23 @@ func takes_a_resting_server(): Boolean {
     var stop_file = stop_path_of(id).replace("/", "\\")
     write_the_watcher(id, windows_executable, stop_file, true, false)
     return true
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#how-a-start-runs-today-step-4
+func wait_for_the_listening_server() {
+    var ended_path = command_line.beside_the_executable("development_start_ended")
+    var pause = Duration(_start_pause_milliseconds, 'milliseconds')
+    while not listens_as_started() and not is_a_file(ended_path) {
+        program.sleep(pause)
+    }
+}
+
+func listens_as_started(): Boolean {
+    var told = port_text()
+    var parts = told.split(" ")
+    fallback parts.count() == 2
+    var id = parts[1]
+    return id == started_id
 }
 
 # ../../../HOT_RELOAD.md#a-program-started-again-reuses-its-compile-server
