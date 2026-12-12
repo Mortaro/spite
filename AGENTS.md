@@ -75,7 +75,10 @@ default.
     - the whole spec suite on Windows;
     - `--documentation`;
     - the benchmarks and release identity;
-    - the large programs the train touches.
+    - the large programs the train touches;
+    - for a change to how a development build starts, a cold `--hot-reload` start of a big program against the
+      installed compiler: `scripts/development_start_against.sh` on a copy of Slop's working tree,
+      `checks/slop_check` (DEVELOPMENT_BUILDS.md, section 6). A small program does not show it (#881).
   - The same suite runs on Linux at the same time.
   - Re-run only what failed, never the whole proof for one fix.
 - **A failing issue does not stop the train.** Revert the commit that breaks the proof, land the rest, and move that

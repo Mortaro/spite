@@ -67,10 +67,6 @@ func serve() {
     fallback port > 0
     listening_port_now = port
     launch.write_the_port(port, id)
-    if plan.writes_the_start {
-        var ready_path = command_line.beside_the_executable("development_start")
-        launch.write_a_file(ready_path, "ready")
-    }
     tell_what_was_proved_at_the_start(quick, launch)
     var keeps_serving = true
     while keeps_serving and not launch.is_stopped(id) {
@@ -86,11 +82,9 @@ func serve() {
 # ../../../DEVELOPMENT_BUILDS.md#before-the-entry-runs
 func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var started = clock.now()
-    fixes.leave_every_fix()
     var kept = kept_program(outputs, quick)
     fallback kept
-    fallback not fixes.has_a_fix_to_write()
-    fixes.leaves_every_fix = false
+    fixes.run()
     var built = clock.now()
     var counts_memory = command_line.flags["debug_memory"] == "true"
     var lowering = LowIntermediaryRepresentation(kept, counts_memory)
@@ -103,29 +97,35 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     written_functions.crash_on_an_unwritten_call(low)
     var lowered = clock.now()
     first_calls.link(low, kept)
-    var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(low)
-    unchanged.note_the_digests()
     var linked = clock.now()
     var generator = Generators.WindowsX64(low)
-    outputs.write_the_start(kept, low, generator)
+    outputs.write_the_started_program(kept, low, generator)
+    var launch = Launch(command_line)
+    var ready_path = command_line.beside_the_executable("development_start")
+    launch.write_a_file(ready_path, "ready")
+    var written = clock.now()
+    var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(low)
+    unchanged.note_the_digests()
+    outputs.write_the_start_manifest(kept, generator)
     var kept_build = KeptBuild(command_line)
     kept_build_mark = kept_build.mark_of_the_running_build()
-    var written = clock.now()
+    var noted = clock.now()
     var building = built - started
     var lowering_time = lowered - built
     var linking = linked - lowered
     var writing = written - linked
+    var noting = noted - written
     var building_ms = building.total('milliseconds')
     var lowering_ms = lowering_time.total('milliseconds')
     var linking_ms = linking.total('milliseconds')
     var writing_ms = writing.total('milliseconds')
+    var noting_ms = noting.total('milliseconds')
     var waiting = low.compiled_on_first_call.count()
     var every = low.lowered_functions.count()
-    var launch = Launch(command_line)
     var log_path = command_line.beside_the_executable("compile_server.log")
     launch.append_a_line(
         log_path,
-        "wrote the start: built and proved in {building_ms} ms, lowered in {lowering_ms} ms, linked in {linking_ms} ms ({waiting} of {every} functions wait for their first call), written in {writing_ms} ms",
+        "wrote the start: built and proved in {building_ms} ms, lowered in {lowering_ms} ms, linked in {linking_ms} ms ({waiting} of {every} functions wait for their first call), written in {writing_ms} ms; the program runs while the digests and the manifest take {noting_ms} ms",
     )
     return true
 }

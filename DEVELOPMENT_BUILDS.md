@@ -184,16 +184,18 @@ A `--hot-reload` (or `--repl`) run on Windows that is not `--build` starts throu
 (`BuildPlan.starts_through_the_server`). The run writes `compile_server.cmd`, whose first line runs the compiler
 with `--writes-the-start`, its error stream into `<name>.development_start_said`, and waits:
 
-1. The server builds the program and proves it as the run would have (fixes are left unwritten), lowers every
+1. The server builds the program and proves it as the run would have, writes its fixes and tells them as the run
+   would, and goes on with the same build, since a fix never changes what the program means (D4660), lowers every
    function, and works out what is written whole (below).
-2. It writes the executable with every other function's body left to its first call, the functions and crash
-   maps, `<name>.reload_host` and the kept build, then listens and writes `<name>.development_start`.
-3. The run prints what the server said and runs the executable attached, as before; the server answers saves,
-   typed lines and first calls.
+2. It writes the executable with every other function's body left to its first call and the functions and crash
+   maps, and writes `<name>.development_start`, so the program starts at once (D4662).
+3. The run prints what the server said and runs the executable attached, as before. Meanwhile the server digests
+   every lowered function, writes `<name>.reload_host` and the kept build, and then listens: it answers saves,
+   typed lines and first calls. A first call asked before then waits for the server, as it waits for any answer.
 
-When the server ends without writing `<name>.development_start` (a compile error, or a fix to write), the batch
+When the server ends without writing `<name>.development_start` (a compile error), the batch
 writes `<name>.development_start_ended`, and the run builds and runs the program itself exactly as before, so
-errors and fixes are told the same way. `--build`, `--check`, Linux and release builds never start this way.
+errors are told the same way. `--build`, `--check`, Linux and release builds never start this way.
 
 ### What is written whole at the start
 
@@ -204,7 +206,11 @@ calls, function addresses and thread starts the lowering found:
   ends), the fault reports (`Spite.Fault.`), the reloader (`Spite.ReloadPoint`, `Spite.HotReload`) and its check
   point, the first-call answer, the deferred and freeing functions and what runs
   before the entry;
-- what `_start` calls before it starts the reload point, since no first call can be answered before then;
+- everything `_start` reaches (D4661): the program's own run. On a big program, leaving what the entry reaches to
+  its first calls cost more than writing it, since every first call is a round trip that writes and reads the whole
+  manifest: Slop's slop_check made 2,659 of them before its first line (spite_compiler#881). What waits is what
+  nothing in the program calls, takes the address of or starts a thread on: an inspectable build's other
+  functions (D1385), which a typed line or reflection may still call;
 - the last session's start profile (`<program>/.spite/start_profile`: the functions first-called in the first
   10 seconds).
 
@@ -335,6 +341,7 @@ Each target has a script that measures it, so a step can show its number. Times 
 | case | today | target | measured by |
 |---|---|---|---|
 | a new small program on a warm Slop cache: entry running | 37 s (Slop hot_reload_check) | under 3 s, under 1 GB | `scripts/development_start_timing.sh` on a fresh copy of a small Slop program, time to the program's first output line |
+| a big program's first start, cold (Slop `checks/slop_check`, 50k functions, a copy the compiler fixes) | 102 s to the first line (fixed_nt1); 424 s and no line (fixed_nt2, #881); 77 s (train nr1) | not slower than the installed compiler, the same lines (D4664) | `scripts/development_start_against.sh <installed compiler> <Slop working tree> checks/slop_check` |
 | the 7,000-file game, first start, warm engine and library cache | never finishes (15 GB guard) | under 60 s, under 6 GB | the same script on a KalForever copy, `play_narootuh --hot-reload` |
 | the same game, second start, nothing changed | (kept build) | under 5 s, under 3 GB | the same, run twice |
 | restart after a one-file edit (one body) | a full build | under 5 s on the game, under 2 s on Theseus | the script with `edit <file> <old> <new>` (one body changed between runs) |

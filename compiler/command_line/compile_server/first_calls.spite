@@ -33,12 +33,8 @@ func link(low: LowIntermediaryRepresentation.LoweredProgram, high: HighIntermedi
         buildable[key] = true
         index = index + 1
     }
-    var reloader_start = ""
-    if high.reload_start {
-        reloader_start = high.reload_start.key()
-    }
     var linking = Development.Link(low)
-    linking.run(profile, reloader_start, buildable)
+    linking.run(profile, buildable)
     callees = linking.callees
     started_at = now_in_milliseconds()
     profiled = List<String>()
@@ -223,7 +219,7 @@ func written_from_the_start(host: Model.ReloadHost, keys: List<String>, quick: Q
         index = index + 1
     }
     low.lowered_functions = written
-    low.running_keys = List<String>()
+    low.running_keys = Dictionary<String, Boolean>()
     low.running_alone_keys = List<String>()
     low.lowered_digests = written_digests
     low.compiled_on_first_call = Dictionary<String, Boolean>()

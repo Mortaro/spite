@@ -4,6 +4,7 @@ var no_program = LowIntermediaryRepresentation.LoweredProgram()
 var emitter = Emitter(no_program)
 var code = Buffer()
 var keys = List<String>()
+var positions = Dictionary<String, Integer>()
 var starts = List<Integer>()
 var ends = List<Integer>()
 var references = List<List<Reference>>()
@@ -36,6 +37,7 @@ func add_a_span(function: LowIntermediaryRepresentation.LowFunction) {
     var end = emitter.state.function_ends[function.key]
     crash start
     crash end
+    positions[function.key] = keys.count()
     keys.append(function.key)
     starts.append(start)
     ends.append(end)
@@ -175,7 +177,7 @@ func foreign_symbol(reference: Reference): String {
 }
 
 func span_of(key: String): Integer? {
-    return keys.index_of(key)
+    return positions[key]
 }
 
 func owner_of(key: String): String {

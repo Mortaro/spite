@@ -9,7 +9,7 @@ type Generator {
     reload_bytes: Buffer
     reload_written: Boolean
     run: Function<Buffer>
-    run_reload: Function<Model.ReloadHost, Long, List<String>, Nothing>
+    run_reload: Function<Model.ReloadHost, Long, Dictionary<String, Boolean>, Nothing>
 }
 
 var program = Program()
@@ -99,10 +99,24 @@ func write_the_start(
     low: LowIntermediaryRepresentation.LoweredProgram,
     generator: Generator,
 ) {
+    write_the_started_program(high, low, generator)
+    write_the_start_manifest(high, generator)
+}
+
+# ../../DEVELOPMENT_BUILDS.md#how-a-start-runs-today-step-4
+func write_the_started_program(
+    high: HighIntermediaryRepresentation.HighProgram,
+    low: LowIntermediaryRepresentation.LoweredProgram,
+    generator: Generator,
+) {
     write_the_final_classes()
     write_the_crash_map(high.crash_sites)
     write_the_executable(generator)
     write_the_class_names(low)
+}
+
+# ../../DEVELOPMENT_BUILDS.md#how-a-start-runs-today-step-4
+func write_the_start_manifest(high: HighIntermediaryRepresentation.HighProgram, generator: Generator) {
     write_the_reload_host(high, generator.reload_host, generator.low, "reload_host")
     var kept_build = CommandLine.CompileServer.KeptBuild(command_line)
     kept_build.keep()
@@ -287,8 +301,8 @@ func written_reload(high: HighIntermediaryRepresentation.HighProgram, generator:
 }
 
 # ../../../spite_documentation/repl.md#what-a-reload-can-change
-func declared_function_keys(): List<String> {
-    var keys = List<String>()
+func declared_function_keys(): Dictionary<String, Boolean> {
+    var keys = Dictionary<String, Boolean>()
     var index = 0
     while index < program_model.order.count() {
         var model = program_model.order[index]
@@ -296,7 +310,7 @@ func declared_function_keys(): List<String> {
         while function_index < model.declared_functions.count() {
             var function = model.declared_functions[function_index]
             var key = function.key()
-            keys.append(key)
+            keys[key] = true
             function_index = function_index + 1
         }
         index = index + 1

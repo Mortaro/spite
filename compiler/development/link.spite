@@ -18,10 +18,10 @@ func Link(starting_low: LowIntermediaryRepresentation.LoweredProgram) {
 }
 
 # ../../DEVELOPMENT_BUILDS.md#before-the-entry-runs
-func run(profile: List<String>, reloader_start: String, built: Dictionary<String, Boolean>) {
+func run(profile: List<String>, built: Dictionary<String, Boolean>) {
     buildable = built
     note_the_machinery()
-    note_what_starts_before(reloader_start)
+    note_what_the_entry_reaches()
     profile.each(write_whole)
     while not waiting.is_empty() {
         var key = waiting.remove_last()
@@ -88,26 +88,10 @@ func note_the_machinery() {
 }
 
 # ../../DEVELOPMENT_BUILDS.md#what-is-written-whole-at-the-start
-func note_what_starts_before(reloader_start: String) {
-    var starting = low.lowered_functions.find(is_the_start)
-    crash starting
-    var block_index = 0
-    while block_index < starting.blocks.count() {
-        var block = starting.blocks[block_index]
-        var index = 0
-        while index < block.instructions.count() {
-            var instruction = block.instructions[index]
-            var key = called_by(instruction)
-            write_whole(key)
-            fallback key != reloader_start
-            index = index + 1
-        }
-        block_index = block_index + 1
-    }
-}
-
-func is_the_start(function: LowIntermediaryRepresentation.LowFunction): Boolean {
-    return function.key == _start
+func note_what_the_entry_reaches() {
+    var called = callees[_start]
+    crash called
+    called.each(write_whole)
 }
 
 func write_whole(key: String) {

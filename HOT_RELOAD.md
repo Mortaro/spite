@@ -50,7 +50,7 @@ Target: a changed function reloads in well under 0.1 s of swapping, after the co
    copied in. It prints `rebuilt Hero`, `removed Hero.grow` for a function the program has and the new code does
    not, `library <path>` and `manifest <path>`, or `unchanged`, or `no code the program runs changed, so nothing
    was rebuilt`.
-5. **The swap.** The program commits the room at the address (it reserved 256 MB at its image's base plus 1 GB the
+5. **The swap.** The program commits the room at the address (it reserved 960 MB at its image's base plus 1 GB the
    first time, so every reference reaches it with 32 bits), copies the code in, flushes the instruction cache,
    writes each changed function's slot, and makes the new manifest the running one. A library is never unloaded: a
    call already running finishes on the old code, and values the old code made stay valid.
