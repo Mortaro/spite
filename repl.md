@@ -566,8 +566,9 @@ worked out while compiling, so the check folds away with the branch it guards.
   tell them, and write an executable in which what the program reaches (everything its start calls, takes the
   address of or starts a thread on, with what those reach, and the functions the last run called in its first ten
   seconds, kept in `.spite/start_profile`) has machine code. The program starts as soon as that is written, while
-  the server notes what a save compares and keeps the build; a program closed before that is done (a big program's
-  first minute) holds the console until it is, so the next run still starts from the kept build. Every other function (one only a typed line or reflection calls, which an
+  the server notes what a save compares and keeps the build. When the program ends the console returns at once,
+  even in a big program's first minute; the server keeps the build in the background, and a next run waits for it
+  only if it starts before that is done. Every other function (one only a typed line or reflection calls, which an
   inspectable build still builds) points at a stub. Its first call asks the server, which writes it and what it
   calls as a reload and swaps it in; other threads calling a function being written wait for it. What the program
   does is the same as a full build's: only when the machine code is made changes. A program that does not compile
