@@ -74,7 +74,9 @@ func make_directories(path: String): Boolean {
 }
 
 func reset() {
-    var windows_root = root.replace("/", "\\")
-    var clean = Process("cmd", ["/c", "if exist \\\\?\\%CD%\\{windows_root} rmdir /s /q \\\\?\\%CD%\\{windows_root}"])
-    crash clean.run()
+    var old_path: Path? = root
+    crash old_path
+    var old = Directory(old_path)
+    fallback old.exists()
+    crash old.remove_all()
 }

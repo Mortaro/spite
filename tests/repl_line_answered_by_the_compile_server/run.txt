@@ -1,9 +1,0 @@
-param([string]$compiler, [string]$library, [string]$folder)
-$log = Join-Path $folder '.spite/build/lines.compile_server.log'
-if (Test-Path $log) { Remove-Item -LiteralPath $log -Force }
-Push-Location $folder
-$typed = "wait_for_the_server()`ncount + 1`ncount * 7`ntranslations()`n"
-$printed = $typed | & $compiler --repl "--standard-library-path=$library" 2>&1 | ForEach-Object { "$_" } | Out-String
-Pop-Location
-$printed.Replace('spite> ', "`n").Split("`n") | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' }
-Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'served_lines' -and $_.CommandLine -match 'compile.server' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

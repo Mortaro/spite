@@ -1,10 +1,11 @@
 var console = Console()
 var program = Program()
+var build = Build()
 
 var root = ".spite/an_entry_path_past_the_windows_limit_builds"
 var entry_name = "an_entry_file_whose_path_passes_the_classic_windows_limit"
 var class_name = "AnEntryFileWhosePathPassesTheClassicWindowsLimit"
-var copied_program = ".spite/an_entry_path_past_the_windows_limit_builds/deep.exe"
+var copied_program = ".spite/an_entry_path_past_the_windows_limit_builds/deep"
 
 var _classic_limit = 260
 var _folder_length = 200
@@ -22,11 +23,13 @@ func AnEntryPathPastTheWindowsLimitBuilds() {
         "{folder}/{entry_name}.spite",
         "var console = Console()\n\nfunc {class_name}() \{\n    console.print(\"built from a long path\")\n}\n",
     )
-    var compiled = compile(here, folder)
+    var compiled = compile(folder)
     console.print(compiled)
-    var built = "{folder}/.spite/build/{entry_name}.exe"
-    copy_file(built, copied_program)
-    var printed = run_copy()
+    var ending = executable_ending()
+    var built = "{folder}/.spite/build/{entry_name}{ending}"
+    var copied = "{copied_program}{ending}"
+    copy_file(built, copied)
+    var printed = run_copy(here, copied)
     console.print(printed)
 }
 
@@ -40,8 +43,9 @@ func deep_folder(here: String): String {
     return folder
 }
 
-func compile(here: String, folder: String): String {
-    var compiler = "{here}\\..\\spite_compiler\\.spite\\spite.exe"
+func compile(folder: String): String {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.keeps_errors_apart = true
@@ -54,10 +58,13 @@ func compile(here: String, folder: String): String {
     return "compile exit {code}, refused {refused}, stopped {stopped}"
 }
 
-func run_copy(): String {
+func run_copy(here: String, copied: String): String {
     var no_arguments = List<String>()
-    var windows_copy = copied_program.replace("/", "\\")
-    var process = Process(windows_copy, no_arguments)
+    var runnable = "{here}/{copied}"
+    if build.target_operating_system == "windows" {
+        runnable = copied.replace("/", "\\")
+    }
+    var process = Process(runnable, no_arguments)
     var code = process.run()
     if not code {
         return "the built program did not run"
@@ -80,12 +87,23 @@ func copy_file(from: String, to: String) {
     }
     var target = File(to_path)
     crash target.write_buffer(bytes)
+    target.is_executable = true
+}
+
+func executable_ending(): String {
+    if build.target_operating_system == "windows" {
+        return ".exe"
+    }
+    return ""
 }
 
 func reset() {
-    var windows_root = root.replace("/", "\\")
-    var clean = Process("cmd", ["/c", "if exist \\\\?\\%CD%\\{windows_root} rmdir /s /q \\\\?\\%CD%\\{windows_root}"])
-    crash clean.run()
+    var old_path: Path? = root
+    crash old_path
+    var old = Directory(old_path)
+    if old.exists() {
+        crash old.remove_all()
+    }
     make_directories(root)
 }
 

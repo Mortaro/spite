@@ -1,5 +1,6 @@
 var console = Console()
 var program = Program()
+var build = Build()
 
 var root = ".spite/fixes_run_alike_inside_a_folder_named_spite"
 var folder = ".spite/fixes_run_alike_inside_a_folder_named_spite/one_case"
@@ -19,9 +20,8 @@ func FixesRunAlikeInsideAFolderNamedSpite() {
 }
 
 func compile() {
-    var here = program.working_directory()
-    crash here
-    var compiler = "{here}\\..\\spite_compiler\\.spite\\spite.exe"
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.keeps_errors_apart = true
@@ -38,7 +38,11 @@ func compile() {
 
 func run_it() {
     var no_arguments = List<String>()
-    var process = Process(".\\one_case.exe", no_arguments)
+    var built = ".\\one_case.exe"
+    if build.target_operating_system != "windows" {
+        built = "./one_case"
+    }
+    var process = Process(built, no_arguments)
     process.working_directory = "{folder}/.spite/build"
     var code = process.run()
     crash code
@@ -49,9 +53,12 @@ func run_it() {
 }
 
 func reset() {
-    var windows_root = root.replace("/", "\\")
-    var clean = Process("cmd", ["/c", "if exist {windows_root} rmdir /s /q {windows_root}"])
-    crash clean.run()
+    var old_path: Path? = root
+    crash old_path
+    var old = Directory(old_path)
+    if old.exists() {
+        crash old.remove_all()
+    }
     make_directory(root)
 }
 
