@@ -188,12 +188,15 @@ with `--writes-the-start`, its error stream into `<name>.development_start_said`
    would, and goes on with the same build, since a fix never changes what the program means (D4660), lowers every
    function, and works out what is written whole (below).
 2. It writes the executable with every other function's body left to its first call and the functions and crash
-   maps, and writes `<name>.development_start`, so the program starts at once (D4662).
+   maps, writes the port file (it already listens) and writes `<name>.development_start`, so the program starts at
+   once (D4662).
 3. The run prints what the server said and runs the executable attached, as before. Meanwhile the server digests
-   every lowered function, writes `<name>.reload_host` and the kept build, and then listens: it answers saves,
-   typed lines and first calls. A first call asked before then waits for the server, as it waits for any answer,
-   and a program that ends before then makes the run (and the watcher that rests the server when the run is
-   stopped) wait for the server to listen, so it rests with its kept build as before (D4665).
+   every lowered function and writes `<name>.reload_host` and the kept build; then it answers what was asked
+   meanwhile, in order, and goes on answering saves, typed lines and first calls. A first call asked before then
+   waits for the server, as it waits for any answer. When the program ends, the run sends `ended` and returns at
+   once without waiting for the answer (D4670): the server rests and writes the kept build whole when it gets
+   there, and a next run first asks it `settled` and reads the kept build only once it is answered, so it never
+   reads a half-written one.
 
 When the server ends without writing `<name>.development_start` (a compile error), the batch
 writes `<name>.development_start_ended`, and the run builds and runs the program itself exactly as before, so
@@ -255,7 +258,8 @@ The `rebuilt` list names only the classes whose running code changed.
 While the server has answered only first calls, it holds the start's lowering, and writes a first call's functions
 from it instead of lowering them again. When the program ends and the server rests, it writes the whole executable
 from that lowering, every function with its machine code, with its manifest and kept build: the next start of the
-same build runs it at once, as a kept build did before, and asks for nothing. A save or a typed line forgets the
+same build runs it at once, as a kept build did before, and asks for nothing. Nobody waits for that write: the run
+that ended has already returned, and a next run waits for it only by asking `settled` first (D4670). A save or a typed line forgets the
 start's lowering; then a first call lowers its functions again as a save does, and the kept build stays as it is.
 
 ### What waits for the first call

@@ -40,9 +40,17 @@ func serve() {
     var plan = BuildPlan(command_line.flags)
     var outputs = Outputs(command_line)
     var quick = QuickReload(command_line, outputs)
+    var server = Tcp.Server()
+    var port = listening_port(server)
+    fallback port > 0
+    listening_port_now = port
     if plan.writes_the_start {
         holds_the_program = wrote_the_start(outputs, quick)
-        fallback holds_the_program
+        if not holds_the_program {
+            server.close()
+            launch.forget_the_port(id)
+            return
+        }
     }
     command_line.flags["reload_at"] = "0"
     command_line.flags["build"] = "true"
@@ -62,11 +70,9 @@ func serve() {
         var kept_build = KeptBuild(command_line)
         kept_build_mark = kept_build.mark_of_the_running_build()
     }
-    var server = Tcp.Server()
-    var port = listening_port(server)
-    fallback port > 0
-    listening_port_now = port
-    launch.write_the_port(port, id)
+    if not plan.writes_the_start {
+        launch.write_the_port(port, id)
+    }
     tell_what_was_proved_at_the_start(quick, launch)
     var keeps_serving = true
     while keeps_serving and not launch.is_stopped(id) {
@@ -101,6 +107,9 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var generator = Generators.WindowsX64(low)
     outputs.write_the_started_program(kept, low, generator)
     var launch = Launch(command_line)
+    var id = command_line.flags["compile_server"]
+    crash id
+    launch.write_the_port(listening_port_now, id)
     var ready_path = command_line.beside_the_executable("development_start")
     launch.write_a_file(ready_path, "ready")
     var written = clock.now()
@@ -217,6 +226,11 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
 # ../../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
 func answers(connection: Tcp.Connection, quick: QuickReload): Boolean {
     var asked = connection.read_line()
+    if asked and asked.starts_with("settled ") {
+        var settled = ["settled"]
+        write_every_line(connection, settled)
+        return true
+    }
     var launch = Launch(command_line)
     var asked_path = command_line.beside_the_executable("compile_server_asks")
     launch.remove_a_file(asked_path)

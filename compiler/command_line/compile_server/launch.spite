@@ -196,7 +196,8 @@ func argument_words(): List<String> {
 func stop() {
     if not started_id.is_empty() {
         if wrote_the_start {
-            wait_for_the_listening_server()
+            tell_the_server_it_ended()
+            return
         }
         fallback not rests_after_its_program()
         var stop_path = stop_path_of(started_id)
@@ -224,20 +225,29 @@ func takes_a_resting_server(): Boolean {
 }
 
 # ../../../DEVELOPMENT_BUILDS.md#how-a-start-runs-today-step-4
-func wait_for_the_listening_server() {
-    var ended_path = command_line.beside_the_executable("development_start_ended")
-    var pause = Duration(_start_pause_milliseconds, 'milliseconds')
-    while not listens_as_started() and not is_a_file(ended_path) {
-        program.sleep(pause)
+func tell_the_server_it_ended() {
+    var asked_path = command_line.beside_the_executable("compile_server_asks")
+    write_a_file(asked_path, "ended")
+    var told = port_text()
+    var parts = told.split(" ")
+    fallback parts.count() == 2 and parts[1] == started_id
+    var port_part = parts[0]
+    var port: Integer? = port_part
+    fallback port
+    var socket = Tcp.Client()
+    if socket.connect_locally(port) and socket.write_line("ended id={started_id}") {
+        socket.close()
     }
 }
 
-func listens_as_started(): Boolean {
+# ../../../DEVELOPMENT_BUILDS.md#how-a-start-runs-today-step-4
+func wait_for_a_busy_server() {
     var told = port_text()
     var parts = told.split(" ")
     fallback parts.count() == 2
     var id = parts[1]
-    return id == started_id
+    var answer = asked_the_server("settled id={id}")
+    fallback answer == "settled"
 }
 
 # ../../../HOT_RELOAD.md#a-program-started-again-reuses-its-compile-server
@@ -365,12 +375,6 @@ func write_the_asking(lines: List<String>, id: String) {
     lines.append("    \} catch \{ \}")
     lines.append("    return ''")
     lines.append("\}")
-    lines.append("function Listens-As-Started \{")
-    lines.append("    $told = Get-Content -Raw -Path $portFile -ErrorAction SilentlyContinue")
-    lines.append("    if (-not $told) \{ return $false \}")
-    lines.append("    $parts = $told.Trim() -split ' '")
-    lines.append("    return ($parts.Count -eq 2 -and $parts[1] -eq '{id}')")
-    lines.append("\}")
 }
 
 # ../../../DEVELOPMENT_BUILDS.md#how-a-start-runs-today-step-4
@@ -384,10 +388,6 @@ func write_the_wait_for_the_start(lines: List<String>) {
 
 # ../../../HOT_RELOAD.md#a-program-started-again-reuses-its-compile-server
 func write_the_rest(lines: List<String>, id: String) {
-    lines.append("$serving = 'compile-server=' + '{id}'")
-    lines.append(
-        "while (-not (Listens-As-Started) -and (Get-CimInstance Win32_Process | Where-Object \{ $_.CommandLine -match $serving \})) \{ Start-Sleep -Milliseconds 500 \}",
-    )
     lines.append("Set-Content -Path $asksFile -Value 'ended'")
     lines.append("$answer = Ask-Server 'ended id={id}'")
     lines.append("if ($answer -like 'resting *') \{")
