@@ -12,12 +12,10 @@ func fixed_an_attribute(
     place: NameResolution.Place,
 ) {
     var path = place.path
-    var tree: AbstractSyntaxTree.Shapes.SourceFile? = null
-    if state.symbols.may_fix_later(path) {
-        tree = state.symbols.files[path]
-    }
+    var tree = state.symbols.files[path]
     var answer = rule.check(declaration.declared_type, declared, declaration.value, tree)
-    fallback answer.is_fixable()
+    var as_written = Symbols.FixesAsWritten(state.symbols)
+    fallback answer.is_fixable() and as_written.may_fix_in(path, declaration)
     crash tree
     var said = rewritten(declaration.name, declared, declaration.value)
     declaration.declared_type = null
