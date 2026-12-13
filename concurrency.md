@@ -237,7 +237,8 @@ seen the text on its first test. Here it returns at its sleep, and the loop draw
   a wait may be out of date after it. When either side would write such a value back (`var seen = count`, a wait,
   then `count = seen + 1`), the call is not started: it waits where it is written, as it always did, and
   `--optimization-report` lists it under "Waits that hold the frame". The value can be a number, a `Boolean`, an
-  enum value or text; a parameter read before the wait and stored after it counts, so does one statement that
+  enum value or text; a parameter read before the wait and stored after it counts where the caller hands it a value
+  read from that attribute, so does one statement that
   reads an attribute, waits and writes it (`total = total + waited()`), and so does handing such a value to a change
   of a list or dictionary. Writing into an object the call made itself is no hazard, since the frame cannot see
   it. Read the value again after the wait and the call is started.
