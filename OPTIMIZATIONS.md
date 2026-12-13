@@ -6561,7 +6561,9 @@ call each other do not fold (folding goes by rounds from functions that are equa
 the REPL fold nothing, since each function there must be replaceable on its own.
 
 **What a user can observe:** nothing a program prints. Two function values of folded functions compare equal, and a
-debugger names the kept function. The executable is smaller: the compiler's own by 134 KB, and
+debugger names the kept function. The `.functions` map still lists every folded function, with the kept one's span
+and a fourth field `folded into <kept>`, and a native fault in shared code names every function sharing it
+(`A or B (they share this code)`), so a report never points at only the kept one (spite_compiler#783). The executable is smaller: the compiler's own by 134 KB, and
 `a_binary_schema_is_a_constant`'s from 788 KB to 756 KB, with its time unchanged.
 
 ```spite
