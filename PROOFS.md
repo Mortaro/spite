@@ -31,18 +31,14 @@ Of the 92 proofs the old compiler made, 41 are built, 31 are partly built and 20
 2026-10-24, with what was built since). Where a proof is partly built and what is missing could let a wrong program through, the section says
 **fails silently**: that is a D244 bug and its issue is labelled `urgency: silent` and comes first.
 
-## A development build proves after the program starts
+## Every build proves before the program starts
 
-A proof that only judges (it records no fact a later stage reads) is registered with `Proofs.register_a_judge`:
-`rules_after_building`, `switch_cover`, `vector_fit`, `every_attribute_is_read`, `every_preload_is_read` and
-`narrowings_fit`. `--check`, a release build, and every compile a reload runs check them all, in their order
-(`Proofs.run`). A build that starts a development program (`--hot-reload`, `--repl`, `--repl-port`, not a reload's
-own compile: `BuildPlan.starts_a_development_program`) runs only the others (`run_unless_judged_later`), so the program
-starts without waiting for the judges. The compile server checks the judges on the program it holds, once it has
-built it (`Server.judged_at_the_start`), and what they refuse is printed on the program's console, as the checks after
-a swap are (D4439). Every other proof records something the translation reads (presence, ranges, sites, setup lists,
-lists in the frame, compile-time facts, literal dictionaries, folded crashes, what a reload changed), so it stays
-in the build.
+Every build runs every proof, in their order (`Proofs.run`), before anything is lowered: `--check`, a release build,
+a `--hot-reload`, `--repl` or `--repl-port` start (in the run or in the compile server that writes the start) and
+every compile a reload runs. The proofs that only judge (`rules_after_building`, `switch_cover`, `vector_fit`,
+`every_attribute_is_read`, `every_preload_is_read`, `narrowings_fit`) once ran after a development program had
+started (D4439); they cost about 0.14 s on Slop, and a refusal after the start was a result that differed from the
+release build's (D4530), so they run before the start like the rest (D4671).
 
 ## What the builder records for the proofs
 

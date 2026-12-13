@@ -1,62 +1,22 @@
 # ../../PROOFS.md
 
 var proofs = List<Compiler.Proof>()
-var only_judging = List<Boolean>()
 var running = false
 var recorded_sites = RecordedSites.Proof()
 
 func register(proof: Compiler.Proof) {
     crash not running
     proofs.append(proof)
-    only_judging.append(false)
 }
 
-# ../../PROOFS.md#a-development-build-proves-after-the-program-starts
-func register_a_judge(proof: Compiler.Proof) {
-    crash not running
-    proofs.append(proof)
-    only_judging.append(true)
-}
-
+# ../../PROOFS.md#every-build-proves-before-the-program-starts
 func run(high: HighIntermediaryRepresentation.HighProgram): HighIntermediaryRepresentation.HighProgram {
-    run_those(high, true, true)
-    return high
-}
-
-# ../../PROOFS.md#a-development-build-proves-after-the-program-starts
-func run_what_the_translation_reads(
-    high: HighIntermediaryRepresentation.HighProgram,
-): HighIntermediaryRepresentation.HighProgram {
-    run_those(high, true, false)
-    return high
-}
-
-# ../../PROOFS.md#a-development-build-proves-after-the-program-starts
-func run_unless_judged_later(
-    high: HighIntermediaryRepresentation.HighProgram,
-    judges_later: Boolean,
-): HighIntermediaryRepresentation.HighProgram {
-    run_those(high, true, not judges_later)
-    return high
-}
-
-# ../../PROOFS.md#a-development-build-proves-after-the-program-starts
-func run_the_judges(high: HighIntermediaryRepresentation.HighProgram) {
-    run_those(high, false, true)
-}
-
-func run_those(high: HighIntermediaryRepresentation.HighProgram, runs_what_is_read: Boolean, runs_the_judges: Boolean) {
     running = true
     var index = 0
     while index < proofs.count() {
         var proof = proofs[index]
-        var runs_it = runs_what_is_read
-        if only_judging[index] {
-            runs_it = runs_the_judges
-        }
-        if runs_it {
-            proof.check(high)
-        }
+        proof.check(high)
         index = index + 1
     }
+    return high
 }

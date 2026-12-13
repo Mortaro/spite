@@ -8,8 +8,6 @@ var program = Program()
 var command_line = CommandLine()
 var holds_the_program = false
 var listening_port_now = 0
-var refused_at_the_start = ""
-var proved_at_the_start_in: Long = 0
 var kept_build_mark = ""
 var resting = false
 var rests = 0
@@ -73,7 +71,6 @@ func serve() {
     if not plan.writes_the_start {
         launch.write_the_port(port, id)
     }
-    tell_what_was_proved_at_the_start(quick, launch)
     var keeps_serving = true
     while keeps_serving and not launch.is_stopped(id) {
         var connection = server.accept()
@@ -139,43 +136,6 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     return true
 }
 
-# ../../../HOT_RELOAD.md#a-development-build-proves-after-the-program-starts
-func judged_at_the_start(proofs: Proofs, high: HighIntermediaryRepresentation.HighProgram, quick: QuickReload): String {
-    var started = clock.now()
-    gathering.goes_on = true
-    proofs.run_the_judges(high)
-    gathering.goes_on = false
-    fixes.run()
-    var found = gathering.problems.filter(is_a_refusal)
-    var text = quick.checks.listed_and_forgotten(found)
-    var finished = clock.now()
-    var spent = finished - started
-    proved_at_the_start_in = spent.total('milliseconds')
-    return text
-}
-
-func is_a_refusal(problem: Diagnostics.Problem): Boolean {
-    return not problem.is_note and not problem.is_fix
-}
-
-# ../../../HOT_RELOAD.md#a-development-build-proves-after-the-program-starts
-func tell_what_was_proved_at_the_start(quick: QuickReload, launch: Launch) {
-    fallback holds_the_program
-    var log_path = command_line.beside_the_executable("compile_server.log")
-    if refused_at_the_start.is_empty() {
-        launch.append_a_line(log_path, "proved after the start in {proved_at_the_start_in} ms: nothing refused")
-        return
-    }
-    launch.append_a_line(
-        log_path,
-        "proved after the start in {proved_at_the_start_in} ms: refused\n{refused_at_the_start}",
-    )
-    quick.refusals_after_the_swap = refused_at_the_start
-    launch.tell_the_console(
-        "spite: the proofs after the start refuse the program now running (a save that fixes it clears this):\n{refused_at_the_start}",
-    )
-}
-
 func listening_port(server: Tcp.Server): Integer {
     var index = 0
     while index < _ports_tried {
@@ -215,10 +175,9 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
     var built = building.run()
     quick.keep(built)
     gathering.goes_on = true
-    var proven = proofs.run_what_the_translation_reads(built)
+    var proven = proofs.run(built)
     gathering.goes_on = false
     fallback not gathering.has_found_something()
-    refused_at_the_start = judged_at_the_start(proofs, proven, quick)
     var high_passes = command_line.plan.high_passes()
     return high_passes.run(proven)
 }

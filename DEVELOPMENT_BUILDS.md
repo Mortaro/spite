@@ -299,7 +299,7 @@ There is no third way. No answer is ever guessed, and no answer is "whatever is 
 | tree-shaken reflection (D57) | from summaries: which reflection features any reached function asks for | release emits fills only for what is read; a development build compiles a fill on first read. Both answer the whole list on the first read, so a program sees the same thing. D57's "asks at compile time and gets it whole" holds: what is asked is known from the summaries before start |
 | singletons and their circles | from summaries: each class's defaults and constructor calls, through the call graph (`model/binding_circles.spite:10`, `model/call_cycles.spite`) | a circle is a refusal, so it is settled before start. The making order at run time is the code's own, the same in both builds |
 | cross-call facts: what a call may write (`Assignments`), which functions wait (`Waits`), locked or shared singletons | from summaries, as a fixpoint over the call graph; recomputed incrementally when a summary changes | a changed answer (a function now waits) is recorded in every entry that read it, so those entries are rebuilt, and running code is swapped through the slots, as `QuickReload.keeps_the_program_facts` already decides today |
-| proofs that judge (`rules_after_building`, `switch_cover`, `every_attribute_is_read`, ...) | from summaries, incrementally | they refuse; they never change code. D4439 already runs them after start in a development build. Unchanged |
+| proofs that judge (`rules_after_building`, `switch_cover`, `every_attribute_is_read`, ...) | from summaries, incrementally | they refuse; they never change code. Every build runs them before start (D4671; on Slop they take about 0.14 s), so a development build refuses what a release build refuses, with the same words |
 | proofs that record facts the translation reads (presence, ranges, literal dictionaries) | settled first: before the function is lowered | ranges of attributes nothing writes (`numbers_nothing_writes`) read every body. The answer is recorded in each lowered entry that read it |
 | monomorphisation (generic instances, typed copies, walk copies) | from summaries: the set of instances minted is what the typed bodies ask for; instance keys are already content based (`instances.spite:526`) | the set depends on reachability, so all reached bodies must be built (step 4) |
 | a `type`'s classes, `==` through a `type` | from summaries: which classes each function hands to which `type` | a dispatcher is recompiled when the set grows |
@@ -565,7 +565,7 @@ Still needed and not changed by #860 (as the issue's list says, with corrections
 1. **Copies before start, or after?** (needs him) A never-seen big program builds and checks every reached copy
    before it starts, so a mistake inside a copy refuses the start exactly as a release build does. That is the slow
    part of a cold game start (about 300k functions). The other choice: start first, build copies on first call, and
-   check the rest after start, as D4439 already does for the judging proofs. Then a mistake only one copy makes is
+   check the rest after start, as D4439 did for the judging proofs until D4671. Then a mistake only one copy makes is
    told on the console after start (or stops the program at that copy's first call) instead of before it. The design
    takes the first choice: no result differs, ever. With the cache, it costs once per content.
 2. **Generated names in release executables change once** (needs him). Step 5 numbers temporaries and literal names

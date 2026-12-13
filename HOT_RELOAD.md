@@ -689,18 +689,13 @@ anything, and starts the compile server beside it as after a build, or takes the
 first file that changed; `tests/hot_reload_says_why_it_built_again`). The standard
 library is installed with the compiler, so a new compiler is the only way it changes.
 
-## A development build proves after the program starts
+## A development build proves before the program starts
 
-The build that starts a `--hot-reload`, `--repl` or `--repl-port` program leaves out the proofs that only judge the
-program (`PROOFS.md#a-development-build-proves-after-the-program-starts`), so the program starts as soon as it is
-translated (D4439, under D4433). The compile server proves them once it has built the program it holds
-(`Server.judged_at_the_start`), and logs `proved after the start in <ms> ms` with what it found. A refusal is printed
-on the program's console at its next check point, as the checks after a swap are: `spite: the proofs after the start
-refuse the program now running (a save that fixes it clears this):` and the compiler's own listing. The program keeps
-running; the next save that compiles is checked after its swap, and when those checks pass the server prints
-`spite: the checks after the swap pass again`. A program started alone proves once its server starts (its first save
-or typed line). So a `--hot-reload` build accepts what `--check` accepts once the server has checked, without the
-start waiting for it. A reload's own compile (`full`) and `--check` prove everything before they answer.
+The build that starts a `--hot-reload`, `--repl` or `--repl-port` program runs every proof before the program
+starts, as `--check` and a release build do (`PROOFS.md#every-build-proves-before-the-program-starts`, D4671), so it
+refuses what they refuse, with the same words, and a refused program does not start. The judging proofs once ran
+after the start (D4439); on Slop they take about 0.14 s. A save is still checked after its swap
+([The checks run after the swap](#the-checks-run-after-the-swap)).
 
 ## A program started again reuses its compile server
 
