@@ -117,8 +117,8 @@ is compared too (the compiler's `fixed:`, `formatted` and progress lines left ou
 expected files are not read. Each
 `conformance/` program is compiled both ways and must be refused with the same words. With no `--tests`, it runs the
 list in `runner/same_in_both_builds.txt`: programs that print reflection, `Class.instances`, walks over attributes and
-classes, singletons and the order they are made in, crash reports, and refusals told before a program starts (a
-development build tells the judging proofs' refusals after its start, D4439, so those are not listed).
+classes, singletons and the order they are made in, crash reports, and refusals, which every build tells before a
+program starts, the judging proofs' included (D4671).
 
 ### A fixed program is compiled again
 
