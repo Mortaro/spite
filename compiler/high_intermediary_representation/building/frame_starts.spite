@@ -23,6 +23,8 @@ var callee_lists = Dictionary<String, List<String>>()
 var gathered_writes = Dictionary<String, List<String>>()
 var gathered_callees = Dictionary<String, List<String>>()
 var returns_carried = Dictionary<String, String>()
+var parameter_writes = Dictionary<String, List<String>>()
+var parameter_writes_grew = false
 var derived = Dictionary<String, String>()
 var carried = Dictionary<String, String>()
 var made_locals = List<String>()
@@ -52,7 +54,11 @@ func start_the_calls() {
     fallback may_start
     study_every_function()
     summarise_the_returns()
-    summarise_the_returns()
+    parameter_writes_grew = true
+    while parameter_writes_grew {
+        parameter_writes_grew = false
+        summarise_the_returns()
+    }
     owners.each(start_in_a_class)
 }
 
@@ -905,8 +911,37 @@ func walk_an_attribute_write(write: HighIntermediaryRepresentation.Statements.As
     var name = write.attribute.name
     var reads_and_waits = seen.waits and seen.read_attributes.contains(name)
     var writes_back = reads_and_waits or carries_into(seen.locals, name)
-    if writes_back and not is_a_made_local(write.object) {
+    fallback not is_a_made_local(write.object)
+    if writes_back {
         note_found(name)
+    } else if carries_a_parameter(seen.locals) {
+        note_a_parameter_write(name)
+    }
+}
+
+func carries_a_parameter(locals: List<String>): Boolean {
+    var index = 0
+    while index < locals.count() {
+        var local = locals[index]
+        var source = carried[local]
+        if source and is_from_a_parameter(source) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../OPTIMIZATIONS.md#a-wait-that-carries-a-value-holds-the-frame
+func note_a_parameter_write(attribute: String) {
+    if not parameter_writes.contains(current_key) {
+        parameter_writes[current_key] = List<String>()
+    }
+    var written = parameter_writes[current_key]
+    crash written
+    if not written.contains(attribute) {
+        written.append(attribute)
+        parameter_writes_grew = true
     }
 }
 
@@ -938,7 +973,12 @@ func carries_into(locals: List<String>, attribute: String): Boolean {
 
 func matches(sources: String, attribute: String): Boolean {
     var names = sources.split(",")
-    return sources == "*" or names.contains(attribute)
+    return names.contains(attribute)
+}
+
+func is_from_a_parameter(sources: String): Boolean {
+    var names = sources.split(",")
+    return names.contains("*")
 }
 
 func is_a_made_local(object: Compiler.Value?): Boolean {
@@ -971,8 +1011,42 @@ func check_a_passing(call: HighIntermediaryRepresentation.Values.Call) {
         if not source.is_empty() {
             check_a_carried_argument(call, source)
         }
+        check_a_handed_value(call, seen)
         index = index + 1
     }
+}
+
+# ../../../OPTIMIZATIONS.md#a-wait-that-carries-a-value-holds-the-frame
+func check_a_handed_value(call: HighIntermediaryRepresentation.Values.Call, seen: FrameMentions) {
+    var key = call.function.key()
+    var written = parameter_writes[key]
+    fallback written
+    var handed = handed_sources(seen)
+    var index = 0
+    while index < written.count() {
+        var attribute = written[index]
+        if handed.contains(attribute) {
+            note_found(attribute)
+        }
+        index = index + 1
+    }
+    if handed.contains("*") and key != current_key {
+        written.each(note_a_parameter_write)
+    }
+}
+
+func handed_sources(seen: FrameMentions): List<String> {
+    var names = List<String>()
+    append_all(seen.read_attributes, names)
+    var index = 0
+    while index < seen.locals.count() {
+        var local = seen.locals[index]
+        var source = source_of(local)
+        var parts = source.split(",")
+        append_all(parts, names)
+        index = index + 1
+    }
+    return names
 }
 
 func carried_source_in(locals: List<String>): String {
@@ -998,6 +1072,28 @@ func check_a_carried_argument(call: HighIntermediaryRepresentation.Values.Call, 
         if not attribute.is_empty() {
             note_found(attribute)
         }
+        if is_from_a_parameter(source) {
+            var reached = List<String>()
+            var visited = List<String>()
+            add_the_writes(key, reached, visited)
+            reached.each(note_a_parameter_write)
+        }
+    }
+}
+
+func add_the_writes(key: String, into: List<String>, visited: List<String>) {
+    fallback not visited.contains(key) and is_a_built_function(key)
+    visited.append(key)
+    gather_once(key)
+    var written_here = gathered_writes[key]
+    var called_here = gathered_callees[key]
+    crash written_here and called_here
+    append_all(written_here, into)
+    var index = 0
+    while index < called_here.count() {
+        var callee = called_here[index]
+        add_the_writes(callee, into, visited)
+        index = index + 1
     }
 }
 

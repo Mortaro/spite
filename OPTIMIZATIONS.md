@@ -3766,6 +3766,17 @@ loop of spite_compiler#737 at e56aab12, starts nothing and so costs nothing: `--
 112 s to 53 s with the batch hr5 compiler (54 s without the loop). The decisions are the same, since a loop with no such call decides
 nothing.
 
+## A wait that carries a value holds the frame
+
+A frame loop starts no call while a function it reaches writes an attribute from a value it read before a wait,
+since a started call could write that attribute meanwhile. A value handed in as a parameter is followed to where
+it came from (spite_compiler#879): a function that stores a handed value after a wait records which attributes it
+writes (`FrameStarts.parameter_writes`, settled by repeating the study until nothing grows), and the call is a
+hazard only where its caller hands it a value read from one of those attributes. Before, a parameter carried over a
+wait matched any attribute the callee wrote: on Linux, where turning a text into an `IpAddress` reads the hosts
+file (a wait), `Tcp.Client.connect(address, port)` from a frame loop held every started call of the class because
+`port` "could become" `_connection`, and tests/frame_helper_thread_waits deadlocked on its own file lock.
+
 ## A read from a known object cannot fault, and goes when nothing reads it
 
 A read of a word the evaluation proves lies inside a live known object is marked as one that cannot fault, and the
