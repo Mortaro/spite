@@ -21,8 +21,7 @@ This is the only way to work on a Spite program. Agents that skip it waste minut
 
 1. **Start the program once, and keep it running:** `spite --hot-reload --repl-port=<port>` in its folder. One live
    program per project: every agent or person working on it shares it, never one compile each. The program starts
-   at once; the compile server proves it right after, and its proof report follows on the program's console
-   (`spite: the proofs after the start refuse ...`, nothing when all hold).
+   once it is built and proven: it refuses what a plain build refuses, with the same words, before it starts.
 2. **Edit and save.** The reload compiles what changed, writes its fixes into your files and swaps the new code into
    the running program. That is the validation: no separate `--check`, no fresh build.
 3. **Send a line and read its answer:** `spite --connect=<port> --command="..."`. A line first swaps in every save,

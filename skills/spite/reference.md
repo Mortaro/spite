@@ -72,8 +72,8 @@ back (`spite: the new code crashed right after the reload, so the program goes o
 again to reload`), and the program goes on from that check point with its old code; the next save swaps in as usual. A run with nothing changed starts the last build at once; otherwise its first build prints a line per phase
 (`spite --hot-reload: building (41 s)`; piped, only past the first 5 s), and while it builds a count every 10 s
 (`building, 5120 functions built, 312 waiting, last Game.Hero.update (95 s)`), so a long one is not mistaken for a stall. A `--hot-reload` build accepts every
-program a plain build accepts and proves what it proves, the judging proofs right after the start in its compile server
-(the program does not wait; their refusals print on its console, `spite: the proofs after the start refuse ...`; its fixes restart the compile as a plain build's do, so it tells the same fixes, the ones a first fix exposes included); a save (or a line) that breaks a proof code in another,
+program a plain build accepts and proves what it proves before the program starts, so it refuses what a plain build refuses
+(its fixes restart the compile as a plain build's do, so it tells the same fixes, the ones a first fix exposes included); a save (or a line) that breaks a proof code in another,
 unchanged file rests on is refused the same way, the answer naming that file: change it too, or start again. A
 line or save that calls a function the program never called compiles it then, but a save that first calls `Program().live_allocations()` or `live_bytes()` in a `--hot-reload` build that never counted them is refused: start it again. A `--debug-memory` run still balances
 after reloads: what new code brings in is freed at exit. Use `--check` only for the errors

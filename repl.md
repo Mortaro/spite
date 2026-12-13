@@ -315,10 +315,8 @@ same machinery without the watcher, so a file changes there only when a line `lo
 you ask: the slots cost every call a jump.
 
 **A `--hot-reload` build is made to start fast, not to run fast.** It accepts every program a plain build accepts:
-it builds the functions the program reaches, as a plain build does, and proves what a plain build proves. The program
-starts first: the proofs that only judge it run right after, in the compile server, and what they refuse is printed on
-the program's console (`spite: the proofs after the start refuse the program now running (a save that fixes it clears
-this):` and the listing), as the checks after a swap are. A program started alone is proven once its server starts. A fix
+it builds the functions the program reaches, as a plain build does, and proves what a plain build proves before the
+program starts, so it refuses what a plain build refuses, with the same words, and a refused program does not start. A fix
 it writes restarts the compile as a plain build's does, so the fixes and refusals it tells before the start are a
 plain build's, the ones a first fix exposes included. A new
 version of a class that calls a function nothing called before compiles it with the reload and adds it. It runs no
