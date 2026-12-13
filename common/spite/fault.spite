@@ -417,26 +417,36 @@ func reload_record_of(address: Long): Long {
     return 0
 }
 
+# https://github.com/Spite-Language/spite_compiler/blob/master/ARCHITECTURE.md#what-the-compiler-writes-itself
 func function_of(map: String, offset: Long): String {
     fallback offset >= 0
     var rows = map.split("\n")
+    var sharing = List<String>()
     var index = 1
     while index < rows.count() {
         var row = rows[index]
         var fields = row.split("\t")
-        if fields.count() == 3 {
-            var start_text = fields[0]
-            var end_text = fields[1]
+        if fields.count() >= 3 and holds_the_offset(fields, offset) {
             var key = fields[2]
-            var start = number_of_hexadecimal(start_text)
-            var end = number_of_hexadecimal(end_text)
-            if offset >= start and offset < end {
-                return key
-            }
+            sharing.append(key)
         }
         index = index + 1
     }
-    return ""
+    if sharing.count() > 1 {
+        var named = sharing.join(" or ")
+        return "{named} (they share this code)"
+    }
+    fallback not sharing.is_empty()
+    return sharing[0]
+}
+
+func holds_the_offset(fields: List<String>, offset: Long): Boolean {
+    var start_text = fields[0]
+    var end_text = fields[1]
+    crash start_text and end_text
+    var start = number_of_hexadecimal(start_text)
+    var end = number_of_hexadecimal(end_text)
+    return offset >= start and offset < end
 }
 
 func number_of_hexadecimal(text: String): Long {
