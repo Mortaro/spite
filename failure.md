@@ -1317,7 +1317,10 @@ Read it left to right:
   any other. These lines come from
   `<program>.functions`, a file every build writes beside the executable. A fault inside a foreign call keeps its
   `foreign=` and `from=` fields and adds no function lines, and without the file only the `spite.fault` line is
-  printed. A function a `--hot-reload` build swapped in is named like any other.
+  printed. A function a `--hot-reload` build swapped in is named like any other. Where functions alike were
+  [folded into one](https://github.com/Spite-Language/spite_compiler/blob/master/OPTIMIZATIONS.md#identical-functions-are-folded-into-one),
+  the file lists each of them, and a frame in their shared code names every one, never only the kept one:
+  `spite.function<TAB>SecondFixups$defaults or FirstFixups$defaults (they share this code)`.
 
 What the program printed is flushed after the report, and the program ends with a failure status. A fault at any
 point of the exit is reported too: in a `drop()` the last collection at exit runs, after `Console` was destroyed,
