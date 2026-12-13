@@ -1,0 +1,52 @@
+var console = Console()
+var program = Program()
+
+var locker = Locker()
+var noter = Noter()
+var frames = 0
+
+var _frames_held = 20
+var _lock_path = ".spite/frame_starts_past_a_handed_value.lock"
+
+func FrameStartsPastAHandedValue() {
+    notes_a_handed_value()
+    waits_for_a_file_lock()
+}
+
+func notes_a_handed_value() {
+    frames = 0
+    while frames < 3 {
+        frames = frames + 1
+        noter.note(frames)
+        wait_a_frame()
+    }
+    console.print("noted:", noter.counted)
+}
+
+func waits_for_a_file_lock() {
+    var guard_path: Path? = _lock_path
+    crash guard_path
+    var guard = File(guard_path)
+    var held = guard.lock()
+    crash held
+    frames = 0
+    var released = false
+    while not locker.taken {
+        frames = frames + 1
+        if frames == 1 {
+            locker.take()
+        }
+        if frames == _frames_held {
+            held.unlock()
+            released = true
+        }
+        wait_a_frame()
+    }
+    console.print("the frame went on while a started call waited for a file lock:", released, frames >= _frames_held)
+    crash guard.remove()
+}
+
+func wait_a_frame() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    program.sleep(one_millisecond)
+}
