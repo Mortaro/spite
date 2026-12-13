@@ -1182,8 +1182,10 @@ own line one level deeper; text with its holes on one line, and a tag holding on
 fits (`<Label>{count} items</Label>`); a tag with no children self-closing, with one space before `/>` on its line
 (`<Ui.Image />`) and none before an opening tag's `>` (`<Ui.Text>`), whichever way it was written; `name="text"` and
 `name='value'` without braces. A file that holds tags is rewritten by the fixes found while reading it, and by those
-found after building in every function that reads the same as written: the file is read again from its text, that
-function takes the fix and the tags elsewhere stay tags. A function that holds tags is built from them, so a fix
+found after building in every function or attribute that reads the same as written: the file is read again from its
+text, that declaration takes the fix and the tags elsewhere stay tags. So a type a literal already says
+(`var scale: Float = 1`), `<>` on a class that is not generic, a number a preset spells digit for digit and a
+suggested type are written in a file with tags as anywhere else, wherever the declaration they sit in holds no tag. A function that holds tags is built from them, so a fix
 found after building inside it is told as an error instead, except the ones below.
 
 ### A loop a member template replaces is rewritten in a file that holds tags
