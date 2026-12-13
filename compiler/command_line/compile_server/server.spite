@@ -68,8 +68,10 @@ func serve() {
         var kept_build = KeptBuild(command_line)
         kept_build_mark = kept_build.mark_of_the_running_build()
     }
-    launch.write_the_port(port, id)
-    var keeps_serving = not plan.writes_the_start or keeps_serving_after_the_start(quick, launch)
+    if not plan.writes_the_start {
+        launch.write_the_port(port, id)
+    }
+    var keeps_serving = true
     while keeps_serving and not launch.is_stopped(id) {
         var connection = server.accept()
         if connection {
@@ -102,8 +104,9 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var generator = Generators.WindowsX64(low)
     outputs.write_the_started_program(kept, low, generator)
     var launch = Launch(command_line)
-    var asked_path = command_line.beside_the_executable("compile_server_asks")
-    launch.remove_a_file(asked_path)
+    var id = command_line.flags["compile_server"]
+    crash id
+    launch.write_the_port(listening_port_now, id)
     var ready_path = command_line.beside_the_executable("development_start")
     launch.write_a_file(ready_path, "ready")
     var written = clock.now()
@@ -253,8 +256,20 @@ func answered_about_its_rest(connection: Tcp.Connection, quick: QuickReload, wor
     var asking = words[0]
     var keeps_the_build = holds_the_program and quick.keeps_the_build and not kept_build_mark.is_empty()
     if asking == "ended" {
-        if not rests_after_its_program(quick, launch) {
+        if not resting and not keeps_the_build {
+            launch.append_a_line(log_path, "ended with its program: it holds other code than the kept build")
             return ends(connection, launch)
+        }
+        if not resting {
+            first_calls.forget_the_libraries()
+            resting = true
+            rests = rests + 1
+            quick.forget_the_typed_lines()
+            write_the_whole_build(quick, launch, log_path)
+            launch.append_a_line(
+                log_path,
+                "resting {rests} after its program ended: the next run of the same build takes it",
+            )
         }
         var told_rest = ["resting {rests}"]
         write_every_line(connection, told_rest)
@@ -279,44 +294,6 @@ func answered_about_its_rest(connection: Tcp.Connection, quick: QuickReload, wor
     var busy = ["busy"]
     write_every_line(connection, busy)
     return true
-}
-
-# ../../../DEVELOPMENT_BUILDS.md#how-a-start-runs-today-step-4
-func rests_after_its_program(quick: QuickReload, launch: Launch): Boolean {
-    var log_path = command_line.beside_the_executable("compile_server.log")
-    var keeps_the_build = holds_the_program and quick.keeps_the_build and not kept_build_mark.is_empty()
-    if not resting and not keeps_the_build {
-        launch.append_a_line(log_path, "ended with its program: it holds other code than the kept build")
-        return false
-    }
-    if not resting {
-        first_calls.forget_the_libraries()
-        resting = true
-        rests = rests + 1
-        quick.forget_the_typed_lines()
-        write_the_whole_build(quick, launch, log_path)
-        launch.append_a_line(
-            log_path,
-            "resting {rests} after its program ended: the next run of the same build takes it",
-        )
-    }
-    return true
-}
-
-# ../../../DEVELOPMENT_BUILDS.md#how-a-start-runs-today-step-4
-func keeps_serving_after_the_start(quick: QuickReload, launch: Launch): Boolean {
-    var asked_path = command_line.beside_the_executable("compile_server_asks")
-    var asked = launch.text_of(asked_path)
-    fallback asked.trim() == "ended"
-    launch.remove_a_file(asked_path)
-    if rests_after_its_program(quick, launch) {
-        return true
-    }
-    var id = command_line.flags["compile_server"]
-    crash id
-    var stop_path = launch.stop_path_of(id)
-    launch.write_a_file(stop_path, id)
-    return false
 }
 
 # ../../../DEVELOPMENT_BUILDS.md#the-kept-build-is-written-whole

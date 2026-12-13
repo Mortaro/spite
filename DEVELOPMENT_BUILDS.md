@@ -188,15 +188,14 @@ with `--writes-the-start`, its error stream into `<name>.development_start_said`
    would, and goes on with the same build, since a fix never changes what the program means (D4660), lowers every
    function, and works out what is written whole (below).
 2. It writes the executable with every other function's body left to its first call and the functions and crash
-   maps and writes `<name>.development_start`, so the program starts at once (D4662). It already listens.
+   maps, writes the port file (it already listens) and writes `<name>.development_start`, so the program starts at
+   once (D4662).
 3. The run prints what the server said and runs the executable attached, as before. Meanwhile the server digests
-   every lowered function and writes `<name>.reload_host` and the kept build, digesting the sources as they are
-   then, so only then does it write its port file, which says it is ready for saves; then it answers what was asked
+   every lowered function and writes `<name>.reload_host` and the kept build; then it answers what was asked
    meanwhile, in order, and goes on answering saves, typed lines and first calls. A first call asked before then
-   waits for the server, as it waits for any answer. When the program ends, the run writes `ended` into
-   `<name>.compile_server_asks`, sends `ended` if the port file is there, and returns at once without waiting for
-   the answer (D4670); a server that writes its port after that reads the `ended` from the file. The server rests
-   and writes the kept build whole when it gets there, and a next run first asks it `settled` and reads the kept build only once it is answered, so it never
+   waits for the server, as it waits for any answer. When the program ends, the run sends `ended` and returns at
+   once without waiting for the answer (D4670): the server rests and writes the kept build whole when it gets
+   there, and a next run first asks it `settled` and reads the kept build only once it is answered, so it never
    reads a half-written one.
 
 When the server ends without writing `<name>.development_start` (a compile error), the batch
