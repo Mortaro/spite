@@ -191,7 +191,8 @@ with `--writes-the-start`, its error stream into `<name>.development_start_said`
    maps, writes the port file (it already listens) and writes `<name>.development_start`, so the program starts at
    once (D4662).
 3. The run prints what the server said and runs the executable attached, as before. Meanwhile the server digests
-   every lowered function and writes `<name>.reload_host` and the kept build; then it answers what was asked
+   every lowered function and writes `<name>.reload_host` and the kept build, with each source's digest as it was
+   built, so a save made while it digests is a change like any other; then it answers what was asked
    meanwhile, in order, and goes on answering saves, typed lines and first calls. A first call asked before then
    waits for the server, as it waits for any answer. When the program ends, the run sends `ended` and returns at
    once without waiting for the answer (D4670): the server rests and writes the kept build whole when it gets
