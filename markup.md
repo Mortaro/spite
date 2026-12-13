@@ -572,7 +572,8 @@ nesting is an error ([control_flow.md](control_flow.md#if)). The inner `if`/`els
 its own line, is given to a `var` or is returned anywhere inside one of its branches, at any depth; that holds at a
 constructor's top level, among a tag's children, among the children a wrapper is passed, and in a function returning
 a tag. An inner `if`/`else` that only chooses a value, even right before a tag, is the error as before: name the
-choice in a function.
+choice in a function. `--final-classes` prints the tags as calls, so it writes such an inner choice as one `if` per
+branch ([compiler.md](compiler.md#inspect-merged-classes)).
 
 ```gdscript title=choice_inside_a_choice/choice_inside_a_choice.spite entry
 var console = Console()

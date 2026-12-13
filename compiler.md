@@ -528,7 +528,10 @@ is printed among the variables holding singletons, as the formatter writes it, a
 with its `_` (`_given_to`), a class is named as short as the file it is printed in can name it (`Row`, not
 `Shop.Row`, and `Function`, not `Spite.Function`), a member of the class itself is read by its name (`children`, not
 `this.children`), and the setter of an attribute written without a type (`var shown = false`) takes the type
-the attribute was given (`func set_shown(value: Boolean)`), so a printed folder of a program with tags and live blocks builds and runs as the same
+the attribute was given (`func set_shown(value: Boolean)`), and an `if`/`else` that sits in a branch of another
+`if`/`else` because it places tags ([markup.md](markup.md#a-choice-inside-a-choice)) is printed as one `if` per
+branch, a `chose_<line>` flag saying which branch ran (the tags are printed as calls, which would no longer make the
+nesting legal), so a printed folder of a program with tags and live blocks builds and runs as the same
 program too.
 
 What is written is what the program **ends up with**, not what was written down: the classes come from the
