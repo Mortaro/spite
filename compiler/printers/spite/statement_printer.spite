@@ -1,6 +1,7 @@
 var lines = List<String>()
 var indent = ""
 var lays_out_a_file = false
+var splits_nested_choices = false
 var printed: Compiler.WrittenStatement?
 
 func StatementPrinter(starting_statement: Compiler.WrittenStatement) {
@@ -133,7 +134,8 @@ func print_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement, openi
             return
         }
         add("{written} {condition} \{")
-        print_inside(current.then_branch)
+        var is_a_choice = has_an_else(current)
+        print_branch(current.then_branch, is_a_choice)
         if current.else_branch {
             link = printed_else(current.else_branch)
         } else {
@@ -161,7 +163,7 @@ func printed_else(
         return link
     }
     add("} else \{")
-    print_inside(else_branch)
+    print_branch(else_branch, true)
     add("}")
     return null
 }
@@ -175,6 +177,111 @@ func linked_if(
     fallback only.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
     fallback else_branch.is_an_else_if or not has_an_else(only)
     return only
+}
+
+# ../../../../spite_documentation/compiler.md#inspect-merged-classes
+func print_branch(block: AbstractSyntaxTree.Shapes.Statements.Block?, is_a_choice: Boolean) {
+    if not splits_nested_choices or not is_a_choice {
+        print_inside(block)
+        return
+    }
+    crash block
+    var outer = indent
+    indent = "{indent}    "
+    block.statements.each(print_in_a_choice)
+    indent = outer
+}
+
+func print_in_a_choice(statement: Compiler.WrittenStatement) {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+        print_a_nested_choice(statement)
+        return
+    }
+    print_statement(statement)
+}
+
+# ../../../../spite_documentation/compiler.md#inspect-merged-classes
+func print_a_nested_choice(choice: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
+    if not has_an_else(choice) {
+        print_if(choice, "if")
+        return
+    }
+    var links = links_of(choice)
+    var count = links.count()
+    var last = links[count - 1]
+    crash last
+    var has_a_last_else = has_an_else(last)
+    var flag = "chose_{choice.line}"
+    var is_flagged = false
+    var index = 0
+    while index < count {
+        var link = links[index]
+        var is_followed = index < count - 1 or has_a_last_else
+        var sets = is_followed and not leaves(link.then_branch)
+        if sets and not is_flagged {
+            add("var {flag} = false")
+        }
+        print_a_link(link, flag, is_flagged, sets)
+        is_flagged = is_flagged or sets
+        index = index + 1
+    }
+    fallback has_a_last_else
+    crash last.else_branch
+    if is_flagged {
+        add("if not {flag} \{")
+        print_inside(last.else_branch)
+        add("}")
+        return
+    }
+    last.else_branch.statements.each(print_in_a_choice)
+}
+
+func links_of(
+    choice: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+): List<AbstractSyntaxTree.Shapes.Statements.IfStatement> {
+    var links = List<AbstractSyntaxTree.Shapes.Statements.IfStatement>()
+    var link: AbstractSyntaxTree.Shapes.Statements.IfStatement? = choice
+    while link {
+        var current = link
+        links.append(current)
+        link = null
+        if has_an_else(current) {
+            crash current.else_branch
+            link = linked_if(current.else_branch)
+        }
+    }
+    return links
+}
+
+func print_a_link(
+    link: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+    flag: String,
+    is_flagged: Boolean,
+    sets: Boolean,
+) {
+    crash link.condition
+    var condition = link.condition
+    if is_flagged {
+        var named = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(flag)
+        var unset = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', named)
+        condition = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(unset, 'and', link.condition)
+    }
+    var written = expression_text(condition)
+    add("if {written} \{")
+    if sets {
+        add("    {flag} = true")
+    }
+    print_inside(link.then_branch)
+    add("}")
+}
+
+func leaves(block: AbstractSyntaxTree.Shapes.Statements.Block?): Boolean {
+    crash block
+    var count = block.statements.count()
+    fallback count != 0
+    var last = block.statements[count - 1]
+    crash last
+    return last.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
 }
 
 func print_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement) {
@@ -205,6 +312,7 @@ func print_case(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase) {
     if switch_case.body.statements.count() == 1 and only {
         var one_line = StatementPrinter(only)
         one_line.lays_out_a_file = lays_out_a_file
+        one_line.splits_nested_choices = splits_nested_choices
         var written = one_line.lines_at(indent)
         var first = written[0]
         crash first
