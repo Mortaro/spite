@@ -79,7 +79,8 @@ fixed=""
 while [ $round -le 4 ]; do
     echo "release: build $round of compiler/ by $previous"
     rm -f "$work/spite_$round.exe" "$work/spite_$round.functions"
-    (cd "$root/compiler" && "$previous" --build --executable-path="../.spite/release/spite_$round.exe") ||
+    # each round on a cache of its own: compilers of one source share a cache folder (compiler/cache/contract.md)
+    (cd "$root/compiler" && SPITE_CACHE="$work/cache_$round" "$previous" --build --executable-path="../.spite/release/spite_$round.exe") ||
         fail "build $round failed"
     [ -f "$work/spite_$round.exe" ] || fail "build $round wrote no compiler"
     if cmp -s "$previous" "$work/spite_$round.exe"; then

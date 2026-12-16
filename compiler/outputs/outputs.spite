@@ -14,6 +14,7 @@ type Generator {
 
 var program = Program()
 var console = Console()
+var cache = Cache()
 
 var command_line = CommandLine()
 var no_folders = Mapping.FolderMap()
@@ -230,7 +231,20 @@ func write_the_executable(generator: Generator) {
     var writable_answer = writable.check(writing)
     writable_answer.tell()
     file.is_executable = true
-    write_beside(path, generator.function_map, "functions")
+    var function_map = with_the_source(generator.function_map)
+    write_beside(path, function_map, "functions")
+}
+
+# ../cache/contract.md#a-compiler-names-its-tree-by-its-source
+func with_the_source(function_map: String): String {
+    var digest = cache.sources.digest()
+    var end = function_map.index_of("\n")
+    crash end
+    var length = function_map.length()
+    var heading = function_map.slice(0, end + 1)
+    var rows = function_map.slice(end + 1, length)
+    crash heading and rows
+    return "{heading}# source {digest}\n{rows}"
 }
 
 # ../../../spite_documentation/compiler.md#counting-memory---debug-memory

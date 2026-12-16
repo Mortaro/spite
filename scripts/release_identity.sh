@@ -97,6 +97,13 @@ compare() {
         if [ ! -f "$first" ] && [ ! -f "$second" ]; then
             continue
         fi
+        # a compiler from before spite_compiler#877 writes no "# source" line into .functions: then the new one's
+        # .functions is compared without it
+        if [ "$extension" = functions ] && [ -f "$first" ] && [ -f "$second" ] &&
+            ! sed -n 2p "$first" | grep -q '^# source ' && sed -n 2p "$second" | grep -q '^# source '; then
+            sed 2d "$second" > "$second.unsourced"
+            second=$second.unsourced
+        fi
         if ! cmp -s "$first" "$second"; then
             local where
             where=$(cmp "$first" "$second" 2>&1 | head -1 | grep -oE '(char|byte) [0-9]+' | grep -oE '[0-9]+')

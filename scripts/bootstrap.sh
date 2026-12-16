@@ -5,7 +5,8 @@
 #   2. that compiler builds the source again, and again, until two builds write the same bytes;
 #   3. the fixed point becomes the installed compiler, and the one before it is kept as .spite/spite.exe.replaced<N>.
 # The rounds are left in .spite/bootstrap/. The standard library is the repository spite_standard_library, cloned
-# beside this one.
+# beside this one. Each round reads and writes a cache of its own, .spite/bootstrap/cache_<round>: compilers of one
+# source share a cache folder (compiler/cache/contract.md), and a round must never take what an earlier round worked out.
 #
 #   bash scripts/bootstrap.sh
 set -euo pipefail
@@ -33,7 +34,8 @@ mkdir -p "$work"
 build() {
     # build <compiler> <round>: the compiler builds this checkout's source, the folder compiler/ it runs in, into
     # .spite/bootstrap/spite_<round>.exe
-    (cd "$root/compiler" && "$1" --build --executable-path="../.spite/bootstrap/spite_$2.exe") || fail "build $2 by $1 failed"
+    (cd "$root/compiler" && SPITE_CACHE="$work/cache_$2" "$1" --build --executable-path="../.spite/bootstrap/spite_$2.exe") ||
+        fail "build $2 by $1 failed"
     [ -f "$work/spite_$2.exe" ] || fail "$1 wrote no compiler"
 }
 

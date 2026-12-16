@@ -1,4 +1,5 @@
 var load_reader = Mapping.LoadReader()
+var asked = Cache.Record()
 var symbols: SymbolTable
 
 var _loaded_folders = List<String>()
@@ -10,16 +11,32 @@ func SingletonAttributes(starting_symbols: SymbolTable) {
 
 # ../../../spite_documentation/style.md#a-file-is-ordered
 func mark(tree: AbstractSyntaxTree.Shapes.SourceFile) {
-    _loaded_folders = folders_loaded_by(tree)
+    look_from(tree)
     var index = 0
     while index < tree.declarations.count() {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
             var held = class_held_by(declaration)
-            declaration.holds_a_singleton = not held.is_empty() and names_a_singleton(held, tree.namespace)
+            declaration.holds_a_singleton = not held.is_empty() and is_asked_a_singleton(held, tree.namespace)
         }
         index = index + 1
     }
+}
+
+# ../cache/contract.md#the-desugared-entry
+func look_from(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    _loaded_folders = folders_loaded_by(tree)
+}
+
+# ../cache/contract.md#the-desugared-entry
+func is_asked_a_singleton(written: String, namespace: String): Boolean {
+    var is_one = names_a_singleton(written, namespace)
+    var answer = "no"
+    if is_one {
+        answer = "yes"
+    }
+    asked.add("singleton\t{written}", answer)
+    return is_one
 }
 
 # ../../../spite_documentation/style.md#a-file-is-ordered

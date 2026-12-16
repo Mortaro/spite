@@ -3,6 +3,8 @@
 var writing = ByteWriting()
 var kinds: List<AbstractSyntaxTree.Tokens.Token.Kind> = AbstractSyntaxTree.Tokens.Token.Kind.values
 var child_kinds: List<AbstractSyntaxTree.Shapes.Markup.Child.Kind> = AbstractSyntaxTree.Shapes.Markup.Child.Kind.values
+var written_binaries = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
+var written_attributes = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
 
 # ../../../DEVELOPMENT_BUILDS.md#units
 func TreeWriting(path: String) {
@@ -15,6 +17,13 @@ func bytes_of(entry: FileEntry): Buffer {
     var tokens_count = entry.tokens.count()
     writing.count(tokens_count)
     entry.tokens.each(write_token)
+    return writing.bytes
+}
+
+# ../contract.md#the-desugared-entry
+func bytes_of_a_desugared(tree: AbstractSyntaxTree.Shapes.SourceFile, held_rows: List<String>): Buffer {
+    write_file(tree)
+    writing.texts(held_rows)
     return writing.bytes
 }
 
@@ -49,15 +58,17 @@ func write_file(file: AbstractSyntaxTree.Shapes.SourceFile) {
     writing.texts(file.live_unfollowed)
     writing.numbers(file.live_unfollowed_lines)
     writing.texts(file.live_unheard)
+    writing.texts(file.live_attributes)
+    writing.texts(file.live_attribute_types)
     writing.texts(file.live_writes)
     writing.numbers(file.live_writes_lines)
     var live_keys_count = file.live_keys.count()
     writing.count(live_keys_count)
-    file.live_keys.each(write_binary)
+    file.live_keys.each(write_a_kept_binary)
     writing.texts(file.live_key_tags)
     var live_passed_count = file.live_passed.count()
     writing.count(live_passed_count)
-    file.live_passed.each(write_attribute)
+    file.live_passed.each(write_a_kept_attribute)
     writing.texts(file.live_passed_tags)
     writing.texts(file.passed_unfollowed)
     writing.numbers(file.passed_unfollowed_lines)
@@ -156,6 +167,22 @@ func write_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.Attribute
     writing.text(attribute.name)
     write_optional_type(attribute.declared_type)
     write_optional_expression(attribute.value)
+    written_attributes.append(attribute)
+}
+
+# ../contract.md#the-desugared-entry
+func write_a_kept_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    var index = 0
+    while index < written_attributes.count() {
+        var written = written_attributes[index]
+        if written === attribute {
+            writing.count(index + 1)
+            return
+        }
+        index = index + 1
+    }
+    writing.count(0)
+    write_attribute(attribute)
 }
 
 func write_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
@@ -503,6 +530,22 @@ func write_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     write_optional_expression(binary.left)
     write_kind(binary.operator)
     write_optional_expression(binary.right)
+    written_binaries.append(binary)
+}
+
+# ../contract.md#the-desugared-entry
+func write_a_kept_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var index = 0
+    while index < written_binaries.count() {
+        var written = written_binaries[index]
+        if written === binary {
+            writing.count(index + 1)
+            return
+        }
+        index = index + 1
+    }
+    writing.count(0)
+    write_binary(binary)
 }
 
 func write_unary(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression) {
