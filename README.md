@@ -75,8 +75,8 @@ Linux: the refusals decide. Any other failed build fails. A built test is copied
 `.linux_suite/tests/<name>`.
 
 `SPITE_LINUX_HOST=<host> bash runner/linux_suite.sh [--tests=...]` does that, copies `.linux_suite` to the Linux
-machine `ssh <host>` reaches (into `~/spite/linux_suite`, or `SPITE_LINUX_FOLDER`, made fresh), and runs
-`sh run_on_linux.sh .` there: each test's exit code and both streams are compared with its expected files as the
+machine `ssh <host>` reaches (into `~/spite/linux_suite`, or `SPITE_LINUX_FOLDER`, made fresh), makes each built
+program executable there (a copy made on Windows carries no mode), and runs `sh run_on_linux.sh .` there: each test's exit code and both streams are compared with its expected files as the
 runner does (trimmed, `...` for any text). Linux keeps an exit code's last 8 bits, so `expected_exit_code.txt` is
 compared by them there (1000 is 232), `arguments.txt` is split by the shell's quoting, and a test whose output
 names the system it was built on keeps what Linux prints in `expected_output_on_linux.txt`. A line `allocations: A frees: F`
