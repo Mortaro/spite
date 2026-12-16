@@ -62,12 +62,13 @@ func point_source(): String {
     var chooses_the_port = has_a_console and port == "0"
     if chooses_the_port {
         lines.append("    var port = chosen_port()")
-        lines.append("    loop.start(session.answer_a_line, {reads_the_console}, port)")
-        lines.append("    fallback loop.server")
-        lines.append("    var said = Console()")
+        lines.append("    if port > 0 \{")
+        lines.append("        var said = Console()")
         lines.append(
-            "    said.error(\"spite: repl listening on 127.0.0.1:\{port} (pick one with --repl-port=N); send it a line with spite --connect --command=\\\"...\\\" in this folder\")",
+            "        said.error(\"spite: repl listening on 127.0.0.1:\{port} (pick one with --repl-port=N); send it a line with spite --connect --command=\\\"...\\\" in this folder\")",
         )
+        lines.append("    }")
+        lines.append("    loop.start(session.answer_a_line, {reads_the_console}, port)")
     } else if has_a_console {
         lines.append("    loop.start(session.answer_a_line, {reads_the_console}, {port})")
     }
@@ -152,7 +153,9 @@ func add_the_end_of_a_chosen_port() {
     lines.append("        waiting.sleep(pause)")
     lines.append("        loop.check_point()")
     lines.append("    }")
-    lines.append("    fallback loop.server")
+    lines.append("    var held = loop.server")
+    lines.append("    fallback held")
+    lines.append("    held.close()")
     add_the_port_file()
     lines.append("    var file_path: Path? = path")
     lines.append("    fallback file_path")
