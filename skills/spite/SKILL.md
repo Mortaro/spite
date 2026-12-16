@@ -69,7 +69,7 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    after the swap: a refusal is printed on the program's console (`spite: the checks after the swap refuse the code
    now running`) and stays until a save fixes it. A save whose new code crashes right after the swap is reported and
    taken back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran
-   before`): fix it and save again, no restart. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
+   before`): fix it and save again, no restart. Another run of the program started meanwhile never takes the code that crashed. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
    says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed, or its compile server is gone while functions still wait for their first calls).
    Its compile server rests when the program ends and the next run of the same build takes it, so the first typed
    line after a restart answers in seconds; an unused server ends by itself after five quiet minutes.

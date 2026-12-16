@@ -73,7 +73,7 @@ shell that started the run is closed. A line that crashes stops only that line: 
 the program goes on:` and the report, and the program goes on from the check point where the line ran. A save whose
 new code crashes right after the swap (until the loop that swapped comes round again) is reported, its swap taken
 back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save
-again to reload`), and the program goes on from that check point with its old code; the next save swaps in as usual. A run with nothing changed starts the last build at once; otherwise its first build prints a line per phase
+again to reload`), and the program goes on from that check point with its old code; the next save swaps in as usual. Another run of the same program started meanwhile never takes the crashed code. A run with nothing changed starts the last build at once; otherwise its first build prints a line per phase
 (`spite --hot-reload: building (41 s)`; piped, only past the first 5 s), and while it builds a count every 10 s
 (`building, 5120 functions built, 312 waiting, last Game.Hero.update (95 s)`), so a long one is not mistaken for a stall. A development build accepts every
 program a release build accepts and proves what it proves before the program starts, so it refuses what a release build refuses

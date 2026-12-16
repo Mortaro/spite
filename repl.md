@@ -458,7 +458,8 @@ holding that loop returns. A later save swaps in as usual. What the crashed code
 written. A save is swapped in where a pass of a loop of the program's own code ends, so it can be taken back
 there; while the program waits elsewhere (in a `Program.sleep`, say), the save waits for the next such place, at
 most about half a second, and a program with no loop of its own swaps it in without that guard. A crash anywhere
-else ends the program as in a release build.
+else ends the program as in a release build. Another run of the same program started meanwhile (a test that runs
+its executable again) never takes the code that crashed: it goes on with the code the first run went back to.
 
 ### Changing a class's attributes
 
