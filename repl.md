@@ -573,8 +573,9 @@ worked out while compiling, so the check folds away with the branch it guards.
   is built by the run itself as before, so the same errors are told. The executable needs its server: run
   alone, its first call stops at once and says so. A process the program starts from its own executable, as the
   test runner does for each test, first takes the code the first process took, then asks for its own. A save
-  leaves a function that has not run yet waiting for its first call, so `rebuilt` names only the classes whose
-  running code changed.
+  writes a function that has not run yet when it builds it again (its text changed, or it calls through a `type` the
+  save hands a new class), so `rebuilt` names it as a build where nothing waits would; any other one keeps waiting.
+  Reflection and `Class.instances` answer the same either way, also for a class a later save adds.
 - **The first build says how far it is.** While it builds, a hot-reload or REPL run prints a line on the error stream
   as it enters each phase, with the seconds so far: `spite --hot-reload: reading the program (0 s)`, `resolving
   names`, `building`, `proving`, `cleaning the built code`, `lowering`, `noting what a reload compares`, `writing the
