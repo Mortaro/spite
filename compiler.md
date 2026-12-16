@@ -18,9 +18,11 @@ its own `spite/build.spite`, `worker_stack_size`, is given as `--worker-stack-si
 program's source unless a path says so ([where the outputs go](#where-the-outputs-go)).
 
 ```
-spite                               in game: build its executable, and run it
+spite                               in game: the development build, run: hot reload and lines of Spite on a free port
+spite --release                     the optimised build, run: every pass, no port, no swap; what you ship and measure
 spite --check                       format it and check that it compiles, building nothing
-spite --build                       build it without running it
+spite --build                       build it without running it (add --release for the optimised executable)
+spite --connect --command="x"       send a line to the program a plain spite runs in this folder
 spite --executable-path=out/game.exe    build it there
 spite --serve=true                  set a field the program's spite/build.spite declares
 spite --final-classes=.spite/final  also write the merged classes as Spite into .spite/final
@@ -68,6 +70,37 @@ static ELF64 Linux one ([Linux builds](#linux-builds)). `mac` is not a target ye
 Mac executable and the library's `mac` folder holds only `Program`, so a `mac` compile is refused before it reads the
 program, with one error saying so. There is no `--mode`,
 no `--output` and no `--format`: each is an unknown flag.
+
+## Development and release builds
+
+A build without `--release` is the **development build** (D4690, D4700): `spite`, `spite --build` and `spite
+--check` alike. It is made to start and change fast, not to run fast: the plain translation with no optimisation
+pass, every function in a slot a save can re-point, the file watcher of [live reload](repl.md#live-reload---hot-reload)
+and the [REPL](repl.md#remote---repl-port) listening on `127.0.0.1`. It accepts and refuses exactly what the
+optimised build does, with the same words, and its program prints and answers the same; only the speed differs.
+`Build.development` and `Build.hot_reload` are `true` in it.
+
+- **The port.** With no `--repl-port`, the program takes the first free port from 41000, says so on its error output,
+  `spite: repl listening on 127.0.0.1:41000 (pick one with --repl-port=N); send it a line with spite --connect
+  --command="..." in this folder`, and writes it to `.spite/build/<name>.repl_port`. `spite --connect` with no port,
+  run in the program's folder, finds it there ([repl.md](repl.md#remote---repl-port)). The listener has no
+  authentication: anything on the machine can run code in the program through it.
+- **A program that ends still ends.** Once the entry constructor returns, the program ends as written, unless a
+  client is connected right then (it serves that client until it closes). An explicit `--repl-port=N`, or `--repl`
+  at the terminal, keeps the program running after its constructor until a line ends it (`Program().exit(0)`), as
+  a tool or a person driving it needs (D4701).
+- `--hot-reload=false` keeps the build inspectable without swapping code or listening; `--repl` or `--repl-port` with
+  it still listen, without the watcher.
+
+`--release` makes the **optimised build**: every pass, tree shaking, nothing in slots, never a port and never a swap.
+It is what you ship, what a benchmark measures and what the compiler's own build uses. Given with `--development`,
+`--hot-reload`, `--repl` or `--repl-port` it is refused: `'--release' makes the optimised build, which never swaps
+code nor listens for lines, and '--hot-reload' asks for the development build, which a build without --release
+already is: leave out one of them`. `--release` is the compiler's own flag, not a `Build` field; `--optimized` still
+only sets `Build.optimized`.
+
+Live reload and the REPL run on Windows, so a Linux build (`--target-operating-system=linux`, or the Linux compiler)
+has no development build: with or without `--release` it is the optimised one.
 
 How the compiler is built from source, and how it is put together, is in
 [spite_compiler](https://github.com/Spite-Language/spite_compiler)'s
@@ -220,14 +253,16 @@ made from, so an edited file, a new compiler or another setting finds no entry a
 | Linux | `$XDG_CACHE_HOME/spite/<compiler digest>/`, else `~/.cache/spite/<compiler digest>/` |
 
 The environment variable `SPITE_CACHE` names another folder in their place, as a test that wants a cache of its own
-does. Each compiler keeps a folder of its own, named by the digest of its executable; a folder no compiler has used
+does. Each compiler keeps a folder of its own, named by the digest of the source it was built from (the second line
+of its `.functions`, below), so the Windows and the Linux compiler of one version share it; a folder no compiler has used
 for 30 days is removed, and so are a folder's oldest entries once it passes 8 GB. The whole cache can be deleted
 whenever you like: the next compile only takes longer. It can be sent, too: copied to another folder or machine and
-named there by `SPITE_CACHE`, it is used as it is, since nothing in it names a folder of the machine that made it.
-A Windows and a Linux compiler keep separate folders for now.
+named there by `SPITE_CACHE`, it is used as it is, since nothing in it names a folder of the machine that made it,
+and a folder made on Windows serves a Linux compiler of the same version for every file both systems read.
 
-Today it keeps each file's tokens and tree, as read before any question about another class; what a file gets from the
-classes it names, and the code built from it, come next (spite_compiler#860). Many compiles may share it at once,
+Today it keeps each file's tokens and tree, as read, and its tree once its markup is lowered, kept with the answers it
+got from the classes it names (is a class a singleton, does a tag take children), so a file is lowered again only when
+one of those answers changes; the code built from it comes next (spite_compiler#860). Many compiles may share it at once,
 in one program or in many: an entry is written once and never changed, a writer writes it beside the others and gives
 it its name in one step, and an entry that is cut short or changed is not used, so the file is read again and the
 entry written again. A file that does not read cleanly is never kept: its mistakes are told on every compile.
@@ -241,7 +276,9 @@ field is a constant in the built program, the paths included.
 Beside every executable the compiler writes `<name>.functions`: one line per function of the code, with its start
 and end as offsets from the start of the code section and its key. Nothing of it is in the executable. When a native
 fault halts the program, the crash report reads that file to name the function that faulted and the functions that
-called it ([failure.md](failure.md)); without the file it prints only the fault line. Beside it goes
+called it ([failure.md](failure.md)); without the file it prints only the fault line. Its second line, `# source <digest>`,
+is the digest of every file the build read, which names the cache folder of a compiler
+([above](#the-cache-every-build-shares)). Beside it goes
 `<name>.crashes` too, one line per `crash` and `fallback` site, which a crash report's identity is looked up in
 ([failure.md](failure.md#what-a-crash-reports)).
 
@@ -313,10 +350,10 @@ Every option is a `Build` field with a literal default, declared by the standard
 | `high_ir` | `false` | writes the program's high representation to `<program>/.spite/build/<name>.high_ir.txt` |
 | `low_ir` | `false` | writes the program's low representation to `<program>/.spite/build/<name>.low_ir.txt` |
 | `optimized` | `false` | marks a release build the program's own code can read; a production build is optimised the same way without it |
-| `development` | `false` | an [inspectable build](#development-builds-and-tree-shaking): nothing tree-shaken, internals as ordinary objects |
+| `development` | `false`; `true` without `--release` | an [inspectable build](#development-builds-and-tree-shaking): nothing tree-shaken, internals as ordinary objects |
 | `repl` | `false` | runs the program, then opens a REPL on it at the terminal ([repl.md](repl.md)) |
-| `repl_port` | `0` (off) | serves the remote REPL on `127.0.0.1` at this port while the program runs ([repl.md](repl.md)) |
-| `hot_reload` | `false` | swaps changed classes into the running program; implies `development` ([repl.md](repl.md#live-reload---hot-reload)) |
+| `repl_port` | `0` (a free one) | the port the REPL listens on in `127.0.0.1` while the program runs; `0` takes the first free one from 41000 in a build that swaps code ([repl.md](repl.md#remote---repl-port)) |
+| `hot_reload` | `false`; `true` without `--release` | swaps changed classes into the running program, and listens for lines; implies `development` ([repl.md](repl.md#live-reload---hot-reload)) |
 | `debug_memory` | `false` | counts allocations and frees and prints them when the program ends ([below](#counting-memory---debug-memory)) |
 | `trace_fallbacks` | `false` | writes each `fallback` taken of the program to the error stream as it fails, not only in a crash's report ([failure.md](failure.md#what-a-crash-reports)) |
 | `target_operating_system` | `windows` | the system the program reads it is built for, `windows`, `linux` or `mac`, and whose library folder is read; `windows` writes a Windows x64 executable and `linux` a static ELF64 Linux one ([Linux builds](#linux-builds)), and `mac` is refused up front with one error, since the compiler writes no Mac executable yet and its library folder holds only `Program`; read from the flag alone, never from `spite/build.spite` ([above](#where-the-standard-library-comes-from)) |
@@ -346,12 +383,12 @@ page.
 
 ### Measure only a production build
 
-REPL and live-reload builds are slower on purpose. They exist to tell you more while the program runs: every
-function sits in a slot so it can be swapped, and a REPL line can be compiled into the running program. None of that is free, and none of it is meant to be fast.
+The development build, the plain `spite`, is slower on purpose. It exists to start fast and tell you more while the
+program runs: every function sits in a slot so it can be swapped, and a REPL line can be compiled into the running
+program. None of that is free, and none of it is meant to be fast.
 
-So any benchmark or performance comparison of Spite uses a build with no `--repl`, no `--repl-port`, no
-`--hot-reload` and no `--debug-memory` (which counts every allocation). A number measured on any other build
-describes the tooling, not the program.
+So any benchmark or performance comparison of Spite uses `--release`, with no `--debug-memory` (which counts every
+allocation). A number measured on any other build describes the tooling, not the program.
 
 ## Pass settings to the program
 
@@ -422,10 +459,10 @@ A normal build keeps only what the program uses: a condition on a codegen value 
 branch, a template exists only for the names called, and reflection only where it is read
 ([metaprogramming.md](metaprogramming.md#tree-shaking)).
 
-An **inspectable build** (`--development`, `--hot-reload`, `--repl` or `--repl-port`) keeps every attribute in its
+An **inspectable build** (a build without `--release`, or `--development`, `--hot-reload`, `--repl` or `--repl-port`) keeps every attribute in its
 declared place and the singletons that hold nothing, such as `Build`, as ordinary objects. Every inspectable
-build, `--development` alone included, builds the functions a plain build builds and proves what a plain build
-proves, so it accepts every program a plain build accepts (a build that swaps code starts the program first, and its
+build, `--development` alone included, builds the functions a release build builds and proves what a release build
+proves, so it accepts every program a release build accepts (a build that swaps code starts the program first, and its
 compile server runs the proofs that only judge right after, printing their refusals on the program's console); a build that swaps code (`--hot-reload`, `--repl`,
 `--repl-port`) compiles a function the running program lacks when a reload or a REPL line first calls it, and adds it
 ([repl.md](repl.md#live-reload---hot-reload)); run on Windows without `--build`, it writes the machine code of what the

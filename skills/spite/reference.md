@@ -25,12 +25,14 @@ Run every command in the program's folder (`cd program`): the compiler builds th
 is given by position.
 
 ```
-spite                                   build .spite/build/program.exe and run it
+spite                                   the development build, run: reloads every save, listens for lines on a free port it prints
+spite --release                         the optimised build, run: what you ship and measure (every pass, no port, no swap)
+spite --connect --command="..."         send a line to the program a plain spite runs in this folder (it finds the port)
 spite --debug-memory                    print the allocation balance at the end; writes <name>.classes (object number, class); a block written after its free stops it (the program wrote memory after freeing it)
 spite --repl                            run with a console of Spite lines (a REPL)
-spite --repl-port=4000                  serve REPL lines; spite --connect=4000 --command="..." sends one
+spite --repl-port=4000                  listen on that port, and stay up after the constructor returns until a line ends it
 spite --check                           format and compile: the errors, if any (builds nothing, keeps an old executable)
-spite --build                           build .spite/build/program.exe without running it (on Linux: .spite/build/program, no ending, already executable)
+spite --build                           build .spite/build/program.exe without running it (--release --build: the optimised one) (on Linux: .spite/build/program, no ending, already executable)
 spite --check --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lookups that walk their parents), each with its line and why, linked relative to the report (absolute when on another drive); a build also lists every drop place (what goes and why)
 spite --low-ir                          also write .spite/build/program.low_ir.txt; each drop, free and retain ends with | site: the name, line and why (scope end, overwrite, last use, the proof that frees it); threads show as named instructions (a thread running _pool_worker, lock, unlock, wait on the condition, wake, pause), never a system's function
 spite --high-ir                         also write .spite/build/program.high_ir.txt: each function as the compiler holds it; a folded operation reads (6 folded from cut subtract 1), a check it dropped (index add 1, proven to fit)
@@ -39,12 +41,14 @@ spite --final-classes=.spite/final --desugar --check   the same, for reading: op
 spite --player-count=2                  a field the program's spite/build.spite declares (kebab-case)
 ```
 
-**Iterate on the running program, not by rebuilding**. Start it once with
-`spite --hot-reload --repl-port=4000` and keep it running (it stays up after its constructor returns, until
-a line calls `Program().exit(0)`). The port belongs to that run: a run the program starts of its own executable (each
-test `Test` runs apart) goes on without the port and says `spite: another run of this program serves ...`; a port
-another program holds stops the start with `error: the REPL could not listen on 127.0.0.1:4000, which another
-program holds: build with another --repl-port`. Save a file, then send a line of Spite: `spite --connect=4000 --command="..."`
+**Iterate on the running program, not by rebuilding**. Start it once with a plain `spite` (the development build:
+hot reload, and lines on the first free port from 41000, printed and written to `.spite/build/<name>.repl_port`;
+D4690) and keep it running. It ends when its constructor returns, unless a client is connected then; `spite
+--repl-port=4000` stays up after the constructor until a line calls `Program().exit(0)`. The port belongs to that run:
+a run the program starts of its own executable (each test `Test` runs apart) goes on without it (on a given port
+saying `spite: another run of this program serves ...`); a given port another program holds stops the start with
+`error: the REPL could not listen on 127.0.0.1:4000, which another program holds: build with another --repl-port`.
+The listener has no authentication, on `127.0.0.1` only. Save a file, then send a line of Spite: `spite --connect --command="..."` (in the folder; `--connect=4000` from anywhere)
 first swaps in every save the watcher has seen, then runs the line in the program and answers one JSON line, the
 value and its class or the compiler's error; objects keep their state. A line sent while the constructor still runs
 waits at each check point until every attribute of the program it reads (through the program's functions it calls)
@@ -71,14 +75,15 @@ new code crashes right after the swap (until the loop that swapped comes round a
 back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save
 again to reload`), and the program goes on from that check point with its old code; the next save swaps in as usual. A run with nothing changed starts the last build at once; otherwise its first build prints a line per phase
 (`spite --hot-reload: building (41 s)`; piped, only past the first 5 s), and while it builds a count every 10 s
-(`building, 5120 functions built, 312 waiting, last Game.Hero.update (95 s)`), so a long one is not mistaken for a stall. A `--hot-reload` build accepts every
-program a plain build accepts and proves what it proves before the program starts, so it refuses what a plain build refuses
-(its fixes restart the compile as a plain build's do, so it tells the same fixes, the ones a first fix exposes included); a save (or a line) that breaks a proof code in another,
+(`building, 5120 functions built, 312 waiting, last Game.Hero.update (95 s)`), so a long one is not mistaken for a stall. A development build accepts every
+program a release build accepts and proves what it proves before the program starts, so it refuses what a release build refuses
+(its fixes restart the compile as a release build's do, so it tells the same fixes, the ones a first fix exposes included); a save (or a line) that breaks a proof code in another,
 unchanged file rests on is refused the same way, the answer naming that file: change it too, or start again. A
 line or save that calls a function the program never called compiles it then, but a save that first calls `Program().live_allocations()` or `live_bytes()` in a `--hot-reload` build that never counted them is refused: start it again. A `--debug-memory` run still balances
 after reloads: what new code brings in is freed at exit. Use `--check` only for the errors
-or for a program that cannot stay running, and run the tests before calling the work done. Measure speed only on a
-production build (no `--repl`, `--repl-port`, `--hot-reload` or `--debug-memory`): `--optimized` only sets
+or for a program that cannot stay running, and run the tests before calling the work done. Measure speed only on
+`spite --release` (no `--debug-memory`); `--release` with `--hot-reload`, `--repl` or `--repl-port` is refused, and on
+Linux every build is the optimised one: `--optimized` only sets
 `Build.optimized` and does not make the program faster. A field of the program's `spite/build.spite` that no flag sets is
 read from its variable (`PLAYER_COUNT=2`), then from a `.env` line in the folder. `--target-operating-system=linux`
 writes a static ELF64 Linux executable (System V, threads and fault reports as on Windows, `--build` or `--check`
@@ -1427,7 +1432,7 @@ its read is the error everywhere.
 a class prints once it declares `func to_string(): String`, and `debug` shows any value's state, a class as
 `Name { attribute: value }`, through the `to_debug()` every value has), `File(path)` (a path is a `Path`, and text casts into it wherever one is wanted: a literal needs nothing, `File("data.txt")`, and `File("")` is a compile error; computed text is a `Path?` narrowed first, `var level: Path? = "{folder}/forest.txt"`, `crash level`, `File(level)`, since empty text and text holding a zero byte are not paths; `Directory`, `File` and `Process.working_directory` take one, and `path.name`, `extension`, `parent`, `is_rooted` and `joined(other)` ask it (a `parent` or `joined` path is handed to the system as its tidied text, so `Directory(path.parent)` opens the parent; the parent of a path ending in `..` climbs once more: `..` gives `../..`; a path of any length works, past Windows' 260 characters too, handed over there in the long `\\?\` form, except as a process's working directory); `GitPath` is a pinned place in a repository, kept apart so it cannot reach `File`: `var engine: GitPath = "github.com/example/engine@a3f2c91/core"`, with `repository`, `commit`, `folder` (empty for none), `is_local`, `is_remote`, `is_a_url`, and `null` for a commit that is not 7 to 40 lowercase hexadecimal digits, no repository, or a folder outside it; `file_name`, `read_as_string(): String?`, `write_string(text)`,
 `append_string(text)`, `byte_count()`, `last_written()`, `exists`, `remove`, `move_to(path)`: renames or moves, `false` when something is already there; bytes are a `Buffer`: `read_as_buffer(): Buffer?` (the whole file; read or mapped is the compiler's choice), `read_buffer_at(position, count): Buffer?` for a file too big for one buffer, `write_buffer(buffer)`, `append_buffer(buffer): Long?` where they start), `is_executable` (read and set: on Linux `true` adds execute where read is allowed, like `chmod +x`, `false` removes it; on Windows always `false`), `Directory(path)` (`path`, `folder_name`, `entries(): List<Directory.Entry>?` (`null` when the folder cannot be opened; each entry a `Directory` or a `File`, switched on;
-one kind is `entries.filter_files()` or `filter_directories()`, never a helper of its own), `exists`, `create`, `remove()` (an empty folder), `remove_all()` (everything inside, then the folder; a link inside is
+one kind is `entries.filter_files()` or `filter_directories()`, never a helper of its own), `exists`, `create`, `remove()` (an empty folder, or a link to one as a link), `remove_all()` (everything inside, then the folder; a link inside is
 removed, never followed; both `false` when something stays), `move_to(path)`),
 `Process(command, arguments)` (`run(): Integer?`, `null` when the command could not start; `read_output_as_string(): String?` or `read_output_as_buffer(): Buffer?`, `null` before a run: standard output only, `with_errors = true` adds the error stream, `keeps_errors_apart = true` reads it apart through `read_errors_as_string()`; `time_limit = Duration(...)` stops the child past it, `run()` answering `null` and `was_stopped` true; each argument reaches the child whole, `-key=value with spaces` as `-key="value with spaces"` on Windows; `working_directory` and `environment_variables["NAME"] = "value"` set for the child alone), `Program()` (`exit(code)`, `sleep(duration)`,
 `environment(name): String?`, `executable_path(): String?`, `working_directory(): String?`). The library halts only on the program's own mistakes (an index outside a text, a negative count); what the outside world does is an answer (`T?` or `Boolean`): a file, a folder, a lock, a process, a line of input that is not UTF-8, the system refusing a call, random bytes not given (`SecureRandom().random_buffer(count): Buffer?`), the machine's zone (`zones.system(): TimeZone?`), and the program decides with `fallback` or `crash`. `Console` is a singleton: `Console()` is the same instance everywhere, bound once

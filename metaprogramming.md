@@ -1505,7 +1505,7 @@ at compile time:
 This is tree shaking over the program's own model.
 
 Every inspectable build (`--development`, `--hot-reload`, `--repl` or `--repl-port`) builds the functions reachable from
-the entry constructor, as a plain build does, and keeps the run-time tables of every class; a build that swaps code
+the entry constructor, as a release build does, and keeps the run-time tables of every class; a build that swaps code
 builds a function the first time a reload or a REPL line reaches it
 ([compiler.md](compiler.md#development-builds-and-tree-shaking)). What is decided while compiling is decided there
 too: templates are still generated only for the names called, and conditions on codegen values still fold. Every optimisation the compiler makes on its own, and the builds it applies in, is listed in
