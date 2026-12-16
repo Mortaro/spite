@@ -10,10 +10,23 @@ func UnchangedFunctions(starting_low: LoweredProgram) {
 # ../../HOT_RELOAD.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
 func note_the_digests() {
     fallback low.hot_reload
-    low.lowered_functions.each(note_a_digest)
+    var digests = low.lowered_functions.map(digest_of)
+    var index = 0
+    while index < low.lowered_functions.count() {
+        var function = low.lowered_functions[index]
+        var digest = digests[index]
+        crash digest
+        low.lowered_digests[function.key] = digest
+        index = index + 1
+    }
 }
 
 func note_a_digest(function: LowFunction) {
+    low.lowered_digests[function.key] = digest_of(function)
+}
+
+# ../../HOT_RELOAD.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
+func digest_of(function: LowFunction): String {
     var printer = Printers.LowIntermediaryRepresentation.Printer(function)
     var text = printer.text()
     var decimals = List<String>()
@@ -37,7 +50,7 @@ func note_a_digest(function: LowFunction) {
         add_the_data(digest, label)
         index = index + 1
     }
-    low.lowered_digests[function.key] = digest.digest_text()
+    return digest.digest_text()
 }
 
 # ../../HOT_RELOAD.md#a-reload-writes-only-the-functions-whose-lowered-code-changed

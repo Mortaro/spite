@@ -683,10 +683,14 @@ flags are the same, and every program file the kept manifest lists has the diges
 anything else the build wrote under `.spite/` aside), the run
 puts the kept manifest back as the running one and starts the executable at once, without mapping or building
 anything, and starts the compile server beside it as after a build, or takes the one its last run left resting
-([A program started again reuses its compile server](#a-program-started-again-reuses-its-compile-server)). Any other run builds as before.
+([A program started again reuses its compile server](#a-program-started-again-reuses-its-compile-server)). A kept
+build that still leaves functions to their first calls (its manifest lists `waiting` keys: the server has not yet
+written it whole) starts only when it takes its resting server, which answers those first calls; with no such
+server it is built again (D4760). Any other run builds as before.
 `<program>.build_kept` says which it did, on every such run: `started the kept build`, or `built again:` and why
-(there is no kept build, the kept build has no key or no manifest, the compiler changed, the flags differ, or the
-first file that changed; `tests/hot_reload_says_why_it_built_again`). The standard
+(there is no kept build, the kept build has no key or no manifest, the compiler changed, the flags differ, the
+first file that changed, or the kept build leaves functions to their first calls and no resting compile server
+holds it; `tests/hot_reload_says_why_it_built_again`, `tests/hot_reload_waiting_kept_build_needs_its_server`). The standard
 library is installed with the compiler, so a new compiler is the only way it changes.
 
 ## A development build proves before the program starts
@@ -704,7 +708,7 @@ build on Theseus waited 75 s for a new server to build the whole program. When i
 watcher, for a killed run) writes `<program>.compile_server_asks` (so running checks stop) and sends `ended`. A run
 of a development start sends it without waiting for the answer and returns at once; the next run first asks the
 server `settled`, which it answers once everything asked before is answered, so the kept build it then reads is
-whole (D4670). A server
+never half-written (D4670). A server
 that still holds the kept build, the one `<program>.build_host` and `<program>.build_key` describe, answers
 `resting <n>` and keeps listening; any other server answers `ending`, writes its stop file and ends. A server holds the
 kept build when it started on it (the running manifest was the kept one) and no answer since changed a program file
@@ -723,7 +727,9 @@ kept build`.
 A resting server ends by itself after a quiet while: the watcher waits 300 seconds (`Launch._quiet_seconds`, short
 because a server holds the whole program in memory) and sends `quiet <n>`; a server still in rest `<n>` answers
 `ending` and ends (`ended after a quiet while with no program`), and one a run took since answers `busy` and stays
-with its new program. A program started alone (the spec runner's) keeps the old watcher: its server ends with it.
+with its new program. A server that still holds the start's lowering writes the kept build whole right before it
+ends there (`wrote the kept build whole`), never when its program ends, so a run within the quiet while takes it at
+once and runs the started executable, whose waiting functions the server answers (D4760). A program started alone (the spec runner's) keeps the old watcher: its server ends with it.
 `tests/hot_reload_run_again_takes_the_resting_server` and `tests/hot_reload_server_rests_after_a_killed_run` show
 it.
 

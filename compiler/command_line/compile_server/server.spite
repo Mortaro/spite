@@ -112,6 +112,7 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var written = clock.now()
     var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(low)
     unchanged.note_the_digests()
+    var digested = clock.now()
     outputs.built_digests = quick.file_digests
     outputs.write_the_start_manifest(kept, generator)
     outputs.built_digests = Dictionary<String, String>()
@@ -122,18 +123,20 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var lowering_time = lowered - built
     var linking = linked - lowered
     var writing = written - linked
-    var noting = noted - written
+    var digesting = digested - written
+    var noting = noted - digested
     var building_ms = building.total('milliseconds')
     var lowering_ms = lowering_time.total('milliseconds')
     var linking_ms = linking.total('milliseconds')
     var writing_ms = writing.total('milliseconds')
+    var digesting_ms = digesting.total('milliseconds')
     var noting_ms = noting.total('milliseconds')
     var waiting = low.compiled_on_first_call.count()
     var every = low.lowered_functions.count()
     var log_path = command_line.beside_the_executable("compile_server.log")
     launch.append_a_line(
         log_path,
-        "wrote the start: built and proved in {building_ms} ms, lowered in {lowering_ms} ms, linked in {linking_ms} ms ({waiting} of {every} functions wait for their first call), written in {writing_ms} ms; the program runs while the digests and the manifest take {noting_ms} ms",
+        "wrote the start: built and proved in {building_ms} ms, lowered in {lowering_ms} ms, linked in {linking_ms} ms ({waiting} of {every} functions wait for their first call), written in {writing_ms} ms; the program runs while the digests take {digesting_ms} ms and the manifest {noting_ms} ms",
     )
     return true
 }
@@ -267,7 +270,6 @@ func answered_about_its_rest(connection: Tcp.Connection, quick: QuickReload, wor
             resting = true
             rests = rests + 1
             quick.forget_the_typed_lines()
-            write_the_whole_build(quick, launch, log_path)
             launch.append_a_line(
                 log_path,
                 "resting {rests} after its program ended: the next run of the same build takes it",
@@ -282,6 +284,9 @@ func answered_about_its_rest(connection: Tcp.Connection, quick: QuickReload, wor
         said = words[1]
     }
     if asking == "quiet" and resting and said == rests.to_string() {
+        if keeps_the_build {
+            write_the_whole_build(quick, launch, log_path)
+        }
         launch.append_a_line(log_path, "ended after a quiet while with no program (rest {rests})")
         return ends(connection, launch)
     }
@@ -301,7 +306,10 @@ func answered_about_its_rest(connection: Tcp.Connection, quick: QuickReload, wor
 # ../../../DEVELOPMENT_BUILDS.md#the-kept-build-is-written-whole
 func write_the_whole_build(quick: QuickReload, launch: Launch, log_path: String) {
     var started = clock.now()
-    fallback first_calls.wrote_the_whole_build(quick)
+    quick.outputs.built_digests = quick.file_digests
+    var wrote = first_calls.wrote_the_whole_build(quick)
+    quick.outputs.built_digests = Dictionary<String, String>()
+    fallback wrote
     var kept_build = KeptBuild(command_line)
     kept_build_mark = kept_build.mark_of_the_running_build()
     var finished = clock.now()
