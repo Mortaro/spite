@@ -220,14 +220,16 @@ made from, so an edited file, a new compiler or another setting finds no entry a
 | Linux | `$XDG_CACHE_HOME/spite/<compiler digest>/`, else `~/.cache/spite/<compiler digest>/` |
 
 The environment variable `SPITE_CACHE` names another folder in their place, as a test that wants a cache of its own
-does. Each compiler keeps a folder of its own, named by the digest of its executable; a folder no compiler has used
+does. Each compiler keeps a folder of its own, named by the digest of the source it was built from (the second line
+of its `.functions`, below), so the Windows and the Linux compiler of one version share it; a folder no compiler has used
 for 30 days is removed, and so are a folder's oldest entries once it passes 8 GB. The whole cache can be deleted
 whenever you like: the next compile only takes longer. It can be sent, too: copied to another folder or machine and
-named there by `SPITE_CACHE`, it is used as it is, since nothing in it names a folder of the machine that made it.
-A Windows and a Linux compiler keep separate folders for now.
+named there by `SPITE_CACHE`, it is used as it is, since nothing in it names a folder of the machine that made it,
+and a folder made on Windows serves a Linux compiler of the same version for every file both systems read.
 
-Today it keeps each file's tokens and tree, as read before any question about another class; what a file gets from the
-classes it names, and the code built from it, come next (spite_compiler#860). Many compiles may share it at once,
+Today it keeps each file's tokens and tree, as read, and its tree once its markup is lowered, kept with the answers it
+got from the classes it names (is a class a singleton, does a tag take children), so a file is lowered again only when
+one of those answers changes; the code built from it comes next (spite_compiler#860). Many compiles may share it at once,
 in one program or in many: an entry is written once and never changed, a writer writes it beside the others and gives
 it its name in one step, and an entry that is cut short or changed is not used, so the file is read again and the
 entry written again. A file that does not read cleanly is never kept: its mistakes are told on every compile.
@@ -241,7 +243,9 @@ field is a constant in the built program, the paths included.
 Beside every executable the compiler writes `<name>.functions`: one line per function of the code, with its start
 and end as offsets from the start of the code section and its key. Nothing of it is in the executable. When a native
 fault halts the program, the crash report reads that file to name the function that faulted and the functions that
-called it ([failure.md](failure.md)); without the file it prints only the fault line. Beside it goes
+called it ([failure.md](failure.md)); without the file it prints only the fault line. Its second line, `# source <digest>`,
+is the digest of every file the build read, which names the cache folder of a compiler
+([above](#the-cache-every-build-shares)). Beside it goes
 `<name>.crashes` too, one line per `crash` and `fallback` site, which a crash report's identity is looked up in
 ([failure.md](failure.md#what-a-crash-reports)).
 
