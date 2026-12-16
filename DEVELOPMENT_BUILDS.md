@@ -201,8 +201,8 @@ with `--writes-the-start`, its error stream into `<name>.development_start_said`
    resting server and runs the started executable again (D4760).
 
 When the server ends without writing `<name>.development_start` (a compile error), the batch
-writes `<name>.development_start_ended`, and the run builds and runs the program itself exactly as before, so
-errors are told the same way. `--build`, `--check`, Linux and release builds never start this way.
+writes `<name>.development_start_ended`, the watcher started for the program ends at once, and the run builds and
+runs the program itself exactly as before, so errors are told the same way. `--build`, `--check`, Linux and release builds never start this way.
 
 ### What is written whole at the start
 
