@@ -759,8 +759,9 @@ CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID`): the new thread's `fs` i
 record's thread identity when the thread ends and wakes its futex, which `WaitForSingleObject` waits on;
 `let_the_thread_go` gives the region back once the thread ended. A lock is a futex word (0 free, 1 held, 2 held with sleepers), a
 condition variable a futex sequence a wake steps (a sleeper may wake early, as on Windows), `Sleep(0)` is
-`sched_yield`, and `processor_count` counts the processors `sched_getaffinity` allows. What the standard library leaves to each system and a Linux build lacks (files, sockets, processes, time
-zones ...) is refused by the library's `linux` folder itself, with a `crash` on a private `Build` field that is false.
+`sched_yield`, and `processor_count` counts the processors `sched_getaffinity` allows. What a Linux build cannot do yet is refused by the target: a hot-reload or REPL build by `refusals.spite`
+(`check_the_swaps`, spite_compiler#297), since the library's `linux` folder swaps code in and reads typed lines
+already but the generator writes no reload host for Linux.
 A crash report walks its callers through the frame pointers: `RtlCaptureContext`, `RtlLookupFunctionEntry` and
 `RtlVirtualUnwind` are routines that read the `rbp` chain (every code address has an entry, a frame pointer of zero
 ends the walk), so no unwind table is written. A resumable function points `rbp` at its frame on the heap, so the
