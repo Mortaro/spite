@@ -199,6 +199,15 @@ func imported(name: String, arguments: List<Integer>): Integer {
     return target
 }
 
+# ../../../HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped
+func waited_for(name: String, arguments: List<Integer>): Integer {
+    var target = writing.new_register()
+    var made = LowIntermediaryRepresentation.Instructions.ImportCall(target, name, arguments, "", 0)
+    made.waits_outside = true
+    writing.emit(made)
+    return target
+}
+
 # ../../../OPTIMIZATIONS.md#the-thread-primitives-are-instructions-of-their-own
 func thread_primitive(primitive: String, arguments: List<Integer>) {
     var made = LowIntermediaryRepresentation.Instructions.ThreadPrimitive(-1, primitive, arguments)

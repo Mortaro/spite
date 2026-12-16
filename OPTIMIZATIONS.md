@@ -1582,7 +1582,8 @@ A `--hot-reload` build now allocates as every other build does, with the small b
 
 `_reload_settle` walks the chunks of every thread's lists, each block by its size class from byte 112 to where the
 chunk's carving has reached, and the list of large blocks, and hands each live block that holds an object to
-`_reload_settle_an_object`, which does what the walk of the live list did. A page whose blocks are all free stays with
+`_reload_settle_an_object`, which does what the walk of the live list did, with every other thread stopped
+([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped)). A page whose blocks are all free stays with
 its chunk in such a build, so every block of a chunk can be read; a whole chunk still goes back to the system.
 
 **When it does not apply:** a build that counts memory keeps the live list: `--debug-memory`, a REPL (a typed line can

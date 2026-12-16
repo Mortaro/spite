@@ -2,15 +2,19 @@
 
 var cache = Cache()
 var gathering = Diagnostics.Gathering()
+var generated_lines = Diagnostics.GeneratedLines()
 
-var _version = 1
+var _version = 2
+var _desugared_version = 1
 
 # ../../DEVELOPMENT_BUILDS.md#units
 func tree_of(parsing: AbstractSyntaxTree, is_on_disk: Boolean): AbstractSyntaxTree.Shapes.SourceFile {
+    var digest = cache.file_digests.digest_of(parsing.path, parsing.text, is_on_disk)
+    cache.sources.note(parsing.path, parsing.namespace, digest)
     if not cache.is_on() {
         return parsing.run()
     }
-    var key = key_of(parsing, is_on_disk)
+    var key = key_of_the_digest(parsing, digest)
     var kept = cache.entry(key)
     if kept {
         var reading = FileEntry.TreeReading(kept, parsing.path)
@@ -33,6 +37,11 @@ func tree_of(parsing: AbstractSyntaxTree, is_on_disk: Boolean): AbstractSyntaxTr
 # ../../DEVELOPMENT_BUILDS.md#keys
 func key_of(parsing: AbstractSyntaxTree, is_on_disk: Boolean): String {
     var digest = cache.file_digests.digest_of(parsing.path, parsing.text, is_on_disk)
+    return key_of_the_digest(parsing, digest)
+}
+
+# ../../DEVELOPMENT_BUILDS.md#keys
+func key_of_the_digest(parsing: AbstractSyntaxTree, digest: String): String {
     var key = Key("file", _version)
     key.add(parsing.namespace)
     key.add(parsing.fixes_as_class)
@@ -40,4 +49,86 @@ func key_of(parsing: AbstractSyntaxTree, is_on_disk: Boolean): String {
     key.add_flag(parsing.keeps_the_comments)
     key.add(digest)
     return key.text()
+}
+
+# contract.md#the-desugared-entry
+func desugared(
+    parsing: AbstractSyntaxTree,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    is_on_disk: Boolean,
+    symbols: Symbols.SymbolTable,
+): AbstractSyntaxTree.Shapes.SourceFile {
+    var desugaring = Symbols.Desugaring(symbols)
+    if not cache.is_on() {
+        desugaring.run(parsing, tree)
+        return tree
+    }
+    var early_key = desugared_key_of(parsing, is_on_disk, desugaring)
+    var record = cache.record_of(early_key)
+    if record {
+        var answers = desugaring.answers_now(record.questions, tree)
+        var answered_key = answered_key_of(early_key, record.questions, answers)
+        var kept = cache.entry(answered_key)
+        if kept {
+            var reading = FileEntry.TreeReading(kept, parsing.path)
+            var entry = reading.desugared_entry()
+            generated_lines.hold_the_rows(parsing.path, entry.held_rows)
+            desugaring.tell_again(entry.tree)
+            return entry.tree
+        }
+    }
+    var raised = gathering.raised
+    var rows_before = generated_lines.rows_of(parsing.path)
+    var held_before = rows_before.count()
+    desugaring.run(parsing, tree)
+    if gathering.raised == raised {
+        var rows = generated_lines.rows_of(parsing.path)
+        var held = rows_after(rows, held_before)
+        var asked = desugaring.asked
+        var key = answered_key_of(early_key, asked.questions, asked.answers)
+        var writing = FileEntry.TreeWriting(parsing.path)
+        var bytes = writing.bytes_of_a_desugared(tree, held)
+        cache.keep(key, bytes)
+        if not record {
+            cache.keep_record(early_key, asked)
+        }
+    }
+    return tree
+}
+
+# contract.md#the-desugared-entry
+func desugared_key_of(parsing: AbstractSyntaxTree, is_on_disk: Boolean, desugaring: Symbols.Desugaring): String {
+    var read_key = key_of(parsing, is_on_disk)
+    var key = Key("desugared", _desugared_version)
+    key.add(read_key)
+    var pings = desugaring.pings_on_reload()
+    key.add_flag(pings)
+    return key.text()
+}
+
+# ../../DEVELOPMENT_BUILDS.md#keys
+func answered_key_of(early_key: String, questions: List<String>, answers: List<String>): String {
+    var key = Key("answered", _desugared_version)
+    key.add(early_key)
+    var index = 0
+    while index < questions.count() {
+        var question = questions[index]
+        var answer = answers[index]
+        crash answer
+        key.add(question)
+        key.add(answer)
+        index = index + 1
+    }
+    return key.text()
+}
+
+func rows_after(rows: List<String>, start: Integer): List<String> {
+    var after = List<String>()
+    var index = start
+    while index < rows.count() {
+        var row = rows[index]
+        after.append(row)
+        index = index + 1
+    }
+    return after
 }

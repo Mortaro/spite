@@ -2,6 +2,8 @@
 
 var kinds: List<AbstractSyntaxTree.Tokens.Token.Kind> = AbstractSyntaxTree.Tokens.Token.Kind.values
 var child_kinds: List<AbstractSyntaxTree.Shapes.Markup.Child.Kind> = AbstractSyntaxTree.Shapes.Markup.Child.Kind.values
+var read_binaries = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
+var read_attributes = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
 var reading: ByteReading
 
 # ../../../DEVELOPMENT_BUILDS.md#units
@@ -22,6 +24,14 @@ func entry(): FileEntry {
     }
     crash reading.is_at_the_end()
     return FileEntry(tree, tokens)
+}
+
+# ../contract.md#the-desugared-entry
+func desugared_entry(): DesugaredEntry {
+    var tree = file()
+    var held_rows = reading.texts()
+    crash reading.is_at_the_end()
+    return DesugaredEntry(tree, held_rows)
 }
 
 func token(): AbstractSyntaxTree.Tokens.Token {
@@ -63,12 +73,14 @@ func file(): AbstractSyntaxTree.Shapes.SourceFile {
     var live_unfollowed = reading.texts()
     var live_unfollowed_lines = reading.numbers()
     var live_unheard = reading.texts()
+    var live_attributes = reading.texts()
+    var live_attribute_types = reading.texts()
     var live_writes = reading.texts()
     var live_writes_lines = reading.numbers()
     var live_keys = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
     left = reading.count()
     while left > 0 {
-        var next_binary = binary()
+        var next_binary = kept_binary()
         live_keys.append(next_binary)
         left = left - 1
     }
@@ -76,7 +88,7 @@ func file(): AbstractSyntaxTree.Shapes.SourceFile {
     var live_passed = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
     left = reading.count()
     while left > 0 {
-        var next_attribute = attribute()
+        var next_attribute = kept_attribute()
         live_passed.append(next_attribute)
         left = left - 1
     }
@@ -99,6 +111,8 @@ func file(): AbstractSyntaxTree.Shapes.SourceFile {
     read.live_unfollowed = live_unfollowed
     read.live_unfollowed_lines = live_unfollowed_lines
     read.live_unheard = live_unheard
+    read.live_attributes = live_attributes
+    read.live_attribute_types = live_attribute_types
     read.live_writes = live_writes
     read.live_writes_lines = live_writes_lines
     read.live_keys = live_keys
@@ -235,7 +249,19 @@ func attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
     read.line = line
     read.path = path
     read.holds_a_singleton = holds_a_singleton
+    read_attributes.append(read)
     return read
+}
+
+# ../contract.md#the-desugared-entry
+func kept_attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+    var place = reading.count()
+    if place == 0 {
+        return attribute()
+    }
+    var kept = read_attributes[place - 1]
+    crash kept
+    return kept
 }
 
 func function(): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
@@ -755,7 +781,19 @@ func binary(): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
     read.column = column
     read.left = left
     read.right = right
+    read_binaries.append(read)
     return read
+}
+
+# ../contract.md#the-desugared-entry
+func kept_binary(): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+    var place = reading.count()
+    if place == 0 {
+        return binary()
+    }
+    var kept = read_binaries[place - 1]
+    crash kept
+    return kept
 }
 
 func unary(): AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {

@@ -5,6 +5,8 @@ var hashing = Sha256()
 var root: String
 var path: String
 
+var _source_heading = "# source "
+
 func CompilerDigest(starting_root: String, starting_path: String) {
     root = starting_root
     path = starting_path
@@ -12,6 +14,10 @@ func CompilerDigest(starting_root: String, starting_path: String) {
 
 # ../../DEVELOPMENT_BUILDS.md#keys
 func of_the_compiler(): String {
+    var source = source_of_the_compiler()
+    if not source.is_empty() {
+        return source
+    }
     var file_path: Path? = path
     fallback file_path
     var file = File(file_path)
@@ -38,6 +44,34 @@ func of_the_compiler(): String {
     var hexadecimal = Hexadecimal()
     var digest = hexadecimal.of(hashed)
     remember(memo_path, digest)
+    return digest
+}
+
+# contract.md#a-compiler-names-its-tree-by-its-source
+func source_of_the_compiler(): String {
+    var stem = path
+    if path.ends_with(".exe") {
+        var length = path.length()
+        var cut = path.slice(0, length - 4)
+        crash cut
+        stem = cut
+    }
+    var map_path: Path? = "{stem}.functions"
+    fallback map_path
+    var map = File(map_path)
+    fallback map.exists()
+    var text = map.read_as_string()
+    fallback text
+    var end = text.index_of("\n")
+    fallback end
+    var heading_length = _source_heading.length()
+    var start = end + 1 + heading_length
+    var stop = start + 64
+    fallback stop <= text.length()
+    var heading = text.slice(end + 1, start)
+    fallback heading and heading == _source_heading
+    var digest = text.slice(start, stop)
+    fallback digest
     return digest
 }
 

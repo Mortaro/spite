@@ -58,7 +58,7 @@ func SpareProgram() {
 SPITE
 
 start=$SECONDS
-(cd "$work/spite_compiler" && "$compiler" --build --executable-path=../spare_compiler.exe) > "$work/build.txt" 2>&1
+(cd "$work/spite_compiler" && "$compiler" $(bash "$here/scripts/release_flag.sh" "$compiler") --build --executable-path=../spare_compiler.exe) > "$work/build.txt" 2>&1
 built=$?
 echo "the copy built in $((SECONDS - start)) seconds"
 if [ $built -ne 0 ] || [ ! -f "$work/spare_compiler.exe" ]; then

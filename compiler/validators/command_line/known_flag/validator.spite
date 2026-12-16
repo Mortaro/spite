@@ -53,6 +53,10 @@ func check_the_build_settings(flags: Dictionary<String, String>): Validators.Ans
     if asks_both {
         return mistake_of_both()
     }
+    var release_answer = check_the_release(flags)
+    if release_answer.is_a_mistake() {
+        return release_answer
+    }
     var reload_answer = check_the_reload_build(flags)
     if reload_answer.is_a_mistake() {
         return reload_answer
@@ -68,6 +72,30 @@ func check_the_build_settings(flags: Dictionary<String, String>): Validators.Ans
     var port = flags["repl_port"]
     fallback port
     return check_the_port(port)
+}
+
+# ../../../../../spite_documentation/compiler.md#development-and-release-builds
+func check_the_release(flags: Dictionary<String, String>): Validators.Answer {
+    fallback flags["release"] == "true"
+    var development_flags = ["development", "hot_reload", "repl"]
+    var index = 0
+    while index < development_flags.count() {
+        var name = development_flags[index]
+        if flags[name] == "true" {
+            var flag = name.replace("_", "-")
+            return mistake_of_a_release(flag)
+        }
+        index = index + 1
+    }
+    var port = flags["repl_port"]
+    fallback port and port != "0"
+    return mistake_of_a_release("repl-port")
+}
+
+func mistake_of_a_release(flag: String): Validators.Answer {
+    return mistake(
+        "'--release' makes the optimised build, which never swaps code nor listens for lines, and '--{flag}' asks for the development build, which a build without --release already is: leave out one of them",
+    )
 }
 
 # ../../../../../spite_documentation/repl.md#how-it-works

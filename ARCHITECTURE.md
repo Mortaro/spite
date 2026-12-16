@@ -869,7 +869,7 @@ generate which becomes the installed, if you need history go to git"). `bash scr
    `.spite/spite.exe`, and the one before it is kept as `spite.exe.replaced<N>`. An installed compiler built from
    this same source is already the fixed point: its first build writes its own bytes and nothing is replaced.
 
-Day to day nobody runs the chain: in `compiler/`, `../.spite/spite.exe --build
+Day to day nobody runs the chain: in `compiler/`, `../.spite/spite.exe --release --build
 --executable-path=../.spite/spite_next.exe` builds the next compiler from the current source, and the
 next one is kept when it rebuilds itself to the same bytes. The latest compiler builds the next one: a fresh clone
 building from an old seed is not a goal, so there are no stepping stones and nothing proves a chain; the history is
