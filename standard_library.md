@@ -562,6 +562,7 @@ Everything else, `Process.run()` included, blocks the thread that calls it.
 |---|---|---|
 | `path` | `String` | |
 | `folder_name` | `String` | the last piece of the path: `Directory("levels/forest").folder_name` is `forest` |
+| `name_on_disk()` | `String` | the last piece as the disk spells it: on Windows, whose folders ignore case, `Directory("levels/FOREST").name_on_disk()` is `forest` when the folder was made as `forest`; on Linux it is `folder_name`, since a name that differs in case is another folder; `folder_name` when the folder is not there |
 | `entries()` | `List<Directory.Entry>?` | every folder and file inside it, as `Directory` and `File` values, each kind sorted by name with a merge sort (`n log n`), so a folder of thousands of files lists quickly; an empty folder gives an empty list, and `null` means it could not be listed |
 | `exists()` / `create()` | `Boolean` | |
 | `remove()` | `Boolean` | removes the folder when it is empty, and a link to a folder as a link, its target left alone; `false` when it holds something, is missing, or the system refuses |
@@ -760,6 +761,10 @@ with a `"` inside written `\"` and the backslashes before a quote doubled; and o
 its value, so `-script=a b` reaches the child's command line as `-script="a b"` (the form Unreal and other
 programs that read `-key=value` themselves expect) and still splits back into `-script=a b`.
 A `%` is still read by the Windows shell.
+
+A command that names a file is written the way its system spells a path, so `Process("tools/build.exe", [])` runs
+`tools\build.exe` on Windows, whose shell reads a `/` as the start of a switch; a command that names no file (`echo`,
+`git`) is written as given. Arguments are passed as they are.
 
 `working_directory` and `environment_variables` are set by the shell line itself, before the command: a
 `cd` into the folder and one assignment per variable, so a relative command or path is read from that folder, and
