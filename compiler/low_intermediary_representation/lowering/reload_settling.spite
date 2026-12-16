@@ -82,6 +82,7 @@ func settle_the_changes(settled_label: Integer, generation: Long): Boolean {
     }
     var settles_objects = not changed.is_empty() or not moved.is_empty() or not settled_texts.is_empty()
     fallback settles_objects or not refilled.is_empty()
+    called_alone("_reload_stop_the_threads")
     var settled_at = machine.data_at(settled_label)
     var settled = machine.loaded(settled_at, 0)
     var done = machine.compared_to('equal', settled, generation)
@@ -96,7 +97,15 @@ func settle_the_changes(settled_label: Integer, generation: Long): Boolean {
     }
     refilled.each(refill_a_reflected_object)
     machine.closed(after)
+    called_alone("_reload_let_the_threads_go")
     return settles_objects
+}
+
+# ../../../HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped
+func called_alone(key: String) {
+    fallback machine.program.stop_label >= 0
+    var no_arguments = machine.none_listed()
+    machine.called_for_nothing(key, no_arguments)
 }
 
 # ../../../HOT_RELOAD.md#a-reload-refreshes-what-reflection-answers
