@@ -92,6 +92,15 @@ counted apart), copies each build back into `tests/<name>/.spite/build` as the W
 in `spite_spec`, with the repositories beside it, and with its compile's files at `Build.program`. No Windows machine
 is needed, so a train can prove the Linux suite on the Linux machine while Windows proves the rest.
 
+### Which build a test is
+
+A build without `--release` is the development build (spite_compiler#729, D4700), so the runner builds every test
+with its `flags.txt` plus `--release`, the optimised build a program ships as, unless those flags ask for a development
+build themselves: `--development`, `--hot-reload`, `--repl` or `--repl-port` (`--hot-reload=false` included, which keeps
+an inspectable build that swaps nothing). A development run says on its error output which port it listens on
+(`spite: repl listening on 127.0.0.1:41000 ...`); the runner leaves that line out of what it compares, since the port
+is whichever was free. A test that runs the compiler itself gives `--release` too where it means the optimised build.
+
 ### A test that compiles a program
 
 A test that runs the compiler itself takes it from the `SPITE_COMPILER` environment variable, which the runner sets to
@@ -110,10 +119,10 @@ and on Linux alike.
 A development build may be slower or faster than a release build, never answer differently (D4530,
 [DEVELOPMENT_BUILDS.md](https://github.com/Spite-Language/spite_compiler/blob/master/DEVELOPMENT_BUILDS.md)).
 `runner.exe --both` checks it: each test of `tests/` is built twice in a fresh copy, with its `flags.txt` plus `--build`
-and then plus `--hot-reload --build`, and both executables are run alone as the runner runs any test. A test with no
+(and `--release`, [Which build a test is](#which-build-a-test-is)) and then plus `--hot-reload --build`, and both executables are run alone as the runner runs any test. A test with no
 `arguments.txt` that compiles is then started a third time as a `--hot-reload` run (no `--build`), whose executable
 compiles each function at its first call through its compile server (spite_compiler#866), and what that run prints
-is compared too (the compiler's `fixed:`, `formatted` and progress lines left out). It fails when the exit codes or what they print differ, or when only one of them compiles; the
+is compared too (the compiler's `fixed:`, `formatted`, progress and listening lines left out). It fails when the exit codes or what they print differ, or when only one of them compiles; the
 expected files are not read. Each
 `conformance/` program is compiled both ways and must be refused with the same words. With no `--tests`, it runs the
 list in `runner/same_in_both_builds.txt`: programs that print reflection, `Class.instances`, walks over attributes and

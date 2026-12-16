@@ -33,6 +33,7 @@ var started_count = 0
 
 var _refused_mark = "refused for Linux:"
 var _ran_mark = "exit code"
+var _listening_mark = "spite: repl listening on 127.0.0.1:"
 
 func Runner() {
     load "../spite"
@@ -521,7 +522,8 @@ func documentation_output_matches(
     crash answered
     var printed = running.read_output_as_string()
     crash printed
-    var got = without_trailing_spaces(printed)
+    var shown = without_the_listening_line(printed)
+    var got = without_trailing_spaces(shown)
     var wanted_text = optional_text(expected, "expected_output.txt")
     var wanted = without_trailing_spaces(wanted_text)
     if got != wanted {
@@ -669,7 +671,7 @@ func answer_of_a_start(folder: String): String? {
     }
     var flags = optional_text(folder, "flags.txt")
     var no_arguments = List<String>()
-    var compiling = compiling_in(copy, flags)
+    var compiling = compiling_in(copy, "{flags} --hot-reload")
     var input = "<nul"
     var input_file = file_at("{folder}/input.txt")
     if input_file.exists() {
@@ -735,7 +737,7 @@ func answer_of_a_build(folder: String, added: String): String? {
     fallback copy
     var flags = optional_text(folder, "flags.txt")
     var no_arguments = List<String>()
-    var compiling = compiling_in(copy, flags)
+    var compiling = compiling_in(copy, "{flags}{added}")
     var compile = Process("{compiling} {flags}{added} --build 2>&1 1>nul", no_arguments)
     var compiled = compile.run()
     if compiled != 0 {
@@ -783,7 +785,7 @@ func refusal_of_a_build(folder: String, added: String): String? {
     fallback copy
     var flags = built_only(folder)
     var no_arguments = List<String>()
-    var compiling = compiling_in(copy, flags)
+    var compiling = compiling_in(copy, "{flags}{added}")
     var compile = Process("{compiling} {flags}{added} 2>&1 1>nul", no_arguments)
     var compiled = compile.run()
     var output = compile.read_output_as_string()
@@ -960,7 +962,20 @@ func compiling_in(copy: String, flags: String): String {
     var windows_copy = project.replace("/", "\\")
     var windows_compiler = compiler.replace("/", "\\")
     var library_given = library_flag(working, flags)
-    return "cd /d \"{working}\\{windows_copy}\" && \"{working}\\{windows_compiler}\"{library_given}"
+    var release_given = release_flag(flags)
+    return "cd /d \"{working}\\{windows_copy}\" && \"{working}\\{windows_compiler}\"{library_given}{release_given}"
+}
+
+# ../README.md#which-build-a-test-is
+func release_flag(flags: String): String {
+    var development_flags = ["--development", "--hot-reload", "--repl", "--release"]
+    var index = 0
+    while index < development_flags.count() {
+        var flag = development_flags[index]
+        fallback not flags.contains(flag)
+        index = index + 1
+    }
+    return " --release"
 }
 
 func library_flag(working: String, flags: String): String {
@@ -1338,7 +1353,26 @@ func line_matches(got: String, wanted: String): Boolean {
 
 func cleaned(text: String): String {
     var without_returns = text.replace("\r", "")
-    return without_returns.trim()
+    var without_the_port = without_the_listening_line(without_returns)
+    return without_the_port.trim()
+}
+
+# ../README.md#which-build-a-test-is
+func without_the_listening_line(text: String): String {
+    if not text.contains(_listening_mark) {
+        return text
+    }
+    var lines = text.split("\n")
+    var kept = List<String>()
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if not line.starts_with(_listening_mark) {
+            kept.append(line)
+        }
+        index = index + 1
+    }
+    return kept.join("\n")
 }
 
 func fail(folder: String, why: String) {
