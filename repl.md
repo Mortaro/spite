@@ -557,8 +557,11 @@ worked out while compiling, so the check folds away with the branch it guards.
   wait for them: the server stops the checks, answers it, and checks the newer code after.
 - **A run starts from the kept build.** Starting `spite --hot-reload` (or a REPL) again with no file changed, the
   same compiler and the same flags runs the executable the last build left, at once, instead of building again.
-  Every run writes `.spite/build/<program>.build_kept`: `started the kept build`, or `built again:` and why (there
-  is no kept build, the compiler changed, the flags differ, or the first file that changed).
+  Within five minutes of the last run's end it takes that run's compile server, which still answers the functions
+  left to their first calls; after that the server writes the whole executable and ends, and a later run starts
+  that one at once. Every run writes `.spite/build/<program>.build_kept`: `started the kept build`, or `built again:`
+  and why (there is no kept build, the compiler changed, the flags differ, the first file that changed, or the kept
+  build still leaves functions to their first calls and no compile server holds it).
 - **A function nothing calls is compiled at its first call.** On Windows a `--hot-reload` or REPL run (not
   `--build`) has its compile server build the program, prove it as any build does, write the fixes it finds and
   tell them, and write an executable in which what the program reaches (everything its start calls, takes the
