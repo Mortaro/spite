@@ -451,9 +451,12 @@ or a `Double`, `square_root()`, `sine()`, `cosine()`, `tangent()`, `arc_sine()`,
 `floor()`, `ceiling()`, `round()` (half away from zero), `truncate()`, `absolute()`, `minimum(other)`,
 `maximum(other)`, `clamp(low, high)`, `is_finite()`, `is_infinite()` and `is_not_a_number()`. The whole numbers
 have `absolute()`, `minimum(other)`, `maximum(other)` and `clamp(low, high)`. Each answers the receiver's type
-(the three questions a `Boolean`), with the other operands cast to it like any argument, and each is the C
-library's function written where it is called (`sqrtf` on a `Float`, `sqrt` on a `Double`), with no call of
-Spite's own around it.
+(the three questions a `Boolean`), with the other operands cast to it like any argument. `square_root()` is the
+processor's own instruction; the others are Spite code in the standard library, written once for every system, so
+a program answers the same bits on Windows and on Linux. Each is within one unit in the last place of the exact
+answer over its whole range, huge arguments of `sine()` included (the algorithms are those of fdlibm, by Sun
+Microsystems, freely distributable: argument reduction, then a polynomial). A `Float` function works on the value
+widened to a `Double` and rounds the answer back, and `remainder(other)`, which `%` calls on a decimal, is exact.
 
 A number class also answers its special values as presets on the class itself, `Float.Pi()`, since they belong to
 no one value ([classes_and_files.md](classes_and_files.md#constructors-conversions-and-presets)): `Pi()`, `Tau()`,
