@@ -16,6 +16,7 @@ var _same_access = 2
 var _standard_input = -10
 var _standard_error = -12
 var _finished_waiting = 0
+var _alone_without_a_window = 134218240
 
 func run_attached(): Integer? {
     if _has_volumes() {
@@ -27,6 +28,38 @@ func run_attached(): Integer? {
     var code = _system(wide_command)
     fallback code != -1 or _system_error() == 0
     return code
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#run-a-process
+func start(): Boolean {
+    if _has_volumes() {
+        fallback _runs_on_the_disk()
+    }
+    var command_text = _command_line()
+    var shell_line = "cmd.exe /c {command_text} >nul 2>&1 <nul"
+    var wide_line = shell_line._to_wide()
+    var startup = _zeroed(_startup_size)
+    startup.write_integer_little_endian_at(0, _startup_size)
+    var information = _zeroed(_information_size)
+    var no_value: Long = 0
+    var made = _create_process(
+        no_value,
+        wide_line,
+        no_value,
+        no_value,
+        0,
+        _alone_without_a_window,
+        no_value,
+        no_value,
+        startup,
+        information,
+    )
+    fallback made != 0
+    var child = _first_handle(information)
+    var first_thread = _second_handle(information)
+    _close_handle(first_thread)
+    _close_handle(child)
+    return true
 }
 
 func _system_error(): Integer {

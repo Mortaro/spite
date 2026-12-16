@@ -98,7 +98,7 @@ func reload_now(): String {
         return refused(lost_the_manifest)
     }
     if not reserve_the_room() {
-        return refused("no room near the program could be reserved for the new code (VirtualAlloc at {next_address})")
+        return refused("no room near the program could be reserved for the new code (at {next_address})")
     }
     var address = next_address
     var executable = program.executable_path()
@@ -433,23 +433,13 @@ func _start_a_server_when_alone(executable: String) {
     var now = _clock.now()
     var since_1970 = now.since_1970.total('milliseconds')
     var id = "{since_1970}{_servers_started}"
-    var stem = _executable_stem()
-    var lines = List<String>()
-    lines.append("@echo off")
-    lines.append("cd /d \"{working_folder}\"")
-    lines.append("\"{compiler}\" {arguments} --executable-path=\"{executable}\" --compile-server={id} >nul 2>&1")
-    lines.append("")
-    var batch = "{stem}.compile_server_alone.cmd"
-    var batch_path: Path? = batch
-    crash batch_path
-    var batch_file = File(batch_path)
-    var text = lines.join("\r\n")
-    crash batch_file.write_string(text)
-    var windows_batch = batch.replace("/", "\\")
-    var passed = ["/c", "start", "", "/b", "cmd.exe", "/c", windows_batch]
-    var starting = Process("cmd.exe", passed)
-    var started = starting.run_attached()
-    crash started
+    var command = "\"{compiler}\" {arguments} --executable-path=\"{executable}\" --compile-server={id}"
+    var no_arguments = List<String>()
+    var server = Process(command, no_arguments)
+    var folder: Path? = working_folder
+    crash folder
+    server.working_directory = folder
+    crash server.start()
 }
 
 # https://github.com/Spite-Language/spite_compiler/blob/master/HOT_RELOAD.md#the-program-asks-the-compile-server-itself

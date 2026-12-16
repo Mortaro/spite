@@ -1,127 +1,54 @@
-# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
-var build = Build()
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#input-and-ending
+var _system = Linux.Kernel()
+var input = -1
+var _read_only = 0
+var _standard_input = 0
+var _duplicate_closed_on_execute = 1030
+var _readable = 1
+var _poll_size = 8
+var _room = 4096
+var _no_wait = 0
+var _first_free: Long = 3
+var _interrupted = -4
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#input-and-ending
 func leave_the_program_no_input() {
-    crash build._the_repl_is_built_for_linux
+    var nothing_to_read = _system.open("/dev/null", _read_only, 0)
+    fallback nothing_to_read >= 0
+    _system.move_file_to(nothing_to_read, _standard_input)
+    _system.close(nothing_to_read)
 }
 
-func stop_at_once(_kind: Integer): Integer {
-    crash build._the_repl_is_built_for_linux
-    return 0
-}
-
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#typing-spite-into-a-running-program
 func _start_reading() {
-    crash build._the_repl_is_built_for_linux
-}
-
-func _ready_line(): String? {
-    crash build._the_repl_is_built_for_linux
-    return null
-}
-
-func _next_line(): String? {
-    crash build._the_repl_is_built_for_linux
-    return null
+    input = _standard_input
+    var copied = _system.file_control(_standard_input, _duplicate_closed_on_execute, _first_free)
+    if copied >= 0 {
+        input = copied
+        leave_the_program_no_input()
+    }
 }
 
 func _input_waits(): Boolean {
-    crash build._the_repl_is_built_for_linux
-    return false
-}
-
-func _console_holds_a_line(): Boolean {
-    crash build._the_repl_is_built_for_linux
-    return false
+    var waiting = Buffer(_poll_size)
+    waiting.append_integer_little_endian(input)
+    waiting.append_integer_little_endian(_readable)
+    var count: Long = 1
+    var ready = _system.poll(waiting, count, _no_wait)
+    return ready > 0
 }
 
 func _read_some() {
-    crash build._the_repl_is_built_for_linux
-}
-
-func _held_line(): String? {
-    crash build._the_repl_is_built_for_linux
-    return null
-}
-
-func _the_rest(): String? {
-    crash build._the_repl_is_built_for_linux
-    return null
-}
-
-func _taken(_end: Integer, _after: Integer): String {
-    crash build._the_repl_is_built_for_linux
-    return ""
-}
-
-func _standard_handle(_kind: Integer): Long {
-    crash build._the_repl_is_built_for_linux
-    return 0
-}
-
-func _current_process(): Long {
-    crash build._the_repl_is_built_for_linux
-    return 0
-}
-
-func _duplicate_handle(
-    _source_process: Long,
-    _source: Long,
-    _target_process: Long,
-    _target: Buffer,
-    _access: Integer,
-    _inherits: Integer,
-    _options: Integer,
-): Integer {
-    crash build._the_repl_is_built_for_linux
-    return 0
-}
-
-func _file_type(_handle: Long): Integer {
-    crash build._the_repl_is_built_for_linux
-    return 0
-}
-
-func _set_console_control_handler(_handler: Long, _add: Integer): Integer {
-    crash build._the_repl_is_built_for_linux
-    return 0
-}
-
-func _open_file(_path: String, _flags: Integer): Integer {
-    crash build._the_repl_is_built_for_linux
-    return 0
-}
-
-func _duplicate_file(_source: Integer, _target: Integer): Integer {
-    crash build._the_repl_is_built_for_linux
-    return 0
-}
-
-func _close_file(_file: Integer): Integer {
-    crash build._the_repl_is_built_for_linux
-    return 0
-}
-
-func _terminate_process(_process: Long, _exit_code: Integer): Integer {
-    crash build._the_repl_is_built_for_linux
-    return 0
-}
-
-func _peek_named_pipe(_pipe: Long, _buffer: Long, _size: Integer, _read: Long, _available: Buffer, _left: Long): Integer {
-    crash build._the_repl_is_built_for_linux
-    return 0
-}
-
-func _number_of_console_input_events(_input: Long, _count: Buffer): Integer {
-    crash build._the_repl_is_built_for_linux
-    return 0
-}
-
-func _peek_console_input(_input: Long, _records: Buffer, _length: Integer, _read: Buffer): Integer {
-    crash build._the_repl_is_built_for_linux
-    return 0
-}
-
-func _read_file(_handle: Long, _room: Buffer, _size: Integer, _read: Buffer, _overlapped: Long): Integer {
-    crash build._the_repl_is_built_for_linux
-    return 0
+    var room = Buffer(_room)
+    var size: Long = _room
+    var count = _system.read(input, room, size)
+    fallback count != _interrupted
+    if count <= 0 {
+        ended = true
+        return
+    }
+    var whole: Integer? = count
+    crash whole
+    room._take_written(whole)
+    held.append_buffer(room, 0, whole)
 }

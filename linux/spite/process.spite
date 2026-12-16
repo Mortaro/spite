@@ -31,6 +31,17 @@ func run_attached(): Integer? {
     return _exit_code_of(status)
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#run-a-process
+func start(): Boolean {
+    if _has_volumes() {
+        fallback _runs_on_the_disk()
+    }
+    var command_text = _command_line()
+    var alone = "{command_text} > /dev/null 2>&1 < /dev/null"
+    var child = _started(alone, -1, -1, true)
+    return child > 0
+}
+
 func _run_child(line: String): Integer? {
     var output_ends = _pipe_ends()
     fallback output_ends
@@ -154,8 +165,8 @@ func _unmap(block: Buffer) {
     var address = block.read_long_little_endian_at(0)
     crash address
     var size: Long = block.count()
-    var start = address - 16
-    _system.give_back_memory(start, size)
+    var mapped_start = address - 16
+    _system.give_back_memory(mapped_start, size)
 }
 
 func _add_environment_texts(texts: List<String>) {
@@ -179,17 +190,17 @@ func _add_environment_texts(texts: List<String>) {
         }
     }
     _system.close(file)
-    var start = 0
+    var text_start = 0
     var index = 0
     while index < whole.count() {
         var byte = whole[index]
         crash byte
         if byte == 0 {
-            var text = whole.read_string_at(start, index - start)
+            var text = whole.read_string_at(text_start, index - text_start)
             if text {
                 texts.append(text)
             }
-            start = index + 1
+            text_start = index + 1
         }
         index = index + 1
     }
