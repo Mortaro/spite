@@ -667,7 +667,8 @@ share, and in a folder of the program's own repository past its root
 
 The order of a file ([style.md](style.md#a-file-is-ordered)) is a fix only the compiler makes, so a file is never
 refused for it where no compile would put it back. A file past the program's root that sits in the program's own
-repository (the nearest folder at or above the program holding `.git`) is the programmer's own: it is grouped like
+repository (the nearest folder at or above the program holding `.git`: a folder, or a file naming a checkout's admin
+folder whose `gitdir` names that file back, so a stale or stray pointer counts as no repository) is the programmer's own: it is grouped like
 the program's files, with the same `fixed:` lines, wherever the program sits in the repository (a check program in
 `prototype/checks/` grouping the `src/` it loads). The fixes found after reading (a check the proofs made needless,
 a loop a member template replaces, a renamed member) are written there as in the program's files; the fixes found

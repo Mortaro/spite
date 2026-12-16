@@ -213,7 +213,7 @@ func is_alive(): Boolean {
   variables that both have some, none inside a group. A file in the wrong order is put back in order by the compiler
   (`fixed: ... moved it up, since a file is ordered`), stable inside each group, comments moving with their function;
   a file the program loads from past its folder is grouped too when it is in the program's repository (the nearest
-  folder at or above the program holding `.git`), which also takes the fixes found after building (a needless check, a loop a member
+  folder at or above the program holding `.git`; a stale `.git` pointer counts as none), which also takes the fixes found after building (a needless check, a loop a member
   template replaces, a renamed member) as the program's own files do, and a file outside it (another repository, a package, the library) is never refused over its order;
   the library's `Buffer`, `ForeignCallback` and `Spite.*` classes keep their attributes as written because the
   compiler lays them out as written. Every `var` has a default value (`a variable is given its value where it is
