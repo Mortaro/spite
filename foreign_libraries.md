@@ -98,8 +98,9 @@ library does not export stops the program at its first call with the same words.
 `load_file()` makes the library's export table readable as `exports`, a `List<DynamicLibrary.Export>`; each `Export` has a
 `name` and an `address`. Asking whether a function is there is a search of that list, `exports.find_by_name(...)`
 ([collections.md](collections.md#member-templates-loops-you-do-not-write)), and there is no `has`. The table is read the first time `exports` is read, so a program
-that never reads it pays nothing. A Linux build is a static executable whose C functions are compiled as system calls
-([compiler.md](compiler.md#linux-builds)), so it has no export table to read and `exports` is empty there.
+that never reads it pays nothing. On Linux `exports` lists the shared object's defined global and weak symbols, read from
+its dynamic symbol table when it was loaded, and is empty for `"kernel"`, whose functions are compiled as system calls
+([compiler.md](compiler.md#linux-builds)).
 
 ## Declaring a foreign function
 
@@ -716,9 +717,15 @@ func working_directory(): String? {
 The standard library's own functions that call C start with `_`, so they add nothing to what a program can call.
 
 `common` names no system's library: what each system calls its own way (`Program.exit`, the console's write) is in
-`windows` and `linux`. A Linux build is a static executable that uses no C library (D4189) and opens no foreign
-library yet: `Linux.Kernel` declares the kernel's system calls on a library loaded as `"kernel"`, which opens no file,
-and each declaration names a system call and compiles as it ([compiler.md](compiler.md#linux-builds)). The compiler reads exactly one of these folders, the one for the
+`windows` and `linux`. A Linux build is a static executable that uses no C library (D4189): `Linux.Kernel` declares the
+kernel's system calls on a library loaded as `"kernel"`, which opens no file, and each declaration names a system call
+and compiles as it ([compiler.md](compiler.md#linux-builds)). Any other file is a shared object that `linux`'s
+`DynamicLibrary` opens with Spite's own loader, as `LoadLibrary` does on Windows: it reads the file (a name with no
+`/` is looked for in the working folder, then in `/lib/x86_64-linux-gnu`, `/usr/lib/x86_64-linux-gnu`, `/lib64`,
+`/usr/lib64`, `/lib` and `/usr/lib`), maps its loadable segments into one room it asks `mmap` for, opens the shared
+objects it needs the same way, applies its relocations (relative, whole addresses, global and procedure entries) and
+keeps a table of the symbols it defines, which a call's first run searches by name. One that needs thread-local
+storage or start functions, or a relocation of another kind, does not open, and `load_file` answers `false`. The compiler reads exactly one of these folders, the one for the
 system a program is compiled for, and it loads `common` itself ([programs.md](programs.md#the-standard-library-needs-no-load)), so their functions replace
 or add members by the ordinary reopening rule ([packages.md](packages.md#monkey-patching-mods)).
 `--final-classes` prints each class as it came out, its system's functions included.
