@@ -735,16 +735,21 @@ every register but `rax`, reached through the same table of addresses a Windows 
 emitter's other files and the small block allocator are the Windows ones with `fs` for `gs`. The start routine
 (`_start`, the entry) keeps the kernel's stack for the command line, gives the first thread its block (`fs`: its
 identity at `0x48`, the thread slots from `0x1480`, where Windows keeps them) and leaves with what the entry answers.
-A static build opens no foreign library but `libc.so.6`, of which it carries `write`, `isatty`, `strlen`, `exit` and
+A static build carries, on the library loaded as `"kernel"` (handle 1), `write`, `isatty`, `strlen`, `exit` and
 `_exit`, and every C library function the standard library's `linux` folder names that is one system call
 (`system_call_numbers`: `read`, `open`, `statx`, `getdents64`, `socket`, `poll`, `fork`, `execve`, `inotify_add_watch`,
 `getrandom` ...): `rcx` moved to `r10`, the call's number in `eax`, `syscall`, so it answers what the kernel answers,
 a negative error number where the C library answers -1, and the library tests for below zero, which both mean.
+Any other library is a shared object the `linux` folder's `DynamicLibrary._open_library` loads in Spite (its segments
+mapped, its relocations applied); its handle is the address of the table it leaves, a count at 0, the image's
+address and size at 8 and 16, the table's size at 24, then a name address and a symbol address per entry from 32.
+`GetProcAddress`'s routine searches the carried functions for handle 1 and that table for any other handle, so a
+foreign call's first run finds a shared object's function as it finds a system call.
 
 What a Linux build cannot do is refused while compiling, never left to the run. Before emitting, `refusals.spite`
-walks the low program and hands each finding to `validators/command_line/linux_build`: a foreign function that is not
-one of those carried from `libc.so.6` (any other library, a callback into one), and a system routine the target has
-no answer for (`SystemRoutines.answers`).
+walks the low program and hands each finding to `validators/command_line/linux_build`: a foreign function from a
+Windows library (a file name ending in `.dll`) or from `"kernel"` that is not one of those carried, and a system
+routine the target has no answer for (`SystemRoutines.answers`).
 `validators/command_line/known_flag`'s `check_the_target` refuses `--hot-reload`, `--repl` and a run when the target
 is not the system the compiler itself was built for. Every decision about parallelism (what runs at once, the pool,
 the scheduler, their queues and the copies for code run alone) is the shared lowering's (D4431), and the thread

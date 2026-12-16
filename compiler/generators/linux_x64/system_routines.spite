@@ -225,7 +225,10 @@ func emit_the_library_opening() {
     land(done)
 }
 
+# ../../../ARCHITECTURE.md#the-linux-target
 func emit_the_function_finding() {
+    code("48 83 F9 01")
+    var in_a_shared_object = encoder.jump_if(_jump_if_not_equal)
     var found_jumps = List<Integer>()
     var index = 0
     while index < carried_names.count() {
@@ -246,8 +249,33 @@ func emit_the_function_finding() {
         land(other)
         index = index + 1
     }
+    var not_carried = encoder.jump()
+    land(in_a_shared_object)
+    emit_the_table_finding(found_jumps)
+    land(not_carried)
     code(_answer_zero)
     found_jumps.each(land)
+}
+
+# ../../../ARCHITECTURE.md#the-linux-target
+func emit_the_table_finding(found_jumps: List<Integer>) {
+    code("48 85 C9")
+    var no_table = encoder.jump_if(_jump_if_equal)
+    code("4C 8B 01 4C 8D 49 20")
+    var looking = encoder.position()
+    code("4D 85 C0")
+    var not_there = encoder.jump_if(_jump_if_equal)
+    code("49 8B 39 48 89 D6")
+    call_at(comparing_routine)
+    var other = encoder.jump_if(_jump_if_not_equal)
+    code("49 8B 41 08")
+    var found = encoder.jump()
+    found_jumps.append(found)
+    land(other)
+    code("49 83 C1 10 49 FF C8")
+    back(looking)
+    land(no_table)
+    land(not_there)
 }
 
 func call_at(routine: Integer) {
