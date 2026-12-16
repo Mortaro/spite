@@ -256,6 +256,19 @@ with that library. The process swaps it in without keeping its manifest, since t
 newer, and asks again from its next address. In the end, it has taken every library the first process took, in
 the same order. Then it asks like any other process.
 
+### A library put back after a crash goes to no other process
+
+A save whose new code crashes right after its swap is put back by the program ([HOT_RELOAD.md](HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running)):
+the slots get their running addresses again and `<program>.reload_before` becomes the running manifest
+again. The library still sits at its room address, and a second process would take it `behind` and run the code
+that crashed (spite_compiler#885). So the server keeps, for each library it hands out, the digest of the running
+manifest it was swapped in over (`CommandLine.CompileServer.PutBacks`). Before each question it looks at the last
+one: when `<program>.reload_before` is gone and the running manifest is again the one that library was swapped in
+over, it was put back. The server then writes the library again with no slot in it (`<library>_put_back`: the same
+code at the same address, its imports, no slot pair) and answers `behind` with that one, so a second process moves
+its next address past it exactly as the first process did and runs the code the first process runs. The compile
+server log says `the library at <address> was put back after a crash`.
+
 ### A reload writes a waiting function it builds again
 
 A full reload compiles the whole program and compares lowered code, then machine code, to choose what it writes. A

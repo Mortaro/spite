@@ -1,0 +1,88 @@
+# ../../../DEVELOPMENT_BUILDS.md#a-library-put-back-after-a-crash-goes-to-no-other-process
+
+var command_line = CommandLine()
+var before_digests = Dictionary<String, String>()
+var library_paths = Dictionary<String, String>()
+var skipping_libraries = Dictionary<String, String>()
+var last_address = ""
+
+var _library_prefix = "library "
+var _header_size = 16
+var _slot_pair_size = 16
+
+func PutBacks(starting_command_line: CommandLine) {
+    command_line = starting_command_line
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#a-library-put-back-after-a-crash-goes-to-no-other-process
+func note_a_library(address: String, written: List<String>) {
+    var line = written.last()
+    crash line
+    var length = line.length()
+    var prefix_length = _library_prefix.length()
+    var path = line.slice(prefix_length, length)
+    crash path
+    library_paths[address] = path
+    before_digests[address] = digest_of_the_host()
+    last_address = address
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#a-library-put-back-after-a-crash-goes-to-no-other-process
+func notice() {
+    fallback not last_address.is_empty()
+    fallback not skipping_libraries.contains(last_address)
+    var launch = Launch(command_line)
+    var before_path = command_line.beside_the_executable("reload_before")
+    fallback not launch.is_a_file(before_path)
+    var before = before_digests[last_address]
+    crash before
+    var now = digest_of_the_host()
+    fallback now == before
+    var path = library_paths[last_address]
+    crash path
+    var skipping = written_without_slots(path)
+    fallback not skipping.is_empty()
+    skipping_libraries[last_address] = skipping
+    var log_path = command_line.beside_the_executable("compile_server.log")
+    launch.append_a_line(
+        log_path,
+        "the library at {last_address} was put back after a crash: another process takes it with no slot written",
+    )
+}
+
+func digest_of_the_host(): String {
+    var launch = Launch(command_line)
+    var path = command_line.beside_the_executable("reload_host")
+    var text = launch.text_of(path)
+    var bytes = text.to_buffer()
+    var digest = Model.Digest()
+    var bytes_count = bytes.count()
+    digest.add_bytes(bytes, 0, bytes_count)
+    return digest.digest_text()
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#a-library-put-back-after-a-crash-goes-to-no-other-process
+func written_without_slots(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var bytes = file.read_as_buffer()
+    fallback bytes
+    var size = bytes.read_integer_little_endian_at(8)
+    var slot_count = bytes.read_integer_little_endian_at(12)
+    fallback size
+    fallback slot_count
+    var kept_count = _header_size + size
+    var imports_at = kept_count + _slot_pair_size * slot_count
+    var total = bytes.count()
+    fallback imports_at <= total
+    var skipping = Buffer(total)
+    skipping.append_buffer(bytes, 0, kept_count)
+    skipping.write_integer_little_endian_at(12, 0)
+    skipping.append_buffer(bytes, imports_at, total - imports_at)
+    var skipping_path: Path? = "{path}_put_back"
+    crash skipping_path
+    var skipping_file = File(skipping_path)
+    fallback skipping_file.write_buffer(skipping)
+    return "{path}_put_back"
+}
