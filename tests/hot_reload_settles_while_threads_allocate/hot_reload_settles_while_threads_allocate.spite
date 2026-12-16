@@ -1,0 +1,118 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var kept = Piece()
+var readers = List<Reader>()
+var weight = 1
+var frames = 0
+var reads_before = 0
+
+var _reader_count = 8
+var _words = 20000
+var _pieces_per_frame = 200
+var _last_weight = 6
+var _most_frames = 60000
+
+# ../../../spite_compiler/HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped
+func HotReloadSettlesWhileThreadsAllocate() {
+    write_what_the_helpers_read()
+    var index = 0
+    while index < _reader_count {
+        var reader = Reader()
+        readers.append(reader)
+        index = index + 1
+    }
+    console.print("before: kept {kept.weight}")
+    var one_millisecond = Duration(1, 'milliseconds')
+    next_weight()
+    while weight <= _last_weight and frames < _most_frames {
+        frames = frames + 1
+        start_the_reads()
+        var sum = churn()
+        if sum == weight * _pieces_per_frame {
+            tell_the_weight()
+            next_weight()
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print("done: {weight > _last_weight}")
+}
+
+func start_the_reads() {
+    var index = 0
+    while index < readers.count() {
+        var reader = readers[index]
+        if not reader.busy {
+            readers[index].fetch()
+        }
+        index = index + 1
+    }
+}
+
+func churn(): Integer {
+    var made = List<Piece>()
+    var texts = List<String>()
+    var index = 0
+    while index < _pieces_per_frame {
+        var piece = Piece()
+        made.append(piece)
+        texts.append("piece {index}")
+        index = index + 1
+    }
+    var sum = 0
+    index = 0
+    while index < made.count() {
+        var piece = made[index]
+        sum = sum + piece.weight
+        index = index + 1
+    }
+    return sum
+}
+
+func tell_the_weight() {
+    var reads = 0
+    var right_lengths = true
+    var index = 0
+    while index < readers.count() {
+        var reader = readers[index]
+        reads = reads + reader.reads
+        if reader.reads > 0 and reader.length != _words {
+            right_lengths = false
+        }
+        index = index + 1
+    }
+    var helpers_read = reads > reads_before
+    reads_before = reads
+    console.print(
+        "weight {weight}: kept {kept.weight}, the helpers read meanwhile {helpers_read}, every read whole {right_lengths}",
+    )
+}
+
+func next_weight() {
+    weight = weight + 1
+    if weight <= _last_weight {
+        write_a_file("piece.spite", "var weight = {weight}\n")
+    }
+}
+
+func write_what_the_helpers_read() {
+    var words = List<String>()
+    var index = 0
+    while index < _words {
+        words.append("word {index}")
+        index = index + 1
+    }
+    var text = words.join(",")
+    write_a_file("read_by_the_helpers.txt", text)
+}
+
+func write_a_file(name: String, text: String) {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string(text)
+    if not written {
+        console.print("{name} could not be written")
+    }
+}
