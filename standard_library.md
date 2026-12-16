@@ -564,7 +564,7 @@ Everything else, `Process.run()` included, blocks the thread that calls it.
 | `folder_name` | `String` | the last piece of the path: `Directory("levels/forest").folder_name` is `forest` |
 | `entries()` | `List<Directory.Entry>?` | every folder and file inside it, as `Directory` and `File` values, each kind sorted by name with a merge sort (`n log n`), so a folder of thousands of files lists quickly; an empty folder gives an empty list, and `null` means it could not be listed |
 | `exists()` / `create()` | `Boolean` | |
-| `remove()` | `Boolean` | removes the folder when it is empty; `false` when it holds something, is missing, or the system refuses |
+| `remove()` | `Boolean` | removes the folder when it is empty, and a link to a folder as a link, its target left alone; `false` when it holds something, is missing, or the system refuses |
 | `remove_all()` | `Boolean` | removes everything inside it, then the folder; a link to a folder elsewhere is removed as a link, never followed; `false` when anything could not be removed or the folder is missing |
 | `move_to(path)` | `Boolean` | renames or moves it with everything inside ([below](#rename-or-move-a-file-or-folder)) |
 
