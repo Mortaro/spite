@@ -55,11 +55,15 @@ func _command_names_a_file(): Boolean {
     return file.exists()
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#run-a-process
 func _command_line(): String {
-    var command_is_path = command.contains(" ") and _command_names_a_file()
+    var names_a_file = _command_names_a_file()
     var line = command
-    if command_is_path {
-        line = "\"{command}\""
+    if names_a_file {
+        line = _system_spelling(command)
+    }
+    if names_a_file and command.contains(" ") {
+        line = "\"{line}\""
     }
     var index = 0
     while index < arguments.count() {
