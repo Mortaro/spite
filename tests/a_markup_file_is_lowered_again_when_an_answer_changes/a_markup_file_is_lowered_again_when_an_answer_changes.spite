@@ -6,6 +6,10 @@ var store = ".spite/lowered_again/cache_store"
 var main_text = "var console = Console()\n\nvar node = Node(this)\nvar children = List<Lamp>()\n\nfunc CachedProgram() \{\n    <Lamp />\n    var placed = children.count()\n    var held = node.children.count()\n    console.print(\"children \{placed}, held \{held}\")\n}\n"
 var placed_lamp = "var node = Node<Spite.Tree.Placed>(this)\n"
 var own_lamp = "var console = Console()\n\nvar node = Node(this)\nvar parent: CachedProgram? = null\n\nfunc Lamp() \{\n    var held = node.children.count()\n    console.print(\"lamp holds \{held}\")\n}\n\nfunc is_placed(): Boolean \{\n    fallback parent\n    return true\n}\n"
+var noted = ".spite/lowered_again/noted_program"
+var noted_main = "var console = Console()\n\nvar children = List<Label>()\nvar chosen = Item()\n\nfunc NotedProgram() \{\n    <Label text=\{pick().name} />\n    var first = children[0]\n    crash first\n    console.print(\"label \{first.text}\")\n}\n\nfunc pick(): Item \{\n    return chosen\n}\n"
+var noted_item = "var name = \"first\"\n"
+var noted_label = "var parent: NotedProgram? = null\nvar text = \"\"\n\nfunc is_placed(): Boolean \{\n    fallback parent\n    return true\n}\n"
 var own_node = "union Holder \{\n    CachedProgram\n    Lamp\n}\n\nvar console = Console()\n\nvar children = List<Lamp>()\n\nfunc Node(holder: Holder) \{\n    var name = holder.class.name\n    console.print(\"own node for \{name}\")\n}\n"
 
 # ../../../spite_compiler/compiler/cache/contract.md#the-desugared-entry
@@ -14,6 +18,7 @@ func AMarkupFileIsLoweredAgainWhenAnAnswerChanges() {
     crash here
     remove_the_folder(store)
     remove_the_folder(folder)
+    remove_the_folder(noted)
     make_the_folder(".spite")
     make_the_folder(".spite/lowered_again")
     make_the_folder(folder)
@@ -37,6 +42,26 @@ func AMarkupFileIsLoweredAgainWhenAnAnswerChanges() {
     console.print("warm same", placed_again == placed, "no entry added", placed_again_entries == placed_entries)
     console.print(owned)
     console.print("back the same", placed_last == placed)
+    make_the_folder(noted)
+    write_a_file("{noted}/noted_program.spite", noted_main)
+    write_a_file("{noted}/item.spite", noted_item)
+    write_a_file("{noted}/label.spite", noted_label)
+    var told_first = is_the_note_told(compiler, store_path)
+    var told_again = is_the_note_told(compiler, store_path)
+    console.print("the note told", told_first, "told again from the cache", told_again)
+}
+
+func is_the_note_told(compiler: String, store_path: String): Boolean {
+    var arguments = ["--check"]
+    var building = Process(compiler, arguments)
+    building.working_directory = noted
+    building.with_errors = true
+    building.environment_variables["SPITE_CACHE"] = store_path
+    var code = building.run()
+    crash code
+    var said = building.read_output_as_string()
+    crash said
+    return code == 0 and said.contains("'\{pick().name}' reads 'pick().name', which the compiler cannot follow")
 }
 
 func built_and_run(compiler: String, store_path: String, executable: String): String {
