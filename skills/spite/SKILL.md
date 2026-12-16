@@ -19,16 +19,25 @@ it lists costs a compile round trip to rediscover. The full documentation is
 
 This is the only way to work on a Spite program. Agents that skip it waste minutes per change and machine memory.
 
-1. **Start the program once, and keep it running:** `spite --hot-reload --repl-port=<port>` in its folder. One live
-   program per project: every agent or person working on it shares it, never one compile each. The program starts
-   once it is built and proven: it refuses what a plain build refuses, with the same words, before it starts.
+1. **Start the program once, in the background, and leave it running:** a plain `spite` in its folder. That is the
+   development build: it starts fast (a big program the second time in seconds), watches your files and listens
+   for lines on a free port it prints, `spite: repl listening on 127.0.0.1:41000 (pick one with --repl-port=N)`.
+   One live program per project: every agent or person working on it shares it, never one compile each. It refuses
+   what a release build refuses, with the same words, before it starts. A program whose constructor returns ends as
+   written (a test run, a check); to keep such a one open for lines, start it with `spite --repl-port=<port>`.
 2. **Edit and save.** The reload compiles what changed, writes its fixes into your files and swaps the new code into
    the running program. That is the validation: no separate `--check`, no fresh build.
-3. **Send a line and read its answer:** `spite --connect=<port> --command="..."`. A line first swaps in every save,
-   so its answer tells you whether your save compiled (the compiler's error, with the fix to write) and what the
-   code now does. Drive the program's own checks and tours this way.
+3. **Send a line and read its answer:** `spite --connect --command="..."` in the program's folder (it finds the
+   port). A line first swaps in every save, so its answer is the reload's answer: whether your save compiled (the
+   compiler's error, with the fix to write) and what the code now does. Drive the program's own checks this way.
 4. **Read your file back** before editing it again: the reload may have rewritten it with a `fixed:` line.
-5. **Before calling the work done:** one fresh full run and the tests.
+5. **A program that ended** (its tests ran): edit and run `spite` again. The same build starts at once, and after an
+   edit its resting compile server builds only what changed.
+6. **`--release` only at the end:** `spite --release` for the final build, the tests before calling the work done,
+   and any speed you measure. Never measure a plain `spite`.
+
+The listener has no authentication: anything on the machine can run code in the program through it, so it listens
+on `127.0.0.1` only.
 
 Never reach for `spite --check` or a full build to validate a change while a program can run. They compile
 everything the program loads, every time. If the loop fails (a reload refuses what `--check` accepts, hangs, crashes,
@@ -37,19 +46,19 @@ the command, the time and the memory, then use the slower way only until it is f
 
 ## How to iterate: keep the program running
 
-Do not compile the whole program after every change. Start it once with live reload and a REPL, and let every save
-swap into the running program:
+Do not compile the whole program after every change. Start it once, and let every save swap into the running
+program:
 
 ```
 cd game
-spite --hot-reload --repl-port=4000
+spite
 ```
 
-It keeps running, even after its entry constructor returns, until a line ends it (`Program().exit(0)`). Then, for
-each change:
+It ends when the program ends, as written. With `spite --repl-port=4000` it keeps running even after its entry
+constructor returns, until a line ends it (`Program().exit(0)`). Then, for each change:
 
 1. **Edit and save the file.** The watcher compiles the program again and swaps in every function whose code
-   changed, keeping every object's state. A `--hot-reload` build accepts every program a plain `--check` accepts
+   changed, keeping every object's state. A development build accepts every program a `--release` build accepts
    once its server has proved it (the program starts first, and the server's proof report follows on its console);
    a save that breaks what an unchanged file was proven with is refused, naming that file, and the program keeps
    running its old code. A save that changes function bodies, defaults or adds a private attribute swaps in within
@@ -68,9 +77,9 @@ each change:
    `~/.cache/spite` on Linux, `SPITE_CACHE` to point elsewhere), so a library or engine another program already
    loaded is read again only when its files change; it never changes a result, and deleting it only costs time.
    That server writes the machine code of what the program reaches, and of a function nothing calls (one a typed
-   line or reflection may call) at its first call; behaviour is the same as a full build's. Never run `.spite/build/<program>.exe` of a `--hot-reload`
+   line or reflection may call) at its first call; behaviour is the same as a full build's. Never run `.spite/build/<program>.exe` of a plain `spite`
    run alone: it needs its server (use `--build` for an executable that runs alone).
-2. **Ask the program instead of printing**, with lines of Spite: `spite --connect=4000 --command="goblin.roar()"`.
+2. **Ask the program instead of printing**, with lines of Spite: `spite --connect --command="goblin.roar()"`.
    A line sent while the constructor still runs waits until what it reads is set, never running against a
    half-built program (`'snapshot' is not set yet at this point` once the constructor has returned without it).
    A line first swaps in every save the watcher has seen, so it runs against the new code: never poll, never sleep.
@@ -105,9 +114,9 @@ Leave the loop only when you need to:
   Every compile formats first; there is no `spite format`.
 - A full run from a fresh start, and the tests (`spite` in `tests`, [docs/testing.md](https://github.com/Spite-Language/spite_documentation/blob/master/testing.md)),
   before you call the work done.
-- A `--hot-reload` or `--repl` build proves only locals present, never attributes (a running object may hold a
+- A development build proves only locals present, never attributes (a running object may hold a
   `null` an older version stored), so an attribute a normal build proves present is narrowed as usual there.
-- Measure speed only on a production build: no `--repl`, `--repl-port`, `--hot-reload` or `--debug-memory`.
+- Measure speed only on `spite --release` (and no `--debug-memory`): a plain `spite` is the development build.
   `--optimized` only sets `Build.optimized`; it does not make the program faster.
 - To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --check`
   prints every class desugared (tags as their calls, live blocks as their `_live_*` members, the setters the compiler

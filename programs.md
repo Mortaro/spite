@@ -12,7 +12,8 @@ spite
 The folder is the only way to name a program: the compiler builds the folder it is run from, and a folder with no
 file named after it is an error naming the file it looked for (`'game' holds no program: a program is a folder
 holding an entry file named after it, 'game/game.spite'`). By
-default the build writes the executable into `.spite/` in that folder, `.spite/build/game.exe`, and runs it; nothing is written beside the program's source
+default the build is the development build ([compiler.md](compiler.md#development-and-release-builds); `--release`
+makes the optimised one) and writes the executable into `.spite/` in that folder, `.spite/build/game.exe`, and runs it; nothing is written beside the program's source
 ([compiler.md](compiler.md#where-the-outputs-go)).
 
 Every other `.spite` file in the folder is another class of the program, and every folder inside it is a

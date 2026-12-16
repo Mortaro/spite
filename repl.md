@@ -18,9 +18,10 @@ spite> ogre.roar()
 Ogre roars!
 ```
 
-`--hot-reload` swaps the code you save into a running program, keeping its state
-([Live reload](#live-reload---hot-reload)), and `--repl-port` serves the same lines to a tool or an AI over a local
-socket ([Remote](#remote---repl-port)).
+A plain `spite` already has both of the rest: it is the development build
+([compiler.md](compiler.md#development-and-release-builds)), which swaps the code you save into the running program,
+keeping its state ([Live reload](#live-reload---hot-reload)), and serves the same lines to a tool or an AI over a
+local socket on a free port ([Remote](#remote---repl-port)). `--release` builds without any of it.
 
 The REPL and live reload compile new code into a program while it runs, so they run on Windows: a
 Linux build has neither ([compiler.md](compiler.md#linux-builds)). A REPL or live-reload
@@ -70,7 +71,7 @@ monster count 2
 ```
 
 A REPL build is an [inspectable build](compiler.md#development-builds-and-tree-shaking): it builds what a plain
-build builds and accepts every program a plain build accepts, and every function can still be called from a line,
+build builds and accepts every program a release build accepts, and every function can still be called from a line,
 since a line that calls one the program never called compiles it and adds it to the running program. An attribute the program's own code never reads is still an error
 ([style.md](style.md#nothing-unused)), which is why `Monster` above has an `is_alive()`.
 
@@ -198,8 +199,9 @@ running, your line or the program's own code, with exit code 130.
 
 ## Loading what you changed
 
-The REPL does not watch your files: what you are poking at does not change under you because you saved something.
-A line is compiled against the files as the program loaded them, and a line typed after a save that was not loaded
+A plain `spite --repl` watches your files and swaps in every save, as every development build does. Started with
+`spite --repl --hot-reload=false`, the REPL does not watch them: what you are poking at does not change under you
+because you saved something. A line is compiled against the files as the program loaded them, and a line typed after a save that was not loaded
 yet is refused, naming the file. When you want a change, load it:
 
 ```text
@@ -215,10 +217,10 @@ load order, so what goes live is what a fresh start would choose
 same way. Everything the program held stays: objects, singletons, and the `var`s you typed. What a reload can
 change, and what it refuses, is the same as for a save ([What a reload can change](#what-a-reload-can-change)).
 
-If you would rather have every save swapped in as you make it, start the REPL with the watcher too:
+With the watcher, every save is swapped in as you make it:
 
 ```
-spite --repl --hot-reload
+spite --repl
 ```
 
 `load` still compiles a file at once when you do not want to wait for the watcher.
@@ -226,36 +228,50 @@ spite --repl --hot-reload
 ## Remote: `--repl-port`
 
 ```
+spite
 spite --repl-port=4000
 ```
 
 The same lines, sent over a socket instead of typed: a tool, a test or an AI on the same machine drives the running
-program with them. Before the constructor runs the program listens on `127.0.0.1:4000` **only**, takes one client
+program with them. Every development build listens (a plain `spite`, `--hot-reload`, `--repl`). With no
+`--repl-port` the program takes the first free port from 41000 and says so on its error output, `spite: repl
+listening on 127.0.0.1:41000 (pick one with --repl-port=N); send it a line with spite --connect --command="..." in
+this folder`. Before the constructor runs the program listens on `127.0.0.1` **only**, takes one client
 at a time, and there is **no authentication**: anyone who can reach that port on that machine can run any code in
 the program. This is a local development tool, never something to expose past `127.0.0.1`. Each line is run where
 a typed one is ([Typing Spite into a running program](#typing-spite-into-a-running-program)), in the same session:
 a `var` declared over the socket is there for the next line, and for the console when the build has both
-(`--repl --repl-port=4000`). When the constructor returns the process stays up, serving lines, until a line ends it
-(`Program().exit(0)`) or, with `--repl` as well, the console's input ends. The port is a `Build` field, so changing
+(`--repl --repl-port=4000`). When the constructor returns, a program on a port it chose ends as written, unless a
+client is connected right then: it serves that client until the client closes, then ends (D4701). With
+`--repl-port=N`, or `--repl`, the process stays up, serving lines, until a line ends it (`Program().exit(0)`) or, with
+`--repl` as well, the console's input ends: that is how to keep a program that ends open for a tool. The port is a `Build` field, so changing
 it means building again, and a port another program holds stops the program before its constructor runs, with
 `error: the REPL could not listen on 127.0.0.1:<port>, which another program holds: build with another --repl-port`.
-The run that listens writes its port beside the executable (`.spite/build/<name>.repl_port`). A program that starts
+The run that listens writes its port beside the executable (`.spite/build/<name>.repl_port`), and a run on a chosen
+port removes it when it ends; `spite` removes one a run left before it starts the program again. A program that starts
 its own executable again, as `Test` does for each test, makes runs that find the port held by a run of the same
-program: such a run goes on without the port and says so on its error output (`spite: another run of this program
-serves 127.0.0.1:4000, so lines sent there reach that run, not this one`), so lines keep reaching the run you started.
+program: such a run goes on without the port, quietly on a chosen port, and on one given with `--repl-port` saying so
+on its error output (`spite: another run of this program serves 127.0.0.1:4000, so lines sent there reach that run,
+not this one`), so lines keep reaching the run you started.
 The program's own `Tcp` and `Udp` sockets and the REPL's never disturb each other. `--repl-port` carries the swap
 machinery as `--repl` does, and the file watcher only with `--hot-reload`.
 
 Talk to it with the compiler's own client:
 
 ```
+spite --connect --command="player_name"
 spite --connect=4000
 spite --connect=4000 --command="player_name"
 ```
 
+A bare `--connect`, run in the program's folder, finds the port in `.spite/build/<name>.repl_port`: no file there is
+`error: no program run in this folder listens for lines (.spite/build/<name>.repl_port is not there): start it with
+'spite' in this folder, or give the port, spite --connect=4000`, and a file naming a port nothing listens on any
+more says the program has ended.
+
 With no `--command` it is interactive: a `spite> ` prompt that sends each line and prints the answer as
 `value (type)` or `error: message`. With `--command` it sends that line, prints the raw JSON answer, and exits,
-which is the form tests and AI clients use. `--connect` runs from any folder, since it builds nothing. Nothing
+which is the form tests and AI clients use. `--connect=4000` runs from any folder, since it builds nothing. Nothing
 listening on the port is `error: nothing is listening on 127.0.0.1:4000` and exit code 1, and so is a port outside
 1 to 65535: `error: --connect takes a port number from 1 to 65535: spite --connect=4000` (`--repl-port` is refused
 the same way, with its own name).
@@ -289,12 +305,12 @@ answer is `{"ok":false,"error":"..."}` with the compiler's words, and a file the
 line end) is fixed by the compile the server runs, never by a second server. A line the compile server does not answer
 at all (it is not listening after ten minutes) answers `{"ok":false,"error":"the compile server did not answer, so the
 line was not compiled: send it again once the server listens"}`; a line is never left without an answer. For
-an AI driving this: send one line per `spite --connect=4000 --command="..."` call, read the JSON back, and branch on
+an AI driving this: send one line per `spite --connect --command="..."` call (in the program's folder), read the JSON back, and branch on
 `"ok"`. Ask reflection first (`Monster.attributes.count()`) to see what is there.
 
 ## Live reload: `--hot-reload`
 
-`--hot-reload` builds a program that can take new code while it runs. Save a file of the program, and the program
+`--hot-reload`, which every build without `--release` has, builds a program that can take new code while it runs. Save a file of the program, and the program
 is compiled again; the functions whose machine code changed are copied into the running program and swapped in
 the next time it waits or ends a pass of a loop, the same moments a REPL line runs at. Objects, singletons
 and everything a line changed stay as they were: functions change, objects whose class gained or lost attributes
@@ -304,21 +320,22 @@ be swapped, which makes the build slower; measure performance only with a produc
 ([Measure only a production build](compiler.md#measure-only-a-production-build)).
 
 ```
-spite --hot-reload --repl-port=4000
+spite
+spite --repl-port=4000
 ```
 
-It works with or without a REPL. Each swap, or each save it refuses, is one line on the program's error output
+Each swap, or each save it refuses, is one line on the program's error output
 (`spite: rebuilt Monster`). With `--repl-port` as well, a line sent over the socket first swaps in every save the
-watcher has seen, so a tool that saves a file and sends a line never polls. `--repl` and `--repl-port` carry the
-same machinery without the watcher, so a file changes there only when a line `load`s it
-([Loading what you changed](#loading-what-you-changed)). A development build does not include any of this unless
-you ask: the slots cost every call a jump.
+watcher has seen, so a tool that saves a file and sends a line never polls. With `--hot-reload=false`, `--repl` and
+`--repl-port` carry the same machinery without the watcher, so a file changes there only when a line `load`s it
+([Loading what you changed](#loading-what-you-changed)). A `--release` build includes none of this: the slots cost
+every call a jump.
 
-**A `--hot-reload` build is made to start fast, not to run fast.** It accepts every program a plain build accepts:
-it builds the functions the program reaches, as a plain build does, and proves what a plain build proves before the
-program starts, so it refuses what a plain build refuses, with the same words, and a refused program does not start. A fix
-it writes restarts the compile as a plain build's does, so the fixes and refusals it tells before the start are a
-plain build's, the ones a first fix exposes included. A new
+**A `--hot-reload` build is made to start fast, not to run fast.** It accepts every program a release build accepts:
+it builds the functions the program reaches, as a release build does, and proves what a release build proves before the
+program starts, so it refuses what a release build refuses, with the same words, and a refused program does not start. A fix
+it writes restarts the compile as a release build's does, so the fixes and refusals it tells before the start are a
+release build's, the ones a first fix exposes included. A new
 version of a class that calls a function nothing called before compiles it with the reload and adds it. It runs no
 optimisation pass over the machine code at all, keeps every value in a frame slot of its own instead of
 allocating registers, inlines no call, and every call goes through a slot a reload can
@@ -407,7 +424,7 @@ next save reloads.
 
 ### A reload that breaks what the running code rests on
 
-A `--hot-reload` build proves what a plain build proves, over the code the program runs: a number nothing writes, a
+A `--hot-reload` build proves what a release build proves, over the code the program runs: a number nothing writes, a
 value that is never null, a list no call can shrink under a read. A save can break such a proof in a file it did not
 touch, and then that file no longer compiles as it is. The reload is refused, the program keeps all of its code, and
 the answer gives the errors and names the file that rests on the change:
@@ -440,7 +457,7 @@ holding that loop returns. A later save swaps in as usual. What the crashed code
 written. A save is swapped in where a pass of a loop of the program's own code ends, so it can be taken back
 there; while the program waits elsewhere (in a `Program.sleep`, say), the save waits for the next such place, at
 most about half a second, and a program with no loop of its own swaps it in without that guard. A crash anywhere
-else ends the program as in a plain build.
+else ends the program as in a release build.
 
 ### Changing a class's attributes
 

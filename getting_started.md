@@ -35,7 +35,7 @@ The compiler builds itself: given a `spite.exe`, it compiles its own folder into
 
 ```bash
 cd spite_compiler/compiler
-../.spite/spite.exe --build --executable-path=../.spite/spite_next.exe
+../.spite/spite.exe --release --build --executable-path=../.spite/spite_next.exe
 ```
 
 It runs in the compiler's program folder, `compiler/`, and reads the standard library cloned beside it. The next compiler is kept when it rebuilds itself to the same bytes. Building
@@ -46,9 +46,10 @@ from nothing, through a chain of older compilers, is not kept working: the lates
 
 ```bash
 cd hello_world
-spite                  # build it and run it
+spite                  # build it and run it: the development build, which reloads every save
+spite --release        # the optimised build, run: what you ship and measure
 spite --check          # check that it compiles, build nothing
-spite --build          # build it without running it
+spite --build          # build it without running it (with --release, the optimised executable)
 spite --high-ir        # also write the high representation into .spite/build/
 spite --low-ir         # the same for the low representation
 VOLUME=3 spite         # build it and run it with its setting volume
@@ -62,10 +63,13 @@ for each rule, are in [spite_spec](https://github.com/Spite-Language/spite_spec)
 
 ### While you work on it: keep it running
 
-To change a program, start it once with `spite --hot-reload --repl-port=4000` and leave it running. Each save
-compiles what changed, writes the compiler's fixes into your file and swaps the new code into the running program.
-`spite --connect=4000 --command="..."` sends a line of Spite to it: the answer says whether your save compiled
-(the error and the fix to write) and what the code now does. That is how a change is checked: not `spite --check`,
+A plain `spite` is the development build ([compiler.md](compiler.md#development-and-release-builds)): it starts in
+seconds and listens for lines of Spite on a free port, which it prints (`spite: repl listening on
+127.0.0.1:41000 ...`). Start it once and leave it running. Each save compiles what changed, writes the compiler's
+fixes into your file and swaps the new code into the running program. `spite --connect --command="..."`, in the
+program's folder, sends a line of Spite to it: the answer says whether your save compiled (the error and the fix to
+write) and what the code now does. A program whose constructor returns ends as written; to keep one open for lines,
+start it with `spite --repl-port=4000`. `--release` is for the final build and for measuring speed. That is how a change is checked: not `spite --check`,
 which compiles everything the program loads each time, and not a fresh build. Several people or agents on one
 program share the one running program. Before calling the work done, run it once from a fresh start and run the
 tests. [repl.md](repl.md) has the details.
