@@ -79,7 +79,8 @@ fixed=""
 while [ $round -le 4 ]; do
     echo "release: build $round of compiler/ by $previous"
     rm -f "$work/spite_$round.exe" "$work/spite_$round.functions"
-    (cd "$root/compiler" && "$previous" --build --executable-path="../.spite/release/spite_$round.exe") ||
+    release=$(bash "$root/scripts/release_flag.sh" "$previous")
+    (cd "$root/compiler" && "$previous" $release --build --executable-path="../.spite/release/spite_$round.exe") ||
         fail "build $round failed"
     [ -f "$work/spite_$round.exe" ] || fail "build $round wrote no compiler"
     if cmp -s "$previous" "$work/spite_$round.exe"; then
@@ -102,7 +103,7 @@ mv -n "$root/.spite/spite.exe" "$root/.spite/spite.exe.replaced$replaced"
 cp "$fixed" "$root/.spite/spite.exe"
 cp "${fixed%.exe}.functions" "$root/.spite/spite.functions"
 echo "release: installed the fixed point; the compiler before it is .spite/spite.exe.replaced$replaced"
-(cd "$parent/spite_spec/runner" && ../../spite_compiler/.spite/spite.exe --build) || fail "the spec runner did not build"
+(cd "$parent/spite_spec/runner" && ../../spite_compiler/.spite/spite.exe --release --build) || fail "the spec runner did not build"
 (cd "$parent/spite_spec" && runner/.spite/build/runner.exe) || fail "the suite failed: nothing was tagged or released"
 for repository in "${repositories[@]}"; do
     [ -z "$(git -C "$parent/$repository" status --porcelain)" ] || fail "the suite left changes in $repository"

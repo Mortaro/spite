@@ -23,7 +23,7 @@ compiler is built"). Day to day the compiler builds itself, run in its program's
 it holds the compiler's settings, which `compiler/compiler.spite` loads with `load "../spite"`):
 
     cd compiler
-    ../.spite/spite.exe --build --executable-path=../.spite/spite_next.exe
+    ../.spite/spite.exe --release --build --executable-path=../.spite/spite_next.exe
 
 The compiler carries every class it adds to a program inside its own executable (`ARCHITECTURE.md`), so a release
 is `spite.exe` and its `.functions` file. Only Mortaro publishes one, with `scripts/release.sh` (D1761).
@@ -32,9 +32,11 @@ is `spite.exe` and its `.functions` file. Only Mortaro publishes one, with `scri
 
     cd <program folder>
     spite
-    spite --high-ir --low-ir
+    spite --release --high-ir --low-ir
 
-`spite` is this repository's `.spite/spite.exe`. Nothing is given by position: the compiler builds the folder it
+`spite` is this repository's `.spite/spite.exe`. A plain `spite` is the development build: it starts in seconds, swaps
+in what you save and listens for lines of Spite (`spite --connect --command="..."`); `--release` makes the optimised
+build, which the compiler's own build, the suite and every measurement use (D4700). Nothing is given by position: the compiler builds the folder it
 runs in, and every value is a named setting. The executable goes to `<program>/.spite/build/<name>.exe`, and its exit code is what the entry constructor
 answers. `--high-ir` and `--low-ir` also write the program's representations beside it, `<name>.high_ir.txt` and
 `<name>.low_ir.txt`.
@@ -48,7 +50,7 @@ this one, preloaded when the compiler is built), or the folder `--standard-libra
 
 From the clone of [spite_spec](https://github.com/Spite-Language/spite_spec) beside this one:
 
-    (cd runner && ../../spite_compiler/.spite/spite.exe --build)
+    (cd runner && ../../spite_compiler/.spite/spite.exe --release --build)
     runner/.spite/build/runner.exe
     runner/.spite/build/runner.exe --tests=tests/sum
 

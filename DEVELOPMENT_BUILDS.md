@@ -201,7 +201,9 @@ with `--writes-the-start`, its error stream into `<name>.development_start_said`
 
 When the server ends without writing `<name>.development_start` (a compile error), the batch
 writes `<name>.development_start_ended`, and the run builds and runs the program itself exactly as before, so
-errors are told the same way. `--build`, `--check`, Linux and release builds never start this way.
+errors are told the same way. `--build`, `--check`, Linux and `--release` builds never start this way. Since
+spite_compiler#729 (D4690, D4700) this is what a plain `spite` run on Windows is: a build without `--release` is the
+development build, with the REPL on a free port.
 
 ### What is written whole at the start
 
@@ -515,7 +517,9 @@ The read also found inconsistencies the plan removes by construction: `split_cla
 1. **Release identity.** The installed compiler and the step's compiler build the compiler itself and every suite
    program with `--build`; the executables and their `.functions` are compared byte for byte
    (`scripts/release_identity.sh <old> <new>`). A step that
-   must change names (step 5) says so and compares behaviour instead, once.
+   must change names (step 5) says so and compares behaviour instead, once. Each build asks for the optimised one with
+   `--release` (`scripts/release_flag.sh`: nothing for a compiler from before spite_compiler#729), unless the test's
+   flags ask for a development build.
 2. **Same answers in both builds.** A suite list of programs that print reflection, `Class.instances`, walks,
    singletons and their making order, crash reports, and refusals is run in a release build and a development
    build; the outputs must be equal (`runner --both`, whose list is `spite_spec/runner/same_in_both_builds.txt`).

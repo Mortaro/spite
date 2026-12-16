@@ -25,6 +25,7 @@ while [ "$round" -le "$rounds" ]; do
   made=$out/r$round.exe
   echo "round $round: $(date +%T)"
   chmod +x "$previous"
+  # a Linux build has no development build, so it is the optimised one with or without --release (spite_compiler#729)
   (cd "$root/compiler" && /usr/bin/time -v "$previous" --build --target-operating-system=linux \
     "--standard-library-path=$library" "--executable-path=$made" > "$out/r$round.log" 2> "$out/r$round.time")
   code=$?

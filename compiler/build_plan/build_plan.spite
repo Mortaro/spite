@@ -12,7 +12,6 @@ var kind: Kind = 'release'
 var holds = false
 var swaps = false
 var has_a_session = false
-var serves_a_port = false
 var is_lowered = true
 var translates_alone = false
 var reloads = false
@@ -27,9 +26,10 @@ func BuildPlan(flags: Dictionary<String, String>) {
 
 # ../../DEVELOPMENT_BUILDS.md#the-rule
 func decide(flags: Dictionary<String, String>) {
-    serves_a_port = port_is_served(flags)
-    has_a_session = flags["repl"] == "true" or serves_a_port
-    swaps = has_a_session or flags["hot_reload"] == "true"
+    var serves_a_port = port_is_served(flags)
+    var asks_for_a_session = flags["repl"] == "true" or serves_a_port
+    swaps = asks_for_a_session or flags["hot_reload"] == "true"
+    has_a_session = swaps
     holds = swaps or flags["development"] == "true"
     is_lowered = flags["check"] != "true"
     translates_alone = is_lowered and swaps

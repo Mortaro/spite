@@ -35,9 +35,8 @@ func point_source(): String {
     var has_a_console = context.plan.has_a_session
     var reads_the_console = context.build_flags["repl"] == "true"
     var port = "0"
-    if context.plan.serves_a_port {
-        var asked_port = context.build_flags["repl_port"]
-        crash asked_port
+    var asked_port = context.build_flags["repl_port"]
+    if asked_port {
         port = asked_port
     }
     lines.append("var reloader = Spite.HotReload()")
@@ -60,7 +59,16 @@ func point_source(): String {
     }
     lines.append("    reloader.forget_the_left_session()")
     lines.append("    reloader.start(working_folder, compiler, arguments, watched_folders)")
-    if has_a_console {
+    var chooses_the_port = has_a_console and port == "0"
+    if chooses_the_port {
+        lines.append("    var port = chosen_port()")
+        lines.append("    loop.start(session.answer_a_line, {reads_the_console}, port)")
+        lines.append("    fallback loop.server")
+        lines.append("    var said = Console()")
+        lines.append(
+            "    said.error(\"spite: repl listening on 127.0.0.1:\{port} (pick one with --repl-port=N); send it a line with spite --connect --command=\\\"...\\\" in this folder\")",
+        )
+    } else if has_a_console {
         lines.append("    loop.start(session.answer_a_line, {reads_the_console}, {port})")
     }
     lines.append("}")
@@ -72,13 +80,84 @@ func point_source(): String {
         lines.append("}")
         lines.append("")
         lines.append("func serve() \{")
-        lines.append("    loop.serve()")
+        if reads_the_console or not chooses_the_port {
+            lines.append("    loop.serve()")
+        } else {
+            add_the_end_of_a_chosen_port()
+        }
     }
     lines.append("}")
+    if chooses_the_port {
+        add_the_chosen_port()
+    }
     if context.build_flags["target_operating_system"] != "linux" {
         add_the_first_call()
     }
     return lines.join("\n")
+}
+
+# ../../../../../spite_documentation/repl.md#remote---repl-port
+func add_the_chosen_port() {
+    lines.append("")
+    lines.append("func chosen_port(): Integer \{")
+    add_the_port_file()
+    lines.append("    var written = reloader.text_of(path)")
+    lines.append("    var trimmed = written.trim()")
+    lines.append("    var left_port: Integer? = trimmed")
+    lines.append("    var probe = Tcp.Server()")
+    lines.append("    if left_port \{")
+    lines.append("        if not probe.listen_locally(left_port) \{")
+    lines.append("            return 0")
+    lines.append("        }")
+    lines.append("        probe.close()")
+    lines.append("        return left_port")
+    lines.append("    }")
+    lines.append("    var candidate = 41000")
+    lines.append("    while candidate < 43000 \{")
+    lines.append("        if probe.listen_locally(candidate) \{")
+    lines.append("            probe.close()")
+    lines.append("            return candidate")
+    lines.append("        }")
+    lines.append("        candidate = candidate + 1")
+    lines.append("    }")
+    lines.append("    var said = Console()")
+    lines.append(
+        "    said.error(\"spite: no port from 41000 to 42999 is free on 127.0.0.1, so this run takes no lines: pick one with --repl-port=N\")",
+    )
+    lines.append("    return 0")
+    lines.append("}")
+}
+
+# ../../../../../spite_documentation/repl.md#remote---repl-port
+func add_the_port_file() {
+    lines.append("    var running = Program()")
+    lines.append("    var executable = running.executable_path()")
+    lines.append("    crash executable")
+    lines.append("    var stem = executable")
+    lines.append("    if executable.ends_with(\".exe\") \{")
+    lines.append("        var length = executable.length()")
+    lines.append("        var sliced = executable.slice(0, length - 4)")
+    lines.append("        crash sliced")
+    lines.append("        stem = sliced")
+    lines.append("    }")
+    lines.append("    var path = \"\{stem}.repl_port\"")
+}
+
+# ../../../../../spite_documentation/repl.md#remote---repl-port
+func add_the_end_of_a_chosen_port() {
+    lines.append("    loop.check_point()")
+    lines.append("    var pause = Duration(10, 'milliseconds')")
+    lines.append("    var waiting = Program()")
+    lines.append("    while loop.client \{")
+    lines.append("        waiting.sleep(pause)")
+    lines.append("        loop.check_point()")
+    lines.append("    }")
+    lines.append("    fallback loop.server")
+    add_the_port_file()
+    lines.append("    var file_path: Path? = path")
+    lines.append("    fallback file_path")
+    lines.append("    var said = File(file_path)")
+    lines.append("    fallback said.remove()")
 }
 
 # ../../../../DEVELOPMENT_BUILDS.md#what-waits-for-the-first-call

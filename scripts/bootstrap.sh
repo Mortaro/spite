@@ -33,7 +33,10 @@ mkdir -p "$work"
 build() {
     # build <compiler> <round>: the compiler builds this checkout's source, the folder compiler/ it runs in, into
     # .spite/bootstrap/spite_<round>.exe
-    (cd "$root/compiler" && "$1" --build --executable-path="../.spite/bootstrap/spite_$2.exe") || fail "build $2 by $1 failed"
+    # an optimised build: --release, which a compiler from before spite_compiler#729 does not take and needs not
+    local release
+    release=$(bash "$root/scripts/release_flag.sh" "$1")
+    (cd "$root/compiler" && "$1" $release --build --executable-path="../.spite/bootstrap/spite_$2.exe") || fail "build $2 by $1 failed"
     [ -f "$work/spite_$2.exe" ] || fail "$1 wrote no compiler"
 }
 
