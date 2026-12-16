@@ -569,37 +569,37 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
     } else if call.function.name == "_square_root" {
         return square_root(call)
     } else if call.function.name == "_sine" {
-        return c_maths(call, "sin")
+        return system_maths(call, "sine")
     } else if call.function.name == "_cosine" {
-        return c_maths(call, "cos")
+        return system_maths(call, "cosine")
     } else if call.function.name == "_tangent" {
-        return c_maths(call, "tan")
+        return system_maths(call, "tangent")
     } else if call.function.name == "_arc_sine" {
-        return c_maths(call, "asin")
+        return system_maths(call, "arc_sine")
     } else if call.function.name == "_arc_cosine" {
-        return c_maths(call, "acos")
+        return system_maths(call, "arc_cosine")
     } else if call.function.name == "_arc_tangent" {
-        return c_maths(call, "atan")
+        return system_maths(call, "arc_tangent")
     } else if call.function.name == "_arc_tangent_over" {
-        return c_maths(call, "atan2")
+        return system_maths(call, "arc_tangent_over")
     } else if call.function.name == "_raised_to" {
-        return c_maths(call, "pow")
+        return system_maths(call, "raised_to")
     } else if call.function.name == "_exponential" {
-        return c_maths(call, "exp")
+        return system_maths(call, "exponential")
     } else if call.function.name == "_logarithm" {
-        return c_maths(call, "log")
+        return system_maths(call, "logarithm")
     } else if call.function.name == "_logarithm_base_2" {
-        return c_maths(call, "log2")
+        return system_maths(call, "logarithm_base_2")
     } else if call.function.name == "_logarithm_base_10" {
-        return c_maths(call, "log10")
+        return system_maths(call, "logarithm_base_10")
     } else if call.function.name == "_floor" {
-        return c_maths(call, "floor")
+        return system_maths(call, "floor")
     } else if call.function.name == "_ceiling" {
-        return c_maths(call, "ceil")
+        return system_maths(call, "ceiling")
     } else if call.function.name == "_truncate" {
-        return c_maths(call, "trunc")
+        return system_maths(call, "truncate")
     } else if call.function.name == "_round" {
-        return c_maths(call, "round")
+        return system_maths(call, "round")
     } else if call.function.name == "_step" {
         return stepped(call)
     } else if call.function.name == "_frame_result" {
@@ -1028,15 +1028,14 @@ func square_root(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     return lowering.single(target)
 }
 
-func c_maths(call: HighIntermediaryRepresentation.Values.Call, c_name: String): Lowered {
+# ../../../OPTIMIZATIONS.md#the-maths-functions-are-one-call-into-the-system
+func system_maths(call: HighIntermediaryRepresentation.Values.Call, name: String): Lowered {
     var number = lowering.lower_value(call.receiver)
     crash call.receiver
     var number_type = call.receiver.value_type
     var size = 4
-    var name = "{c_name}f"
     if number_type.name == "Double" {
         size = 8
-        name = c_name
     }
     var arguments = List<Integer>()
     arguments.append(number.value)
@@ -1050,7 +1049,7 @@ func c_maths(call: HighIntermediaryRepresentation.Values.Call, c_name: String): 
         index = index + 1
     }
     var target = lowering.new_register()
-    var computed = LowIntermediaryRepresentation.Instructions.ImportCall(target, name, arguments, "ucrtbase.dll", size)
+    var computed = LowIntermediaryRepresentation.Instructions.ImportCall(target, name, arguments, "maths", size)
     computed.decimal_sizes = sizes
     lowering.emit(computed)
     return lowering.single(target)

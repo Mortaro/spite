@@ -630,14 +630,12 @@ func decimal_operation(
     return lowering.single(target)
 }
 
-# ../../../OPTIMIZATIONS.md#the-maths-functions-are-one-call-into-the-c-library
+# ../../../OPTIMIZATIONS.md#the-maths-functions-are-one-call-into-the-system
 func exact_remainder(left: Integer, right: Integer, target: Integer, is_double: Boolean): Lowered {
     var lowering = FunctionLowering(state)
     var size = 4
-    var name = "fmodf"
     if is_double {
         size = 8
-        name = "fmod"
     }
     var arguments = List<Integer>()
     arguments.append(left)
@@ -645,7 +643,7 @@ func exact_remainder(left: Integer, right: Integer, target: Integer, is_double: 
     var sizes = List<Integer>()
     sizes.append(size)
     sizes.append(size)
-    var computed = LowIntermediaryRepresentation.Instructions.ImportCall(target, name, arguments, "ucrtbase.dll", size)
+    var computed = LowIntermediaryRepresentation.Instructions.ImportCall(target, "remainder", arguments, "maths", size)
     computed.decimal_sizes = sizes
     lowering.emit(computed)
     return lowering.single(target)

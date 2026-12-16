@@ -688,7 +688,8 @@ no other code asks which system it builds for (D1709). What every x64 target wri
 `generators/x64`: the instruction encoding (`Encoder`, `Fixup`, the divisions by a constant `Magic` and
 `UnsignedMagic`), the vector kernels and the register allocation. What a target alone owns stays in its folder:
 its emitter, its calling convention, its executable format, its fault handler, its allocator of small blocks
-(which asks the system for memory), and its hot-reload host.
+(which asks the system for memory), its hot-reload host, and the names of its system's functions and libraries
+(`windows_x64/system_names.spite`: the kernel's and the C runtime's, D4810; `linux_x64/system_routines.spite`).
 
 The emitter (`windows_x64/emitter.spite`) holds the exhaustive `switch` over the low instructions and the walk over
 functions and blocks. Its fields live in one object, `EmitterState`, which every helper class takes (never the
@@ -726,8 +727,9 @@ writes a static ELF64 executable at a fixed address (headers and code read and r
 writes read only, a stack that never runs, and section headers for the tools). Its functions take System V arguments
 (`frames.spite`: the whole numbers and decimals counted apart, the stacked ones above the return address; a resumable
 function's frame comes in `rdi`), and `instructions/call_at.spite` calls a foreign function the same way, with `al`
-the count of decimal registers. The lowering still names Windows' functions (`the system's TlsAlloc`, `Sleep`,
-`WriteFile`, the C library's `roundf` ...): in a Linux build each is a routine of the target (`system_routines.spite`),
+the count of decimal registers. The lowering still names Windows' kernel functions (`the system's TlsAlloc`, `Sleep`,
+`WriteFile` ...), and the maths and the stack guard by what they are (`the system's maths sine`, `stack rearm_the_guard`;
+no shared code names a system library or a C function, D4802): in a Linux build each is a routine of the target (`system_routines.spite`),
 written with system calls, called the way the runtime routines call them (`rcx`, `rdx`, `r8`, `r9`) and keeping
 every register but `rax`, reached through the same table of addresses a Windows build reads its imports from, so the
 emitter's other files and the small block allocator are the Windows ones with `fs` for `gs`. The start routine

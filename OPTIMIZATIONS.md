@@ -3207,9 +3207,9 @@ are made as they would be; a walker that needs nothing known walks the list as a
 A call whose arguments are all known while compiling, and whose function touches nothing but its own memory, is run
 by the compiler, and the call is replaced by its answer: a number becomes a constant, and an object (a `String`,
 a list, any graph of objects the call made) becomes the instructions that allocate it and write its bytes, so the
-program gets exactly the object the call would have made, without running the call. A maths function of the C
-library on known operands (`0.5.cosine()`, see [the maths functions are one call into the C
-library](#the-maths-functions-are-one-call-into-the-c-library)) is answered the same way, and so is every
+program gets exactly the object the call would have made, without running the call. A maths function on known
+operands (`0.5.cosine()`, see [the maths functions are one call into the
+system](#the-maths-functions-are-one-call-into-the-system)), known by what it is, is answered the same way, and so is every
 instruction left with known operands: a decimal operation, a conversion, a read of a text's bytes or of an object
 made in the same block.
 
@@ -3962,15 +3962,20 @@ function of a number (`sum`, `minimum`, `to_string`, `bits`, the maths) paid an 
 not apply: a read at another offset or of another width, and `to_buffer()`, which still copies the bytes into a
 `Buffer` the caller keeps. What a user can observe: the time, and no allocation under `--debug-memory`.
 
-## The maths functions are one call into the C library
+## The maths functions are one call into the system
 
 `sine()`, `cosine()`, `tangent()`, `arc_sine()`, `arc_cosine()`, `arc_tangent()`, `arc_tangent_over(run)`,
 `power(exponent)`, `exponential()`, the three logarithms, `floor()`, `ceiling()`, `truncate()` and `round()` on
-`Float` and `Double` are bodiless declarations (`_sine()` and the rest), and `%` on them is `fmodf` or `fmod`, exact
-where `x - trunc(x / y) * y` lost digits once the quotient passed 2^53. The compiler writes them as one call through the
-import table to the C library's function (`sinf`, `cos`, ...), with the operands in the decimal registers the
-Windows calling convention passes them in. The executable imports `ucrtbase.dll` only when it calls one of them,
-and only the functions it calls. `square_root()` is one `sqrtss` or `sqrtsd`.
+`Float` and `Double` are bodiless declarations (`_sine()` and the rest), and `%` on them is the exact remainder,
+exact where `x - trunc(x / y) * y` lost digits once the quotient passed 2^53. The shared lowering writes each as one
+`ImportCall` of the family `maths`, named for what it is (`sine`, `raised_to`, `remainder`, ...), its width in its
+decimal sizes: `--low-ir` shows `r5 = the system's maths sine(r3)`, and no system library or C function is named
+there or in any shared pass (D4802, D4810). Each generator writes its system's form: Windows calls the C runtime's
+function (`sinf`, `cos`, `fmod`, ...) through the import table, with the operands in the decimal registers its
+calling convention passes them in, so the executable imports the C runtime only when it calls one of them, and
+only the functions it calls (`generators/windows_x64/system_names.spite` holds the names); Linux answers them with
+its own routines (the x87 unit, `roundsd`). `square_root()` is one `sqrtss` or `sqrtsd`. The stack guard a REPL
+build re-arms after a line overflowed its stack is the same kind of call, `stack`'s `rearm_the_guard`.
 
 ```spite
 func height_at(angle: Float): Float {
@@ -3979,9 +3984,9 @@ func height_at(angle: Float): Float {
 ```
 
 Before, each call made a `DynamicLibrary` (three `String`s copied byte by byte), opened `ucrtbase.dll`, looked the
-function up and called it through a pointer. When it does not apply: nothing else calls the C library this way;
-the system classes still open their library with `DynamicLibrary`. What a user can observe: the answers are the C
-library's, bit for bit, as before; the time; and one more imported library in the executable.
+function up and called it through a pointer. When it does not apply: nothing else calls the system this way;
+the system classes still open their library with `DynamicLibrary`. What a user can observe: on Windows the answers
+are the C runtime's, bit for bit, as before; the time; and one more imported library in the executable.
 
 ## A count taken and let go with nothing between is never taken
 

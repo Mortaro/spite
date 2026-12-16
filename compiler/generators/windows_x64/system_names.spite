@@ -1,3 +1,9 @@
+# ../../../OPTIMIZATIONS.md#the-maths-functions-are-one-call-into-the-system
+
+var kernel_library = "KERNEL32.dll"
+var reload_kernel_library = "kernel32.dll"
+var c_runtime_library = "ucrtbase.dll"
+
 # ../../../OPTIMIZATIONS.md#the-thread-primitives-are-instructions-of-their-own
 func windows_name(name: String): String {
     var names = Dictionary<String, String>()
@@ -13,5 +19,34 @@ func windows_name(name: String): String {
     names["pause"] = "Sleep"
     var found = names[name]
     crash found
+    return found
+}
+
+# ../../../OPTIMIZATIONS.md#the-maths-functions-are-one-call-into-the-system
+func c_runtime_name(family: String, name: String, decimal_size: Integer): String {
+    var names = Dictionary<String, String>()
+    names["stack rearm_the_guard"] = "_resetstkoflw"
+    names["maths sine"] = "sin"
+    names["maths cosine"] = "cos"
+    names["maths tangent"] = "tan"
+    names["maths arc_sine"] = "asin"
+    names["maths arc_cosine"] = "acos"
+    names["maths arc_tangent"] = "atan"
+    names["maths arc_tangent_over"] = "atan2"
+    names["maths raised_to"] = "pow"
+    names["maths exponential"] = "exp"
+    names["maths logarithm"] = "log"
+    names["maths logarithm_base_2"] = "log2"
+    names["maths logarithm_base_10"] = "log10"
+    names["maths floor"] = "floor"
+    names["maths ceiling"] = "ceil"
+    names["maths truncate"] = "trunc"
+    names["maths round"] = "round"
+    names["maths remainder"] = "fmod"
+    var found = names["{family} {name}"]
+    crash found
+    if decimal_size == 4 {
+        return "{found}f"
+    }
     return found
 }

@@ -84,6 +84,7 @@ var _giving_back = "41 5B 41 5A 41 59 41 58 5F 5E 5A 59 C3"
 var _map_anonymous_pages = "31 FF BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05"
 var _is_a_failed_call = "48 3D 00 F0 FF FF"
 var _answer_one = "B8 01 00 00 00"
+var _float_ending = "_of_a_float"
 var _answer_zero = "31 C0"
 var _to_the_x87_stack = "48 83 EC 10 F2 0F 11 04 24 DD 04 24"
 var _from_the_x87_stack = "DD 1C 24 F2 0F 10 04 24 48 83 C4 10"
@@ -306,32 +307,45 @@ func answers(name: String): Boolean {
         return true
     }
     var maths = [
-        "sin"
-        "cos"
-        "tan"
-        "atan"
-        "asin"
-        "acos"
-        "exp"
+        "sine"
+        "cosine"
+        "tangent"
+        "arc_tangent"
+        "arc_sine"
+        "arc_cosine"
+        "exponential"
         "floor"
-        "ceil"
-        "trunc"
-        "log"
-        "log2"
-        "log10"
+        "ceiling"
+        "truncate"
+        "logarithm"
+        "logarithm_base_2"
+        "logarithm_base_10"
         "round"
-        "fmod"
-        "atan2"
-        "pow"
+        "remainder"
+        "arc_tangent_over"
+        "raised_to"
     ]
-    var double_name = name
-    if name.ends_with("f") {
-        var length = name.length()
-        var shortened = name.slice(0, length - 1)
-        crash shortened
-        double_name = shortened
-    }
+    var double_name = without_the_float_ending(name)
     return maths.contains(double_name)
+}
+
+# ../../../OPTIMIZATIONS.md#the-maths-functions-are-one-call-into-the-system
+func routine_name(family: String, name: String, decimal_size: Integer): String {
+    if family == "maths" and decimal_size == 4 {
+        return "{name}{_float_ending}"
+    }
+    return name
+}
+
+func without_the_float_ending(name: String): String {
+    if not name.ends_with(_float_ending) {
+        return name
+    }
+    var length = name.length()
+    var ending_length = _float_ending.length()
+    var shortened = name.slice(0, length - ending_length)
+    crash shortened
+    return shortened
 }
 
 func emit_a_routine(name: String) {
@@ -428,7 +442,7 @@ func simple_body(name: String): String? {
     bodies["SetEvent"] = _answer_one
     bodies["CreateEventA"] = _answer_one
     bodies["SetThreadStackGuarantee"] = _answer_one
-    bodies["_resetstkoflw"] = _answer_one
+    bodies["rearm_the_guard"] = _answer_one
     bodies["SetUnhandledExceptionFilter"] = _answer_zero
     bodies["GetLastError"] = _answer_zero
     bodies["SetLastError"] = _answer_zero
@@ -780,15 +794,11 @@ func write_the_backslashes(copying: Integer) {
 }
 
 func emit_the_maths(name: String) {
-    var double_name = name
-    var is_float = name.ends_with("f")
+    var double_name = without_the_float_ending(name)
+    var is_float = double_name != name
     if is_float {
-        var length = name.length()
-        var shortened = name.slice(0, length - 1)
-        crash shortened
-        double_name = shortened
         code(_to_double)
-        var two_operands = ["fmod", "atan2", "pow"]
+        var two_operands = ["remainder", "arc_tangent_over", "raised_to"]
         if two_operands.contains(double_name) {
             code(_second_to_double)
         }
@@ -801,21 +811,21 @@ func emit_the_maths(name: String) {
 
 func emit_the_double_maths(name: String, double_name: String) {
     var on_the_unit = Dictionary<String, String>()
-    on_the_unit["sin"] = "D9 FE"
-    on_the_unit["cos"] = "D9 FF"
-    on_the_unit["tan"] = "D9 F2 DD D8"
-    on_the_unit["atan"] = "D9 E8 D9 F3"
-    on_the_unit["asin"] = "D9 C0 D8 C8 D9 E8 DE E1 D9 FA D9 F3"
-    on_the_unit["acos"] = "D9 C0 D8 C8 D9 E8 DE E1 D9 FA D9 C9 D9 F3"
-    on_the_unit["exp"] = "D9 EA DE C9 {_two_to_the_power}"
+    on_the_unit["sine"] = "D9 FE"
+    on_the_unit["cosine"] = "D9 FF"
+    on_the_unit["tangent"] = "D9 F2 DD D8"
+    on_the_unit["arc_tangent"] = "D9 E8 D9 F3"
+    on_the_unit["arc_sine"] = "D9 C0 D8 C8 D9 E8 DE E1 D9 FA D9 F3"
+    on_the_unit["arc_cosine"] = "D9 C0 D8 C8 D9 E8 DE E1 D9 FA D9 C9 D9 F3"
+    on_the_unit["exponential"] = "D9 EA DE C9 {_two_to_the_power}"
     var rounding = Dictionary<String, String>()
     rounding["floor"] = "66 0F 3A 0B C0 09"
-    rounding["ceil"] = "66 0F 3A 0B C0 0A"
-    rounding["trunc"] = "66 0F 3A 0B C0 0B"
+    rounding["ceiling"] = "66 0F 3A 0B C0 0A"
+    rounding["truncate"] = "66 0F 3A 0B C0 0B"
     var logarithms = Dictionary<String, String>()
-    logarithms["log"] = "D9 ED"
-    logarithms["log2"] = "D9 E8"
-    logarithms["log10"] = "D9 EC"
+    logarithms["logarithm"] = "D9 ED"
+    logarithms["logarithm_base_2"] = "D9 E8"
+    logarithms["logarithm_base_10"] = "D9 EC"
     var one_operand = on_the_unit[double_name]
     var rounded = rounding[double_name]
     var logarithm = logarithms[double_name]
@@ -832,12 +842,12 @@ func emit_the_double_maths(name: String, double_name: String) {
         code(_from_the_x87_stack)
     } else if double_name == "round" {
         emit_the_rounding_away_from_zero()
-    } else if double_name == "fmod" {
+    } else if double_name == "remainder" {
         emit_the_remainder()
-    } else if double_name == "atan2" {
+    } else if double_name == "arc_tangent_over" {
         code("48 83 EC 10 F2 0F 11 04 24 DD 04 24 F2 0F 11 0C 24 DD 04 24 D9 F3")
         code(_from_the_x87_stack)
-    } else if double_name == "pow" {
+    } else if double_name == "raised_to" {
         code("48 83 EC 10 F2 0F 11 0C 24 DD 04 24 F2 0F 11 04 24 DD 04 24 D9 F1")
         code(_two_to_the_power)
         code(_from_the_x87_stack)
