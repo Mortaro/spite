@@ -248,7 +248,8 @@ client is connected right then: it serves that client until the client closes, t
 it means building again, and a port another program holds stops the program before its constructor runs, with
 `error: the REPL could not listen on 127.0.0.1:<port>, which another program holds: build with another --repl-port`.
 The run that listens writes its port beside the executable (`.spite/build/<name>.repl_port`), and a run on a chosen
-port removes it when it ends; `spite` removes one a run left before it starts the program again. A program that starts
+port removes it when it ends; `spite` removes one a run left before it starts the program again, unless a run still
+holds that port (then the new run goes on without listening, and lines keep reaching the run that holds it). A program that starts
 its own executable again, as `Test` does for each test, makes runs that find the port held by a run of the same
 program: such a run goes on without the port, quietly on a chosen port, and on one given with `--repl-port` saying so
 on its error output (`spite: another run of this program serves 127.0.0.1:4000, so lines sent there reach that run,
