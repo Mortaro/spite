@@ -311,8 +311,10 @@ missing, never left to fail while running:
 - a foreign library (`DynamicLibrary`, `ForeignCallback`) is refused, since a static executable has no loader to open
   one yet (Spite-Language/spite_standard_library#57): only the kernel's system calls `Linux.Kernel` declares are
   compiled, as those system calls;
-- hot reload and the REPL inside a Linux program are refused by the library's `linux` folder with
-  `'crash build._hot_reload_is_built_for_linux' always halts ...` (or `_the_repl_`);
+- hot reload and the REPL inside a Linux program are refused by the Linux generator with `a Linux build cannot swap
+  new code in yet` (Spite-Language/spite_compiler#297): the library's `linux` folder already swaps code in and reads
+  typed lines through `Linux.Kernel` (a room kept near the program with `mmap`, the standard input read with `poll`
+  and `read`), but the generator writes no reload host, reload library or compile server for Linux yet;
 - `--hot-reload`, `--repl` and a run (no `--build` or `--check`) with `--target-operating-system=linux` are refused
   on the command line: a compiler built for Windows does not run, reload or talk to a Linux program.
 

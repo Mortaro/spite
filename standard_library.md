@@ -751,6 +751,7 @@ output build finished
 | `read_errors_as_string()` | `String?` | what it wrote to its error stream, when `keeps_errors_apart` is `true`; `null` otherwise, before `run()`, or after a run that could not start |
 | `read_errors_as_buffer()` | `Buffer?` | the same error stream as bytes |
 | `was_stopped` | `Boolean` | `true` after a run its `time_limit` stopped; what it wrote until then can still be read |
+| `start()` | `Boolean` | starts it in the background through the system's shell and does not wait for it: nothing it writes reaches the console and it reads nothing, it is in a process group of its own, so the terminal's Ctrl+C does not stop it, and it goes on after the program ends; answers whether it started |
 | `run_attached()` | `Integer?` | runs it with the program's own terminal, so what it writes and reads is the user's, and answers its exit code, read as `run()` reads it; `null` when the system could not start it |
 
 Each argument reaches the child whole, as one argument, whatever it holds. On Linux and macOS each is put in single
