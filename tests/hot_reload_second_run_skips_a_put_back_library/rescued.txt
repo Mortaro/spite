@@ -1,0 +1,109 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var greeter = Greeter()
+
+var _most_waits = 1200
+var _turns_after_the_answer = 10
+
+func Rescued() {
+    var second = program.environment("RESCUED_SECOND")
+    if second {
+        var said = greeter.greeting()
+        console.print("second run: {said}")
+    } else {
+        run_it_all()
+    }
+}
+
+func run_it_all() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var first = greeter.greeting()
+    console.print(first)
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    console.print("the compile server listens")
+    copy_a_text("crashing.txt")
+    waited = 0
+    var turns = 0
+    var now = first
+    while turns < _turns_after_the_answer and waited < _most_waits {
+        now = greeter.greeting()
+        program.sleep(fifty_milliseconds)
+        if log_text().contains("answered rebuilt") {
+            turns = turns + 1
+        }
+        waited = waited + 1
+    }
+    console.print("after the crash: {now}")
+    run_a_second_time()
+    var log = log_text()
+    var noticed = log.contains("was put back after a crash")
+    console.print("the server noticed the put back: {noticed}")
+    copy_a_text("goodbye.txt")
+    waited = 0
+    while now != "goodbye" and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        now = greeter.greeting()
+        waited = waited + 1
+    }
+    console.print("after the fixed save: {now}")
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/rescued.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func log_text(): String {
+    var file_path: Path? = beside("compile_server.log")
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
+
+func copy_a_text(name: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text
+    var to_path: Path? = "{build.program}/greeter.spite"
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func run_a_second_time() {
+    var executable = program.executable_path()
+    crash executable
+    var no_arguments = List<String>()
+    var second_run = Process(executable, no_arguments)
+    second_run.environment_variables["RESCUED_SECOND"] = "yes"
+    second_run.with_errors = true
+    var code = second_run.run()
+    crash code
+    var printed = second_run.read_output_as_string()
+    crash printed
+    var lines = printed.split("\n")
+    lines.each(print_a_second_line)
+    console.print("the second run ended with {code}")
+}
+
+func print_a_second_line(line: String) {
+    var trimmed = line.trim()
+    fallback not trimmed.is_empty() and not trimmed.starts_with("spite: repl listening on")
+    console.print("the second run said: {trimmed}")
+}
