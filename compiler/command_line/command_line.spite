@@ -73,6 +73,17 @@ func remove_a_left_port_file() {
     crash left_path
     var left = File(left_path)
     fallback left.exists()
+    var text = left.read_as_string()
+    var written = ""
+    if text {
+        written = text.trim()
+    }
+    var left_port: Integer? = written
+    if left_port {
+        var probe = Tcp.Server()
+        fallback probe.listen_locally(left_port)
+        probe.close()
+    }
     var removed = left.remove()
     var writable = Validators.CommandLine.WritableFile.Validator()
     var writing = Attempt(path, removed)
