@@ -6,7 +6,7 @@ The settings a run is given.
 (`program_folder`, `program_name`), chooses the build (`choose_the_build`: without `--release`, on Windows, the
 development build, `--development` and `--hot-reload` unless given, D4700), and removes the last build unless the run
 is a reload or a `--check`, and a port file a run before it left (`.spite/build/<name>.repl_port`, D4702).
-`connect.spite` answers `--connect`, read from the flags given (not a typed setting, since a bare `--connect` finds
+`connect.spite` answers the connect flag, read from the flags given (not a typed setting, since a bare one finds
 the port in the port file of the folder it runs in), handing the port, or the port file's text, to
 `validators/command_line/connect_port` and what the socket answered to `validators/command_line/connection`, `settings_file.spite` reads the `.env` file and
 `reload_host_reader.spite` reads a running program's manifest, and `quick_call.spite` answers a REPL line that only calls
@@ -53,7 +53,7 @@ the compiler checks (`Environment.attributes["check"].name` is a compile error f
 removed or misspelled flag stops the build instead of being ignored. A flag joins a group only to say more about it:
 `_outputs` change nothing the program does, `_program_options` are the ones a program reads as `Build.x`,
 `_other_build_reads` the three more `Build` reads (`final_classes`, `desugar`, `target_operating_system`), `_without_a_library` the two a program with no `Build` takes, and
-`_connection` the flags of `--connect` (`connect` itself is no attribute: `connect_flag()` names it, and
+`_connection` the flags of the connect flag (`connect` itself is no attribute: `connect_flag()` names it, and
 `Connect` reads it from the flags given). `scripts/flag_is_one_line.sh` builds a copy of the compiler with one more flag and checks it is read, checked and refused.
 
 ## What it does not do yet

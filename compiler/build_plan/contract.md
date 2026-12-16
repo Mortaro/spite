@@ -13,7 +13,8 @@ A pass or proof never tests the mode itself.
   `--hot-reload`, D4700; or `--development`, `--hot-reload`, `--repl`, `--repl-port`), `reload` (a reload compile or the compile server) and
   `typed_line` (a reload with a REPL session). Beside it, what the stages not moved yet still ask (steps 2b and 2c of
   spite_compiler#860): `holds` (an inspectable build, D1384), `swaps` (a build that swaps code), `has_a_session` (every build that swaps code has one and
-  listens on a port, a chosen one unless `--repl-port` names it, D4690), `translates_alone` (a lowered build that swaps code) and `starts_a_development_program` (the
+  listens on a port, a chosen one unless `--repl-port` names it, D4690), `calls_quickly` (only `--repl` or `--repl-port`
+  asked: the session calls the entry's functions without compiling, which builds every one of them, D4703), `translates_alone` (a lowered build that swaps code) and `starts_a_development_program` (the
   judges run after the start). `proofs()`, `high_passes()` and `low_passes()` answer the plan's lists.
 - `proof_list.spite`: the proofs `Proofs` runs, in order. An inspectable build leaves out `every_attribute_is_read`
   and `setup_lists`.

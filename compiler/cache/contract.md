@@ -53,7 +53,7 @@ folder made on Windows is reused on Linux for every file both read (below).
 Every build notes the SHA-256 of each text it reads (`FileReading.tree_of`, every read of a class) in
 `SourceDigest`, as a line `namespace, file name, digest` with no folder in it, and `outputs` writes the digest of
 those lines, sorted, as the second line of `.functions`: `# source <digest>` (a crash report reads only the lines
-with an offset). The texts of the library's folder for the target system (`windows/`, `linux/`, `mac/`) are left out:
+with an offset). The texts of the library's folder for the target system (its `windows`, `linux` or `mac` folder) are left out:
 they are the system calls, and the rest of a compiler is the same text on every system. So a compiler built for
 Windows and one built for Linux from the same source carry the same digest, and `CompilerDigest` names the tree by it
 when the running compiler's `.functions` holds the line; a compiler without it (an older one, or one copied without

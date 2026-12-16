@@ -83,6 +83,7 @@ func point_source(): String {
         lines.append("func serve() \{")
         if reads_the_console or not chooses_the_port {
             lines.append("    loop.serve()")
+            add_the_closed_port()
         } else {
             add_the_end_of_a_chosen_port()
         }
@@ -145,6 +146,12 @@ func add_the_port_file() {
 }
 
 # ../../../../../spite_documentation/repl.md#remote---repl-port
+func add_the_closed_port() {
+    lines.append("    fallback loop.server")
+    lines.append("    loop.server.close()")
+}
+
+# ../../../../../spite_documentation/repl.md#remote---repl-port
 func add_the_end_of_a_chosen_port() {
     lines.append("    loop.check_point()")
     lines.append("    var pause = Duration(10, 'milliseconds')")
@@ -153,8 +160,7 @@ func add_the_end_of_a_chosen_port() {
     lines.append("        waiting.sleep(pause)")
     lines.append("        loop.check_point()")
     lines.append("    }")
-    lines.append("    fallback loop.server")
-    lines.append("    loop.server.close()")
+    add_the_closed_port()
     add_the_port_file()
     lines.append("    var file_path: Path? = path")
     lines.append("    fallback file_path")
