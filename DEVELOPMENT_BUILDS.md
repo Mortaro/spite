@@ -111,6 +111,10 @@ So an edit inside a body changes that file's entry and that class's bodies. It c
 class asks a question whose answer changed, and nothing else is rebuilt. An edit to a public signature changes the
 interface digest, and only entries that asked about that class are rebuilt.
 
+A file the build rewrites (the formatter, a fix with one answer) is read again from the text it wrote, under the same
+settings the first reading had (`AbstractSyntaxTree.again`), so its entry is kept under the key the next build asks
+with and the next build hits it (spite_compiler#889).
+
 ### What invalidates what
 
 | change | rebuilt | kept |
