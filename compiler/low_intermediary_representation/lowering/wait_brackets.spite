@@ -1,0 +1,81 @@
+var program = LowIntermediaryRepresentation.LoweredProgram()
+
+var _stop_routines = [
+    "_reload_leave"
+    "_reload_come_back"
+    "_reload_park"
+    "_reload_stop_the_threads"
+    "_reload_let_the_threads_go"
+]
+var _uncounted = ["_prompt_alarm", "_fault_handler", "_frame_handler", "_unhandled_fault", "_report_the_fault"]
+var _thread_starts = ["_start", "_pool_worker"]
+var _called_from_c = "_called_from_c_"
+var _waiting_primitives = ["pause", "lock", "wait_on_condition"]
+
+func WaitBrackets(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
+    program = starting_program
+}
+
+# ../../../HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped
+func bracket_every_wait() {
+    fallback program.stop_label >= 0
+    program.lowered_functions.each(bracket_a_function)
+}
+
+func bracket_a_function(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback not _stop_routines.contains(function.key)
+    fallback not _uncounted.contains(function.key)
+    var entered_from_c = function.key.starts_with(_called_from_c)
+    var index = 0
+    while index < function.blocks.count() {
+        var block = function.blocks[index]
+        bracket_a_block(block, entered_from_c)
+        index = index + 1
+    }
+    var starts_a_thread = _thread_starts.contains(function.key)
+    if starts_a_thread or entered_from_c {
+        var first = function.blocks.first()
+        crash first
+        var coming = call_of("_reload_come_back")
+        first.instructions.prepend(coming)
+    }
+}
+
+func bracket_a_block(block: LowIntermediaryRepresentation.LowBlock, entered_from_c: Boolean) {
+    var bracketed = List<Compiler.Instruction>()
+    var index = 0
+    while index < block.instructions.count() {
+        var instruction = block.instructions[index]
+        var waits = waits_outside(instruction)
+        var returns_to_c = entered_from_c and instruction.class == LowIntermediaryRepresentation.Instructions.Return
+        if waits or returns_to_c {
+            var leaving = call_of("_reload_leave")
+            bracketed.append(leaving)
+        }
+        bracketed.append(instruction)
+        if waits {
+            var coming = call_of("_reload_come_back")
+            bracketed.append(coming)
+        }
+        index = index + 1
+    }
+    block.instructions = bracketed
+}
+
+func waits_outside(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.ThreadPrimitive {
+        return _waiting_primitives.contains(instruction.primitive)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.ImportCall {
+        return instruction.waits_outside
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt {
+        return instruction.waits_outside
+    }
+    return instruction.class == LowIntermediaryRepresentation.Instructions.JoinThread
+}
+
+func call_of(key: String): LowIntermediaryRepresentation.Instructions.Call {
+    var no_arguments = List<Integer>()
+    return LowIntermediaryRepresentation.Instructions.Call(-1, key, no_arguments, -1, false)
+}

@@ -232,6 +232,32 @@ equals the old text, and `_reload_settle` calls it on every live object of the c
 hears of the reload, through the library's body-less `_settle_the_reload()`, which the lowering turns into a call of
 `_reload_settle` in a build that swaps code and into nothing in any other. A build or a reload that changes no default writes it empty.
 
+## A reload settles with every other thread stopped
+
+`_reload_settle` walks the allocator's chunks and writes into objects, so no other thread may allocate, free or write
+while it runs (spite_compiler#836). A build that swaps code keeps a count of the program's threads that run its code
+(`reload.stop`, named state: a stop request, the count, the stopping thread) and five routines
+(`ThreadStopWriting`):
+
+- **Counted.** The main thread counts itself first thing in `_start`, a pool thread first thing in `_pool_worker`, and
+  code C calls back (`_called_from_c_<n>`) on entry; the trampoline stops counting before it returns to C.
+- **Waits are not counted.** Around every place a thread waits outside the program's code the lowering
+  (`WaitBrackets`) writes `_reload_leave` before and `_reload_come_back` after: a call into C or the system
+  (`waits_outside`, every foreign call of the library), a pause, a lock or a condition wait of the thread primitives,
+  a thread's join, the waits of `Program.sleep` and the scheduler, and the first-call lock's sleep. Coming back counts
+  the thread again and, when a stop is asked, stops counting and waits until it ends.
+- **Check points park.** A check point whose flag is raised calls `_reload_park` before the reload point: under a stop
+  request it leaves and comes back, so it waits there.
+- **The stop.** `_reload_settle` calls `_reload_stop_the_threads` first: it claims the request (another stop already
+  asked parks it until that one ends), then raises the check points' flag every millisecond until it is the only
+  thread counted; after about two seconds it says once that it waits. The walk, the moves, the defaults and the
+  refilled reflection run there, and `_reload_let_the_threads_go` ends the stop. The stopping thread's own waits
+  (a fill that reads a file) never park it.
+
+The alarm thread and the fault handlers never run the program's objects and are not counted. No thread is ever
+stopped inside the allocator, which waits for nothing through these routines. A build that does not swap code writes
+none of this.
+
 ## A reload refreshes what reflection answers
 
 A reflection object (`Psd` as a `Spite.Class`, its `call_declarations`, a `Spite.Enum`) is made the first time the

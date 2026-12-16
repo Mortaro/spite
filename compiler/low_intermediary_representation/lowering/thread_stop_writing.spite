@@ -1,0 +1,166 @@
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+var machine = MachineWriting(lowering)
+
+var _requested = 0
+var _running = 8
+var _stopping_thread = 16
+var _rounds_before_it_says_so: Long = 2000
+var _waits_text = "spite: the reload waits for the program's other threads to reach a check point or a wait before it settles the objects already made\n"
+
+func ThreadStopWriting(
+    starting_layout: HighIntermediaryRepresentation.Layout,
+    starting_program: LowIntermediaryRepresentation.LoweredProgram,
+    starting_slots: Dictionary<String, Integer>,
+) {
+    var writer_state = FunctionLoweringState()
+    writer_state.start_from(starting_layout, starting_program, starting_slots)
+    lowering = FunctionLowering(writer_state)
+    machine = MachineWriting(lowering)
+}
+
+# ../../../HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped
+func write_the_stop() {
+    fallback not machine.is_written("_reload_leave")
+    machine.program.stop_label = machine.zeroed_label(24)
+    machine.program.name_state(machine.program.stop_label, "reload.stop")
+    write_the_leave()
+    write_the_come_back()
+    write_the_park()
+    write_the_stop_of_the_threads()
+    write_the_go_on()
+}
+
+func stop(): Integer {
+    return machine.data_at(machine.program.stop_label)
+}
+
+func added(address: Integer, offset: Integer, amount: Long) {
+    var after = machine.writing.new_register()
+    var adding = LowIntermediaryRepresentation.Instructions.AtomicAdd(after, address, offset, amount)
+    machine.writing.emit(adding)
+}
+
+func paused() {
+    var one = machine.constant_of(1)
+    var pausing = machine.one_listed(one)
+    machine.thread_primitive("pause", pausing)
+}
+
+func called(key: String) {
+    var no_arguments = machine.none_listed()
+    machine.called_for_nothing(key, no_arguments)
+}
+
+# ../../../HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped
+func write_the_leave() {
+    machine.begin("_reload_leave", 0)
+    var state = stop()
+    added(state, _running, -1)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped
+func write_the_come_back() {
+    machine.begin("_reload_come_back", 0)
+    var state = stop()
+    var top = machine.loop_top()
+    added(state, _running, 1)
+    var requested = machine.loaded(state, _requested)
+    var clear = machine.is_zero(requested)
+    var goes_on = machine.opened_when(clear)
+    machine.answered_nothing()
+    machine.closed(goes_on)
+    var stopping = machine.loaded(state, _stopping_thread)
+    var thread = machine.thread_now()
+    var stops_them = machine.compared('equal', stopping, thread)
+    var settles = machine.opened_when(stops_them)
+    machine.answered_nothing()
+    machine.closed(settles)
+    added(state, _running, -1)
+    var waiting = machine.loop_top()
+    var still = machine.loaded(state, _requested)
+    var still_requested = machine.compared_to('not_equal', still, 0)
+    var released = machine.loop_while(still_requested)
+    paused()
+    machine.loop_back(waiting, released)
+    machine.writing.jump_to(top)
+    var after = machine.writing.new_block()
+    machine.writing.switch_to(after)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped
+func write_the_park() {
+    machine.begin("_reload_park", 0)
+    var state = stop()
+    var requested = machine.loaded(state, _requested)
+    var clear = machine.is_zero(requested)
+    var goes_on = machine.opened_when(clear)
+    machine.answered_nothing()
+    machine.closed(goes_on)
+    called("_reload_leave")
+    called("_reload_come_back")
+    machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped
+func write_the_stop_of_the_threads() {
+    machine.begin("_reload_stop_the_threads", 0)
+    var state = stop()
+    var free = machine.constant_of(0)
+    var taken = machine.constant_of(1)
+    var claiming = machine.loop_top()
+    var before = machine.writing.new_register()
+    var claimed = LowIntermediaryRepresentation.Instructions.CompareExchange(
+        before,
+        state,
+        _requested,
+        free,
+        taken,
+        'bits_64',
+        true,
+    )
+    machine.writing.emit(claimed)
+    var another_stops = machine.compared_to('not_equal', before, 0)
+    var won = machine.loop_while(another_stops)
+    called("_reload_leave")
+    called("_reload_come_back")
+    machine.loop_back(claiming, won)
+    var thread = machine.thread_now()
+    machine.stored(state, _stopping_thread, thread)
+    var rounds = machine.variable(0)
+    var waiting = machine.loop_top()
+    var running = machine.loaded(state, _running)
+    var others_run = machine.compared_to('greater', running, 1)
+    var stopped = machine.loop_while(others_run)
+    raise_the_check_points()
+    machine.step_by(rounds, 1)
+    var long_wait = machine.compared_to('equal', rounds, _rounds_before_it_says_so)
+    var says_so = machine.opened_when(long_wait)
+    machine.written_to_the_errors(_waits_text)
+    machine.closed(says_so)
+    paused()
+    machine.loop_back(waiting, stopped)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func raise_the_check_points() {
+    fallback machine.program.prompt_flag_label >= 0
+    var flag = machine.data_at(machine.program.prompt_flag_label)
+    machine.stored_number(flag, 0, 1)
+}
+
+# ../../../HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped
+func write_the_go_on() {
+    machine.begin("_reload_let_the_threads_go", 0)
+    var state = stop()
+    machine.stored_number(state, _stopping_thread, 0)
+    machine.stored_number(state, _requested, 0)
+    machine.answered_nothing()
+    machine.finish()
+}

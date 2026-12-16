@@ -983,6 +983,11 @@ func write_a_check_point() {
     lowering.switch_to(answering)
     var lowered_flag = LowIntermediaryRepresentation.Instructions.Store(flag, 0, zero, 'bits_64', "prompt.flag", false)
     lowering.emit(lowered_flag)
+    if state.program.stop_label >= 0 {
+        var no_arguments = List<Integer>()
+        var parked = LowIntermediaryRepresentation.Instructions.Call(-1, "_reload_park", no_arguments, -1, false)
+        lowering.emit(parked)
+    }
     var objects = lowering.new_register()
     var objects_address = LowIntermediaryRepresentation.Instructions.DataAddress(
         objects,
