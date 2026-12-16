@@ -1027,7 +1027,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Rule**: a maths member whose receiver and arguments are known is answered by the compiler, a not-a-number answer
   excepted ([standard_library.md](../spite_documentation/standard_library.md#maths)).
 - **Buys**: no call at run time.
-- **Falls back**: one call into the C library, or one instruction.
+- **Falls back**: the call of the library's Spite function (D4813), or one instruction.
 - **Lives in**: the passes `low_optimization_passes/compile_time_evaluation` and `constant_folding`; see
   `OPTIMIZATIONS.md`.
 - **Checked by**: tests/maths_folding; conformance/maths_constant_assigned, conformance/maths_constant_called,

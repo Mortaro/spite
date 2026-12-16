@@ -728,7 +728,7 @@ writes read only, a stack that never runs, and section headers for the tools). I
 (`frames.spite`: the whole numbers and decimals counted apart, the stacked ones above the return address; a resumable
 function's frame comes in `rdi`), and `instructions/call_at.spite` calls a foreign function the same way, with `al`
 the count of decimal registers. The lowering still names Windows' kernel functions (`the system's TlsAlloc`, `Sleep`,
-`WriteFile` ...), and the maths and the stack guard by what they are (`the system's maths sine`, `stack rearm_the_guard`;
+`WriteFile` ...), and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
 no shared code names a system library or a C function, D4802): in a Linux build each is a routine of the target (`system_routines.spite`),
 written with system calls, called the way the runtime routines call them (`rcx`, `rdx`, `r8`, `r9`) and keeping
 every register but `rax`, reached through the same table of addresses a Windows build reads its imports from, so the

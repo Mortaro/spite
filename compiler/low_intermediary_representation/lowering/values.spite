@@ -616,9 +616,8 @@ func decimal_operation(
         return lowering.single(target)
     }
     var arithmetic_operator = arithmetic_of(operation.operator)
-    if arithmetic_operator == 'remainder' {
-        return exact_remainder(left, right, target, is_double)
-    }
+    var built_as_a_call_of_remainder = arithmetic_operator != 'remainder'
+    crash built_as_a_call_of_remainder
     var computed = LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic(
         target,
         arithmetic_operator,
@@ -626,25 +625,6 @@ func decimal_operation(
         right,
         is_double,
     )
-    lowering.emit(computed)
-    return lowering.single(target)
-}
-
-# ../../../OPTIMIZATIONS.md#the-maths-functions-are-one-call-into-the-system
-func exact_remainder(left: Integer, right: Integer, target: Integer, is_double: Boolean): Lowered {
-    var lowering = FunctionLowering(state)
-    var size = 4
-    if is_double {
-        size = 8
-    }
-    var arguments = List<Integer>()
-    arguments.append(left)
-    arguments.append(right)
-    var sizes = List<Integer>()
-    sizes.append(size)
-    sizes.append(size)
-    var computed = LowIntermediaryRepresentation.Instructions.ImportCall(target, "remainder", arguments, "maths", size)
-    computed.decimal_sizes = sizes
     lowering.emit(computed)
     return lowering.single(target)
 }

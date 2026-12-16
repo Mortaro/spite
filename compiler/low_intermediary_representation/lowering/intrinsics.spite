@@ -568,38 +568,6 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
         return resize_the_shared_room(call)
     } else if call.function.name == "_square_root" {
         return square_root(call)
-    } else if call.function.name == "_sine" {
-        return system_maths(call, "sine")
-    } else if call.function.name == "_cosine" {
-        return system_maths(call, "cosine")
-    } else if call.function.name == "_tangent" {
-        return system_maths(call, "tangent")
-    } else if call.function.name == "_arc_sine" {
-        return system_maths(call, "arc_sine")
-    } else if call.function.name == "_arc_cosine" {
-        return system_maths(call, "arc_cosine")
-    } else if call.function.name == "_arc_tangent" {
-        return system_maths(call, "arc_tangent")
-    } else if call.function.name == "_arc_tangent_over" {
-        return system_maths(call, "arc_tangent_over")
-    } else if call.function.name == "_raised_to" {
-        return system_maths(call, "raised_to")
-    } else if call.function.name == "_exponential" {
-        return system_maths(call, "exponential")
-    } else if call.function.name == "_logarithm" {
-        return system_maths(call, "logarithm")
-    } else if call.function.name == "_logarithm_base_2" {
-        return system_maths(call, "logarithm_base_2")
-    } else if call.function.name == "_logarithm_base_10" {
-        return system_maths(call, "logarithm_base_10")
-    } else if call.function.name == "_floor" {
-        return system_maths(call, "floor")
-    } else if call.function.name == "_ceiling" {
-        return system_maths(call, "ceiling")
-    } else if call.function.name == "_truncate" {
-        return system_maths(call, "truncate")
-    } else if call.function.name == "_round" {
-        return system_maths(call, "round")
     } else if call.function.name == "_step" {
         return stepped(call)
     } else if call.function.name == "_frame_result" {
@@ -1024,33 +992,6 @@ func square_root(call: HighIntermediaryRepresentation.Values.Call): Lowered {
         number.value,
         number_type.name == "Double",
     )
-    lowering.emit(computed)
-    return lowering.single(target)
-}
-
-# ../../../OPTIMIZATIONS.md#the-maths-functions-are-one-call-into-the-system
-func system_maths(call: HighIntermediaryRepresentation.Values.Call, name: String): Lowered {
-    var number = lowering.lower_value(call.receiver)
-    crash call.receiver
-    var number_type = call.receiver.value_type
-    var size = 4
-    if number_type.name == "Double" {
-        size = 8
-    }
-    var arguments = List<Integer>()
-    arguments.append(number.value)
-    var sizes = List<Integer>()
-    sizes.append(size)
-    var index = 0
-    while index < call.arguments.count() {
-        var other = argument(call, index)
-        arguments.append(other)
-        sizes.append(size)
-        index = index + 1
-    }
-    var target = lowering.new_register()
-    var computed = LowIntermediaryRepresentation.Instructions.ImportCall(target, name, arguments, "maths", size)
-    computed.decimal_sizes = sizes
     lowering.emit(computed)
     return lowering.single(target)
 }

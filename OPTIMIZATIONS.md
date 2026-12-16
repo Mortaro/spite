@@ -3208,8 +3208,7 @@ A call whose arguments are all known while compiling, and whose function touches
 by the compiler, and the call is replaced by its answer: a number becomes a constant, and an object (a `String`,
 a list, any graph of objects the call made) becomes the instructions that allocate it and write its bytes, so the
 program gets exactly the object the call would have made, without running the call. A maths function on known
-operands (`0.5.cosine()`, see [the maths functions are one call into the
-system](#the-maths-functions-are-one-call-into-the-system)), known by what it is, is answered the same way, and so is every
+operands (`0.5.cosine()`) is such a call, Spite code like any other, and so is every
 instruction left with known operands: a decimal operation, a conversion, a read of a text's bytes or of an object
 made in the same block.
 
@@ -3962,32 +3961,21 @@ function of a number (`sum`, `minimum`, `to_string`, `bits`, the maths) paid an 
 not apply: a read at another offset or of another width, and `to_buffer()`, which still copies the bytes into a
 `Buffer` the caller keeps. What a user can observe: the time, and no allocation under `--debug-memory`.
 
-## The maths functions are one call into the system
+## The stack guard is a call of the system
 
-`sine()`, `cosine()`, `tangent()`, `arc_sine()`, `arc_cosine()`, `arc_tangent()`, `arc_tangent_over(run)`,
-`power(exponent)`, `exponential()`, the three logarithms, `floor()`, `ceiling()`, `truncate()` and `round()` on
-`Float` and `Double` are bodiless declarations (`_sine()` and the rest), and `%` on them is the exact remainder,
-exact where `x - trunc(x / y) * y` lost digits once the quotient passed 2^53. The shared lowering writes each as one
-`ImportCall` of the family `maths`, named for what it is (`sine`, `raised_to`, `remainder`, ...), its width in its
-decimal sizes: `--low-ir` shows `r5 = the system's maths sine(r3)`, and no system library or C function is named
-there or in any shared pass (D4802, D4810). Each generator writes its system's form: Windows calls the C runtime's
-function (`sinf`, `cos`, `fmod`, ...) through the import table, with the operands in the decimal registers its
-calling convention passes them in, so the executable imports the C runtime only when it calls one of them, and
-only the functions it calls (`generators/windows_x64/system_names.spite` holds the names); Linux answers them with
-its own routines (the x87 unit, `roundsd`). `square_root()` is one `sqrtss` or `sqrtsd`. The stack guard a REPL
-build re-arms after a line overflowed its stack is the same kind of call, `stack`'s `rearm_the_guard`.
+The maths functions are not this: `sine()`, `cosine()`, `tangent()`, the arcs, `power(exponent)`,
+`exponential()`, the three logarithms, `floor()`, `ceiling()`, `truncate()`, `round()` and `remainder(other)` on
+`Float` and `Double` are Spite code in the standard library's `common` folder, written once for every system (D4813),
+and `%` on a decimal is a call of `remainder`, so they are ordinary calls the compiler inlines and runs while
+compiling when their operands are known ([calls on constants](#calls-on-constants-are-run-while-compiling)), and a
+Windows and a Linux build answer the same bits. `square_root()` stays one `sqrtss` or `sqrtsd`.
 
-```spite
-func height_at(angle: Float): Float {
-    return angle.sine() * 10.0
-}
-```
-
-Before, each call made a `DynamicLibrary` (three `String`s copied byte by byte), opened `ucrtbase.dll`, looked the
-function up and called it through a pointer. When it does not apply: nothing else calls the system this way;
-the system classes still open their library with `DynamicLibrary`. What a user can observe: on Windows the answers
-are the C runtime's, bit for bit, as before; the time; and one more imported library in the executable.
-
+What is left of the system is the stack guard a REPL build re-arms after a line overflowed its stack: one
+`ImportCall` of the family `stack` named `rearm_the_guard`, its name neutral in the shared lowering (D4802, D4810).
+Windows calls the C runtime's `_resetstkoflw` through the import table (`generators/windows_x64/system_names.spite`
+holds the name, so the executable imports the C runtime only when it re-arms the guard); Linux answers it with a
+routine of its own. When it does not apply: a program that is no REPL build never re-arms the guard. What a user
+can observe: nothing but the time.
 ## A count taken and let go with nothing between is never taken
 
 A `retain` of an object followed, on the only path from it, by a release of the same object (through any copy of
