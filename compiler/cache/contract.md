@@ -120,4 +120,7 @@ children) and `library <name>` (`Taking` or `Spite.Taking`, as the namespace see
   generated line or name was written, `GeneratedLines.rows_of`), which a hit holds again. The live lists that point
   into the tree (`live_keys`, `live_passed`, which `symbols/live_watches.spite` changes in place) are written as the
   place of the node they point at, so they point into the read tree too.
+- Desugaring tells one thing besides the tree: the notes of a brace whose read the compiler cannot follow
+  (`LiveRead.Validator.check`, from the tree's `live_unfollowed`). A hit tells them again from the read tree
+  (`Desugaring.tell_again`), so a cached build prints what a fresh one does.
 - As for the file entry, it is written only when desugaring raised nothing.
