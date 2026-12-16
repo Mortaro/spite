@@ -261,6 +261,16 @@ The alarm thread and the fault handlers never run the program's objects and are 
 stopped inside the allocator, which waits for nothing through these routines. A build that does not swap code writes
 none of this.
 
+### A thread that holds a singleton's lock is not stopped
+
+A thread inside a locked singleton's method holds its lock (the owner at the singleton slot's +40). Stopped there,
+it would hold the lock through the stop, and a default or a refilled reflection object that reads that singleton
+would wait for it forever (spite_compiler#883). So `_reload_leave`, `_reload_come_back` and `_reload_park` first ask
+`_reload_holds_a_lock`, which compares the owner of every singleton the program locks (`Waits.locked`) with the
+thread: a thread that holds one stays counted through its waits and does not park; it parks at its first check point
+or wait after it lets the lock go. The stop itself counts and parks with `_reload_leave_always` and
+`_reload_come_back_always`. A program that locks no singleton writes the routines as before.
+
 ## A reload refreshes what reflection answers
 
 A reflection object (`Psd` as a `Spite.Class`, its `call_declarations`, a `Spite.Enum`) is made the first time the
