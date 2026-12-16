@@ -247,12 +247,31 @@ with that library. The process swaps it in without keeping its manifest, since t
 newer, and asks again from its next address. In the end, it has taken every library the first process took, in
 the same order. Then it asks like any other process.
 
-### A reload leaves a waiting function waiting
+### A reload writes a waiting function it builds again
 
-A reload compares lowered code to choose what it writes, and then compares machine code. A waiting function has
-only its stub's machine code, so every waiting function that the reload lowers would look changed. A reload of a
-save or a typed line therefore leaves every waiting function waiting. Its first call takes the code of that moment.
-The `rebuilt` list names only the classes whose running code changed.
+A full reload compiles the whole program and compares lowered code, then machine code, to choose what it writes. A
+waiting function has only its stub's machine code, and its lowered code differs whenever a data label moved, so the
+full reload cannot tell an edited waiting function from an unchanged one: it leaves every waiting function waiting.
+A full answer ends the server and a fresh one builds what the program now runs, so a later first call takes the code
+of that moment. The fresh server lowers and digests the program as a start does and answers first calls from that
+lowering.
+
+The compile server's quick reload lowers only what it built again because its text changed, what a changed default
+or layout reaches, and what calls through a `type` that holds a new class. Each of those is written, waiting or
+not, so an edited waiting function is named in `rebuilt` as it is in a build where nothing waits, and a dispatch
+over a grown `type` is compiled again before anything calls it. A waiting function the reload did not build again
+keeps its stub.
+
+### Reflection and dispatch behind a stub
+
+A reflection fill (`<kind>._fill_<described>`) and a function that calls through a `type` are built functions like
+the rest: the start writes them whole when the program reaches them and leaves them to their first call otherwise.
+Their code is the code any build writes from the same sources, so they answer what a build where nothing waits
+answers. A class that appears by a later save is a new file, so the reload is a full one and the fresh server holds
+it; a save that hands an existing class to a `type` lowers every function calling through it again (`GrownTypes`)
+and writes it, as above. `Class.instances` is a list the reading function builds inline, so it follows the same
+rule. A typed line or a save whose new code asks reflection of something the running program never described is
+answered `full` (`QuickReload.reflection_grew`), not by a crash of the server.
 
 ### The kept build is written whole
 

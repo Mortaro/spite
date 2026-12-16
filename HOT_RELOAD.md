@@ -202,9 +202,10 @@ through the manifest like any call into the running program (`Fixups.fix_a_call`
 and a function written again whose `$alone` copy the program runs gets that copy written again too.
 
 A development start (DEVELOPMENT_BUILDS.md, "How a start runs today") digests every function too, also those it
-leaves to their first call, and the manifest marks those `waiting <key>`. A reload leaves out a waiting function
-whose digest is unchanged, so it keeps its stub; a first call writes a waiting function whatever its digest
-(`UnchangedFunctions.writes_the_waiting`). A function a reload library writes is no longer waiting.
+leaves to their first call, and the manifest marks those `waiting <key>`. A full reload leaves every waiting
+function waiting, while the server's quick reload and a first call write every waiting function they lowered
+(`UnchangedFunctions.writes_the_waiting`; DEVELOPMENT_BUILDS.md, "A reload writes a waiting function it builds
+again"). A function a reload library writes is no longer waiting.
 
 ## A fix in a development build restarts the compile
 
