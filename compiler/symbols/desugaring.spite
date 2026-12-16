@@ -1,3 +1,4 @@
+var asked = Cache.Record()
 var symbols: SymbolTable
 
 # ../../../spite_documentation/markup.md#what-a-tag-becomes
@@ -8,9 +9,9 @@ func Desugaring(starting_symbols: SymbolTable) {
 # ../../../spite_documentation/markup.md#what-a-tag-becomes
 func run(parsing: AbstractSyntaxTree, tree: AbstractSyntaxTree.Shapes.SourceFile) {
     var singletons = SingletonAttributes(symbols)
+    singletons.asked = asked
     singletons.mark(tree)
-    var flags = symbols.build_flags
-    parsing.pings_on_reload = flags["hot_reload"] == "true" or flags["repl"] == "true"
+    parsing.pings_on_reload = pings_on_reload()
     parsing.keeps_a_node = keeps_the_library_node(tree)
     if parsing.keeps_a_node {
         name_the_tree(tree)
@@ -27,6 +28,12 @@ func run(parsing: AbstractSyntaxTree, tree: AbstractSyntaxTree.Shapes.SourceFile
 
 # ../../../spite_documentation/style.md#a-file-is-ordered
 func name_of_the_library_class(simple_name: String, namespace: String): String {
+    var name = library_class_named(simple_name, namespace)
+    asked.add("library\t{simple_name}", name)
+    return name
+}
+
+func library_class_named(simple_name: String, namespace: String): String {
     var whole = "Spite.{simple_name}"
     var found = symbols.find(simple_name, namespace)
     var library = symbols.find(whole, "")
@@ -86,7 +93,10 @@ func keeps_the_library_node(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean
     var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
     var written = placing.written_node_name()
     fallback not written.is_empty()
-    return names_the_library_node(written, tree.namespace)
+    var is_the_node = names_the_library_node(written, tree.namespace)
+    var answer = yes_or_no(is_the_node)
+    asked.add("node\t{written}", answer)
+    return is_the_node
 }
 
 # ../../../spite_documentation/markup.md#a-tree-the-language-keeps
@@ -122,12 +132,19 @@ func tags_taking_them(tree: AbstractSyntaxTree.Shapes.SourceFile, keeps_a_node: 
     var index = 0
     while index < tags.count() {
         var tag = tags[index]
-        if not taking.contains(tag) and takes_children(tag, tree.namespace) {
+        if not taking.contains(tag) and is_asked_taking_children(tag, tree.namespace) {
             taking.append(tag)
         }
         index = index + 1
     }
     return taking
+}
+
+func is_asked_taking_children(tag: String, namespace: String): Boolean {
+    var takes = takes_children(tag, namespace)
+    var answer = yes_or_no(takes)
+    asked.add("children\t{tag}", answer)
+    return takes
 }
 
 func takes_children(tag: String, namespace: String): Boolean {
@@ -154,4 +171,60 @@ func receives_children(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
 func receives_through_the_compiler(declaration: Compiler.Declaration): Boolean {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
     return declaration.name == "set_children" and declaration.source == "compiler passed"
+}
+
+# ../cache/contract.md#the-desugared-entry
+func pings_on_reload(): Boolean {
+    var flags = symbols.build_flags
+    return flags["hot_reload"] == "true" or flags["repl"] == "true"
+}
+
+# ../cache/contract.md#the-desugared-entry
+func answers_now(questions: List<String>, tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+    var singletons = SingletonAttributes(symbols)
+    singletons.look_from(tree)
+    var answers = List<String>()
+    var index = 0
+    while index < questions.count() {
+        var question = questions[index]
+        var answer = answer_now(question, tree.namespace, singletons)
+        answers.append(answer)
+        index = index + 1
+    }
+    return answers
+}
+
+func answer_now(question: String, namespace: String, singletons: SingletonAttributes): String {
+    var parts = question.split("\t")
+    crash parts.count() == 2
+    var kind = parts[0]
+    var about = parts[1]
+    if kind == "singleton" {
+        var is_one = singletons.names_a_singleton(about, namespace)
+        return yes_or_no(is_one)
+    }
+    if kind == "node" {
+        var is_the_node = names_the_library_node(about, namespace)
+        return yes_or_no(is_the_node)
+    }
+    if kind == "children" {
+        var takes = takes_children(about, namespace)
+        return yes_or_no(takes)
+    }
+    crash kind == "library"
+    return library_class_named(about, namespace)
+}
+
+# ../cache/contract.md#the-desugared-entry
+func tell_again(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    var rule = Validators.AbstractSyntaxTree.LiveRead.Validator()
+    var answer = rule.check(tree)
+    answer.tell()
+}
+
+func yes_or_no(answer: Boolean): String {
+    if answer {
+        return "yes"
+    }
+    return "no"
 }

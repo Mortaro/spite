@@ -4,7 +4,8 @@
 # repository, as on Windows. The first compiler is either built on Windows
 # (spite.exe --build --target-operating-system=linux --executable-path=linux.exe in compiler/, then copied over) or
 # an earlier Linux round. Each round's time and peak memory come from /usr/bin/time (apt install time); the rounds are
-# left in .spite/linux_rounds/rN.exe, and the fixed point is .spite/linux_rounds/fixed.exe. Exits 0 at the fixed point,
+# left in .spite/linux_rounds/rN.exe, and the fixed point is .spite/linux_rounds/fixed.exe. Each round reads and writes
+# a cache of its own, .spite/linux_rounds/cache_N, since compilers of one source share a cache folder. Exits 0 at the fixed point,
 # 1 when a round fails, 2 when ROUNDS pass without one.
 #
 #   sh scripts/selfbuild_on_linux.sh FIRST_COMPILER [ROUNDS]
@@ -26,7 +27,7 @@ while [ "$round" -le "$rounds" ]; do
   echo "round $round: $(date +%T)"
   chmod +x "$previous"
   # a Linux build has no development build, so it is the optimised one with or without --release (spite_compiler#729)
-  (cd "$root/compiler" && /usr/bin/time -v "$previous" --build --target-operating-system=linux \
+  (cd "$root/compiler" && SPITE_CACHE="$out/cache_$round" /usr/bin/time -v "$previous" --build --target-operating-system=linux \
     "--standard-library-path=$library" "--executable-path=$made" > "$out/r$round.log" 2> "$out/r$round.time")
   code=$?
   grep -E "Elapsed|Maximum resident" "$out/r$round.time"

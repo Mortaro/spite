@@ -12,9 +12,12 @@ whether its output came from here. No stage tests the build mode to use it, and 
 - `command_line/cache_root.spite` (in `command_line`, the only reader of the environment) chooses the root:
   `SPITE_CACHE` when set (tests point it at a folder of their own), else `%LOCALAPPDATA%\Spite\cache` on Windows,
   `$XDG_CACHE_HOME/spite` or `$HOME/.cache/spite` elsewhere. Without one, the store is off and every stage runs.
-- `compiler_digest.spite`: the SHA-256 of the running compiler's executable, which names its tree, so a new
-  compiler starts a new tree and never reads an entry another compiler wrote. It is hashed once per compiler file and
-  remembered in `<root>/compilers/` under its path, size and modified time.
+- `compiler_digest.spite`: what names the running compiler's tree, so a new compiler starts a new tree and never
+  reads an entry another compiler wrote: the digest of its source when its `.functions` names one (below), else the
+  SHA-256 of its executable, hashed once per compiler file and remembered in `<root>/compilers/` under its path, size
+  and modified time.
+- `source_digest.spite`: the digest of every text a build read, which `outputs` writes into the executable's
+  `.functions` (below).
 - `key.spite`: a key is the SHA-256 of the stage's name, its output format's version and every input it declares,
   each written with its length. `hexadecimal.spite` writes a digest as text.
 - `seal.spite`: every entry and record ends with its length and a 64-bit digest of its bytes; `opened` answers
@@ -33,17 +36,33 @@ whether its output came from here. No stage tests the build mode to use it, and 
   entries down to 6 GB. Everything is renamed into the `temporary` folder before it is removed, so a reader never meets half a
   file; a session that loses an entry to the sweep builds it again.
 - `folders.spite`: makes a folder, touches a file, removes one.
-- `file_reading.spite` and `file_entry/`: the file entry, below.
+- `file_reading.spite` and `file_entry/`: the file entry and the desugared entry, below.
 
 ## A cache folder can be sent
 
 A cache folder copied to another path or machine and named by `SPITE_CACHE` is reused whole (D4556): no key or
 entry holds an absolute path or anything of the machine, and the compilers memo is only a shortcut keyed by the
 compiler's own path, so on another machine the compiler is hashed once. Only a stage whose output differs per system
-(machine code, system calls) will put the target in its key; the file entry puts none. A compiler's tree is named by
-its executable's digest, so a Windows and a Linux compiler of one source keep two trees until a compiler knows a
-digest of its own source. `scripts/cache_moves_with_its_folder.sh` checks a moved folder; the store's root is chosen
-in `command_line/cache_root.spite` alone, so a store in the program's `.spite/` would be a change there.
+(machine code, system calls) will put the target in its key; the file entry and the desugared entry put none, so a
+folder made on Windows is reused on Linux for every file both read (below).
+`scripts/cache_moves_with_its_folder.sh` checks a moved folder; the store's root is chosen in
+`command_line/cache_root.spite` alone, so a store in the program's `.spite/` would be a change there.
+
+## A compiler names its tree by its source
+
+Every build notes the SHA-256 of each text it reads (`FileReading.tree_of`, every read of a class) in
+`SourceDigest`, as a line `namespace, file name, digest` with no folder in it, and `outputs` writes the digest of
+those lines, sorted, as the second line of `.functions`: `# source <digest>` (a crash report reads only the lines
+with an offset). The texts of the library's folder for the target system (`windows/`, `linux/`, `mac/`) are left out:
+they are the system calls, and the rest of a compiler is the same text on every system. So a compiler built for
+Windows and one built for Linux from the same source carry the same digest, and `CompilerDigest` names the tree by it
+when the running compiler's `.functions` holds the line; a compiler without it (an older one, or one copied without
+its `.functions`) keeps the executable's digest. What a compiler reads of `Build.target_operating_system` only picks
+paths in `command_line`, never what a stage writes.
+
+Two compilers of one source share a tree, so a round of a fixed-point build would take what the round before it
+worked out: `scripts/bootstrap.sh`, `scripts/selfbuild_on_linux.sh` and `scripts/release.sh` give each round a cache
+of its own (`SPITE_CACHE`).
 
 ## The tree of one compiler
 
@@ -75,9 +94,33 @@ nothing (`Diagnostics.Gathering.raised` unchanged: no problem added, told or not
 nothing, so a hit stands for a reading that told nothing; a text with a mistake is read again on every build and
 tells its mistakes as before.
 
-Desugaring and the file checks ask other classes (whether a class is a singleton, which tags take children), so they
-run after the entry on every build; they become entries with recorded answers in step 6. The declaration index of
+The file checks ask other classes, so they run after the entry on every build. The declaration index of
 spite_compiler#872 (the classes, parents, shapes, attributes and signatures a file declares) will be the file
 entry's next part, read without the tree: it goes ahead of the tree with its length, and the format's version goes
 up, so a build that needs only the index (which classes a walk or a `Class.instances` filter can reach, D4580's static
 reach of the generic copies made before start) reads it and skips the rest of the entry.
+
+## The desugared entry
+
+`FileReading.desugared` keeps the tree after `Symbols.Desugaring` (the markup lowered, the singleton marks, the
+generated members), which `symbols/symbol_table.spite` asks for once the fixes have run. Desugaring asks other
+classes four kinds of question, and records each with its answer in `Desugaring.asked` (a `Record`):
+`singleton <class>` (is the attribute's class a singleton, seen from this file and the folders it loads),
+`node <class>` (does the written node name the library's `Spite.Node`), `children <tag>` (does the tag's class take
+children) and `library <name>` (`Taking` or `Spite.Taking`, as the namespace sees it).
+
+- Its early key is the stage `desugared`, its format's version, the file entry's key of the text the tree was read
+  from, and the one setting it reads (`pings_on_reload`, a `--hot-reload` or `--repl` build). The record under it
+  lists the questions the first desugaring asked.
+- A build asks those questions again (`Desugaring.answers_now`) and looks for the entry under the early key and
+  every question with today's answer. When it is there, it is the tree desugaring would make now: the same tree,
+  asked the same questions with the same answers, asks the next question the same way. When it is not, desugaring
+  runs and writes its entry under the questions it asked; a record is written only when there is none.
+- The entry holds the tree and the lines desugaring held in `Diagnostics.GeneratedLines` for the file (where a
+  generated line or name was written, `GeneratedLines.rows_of`), which a hit holds again. The live lists that point
+  into the tree (`live_keys`, `live_passed`, which `symbols/live_watches.spite` changes in place) are written as the
+  place of the node they point at, so they point into the read tree too.
+- Desugaring tells one thing besides the tree: the notes of a brace whose read the compiler cannot follow
+  (`LiveRead.Validator.check`, from the tree's `live_unfollowed`). A hit tells them again from the read tree
+  (`Desugaring.tell_again`), so a cached build prints what a fresh one does.
+- As for the file entry, it is written only when desugaring raised nothing.

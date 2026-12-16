@@ -91,10 +91,9 @@ func read_one_class(class_file: Mapping.ClassFile) {
     fallback not gathering.has_failed(reading_check)
     var on_disk = FilesOnDisk()
     on_disk.move_before_reading(class_file.path)
-    var is_written_by_the_compiler = class_file.is_implicit or generated_texts.contains(class_file.path)
-    fallback is_written_by_the_compiler or typed_texts.contains(class_file.path) or on_disk.holds(class_file.path)
+    var is_generated = class_file.is_implicit or generated_texts.contains(class_file.path)
+    fallback is_generated or typed_texts.contains(class_file.path) or on_disk.holds(class_file.path)
     var text = text_of_the_class(class_file.path)
-    var is_generated = generated_texts.contains(class_file.path) or class_file.is_implicit
     var parsing = AbstractSyntaxTree(class_file.path, class_file.namespace, text)
     parsing.keeps_the_comments = keeps_the_comments(class_file.path, is_generated)
     if may_rewrite(class_file.path, is_generated) {
@@ -104,6 +103,7 @@ func read_one_class(class_file: Mapping.ClassFile) {
         parsing.budgeted_class = class_file.simple_name
     }
     var tree = parsed_once(parsing, class_file, is_generated)
+    var first_parsing = parsing
     if may_rewrite(class_file.path, is_generated) {
         var doubled = Fixes.AbstractSyntaxTree.DoubledPath.Fix(this, tree, class_file.simple_name)
         var undoubled = doubled.shortened(parsing.tokens, text)
@@ -121,17 +121,17 @@ func read_one_class(class_file: Mapping.ClassFile) {
             own_namespace.found_problems.each(parsing.token_fixes.append)
         }
     }
-    var tokens = parsing.tokens
     var fixed = fixed_text(class_file, text, tree, is_generated, parsing.token_fixes)
     if fixed != text {
         text = fixed
         var reparsing = AbstractSyntaxTree(class_file.path, class_file.namespace, text)
         reparsing.budgeted_class = parsing.budgeted_class
         tree = file_reading.tree_of(reparsing, false)
-        tokens = reparsing.tokens
+        parsing = reparsing
     }
-    var desugaring = Desugaring(this)
-    desugaring.run(parsing, tree)
+    var tokens = parsing.tokens
+    var is_read_from_disk = parsing === first_parsing and not is_generated and not typed_texts.contains(class_file.path)
+    tree = file_reading.desugared(parsing, tree, is_read_from_disk, this)
     if tree.held_markup {
         var forward = class_file.path.replace("\\", "/")
         markup_paths.append(forward)
