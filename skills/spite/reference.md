@@ -454,8 +454,8 @@ its read is the error everywhere.
   `rise.arc_tangent_over(run)` (C's `atan2(rise, run)`), `power(exponent)`, `exponential()`, `logarithm()`
   (natural), `logarithm_base_2()`, `logarithm_base_10()`, `floor()`, `ceiling()`, `round()`, `truncate()`,
   `absolute()`, `minimum(other)`, `maximum(other)`, `clamp(low, high)`, `is_finite()`, `is_infinite()`,
-  `is_not_a_number()`; on a whole number `absolute()`, `minimum`, `maximum`, `clamp`. Each is the C library's function,
-  called inline; do not write your own `sine` or square root from a series. Constants are presets, called on the
+  `is_not_a_number()`; on a whole number `absolute()`, `minimum`, `maximum`, `clamp`. Each is one call into the system's
+  maths (the C runtime on Windows, the processor's own instructions on Linux), made by the compiler; do not write your own `sine` or square root from a series. Constants are presets, called on the
   class: `Float.Pi()`, `Float.Tau()`, `EulerNumber()`, `Infinity()`, `NotANumber()`, `Largest()`, `Smallest()` (the most
   negative), and `Integer.Largest()`, `Long.Smallest()` and so on (`angle.pi` and `Float.pi` are rewritten to `Float.Pi()`,
   `fixed:`, while a value's function called on the class, `Float.square_root()`, is an error). Nothing halts: `(-1.0).square_root()` is

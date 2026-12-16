@@ -1169,13 +1169,14 @@ A checked `+`, `-` or `*` jumps on the processor's overflow flag to code that wr
 function's blocks, out of the path that runs. A division's zero check jumps out the same way. A 32-bit sum the
 compiler has proven cannot overflow is one instruction.
 
-### The maths functions are one call into the C library
+### The maths functions are one call into the system
 
 `sine()`, `cosine()`, `tangent()`, the arc functions, `power`, `exponential`, the logarithms, `floor`, `ceiling`,
-`truncate` and `round` on `Float` and `Double` are one call to the C library's function, with the operands in the
-registers the system passes them in; `%` on decimals is the library's exact remainder, and `square_root()` is one
-instruction. The executable imports the C library only when it calls one of them, and only the functions it calls.
-The answers are the C library's, bit for bit.
+`truncate` and `round` on `Float` and `Double` are one call into the system's maths, named in the compiler by what it
+does, never by a library: on Windows the C runtime's function, with the operands in the registers the system passes
+them in, and on Linux the target's own routine (the processor's maths instructions). `%` on decimals is the exact
+remainder, and `square_root()` is one instruction. A Windows executable imports the C runtime only when it calls one
+of them, and only the functions it calls, so the answers are the C runtime's, bit for bit.
 
 ## Functions and loops
 

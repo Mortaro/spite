@@ -426,7 +426,7 @@ func Ranged() {
 - **Proves**: a maths function of known operands needs no call.
 - **Rule**: a maths member whose receiver and arguments are known is answered by the compiler, a not-a-number
   answer excepted.
-- **Falls back**: one call into the C library, or one instruction.
+- **Falls back**: one call into the system's maths, or one instruction.
 
 ### A dictionary only read by literal keys is never made
 
