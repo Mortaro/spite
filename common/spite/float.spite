@@ -11,6 +11,10 @@ var _half_exponent_rebias: Long = 112
 var _subnormal_shift_origin: Long = 126
 var _smallest_value: Double = -340282346638528859811704183484516925440.0
 var _largest_value: Double = 340282346638528859811704183484516925440.0
+var _float_significand_bits = 24
+var _float_exponent_bits = 8
+var _float_sign_bit: Long = 2147483648
+var _float_bit_patterns: Long = 4294967296
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
 func Float(from: Json.Value): Float? {
@@ -139,9 +143,10 @@ func divide(other: Float): Float {
 }
 
 func remainder(other: Float): Float {
-    var left = get_this()
-    var right = other.get_this()
-    return left % right
+    var dividend: Double = get_this()
+    var divisor: Double = other.get_this()
+    var answer = dividend.remainder(divisor)
+    return _narrowed(answer)
 }
 
 func minimum(other: Float): Float {
@@ -197,67 +202,101 @@ func to_json(): String {
 }
 
 func sine(): Float {
-    return _sine()
+    var wide: Double = get_this()
+    var answer = wide.sine()
+    return _narrowed(answer)
 }
 
 func cosine(): Float {
-    return _cosine()
+    var wide: Double = get_this()
+    var answer = wide.cosine()
+    return _narrowed(answer)
 }
 
 func tangent(): Float {
-    return _tangent()
+    var wide: Double = get_this()
+    var answer = wide.tangent()
+    return _narrowed(answer)
 }
 
 func arc_sine(): Float {
-    return _arc_sine()
+    var wide: Double = get_this()
+    var answer = wide.arc_sine()
+    return _narrowed(answer)
 }
 
 func arc_cosine(): Float {
-    return _arc_cosine()
+    var wide: Double = get_this()
+    var answer = wide.arc_cosine()
+    return _narrowed(answer)
 }
 
 func arc_tangent(): Float {
-    return _arc_tangent()
+    var wide: Double = get_this()
+    var answer = wide.arc_tangent()
+    return _narrowed(answer)
 }
 
 func arc_tangent_over(run: Float): Float {
-    return _arc_tangent_over(run)
+    var wide: Double = get_this()
+    var wide_run: Double = run.get_this()
+    var answer = wide.arc_tangent_over(wide_run)
+    return _narrowed(answer)
 }
 
 func power(exponent: Float): Float {
-    return _raised_to(exponent)
+    var wide: Double = get_this()
+    var wide_exponent: Double = exponent.get_this()
+    var answer = wide.power(wide_exponent)
+    return _narrowed(answer)
 }
 
 func exponential(): Float {
-    return _exponential()
+    var wide: Double = get_this()
+    var answer = wide.exponential()
+    return _narrowed(answer)
 }
 
 func logarithm(): Float {
-    return _logarithm()
+    var wide: Double = get_this()
+    var answer = wide.logarithm()
+    return _narrowed(answer)
 }
 
 func logarithm_base_2(): Float {
-    return _logarithm_base_2()
+    var wide: Double = get_this()
+    var answer = wide.logarithm_base_2()
+    return _narrowed(answer)
 }
 
 func logarithm_base_10(): Float {
-    return _logarithm_base_10()
+    var wide: Double = get_this()
+    var answer = wide.logarithm_base_10()
+    return _narrowed(answer)
 }
 
 func floor(): Float {
-    return _floor()
+    var wide: Double = get_this()
+    var answer = wide.floor()
+    return _narrowed(answer)
 }
 
 func ceiling(): Float {
-    return _ceiling()
+    var wide: Double = get_this()
+    var answer = wide.ceiling()
+    return _narrowed(answer)
 }
 
 func truncate(): Float {
-    return _truncate()
+    var wide: Double = get_this()
+    var answer = wide.truncate()
+    return _narrowed(answer)
 }
 
 func round(): Float {
-    return _round()
+    var wide: Double = get_this()
+    var answer = wide.round()
+    return _narrowed(answer)
 }
 
 func clamp(low: Float, high: Float): Float {
@@ -329,41 +368,37 @@ func to_half_precision(): UnsignedShort {
     return half_bits
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#the-casts-between-numbers
+func _decimal_of(text: String, _end: Long): Float {
+    var read_bits = text._decimal_bits(_float_significand_bits, _float_exponent_bits)
+    if read_bits >= _float_sign_bit {
+        read_bits = read_bits - _float_bit_patterns
+    }
+    var pattern: Integer? = read_bits
+    crash pattern
+    var room = Buffer()
+    room.append_integer_little_endian(pattern)
+    var value = room.read_float_little_endian_at(0)
+    crash value
+    return value
+}
+
 func _bits(): UnsignedInteger
 
 func _square_root(): Float
 
-func _sine(): Float
-
-func _cosine(): Float
-
-func _tangent(): Float
-
-func _arc_sine(): Float
-
-func _arc_cosine(): Float
-
-func _arc_tangent(): Float
-
-func _arc_tangent_over(run: Float): Float
-
-func _raised_to(exponent: Float): Float
-
-func _exponential(): Float
-
-func _logarithm(): Float
-
-func _logarithm_base_2(): Float
-
-func _logarithm_base_10(): Float
-
-func _floor(): Float
-
-func _ceiling(): Float
-
-func _truncate(): Float
-
-func _round(): Float
+func _narrowed(wide: Double): Float {
+    var narrowed: Float? = wide
+    if narrowed {
+        return narrowed
+    }
+    var infinite = Float.Infinity()
+    var wide_bits = wide.bits()
+    if wide_bits < 0 {
+        return -infinite
+    }
+    return infinite
+}
 
 func _half_special(mantissa: Long): Long {
     if mantissa != 0 {

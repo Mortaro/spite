@@ -1,43 +1,45 @@
-var library = Windows.Ucrt()
 var kernel = Windows.Kernel32()
-var input: Long = 0
-var _line_room = 256
+var _waiting = Buffer(0)
+var _waiting_at = 0
+var _input_ended = false
+var _room = 4096
 var _output_codes = 0
 var _error_codes = 0
 var _codes_unknown = 0
 var _codes_on = 1
 var _codes_off = 2
+var _standard_input = -10
 var _standard_output = -11
 var _standard_error = -12
 var _virtual_terminal_processing = 4
+var _character_device = 2
+var _newline = 10
+var _carriage_return = 13
+var _end_of_a_text_file = 26
 
 func read_line(): String? {
-    if input == 0 {
-        input = _open_stream(0, "r")
-    }
     var line = Buffer(0)
     var read_anything = false
     var ended = false
     while not ended {
-        var room = Buffer(_line_room)
-        var read = _read_text_line(room, _line_room, input)
-        if read == 0 {
-            ended = true
-        } else {
+        if _waiting_at < _waiting.count() {
             read_anything = true
-            var room_count = _text_length(room)
-            room._take_written(room_count)
-            line.append_buffer(room, 0, room_count)
-            ended = _ends_with_byte(line, 10)
+            ended = _take_through_the_newline(line)
+        } else {
+            ended = not _read_more()
         }
     }
     fallback read_anything
     var length = line.count()
-    if _ends_with_byte(line, 10) {
+    if _ends_with_byte(line, _newline) {
         length = length - 1
-        line._take_written(length)
+        line.truncate(length)
+        if _ends_with_byte(line, _carriage_return) {
+            length = length - 1
+            line.truncate(length)
+        }
     }
-    if _ends_with_byte(line, 13) {
+    if _ends_with_byte(line, _carriage_return) {
         length = length - 1
     }
     return line.read_string_at(0, length)
@@ -45,8 +47,10 @@ func read_line(): String? {
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#how-text-looks
 func is_a_terminal(stream: Stream): Boolean {
-    var file = _file_of(stream)
-    return library.is_a_terminal(file)
+    var kind = _handle_kind_of(stream)
+    var handle = _standard_handle(kind)
+    var file_kind = _file_type(handle)
+    return file_kind == _character_device
 }
 
 func _ends_with_byte(bytes: Buffer, wanted: Integer): Boolean {
@@ -58,28 +62,68 @@ func _ends_with_byte(bytes: Buffer, wanted: Integer): Boolean {
     return code == wanted
 }
 
-func _open_stream(file: Integer, mode: String): Long {
-    return library.open_stream(file, mode)
-}
-
-func _read_text_line(room: Buffer, size: Integer, stream: Long): Long {
-    return library.read_text_line(room, size, stream)
-}
-
-func _text_length(text: Buffer): Integer {
-    var length = 0
-    while length < _line_room and text._read_byte_at(length) != 0 {
-        length = length + 1
+func _take_through_the_newline(line: Buffer): Boolean {
+    var start = _waiting_at
+    var end = _waiting.count()
+    var index = start
+    var found = false
+    while index < end and not found {
+        var code: Integer = _waiting._read_byte_at(index)
+        found = code == _newline
+        index = index + 1
     }
-    return length
+    line.append_buffer(_waiting, start, index - start)
+    _waiting_at = index
+    return found
+}
+
+func _read_more(): Boolean {
+    fallback not _input_ended
+    var handle = _standard_handle(_standard_input)
+    var room = Buffer(_room)
+    var read = Buffer(4)
+    var done = _read_file(handle, room, _room, read, 0)
+    fallback done != 0
+    read._take_written(4)
+    var count: Integer = read.read_integer_little_endian_at(0)
+    fallback count > 0
+    room._take_written(count)
+    var file_kind = _file_type(handle)
+    if file_kind != _character_device {
+        var kept = _before_the_end_mark(room, count)
+        room.truncate(kept)
+    }
+    fallback not room.is_empty()
+    _waiting = room
+    _waiting_at = 0
+    return true
+}
+
+func _before_the_end_mark(room: Buffer, count: Integer): Integer {
+    var index = 0
+    while index < count {
+        var code: Integer = room._read_byte_at(index)
+        if code == _end_of_a_text_file {
+            _input_ended = true
+            return index
+        }
+        index = index + 1
+    }
+    return count
+}
+
+func _handle_kind_of(stream: Console.Stream): Integer {
+    if stream == 'error' {
+        return _standard_error
+    }
+    return _standard_output
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#how-text-looks
 func _turn_on_escape_codes(stream: Console.Stream): Boolean {
-    var kind = _standard_output
+    var kind = _handle_kind_of(stream)
     var known = _output_codes
     if stream == 'error' {
-        kind = _standard_error
         known = _error_codes
     }
     if known != _codes_unknown {
@@ -110,6 +154,19 @@ func _escape_codes_turned_on(kind: Integer): Boolean {
     return set != 0
 }
 
+func _write(stream: Integer, text: String, _length: Integer) {
+    var kind = _standard_output
+    if stream == _error_file {
+        kind = _standard_error
+    }
+    var ended_as_windows_ends_lines = text.replace("\n", "\r\n")
+    var length = ended_as_windows_ends_lines.length()
+    fallback length != 0
+    var handle = _standard_handle(kind)
+    var written = Buffer(4)
+    _write_file(handle, ended_as_windows_ends_lines, length, written, 0)
+}
+
 func _standard_handle(kind: Integer): Long {
     return kernel.standard_handle(kind)
 }
@@ -122,6 +179,14 @@ func _set_console_mode(handle: Long, mode: Integer): Integer {
     return kernel.set_console_mode(handle, mode)
 }
 
-func _write(stream: Integer, text: String, length: Integer) {
-    library.write(stream, text, length)
+func _file_type(handle: Long): Integer {
+    return kernel.file_type(handle)
+}
+
+func _read_file(handle: Long, room: Buffer, size: Integer, read: Buffer, overlapped: Long): Integer {
+    return kernel.read_file(handle, room, size, read, overlapped)
+}
+
+func _write_file(handle: Long, text: String, length: Integer, written: Buffer, overlapped: Long) {
+    kernel.write_file(handle, text, length, written, overlapped)
 }
