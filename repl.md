@@ -470,7 +470,11 @@ An attribute's *default value* is not a layout change: instances made after the 
 the default is a literal number, `Boolean`, enum value or text, every object already made that still holds the old default takes the new
 one when the reload swaps in (`var _text_size = 12` saved as `30` makes every widget still at `12` read `30`, and
 `var _title = "SIGN IN"` saved as `"LOG IN"` retitles every widget whose title still equals `"SIGN IN"`); an object
-whose attribute the program set to something else keeps it. An enum: a value added after the others is taken, and
+whose attribute the program set to something else keeps it. The objects are reached while the program's other
+threads wait at their next check point or wait (a read, a sleep, a lock), so none of them makes, frees or writes one
+meanwhile; a thread busy for over two seconds inside the library is waited for, and the reload says
+`spite: the reload waits for the program's other threads to reach a check point or a wait before it settles the
+objects already made`. An enum: a value added after the others is taken, and
 any other change to an enum's values is refused, a changed number included (the answer names both numbers), since
 every value the program holds keeps the number it was made with.
 

@@ -92,7 +92,8 @@ each change:
    constructor assembles its running components again: each tag takes back the object it made (by its place among
    the tags of its name, with its state), a new tag is made, a removed one leaves the tree; only a constructor doing
    more than tags after its first tag still refuses it. A changed literal number, `Boolean`, enum value or text
-   default reaches every object still holding the old default. An enum's values changed other
+   default reaches every object still holding the old default, while the other threads wait at their next check
+   point or wait. An enum's values changed other
    than by adding new ones last are refused, and so is a class that gains more attributes than its objects have room
    for: the answer says to start the program again. Send `Program().exit(0)` and start it again.
 
