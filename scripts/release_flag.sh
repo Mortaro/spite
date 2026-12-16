@@ -6,6 +6,11 @@
 # It checks a one-line program with the flag: an older compiler refuses the flag it does not know.
 set -u
 compiler=${1:?usage: release_flag.sh <compiler>}
+# the probe runs in its own folder, so a relative path is read from here
+case $compiler in
+    /*|?:*) ;;
+    *) compiler="$PWD/$compiler" ;;
+esac
 probe=$(mktemp -d "${TMPDIR:-/tmp}/release_flag.XXXXXX")
 mkdir -p "$probe/release_probe"
 printf 'func ReleaseProbe() {\n}\n' > "$probe/release_probe/release_probe.spite"
