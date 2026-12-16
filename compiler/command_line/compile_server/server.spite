@@ -88,6 +88,7 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var kept = kept_program(outputs, quick)
     fallback kept
     fixes.run()
+    quick.take_the_fixed_files(fixes.saved_paths, fixes.read_texts)
     var built = clock.now()
     var counts_memory = command_line.flags["debug_memory"] == "true"
     var lowering = LowIntermediaryRepresentation(kept, counts_memory)
@@ -215,7 +216,6 @@ func answers(connection: Tcp.Connection, quick: QuickReload): Boolean {
     if asking == "first" {
         return answered_a_first_call(connection, quick, words)
     }
-    first_calls.forget_the_start()
     var address = words[1]
     crash address
     var marker = command_line.beside_the_executable("compile_server_answering")
@@ -353,6 +353,7 @@ func answered_the_question(
         command_line.flags["reload_at"] = address
         command_line.plan.decide(command_line.flags)
         if quick_call.asks() {
+            first_calls.forget_the_start()
             quick_call.write_the_call()
             quick_call.told.append("unchanged")
             quick_call.told.append("end")
@@ -378,6 +379,9 @@ func answered_the_question(
     }
     var started = clock.now()
     var told = quick.answered(address)
+    if not quick.answered_unchanged {
+        first_calls.forget_the_start()
+    }
     quick.note_what_the_answer_changed()
     var finished = clock.now()
     var spent = finished - started
@@ -439,6 +443,7 @@ func answered_the_question(
 
 # ../../../HOT_RELOAD.md#a-full-answer-is-compiled-by-the-server
 func answered_in_full(connection: Tcp.Connection, address: String, reason: String): Boolean {
+    first_calls.forget_the_start()
     var launch = Launch(command_line)
     var id = command_line.flags["compile_server"]
     crash id

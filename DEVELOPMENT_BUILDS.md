@@ -192,8 +192,8 @@ with `--writes-the-start`, its error stream into `<name>.development_start_said`
    once (D4662).
 3. The run prints what the server said and runs the executable attached, as before. Meanwhile the server digests
    every lowered function, on every thread (each digest is the function's own), and writes `<name>.reload_host`
-   and the kept build, with each source's digest as it was built,
-   so a save made while it digests is a change like any other; then it answers what was asked
+   and the kept build, with each source's digest as it was built (a file the start fixed, the text its fixes wrote,
+   so a late change notice of that write is answered `unchanged`), so a save made while it digests is a change like any other; then it answers what was asked
    meanwhile, in order, and goes on answering saves, typed lines and first calls. A first call asked before then
    waits for the server, as it waits for any answer. When the program ends, the run sends `ended` and returns at
    once without waiting for the answer (D4670): the server rests at once, and a next run first asks it `settled`
@@ -264,7 +264,8 @@ sources' digests as built) and kept build: the next start of the same build runs
 before, and asks for nothing. It writes nothing when the program ends (D4760): on Slop that write took 25 s, which
 a run started again within a minute waited for. Until then the kept build leaves functions to their first calls,
 so a run starts it only by taking the resting server, which answers them, and builds again otherwise. A save or a typed line forgets the
-start's lowering; then a first call lowers its functions again as a save does, and the kept build stays as it is.
+start's lowering (a reload answered `unchanged` keeps it); then a first call lowers its functions again as a save
+does, and the kept build stays as it is.
 
 ### What waits for the first call
 
