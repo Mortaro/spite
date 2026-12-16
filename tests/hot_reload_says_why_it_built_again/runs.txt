@@ -7,7 +7,7 @@ foreach ($name in @('quick.exe', 'quick.build_key', 'quick.build_host', 'quick.b
 $source = Join-Path $folder 'quick.spite'
 function Run-Once([string]$step) {
   Push-Location $folder
-  $printed = & $compiler --hot-reload "--standard-library-path=$library" 2>&1 | Out-String
+  $printed = & $compiler --hot-reload "--standard-library-path=$library" 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch '^spite: repl listening' } | Out-String
   Pop-Location
   $said = (Get-Content -Raw (Join-Path $build 'quick.build_kept')).Trim()
   $said = $said.Replace('\', '/') -replace '[A-Za-z]:/[^ ]*/', '<folder>/'
