@@ -356,7 +356,8 @@ outside it names it through that folder's class like any other class's, `Bunda.P
 with the same content counts: the same members under another name are another union, since they may mean another
 thing, and a union with fewer members is a different one too. A `type` moves the same way: two classes of one
 folder declaring a `type` of one name, with the same fields and functions of the same types (in any order),
-share one in the folder's class.
+share one in the folder's class. The same types are the same classes, not the same words: `Function<Board, Integer>`
+written in two folders that each hold their own `Board` is two types, and each folder's classes fit only its own.
 
 Nothing moves between the program, a package and the library; each keeps its own. The compiler refuses, with
 every declaring class named, what it cannot move: two different unions of one name landing in one class, a
