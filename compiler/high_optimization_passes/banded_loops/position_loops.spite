@@ -32,6 +32,9 @@ var walk_shown = ""
 var answer_slot: Compiler.Value? = null
 var copies: OwnCopies? = null
 var guarded = List<String>()
+var appends: ChunkedAppends? = null
+var passed_instead = Dictionary<String, String>()
+var enclosing_body: HighIntermediaryRepresentation.Statements.Block? = null
 var passed_walks: PassedWalks
 
 func PositionLoops(
@@ -73,6 +76,7 @@ func walk_the_loops(function: HighIntermediaryRepresentation.HighFunction) {
     fallback found
     owner = found
     enclosing = function.function
+    enclosing_body = function.body
     band_in_block(function.body)
 }
 
@@ -208,6 +212,9 @@ func banded_loop(
         proof.own_class = owner.key
     }
     guarded = proof.guarded_singletons
+    var parted = PartedLists()
+    parted.candidates_in(middle, enclosing_body, names.names)
+    proof.parted_lists = parted.names
     if not proof.proves_a_loop(element.name, middle, item_name, index_name, loop.condition.right.receiver) {
         var reason = proof.why_refused()
         note_in_order(loop, list_class, reason)
@@ -245,6 +252,12 @@ func banded_loop(
     }
     declared = names.names
     note_the_free_names(body, index_name)
+    appends = null
+    if not parted.names.is_empty() {
+        var appending = ChunkedAppends(program, owner, parted)
+        appending.add_the_tables(free_names, free_types)
+        appends = appending
+    }
     banded_count = banded_count + 1
     var stem = "{enclosing.name}$band{banded_count}"
     var band_names = BandNames(stem)
@@ -470,9 +483,16 @@ func claim_the_chunks(block: HighIntermediaryRepresentation.Statements.Block, ba
     var band_arguments = List<Compiler.Value>()
     band_arguments.append(from)
     band_arguments.append(to)
+    if appends {
+        appends.make_the_parts(taking, passed_instead)
+    }
     var running = call_passing_free_to(band, receiver, band_arguments)
+    passed_instead = Dictionary<String, String>()
     var ran = HighIntermediaryRepresentation.Statements.Evaluate(running, 0)
     taking.statements.append(ran)
+    if appends {
+        keep_the_parts(taking, appends)
+    }
     if copies {
         var reached = read("band$chunk_end", integer)
         var last = read("band$end", integer)
@@ -487,6 +507,17 @@ func claim_the_chunks(block: HighIntermediaryRepresentation.Statements.Block, ba
     var more = operation('less', reached, end, boolean)
     var loop = HighIntermediaryRepresentation.Statements.While(more, taking, 0)
     block.statements.append(loop)
+}
+
+# ../../../PROOFS.md#a-list-the-function-made-is-appended-to-by-chunks
+func keep_the_parts(block: HighIntermediaryRepresentation.Statements.Block, appending: ChunkedAppends) {
+    var chunk = read("band$chunk", integer)
+    var start = read("band$start", integer)
+    var offset = operation('subtract', chunk, start, integer)
+    var per = read("band$per", integer)
+    var place = operation('divide', offset, per, integer)
+    declare(block, "band$place", place)
+    appending.keep_the_parts(block, "band$place")
 }
 
 # ../../../OPTIMIZATIONS.md#a-call-that-only-changes-a-singleton-waits-for-the-join
@@ -689,6 +720,9 @@ func driver(
     var per_name = "{index_name}$per"
     var claims_name = "{index_name}$claims"
     chunk_size(block, bands_name, span_name, per_name)
+    if appends {
+        appends.make_the_tables(block, per_name, span_name)
+    }
     var room = intrinsic("_claim_room")
     var no_room_values = List<Compiler.Value>()
     var room_owner = this_value()
@@ -710,6 +744,9 @@ func driver(
     replayed.arguments.append(replayed_claims)
     var replaying = HighIntermediaryRepresentation.Statements.Evaluate(replayed, 0)
     block.statements.append(replaying)
+    if appends {
+        appends.drain_the_parts(block)
+    }
     var ended = read(length_name, integer)
     var leaving = HighIntermediaryRepresentation.Statements.Assign(index_name, ended, 0)
     block.statements.append(leaving)
@@ -778,7 +815,12 @@ func call_passing_free_to(
         var name = free_names[index]
         var free_type = free_types[index]
         crash free_type
-        var passed = read(name, free_type)
+        var passed_name = name
+        var instead = passed_instead[name]
+        if instead {
+            passed_name = instead
+        }
+        var passed = read(passed_name, free_type)
         arguments.append(passed)
         index = index + 1
     }

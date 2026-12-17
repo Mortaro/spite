@@ -1,0 +1,106 @@
+# ../../../PROOFS.md#a-list-the-function-made-is-appended-to-by-chunks
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var names = List<String>()
+var types = List<Model.Type>()
+var makings = List<HighIntermediaryRepresentation.Values.MakeObject>()
+var found_making: HighIntermediaryRepresentation.Values.MakeObject? = null
+var reads = 0
+var receiver_uses = 0
+var appends = 0
+
+func candidates_in(
+    middle: HighIntermediaryRepresentation.Statements.Block,
+    enclosing: HighIntermediaryRepresentation.Statements.Block?,
+    declared: List<String>,
+) {
+    names = List<String>()
+    types = List<Model.Type>()
+    makings = List<HighIntermediaryRepresentation.Values.MakeObject>()
+    var values = walk.values_in(middle)
+    var index = 0
+    while index < values.count() {
+        var value = values[index]
+        if value.class == HighIntermediaryRepresentation.Values.Call and is_an_append(value) and (value.receiver and value.receiver.class == HighIntermediaryRepresentation.Values.LocalRead) {
+            note_a_candidate(value.receiver.name, value.receiver.value_type, middle, enclosing, declared)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_candidate(
+    name: String,
+    list_type: Model.Type,
+    middle: HighIntermediaryRepresentation.Statements.Block,
+    enclosing: HighIntermediaryRepresentation.Statements.Block?,
+    declared: List<String>,
+) {
+    fallback not names.contains(name) and not declared.contains(name)
+    fallback list_type.kind == 'object' and list_type.name.starts_with("List_of_") and not list_type.is_nullable
+    fallback is_made_once(name, enclosing)
+    count_the_uses(name, enclosing)
+    fallback reads == receiver_uses
+    count_the_uses(name, middle)
+    fallback reads == appends
+    crash found_making
+    names.append(name)
+    types.append(list_type)
+    makings.append(found_making)
+}
+
+func is_an_append(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    return call.function.name == "append" and call.function.owner.starts_with("List_of_")
+}
+
+func is_made_once(name: String, enclosing: HighIntermediaryRepresentation.Statements.Block?): Boolean {
+    var made = 0
+    var statements = walk.statements_in(enclosing)
+    var index = 0
+    while index < statements.count() {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == name {
+            fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.MakeObject
+            fallback statement.value.arguments.is_empty()
+            found_making = statement.value
+            made = made + 1
+        }
+        var is_assigned = statement.class == HighIntermediaryRepresentation.Statements.Assign and statement.name == name
+        fallback not is_assigned
+        index = index + 1
+    }
+    return made == 1
+}
+
+func count_the_uses(name: String, block: HighIntermediaryRepresentation.Statements.Block?) {
+    reads = 0
+    receiver_uses = 0
+    appends = 0
+    var values = walk.values_in(block)
+    var index = 0
+    while index < values.count() {
+        var value = values[index]
+        if value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == name {
+            reads = reads + 1
+        } else if value.class == HighIntermediaryRepresentation.Values.Call and is_read(value.receiver, name) {
+            if value.function.owner.starts_with("List_of_") and value.function.name != "subscribe" {
+                receiver_uses = receiver_uses + 1
+            }
+            if is_an_append(value) {
+                appends = appends + 1
+            }
+        }
+        index = index + 1
+    }
+}
+
+func is_read(value: Compiler.Value?, name: String): Boolean {
+    return value and value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == name
+}
+
+func table_name(name: String): String {
+    return "band$parts${name}"
+}
+
+func part_name(name: String): String {
+    return "band$part${name}"
+}

@@ -2960,6 +2960,24 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   (`is_a_memo_call`).
 - **Checked by**: tests/band_passes_ask_a_memo_and_read_files.
 
+### A list the function made is appended to by chunks
+
+- **Status**: built for loops over a list's positions (spite_compiler#788, D4911).
+- **Rule**: a pass may append to a list held by a local of the function around the loop when that local is declared
+  once, made there with no arguments and never assigned again, every read of it in the function is the receiver of
+  one of the list's own functions other than `subscribe` (so it is never handed anywhere), and every read of it in
+  the loop is the receiver of `append`. Nothing but the loop can reach the list, and the loop only appends. Each
+  chunk a band takes appends to a list of its own, kept by the chunk's place in a table; after the join the chunks'
+  lists are appended in place order, which is the order running in order appends in. A loop run in order (one band,
+  chunks of no size) is handed the list itself.
+- **Buys**: bands for loops that gather texts or objects into a list.
+- **Missing**: lists given as parameters or held by attributes (they may be read elsewhere while the bands run);
+  appends made by a function the pass calls.
+- **Falls back**: the append is studied as any write into a list the pass does not own, and refuses the band.
+- **Lives in**: `high_optimization_passes/banded_loops/parted_lists.spite`, `chunked_appends.spite`,
+  `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
+- **Checked by**: tests/band_passes_append_to_a_list_their_function_made.
+
 ### A call that only changes a singleton waits for the join
 
 - **Status**: built for calls from bands (spite_compiler#441, D2210, D2211).

@@ -1,0 +1,74 @@
+# ../../../PROOFS.md#a-list-the-function-made-is-appended-to-by-chunks
+
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+var machine = MachineWriting(lowering)
+
+var _word = 8
+
+func ChunkParts(starting_lowering: FunctionLowering) {
+    lowering = starting_lowering
+    machine = MachineWriting(starting_lowering)
+}
+
+func room(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var count = argument(call, 0)
+    var word = machine.constant_of(_word)
+    var size = machine.product_of(count, word)
+    var one = machine.constant_of(_word)
+    var some = machine.sum_of(size, one)
+    var made = lowering.new_register()
+    var allocating = LowIntermediaryRepresentation.Instructions.Allocate(made, some, 0, 0)
+    lowering.emit(allocating)
+    var index = machine.variable(0)
+    var top = machine.loop_top()
+    var more = machine.compared('less', index, count)
+    var done = machine.loop_while(more)
+    var address = word_at(made, index)
+    machine.stored_number(address, 0, 0)
+    machine.step_by(index, 1)
+    machine.loop_back(top, done)
+    return lowering.single(made)
+}
+
+func keep(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var table = argument(call, 0)
+    var place = argument(call, 1)
+    var part_value = call.arguments[2]
+    crash part_value
+    var lowered_part = lowering.lower_value(part_value)
+    var part = lowered_part.value
+    var counting = Counting(lowering.state)
+    counting.retain_counted(part, part_value.value_type)
+    var address = word_at(table, place)
+    machine.stored(address, 0, part)
+    return Lowered(-1, -1)
+}
+
+func take(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var table = argument(call, 0)
+    var place = argument(call, 1)
+    var address = word_at(table, place)
+    var part = machine.loaded(address, 0)
+    machine.stored_number(address, 0, 0)
+    var counting = Counting(lowering.state)
+    return counting.owned(part)
+}
+
+func free(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var table = argument(call, 0)
+    machine.freed(table)
+    return Lowered(-1, -1)
+}
+
+func word_at(base: Integer, index: Integer): Integer {
+    var word = machine.constant_of(_word)
+    var offset = machine.product_of(index, word)
+    return machine.sum_of(base, offset)
+}
+
+func argument(call: HighIntermediaryRepresentation.Values.Call, index: Integer): Integer {
+    var value = call.arguments[index]
+    var lowered_argument = lowering.lower_value(value)
+    return lowered_argument.value
+}
