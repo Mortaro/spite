@@ -2984,27 +2984,27 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 ### A call that only changes a singleton waits for the join
 
 - **Status**: built for calls from bands (spite_compiler#441, D2210, D2211).
-- **Rule**: in a pass the band proof studies, a call is written down instead of made when its receiver is a
-  singleton made with no arguments, its function answers nothing and is not a constructor, and each of its
-  arguments (at most two) is a text written in the source, a whole number, a `Boolean` or an enum, and everything
-  the function writes, through what it calls, is the singleton's own attributes or a list or dictionary of
-  numbers, enums or texts that the singleton alone holds: every write of that attribute makes a new one in the
-  singleton's own functions, and every read of it there calls a function on it that answers no object but a text
-  (D4907). Such a function is studied as a pass on a fresh object with those holdings fresh and the rest shared; a
-  function that writes anything else is not written down, so the band studies it in place. A call it makes on
-  another singleton's function that answers nothing (the fallback ring writing its trace line to the console) runs
-  when it is replayed, and that singleton joins the ones the call may change, so a pass that reads it refuses and a
-  call of the pass on it is written down in the same order or refuses (D4913). A pass that
-  reads an attribute of a singleton such a call may change, by any path (an attribute, a local, a parameter, a
-  list's item, an object holding it, or a function of the singleton), refuses the band (D4906): the singletons a
-  call may change are its own and every one its function and what it calls name, and all of them when it calls
-  through a shape or a function value. So nothing a band runs reads what such a call changes, and the arguments
-  need no count. A band chunk's calls are replayed in the order of the list's positions after the join, so the singleton sees the calls in the order running in order makes them. A pass the number rule bands
-  (`pass_weights.spite`) calls no singleton but the fallback ring, through its `fallback`s, whose site texts are
-  written in the source. The band calls copies of the functions it reaches (`<key>$logged`), and only the copies
-  write the call down; every function a band can reach the call from is copied, reading the lowered calls, with a
-  call through a function value taken to reach every function made a value, whose value made in a copy names the
-  copy. Code outside bands is lowered as written.
+- **Rule**: in a pass the band proof studies, a call is written down instead of made when its receiver is a singleton
+  made with no arguments, its function answers nothing and is not a constructor, and each of its arguments (at most two)
+  is a text written in the source, a whole number, a `Boolean` or an enum, and everything the function writes, through
+  what it calls, is the singleton's own attributes or a list or dictionary of numbers, enums or texts that the singleton
+  alone holds: every write of that attribute makes a new one in the singleton's own functions, and every read of it
+  there calls a function on it that answers no object but a text (D4907). Such a function is studied as a pass on a
+  fresh object with those holdings fresh and the rest shared; a function that writes anything else is not written down,
+  so the band studies it in place. A call it makes on another singleton's function that answers nothing (the fallback
+  ring writing its trace line to the console, the text turned into the `Printable` it takes) runs when it is replayed,
+  and that singleton joins the ones the call may change, so a pass that reads it refuses and a call of the pass on it is
+  written down in the same order or refuses (D4913). A pass that reads an attribute of a singleton such a call may
+  change, by any path (an attribute, a local, a parameter, a list's item, an object holding it, or a function of the
+  singleton), refuses the band (D4906): the singletons a call may change are its own and every one its function and what
+  it calls name, and all of them when it calls through a shape or a function value. So nothing a band runs reads what
+  such a call changes, and the arguments need no count. A band chunk's calls are replayed in the order of the list's
+  positions after the join, so the singleton sees the calls in the order running in order makes them. A pass the number
+  rule bands (`pass_weights.spite`) calls no singleton but the fallback ring, through its `fallback`s, whose site texts
+  are written in the source. The band calls copies of the functions it reaches (`<key>$logged`), and only the copies
+  write the call down; every function a band can reach the call from is copied, reading the lowered calls, with a call
+  through a function value taken to reach every function made a value, whose value made in a copy names the copy. Code
+  outside bands is lowered as written.
 - **Buys**: [bands for passes that take fallbacks](OPTIMIZATIONS.md#a-call-that-only-changes-a-singleton-waits-for-the-join),
   and no lock for a singleton only bands reach this way: the walk of [which singletons another thread
   reaches](#which-singletons-another-thread-reaches) stops at such a function from a band, after every other start
