@@ -75,9 +75,13 @@ func lowered(
     var owner_key = high.function.owner
     var guarded = state.waits and not high.function.is_a_constructor() and not state.skips_the_lock
     if guarded and is_locked_here() {
-        state.locks_its_singleton = true
         state.locked_class = owner_key
-        singletons.lock_the_singleton()
+        if reads_first_here() {
+            singletons.read_first(this_register)
+        } else {
+            state.locks_its_singleton = true
+            singletons.lock_the_singleton()
+        }
     }
     var columns = ColumnLists(this)
     if high.function.name == "_reserve" and columns.is_columnar(owner_key) {
@@ -229,6 +233,12 @@ func is_locked_here(): Boolean {
     return state.waits.is_locked(state.function.key)
 }
 
+# ../../../OPTIMIZATIONS.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
+func reads_first_here(): Boolean {
+    fallback state.waits and not state.resumable_mode and not state.copies_for_the_bands
+    return state.waits.is_reading_first(state.function.key)
+}
+
 func is_resumable(key: String): Boolean {
     fallback state.waits
     return state.waits.is_resumable(key)
@@ -256,6 +266,7 @@ func start(key: String) {
     state.plain_registers = List<Integer>()
     state.atomic_registers = List<Integer>()
     state.local_presences = Dictionary<String, Integer>()
+    state.read_first = Dictionary<String, Integer>()
     var first = new_block()
     switch_to(first)
 }

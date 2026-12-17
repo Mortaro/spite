@@ -134,16 +134,14 @@ func run_the_program() {
 func run_the_started_program(serving: CommandLine.CompileServer.Launch) {
     var passed = List<String>()
     var path = command_line.executable_path()
-    var native = CommandLine.NativePath()
-    var native_path = native.of(path)
-    var runner = Process(native_path, passed)
+    var runner = Process(path, passed)
     if not serving.started_id.is_empty() {
         runner.environment_variables["SPITE_COMPILE_SERVER"] = serving.started_id
     }
     var answered = runner.run_attached()
     serving.stop()
     var runnable = Validators.CommandLine.RunnableProgram.Validator()
-    var runnable_answer = runnable.check(native_path, answered)
+    var runnable_answer = runnable.check(path, answered)
     runnable_answer.tell()
     crash answered
     program.exit(answered)

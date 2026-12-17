@@ -187,6 +187,41 @@ func literal_key_of(value: Compiler.Value): String {
     crash
 }
 
+# ../../../OPTIMIZATIONS.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
+func read_first(this_register: Integer) {
+    var values = Values(state)
+    crash state.waits
+    var read = state.waits.own_reads_of(state.function.key)
+    lock_the_singleton()
+    var index = 0
+    while index < read.count() {
+        var name = read[index]
+        var attribute = attribute_named(name)
+        var loaded = values.load_attribute_in(this_register, attribute, name)
+        state.read_first[name] = loaded.value
+        index = index + 1
+    }
+    unlock_the_singleton()
+}
+
+func attribute_named(name: String): Model.AttributeModel {
+    var parts = name.split(".")
+    var attribute_name = parts.remove_last()
+    crash attribute_name
+    var owner_key = parts.join(".")
+    var owner = state.layout.program.class_named(owner_key)
+    crash owner
+    var index = 0
+    while index < owner.declared_attributes.count() {
+        var attribute = owner.declared_attributes[index]
+        if attribute.name == attribute_name {
+            return attribute
+        }
+        index = index + 1
+    }
+    crash
+}
+
 func lock_the_singleton() {
     lock_a_singleton(state.locked_class)
 }

@@ -1,12 +1,8 @@
 var state = Generators.LinuxX64.EmitterState()
-var encoder = Generators.X64.Encoder()
-var fixups = Generators.LinuxX64.Fixups(state)
 var runtime_routines = Generators.LinuxX64.RuntimeRoutines(state)
 
 func Stop(starting_state: Generators.LinuxX64.EmitterState) {
     state = starting_state
-    encoder = starting_state.encoder
-    fixups = Generators.LinuxX64.Fixups(starting_state)
     runtime_routines = Generators.LinuxX64.RuntimeRoutines(starting_state)
 }
 
@@ -32,6 +28,5 @@ func emit(stop: LowIntermediaryRepresentation.Instructions.Stop) {
         index = index + 1
     }
     fallback not stop.continues
-    encoder.move_small_immediate(encoder.rcx, 1)
-    fixups.call_import("ExitProcess")
+    runtime_routines.exit_after_a_crash()
 }

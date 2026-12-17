@@ -5,6 +5,7 @@ var no_shape = Generators.X64.Direct()
 var no_allocation = Generators.X64.Allocation.Registers()
 var no_keeping = Generators.X64.PlainBlocks()
 var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping)
+var system_names = SystemNames()
 var no_code = Buffer()
 var spans = FunctionSpans(emitter, no_code)
 var code = Buffer()
@@ -181,8 +182,8 @@ func relocate(key: String) {
 func target_of(reference: Reference, key: String): Long {
     switch reference.kind {
         'call': return function_address(reference.target, key)
-        'import': return imported(host.imports, reference.target, "kernel32.dll")
-        'library': return imported(host.library_imports, reference.target, "ucrtbase.dll")
+        'import': return imported(host.imports, reference.target, system_names.reload_kernel_library)
+        'library': return imported(host.library_imports, reference.target, system_names.c_runtime_library)
         'data': return data_address(reference.index, key)
         'foreign': return foreign_address(reference)
         'routine': return host.text_base + reference.index

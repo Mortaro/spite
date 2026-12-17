@@ -252,6 +252,25 @@ func windows_generator(low: LowIntermediaryRepresentation.LoweredProgram): Gener
     return generator
 }
 
+# ../../ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
+func linux_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.LinuxX64 {
+    var shape = call_shape()
+    var allocating = value_allocation()
+    var keeping = block_keeping(low)
+    var generator = Generators.LinuxX64(low, shape, allocating, keeping)
+    generator.crash_rescuing = linux_crash_rescuing()
+    generator.carries_every_routine = swaps
+    return generator
+}
+
+# ../../HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
+func linux_crash_rescuing(): Generators.LinuxX64.CrashRescuing {
+    if swaps {
+        return Generators.LinuxX64.RescuedCrashes()
+    }
+    return Generators.LinuxX64.StoppedCrashes()
+}
+
 # ../../HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 func crash_rescuing(): Generators.WindowsX64.CrashRescuing {
     if swaps {

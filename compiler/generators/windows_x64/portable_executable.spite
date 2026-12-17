@@ -4,6 +4,7 @@ var no_shape = Generators.X64.Direct()
 var no_allocation = Generators.X64.Allocation.Registers()
 var no_keeping = Generators.X64.PlainBlocks()
 var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping)
+var system_names = SystemNames()
 var code = Buffer()
 var data = Buffer()
 var imports = [
@@ -113,11 +114,15 @@ func lay_out_the_data() {
     var offset = laid_out_hints(imports, hint_offsets, hints_start)
     offset = laid_out_hints(library_imports, library_hint_offsets, offset)
     library_name_offset = offset
+    var kernel_name_size = system_names.kernel_library.length() + 1
+    var c_runtime_name_size = system_names.c_runtime_library.length() + 1
     if imports_c {
-        offset = aligned(offset + 13, 2)
+        offset = aligned(offset + kernel_name_size, 2)
         c_library_name_offset = offset
+        offset = aligned(offset + c_runtime_name_size, 8)
+    } else {
+        offset = aligned(offset + kernel_name_size, 8)
     }
-    offset = aligned(offset + 13, 8)
     note_the_read_only_labels()
     var index = 0
     while index < emitter.state.program.data.count() {
@@ -252,7 +257,7 @@ func fill_the_data(size: Integer) {
     data.write_integer_little_endian_at(12, library_name_address)
     data.write_integer_little_endian_at(16, data_address + address_table_offset)
     fill_the_hints(imports, hint_offsets, lookup_offset, address_table_offset)
-    write_text_at(library_name_offset, "KERNEL32.dll")
+    write_text_at(library_name_offset, system_names.kernel_library)
     var library_imports = emitter.state.library_imports
     if not library_imports.is_empty() {
         var c_library_name_address = data_address + c_library_name_offset
@@ -260,7 +265,7 @@ func fill_the_data(size: Integer) {
         data.write_integer_little_endian_at(32, c_library_name_address)
         data.write_integer_little_endian_at(36, data_address + library_address_table_offset)
         fill_the_hints(library_imports, library_hint_offsets, library_lookup_offset, library_address_table_offset)
-        write_text_at(c_library_name_offset, "ucrtbase.dll")
+        write_text_at(c_library_name_offset, system_names.c_runtime_library)
     }
     index = 0
     while index < emitter.state.program.data.count() {

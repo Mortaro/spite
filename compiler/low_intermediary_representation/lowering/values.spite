@@ -76,6 +76,10 @@ func lower_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead):
     var singletons = Singletons(state)
     var conversions = Conversions(state)
     var columns = ColumnLists(lowering)
+    var read_before = read_first_of(read)
+    if read_before {
+        return read_before
+    }
     var from_columns = columns.read_of(read)
     if from_columns {
         return from_columns
@@ -111,6 +115,15 @@ func lower_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead):
         counting.release_later(object, read.object.value_type)
     }
     return loaded
+}
+
+# ../../../OPTIMIZATIONS.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
+func read_first_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Lowered? {
+    fallback read.object and read.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    var register = state.read_first["{read.attribute.owner}.{read.attribute.name}"]
+    fallback register
+    var lowering = FunctionLowering(state)
+    return lowering.single(register)
 }
 
 # ../../../../spite_documentation/functions_and_operators.md#comparing-function-values
@@ -618,9 +631,8 @@ func decimal_operation(
         return lowering.single(target)
     }
     var arithmetic_operator = arithmetic_of(operation.operator)
-    if arithmetic_operator == 'remainder' {
-        return exact_remainder(left, right, target, is_double)
-    }
+    var built_as_a_call_of_remainder = arithmetic_operator != 'remainder'
+    crash built_as_a_call_of_remainder
     var computed = LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic(
         target,
         arithmetic_operator,
@@ -628,27 +640,6 @@ func decimal_operation(
         right,
         is_double,
     )
-    lowering.emit(computed)
-    return lowering.single(target)
-}
-
-# ../../../OPTIMIZATIONS.md#the-maths-functions-are-one-call-into-the-c-library
-func exact_remainder(left: Integer, right: Integer, target: Integer, is_double: Boolean): Lowered {
-    var lowering = FunctionLowering(state)
-    var size = 4
-    var name = "fmodf"
-    if is_double {
-        size = 8
-        name = "fmod"
-    }
-    var arguments = List<Integer>()
-    arguments.append(left)
-    arguments.append(right)
-    var sizes = List<Integer>()
-    sizes.append(size)
-    sizes.append(size)
-    var computed = LowIntermediaryRepresentation.Instructions.ImportCall(target, name, arguments, "ucrtbase.dll", size)
-    computed.decimal_sizes = sizes
     lowering.emit(computed)
     return lowering.single(target)
 }

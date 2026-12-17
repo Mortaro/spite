@@ -1,4 +1,12 @@
 # ../../../ARCHITECTURE.md#the-targets
+# ../../../HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
+
+type CrashRescuing {
+    emit_before_the_stop: Function<EmitterState, Nothing>
+    emit_after_the_stop: Function<EmitterState, Nothing>
+    arms_the_rescue: Function<EmitterState, LowIntermediaryRepresentation.LowFunction, Boolean>
+    exit_after_a_crash: Function<EmitterState, Nothing>
+}
 
 var low = LowIntermediaryRepresentation.LoweredProgram()
 var function_map = ""
@@ -9,6 +17,8 @@ var reload_written = false
 var call_shape: Generators.X64.CallShape = Generators.X64.Direct()
 var value_allocation: Generators.X64.ValueAllocation = Generators.X64.Allocation.Registers()
 var block_keeping: Generators.X64.BlockKeeping = Generators.X64.PlainBlocks()
+var crash_rescuing: CrashRescuing = StoppedCrashes()
+var carries_every_routine = false
 
 # ../../../ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 func LinuxX64(
@@ -28,15 +38,34 @@ func run(): Buffer {
     var refused = refusals.found()
     refused.tell()
     var emitter = Emitter(low, call_shape, value_allocation, block_keeping)
+    emitter.state.crash_rescuing = crash_rescuing
+    emitter.state.carries_every_routine = carries_every_routine
     var code = emitter.emitted()
     var writer = ExecutableAndLinkableFormat(emitter, code)
     var bytes = writer.written()
     function_map = emitter.function_map()
+    if not call_shape.slot_labels.is_empty() {
+        var spans = FunctionSpans(emitter, code)
+        var host_writing = ReloadHostWriting(spans, writer)
+        reload_host = host_writing.written()
+    }
     return bytes
 }
 
 # ../../../HOT_RELOAD.md#the-parts
-func run_reload(_running: Model.ReloadHost, _address: Long, _declared: Dictionary<String, Boolean>) {
-    var refused_on_the_command_line = false
-    crash refused_on_the_command_line
+func run_reload(running: Model.ReloadHost, address: Long, declared: Dictionary<String, Boolean>) {
+    var refusals = Refusals(low)
+    var refused = refusals.found()
+    refused.tell()
+    var emitter = Emitter(low, call_shape, value_allocation, block_keeping)
+    emitter.state.crash_rescuing = crash_rescuing
+    emitter.state.carries_every_routine = carries_every_routine
+    var code = emitter.emitted()
+    var spans = FunctionSpans(emitter, code)
+    var library = ReloadLibrary(spans, running, address)
+    library.declared_keys = declared
+    reload_written = library.written()
+    reload_answer = library.answer
+    reload_bytes = library.bytes
+    reload_host = library.host
 }
