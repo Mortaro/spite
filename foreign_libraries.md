@@ -344,8 +344,8 @@ that answers the size first is asked with an empty room. Each is the same few li
 ## The Windows and Linux namespaces
 
 The standard library declares the system functions it uses in one singleton per library, in each system's own
-folder: `Windows.Kernel32`, `Windows.Ucrt` (the C runtime), `Windows.Ws2` (sockets), `Windows.Bcrypt` and
-`Windows.Icu` in `windows/`, and `Linux.Kernel`, the kernel's system calls, in `linux/`. Each function has a Spite name and Spite types, and every
+folder: `Windows.Kernel32`, `Windows.Ucrt` (the C runtime), `Windows.Ws2` (sockets), `Windows.Bcrypt`,
+`Windows.Icu`, and for TLS `Windows.Secur32` (Schannel), `Windows.Crypt32` (certificates) and `Windows.Ncrypt` (keys) in `windows/`, and `Linux.Kernel`, the kernel's system calls, and for TLS `Linux.Ssl` and `Linux.Crypto` (OpenSSL), in `linux/`. Each function has a Spite name and Spite types, and every
 class of the standard library (`File`, `Clock`, `Console`, `Process`, `Fault`, `String`, ...) reaches the system only
 through them. They grow with what the library needs; they are not a copy of the whole system interface.
 
@@ -724,11 +724,43 @@ and compiles as it ([compiler.md](compiler.md#linux-builds)). Any other file is 
 `/` is looked for in the working folder, then in `/lib/x86_64-linux-gnu`, `/usr/lib/x86_64-linux-gnu`, `/lib64`,
 `/usr/lib64`, `/lib` and `/usr/lib`), maps its loadable segments into one room it asks `mmap` for, opens the shared
 objects it needs the same way, applies its relocations (relative, whole addresses, global and procedure entries) and
-keeps a table of the symbols it defines, which a call's first run searches by name. One that needs thread-local
-storage or start functions, or a relocation of another kind, does not open, and `load_file` answers `false`. The compiler reads exactly one of these folders, the one for the
+keeps a table of the symbols it defines, which a call's first run searches by name. A shared object that needs the C
+library (`libc.so.6` among the libraries it names, as `libssl.so.3`, `libcrypto.so.3` and nearly every system
+library do) is opened through the system's own dynamic linker instead ([below](#a-library-that-needs-the-c-library)).
+One that needs neither the C library nor anything else of the system, but thread-local storage, start functions or a
+relocation of another kind, does not open, and `load_file` answers `false`. The compiler reads exactly one of these folders, the one for the
 system a program is compiled for, and it loads `common` itself ([programs.md](programs.md#the-standard-library-needs-no-load)), so their functions replace
 or add members by the ordinary reopening rule ([packages.md](packages.md#monkey-patching-mods)).
 `--final-classes` prints each class as it came out, its system's functions included.
+
+### A library that needs the C library
+
+The C library cannot be opened as a plain shared object: `libc.so.6` keeps thread-local storage, runs start
+functions, resolves its own functions by the processor it runs on, and expects the system's dynamic linker
+(`ld-linux-x86-64.so.2`) to have prepared the process before it. So the first time a Linux program opens such a
+library, `DynamicLibrary.SystemLinker` starts the system's dynamic linker the way the kernel starts a dynamically
+linked program: it maps `/lib64/ld-linux-x86-64.so.2`, hands it a small program of its own that needs only
+`libc.so.6`, with the process's own environment and auxiliary vector (read from `/proc/self`), and lets it run until
+it would start that program. By then the system has set the C library up exactly as for any program of its own, and
+every library is opened with its `dlopen`, which runs its start functions; the table a call searches lists the
+library's exported symbols, read from its file, each function behind a small stub.
+
+The C library keeps its thread state in the `fs` register, where a Spite program keeps its own (D4189), so the two
+take turns: each stub puts the C library's thread state in `fs` for the length of the call and Spite's back before it
+returns, and only one thread at a time is inside such a library, the others waiting at the stub. What this means for a
+program:
+
+- **Calls into these libraries take turns.** Threads that call them never run C at the same time; the C library sees
+  one thread.
+- **No calling back.** A library opened this way must not call a Spite function: a callback would run Spite with the
+  C library's state in `fs`. A binding passes data, never a Spite function.
+- **A fault names less.** A fault inside such a library still stops the program with a `spite.fault` line, without the
+  library and the foreign function it was in.
+- **The system's search.** A name with no `/` found in the working folder is opened from there (`./name`); any other
+  is looked for by the system's dynamic linker, in its own folders and cache.
+
+The standard library's `Linux.Ssl` and `Linux.Crypto` open `libssl.so.3` and `libcrypto.so.3` this way, for
+[TLS](standard_library.md#tls).
 
 ## Libraries written in other languages
 
