@@ -112,8 +112,9 @@ library's class is reopened only from a loaded folder named `spite`: the one bes
 (`repo/game/` the program, `repo/spite/string.spite`, `repo/spite/class.spite`, `repo/spite/build.spite`,
 `repo/spite/environment.spite`), which the entry loads with `load "../spite"`, and one inside a loaded folder
 (`patches/spite/` in a loaded `patches/`). A `spite/` inside the program's folder is a folder like any other: the
-compiler moves it to `../spite/` and adds the `load`, with `fixed:` lines, and refuses when `../spite/` already holds
-a file of that name, or when the program's folder is its repository's top (move the source down: `repo/game/game/`
+compiler moves it to `../spite/` and adds the `load` (or rewrites a `load "spite"` already there), with `fixed:` lines,
+and refuses when `../spite/` already holds a file of that name, when other programs sit beside the program's folder
+(the `spite/` there would reopen the library for them too), or when the program's folder is its repository's top (move the source down: `repo/game/game/`
 beside `repo/game/spite/`). Several programs in one folder share the `spite/` beside them; a package reopens the
 library from a `spite/` beside its own folder, which it loads. A call the library's class lacks while a root file is
 named like it says to move that file to `../spite/`. Every loaded folder is a root class
