@@ -19,9 +19,9 @@
 # 6c1c2d8e: the design's hand count (228, its appendix) plus the bodies of the predicates that wrap Inspection
 # (is_inspected, is_interactive, flag-presence tests) and lines it missed in the files it names.
 # Train nt2 (bp1's build plan, #862, with hb1's swap builds deciding defaults as the plain build) brings it to 188.
-# Train nr6 (#863: the generators' call shape, the value allocation and the class layout and the lowering's settings chosen by the plan; #867's maker names; #864's block keeping, session wiring, program writing, option settings, program reading, reload proofs, fixes, diagnostics, the digests, the lowering's reload additions, markup's live settings, the counted allocator, the progress and failure telling, the reload point in _start) brings it to 60.
+# Train nr6 (#863: the generators' call shape, the value allocation and the class layout and the lowering's settings chosen by the plan; #867's maker names; #864's block keeping, session wiring, program writing, option settings, program reading, reload proofs, fixes, diagnostics, the digests, the lowering's reload additions, markup's live settings, the counted allocator, the progress and failure telling, the reload point in _start, the builder's and proofs' settings) brings it to 47.
 # --list prints every counted line (file:line: text) before the count.
-most=60
+most=47
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 cd "$here/compiler" || exit 2
@@ -43,7 +43,6 @@ local_names=(
     'fixes.spite reloads'
     'outputs.spite reloads'
     'builder.spite reloads'
-    'builder.spite reads_again'
     'unread_attributes.spite interactive'
     'crash_rescues.spite rescues'
     'emitter.spite rescues'
