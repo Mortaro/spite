@@ -1462,15 +1462,16 @@ TCP is `Tcp.Server()` (`listen_locally(port)`, `listen_everywhere(port)`, `liste
 `Buffer` (`read_as_buffer(): Buffer?`, a fresh buffer of what arrived, `write_buffer(buffer)`). Every read waits:
 there is no `_now` read. A peer that hung up is not an error: `closed` turns `true`, reads answer `null` and
 writes send nothing. `remote_address: IpAddress` and `remote_port` name the peer (they stay after a close; a client that
-never connected halts on them). TLS is the same shape through the system's own TLS (Schannel on Windows):
-`Tls.Server()` takes a `certificate: Tls.Certificate` before it listens and `accept(): Tls.Connection?` answers each
-client as it connects and shakes hands on that connection's first read or write (a failed one closes only that
-connection); `Tls.Client()` has `connect(address, port)` (checking the certificate against the name
-the `IpAddress` was read from, or the address itself), `connect_locally(port)` (checks `localhost`),
-`trust(certificate)` for a self-signed one, and `refusal: String`, why the last connect answered `false`; then both
-talk exactly as TCP does. A certificate is `Tls.Certificate()` then `make_self_signed("localhost"): Boolean`, or read
-from PEM, `var read: Tls.Certificate? = text` (certificates and a PKCS#8 `PRIVATE KEY`); `to_string()` writes the
-certificate alone. A handshake needs both ends at once, so one program serving itself starts both from a frame loop.
+never connected halts on them). TLS is the same shape through the system's own TLS (Schannel on Windows, 1.3
+where the system has it): `Tls.Server()` takes a `certificate: Tls.Certificate` before it listens and
+`accept(): Tls.Connection?` answers each client as it connects and shakes hands on that connection's first read or
+write (a failed one closes only that connection); `Tls.Client()` has `connect(address, port)` (checking the
+certificate against the name the `IpAddress` was read from, or the address itself), `connect_locally(port)` (checks
+`localhost`), `trust(certificate)` for a self-signed one, and `refusal: String`, why the last connect answered
+`false`; then both talk exactly as TCP does. A certificate is `Tls.Certificate()` then
+`make_self_signed("localhost"): Boolean`, or read from PEM, `var read: Tls.Certificate? = text` (certificates and a
+PKCS#8 `PRIVATE KEY`); `to_string()` writes the certificate alone. A handshake needs both ends at once, so one
+program serving itself starts both from a frame loop.
 **Bytes are a `Buffer`**, never a `List<Byte>`: the type is a compile error written or made (a literal of `Byte`
 items, except `var bytes = [a, b]`, which is rewritten to `Buffer()` and appends, a call answering one such as `map_<plural>` over a `Byte` attribute or `keys()` of a `Dictionary<Byte, ...>`,
 a generic class of yours bound to `Byte` that keeps a list of it), and a list has no byte functions (calling one is a compile

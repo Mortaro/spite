@@ -1297,9 +1297,11 @@ connects nothing (`the TLS handshake with ... failed: this system has no libssl.
 
 **Where the key lives.** On Windows a certificate's private key is kept by the system's key storage provider while
 the `Tls.Certificate` lives, because Schannel signs with it from another process, and it is deleted when the
-certificate goes; a program that halts leaves its key behind in the user's key folder. Windows speaks TLS 1.2 for
-now. On Linux the key stays in the program's memory, in OpenSSL's hands, and goes with the certificate; Linux speaks
-TLS 1.3, or 1.2 with a peer that speaks no newer.
+certificate goes; a program that halts leaves its key behind in the user's key folder. On Linux the key stays in the
+program's memory, in OpenSSL's hands, and goes with the certificate. Both speak TLS 1.3, or 1.2 with a peer that speaks
+no newer, and nothing older; Windows speaks 1.3 where the system has it (Windows 11 and Windows Server 2022 on) and
+1.2 before that. A Windows server hands out no session tickets, so a client that writes and hangs up without reading
+loses nothing it sent.
 
 ## UDP
 
