@@ -80,7 +80,8 @@ and the [REPL](repl.md#remote---repl-port) listening on `127.0.0.1`. It accepts 
 optimised build does, with the same words, and its program prints and answers the same; only the speed differs.
 `Build.development` and `Build.hot_reload` are `true` in it.
 
-- **The port.** With no `--repl-port`, the program takes the first free port from 41000, says so on its error output,
+- **The port.** With no `--repl-port`, the program listens on the first free port from 41000 and keeps it (two
+  programs starting together never take the same one), says so on its error output,
   `spite: repl listening on 127.0.0.1:41000 (pick one with --repl-port=N); send it a line with spite --connect
   --command="..." in this folder`, and writes it to `.spite/build/<name>.repl_port`. `spite --connect` with no port,
   run in the program's folder, finds it there ([repl.md](repl.md#remote---repl-port)). The listener has no

@@ -42,7 +42,8 @@ spite --player-count=2                  a field the program's spite/build.spite 
 ```
 
 **Iterate on the running program, not by rebuilding**. Start it once with a plain `spite` (the development build:
-hot reload, and lines on the first free port from 41000, printed and written to `.spite/build/<name>.repl_port`;
+hot reload, and lines on the first free port from 41000, held from the first try so programs started together never
+share one, printed and written to `.spite/build/<name>.repl_port`;
 D4690) and keep it running. It ends when its constructor returns, unless a client is connected then; `spite
 --repl-port=4000` stays up after the constructor until a line calls `Program().exit(0)`. The port belongs to that run:
 a run the program starts of its own executable (each test `Test` runs apart) goes on without it (on a given port
