@@ -1283,7 +1283,7 @@ func keeps_the_program_facts(
     crash high.assignments
     crash old_waits
     var studies_started = clock.now()
-    var written_before = writes_of(high.assignments, rebuilt)
+    var studied = StudiedWrites(high.assignments, rebuilt)
     var taken_before = high.assignments.taken_as_values.count()
     var assignments = high.assignments
     assignments.read_again(rebuilt)
@@ -1313,7 +1313,7 @@ func keeps_the_program_facts(
     studies_spent = "what calls write {assigning_milliseconds} ms, which functions wait {waiting_milliseconds} ms, {waits_study}"
     var differing = waits_differ(old_waits, waits)
     if differing.is_empty() {
-        differing = writes_grow(written_before, taken_before, assignments, rebuilt)
+        differing = studied.grown(taken_before, added_attribute_names)
     }
     if not differing.is_empty() {
         mismatch = "{reached} calls, reads, writes or makes other things than before, and {differing}"
@@ -1399,70 +1399,6 @@ func difference(what: String, before: List<String>, after: List<String>): String
         index = index + 1
     }
     return ""
-}
-
-func writes_of(
-    assignments: HighIntermediaryRepresentation.Assignments,
-    rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
-): Dictionary<String, List<String>> {
-    var found = Dictionary<String, List<String>>()
-    var index = 0
-    while index < rebuilt.count() {
-        var built = rebuilt[index]
-        var key = built.function.key()
-        if assignments.indices.contains(key) {
-            found[key] = written_by(assignments, key)
-        }
-        index = index + 1
-    }
-    return found
-}
-
-func writes_grow(
-    before: Dictionary<String, List<String>>,
-    taken_before: Integer,
-    after: HighIntermediaryRepresentation.Assignments,
-    rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
-): String {
-    if after.taken_as_values.count() > taken_before {
-        var taken = after.taken_as_values[taken_before]
-        return "{taken} is now taken as a function value"
-    }
-    var index = 0
-    while index < rebuilt.count() {
-        var built = rebuilt[index]
-        var key = built.function.key()
-        var written_before = before[key]
-        if written_before and not written_before.contains("*") {
-            var written_after = written_by(after, key)
-            var written_index = 0
-            while written_index < written_after.count() {
-                var written = written_after[written_index]
-                if not written_before.contains(written) and not added_attribute_names.contains(written) {
-                    return "{key} may now write {written}"
-                }
-                written_index = written_index + 1
-            }
-        }
-        index = index + 1
-    }
-    return ""
-}
-
-func written_by(assignments: HighIntermediaryRepresentation.Assignments, key: String): List<String> {
-    var written = List<String>()
-    fallback assignments.indices.contains(key)
-    var reached = assignments.reach_of(key)
-    var attributes = assignments.writers.keys()
-    var index = 0
-    while index < attributes.count() {
-        var attribute = attributes[index]
-        if assignments.any_written(reached, attribute) {
-            written.append(attribute)
-        }
-        index = index + 1
-    }
-    return written
 }
 
 # ../../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
