@@ -1,0 +1,660 @@
+var _security = Windows.Secur32()
+var _crypt = Windows.Crypt32()
+var _kernel = Windows.Kernel32()
+
+var _region: Long = 0
+var _memory = Buffer(0)
+var _received = 0
+var _waiting = Buffer(0)
+var _has_credentials = false
+var _has_context = false
+var _session_up = false
+var _as_server = false
+var _header_size = 0
+var _trailer_size = 0
+var _largest_message = 0
+var _credential_at = 0
+var _context_at = 16
+var _input_description_at = 32
+var _output_description_at = 48
+var _input_buffers_at = 64
+var _output_buffers_at = 128
+var _attributes_at = 192
+var _stream_sizes_at = 200
+var _channel_credentials_at = 224
+var _certificates_at = 304
+var _shutdown_token_at = 320
+var _remote_certificate_at = 328
+var _chain_parameters_at = 336
+var _ssl_policy_at = 376
+var _policy_parameters_at = 400
+var _policy_status_at = 432
+var _chain_at = 464
+var _host_name_at = 512
+var _incoming_at = 1024
+var _incoming_size = 32768
+var _outgoing_at = 33792
+var _region_size = 66560
+var _buffer_size = 16
+var _unified_provider = "Microsoft Unified Security Protocol Provider"
+var _inbound = 1
+var _outbound = 2
+var _channel_credentials_version = 4
+var _client_protocols = 2048
+var _server_protocols = 1024
+var _client_credential_flags = 4194328
+var _server_credential_flags = 4194304
+var _client_requests = 49564
+var _server_requests = 98588
+var _empty_buffer = 0
+var _data_buffer = 1
+var _token_buffer = 2
+var _extra_buffer = 5
+var _trailer_buffer = 6
+var _header_buffer = 7
+var _continue_needed = 590610
+var _incomplete_message = -2146893032
+var _incomplete_credentials = 590624
+var _illegal_message = -2146893018
+var _invalid_token = -2146893048
+var _algorithm_mismatch = -2146892977
+var _transport_ended = -1
+var _stream_sizes_attribute = 4
+var _remote_certificate_attribute = 83
+var _shutdown = 1
+var _commit_and_reserve = 12288
+var _read_and_write = 4
+var _release = 32768
+var _chain_parameters_size = 24
+var _ssl_policy_size = 24
+var _policy_parameters_size = 16
+var _policy_status_size = 24
+var _ssl_policy = 4
+var _server_authentication = 2
+var _ignore_unknown_authority = 256
+var _untrusted_root = -2146762487
+var _no_chain = -2146762486
+var _name_mismatch = -2146762481
+var _expired_certificate = -2146762495
+var _not_verified = -2
+var _four_gigabytes: Long = 4294967296
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#tls
+func _start_client(host_name: String, trusted: List<Tls.Certificate>): String {
+    _as_server = false
+    if not _open_region() {
+        return _failed_handshake_refusal(host_name, "the system gave no memory for the session")
+    }
+    var acquired = _acquire(_outbound, 0)
+    if acquired != 0 {
+        var code = _hex_of(acquired)
+        return _failed_handshake_refusal(host_name, "the system's TLS did not start ({code})")
+    }
+    var wide_name = host_name._to_wide()
+    var wide_count = wide_name.count()
+    if wide_count > _incoming_at - _host_name_at {
+        return _failed_handshake_refusal(host_name, "the name is too long")
+    }
+    _memory.write_buffer_at(_host_name_at, wide_name, 0, wide_count)
+    var status = _client_steps()
+    if status != 0 {
+        return _handshake_refusal(host_name, status)
+    }
+    if not _read_stream_sizes() {
+        return _failed_handshake_refusal(host_name, "the system's TLS gave no record sizes")
+    }
+    _session_up = true
+    return _checked_server(host_name, trusted)
+}
+
+func _start_server(certificate: Tls.Certificate): Boolean {
+    _as_server = true
+    fallback _open_region()
+    var acquired = _acquire(_inbound, certificate._context)
+    fallback acquired == 0
+    var status = _server_steps()
+    fallback status == 0
+    fallback _read_stream_sizes()
+    _session_up = true
+    return true
+}
+
+func _receive_plain(): Buffer? {
+    var running = _session_up
+    while running {
+        var status = _incomplete_message
+        if _received > 0 {
+            status = _decrypt_incoming()
+        }
+        if status == 0 {
+            var plain = _decrypted_data()
+            _keep_extra_after_decrypting()
+            if plain.count() > 0 {
+                return plain
+            }
+        } else if status == _incomplete_message {
+            running = _receive_more()
+        } else {
+            running = false
+        }
+    }
+    _session_up = false
+    return null
+}
+
+func _send_plain(bytes: Buffer): Boolean {
+    fallback _session_up
+    var count = bytes.count()
+    var offset = 0
+    while offset < count {
+        var chunk = count - offset
+        if chunk > _largest_message {
+            chunk = _largest_message
+        }
+        fallback _encrypt_and_send(bytes, offset, chunk)
+        offset = offset + chunk
+    }
+    return true
+}
+
+func _end_session(notify: Boolean) {
+    if notify and _session_up {
+        _send_close_notify()
+    }
+    _session_up = false
+    if _has_context {
+        _security.delete_security_context(_region + _context_at)
+        _has_context = false
+    }
+    if _has_credentials {
+        _security.free_credentials_handle(_region + _credential_at)
+        _has_credentials = false
+    }
+    if _region != 0 {
+        var whole: Long = 0
+        _kernel.free_virtual(_region, whole, _release)
+        _region = 0
+        _memory = Buffer(0)
+    }
+    _received = 0
+    _waiting = Buffer(0)
+}
+
+func _open_region(): Boolean {
+    if _region != 0 {
+        return true
+    }
+    var anywhere: Long = 0
+    var size: Long = _region_size
+    _region = _kernel.virtual_allocate(anywhere, size, _commit_and_reserve, _read_and_write)
+    fallback _region != 0
+    _memory = _view(_region, _region_size)
+    return true
+}
+
+func _view(address: Long, size: Integer): Buffer {
+    var pointer: DynamicLibrary.CPointer = address
+    var memory: DynamicLibrary.CMemory = pointer
+    memory.size = size
+    var bytes: Buffer? = memory
+    crash bytes
+    return bytes
+}
+
+func _bytes_at(address: Long, size: Integer): Buffer {
+    var view = _view(address, size)
+    var copied = Buffer(size)
+    copied.append_buffer(view, 0, size)
+    return copied
+}
+
+func _acquire(direction: Integer, certificate: Long): Integer {
+    var at = _channel_credentials_at
+    _memory.write_integer_little_endian_at(at, _channel_credentials_version)
+    var protocols = _client_protocols
+    var flags = _client_credential_flags
+    if certificate != 0 {
+        _memory.write_long_little_endian_at(_certificates_at, certificate)
+        _memory.write_integer_little_endian_at(at + 4, 1)
+        _memory.write_long_little_endian_at(at + 8, _region + _certificates_at)
+        protocols = _server_protocols
+        flags = _server_credential_flags
+    }
+    _memory.write_integer_little_endian_at(at + 56, protocols)
+    _memory.write_integer_little_endian_at(at + 72, flags)
+    var nothing: Long = 0
+    var status = _security.acquire_credentials_handle(
+        nothing,
+        _unified_provider,
+        direction,
+        nothing,
+        _region + at,
+        nothing,
+        nothing,
+        _region + _credential_at,
+        nothing,
+    )
+    if status == 0 {
+        _has_credentials = true
+    }
+    return status
+}
+
+func _client_steps(): Integer {
+    var status = _continue_needed
+    var needs_input = false
+    while status == _continue_needed or status == _incomplete_message {
+        if needs_input and not _receive_more() {
+            return _transport_ended
+        }
+        status = _client_step()
+        needs_input = status == _incomplete_message or _received == 0
+    }
+    return status
+}
+
+func _client_step(): Integer {
+    _prepare_handshake_buffers()
+    var context: Long = 0
+    var input: Long = 0
+    if _has_context {
+        context = _region + _context_at
+        input = _region + _input_description_at
+    }
+    var status = _security.initialize_security_context(
+        _region + _credential_at,
+        context,
+        _region + _host_name_at,
+        _client_requests,
+        0,
+        0,
+        input,
+        0,
+        _region + _context_at,
+        _region + _output_description_at,
+        _region + _attributes_at,
+        0,
+    )
+    return _after_a_step(status)
+}
+
+func _server_steps(): Integer {
+    var status = _continue_needed
+    var needs_input = true
+    while status == _continue_needed or status == _incomplete_message {
+        if needs_input and not _receive_more() {
+            return _transport_ended
+        }
+        status = _server_step()
+        needs_input = status == _incomplete_message or _received == 0
+    }
+    return status
+}
+
+func _server_step(): Integer {
+    _prepare_handshake_buffers()
+    var context: Long = 0
+    if _has_context {
+        context = _region + _context_at
+    }
+    var status = _security.accept_security_context(
+        _region + _credential_at,
+        context,
+        _region + _input_description_at,
+        _server_requests,
+        0,
+        _region + _context_at,
+        _region + _output_description_at,
+        _region + _attributes_at,
+        0,
+    )
+    return _after_a_step(status)
+}
+
+func _after_a_step(status: Integer): Integer {
+    var going = status == 0 or status == _continue_needed
+    if going {
+        _has_context = true
+    }
+    if status != _incomplete_message {
+        _keep_extra_input()
+    }
+    var sent = _send_token()
+    if going and not sent {
+        return _transport_ended
+    }
+    return status
+}
+
+func _prepare_handshake_buffers() {
+    _set_buffer(_input_buffers_at, _received, _token_buffer, _region + _incoming_at)
+    _set_buffer(_input_buffers_at + _buffer_size, 0, _empty_buffer, 0)
+    _set_description(_input_description_at, 2, _input_buffers_at)
+    _set_buffer(_output_buffers_at, 0, _token_buffer, 0)
+    _set_description(_output_description_at, 1, _output_buffers_at)
+}
+
+func _keep_extra_input() {
+    var second = _input_buffers_at + _buffer_size
+    if _integer_at(second + 4) == _extra_buffer {
+        var extra = _integer_at(second)
+        _move_to_front(_received - extra, extra)
+        _received = extra
+    } else {
+        _received = 0
+    }
+}
+
+func _move_to_front(position: Integer, count: Integer) {
+    if position > 0 and count > 0 {
+        _memory.write_buffer_at(_incoming_at, _memory, _incoming_at + position, count)
+    }
+}
+
+func _send_token(): Boolean {
+    var size = _integer_at(_output_buffers_at)
+    var address = _long_at(_output_buffers_at + 8)
+    if address == 0 {
+        return true
+    }
+    var sent = true
+    if size > 0 {
+        var token = _bytes_at(address, size)
+        sent = _transport.write_buffer(token)
+    }
+    _security.free_context_buffer(address)
+    _set_buffer(_output_buffers_at, 0, _token_buffer, 0)
+    return sent
+}
+
+func _receive_more(): Boolean {
+    var room = _incoming_size - _received
+    fallback room > 0
+    if _waiting.is_empty() {
+        var arrived = _transport.read_as_buffer()
+        fallback arrived
+        _waiting = arrived
+    }
+    var waiting_count = _waiting.count()
+    var taken = waiting_count
+    if taken > room {
+        taken = room
+    }
+    _memory.write_buffer_at(_incoming_at + _received, _waiting, 0, taken)
+    _received = _received + taken
+    var rest = Buffer(waiting_count - taken)
+    rest.append_buffer(_waiting, taken, waiting_count - taken)
+    _waiting = rest
+    return true
+}
+
+func _read_stream_sizes(): Boolean {
+    var status = _security.query_context_attributes(
+        _region + _context_at,
+        _stream_sizes_attribute,
+        _region + _stream_sizes_at,
+    )
+    fallback status == 0
+    _header_size = _integer_at(_stream_sizes_at)
+    _trailer_size = _integer_at(_stream_sizes_at + 4)
+    _largest_message = _integer_at(_stream_sizes_at + 8)
+    return _largest_message > 0
+}
+
+func _decrypt_incoming(): Integer {
+    _set_buffer(_input_buffers_at, _received, _data_buffer, _region + _incoming_at)
+    var index = 1
+    while index < 4 {
+        _set_buffer(_input_buffers_at + index * _buffer_size, 0, _empty_buffer, 0)
+        index = index + 1
+    }
+    _set_description(_input_description_at, 4, _input_buffers_at)
+    var nothing: Long = 0
+    return _security.decrypt_message(_region + _context_at, _region + _input_description_at, 0, nothing)
+}
+
+func _decrypted_data(): Buffer {
+    var index = 0
+    while index < 4 {
+        var at = _input_buffers_at + index * _buffer_size
+        if _integer_at(at + 4) == _data_buffer {
+            var size = _integer_at(at)
+            var address = _long_at(at + 8)
+            return _bytes_at(address, size)
+        }
+        index = index + 1
+    }
+    return Buffer(0)
+}
+
+func _keep_extra_after_decrypting() {
+    var index = 0
+    while index < 4 {
+        var at = _input_buffers_at + index * _buffer_size
+        if _integer_at(at + 4) == _extra_buffer {
+            var extra = _integer_at(at)
+            _move_to_front(_received - extra, extra)
+            _received = extra
+            return
+        }
+        index = index + 1
+    }
+    _received = 0
+}
+
+func _encrypt_and_send(bytes: Buffer, offset: Integer, chunk: Integer): Boolean {
+    var data_at = _outgoing_at + _header_size
+    _memory.write_buffer_at(data_at, bytes, offset, chunk)
+    _set_buffer(_input_buffers_at, _header_size, _header_buffer, _region + _outgoing_at)
+    _set_buffer(_input_buffers_at + _buffer_size, chunk, _data_buffer, _region + data_at)
+    _set_buffer(_input_buffers_at + _buffer_size * 2, _trailer_size, _trailer_buffer, _region + data_at + chunk)
+    _set_buffer(_input_buffers_at + _buffer_size * 3, 0, _empty_buffer, 0)
+    _set_description(_input_description_at, 4, _input_buffers_at)
+    var status = _security.encrypt_message(_region + _context_at, 0, _region + _input_description_at, 0)
+    fallback status == 0
+    var header = _integer_at(_input_buffers_at)
+    var sealed_data = _integer_at(_input_buffers_at + _buffer_size)
+    var trailer = _integer_at(_input_buffers_at + _buffer_size * 2)
+    var total = header + sealed_data + trailer
+    var sealed = Buffer(total)
+    sealed.append_buffer(_memory, _outgoing_at, total)
+    return _transport.write_buffer(sealed)
+}
+
+func _send_close_notify() {
+    _memory.write_integer_little_endian_at(_shutdown_token_at, _shutdown)
+    _set_buffer(_input_buffers_at, 4, _token_buffer, _region + _shutdown_token_at)
+    _set_description(_input_description_at, 1, _input_buffers_at)
+    var applied = _security.apply_control_token(_region + _context_at, _region + _input_description_at)
+    fallback applied == 0
+    _set_buffer(_output_buffers_at, 0, _token_buffer, 0)
+    _set_description(_output_description_at, 1, _output_buffers_at)
+    var nothing: Long = 0
+    var status = 0
+    if _as_server {
+        status = _security.accept_security_context(
+            _region + _credential_at,
+            _region + _context_at,
+            nothing,
+            _server_requests,
+            0,
+            _region + _context_at,
+            _region + _output_description_at,
+            _region + _attributes_at,
+            nothing,
+        )
+    } else {
+        status = _security.initialize_security_context(
+            _region + _credential_at,
+            _region + _context_at,
+            _region + _host_name_at,
+            _client_requests,
+            0,
+            0,
+            nothing,
+            0,
+            _region + _context_at,
+            _region + _output_description_at,
+            _region + _attributes_at,
+            nothing,
+        )
+    }
+    if status == 0 and not _send_token() {
+        _transport.close()
+    }
+}
+
+func _checked_server(host_name: String, trusted: List<Tls.Certificate>): String {
+    var asked = _security.query_context_attributes(
+        _region + _context_at,
+        _remote_certificate_attribute,
+        _region + _remote_certificate_at,
+    )
+    if asked != 0 {
+        return _failed_handshake_refusal(host_name, "the server sent no certificate")
+    }
+    var certificate = _long_at(_remote_certificate_at)
+    var refusal = _refusal_for(certificate, host_name, trusted)
+    _crypt.free_certificate_context(certificate)
+    return refusal
+}
+
+func _refusal_for(certificate: Long, host_name: String, trusted: List<Tls.Certificate>): String {
+    var context = _view(certificate, 40)
+    var encoded_address = context.read_long_little_endian_at(8)
+    var encoded_size = context.read_integer_little_endian_at(16)
+    var store = context.read_long_little_endian_at(32)
+    crash encoded_address and encoded_size and store
+    var leaf = _bytes_at(encoded_address, encoded_size)
+    var trusted_by_the_client = _is_trusted(leaf, trusted)
+    var error = _chain_error(certificate, store, trusted_by_the_client)
+    fallback error != 0
+    if error == _untrusted_root or error == _no_chain {
+        return _untrusted_refusal(host_name)
+    }
+    if error == _name_mismatch {
+        return _wrong_name_refusal(host_name)
+    }
+    if error == _expired_certificate {
+        return _expired_refusal(host_name)
+    }
+    var code = _hex_of(error)
+    return _failed_handshake_refusal(host_name, "the system refused the server's certificate ({code})")
+}
+
+func _is_trusted(leaf: Buffer, trusted: List<Tls.Certificate>): Boolean {
+    var index = 0
+    while index < trusted.count() {
+        var certificate = trusted[index]
+        if certificate._leaf() == leaf {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func _chain_error(certificate: Long, store: Long, trusted_by_the_client: Boolean): Integer {
+    var nothing: Long = 0
+    _memory.write_integer_little_endian_at(_chain_parameters_at, _chain_parameters_size)
+    var built = _crypt.certificate_chain(
+        nothing,
+        certificate,
+        nothing,
+        store,
+        _region + _chain_parameters_at,
+        0,
+        nothing,
+        _region + _chain_at,
+    )
+    if not built {
+        return _not_verified
+    }
+    var chain = _long_at(_chain_at)
+    var checks = 0
+    if trusted_by_the_client {
+        checks = _ignore_unknown_authority
+    }
+    _memory.write_integer_little_endian_at(_ssl_policy_at, _ssl_policy_size)
+    _memory.write_integer_little_endian_at(_ssl_policy_at + 4, _server_authentication)
+    _memory.write_integer_little_endian_at(_ssl_policy_at + 8, checks)
+    _memory.write_long_little_endian_at(_ssl_policy_at + 16, _region + _host_name_at)
+    _memory.write_integer_little_endian_at(_policy_parameters_at, _policy_parameters_size)
+    _memory.write_long_little_endian_at(_policy_parameters_at + 8, _region + _ssl_policy_at)
+    _memory.write_integer_little_endian_at(_policy_status_at, _policy_status_size)
+    var policy: Long = _ssl_policy
+    var verified = _crypt.verify_chain_policy(
+        policy,
+        chain,
+        _region + _policy_parameters_at,
+        _region + _policy_status_at,
+    )
+    var error = _integer_at(_policy_status_at + 4)
+    _crypt.free_certificate_chain(chain)
+    if not verified {
+        return _not_verified
+    }
+    return error
+}
+
+func _handshake_refusal(host_name: String, status: Integer): String {
+    if status == _transport_ended {
+        return _failed_handshake_refusal(host_name, "the server closed the connection")
+    }
+    if status == _illegal_message or status == _invalid_token {
+        return _failed_handshake_refusal(host_name, "the server's answer is not TLS")
+    }
+    if status == _algorithm_mismatch {
+        return _failed_handshake_refusal(host_name, "no protocol or cipher suits both sides")
+    }
+    if status == _incomplete_credentials {
+        return _failed_handshake_refusal(host_name, "the server asks for a client certificate")
+    }
+    var code = _hex_of(status)
+    return _failed_handshake_refusal(host_name, "the system's TLS answered {code}")
+}
+
+func _set_buffer(at: Integer, size: Integer, kind: Integer, address: Long) {
+    _memory.write_integer_little_endian_at(at, size)
+    _memory.write_integer_little_endian_at(at + 4, kind)
+    _memory.write_long_little_endian_at(at + 8, address)
+}
+
+func _set_description(at: Integer, count: Integer, buffers_at: Integer) {
+    _memory.write_integer_little_endian_at(at, 0)
+    _memory.write_integer_little_endian_at(at + 4, count)
+    _memory.write_long_little_endian_at(at + 8, _region + buffers_at)
+}
+
+func _integer_at(at: Integer): Integer {
+    var read = _memory.read_integer_little_endian_at(at)
+    crash read
+    return read
+}
+
+func _long_at(at: Integer): Long {
+    var read = _memory.read_long_little_endian_at(at)
+    crash read
+    return read
+}
+
+func _hex_of(status: Integer): String {
+    var value: Long = status
+    if value < 0 {
+        value = value + _four_gigabytes
+    }
+    var digits = "0123456789ABCDEF"
+    var text = ""
+    var places = 0
+    while places < 8 {
+        var digit_long = value % 16
+        var digit: Integer? = digit_long
+        crash digit
+        var character = digits.slice(digit, digit + 1)
+        crash character
+        text = "{character}{text}"
+        value = value / 16
+        places = places + 1
+    }
+    return "0x{text}"
+}

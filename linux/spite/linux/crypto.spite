@@ -1,0 +1,608 @@
+singleton
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#the-windows-and-linux-namespaces
+var opened = false
+
+var _library = DynamicLibrary()
+var _pending = 10
+var _no_pointer: Long = 0
+var _error_room = 256
+
+func Crypto() {
+    opened = _library.load_file("libcrypto.so.3")
+    _library.declarations["add_name_entry"] = DynamicLibrary.FunctionDeclaration(
+        "X509_NAME_add_entry_by_txt",
+        [
+            DynamicLibrary.Argument("name", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("field", String),
+            DynamicLibrary.Argument("kind", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("text", String),
+            DynamicLibrary.Argument("length", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("location", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("set", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["add_to_store"] = DynamicLibrary.FunctionDeclaration(
+        "X509_STORE_add_cert",
+        [
+            DynamicLibrary.Argument("store", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("certificate", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["adjust_time"] = DynamicLibrary.FunctionDeclaration(
+        "X509_gmtime_adj",
+        [
+            DynamicLibrary.Argument("time", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("seconds", DynamicLibrary.CLong),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["check_private_key"] = DynamicLibrary.FunctionDeclaration(
+        "X509_check_private_key",
+        [
+            DynamicLibrary.Argument("certificate", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["clear_errors"] = DynamicLibrary.FunctionDeclaration(
+        "ERR_clear_error",
+        [],
+        Nothing,
+    )
+    _library.declarations["control_bio"] = DynamicLibrary.FunctionDeclaration(
+        "BIO_ctrl",
+        [
+            DynamicLibrary.Argument("bio", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("command", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("number", DynamicLibrary.CLong),
+            DynamicLibrary.Argument("pointer", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CLong,
+    )
+    _library.declarations["error_string"] = DynamicLibrary.FunctionDeclaration(
+        "ERR_error_string_n",
+        [
+            DynamicLibrary.Argument("error", DynamicLibrary.CLong),
+            DynamicLibrary.Argument("room", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+        ],
+        Nothing,
+    )
+    _library.declarations["free_bio"] = DynamicLibrary.FunctionDeclaration(
+        "BIO_free",
+        [
+            DynamicLibrary.Argument("bio", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["free_certificate"] = DynamicLibrary.FunctionDeclaration(
+        "X509_free",
+        [
+            DynamicLibrary.Argument("certificate", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["free_key"] = DynamicLibrary.FunctionDeclaration(
+        "EVP_PKEY_free",
+        [
+            DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["free_key_context"] = DynamicLibrary.FunctionDeclaration(
+        "EVP_PKEY_CTX_free",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["generate_key"] = DynamicLibrary.FunctionDeclaration(
+        "EVP_PKEY_generate",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("key", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["key_context_by_name"] = DynamicLibrary.FunctionDeclaration(
+        "EVP_PKEY_CTX_new_from_name",
+        [
+            DynamicLibrary.Argument("library_context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("name", String),
+            DynamicLibrary.Argument("properties", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["memory_bio_over"] = DynamicLibrary.FunctionDeclaration(
+        "BIO_new_mem_buf",
+        [
+            DynamicLibrary.Argument("bytes", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["memory_method"] = DynamicLibrary.FunctionDeclaration(
+        "BIO_s_mem",
+        [],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["new_bio"] = DynamicLibrary.FunctionDeclaration(
+        "BIO_new",
+        [
+            DynamicLibrary.Argument("method", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["new_certificate"] = DynamicLibrary.FunctionDeclaration(
+        "X509_new",
+        [],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["next_error"] = DynamicLibrary.FunctionDeclaration(
+        "ERR_get_error",
+        [],
+        DynamicLibrary.CLong,
+    )
+    _library.declarations["not_after"] = DynamicLibrary.FunctionDeclaration(
+        "X509_getm_notAfter",
+        [
+            DynamicLibrary.Argument("certificate", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["not_before"] = DynamicLibrary.FunctionDeclaration(
+        "X509_getm_notBefore",
+        [
+            DynamicLibrary.Argument("certificate", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["read_bio"] = DynamicLibrary.FunctionDeclaration(
+        "BIO_read",
+        [
+            DynamicLibrary.Argument("bio", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("room", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["read_certificate"] = DynamicLibrary.FunctionDeclaration(
+        "d2i_X509_bio",
+        [
+            DynamicLibrary.Argument("bio", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("reused", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["read_private_key"] = DynamicLibrary.FunctionDeclaration(
+        "d2i_PrivateKey_bio",
+        [
+            DynamicLibrary.Argument("bio", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("reused", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["serial_number"] = DynamicLibrary.FunctionDeclaration(
+        "X509_get_serialNumber",
+        [
+            DynamicLibrary.Argument("certificate", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["set_integer"] = DynamicLibrary.FunctionDeclaration(
+        "ASN1_INTEGER_set",
+        [
+            DynamicLibrary.Argument("integer", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("value", DynamicLibrary.CLong),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["set_issuer_name"] = DynamicLibrary.FunctionDeclaration(
+        "X509_set_issuer_name",
+        [
+            DynamicLibrary.Argument("certificate", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("name", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["set_public_key"] = DynamicLibrary.FunctionDeclaration(
+        "X509_set_pubkey",
+        [
+            DynamicLibrary.Argument("certificate", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["set_rsa_bits"] = DynamicLibrary.FunctionDeclaration(
+        "EVP_PKEY_CTX_set_rsa_keygen_bits",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("bits", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["set_store_flags"] = DynamicLibrary.FunctionDeclaration(
+        "X509_STORE_set_flags",
+        [
+            DynamicLibrary.Argument("store", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CLong),
+        ],
+        Nothing,
+    )
+    _library.declarations["set_version"] = DynamicLibrary.FunctionDeclaration(
+        "X509_set_version",
+        [
+            DynamicLibrary.Argument("certificate", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("version", DynamicLibrary.CLong),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["sha256"] = DynamicLibrary.FunctionDeclaration(
+        "EVP_sha256",
+        [],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["sign_certificate"] = DynamicLibrary.FunctionDeclaration(
+        "X509_sign",
+        [
+            DynamicLibrary.Argument("certificate", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("digest", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["start_key_generation"] = DynamicLibrary.FunctionDeclaration(
+        "EVP_PKEY_keygen_init",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["subject_name"] = DynamicLibrary.FunctionDeclaration(
+        "X509_get_subject_name",
+        [
+            DynamicLibrary.Argument("certificate", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["verification_text"] = DynamicLibrary.FunctionDeclaration(
+        "X509_verify_cert_error_string",
+        [
+            DynamicLibrary.Argument("code", DynamicLibrary.CLong),
+        ],
+        String,
+    )
+    _library.declarations["write_bio"] = DynamicLibrary.FunctionDeclaration(
+        "BIO_write",
+        [
+            DynamicLibrary.Argument("bio", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("bytes", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["write_certificate"] = DynamicLibrary.FunctionDeclaration(
+        "i2d_X509_bio",
+        [
+            DynamicLibrary.Argument("bio", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("certificate", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+}
+
+func add_name_entry(name: Long, field: String, kind: Integer, text: String, length: Integer, location: Integer, set: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["add_name_entry"])
+    call.arguments["name"] = name
+    call.arguments["field"] = field
+    call.arguments["kind"] = kind
+    call.arguments["text"] = text
+    call.arguments["length"] = length
+    call.arguments["location"] = location
+    call.arguments["set"] = set
+    return call.call()
+}
+
+func add_to_store(store: Long, certificate: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["add_to_store"])
+    call.arguments["store"] = store
+    call.arguments["certificate"] = certificate
+    call.call()
+}
+
+func adjust_time(time: Long, seconds: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["adjust_time"])
+    call.arguments["time"] = time
+    call.arguments["seconds"] = seconds
+    return call.call()
+}
+
+func check_private_key(certificate: Long, key: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["check_private_key"])
+    call.arguments["certificate"] = certificate
+    call.arguments["key"] = key
+    return call.call()
+}
+
+func clear_errors() {
+    var call = DynamicLibrary.Call(_library.declarations["clear_errors"])
+    call.call()
+}
+
+func control_bio(bio: Long, command: Integer, number: Long, pointer: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["control_bio"])
+    call.arguments["bio"] = bio
+    call.arguments["command"] = command
+    call.arguments["number"] = number
+    call.arguments["pointer"] = pointer
+    return call.call()
+}
+
+func error_string(error: Long, room: Buffer, size: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["error_string"])
+    call.arguments["error"] = error
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    call.call()
+}
+
+func free_bio(bio: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["free_bio"])
+    call.arguments["bio"] = bio
+    call.call()
+}
+
+func free_certificate(certificate: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["free_certificate"])
+    call.arguments["certificate"] = certificate
+    call.call()
+}
+
+func free_key(key: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["free_key"])
+    call.arguments["key"] = key
+    call.call()
+}
+
+func free_key_context(context: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["free_key_context"])
+    call.arguments["context"] = context
+    call.call()
+}
+
+func generate_key(context: Long, key: Buffer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["generate_key"])
+    call.arguments["context"] = context
+    call.arguments["key"] = key
+    return call.call()
+}
+
+func key_context_by_name(library_context: Long, name: String, properties: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["key_context_by_name"])
+    call.arguments["library_context"] = library_context
+    call.arguments["name"] = name
+    call.arguments["properties"] = properties
+    return call.call()
+}
+
+func memory_bio_over(bytes: Buffer, size: Integer): Long {
+    var call = DynamicLibrary.Call(_library.declarations["memory_bio_over"])
+    call.arguments["bytes"] = bytes
+    call.arguments["size"] = size
+    return call.call()
+}
+
+func memory_method(): Long {
+    var call = DynamicLibrary.Call(_library.declarations["memory_method"])
+    return call.call()
+}
+
+func new_bio(method: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["new_bio"])
+    call.arguments["method"] = method
+    return call.call()
+}
+
+func new_certificate(): Long {
+    var call = DynamicLibrary.Call(_library.declarations["new_certificate"])
+    return call.call()
+}
+
+func next_error(): Long {
+    var call = DynamicLibrary.Call(_library.declarations["next_error"])
+    return call.call()
+}
+
+func not_after(certificate: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["not_after"])
+    call.arguments["certificate"] = certificate
+    return call.call()
+}
+
+func not_before(certificate: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["not_before"])
+    call.arguments["certificate"] = certificate
+    return call.call()
+}
+
+func read_bio(bio: Long, room: Buffer, size: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["read_bio"])
+    call.arguments["bio"] = bio
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    return call.call()
+}
+
+func read_certificate(bio: Long, reused: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["read_certificate"])
+    call.arguments["bio"] = bio
+    call.arguments["reused"] = reused
+    return call.call()
+}
+
+func read_private_key(bio: Long, reused: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["read_private_key"])
+    call.arguments["bio"] = bio
+    call.arguments["reused"] = reused
+    return call.call()
+}
+
+func serial_number(certificate: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["serial_number"])
+    call.arguments["certificate"] = certificate
+    return call.call()
+}
+
+func set_integer(integer: Long, value: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["set_integer"])
+    call.arguments["integer"] = integer
+    call.arguments["value"] = value
+    return call.call()
+}
+
+func set_issuer_name(certificate: Long, name: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["set_issuer_name"])
+    call.arguments["certificate"] = certificate
+    call.arguments["name"] = name
+    return call.call()
+}
+
+func set_public_key(certificate: Long, key: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["set_public_key"])
+    call.arguments["certificate"] = certificate
+    call.arguments["key"] = key
+    return call.call()
+}
+
+func set_rsa_bits(context: Long, bits: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["set_rsa_bits"])
+    call.arguments["context"] = context
+    call.arguments["bits"] = bits
+    return call.call()
+}
+
+func set_store_flags(store: Long, flags: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["set_store_flags"])
+    call.arguments["store"] = store
+    call.arguments["flags"] = flags
+    call.call()
+}
+
+func set_version(certificate: Long, version: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["set_version"])
+    call.arguments["certificate"] = certificate
+    call.arguments["version"] = version
+    return call.call()
+}
+
+func sha256(): Long {
+    var call = DynamicLibrary.Call(_library.declarations["sha256"])
+    return call.call()
+}
+
+func sign_certificate(certificate: Long, key: Long, digest: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["sign_certificate"])
+    call.arguments["certificate"] = certificate
+    call.arguments["key"] = key
+    call.arguments["digest"] = digest
+    return call.call()
+}
+
+func start_key_generation(context: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["start_key_generation"])
+    call.arguments["context"] = context
+    return call.call()
+}
+
+func subject_name(certificate: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["subject_name"])
+    call.arguments["certificate"] = certificate
+    return call.call()
+}
+
+func verification_text(code: Long): String {
+    var call = DynamicLibrary.Call(_library.declarations["verification_text"])
+    call.arguments["code"] = code
+    return call.call()
+}
+
+func write_bio(bio: Long, bytes: Buffer, size: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["write_bio"])
+    call.arguments["bio"] = bio
+    call.arguments["bytes"] = bytes
+    call.arguments["size"] = size
+    return call.call()
+}
+
+func write_certificate(bio: Long, certificate: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["write_certificate"])
+    call.arguments["bio"] = bio
+    call.arguments["certificate"] = certificate
+    return call.call()
+}
+
+func pending_bytes(bio: Long): Buffer? {
+    var pending = control_bio(bio, _pending, 0, _no_pointer)
+    var count: Integer? = pending
+    fallback count and count > 0
+    var room = Buffer(count)
+    var got = read_bio(bio, room, count)
+    fallback got > 0
+    room._take_written(got)
+    return room
+}
+
+func certificate_from(encoded: Buffer): Long {
+    var count = encoded.count()
+    var bio = memory_bio_over(encoded, count)
+    fallback bio != 0
+    var certificate = read_certificate(bio, _no_pointer)
+    free_bio(bio)
+    return certificate
+}
+
+func private_key_from(encoded: Buffer): Long {
+    var count = encoded.count()
+    var bio = memory_bio_over(encoded, count)
+    fallback bio != 0
+    var key = read_private_key(bio, _no_pointer)
+    free_bio(bio)
+    return key
+}
+
+func encoded_certificate(certificate: Long): Buffer? {
+    var method = memory_method()
+    var bio = new_bio(method)
+    fallback bio != 0
+    var written = write_certificate(bio, certificate)
+    var encoded = pending_bytes(bio)
+    free_bio(bio)
+    fallback written > 0
+    return encoded
+}
+
+func last_error_reason(): String? {
+    var error = next_error()
+    fallback error != 0
+    var room = Buffer(_error_room)
+    var room_size: Long = _error_room
+    error_string(error, room, room_size)
+    clear_errors()
+    var length = 0
+    var byte = room._read_byte_at(0)
+    while length < _error_room - 1 and byte != 0 {
+        length = length + 1
+        byte = room._read_byte_at(length)
+    }
+    room._take_written(length)
+    var text = room.read_string_at(0, length)
+    fallback text
+    var parts = text.split(":")
+    var last = parts.count() - 1
+    var reason = parts[last]
+    fallback reason
+    return reason
+}

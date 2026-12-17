@@ -1,14 +1,17 @@
 var kernel = Windows.Kernel32()
-var runtime = Windows.Ucrt()
 var input: Long = 0
 var input_kind = 0
-var held = Buffer(0)
 var held_callbacks = List<ForeignCallback>()
 var _control_c = 0
 var _control_break = 1
 var _interrupted = 130
 var _same_access = 2
-var _read_only = 0
+var _reading = -2147483648
+var _sharing_reads_and_writes = 3
+var _open_existing = 3
+var _normal = 128
+var _inherits_handle = 1
+var _failed_handle: Long = -1
 var _standard_input = -10
 var _disk = 1
 var _character = 2
@@ -21,12 +24,29 @@ var _return_key = 13
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#input-and-ending
 func leave_the_program_no_input() {
-    var nothing_to_read = _open_file("NUL", _read_only)
-    fallback nothing_to_read >= 0
-    var moved = _duplicate_file(nothing_to_read, 0)
-    fallback moved == 0
-    var closed = _close_file(nothing_to_read)
-    crash closed == 0
+    var nothing_name = "NUL"
+    var wide_name = nothing_name._to_wide()
+    var nothing: Long = 0
+    var nothing_to_read = _create_file(
+        wide_name,
+        _reading,
+        _sharing_reads_and_writes,
+        nothing,
+        _open_existing,
+        _normal,
+        nothing,
+    )
+    fallback nothing_to_read != _failed_handle
+    _set_handle_information(nothing_to_read, _inherits_handle, _inherits_handle)
+    var before = _standard_handle(_standard_input)
+    var moved = _set_standard_handle(_standard_input, nothing_to_read)
+    if moved == 0 {
+        _close_handle(nothing_to_read)
+        return
+    }
+    if before != 0 and before != _failed_handle {
+        _close_handle(before)
+    }
 }
 
 func stop_at_once(kind: Integer): Integer {
@@ -55,29 +75,6 @@ func _start_reading() {
     if handled != 0 {
         held_callbacks.append(stopping)
     }
-}
-
-func _ready_line(): String? {
-    var line = _held_line()
-    if line {
-        return line
-    }
-    fallback not ended
-    fallback _input_waits()
-    _read_some()
-    return _held_line()
-}
-
-func _next_line(): String? {
-    var line = _held_line()
-    while not line and not ended {
-        _read_some()
-        line = _held_line()
-    }
-    if line {
-        return line
-    }
-    return _the_rest()
 }
 
 func _input_waits(): Boolean {
@@ -148,45 +145,6 @@ func _read_some() {
     held.append_buffer(room, 0, count)
 }
 
-func _held_line(): String? {
-    var index = 0
-    while index < held.count() {
-        var byte = held[index]
-        crash byte
-        var code: Integer = byte
-        if code == 10 {
-            return _taken(index, index + 1)
-        }
-        index = index + 1
-    }
-    return null
-}
-
-func _the_rest(): String? {
-    var count = held.count()
-    fallback count > 0
-    return _taken(count, count)
-}
-
-func _taken(end: Integer, after: Integer): String {
-    var length = end
-    if length > 0 {
-        var byte = held[length - 1]
-        crash byte
-        var last: Integer = byte
-        if last == 13 {
-            length = length - 1
-        }
-    }
-    var line = held.read_string_at(0, length)
-    crash line
-    var rest = Buffer(0)
-    var rest_count = held.count() - after
-    rest.append_buffer(held, after, rest_count)
-    held = rest
-    return line
-}
-
 func _standard_handle(kind: Integer): Long {
     return kernel.standard_handle(kind)
 }
@@ -215,16 +173,28 @@ func _set_console_control_handler(handler: Long, add: Integer): Integer {
     return kernel.set_console_control_handler(handler, add)
 }
 
-func _open_file(path: String, flags: Integer): Integer {
-    return runtime.open_descriptor(path, flags)
+func _create_file(
+    path: Buffer,
+    access: Integer,
+    sharing: Integer,
+    security: Long,
+    disposition: Integer,
+    flags: Integer,
+    template: Long,
+): Long {
+    return kernel.create_file(path, access, sharing, security, disposition, flags, template)
 }
 
-func _duplicate_file(source: Integer, target: Integer): Integer {
-    return runtime.duplicate_file(source, target)
+func _set_handle_information(handle: Long, mask: Integer, flags: Integer) {
+    kernel.set_handle_information(handle, mask, flags)
 }
 
-func _close_file(file: Integer): Integer {
-    return runtime.close_file(file)
+func _set_standard_handle(kind: Integer, handle: Long): Integer {
+    return kernel.set_standard_handle(kind, handle)
+}
+
+func _close_handle(handle: Long) {
+    kernel.close_handle(handle)
 }
 
 func _terminate_process(process: Long, exit_code: Integer): Integer {

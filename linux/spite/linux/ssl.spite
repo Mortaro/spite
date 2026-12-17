@@ -1,0 +1,339 @@
+singleton
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#the-windows-and-linux-namespaces
+var opened = false
+
+var _library = DynamicLibrary()
+
+func Ssl() {
+    opened = _library.load_file("libssl.so.3")
+    _library.declarations["certificate_store"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_CTX_get_cert_store",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["client_method"] = DynamicLibrary.FunctionDeclaration(
+        "TLS_client_method",
+        [],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["control_with_pointer"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_ctrl",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("command", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("number", DynamicLibrary.CLong),
+            DynamicLibrary.Argument("pointer", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CLong,
+    )
+    _library.declarations["control_with_text"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_ctrl",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("command", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("number", DynamicLibrary.CLong),
+            DynamicLibrary.Argument("text", String),
+        ],
+        Nothing,
+    )
+    _library.declarations["error_of"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_get_error",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("result", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["free_context"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_CTX_free",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["free_session"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_free",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["handshake"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_do_handshake",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["new_context"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_CTX_new",
+        [
+            DynamicLibrary.Argument("method", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["new_session"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_new",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["read"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_read",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("room", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["server_method"] = DynamicLibrary.FunctionDeclaration(
+        "TLS_server_method",
+        [],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["set_accept_state"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_set_accept_state",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["set_bios"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_set_bio",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("incoming", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("outgoing", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["set_connect_state"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_set_connect_state",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["set_host"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_set1_host",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("host", String),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["set_verify"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_CTX_set_verify",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("mode", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("callback", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["shut_down"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_shutdown",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["use_certificate"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_use_certificate",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("certificate", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["use_default_verify_paths"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_CTX_set_default_verify_paths",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["use_private_key"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_use_PrivateKey",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["verify_result"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_get_verify_result",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CLong,
+    )
+    _library.declarations["write"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_write",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("bytes", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+}
+
+func certificate_store(context: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["certificate_store"])
+    call.arguments["context"] = context
+    return call.call()
+}
+
+func client_method(): Long {
+    var call = DynamicLibrary.Call(_library.declarations["client_method"])
+    return call.call()
+}
+
+func control_with_pointer(session: Long, command: Integer, number: Long, pointer: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["control_with_pointer"])
+    call.arguments["session"] = session
+    call.arguments["command"] = command
+    call.arguments["number"] = number
+    call.arguments["pointer"] = pointer
+    return call.call()
+}
+
+func control_with_text(session: Long, command: Integer, number: Long, text: String) {
+    var call = DynamicLibrary.Call(_library.declarations["control_with_text"])
+    call.arguments["session"] = session
+    call.arguments["command"] = command
+    call.arguments["number"] = number
+    call.arguments["text"] = text
+    call.call()
+}
+
+func error_of(session: Long, result: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["error_of"])
+    call.arguments["session"] = session
+    call.arguments["result"] = result
+    return call.call()
+}
+
+func free_context(context: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["free_context"])
+    call.arguments["context"] = context
+    call.call()
+}
+
+func free_session(session: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["free_session"])
+    call.arguments["session"] = session
+    call.call()
+}
+
+func handshake(session: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["handshake"])
+    call.arguments["session"] = session
+    return call.call()
+}
+
+func new_context(method: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["new_context"])
+    call.arguments["method"] = method
+    return call.call()
+}
+
+func new_session(context: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["new_session"])
+    call.arguments["context"] = context
+    return call.call()
+}
+
+func read(session: Long, room: Buffer, size: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["read"])
+    call.arguments["session"] = session
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    return call.call()
+}
+
+func server_method(): Long {
+    var call = DynamicLibrary.Call(_library.declarations["server_method"])
+    return call.call()
+}
+
+func set_accept_state(session: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["set_accept_state"])
+    call.arguments["session"] = session
+    call.call()
+}
+
+func set_bios(session: Long, incoming: Long, outgoing: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["set_bios"])
+    call.arguments["session"] = session
+    call.arguments["incoming"] = incoming
+    call.arguments["outgoing"] = outgoing
+    call.call()
+}
+
+func set_connect_state(session: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["set_connect_state"])
+    call.arguments["session"] = session
+    call.call()
+}
+
+func set_host(session: Long, host: String): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["set_host"])
+    call.arguments["session"] = session
+    call.arguments["host"] = host
+    return call.call()
+}
+
+func set_verify(context: Long, mode: Integer, callback: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["set_verify"])
+    call.arguments["context"] = context
+    call.arguments["mode"] = mode
+    call.arguments["callback"] = callback
+    call.call()
+}
+
+func shut_down(session: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["shut_down"])
+    call.arguments["session"] = session
+    call.call()
+}
+
+func use_certificate(session: Long, certificate: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["use_certificate"])
+    call.arguments["session"] = session
+    call.arguments["certificate"] = certificate
+    return call.call()
+}
+
+func use_default_verify_paths(context: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["use_default_verify_paths"])
+    call.arguments["context"] = context
+    call.call()
+}
+
+func use_private_key(session: Long, key: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["use_private_key"])
+    call.arguments["session"] = session
+    call.arguments["key"] = key
+    return call.call()
+}
+
+func verify_result(session: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["verify_result"])
+    call.arguments["session"] = session
+    return call.call()
+}
+
+func write(session: Long, bytes: Buffer, size: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["write"])
+    call.arguments["session"] = session
+    call.arguments["bytes"] = bytes
+    call.arguments["size"] = size
+    return call.call()
+}

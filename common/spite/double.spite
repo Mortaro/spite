@@ -7,6 +7,76 @@ var _special_exponent_field: Long = 2047
 var _exponent_bias_and_significand_bits: Long = 1075
 var _smallest_value: Double = -179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.0
 var _largest_value: Double = 179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.0
+var _double_significand_bits = 53
+var _double_exponent_bits = 11
+var _without_sign_mask: Long = 2147483647
+var _low_word_mask: Long = 4294967295
+var _high_word_only_mask: Long = -4294967296
+var _without_sign_bit: Long = 9223372036854775807
+var _exponent_bias: Long = 1023
+var _high_significand_mask: Long = 1048575
+var _chunk_mask: Long = 16777215
+var _one_high_word: Long = 1072693248
+var _half_high_word: Long = 1071644672
+var _quarter_pi_high_word: Long = 1072243195
+var _medium_reduction_high_word: Long = 1094263291
+var _three_tenths_high_word: Long = 1070805811
+var _cosine_switch_high_word: Long = 1072234496
+var _tangent_switch_high_word: Long = 1071938600
+var _arc_sine_switch_high_word: Long = 1072640819
+var _tiny_arc_cosine_high_word: Long = 1013972992
+var _exponential_limit_high_word: Long = 1082535490
+var _half_ln2_high_word: Long = 1071001154
+var _one_and_half_ln2_high_word: Long = 1072734898
+var _square_root_two_offset: Long = 614244
+var _large_exponent_high_word: Long = 1105199104
+var _huge_exponent_high_word: Long = 1139802112
+var _below_one_high_word: Long = 1072693247
+var _square_root_three_halves_significand: Long = 235662
+var _square_root_three_significand: Long = 767610
+var _one: Double = 1.0
+var _two: Double = 2.0
+var _three: Double = 3.0
+var _half: Double = 0.5
+var _minus_one: Double = -1.0
+var _two_over_pi: Double = 0.6366197723675814
+var _half_pi_first_part: Double = 1.5707963267341256
+var _half_pi_first_tail: Double = 0.00000000006077100506506192
+var _half_pi_second_part: Double = 0.00000000006077100506303966
+var _half_pi_second_tail: Double = 0.0000000000000000000020222662487959506
+var _half_pi_third_part: Double = 0.0000000000000000000020222662487111665
+var _half_pi_third_tail: Double = 0.000000000000000000000000000000084784276603689
+var _half_pi_high: Double = 1.5707963267948966
+var _half_pi_low: Double = 0.00000000000000006123233995736766
+var _quarter_pi: Double = 0.7853981633974483
+var _quarter_pi_tail: Double = 0.00000000000000003061616997868383
+var _pi_low: Double = 0.00000000000000012246467991473532
+var _arc_tangent_of_half_high: Double = 0.4636476090008061
+var _arc_tangent_of_half_low: Double = 0.000000000000000022698777452961687
+var _arc_tangent_of_one_and_half_high: Double = 0.982793723247329
+var _arc_tangent_of_one_and_half_low: Double = 0.000000000000000013903311031230998
+var _overflow_threshold: Double = 709.782712893384
+var _underflow_threshold: Double = -745.1332191019411
+var _ln2_high: Double = 0.6931471803691238
+var _ln2_low: Double = 0.00000000019082149292705877
+var _inverse_ln2: Double = 1.4426950408889634
+var _inverse_ln2_high: Double = 1.4426950407214463
+var _inverse_ln2_low: Double = 0.00000000016751713164886512
+var _inverse_ln10_high: Double = 0.4342944818781689
+var _inverse_ln10_low: Double = 0.000000000025082946711645275
+var _log10_of_2_high: Double = 0.30102999566361177
+var _log10_of_2_low: Double = 0.0000000000003694239077158931
+var _ln2: Double = 0.6931471805599453
+var _ln2_head: Double = 0.6931471824645996
+var _ln2_tail: Double = -0.000000001904654299957768
+var _two_over_three_ln2: Double = 0.9617966939259756
+var _two_over_three_ln2_head: Double = 0.9617967009544373
+var _two_over_three_ln2_tail: Double = -0.000000007028461650952758
+var _inverse_ln2_head: Double = 1.4426950216293335
+var _inverse_ln2_tail: Double = 0.000000019259629911266175
+var _power_anchor_logarithm_high: Double = 0.5849624872207642
+var _power_anchor_logarithm_low: Double = 0.00000001350039202129749
+var _overflow_margin: Double = 0.00000000000000008008566259537294
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
 func Double(from: Json.Value): Double? {
@@ -135,9 +205,9 @@ func divide(other: Double): Double {
 }
 
 func remainder(other: Double): Double {
-    var left = get_this()
-    var right = other.get_this()
-    return left % right
+    var dividend = get_this()
+    var divisor = other.get_this()
+    return _remainder_of(dividend, divisor)
 }
 
 func minimum(other: Double): Double {
@@ -193,67 +263,225 @@ func to_json(): String {
 }
 
 func sine(): Double {
-    return _sine()
+    var value = get_this()
+    return _trigonometric(value, 0)
 }
 
 func cosine(): Double {
-    return _cosine()
+    var value = get_this()
+    return _trigonometric(value, 1)
 }
 
 func tangent(): Double {
-    return _tangent()
+    var value = get_this()
+    return _trigonometric(value, 2)
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
 func arc_sine(): Double {
-    return _arc_sine()
+    var value = get_this()
+    var magnitude = value.absolute()
+    if value == 1.0 or value == -1.0 {
+        return value * _half_pi_high + value * _half_pi_low
+    }
+    if magnitude >= 1.0 or value != value {
+        var outside = value - value
+        return outside / outside
+    }
+    if magnitude < 0.000000014901161193847656 {
+        return value
+    }
+    if magnitude < 0.5 {
+        var small_square = value * value
+        var small_ratio = _arc_sine_ratio(small_square)
+        return value + value * small_ratio
+    }
+    var half_distance = (_one - magnitude) * 0.5
+    var ratio = _arc_sine_ratio(half_distance)
+    var root = half_distance.square_root()
+    var angle = _quarter_pi
+    var magnitude_word = _magnitude_high_word(value)
+    if magnitude_word >= _arc_sine_switch_high_word {
+        angle = _half_pi_high - ((root + root * ratio) * 2.0 - _half_pi_low)
+    } else {
+        var root_head = _with_low_word_cleared(root)
+        var correction = (half_distance - root_head * root_head) / (root + root_head)
+        var doubled = root * 2.0 * ratio - (_half_pi_low - correction * 2.0)
+        var quarter_rest = _quarter_pi - root_head * 2.0
+        angle = _quarter_pi - (doubled - quarter_rest)
+    }
+    return _with_sign_of(angle, value)
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
 func arc_cosine(): Double {
-    return _arc_cosine()
+    var value = get_this()
+    var magnitude = value.absolute()
+    var half_turn = Double.Pi()
+    fallback value != 1.0
+    if value == -1.0 {
+        return half_turn + _half_pi_low * 2.0
+    }
+    if magnitude >= 1.0 or value != value {
+        var outside = value - value
+        return outside / outside
+    }
+    var magnitude_word = _magnitude_high_word(value)
+    if magnitude_word <= _tiny_arc_cosine_high_word {
+        return _half_pi_high + _half_pi_low
+    }
+    if magnitude < 0.5 {
+        var small_square = value * value
+        var small_ratio = _arc_sine_ratio(small_square)
+        return _half_pi_high - (value - (_half_pi_low - value * small_ratio))
+    }
+    if value < 0.0 {
+        var half_sum = (_one + value) * 0.5
+        var sum_ratio = _arc_sine_ratio(half_sum)
+        var sum_root = half_sum.square_root()
+        var sum_correction = sum_ratio * sum_root - _half_pi_low
+        return half_turn - (sum_root + sum_correction) * 2.0
+    }
+    var half_distance = (_one - value) * 0.5
+    var root = half_distance.square_root()
+    var root_head = _with_low_word_cleared(root)
+    var correction = (half_distance - root_head * root_head) / (root + root_head)
+    var ratio = _arc_sine_ratio(half_distance)
+    var rest = ratio * root + correction
+    return (root_head + rest) * 2.0
 }
 
 func arc_tangent(): Double {
-    return _arc_tangent()
+    var value = get_this()
+    return _arc_tangent_of(value)
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
 func arc_tangent_over(run: Double): Double {
-    return _arc_tangent_over(run)
+    var rise = get_this()
+    var across = run.get_this()
+    if rise != rise or across != across {
+        return across + rise
+    }
+    if across == 1.0 {
+        return _arc_tangent_of(rise)
+    }
+    var across_bits = across.bits()
+    var across_negative = across_bits < 0
+    if rise == 0.0 or not across.is_finite() {
+        return _arc_tangent_toward_axis(rise, across_negative)
+    }
+    if across == 0.0 or not rise.is_finite() {
+        return _with_sign_of(_half_pi_high, rise)
+    }
+    var rise_word = _magnitude_high_word(rise)
+    var across_word = _magnitude_high_word(across)
+    var word_gap = rise_word - across_word
+    var exponent_gap = word_gap.shifted_right(20)
+    var angle: Double = 0.0
+    if exponent_gap > 60 {
+        angle = _half_pi_high + _pi_low * 0.5
+    } else if not across_negative or exponent_gap >= -60 {
+        var ratio = rise / across
+        var steepness = ratio.absolute()
+        angle = _arc_tangent_of(steepness)
+    }
+    if not across_negative {
+        return _with_sign_of(angle, rise)
+    }
+    var half_turn = Double.Pi()
+    var rise_bits = rise.bits()
+    if rise_bits < 0 {
+        return (angle - _pi_low) - half_turn
+    }
+    return half_turn - (angle - _pi_low)
 }
 
 func power(exponent: Double): Double {
-    return _raised_to(exponent)
+    var base = get_this()
+    var raised = exponent.get_this()
+    return _raised(base, raised)
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
 func exponential(): Double {
-    return _exponential()
+    var value = get_this()
+    var magnitude_word = _magnitude_high_word(value)
+    var beyond_limit = magnitude_word >= _exponential_limit_high_word
+    if beyond_limit and value != value {
+        return value + value
+    }
+    if beyond_limit and value > _overflow_threshold {
+        return Double.Infinity()
+    }
+    fallback not (beyond_limit and value < _underflow_threshold)
+    var whole_power: Long = 0
+    if magnitude_word > _half_ln2_high_word {
+        whole_power = _exponential_whole_power(value, magnitude_word)
+    } else if value.absolute() < 0.0000000037252902984619140625 {
+        return _one + value
+    }
+    var power_value: Double = whole_power
+    var high_part = value - power_value * _ln2_high
+    var low_part = power_value * _ln2_low
+    var reduced = high_part - low_part
+    var correction = _exponential_correction(reduced)
+    if whole_power == 0 {
+        return _one - ((reduced * correction) / (correction - 2.0) - reduced)
+    }
+    var scaled = _one - ((low_part - (reduced * correction) / (_two - correction)) - high_part)
+    return _scaled_by_power_of_two(scaled, whole_power)
 }
 
 func logarithm(): Double {
-    return _logarithm()
+    var value = get_this()
+    return _logarithm_in_base(value, _one, 0.0, _ln2_high, _ln2_low)
 }
 
 func logarithm_base_2(): Double {
-    return _logarithm_base_2()
+    var value = get_this()
+    return _logarithm_in_base(value, _inverse_ln2_high, _inverse_ln2_low, _one, 0.0)
 }
 
 func logarithm_base_10(): Double {
-    return _logarithm_base_10()
+    var value = get_this()
+    return _logarithm_in_base(value, _inverse_ln10_high, _inverse_ln10_low, _log10_of_2_high, _log10_of_2_low)
 }
 
 func floor(): Double {
-    return _floor()
+    var value = get_this()
+    var truncated = _truncated(value)
+    if truncated > value {
+        return truncated - 1.0
+    }
+    return truncated
 }
 
 func ceiling(): Double {
-    return _ceiling()
+    var value = get_this()
+    var truncated = _truncated(value)
+    if truncated < value {
+        return truncated + 1.0
+    }
+    return truncated
 }
 
 func truncate(): Double {
-    return _truncate()
+    var value = get_this()
+    return _truncated(value)
 }
 
 func round(): Double {
-    return _round()
+    var value = get_this()
+    var truncated = _truncated(value)
+    var fraction = value - truncated
+    if fraction >= 0.5 {
+        return truncated + 1.0
+    }
+    if fraction <= -0.5 {
+        return truncated - 1.0
+    }
+    return truncated
 }
 
 func clamp(low: Double, high: Double): Double {
@@ -302,41 +530,807 @@ func negate(): Double {
     return value * minus_one
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#the-casts-between-numbers
+func _decimal_of(text: String, _end: Long): Double {
+    var read_bits = text._decimal_bits(_double_significand_bits, _double_exponent_bits)
+    return read_bits.bits_as_double()
+}
+
 func _bits(): Long
 
 func _square_root(): Double
 
-func _sine(): Double
+func _high_word(value: Double): Long {
+    var pattern = value.bits()
+    return pattern.shifted_right(32)
+}
 
-func _cosine(): Double
+func _magnitude_high_word(value: Double): Long {
+    var high_word = _high_word(value)
+    return high_word.bits_and(_without_sign_mask)
+}
 
-func _tangent(): Double
+func _from_words(high_word: Long, low_word: Long): Double {
+    var high_part = high_word.shifted_left(32)
+    var pattern = high_part.bits_or(low_word)
+    return pattern.bits_as_double()
+}
 
-func _arc_sine(): Double
+func _with_high_word(value: Double, high_word: Long): Double {
+    var pattern = value.bits()
+    var low_word = pattern.bits_and(_low_word_mask)
+    return _from_words(high_word, low_word)
+}
 
-func _arc_cosine(): Double
+func _with_low_word_cleared(value: Double): Double {
+    var pattern = value.bits()
+    var kept = pattern.bits_and(_high_word_only_mask)
+    return kept.bits_as_double()
+}
 
-func _arc_tangent(): Double
+func _with_sign_of(magnitude: Double, sign_source: Double): Double {
+    var magnitude_bits = magnitude.bits()
+    var unsigned_bits = magnitude_bits.bits_and(_without_sign_bit)
+    var positive = unsigned_bits.bits_as_double()
+    var source_bits = sign_source.bits()
+    if source_bits < 0 {
+        return -positive
+    }
+    return positive
+}
 
-func _arc_tangent_over(run: Double): Double
+func _power_of_two(exponent: Long): Double {
+    var field = exponent + _exponent_bias
+    var pattern = field.shifted_left(52)
+    return pattern.bits_as_double()
+}
 
-func _raised_to(exponent: Double): Double
+func _scaled_by_power_of_two(value: Double, exponent: Long): Double {
+    var scaled = value
+    var remaining = exponent
+    var lowest = -_exponent_bias + 1
+    if remaining > _exponent_bias {
+        var upward = _power_of_two(_exponent_bias)
+        scaled = scaled * upward
+        remaining = remaining - _exponent_bias
+    }
+    if remaining < lowest {
+        var toward_lowest = _power_of_two(remaining - lowest)
+        scaled = scaled * toward_lowest
+        remaining = lowest
+    }
+    var last_step = _power_of_two(remaining)
+    return scaled * last_step
+}
 
-func _exponential(): Double
+func _entry_of(values: List<Double>, index: Integer): Double {
+    var entry = values[index]
+    crash entry
+    return entry
+}
 
-func _logarithm(): Double
+func _limb_at(limbs: List<Long>, index: Integer): Long {
+    var limb = limbs[index]
+    crash limb
+    return limb
+}
 
-func _logarithm_base_2(): Double
+func _truncated(value: Double): Double {
+    var magnitude = value.absolute()
+    var whole_limit = _power_of_two(52)
+    if not (magnitude < whole_limit) {
+        return value
+    }
+    var whole: Long? = value
+    crash whole
+    var truncated: Double = whole
+    return _with_sign_of(truncated, value)
+}
 
-func _logarithm_base_10(): Double
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
+func _remainder_of(dividend: Double, divisor: Double): Double {
+    var divisor_size = divisor.absolute()
+    var rest = dividend.absolute()
+    if not dividend.is_finite() or divisor != divisor or divisor_size == 0.0 {
+        return Double.NotANumber()
+    }
+    if rest < divisor_size {
+        return dividend
+    }
+    var step = divisor_size
+    var doubled = step * 2.0
+    while doubled <= rest {
+        step = doubled
+        doubled = step * 2.0
+    }
+    while step >= divisor_size {
+        if rest >= step {
+            rest = rest - step
+        }
+        step = step * 0.5
+    }
+    return _with_sign_of(rest, dividend)
+}
 
-func _floor(): Double
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
+func _trigonometric(value: Double, kind: Long): Double {
+    if not value.is_finite() {
+        return value - value
+    }
+    var magnitude = value.absolute()
+    var magnitude_word = _magnitude_high_word(value)
+    var answer: Double = 0.0
+    if magnitude_word <= _quarter_pi_high_word {
+        answer = _trigonometric_of_parts(kind, 0, magnitude, 0.0, false)
+    } else if magnitude_word > _medium_reduction_high_word {
+        var reduced = List<Double>()
+        var large_quadrant = _reduced_large(magnitude, reduced)
+        crash reduced.count() == 2
+        var large_head = reduced[0]
+        var large_tail = reduced[1]
+        crash large_head
+        crash large_tail
+        answer = _trigonometric_of_parts(kind, large_quadrant, large_head, large_tail, true)
+    } else {
+        var quadrant = _medium_quadrant(magnitude)
+        var head = _reduced_medium(magnitude, magnitude_word, false)
+        var tail = _reduced_medium(magnitude, magnitude_word, true)
+        answer = _trigonometric_of_parts(kind, quadrant, head, tail, true)
+    }
+    var value_bits = value.bits()
+    if value_bits < 0 and kind != 1 {
+        return -answer
+    }
+    return answer
+}
 
-func _ceiling(): Double
+func _trigonometric_of_parts(kind: Long, quadrant: Long, head: Double, tail: Double, has_tail: Boolean): Double {
+    if kind == 2 {
+        var odd = quadrant.bits_and(1)
+        return _kernel_tangent(head, tail, 1 - odd * 2)
+    }
+    var turned = quadrant + kind
+    var part = turned.bits_and(3)
+    if part == 0 {
+        return _kernel_sine(head, tail, has_tail)
+    }
+    if part == 1 {
+        return _kernel_cosine(head, tail)
+    }
+    if part == 2 {
+        var sine_value = _kernel_sine(head, tail, has_tail)
+        return -sine_value
+    }
+    var cosine_value = _kernel_cosine(head, tail)
+    return -cosine_value
+}
 
-func _truncate(): Double
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
+func _kernel_sine(value: Double, tail: Double, has_tail: Boolean): Double {
+    if value.absolute() < 0.000000007450580596923828125 {
+        return value
+    }
+    var square = value * value
+    var cube = square * value
+    var series = (square * (square * (square * (square * 0.000000000158969099521155 - 0.000000025050760253406863) + 0.0000027557313707070068) - 0.0001984126982985795) + 0.00833333333332249)
+    if not has_tail {
+        return value + cube * (square * series - 0.16666666666666632)
+    }
+    return value - ((square * (tail * 0.5 - cube * series) - tail) + cube * 0.16666666666666632)
+}
 
-func _round(): Double
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
+func _kernel_cosine(value: Double, tail: Double): Double {
+    if value.absolute() < 0.000000007450580596923828125 {
+        return 1.0
+    }
+    var square = value * value
+    var series = square * (square * (square * (square * (square * (square * -0.000000000011359647557788195 + 0.000000002087572321298175) - 0.00000027557314351390663) + 0.00002480158728947673) - 0.001388888888887411) + 0.0416666666666666)
+    var product_correction = square * series - value * tail
+    var magnitude_word = _magnitude_high_word(value)
+    if magnitude_word < _three_tenths_high_word {
+        return _one - (square * 0.5 - product_correction)
+    }
+    var quarter: Double = 0.28125
+    if magnitude_word <= _cosine_switch_high_word {
+        var quarter_word = magnitude_word - 2097152
+        quarter = _from_words(quarter_word, 0)
+    }
+    var lowered_half = square * 0.5 - quarter
+    var rest = _one - quarter
+    return rest - (lowered_half - product_correction)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
+func _kernel_tangent(value: Double, tail: Double, sign_choice: Long): Double {
+    var high_word = _high_word(value)
+    var magnitude_word = high_word.bits_and(_without_sign_mask)
+    if value.absolute() < 0.0000000037252902984619140625 {
+        return _tiny_tangent(value, sign_choice)
+    }
+    var head = value
+    var rest = tail
+    var near_quarter_pi = magnitude_word >= _tangent_switch_high_word
+    if near_quarter_pi and high_word < 0 {
+        head = -head
+        rest = -rest
+    }
+    if near_quarter_pi {
+        var reflected = _quarter_pi - head
+        var reflected_tail = _quarter_pi_tail - rest
+        head = reflected + reflected_tail
+        rest = 0.0
+    }
+    var square = head * head
+    var fourth = square * square
+    var odd_terms = (fourth * (fourth * (fourth * (fourth * (fourth * -0.000018558637485527546 + 0.00007817944429395571) + 0.0005880412408202641) + 0.0035920791075913124) + 0.021869488294859542) + 0.13333333333320124)
+    var even_terms = square * (fourth * (fourth * (fourth * (fourth * (fourth * 0.00002590730518636337 + 0.00007140724913826082) + 0.0002464631348184699) + 0.0014562094543252903) + 0.0088632398235993) + 0.05396825397622605)
+    var cube = square * head
+    var correction = rest + square * (cube * (odd_terms + even_terms) + rest)
+    correction = correction + cube * 0.3333333333333341
+    var approximation = head + correction
+    if near_quarter_pi {
+        var choice: Double = sign_choice
+        var answer = choice - (head - (approximation * approximation / (approximation + choice) - correction)) * 2.0
+        if high_word < 0 {
+            return -answer
+        }
+        return answer
+    }
+    if sign_choice == 1 {
+        return approximation
+    }
+    var approximation_head = _with_low_word_cleared(approximation)
+    var head_correction = correction - (approximation_head - head)
+    var reciprocal = _minus_one / approximation
+    var reciprocal_head = _with_low_word_cleared(reciprocal)
+    var error = _one + reciprocal_head * approximation_head
+    return reciprocal_head + reciprocal * (error + reciprocal_head * head_correction)
+}
+
+func _tiny_tangent(value: Double, sign_choice: Long): Double {
+    if sign_choice == 1 {
+        return value
+    }
+    if value == 0.0 {
+        var magnitude = value.absolute()
+        return _one / magnitude
+    }
+    return _minus_one / value
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
+func _medium_quadrant(magnitude: Double): Long {
+    var estimate = magnitude * _two_over_pi + 0.5
+    var whole: Long? = estimate
+    crash whole
+    return whole
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
+func _reduced_medium(magnitude: Double, magnitude_word: Long, wants_the_tail: Boolean): Double {
+    var whole = _medium_quadrant(magnitude)
+    var multiple: Double = whole
+    var rest = magnitude - multiple * _half_pi_first_part
+    var correction = multiple * _half_pi_first_tail
+    var head = rest - correction
+    var exponent_field = magnitude_word.shifted_right(20)
+    var head_word = _magnitude_high_word(head)
+    var lost_bits = exponent_field - head_word.shifted_right(20)
+    if lost_bits > 16 {
+        var before = rest
+        correction = multiple * _half_pi_second_part
+        rest = before - correction
+        correction = multiple * _half_pi_second_tail - ((before - rest) - correction)
+        head = rest - correction
+        head_word = _magnitude_high_word(head)
+        lost_bits = exponent_field - head_word.shifted_right(20)
+    }
+    if lost_bits > 49 {
+        var before_third = rest
+        correction = multiple * _half_pi_third_part
+        rest = before_third - correction
+        correction = multiple * _half_pi_third_tail - ((before_third - rest) - correction)
+        head = rest - correction
+    }
+    if wants_the_tail {
+        return (rest - head) - correction
+    }
+    return head
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
+func _reduced_large(magnitude: Double, reduced: List<Double>): Long {
+    var pattern = magnitude.bits()
+    var stored_significand = pattern.bits_and(_significand_mask)
+    var significand = stored_significand + 4503599627370496
+    var exponent_field = pattern.shifted_right(52)
+    var binary_exponent = exponent_field - _exponent_bias_and_significand_bits
+    var table_start = (binary_exponent + 45) / 24 - 2
+    var wide_shift = binary_exponent - 3 - table_start * 24
+    var shift: Integer? = wide_shift
+    crash shift
+    var low_piece = stored_significand.bits_and(_chunk_mask)
+    var shifted_low = low_piece.shifted_left(shift)
+    var low_limb = shifted_low.bits_and(_chunk_mask)
+    var multiplier_limbs = [low_limb]
+    while multiplier_limbs.count() < 4 {
+        var places = multiplier_limbs.count() * 24 - shift
+        var moved = significand.shifted_right(places)
+        var limb = moved.bits_and(_chunk_mask)
+        multiplier_limbs.append(limb)
+    }
+    var limb_count = 10
+    var product_limbs = List<Long>()
+    while product_limbs.count() < limb_count {
+        product_limbs.append(0)
+    }
+    var multiplier_index = 0
+    while multiplier_index < 4 {
+        var multiplier = _limb_at(multiplier_limbs, multiplier_index)
+        var chunk_index = multiplier_index
+        while chunk_index < limb_count {
+            var product_position = multiplier_index + limb_count - 1 - chunk_index
+            var chunk = _two_over_pi_chunk(table_start + chunk_index)
+            var earlier = _limb_at(product_limbs, product_position)
+            product_limbs[product_position] = earlier + multiplier * chunk
+            chunk_index = chunk_index + 1
+        }
+        multiplier_index = multiplier_index + 1
+    }
+    var carry: Long = 0
+    var position = 0
+    while position < limb_count {
+        var with_carry = _limb_at(product_limbs, position) + carry
+        product_limbs[position] = with_carry.bits_and(_chunk_mask)
+        carry = with_carry.shifted_right(24)
+        position = position + 1
+    }
+    var top_limb = _limb_at(product_limbs, limb_count - 1)
+    var quadrant = top_limb.shifted_right(21)
+    var fraction_mask = _chunk_mask.shifted_right(3)
+    product_limbs[limb_count - 1] = top_limb.bits_and(fraction_mask)
+    var half_bit = top_limb.shifted_right(20)
+    var rounds_up = half_bit.bits_and(1) == 1
+    if rounds_up {
+        quadrant = quadrant + 1
+        _complement_fraction(product_limbs, fraction_mask)
+    }
+    _fraction_times_half_pi(product_limbs, reduced)
+    crash reduced.count() == 2
+    if rounds_up {
+        var head = reduced[0]
+        var tail = reduced[1]
+        reduced[0] = -head
+        reduced[1] = -tail
+    }
+    return quadrant.bits_and(7)
+}
+
+func _complement_fraction(limbs: List<Long>, top_mask: Long) {
+    var position = 0
+    while position < limbs.count() {
+        var limb = _limb_at(limbs, position)
+        limbs[position] = _chunk_mask - limb
+        position = position + 1
+    }
+    var top_position = limbs.count() - 1
+    var top_limb = _limb_at(limbs, top_position)
+    limbs[top_position] = top_limb.bits_and(top_mask)
+}
+
+func _fraction_times_half_pi(limbs: List<Long>, reduced: List<Double>) {
+    var ranked = List<Double>()
+    var weight = _power_of_two(-21)
+    var position = limbs.count() - 1
+    while position >= 0 {
+        var limb_value: Double = _limb_at(limbs, position)
+        ranked.append(limb_value * weight)
+        weight = weight * 0.000000059604644775390625
+        position = position - 1
+    }
+    var half_pi_chunks: List<Double> = [1.570796251296997, 0.00000007549789415861596, 0.000000000000005390302529957765, 0.0000000000000000000003282003415807913, 0.00000000000000000000000000001270655753080676]
+    var sums = List<Double>()
+    while sums.count() < ranked.count() {
+        var rank = sums.count()
+        var total: Double = 0.0
+        var piece_index = 0
+        while piece_index < half_pi_chunks.count() and piece_index <= rank {
+            var half_pi_chunk = _entry_of(half_pi_chunks, piece_index)
+            var ranked_term = _entry_of(ranked, rank - piece_index)
+            total = total + half_pi_chunk * ranked_term
+            piece_index = piece_index + 1
+        }
+        sums.append(total)
+    }
+    var head: Double = 0.0
+    position = sums.count() - 1
+    while position >= 0 {
+        var later_sum = _entry_of(sums, position)
+        head = head + later_sum
+        position = position - 1
+    }
+    var first_sum = _entry_of(sums, 0)
+    var tail = first_sum - head
+    position = 1
+    while position < sums.count() {
+        var next_sum = _entry_of(sums, position)
+        tail = tail + next_sum
+        position = position + 1
+    }
+    reduced.append(head)
+    reduced.append(tail)
+}
+
+func _two_over_pi_chunk(index: Long): Long {
+    fallback index >= 0
+    var chunks: List<Double> = [10680707.0, 7228996.0, 1387004.0, 2578385.0, 16069853.0, 12639074.0, 9804092.0, 4427841.0, 16666979.0, 11263675.0, 12935607.0, 2387514.0, 4345298.0, 14681673.0, 3074569.0, 13734428.0, 16653803.0, 1880361.0, 10960616.0, 8533493.0, 3062596.0, 8710556.0, 7349940.0, 6258241.0, 3772886.0, 3769171.0, 3798172.0, 8675211.0, 12450088.0, 3874808.0, 9961438.0, 366607.0, 15675153.0, 9132554.0, 7151469.0, 3571407.0, 2607881.0, 12013382.0, 4155038.0, 6285869.0, 7677882.0, 13102053.0, 15825725.0, 473591.0, 9065106.0, 15363067.0, 6271263.0, 9264392.0, 5636912.0, 4652155.0, 7056368.0, 13614112.0, 10155062.0, 1944035.0, 9527646.0, 15080200.0, 6658437.0, 6231200.0, 6832269.0, 16767104.0, 5075751.0, 3212806.0, 1398474.0, 7579849.0, 6349435.0, 12618859.0]
+    var place: Integer? = index
+    crash place
+    var chunk = chunks[place]
+    crash chunk
+    var whole: Long? = chunk
+    crash whole
+    return whole
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
+func _arc_tangent_of(value: Double): Double {
+    var magnitude = value.absolute()
+    var far_limit = _power_of_two(66)
+    if value != value {
+        return value + value
+    }
+    if magnitude >= far_limit {
+        var bound = _half_pi_high + _half_pi_low
+        return _with_sign_of(bound, value)
+    }
+    if magnitude < 0.000000001862645149230957 {
+        return value
+    }
+    if magnitude < 0.4375 {
+        var small_series = _arc_tangent_series(value)
+        return value - value * small_series
+    }
+    var reduced = _minus_one / magnitude
+    var high_part = _half_pi_high
+    var low_part = _half_pi_low
+    if magnitude < 0.6875 {
+        reduced = (magnitude * 2.0 - 1.0) / (_two + magnitude)
+        high_part = _arc_tangent_of_half_high
+        low_part = _arc_tangent_of_half_low
+    } else if magnitude < 1.1875 {
+        reduced = (magnitude - 1.0) / (magnitude + 1.0)
+        high_part = _quarter_pi
+        low_part = _quarter_pi_tail
+    } else if magnitude < 2.4375 {
+        reduced = (magnitude - 1.5) / (_one + magnitude * 1.5)
+        high_part = _arc_tangent_of_one_and_half_high
+        low_part = _arc_tangent_of_one_and_half_low
+    }
+    var series = _arc_tangent_series(reduced)
+    var angle = high_part - ((reduced * series - low_part) - reduced)
+    return _with_sign_of(angle, value)
+}
+
+func _arc_tangent_series(value: Double): Double {
+    var square = value * value
+    var fourth = square * square
+    var odd_part = square * (fourth * (fourth * (fourth * (fourth * (fourth * 0.016285820115365782 + 0.049768779946159324) + 0.06661073137387531) + 0.09090887133436507) + 0.14285714272503466) + 0.3333333333333293)
+    var even_part = fourth * (fourth * (fourth * (fourth * (fourth * -0.036531572744216916 - 0.058335701337905735) - 0.0769187620504483) - 0.11111110405462356) - 0.19999999999876483)
+    return odd_part + even_part
+}
+
+func _arc_tangent_toward_axis(rise: Double, across_negative: Boolean): Double {
+    var angle: Double = 0.0
+    if across_negative {
+        angle = Double.Pi()
+    }
+    if rise.is_infinite() {
+        angle = _quarter_pi
+    }
+    if rise.is_infinite() and across_negative {
+        angle = _quarter_pi * 3.0
+    }
+    return _with_sign_of(angle, rise)
+}
+
+func _arc_sine_ratio(square: Double): Double {
+    var numerator = square * (square * (square * (square * (square * (square * 0.00003479331075960212 + 0.0007915349942898145) - 0.04005553450067941) + 0.20121253213486293) - 0.3255658186224009) + 0.16666666666666666)
+    var denominator = square * (square * (square * (square * 0.07703815055590194 - 0.6882839716054533) + 2.0209457602335057) - 2.403394911734414) + 1.0
+    return numerator / denominator
+}
+
+func _exponential_whole_power(value: Double, magnitude_word: Long): Long {
+    var negative = value < 0.0
+    if magnitude_word < _one_and_half_ln2_high_word and negative {
+        return -1
+    }
+    if magnitude_word < _one_and_half_ln2_high_word {
+        return 1
+    }
+    var half = _half
+    if negative {
+        half = -half
+    }
+    var estimate = value * _inverse_ln2 + half
+    var whole: Long? = estimate
+    crash whole
+    return whole
+}
+
+func _exponential_correction(reduced: Double): Double {
+    var square = reduced * reduced
+    return reduced - square * (square * (square * (square * (square * 0.000000041381367970572385 - 0.0000016533902205465252) + 0.00006613756321437934) - 0.0027777777777015593) + 0.16666666666666602)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
+func _logarithm_in_base(value: Double, inverse_high: Double, inverse_low: Double, power_high: Double, power_low: Double): Double {
+    if value == 0.0 {
+        var infinite = Double.Infinity()
+        return -infinite
+    }
+    if value < 0.0 {
+        return Double.NotANumber()
+    }
+    if not value.is_finite() {
+        return value + value
+    }
+    var scaled = value
+    var whole_power: Long = 0
+    var high_word = _high_word(scaled)
+    if high_word < 1048576 {
+        var lift = _power_of_two(54)
+        scaled = scaled * lift
+        whole_power = -54
+        high_word = _high_word(scaled)
+    }
+    var exponent_field = high_word.shifted_right(20)
+    var significand_word = high_word.bits_and(_high_significand_mask)
+    var lifted = significand_word + _square_root_two_offset
+    var rounding = lifted.bits_and(1048576)
+    var carry = rounding.shifted_right(20)
+    whole_power = whole_power + exponent_field - _exponent_bias + carry
+    var exponent_word = rounding.bits_exclusive_or(_one_high_word)
+    var normalized_word = significand_word.bits_or(exponent_word)
+    var significand = _with_high_word(scaled, normalized_word)
+    var fraction = significand - 1.0
+    var half_square = fraction * 0.5 * fraction
+    var ratio = fraction / (_two + fraction)
+    var ratio_square = ratio * ratio
+    var ratio_fourth = ratio_square * ratio_square
+    var odd_part = ratio_fourth * (ratio_fourth * (ratio_fourth * 0.15313837699209373 + 0.22222198432149784) + 0.3999999999940942)
+    var even_part = ratio_square * (ratio_fourth * (ratio_fourth * (ratio_fourth * 0.14798198605116586 + 0.1818357216161805) + 0.2857142874366239) + 0.6666666666666735)
+    var scaled_series = ratio * (half_square + (even_part + odd_part))
+    var leading = fraction - half_square
+    var high_part = _with_low_word_cleared(leading)
+    var low_part = (fraction - high_part) - half_square + scaled_series
+    var power_value: Double = whole_power
+    var value_high = high_part * inverse_high
+    var scaled_power = power_value * power_high
+    var value_low = power_value * power_low + (low_part + high_part) * inverse_low + low_part * inverse_high
+    var total = scaled_power + value_high
+    value_low = value_low + ((scaled_power - total) + value_high)
+    return value_low + total
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
+func _raised(base: Double, exponent: Double): Double {
+    if base == 1.0 {
+        return base
+    }
+    if exponent == 0.0 {
+        return 1.0
+    }
+    if base != base or exponent != exponent {
+        return base + exponent
+    }
+    var integer_kind = _integer_kind(exponent)
+    var base_size = base.absolute()
+    if exponent.is_infinite() and base_size == 1.0 {
+        return 1.0
+    }
+    if exponent.is_infinite() {
+        var base_large = base_size > 1.0
+        var exponent_positive = exponent > 0.0
+        return _overflowed(_one, base_large == exponent_positive)
+    }
+    if exponent == 1.0 {
+        return base
+    }
+    if exponent == -1.0 {
+        return _one / base
+    }
+    if exponent == 2.0 {
+        return base * base
+    }
+    var base_bits = base.bits()
+    if exponent == 0.5 and base_bits >= 0 {
+        return base.square_root()
+    }
+    if base_size == 0.0 or base_size == 1.0 or base_size.is_infinite() {
+        return _raised_special_base(base_bits, base_size, exponent, integer_kind)
+    }
+    var negative_base = base_bits < 0
+    if negative_base and integer_kind == 0 {
+        return Double.NotANumber()
+    }
+    var sign: Double = 1.0
+    if negative_base and integer_kind == 1 {
+        sign = -1.0
+    }
+    var magnitude_word = _magnitude_high_word(base)
+    var exponent_word = _magnitude_high_word(exponent)
+    var exponent_negative = exponent < 0.0
+    var large_exponent = exponent_word > _large_exponent_high_word
+    var huge_exponent = exponent_word > _huge_exponent_high_word
+    if (large_exponent and magnitude_word < _below_one_high_word) or (huge_exponent and magnitude_word <= _below_one_high_word) {
+        return _overflowed(sign, exponent_negative)
+    }
+    if (large_exponent and magnitude_word > _one_high_word) or (huge_exponent and magnitude_word >= _one_high_word) {
+        return _overflowed(sign, not exponent_negative)
+    }
+    var parts = List<Double>()
+    if large_exponent {
+        _near_one_logarithm_parts(base_size, parts)
+    } else {
+        _base_2_logarithm_parts(base_size, magnitude_word, parts)
+    }
+    crash parts.count() == 2
+    var log_head = parts[0]
+    var log_tail = parts[1]
+    var exponent_head = _with_low_word_cleared(exponent)
+    var product_low = (exponent - exponent_head) * log_head + exponent * log_tail
+    var product_high = exponent_head * log_head
+    var product = product_low + product_high
+    var past_largest = product == 1024.0 and product_low + _overflow_margin > product - product_high
+    if product > 1024.0 or past_largest {
+        return _overflowed(sign, true)
+    }
+    var past_smallest = product == -1075.0 and product_low <= product - product_high
+    if product < -1075.0 or past_smallest {
+        return _overflowed(sign, false)
+    }
+    var raised = _two_raised(product_high, product_low, product)
+    return sign * raised
+}
+
+func _integer_kind(exponent: Double): Long {
+    var size = exponent.absolute()
+    var truncated = _truncated(size)
+    fallback truncated == size
+    var half = size * 0.5
+    var half_truncated = _truncated(half)
+    if half_truncated == half {
+        return 2
+    }
+    return 1
+}
+
+func _overflowed(sign: Double, grows: Boolean): Double {
+    if grows {
+        var infinite = Double.Infinity()
+        return sign * infinite
+    }
+    return sign * 0.0
+}
+
+func _raised_special_base(base_bits: Long, base_size: Double, exponent: Double, integer_kind: Long): Double {
+    var result = base_size
+    if exponent < 0.0 {
+        result = _one / result
+    }
+    if base_bits >= 0 {
+        return result
+    }
+    if base_size == 1.0 and integer_kind == 0 {
+        return Double.NotANumber()
+    }
+    if integer_kind == 1 {
+        return -result
+    }
+    return result
+}
+
+func _near_one_logarithm_parts(base_size: Double, parts: List<Double>) {
+    var distance = base_size - 1.0
+    var correction = (distance * distance) * (_half - distance * (0.3333333333333333 - distance * 0.25))
+    var scaled_high = _inverse_ln2_head * distance
+    var scaled_low = distance * _inverse_ln2_tail - correction * _inverse_ln2
+    var scaled_sum = scaled_high + scaled_low
+    var head = _with_low_word_cleared(scaled_sum)
+    parts.append(head)
+    parts.append(scaled_low - (head - scaled_high))
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
+func _base_2_logarithm_parts(base_size: Double, magnitude_word: Long, parts: List<Double>) {
+    var scaled = base_size
+    var word = magnitude_word
+    var whole_power: Long = 0
+    if word < 1048576 {
+        var lift = _power_of_two(53)
+        scaled = scaled * lift
+        whole_power = -53
+        word = _high_word(scaled)
+    }
+    var exponent_field = word.shifted_right(20)
+    whole_power = whole_power + exponent_field - _exponent_bias
+    var significand_word = word.bits_and(_high_significand_mask)
+    var normalized_word = significand_word.bits_or(_one_high_word)
+    var interval: Long = 0
+    if significand_word > _square_root_three_halves_significand and significand_word < _square_root_three_significand {
+        interval = 1
+    }
+    if significand_word >= _square_root_three_significand {
+        whole_power = whole_power + 1
+        normalized_word = normalized_word - 1048576
+    }
+    var normalized = _with_high_word(scaled, normalized_word)
+    var anchor: Double = 1.0
+    var anchor_high: Double = 0.0
+    var anchor_low: Double = 0.0
+    if interval == 1 {
+        anchor = 1.5
+        anchor_high = _power_anchor_logarithm_high
+        anchor_low = _power_anchor_logarithm_low
+    }
+    var difference = normalized - anchor
+    var inverse = _one / (normalized + anchor)
+    var ratio = difference * inverse
+    var ratio_head = _with_low_word_cleared(ratio)
+    var half_word = normalized_word.shifted_right(1)
+    var shifted_interval = interval.shifted_left(18)
+    var sum_word = half_word.bits_or(536870912) + 524288 + shifted_interval
+    var sum_head = _from_words(sum_word, 0)
+    var sum_tail = normalized - (sum_head - anchor)
+    var ratio_tail = inverse * ((difference - ratio_head * sum_head) - ratio_head * sum_tail)
+    var square = ratio * ratio
+    var series = square * square * (square * (square * (square * (square * (square * 0.20697501780033842 + 0.23066074577556175) + 0.272728123808534) + 0.33333332981837743) + 0.4285714285785502) + 0.5999999999999946)
+    series = series + ratio_tail * (ratio_head + ratio)
+    var head_square = ratio_head * ratio_head
+    var three_sum = _three + head_square + series
+    var three_head = _with_low_word_cleared(three_sum)
+    var three_tail = series - ((three_head - 3.0) - head_square)
+    var product_high = ratio_head * three_head
+    var product_low = ratio_tail * three_head + three_tail * ratio
+    var product_sum = product_high + product_low
+    var scaled_head = _with_low_word_cleared(product_sum)
+    var scaled_tail = product_low - (scaled_head - product_high)
+    var log_head = _two_over_three_ln2_head * scaled_head
+    var log_tail = _two_over_three_ln2_tail * scaled_head + scaled_tail * _two_over_three_ln2 + anchor_low
+    var power_value: Double = whole_power
+    var head_sum = ((log_head + log_tail) + anchor_high) + power_value
+    var head = _with_low_word_cleared(head_sum)
+    parts.append(head)
+    parts.append(log_tail - (((head - power_value) - anchor_high) - log_head))
+}
+
+func _two_raised(product_high: Double, product_low: Double, product: Double): Double {
+    var whole_power: Long = 0
+    var high = product_high
+    var product_word = _magnitude_high_word(product)
+    if product_word > _half_high_word {
+        var product_size = product.absolute()
+        var shifted = product_size + 0.5
+        var rounded = shifted.floor()
+        var signed_rounded = _with_sign_of(rounded, product)
+        var signed_whole: Long? = signed_rounded
+        crash signed_whole
+        whole_power = signed_whole
+        high = high - signed_rounded
+    }
+    var total = product_low + high
+    var total_head = _with_low_word_cleared(total)
+    var high_part = total_head * _ln2_head
+    var low_part = (product_low - (total_head - high)) * _ln2 + total_head * _ln2_tail
+    var combined = high_part + low_part
+    var residual = low_part - (combined - high_part)
+    var correction = _exponential_correction(combined)
+    var remainder_term = (combined * correction) / (correction - 2.0) - (residual + combined * residual)
+    var result = _one - (remainder_term - combined)
+    return _scaled_by_power_of_two(result, whole_power)
+}
 
 func _shortest_text(value: Double, significand_limit: Long, lowest_exponent: Long, most_digits: Long): String {
     if value != value {

@@ -6,6 +6,8 @@ var _first_lead_byte = 192
 var _first_three_byte_lead = 224
 var _first_four_byte_lead = 240
 var _first_byte_no_character_starts_with = 248
+var _remote_address = IpAddress()
+var _remote_port = 0
 
 func read_line(): String? {
     var newline = pending.index_of("\n")
@@ -104,6 +106,16 @@ func drop() {
     close()
 }
 
+func get_remote_address(): IpAddress {
+    crash _remote_port != 0
+    return _remote_address
+}
+
+func get_remote_port(): Integer {
+    crash _remote_port != 0
+    return _remote_port
+}
+
 func _missing_from_last_character(bytes: Buffer): Integer {
     var count = bytes.count()
     var at = count - 1
@@ -145,14 +157,22 @@ func _connect_to(address: IpAddress, port: Integer): Boolean {
     var connected = handle != -1 and _connect_address(system_address, length)
     if not connected {
         close()
+        return false
     }
-    return connected
+    _remote_address = address
+    _remote_port = port
+    return true
 }
 
-func _take_over(accepted: Long) {
+func _take_over(accepted: Long, peer: Buffer) {
     handle = accepted
     pending = ""
     closed = false
+    var remote = IpAddress()
+    if remote._read_system_address(peer) {
+        _remote_address = remote
+        _remote_port = remote._system_port(peer)
+    }
 }
 
 func _read_line_now(): String? {

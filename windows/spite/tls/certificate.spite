@@ -1,0 +1,244 @@
+var _crypt = Windows.Crypt32()
+var _keys = Windows.Ncrypt()
+var _kernel = Windows.Kernel32()
+var _random = SecureRandom()
+
+var _context: Long = 0
+var _key: Long = 0
+var _key_storage_provider = "Microsoft Software Key Storage Provider"
+var _encoding = 65537
+var _x500_text = 3
+var _rsa_with_sha256 = "1.2.840.113549.1.1.11"
+var _key_length = 2048
+var _overwrite_key = 128
+var _pkcs8_blob = "PKCS8_PRIVATEKEY"
+var _key_name_buffer = 45
+var _key_provider_information_property = 2
+var _scratch_size = 4096
+var _provider_at = 0
+var _key_at = 8
+var _length_at = 16
+var _encoded_size_at = 24
+var _name_blob_at = 32
+var _algorithm_at = 48
+var _provider_information_at = 80
+var _key_parameters_at = 128
+var _key_parameter_buffer_at = 144
+var _object_identifier_at = 192
+var _container_name_at = 256
+var _provider_name_at = 512
+var _encoded_name_at = 1024
+var _encoded_name_room = 2048
+var _commit_and_reserve = 12288
+var _read_and_write = 4
+var _release = 32768
+var _context_size = 40
+
+func drop() {
+    _let_go()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#tls
+func _make_self_signed(host_name: String): Boolean {
+    _let_go()
+    var scratch = _allocate()
+    fallback scratch != 0
+    var made = _self_signed_in(scratch, host_name)
+    _free(scratch)
+    return made
+}
+
+func _take_private_key(): Boolean {
+    _let_go()
+    var leaf = _leaf()
+    var leaf_count = leaf.count()
+    _context = _crypt.create_certificate_context(_encoding, leaf, leaf_count)
+    fallback _context != 0
+    var scratch = _allocate()
+    fallback scratch != 0
+    var taken = _imported_in(scratch)
+    _free(scratch)
+    return taken
+}
+
+func _holds_a_private_key(): Boolean {
+    return _context != 0 and _key != 0
+}
+
+func _let_go() {
+    if _context != 0 {
+        _crypt.free_certificate_context(_context)
+        _context = 0
+    }
+    if _key != 0 {
+        _keys.delete_key(_key, 0)
+        _key = 0
+    }
+}
+
+func _self_signed_in(scratch: Long, host_name: String): Boolean {
+    var view = _view(scratch, _scratch_size)
+    var name = _new_key_name()
+    fallback _open_provider(scratch)
+    var provider = _long_in(view, _provider_at)
+    var created = _keys.create_persisted_key(provider, scratch + _key_at, "RSA", name, 0, _overwrite_key)
+    if created == 0 {
+        _key = _long_in(view, _key_at)
+    }
+    var finalized = created == 0 and _finalize(scratch, view)
+    _keys.free_object(provider)
+    fallback finalized
+    var subject = "CN=\"{host_name}\""
+    view.write_integer_little_endian_at(_encoded_size_at, _encoded_name_room)
+    var nothing: Long = 0
+    var encoded = _crypt.name_to_encoded(
+        _encoding,
+        subject,
+        _x500_text,
+        nothing,
+        scratch + _encoded_name_at,
+        scratch + _encoded_size_at,
+        nothing,
+    )
+    fallback encoded
+    var encoded_size = _integer_in(view, _encoded_size_at)
+    view.write_integer_little_endian_at(_name_blob_at, encoded_size)
+    view.write_long_little_endian_at(_name_blob_at + 8, scratch + _encoded_name_at)
+    var identifier = _rsa_with_sha256.to_buffer()
+    var identifier_count = identifier.count()
+    view.write_buffer_at(_object_identifier_at, identifier, 0, identifier_count)
+    view.write_long_little_endian_at(_algorithm_at, scratch + _object_identifier_at)
+    _describe_the_key(scratch, view, name)
+    _context = _crypt.create_self_signed_certificate(
+        _key,
+        scratch + _name_blob_at,
+        0,
+        scratch + _provider_information_at,
+        scratch + _algorithm_at,
+        nothing,
+        nothing,
+        nothing,
+    )
+    fallback _context != 0
+    var encoded_certificate = _encoded()
+    _chain = [encoded_certificate]
+    return true
+}
+
+func _imported_in(scratch: Long): Boolean {
+    var view = _view(scratch, _scratch_size)
+    var name = _new_key_name()
+    fallback _open_provider(scratch)
+    var provider = _long_in(view, _provider_at)
+    var wide_name = name._to_wide()
+    var wide_count = wide_name.count()
+    view.write_buffer_at(_container_name_at, wide_name, 0, wide_count)
+    view.write_integer_little_endian_at(_key_parameter_buffer_at, wide_count)
+    view.write_integer_little_endian_at(_key_parameter_buffer_at + 4, _key_name_buffer)
+    view.write_long_little_endian_at(_key_parameter_buffer_at + 8, scratch + _container_name_at)
+    view.write_integer_little_endian_at(_key_parameters_at + 4, 1)
+    view.write_long_little_endian_at(_key_parameters_at + 8, scratch + _key_parameter_buffer_at)
+    var nothing: Long = 0
+    var key_count = _private_key.count()
+    var imported = _keys.import_key(
+        provider,
+        nothing,
+        _pkcs8_blob,
+        scratch + _key_parameters_at,
+        scratch + _key_at,
+        _private_key,
+        key_count,
+        _overwrite_key,
+    )
+    _keys.free_object(provider)
+    fallback imported == 0
+    _key = _long_in(view, _key_at)
+    _describe_the_key(scratch, view, name)
+    return _crypt.set_certificate_property(_context, _key_provider_information_property, 0, scratch + _provider_information_at)
+}
+
+func _open_provider(scratch: Long): Boolean {
+    var opened = _keys.open_storage_provider(scratch + _provider_at, _key_storage_provider, 0)
+    return opened == 0
+}
+
+func _finalize(scratch: Long, view: Buffer): Boolean {
+    view.write_integer_little_endian_at(_length_at, _key_length)
+    var lengthened = _keys.set_property(_key, "Length", scratch + _length_at, 4, 0)
+    fallback lengthened == 0
+    var finalized = _keys.finalize_key(_key, 0)
+    return finalized == 0
+}
+
+func _describe_the_key(scratch: Long, view: Buffer, name: String) {
+    var wide_name = name._to_wide()
+    var wide_count = wide_name.count()
+    view.write_buffer_at(_container_name_at, wide_name, 0, wide_count)
+    var wide_provider = _key_storage_provider._to_wide()
+    var provider_count = wide_provider.count()
+    view.write_buffer_at(_provider_name_at, wide_provider, 0, provider_count)
+    view.write_long_little_endian_at(_provider_information_at, scratch + _container_name_at)
+    view.write_long_little_endian_at(_provider_information_at + 8, scratch + _provider_name_at)
+}
+
+func _new_key_name(): String {
+    var bytes = _random.random_buffer(16)
+    crash bytes
+    var digits = "0123456789abcdef"
+    var text = "spite-tls-"
+    var index = 0
+    while index < bytes.count() {
+        var byte = bytes[index]
+        crash byte
+        var value: Integer = byte
+        var high = digits.slice(value / 16, value / 16 + 1)
+        var low = digits.slice(value % 16, value % 16 + 1)
+        crash high and low
+        text = "{text}{high}{low}"
+        index = index + 1
+    }
+    return text
+}
+
+func _encoded(): Buffer {
+    var context = _view(_context, _context_size)
+    var address = context.read_long_little_endian_at(8)
+    var size = context.read_integer_little_endian_at(16)
+    crash address and size
+    var view = _view(address, size)
+    var copied = Buffer(size)
+    copied.append_buffer(view, 0, size)
+    return copied
+}
+
+func _allocate(): Long {
+    var anywhere: Long = 0
+    var size: Long = _scratch_size
+    return _kernel.virtual_allocate(anywhere, size, _commit_and_reserve, _read_and_write)
+}
+
+func _free(scratch: Long) {
+    var whole: Long = 0
+    _kernel.free_virtual(scratch, whole, _release)
+}
+
+func _view(address: Long, size: Integer): Buffer {
+    var pointer: DynamicLibrary.CPointer = address
+    var memory: DynamicLibrary.CMemory = pointer
+    memory.size = size
+    var bytes: Buffer? = memory
+    crash bytes
+    return bytes
+}
+
+func _long_in(view: Buffer, at: Integer): Long {
+    var read = view.read_long_little_endian_at(at)
+    crash read
+    return read
+}
+
+func _integer_in(view: Buffer, at: Integer): Integer {
+    var read = view.read_integer_little_endian_at(at)
+    crash read
+    return read
+}
