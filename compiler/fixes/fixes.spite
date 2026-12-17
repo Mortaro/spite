@@ -304,7 +304,21 @@ func waits_to_write(path: String): Boolean {
 # ../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
 func found_later(tree: AbstractSyntaxTree.Shapes.SourceFile, problem: Diagnostics.Problem) {
     later_trees[tree.path] = tree
+    fallback not holds_the_same(problem)
     later_problems.append(problem)
+}
+
+# ../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
+func holds_the_same(problem: Diagnostics.Problem): Boolean {
+    var index = 0
+    while index < later_problems.count() {
+        var held = later_problems[index]
+        if held.file_path == problem.file_path and held.line == problem.line and held.text == problem.text {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
