@@ -15,7 +15,7 @@ A pass or proof never tests the mode itself.
   spite_compiler#860): `holds` (an inspectable build, D1384), `swaps` (a build that swaps code), `has_a_session` (every build that swaps code for Windows has one and
   listens on a port, a chosen one unless `--repl-port` names it, D4690; for Linux only `--repl` or `--repl-port` asks one), `calls_quickly` (only `--repl` or `--repl-port`
   asked: the session calls the entry's functions without compiling, which builds every one of them, D4703), `translates_alone` (a lowered build that swaps code) and `starts_a_development_program` (the
-  judges run after the start). `proofs()`, `high_passes()` and `low_passes()` answer the plan's lists; `class_layout()`, `call_shape()` and `value_allocation()` the implementations the layout and the generators are given (below).
+  judges run after the start). `proofs()`, `high_passes()` and `low_passes()` answer the plan's lists; `class_layout()`, `call_shape()`, `value_allocation()` and `block_keeping(low)` the implementations the layout and the generators are given (below).
 - `proof_list.spite`: the proofs `Proofs` runs, in order. An inspectable build leaves out `every_attribute_is_read`
   and `setup_lists`.
 - `high_pass_list.spite`: the high passes and the proofs registered among them, in order
@@ -46,6 +46,7 @@ A pass or proof never tests the mode itself.
 |---|---|---|---|
 | `Generators.X64.CallShape` (`call_shape()`) | the target's generator, its emitter, small blocks and vector kernels | functions aligned to 16, called directly, constants read-only | `jmp [slot]` at each start, aligned to 32, routine calls noted, every label writable |
 | `Generators.X64.ValueAllocation` (`value_allocation()`) | the target's emitter | registers allocated | each value in its own frame slot |
+| `Generators.X64.BlockKeeping` (`block_keeping(low)`, from what the lowering laid out) | the target's small blocks | the allocator's own state, nothing listed | the lowering's walked state, class tags kept, chunks and large blocks listed for a reload's walk |
 | `HighIntermediaryRepresentation.Layout.ClassPlacing` (`class_layout()`) | `high_optimization_passes/layouts_by_use` (the `Layout` it makes) | `Packed`: every class laid out in place | `Movable`: the program's classes laid out to move, class ids seeded from the running program |
 
 ([ARCHITECTURE.md](../../ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan))

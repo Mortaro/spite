@@ -9,23 +9,26 @@ var reload_bytes = Buffer()
 var reload_written = false
 var call_shape: Generators.X64.CallShape = Generators.X64.Direct()
 var value_allocation: Generators.X64.ValueAllocation = Generators.X64.Allocation.Registers()
+var block_keeping: Generators.X64.BlockKeeping = Generators.X64.PlainBlocks()
 
 # ../../../ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 func LinuxX64(
     starting_low: LowIntermediaryRepresentation.LoweredProgram,
     starting_shape: Generators.X64.CallShape,
     starting_allocation: Generators.X64.ValueAllocation,
+    starting_keeping: Generators.X64.BlockKeeping,
 ) {
     low = starting_low
     call_shape = starting_shape
     value_allocation = starting_allocation
+    block_keeping = starting_keeping
 }
 
 func run(): Buffer {
     var refusals = Refusals(low)
     var refused = refusals.found()
     refused.tell()
-    var emitter = Emitter(low, call_shape, value_allocation)
+    var emitter = Emitter(low, call_shape, value_allocation, block_keeping)
     var code = emitter.emitted()
     var writer = ExecutableAndLinkableFormat(emitter, code)
     var bytes = writer.written()

@@ -7,20 +7,23 @@ var reload_bytes = Buffer()
 var reload_written = false
 var call_shape: Generators.X64.CallShape = Generators.X64.Direct()
 var value_allocation: Generators.X64.ValueAllocation = Generators.X64.Allocation.Registers()
+var block_keeping: Generators.X64.BlockKeeping = Generators.X64.PlainBlocks()
 
 # ../../../ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 func WindowsX64(
     starting_low: LowIntermediaryRepresentation.LoweredProgram,
     starting_shape: Generators.X64.CallShape,
     starting_allocation: Generators.X64.ValueAllocation,
+    starting_keeping: Generators.X64.BlockKeeping,
 ) {
     low = starting_low
     call_shape = starting_shape
     value_allocation = starting_allocation
+    block_keeping = starting_keeping
 }
 
 func run(): Buffer {
-    var emitter = Emitter(low, call_shape, value_allocation)
+    var emitter = Emitter(low, call_shape, value_allocation, block_keeping)
     var code = emitter.emitted()
     var writer = PortableExecutable(emitter, code)
     var bytes = writer.written()
@@ -36,7 +39,7 @@ func run(): Buffer {
 
 # ../../../HOT_RELOAD.md#the-parts
 func run_reload(running: Model.ReloadHost, address: Long, declared: Dictionary<String, Boolean>) {
-    var emitter = Emitter(low, call_shape, value_allocation)
+    var emitter = Emitter(low, call_shape, value_allocation, block_keeping)
     var code = emitter.emitted()
     var spans = FunctionSpans(emitter, code)
     var library = ReloadLibrary(spans, running, address)

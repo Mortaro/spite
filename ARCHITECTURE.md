@@ -755,6 +755,16 @@ Two things a build that swaps code writes differently are implementations of one
 A plan that swaps code chooses `Slotted` and `OwnSlots`; every other plan `Direct` and `Registers`, which write the
 bytes a release build wrote before.
 
+### The allocator keeps its blocks plainly or walkably
+
+The small-block allocator each target writes (`small_blocks.spite`) keeps its chunks and large blocks through a
+`Generators.X64.BlockKeeping` (`generators/x64/x64.spite`) the plan picks from the lowered program
+(`BuildPlan.block_keeping(low)`, D4531, spite_compiler#864). `x64/plain_blocks.spite` lays out the allocator's state
+itself and lists nothing. `x64/walked_blocks.spite`, for a lowering that laid out blocks to walk, takes the state the
+lowering made, keeps each block's class tag, and links every chunk and large block into lists a reload walks to find
+the running program's objects ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)).
+Both write their code through `x64/routine_code.spite`. The allocator itself never asks which it was given.
+
 ### A class layout is packed or movable
 
 Where a class's attributes sit is decided by `high_intermediary_representation/layout/layout.spite` (`Layout`, made
