@@ -549,6 +549,8 @@ the program's own file, a file it loads, or the reopening that replaced it, as a
 The files are printed by the one printer the formatter uses, so compiling the printed folder rewrites nothing. The
 folder holds a `.final-classes` file, which is what lets a comment there link a `.spite` file
 ([style.md](style.md#comments-are-links)), so the printed program compiles with its links checked like any other.
+A link is checked at the path its `..` steps lead to, so one that climbs out of a deep printed folder and back into a
+deep source folder is found even where the path written out would pass Windows' 260 characters.
 A folder holding that file is never part of the program around it: printed into the program's own folder
 (`--final-classes=final`), the classes are not read as the program's source the next time it compiles.
 
