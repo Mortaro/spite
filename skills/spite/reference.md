@@ -1511,8 +1511,8 @@ object that holds the loop when it writes each before reading it (each band work
 last position writes them back; one a pass may skip must not be read after the loop); a pass may read the other
 items when no pass changes one, read a singleton it names (bands run only when that singleton is already made as
 the loop starts), call a singleton that remembers answers by key in a list or dictionary only it uses (under its
-lock), read files, and append to a list its function made and never hands on (each chunk gathers its own, joined in
-order after the loop); bands take small chunks of the list in turn, so uneven
+lock), read files, and append to a list its function made and never hands on, or a list parameter it only appends to (each chunk gathers
+its own, joined in order after the loop); bands take small chunks of the list in turn, so uneven
 passes balance across the threads; what it runs at once prints what running in order prints, and the first crash stops
 the program. Counts are atomic only in code a band or other work runs; the code around the bands counts plainly.
 There is no lock, atomic or thread-local class to name: keep per-thread data in locals and shared data
