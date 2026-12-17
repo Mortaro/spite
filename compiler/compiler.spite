@@ -213,13 +213,13 @@ func Compiler() {
 
 # ../ARCHITECTURE.md#the-targets
 func made_generator(command_line: CommandLine, low: LowIntermediaryRepresentation.LoweredProgram): Outputs.Generator {
+    if command_line.flags["target_operating_system"] != "linux" {
+        return command_line.plan.windows_generator(low)
+    }
     var shape = command_line.plan.call_shape()
     var allocating = command_line.plan.value_allocation()
     var keeping = command_line.plan.block_keeping(low)
-    if command_line.flags["target_operating_system"] == "linux" {
-        return Generators.LinuxX64(low, shape, allocating, keeping)
-    }
-    return Generators.WindowsX64(low, shape, allocating, keeping)
+    return Generators.LinuxX64(low, shape, allocating, keeping)
 }
 
 # ../ARCHITECTURE.md#the-order

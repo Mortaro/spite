@@ -72,15 +72,9 @@ func Emitter(
 func emitted(): Buffer {
     state.span_keys.append("_stop_and_small_blocks")
     state.span_starts.append(0)
-    var rescues = CrashRescues(state)
-    if rescues.rescues() {
-        rescues.emit_the_crash_rescue()
-    }
+    state.crash_rescuing.emit_before_the_stop(state)
     runtime_routines.emit_the_stop_routine()
-    if rescues.rescues() {
-        rescues.emit_the_rescued_call()
-        rescues.emit_the_rescued_check_point()
-    }
+    state.crash_rescuing.emit_after_the_stop(state)
     state.small_blocks.emit_the_routines(state.stop_routine)
     if state.program.vector_loops > 0 {
         state.kernels.emit_the_detection()
@@ -147,8 +141,7 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     state.current_block = 0
     var outgoing = state.convention.shadow_space + 8 * block_analysis.most_arguments_of(function)
     state.current_is_resumable = function.is_resumable
-    var rescues = CrashRescues(state)
-    state.current_arms_the_rescue = rescues.arms_the_rescue(function)
+    state.current_arms_the_rescue = state.crash_rescuing.arms_the_rescue(state, function)
     state.current_ends_a_thread = function.ends_a_thread
     state.current_answer_decimal_size = function.answer_decimal_size
     if function.is_resumable {

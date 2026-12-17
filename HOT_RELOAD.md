@@ -526,7 +526,9 @@ on (spite_compiler#742, D4160). A build that swaps code keeps two rescue records
 that armed it, the stack pointer and the address to go on at, and the registers a call keeps (`rbx`, `rbp`, `rsi`,
 `rdi`, `r12` to `r15`, `xmm6` to `xmm15`). Every way a crash ends the program (the stop routine, a stop written in
 place, a library that cannot be opened, a native fault after its report) calls the routine `_crash_rescue` instead
-of `ExitProcess` in such a build (`RuntimeRoutines.exit_after_a_crash`). It takes the armed record of the crashing
+of `ExitProcess` in such a build (`RuntimeRoutines.exit_after_a_crash` asks the generator's `CrashRescuing`, which the plan
+chooses: `RescuedCrashes` writes the rescue routines and calls `_crash_rescue`, `StoppedCrashes` writes none and calls
+`ExitProcess`, `BuildPlan.crash_rescuing()`). It takes the armed record of the crashing
 thread whose stack pointer is the deepest, opens the crash gate the thread holds (`crash.gate`, so other threads go
 on), disarms it, puts the kept registers back and goes on at its address; with no such record it ends the program
 as before. Other builds write none of this: their code is unchanged (identity).
