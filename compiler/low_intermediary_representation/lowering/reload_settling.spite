@@ -47,19 +47,14 @@ func write_the_settling() {
     }
     var settled_label = machine.writing.state.data_label(zeroes)
     machine.program.name_state(settled_label, "reload.settled")
-    var settles = false
-    if machine.layout.program.reload_host {
-        var generation: Long = machine.layout.program.reload_host.generation + 1
-        host = machine.layout.program.reload_host
-        settles = settle_the_changes(settled_label, generation)
-    }
+    host = machine.layout.program.running.host()
+    var generation: Long = host.generation + 1
+    var settles = settle_the_changes(settled_label, generation)
     machine.answered_nothing()
     machine.finish()
     if settles {
         write_the_object_settling()
-    }
-    if settles and machine.program.walks_the_blocks {
-        write_the_state_settling()
+        machine.program.object_finding.settle_the_state(this)
     }
 }
 
@@ -89,11 +84,7 @@ func settle_the_changes(settled_label: Integer, generation: Long): Boolean {
     var after = machine.opened_unless(done)
     machine.stored_number(settled_at, 0, generation)
     if settles_objects {
-        if machine.program.walks_the_blocks {
-            walk_the_blocks()
-        } else {
-            walk_the_live_list()
-        }
+        machine.program.object_finding.settle_the_objects(this)
     }
     refilled.each(refill_a_reflected_object)
     machine.closed(after)

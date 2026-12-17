@@ -21,7 +21,7 @@
 # Train nt2 (bp1's build plan, #862, with hb1's swap builds deciding defaults as the plain build) brings it to 188.
 # Train nr6 (#863: the generators' call shape, the value allocation and the class layout and the lowering's settings chosen by the plan; #867's maker names; #864's block keeping, session wiring, program writing, option settings, program reading, reload proofs, fixes, diagnostics, the digests, the lowering's reload additions, markup's live settings, the counted allocator, the progress and failure telling, the reload point in _start, the builder's and proofs' settings, --debug-memory and the settle call as lowering settings, the object header, the lowering's crash rescue) brings it to 30.
 # --list prints every counted line (file:line: text) before the count.
-most=30
+most=9
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 cd "$here/compiler" || exit 2

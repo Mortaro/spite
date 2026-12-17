@@ -26,6 +26,7 @@ func counts_each_allocation(lowering: LowIntermediaryRepresentation.Lowering): B
 func lay_out_the_blocks(lowering: LowIntermediaryRepresentation.Lowering) {
     var program = lowering.program
     program.walks_the_blocks = true
+    program.object_finding = LowIntermediaryRepresentation.WalkedBlockFinding()
     program.blocks_state_label = lowering.zeroed_room(_blocks_state_room)
     program.name_state(program.blocks_state_label, "blocks.state")
     program.blocks_table_label = lowering.zeroed_room(_blocks_table_room)
@@ -244,7 +245,8 @@ func write_the_reload_parts(lowering: LowIntermediaryRepresentation.Lowering) {
 # ../../HOT_RELOAD.md#a-reload-refreshes-what-reflection-answers
 func changed_reflection_fills(stage: LowIntermediaryRepresentation.Lowering): List<String> {
     var changed = List<String>()
-    fallback stage.layout.program.reload_host and stage.high.context
+    fallback stage.high.context
+    var host = stage.layout.program.running.host()
     var fill_keys = List<String>()
     var fill_index = 0
     while fill_index < stage.high.context.fills.count() {
@@ -257,7 +259,7 @@ func changed_reflection_fills(stage: LowIntermediaryRepresentation.Lowering): Li
     var index = 0
     while index < stage.program.lowered_functions.count() {
         var function = stage.program.lowered_functions[index]
-        var running = stage.layout.program.reload_host.lowered_digests[function.key]
+        var running = host.lowered_digests[function.key]
         if running and fill_keys.contains(function.key) {
             digests.note_a_digest(function)
             if stage.program.lowered_digests[function.key] != running {
@@ -272,10 +274,10 @@ func changed_reflection_fills(stage: LowIntermediaryRepresentation.Lowering): Li
 # ../../HOT_RELOAD.md#a-reload-makes-a-default-it-reads-again
 func read_again(stage: LowIntermediaryRepresentation.Lowering): List<String> {
     var found = List<String>()
-    fallback stage.layout.program.reload_host
+    var host = stage.layout.program.running.host()
     var index = 0
-    while index < stage.layout.program.reload_host.unread.count() {
-        var key = stage.layout.program.reload_host.unread[index]
+    while index < host.unread.count() {
+        var key = host.unread[index]
         if not stage.high.left_unread.contains(key) {
             found.append(key)
         }
@@ -287,13 +289,13 @@ func read_again(stage: LowIntermediaryRepresentation.Lowering): List<String> {
 # ../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
 func lower_the_reload_fills(stage: LowIntermediaryRepresentation.Lowering): Dictionary<String, String> {
     var fills = Dictionary<String, String>()
-    fallback stage.layout.program.reload_host
+    var host = stage.layout.program.running.host()
     var again = read_again(stage)
     var index = 0
     while index < stage.high.built_functions.count() {
         var function = stage.high.built_functions[index]
         if function.function.name == "_attribute_defaults" {
-            lower_a_reload_fill(stage, function, stage.layout.program.reload_host, fills, again)
+            lower_a_reload_fill(stage, function, host, fills, again)
         }
         index = index + 1
     }
@@ -363,14 +365,14 @@ func reads_one_again(owner: Model.ClassModel, again: List<String>): Boolean {
 # ../../HOT_RELOAD.md#a-changed-default-reaches-the-objects-already-made
 func lower_the_reload_texts(stage: LowIntermediaryRepresentation.Lowering): Dictionary<String, String> {
     var texts = Dictionary<String, String>()
-    fallback stage.layout.program.reload_host
+    var host = stage.layout.program.running.host()
     var reading = Model.LiteralDefaults()
     var now = reading.of(stage.layout.program)
     var index = 0
     while index < stage.high.built_functions.count() {
         var function = stage.high.built_functions[index]
         if function.function.name == "_attribute_defaults" {
-            lower_a_text_settle(stage, function, stage.layout.program.reload_host, now, texts)
+            lower_a_text_settle(stage, function, host, now, texts)
         }
         index = index + 1
     }

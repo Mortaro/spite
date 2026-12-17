@@ -641,6 +641,12 @@ but the program's build left out (nothing called it) lowers that function too, a
 (`QuickReload.wrote_the_reload`); a call that still goes nowhere is answered `full`, naming the function, instead of
 ending the server while it answers.
 
+What the running program has reaches the stages as `ProgramModel.running`, a `RunningProgram` the command line gives
+(`CommandLine.running_program()`): `RunningHost` holds the manifest the program wrote, `NoRunningProgram` stands for
+a build with nothing running, whose host is empty (no stubs, layouts, defaults, digests or unread defaults, so the
+reload fills, the text settles and the settling find nothing to do) and which proves every attribute
+([PROOFS.md](PROOFS.md#a-reload-keeps-only-what-the-running-program-proved)). No stage asks whether a program runs.
+
 ## A save of the same bytes is unchanged
 
 A reload asked when no program file differs from the digest the server kept, and no file of the program's folders

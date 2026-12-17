@@ -1585,6 +1585,9 @@ chunk's carving has reached, and the list of large blocks, and hands each live b
 `_reload_settle_an_object`, which does what the walk of the live list did, with every other thread stopped
 ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped)). A page whose blocks are all free stays with
 its chunk in such a build, so every block of a chunk can be read; a whole chunk still goes back to the system.
+The walk is the program's `ObjectFinding`, set with the blocks' layout (`ReloadAdditions.lay_out_the_blocks` sets
+`WalkedBlockFinding`, which walks the chunks and settles the allocator's state; a build that counts memory keeps
+`LiveListFinding`, which walks the live list), so the settling asks no mode.
 
 **When it does not apply:** a build that counts memory keeps the live list: `--debug-memory`, a REPL (a typed line can
 ask `Program().live_allocations()`), a program that reads its live allocations, and a program of more than 30000
