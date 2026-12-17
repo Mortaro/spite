@@ -1,53 +1,117 @@
-# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
-var build = Build()
+# https://github.com/Spite-Language/spite_compiler/blob/master/HOT_RELOAD.md#the-parts
+var _system = Linux.Kernel()
+var _room_start: Long = 1073741824
+var _room_size: Long = 1006632960
+var _page = 65536
+var _no_access = 0
+var _readable_writable_runnable = 7
+var _private_and_anonymous = 34
+var _fixed = 16
+var _fixed_unless_taken = 1048576
+var _no_file = -1
+var _no_offset: Long = 0
 
+# https://github.com/Spite-Language/spite_compiler/blob/master/HOT_RELOAD.md#the-parts
 func reserve_the_room(): Boolean {
-    crash build._hot_reload_is_built_for_linux
-    return false
+    if next_address != 0 {
+        return true
+    }
+    var wanted: Long = _room_start
+    var size: Long = _room_size
+    var flags = _private_and_anonymous + _fixed_unless_taken
+    var reserved = _system.map_memory(wanted, size, _no_access, flags, _no_file, _no_offset)
+    fallback reserved == wanted
+    next_address = wanted
+    room_end = wanted + size
+    return true
 }
 
-func swap_in(_path: String, _address: Long): String {
-    crash build._hot_reload_is_built_for_linux
+# https://github.com/Spite-Language/spite_compiler/blob/master/HOT_RELOAD.md#the-parts
+func swap_in(path: String, address: Long): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var bytes = file.read_as_buffer()
+    if not bytes {
+        return "the new code '{path}' cannot be read"
+    }
+    var loaded_at = bytes.read_long_little_endian_at(0)
+    var size = bytes.read_integer_little_endian_at(8)
+    var slot_count = bytes.read_integer_little_endian_at(12)
+    crash loaded_at
+    crash size
+    crash slot_count
+    var end = address + size
+    if loaded_at != address or end > room_end {
+        return "the new code '{path}' was compiled for another place than the room kept for it"
+    }
+    var mapped_size: Long = size
+    var flags = _private_and_anonymous + _fixed
+    var made_runnable = _system.map_memory(address, mapped_size, _readable_writable_runnable, flags, _no_file, _no_offset)
+    if made_runnable != address {
+        return "the room for the new code could not be made runnable (at {address} for {size} bytes)"
+    }
+    var placed = _memory_at(address, size)
+    placed.write_buffer_at(0, bytes, 16, size)
+    var imports_at = 16 + size + 16 * slot_count
+    var resolved = _imports_answered(bytes, imports_at)
+    if not resolved.is_empty() {
+        return resolved
+    }
+    _put_back_slots = List<Long>()
+    _put_back_values = List<Long>()
+    var pair = 0
+    while pair < slot_count {
+        var at = 16 + size + 16 * pair
+        var slot = bytes.read_long_little_endian_at(at)
+        var value = bytes.read_long_little_endian_at(at + 8)
+        crash slot
+        crash value
+        var running = _read_long(slot)
+        _put_back_slots.append(slot)
+        _put_back_values.append(running)
+        _write_a_slot(slot, value)
+        pair = pair + 1
+    }
+    var rounded = (size + _page - 1) / _page * _page
+    next_address = address + rounded
     return ""
 }
 
-func _write_a_slot(_slot: Long, _value: Long) {
-    crash build._hot_reload_is_built_for_linux
+func _write_a_slot(slot: Long, value: Long) {
+    var cell = _memory_at(slot, 8)
+    cell.write_long_little_endian_at(0, value)
 }
 
-func _resolve_the_imports(_bytes: Buffer, _start: Integer): String {
-    crash build._hot_reload_is_built_for_linux
-    return ""
+# https://github.com/Spite-Language/spite_compiler/blob/master/HOT_RELOAD.md#system-functions-a-reload-adds
+func _imports_answered(bytes: Buffer, start: Integer): String {
+    var import_count = bytes.read_integer_little_endian_at(start)
+    crash import_count
+    fallback import_count != 0
+    var at = start + 4 + 8
+    var library_length = bytes.read_integer_little_endian_at(at)
+    crash library_length
+    at = at + 4 + library_length
+    var name_length = bytes.read_integer_little_endian_at(at)
+    crash name_length
+    var name = bytes.read_string_at(at + 4, name_length)
+    crash name
+    return "the new code calls the system's '{name}', which the running program does not carry"
 }
 
-func _virtual_allocate(_address: Long, _size: Long, _allocation: Integer, _protection: Integer): Long {
-    crash build._hot_reload_is_built_for_linux
-    return 0
+func _memory_at(address: Long, size: Integer): Buffer {
+    var pointer: DynamicLibrary.CPointer? = address
+    crash pointer
+    var memory: DynamicLibrary.CMemory? = pointer
+    crash memory
+    memory.size = size
+    var placed: Buffer? = memory
+    crash placed
+    return placed
 }
 
-func _move_memory(_destination: Long, _source: Buffer, _size: Integer) {
-    crash build._hot_reload_is_built_for_linux
-}
-
-func _current_process(): Long {
-    crash build._hot_reload_is_built_for_linux
-    return 0
-}
-
-func _flush_instruction_cache(_process: Long, _address: Long, _size: Integer) {
-    crash build._hot_reload_is_built_for_linux
-}
-
-func _pause(_milliseconds: Integer) {
-    crash build._hot_reload_is_built_for_linux
-}
-
-func _load_library(_name: String): Long {
-    crash build._hot_reload_is_built_for_linux
-    return 0
-}
-
-func _procedure_address(_module: Long, _name: String): Long {
-    crash build._hot_reload_is_built_for_linux
-    return 0
+# https://github.com/Spite-Language/spite_compiler/blob/master/HOT_RELOAD.md#the-program-asks-the-compile-server-itself
+func _pause(milliseconds: Integer) {
+    var pause = Duration(milliseconds, 'milliseconds')
+    program.sleep(pause)
 }

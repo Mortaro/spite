@@ -2,6 +2,7 @@ var sockets = Windows.Ws2()
 var nonblocking = false
 var _winsock_version_2_2 = 514
 var _nonblocking_io_control = -2147195266
+var _system_address_size = 28
 
 func _start_sockets() {
     var information = Buffer(512)
@@ -28,8 +29,12 @@ func _listen_for_clients(): Boolean {
 }
 
 func _accept_handle(): Long {
-    var no_address: Long = 0
-    return _accept(handle, no_address, no_address)
+    var peer = _address_room()
+    var length_slot = Buffer(4)
+    length_slot.append_integer_little_endian(_system_address_size)
+    var accepted = _accept(handle, peer, length_slot)
+    _accepted_from = peer
+    return accepted
 }
 
 func _use_blocking_calls() {
@@ -58,12 +63,25 @@ func _switch_blocking(socket: Long, enabled: Boolean) {
 
 func _accept_handle_now(): Long {
     _use_nonblocking_calls()
-    var no_address: Long = 0
-    var accepted = _accept(handle, no_address, no_address)
+    var peer = _address_room()
+    var length_slot = Buffer(4)
+    length_slot.append_integer_little_endian(_system_address_size)
+    var accepted = _accept(handle, peer, length_slot)
     if accepted != -1 {
         _switch_blocking(accepted, false)
     }
+    _accepted_from = peer
     return accepted
+}
+
+func _address_room(): Buffer {
+    var room = Buffer(_system_address_size)
+    var index = 0
+    while index < _system_address_size {
+        room.append(0)
+        index = index + 1
+    }
+    return room
 }
 
 func _close_handle() {
@@ -125,7 +143,7 @@ func _listen(socket: Long, backlog: Integer): Integer {
     return sockets.listen(socket, backlog)
 }
 
-func _accept(socket: Long, address: Long, length: Long): Long {
+func _accept(socket: Long, address: Buffer, length: Buffer): Long {
     return sockets.accept(socket, address, length)
 }
 

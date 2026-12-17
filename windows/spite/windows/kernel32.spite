@@ -160,6 +160,13 @@ func Kernel32() {
         [],
         DynamicLibrary.CPointer,
     )
+    _library.declarations["delete_file"] = DynamicLibrary.FunctionDeclaration(
+        "DeleteFileW",
+        [
+            DynamicLibrary.Argument("path", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["duplicate_handle"] = DynamicLibrary.FunctionDeclaration(
         "DuplicateHandle",
         [
@@ -189,6 +196,13 @@ func Kernel32() {
             DynamicLibrary.Argument("size", DynamicLibrary.CInt),
         ],
         DynamicLibrary.CInt,
+    )
+    _library.declarations["exit_process"] = DynamicLibrary.FunctionDeclaration(
+        "ExitProcess",
+        [
+            DynamicLibrary.Argument("code", DynamicLibrary.CInt),
+        ],
+        Nothing,
     )
     _library.declarations["file_attributes"] = DynamicLibrary.FunctionDeclaration(
         "GetFileAttributesW",
@@ -260,6 +274,15 @@ func Kernel32() {
             DynamicLibrary.Argument("process", DynamicLibrary.CPointer),
             DynamicLibrary.Argument("address", DynamicLibrary.CPointer),
             DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+        ],
+        Nothing,
+    )
+    _library.declarations["free_virtual"] = DynamicLibrary.FunctionDeclaration(
+        "VirtualFree",
+        [
+            DynamicLibrary.Argument("address", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+            DynamicLibrary.Argument("kind", DynamicLibrary.CInt),
         ],
         Nothing,
     )
@@ -498,6 +521,16 @@ func Kernel32() {
         ],
         DynamicLibrary.CInt,
     )
+    _library.declarations["set_file_pointer"] = DynamicLibrary.FunctionDeclaration(
+        "SetFilePointerEx",
+        [
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("distance", Long),
+            DynamicLibrary.Argument("position", Buffer),
+            DynamicLibrary.Argument("method", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["set_handle_information"] = DynamicLibrary.FunctionDeclaration(
         "SetHandleInformation",
         [
@@ -516,6 +549,14 @@ func Kernel32() {
             DynamicLibrary.Argument("size", DynamicLibrary.CInt),
         ],
         Nothing,
+    )
+    _library.declarations["set_standard_handle"] = DynamicLibrary.FunctionDeclaration(
+        "SetStdHandle",
+        [
+            DynamicLibrary.Argument("kind", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
     )
     _library.declarations["set_waitable_timer"] = DynamicLibrary.FunctionDeclaration(
         "SetWaitableTimer",
@@ -636,6 +677,17 @@ func Kernel32() {
         "lstrlenW",
         [
             DynamicLibrary.Argument("address", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["write_bytes"] = DynamicLibrary.FunctionDeclaration(
+        "WriteFile",
+        [
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("bytes", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("written", Buffer),
+            DynamicLibrary.Argument("overlapped", DynamicLibrary.CPointer),
         ],
         DynamicLibrary.CInt,
     )
@@ -818,6 +870,12 @@ func current_process(): Long {
     return call.call()
 }
 
+func delete_file(path: Buffer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["delete_file"])
+    call.arguments["path"] = path
+    return call.call()
+}
+
 func duplicate_handle(
     source_process: Long,
     source: Long,
@@ -851,6 +909,12 @@ func environment_variable(name: String, room: DynamicLibrary.CWideBuffer, size: 
     call.arguments["room"] = room
     call.arguments["size"] = size
     return call.call()
+}
+
+func exit_process(code: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["exit_process"])
+    call.arguments["code"] = code
+    call.call()
 }
 
 func file_attributes(path: Buffer): Integer {
@@ -914,6 +978,14 @@ func flush_instruction_cache(process: Long, address: Long, size: Integer) {
     call.arguments["process"] = process
     call.arguments["address"] = address
     call.arguments["size"] = size
+    call.call()
+}
+
+func free_virtual(address: Long, size: Long, kind: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["free_virtual"])
+    call.arguments["address"] = address
+    call.arguments["size"] = size
+    call.arguments["kind"] = kind
     call.call()
 }
 
@@ -1164,6 +1236,15 @@ func set_console_mode(handle: Long, mode: Integer): Integer {
     return call.call()
 }
 
+func set_file_pointer(handle: Long, distance: Long, position: Buffer, method: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["set_file_pointer"])
+    call.arguments["handle"] = handle
+    call.arguments["distance"] = distance
+    call.arguments["position"] = position
+    call.arguments["method"] = method
+    return call.call()
+}
+
 func set_handle_information(handle: Long, mask: Integer, flags: Integer) {
     var call = DynamicLibrary.Call(_library.declarations["set_handle_information"])
     call.arguments["handle"] = handle
@@ -1179,6 +1260,13 @@ func set_job_information(job: Long, kind: Integer, information: Buffer, size: In
     call.arguments["information"] = information
     call.arguments["size"] = size
     call.call()
+}
+
+func set_standard_handle(kind: Integer, handle: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["set_standard_handle"])
+    call.arguments["kind"] = kind
+    call.arguments["handle"] = handle
+    return call.call()
 }
 
 func set_waitable_timer(
@@ -1301,6 +1389,16 @@ func wait_for_single_object(handle: Long, milliseconds: Integer): Integer {
 func wide_text_length(address: Long): Integer {
     var call = DynamicLibrary.Call(_library.declarations["wide_text_length"])
     call.arguments["address"] = address
+    return call.call()
+}
+
+func write_bytes(handle: Long, bytes: Buffer, size: Integer, written: Buffer, overlapped: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["write_bytes"])
+    call.arguments["handle"] = handle
+    call.arguments["bytes"] = bytes
+    call.arguments["size"] = size
+    call.arguments["written"] = written
+    call.arguments["overlapped"] = overlapped
     return call.call()
 }
 
