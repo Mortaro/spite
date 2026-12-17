@@ -2158,6 +2158,24 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Checked by**: tests/an_observer_reader_subscribing_from_a_list_is_freed,
   tests/an_observer_reader_kept_by_a_function_is_freed.
 
+### An if on a late answer builds only the branch it keeps
+
+`function_waits`, `function_writes_parameter` and `is_stateful` asked of a class the compiler knows are late answers:
+they depend on every built body (D673). An `if` whose condition asks one builds only the branch the answer keeps, as
+`has_function` and `argument_count` already do (D4800, D4875, spite_compiler#165 and #166), so a branch that can never run
+for a class need not compile for it. `$kind.is_stateful` is folded where it is read, to the same answer the class
+object's fill gives.
+
+- A function whose `if` asks a late answer waits until the rest of the program is built (`Building.LateAnswers`, as a
+  reader of a key map waits for the key maps). Each monomorphised copy waits on its own: only copies that ask wait.
+- When the building is quiet, the waiting functions are built once on a checkpoint, with every mistake held, only to
+  find what they ask about (`find_the_late_questions`); everything is put back and the asked functions are built.
+- At the next quiet point the answers come from the bodies built so far (`decide_the_late_answers`, the same study the
+  compile-time facts proof makes), and the waiting functions are built with each such `if` decided. A function that
+  asks about another waiting function waits for it.
+- The compile-time facts proof answers every question again once every function is built. An answer that differs
+  from the one that chose a branch is refused: the branches it decides change the answer.
+
 ### A function taken only as a replaced default is never compared
 
 - **Status**: built (spite_compiler#717, D3600 to confirm).

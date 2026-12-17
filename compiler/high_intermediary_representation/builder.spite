@@ -9,6 +9,7 @@ var statements_state = Building.StatementsState()
 var statements = Building.Statements(statements_state)
 var program = HighProgram(no_program)
 var defaults_built = 0
+var late_questions_found = false
 var frames_started = false
 var default_order = Building.DefaultOrder()
 var progress = Diagnostics.Progress()
@@ -41,7 +42,9 @@ func build(): HighProgram {
         build_the_waiting_defaults()
         follow_the_shape_links()
         settle_the_key_maps()
-        var is_quiet = context.waiting.is_empty() and defaults_built >= context.made_classes.count()
+        settle_the_late_answers()
+        var is_built = context.waiting.is_empty() and defaults_built >= context.made_classes.count()
+        var is_quiet = is_built and context.late_askers.is_empty()
         var found_something = gathering.has_found_something()
         if is_quiet and not found_something {
             fill_the_reflection()
@@ -49,7 +52,7 @@ func build(): HighProgram {
             start_the_frame_calls()
         }
         var is_unfilled = not context.unfilled.is_empty() and not found_something
-        var has_more = not context.waiting.is_empty() or is_unfilled
+        var has_more = not context.waiting.is_empty() or is_unfilled or not context.late_askers.is_empty()
         keeps_going = has_more or defaults_built < context.made_classes.count()
         if not keeps_going and not found_something {
             keeps_going = comparisons_flowed_further()
@@ -124,8 +127,10 @@ func check_the_unreached() {
         build_the_waiting_defaults()
         follow_the_shape_links()
         settle_the_key_maps()
+        settle_the_late_answers()
         var has_more = not context.waiting.is_empty() or defaults_built < context.made_classes.count()
-        keeps_going = has_more or checked_classes < context.program.order.count()
+        var has_askers = not context.late_askers.is_empty()
+        keeps_going = has_more or has_askers or checked_classes < context.program.order.count()
     }
     default_order.judge(program)
     keep_the_checked(before.built_count)
@@ -228,7 +233,9 @@ func build_the_needed(): List<HighFunction> {
         build_the_waiting_functions()
         build_the_waiting_defaults()
         follow_the_shape_links()
-        keeps_going = not context.waiting.is_empty() or defaults_built < context.made_classes.count()
+        settle_the_late_answers()
+        var has_more = not context.waiting.is_empty() or defaults_built < context.made_classes.count()
+        keeps_going = has_more or not context.late_askers.is_empty()
     }
     default_order.judge(program)
     var index = synthetic_start
@@ -557,8 +564,12 @@ func build_a_waiting_function(function: Model.FunctionModel) {
     var check = function.written_place()
     fallback not gathering.has_failed(check)
     gathering.start_a_check(check)
+    var values = Building.Values(context)
+    var late = Building.LateAnswers(context, values)
     if waits_for_the_key_maps(function) {
         context.unsettled_key_readers.append(function)
+    } else if late.waits_for_the_late_answers(function) {
+        context.late_askers.append(function)
     } else if not function.is_synthetic and function.has_a_body() {
         build_unless_filtered_out(function)
     } else if function.is_synthetic {
@@ -639,6 +650,74 @@ func settle_the_key_maps() {
         index = index + 1
     }
     context.unsettled_key_readers = List<Model.FunctionModel>()
+}
+
+# ../../PROOFS.md#an-if-on-a-late-answer-builds-only-the-branch-it-keeps
+func settle_the_late_answers() {
+    fallback context.waiting.is_empty() and defaults_built >= context.made_classes.count()
+    fallback not context.late_askers.is_empty()
+    if late_questions_found {
+        decide_the_late_answers()
+    } else {
+        find_the_late_questions()
+    }
+}
+
+# ../../PROOFS.md#an-if-on-a-late-answer-builds-only-the-branch-it-keeps
+func find_the_late_questions() {
+    var askers = context.late_askers
+    context.late_askers = List<Model.FunctionModel>()
+    var before = Building.Checkpoint(context, program)
+    var built_defaults = defaults_built
+    var problem_count = gathering.problems.count()
+    var place_count = gathering.told_places.count()
+    var raised = gathering.raised
+    var reading_broke = gathering.reading_broke
+    var went_on = gathering.goes_on
+    gathering.goes_on = true
+    context.finds_late_questions = true
+    askers.each(build_a_waiting_function)
+    context.finds_late_questions = false
+    gathering.goes_on = went_on
+    gathering.problems.truncate(problem_count)
+    gathering.told_places.truncate(place_count)
+    gathering.raised = raised
+    gathering.reading_broke = reading_broke
+    before.put_back()
+    defaults_built = built_defaults
+    context.late_askers = askers
+    context.late_asked_functions.each(context.need)
+    context.late_asked_functions = List<Model.FunctionModel>()
+    late_questions_found = true
+}
+
+# ../../PROOFS.md#an-if-on-a-late-answer-builds-only-the-branch-it-keeps
+func decide_the_late_answers() {
+    var no_exclusions = List<String>()
+    context.late_facts = Building.Facts(context.program, program.built_functions, no_exclusions)
+    var values = Building.Values(context)
+    var late = Building.LateAnswers(context, values)
+    var ready = late.ready_askers()
+    var index = 0
+    while index < ready.count() {
+        var asker = ready[index]
+        var key = asker.key()
+        context.settled_late_askers.append(key)
+        context.waiting.append(asker)
+        index = index + 1
+    }
+    var left = List<Model.FunctionModel>()
+    var asker_index = 0
+    while asker_index < context.late_askers.count() {
+        var asker = context.late_askers[asker_index]
+        var asker_key = asker.key()
+        if not context.settled_late_askers.contains(asker_key) {
+            left.append(asker)
+        }
+        asker_index = asker_index + 1
+    }
+    context.late_askers = left
+    late_questions_found = false
 }
 
 func build_the_waiting_defaults() {
