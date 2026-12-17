@@ -33,12 +33,9 @@ func made_copy(name: String): Model.FunctionModel {
     var index = 0
     while index < owner.declared_attributes.count() {
         var attribute = owner.declared_attributes[index]
-        var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "band$made")
-        var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
-        var read = HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
-        var written = HighIntermediaryRepresentation.Statements.Assign.Attribute(copied, attribute, read, 0)
-        written.is_to_a_fresh_object = true
-        body.statements.append(written)
+        if not is_read_as_its_default(attribute) {
+            copy_an_attribute(body, attribute)
+        }
         index = index + 1
     }
     var answered = HighIntermediaryRepresentation.Values.LocalRead(own_type, "band$made")
@@ -46,6 +43,20 @@ func made_copy(name: String): Model.FunctionModel {
     body.statements.append(answer)
     add(made, body)
     return made
+}
+
+# ../../../PROOFS.md#an-attribute-nothing-writes-is-read-as-its-default
+func is_read_as_its_default(attribute: Model.AttributeModel): Boolean {
+    return program.numbers_nothing_writes.contains("{owner.key}.{attribute.name}")
+}
+
+func copy_an_attribute(body: HighIntermediaryRepresentation.Statements.Block, attribute: Model.AttributeModel) {
+    var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "band$made")
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var read = HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
+    var written = HighIntermediaryRepresentation.Statements.Assign.Attribute(copied, attribute, read, 0)
+    written.is_to_a_fresh_object = true
+    body.statements.append(written)
 }
 
 func made_copy_back(name: String, written: List<String>): Model.FunctionModel {
