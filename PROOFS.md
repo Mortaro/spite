@@ -2958,10 +2958,11 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Rule**: in a pass the band proof studies, a call is written down instead of made when its receiver is a
   singleton made with no arguments, its function answers nothing and is not a constructor, and each of its
   arguments (at most two) is a text written in the source, a whole number, a `Boolean` or an enum. A pass that
-  reads an attribute of such a singleton, by any path (the attribute of an object that holds it, or a function of
-  the singleton that reads it), refuses the band (D4906), so nothing a band runs can read what such a call
-  changes, and the arguments need no count. A band chunk's calls are replayed in the order of the list's positions
-  after the join, so the singleton sees the calls in the order running in order makes them. A pass the number rule bands
+  reads an attribute of a singleton such a call may change, by any path (an attribute, a local, a parameter, a
+  list's item, an object holding it, or a function of the singleton), refuses the band (D4906): the singletons a
+  call may change are its own and every one its function and what it calls name, and all of them when it calls
+  through a shape or a function value. So nothing a band runs reads what such a call changes, and the arguments
+  need no count. A band chunk's calls are replayed in the order of the list's positions after the join, so the singleton sees the calls in the order running in order makes them. A pass the number rule bands
   (`pass_weights.spite`) calls no singleton but the fallback ring, through its `fallback`s, whose site texts are
   written in the source. The band calls copies of the functions it reaches (`<key>$logged`), and only the copies
   write the call down; every function a band can reach the call from is copied, reading the lowered calls, with a
