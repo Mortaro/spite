@@ -1505,7 +1505,8 @@ made and its own slot (checked held once when it runs); `list.each(f)`, `list.ma
 the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when `f` is named at the call (not a `var`
 holding a function), and `map` still answers in order; a pass may take `fallback`s and call a singleton's
 function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
-calls down and they run after the loop, in the list's order); a `while` pass may also write attributes of the
+calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
+order); a `while` pass may also write attributes of the
 object that holds the loop when it writes each before reading it (each band works on a copy, and the band with the
 last position writes them back; one a pass may skip must not be read after the loop); a pass may read the other
 items when no pass changes one, and read a singleton it names; bands take small chunks of the list in turn, so uneven
