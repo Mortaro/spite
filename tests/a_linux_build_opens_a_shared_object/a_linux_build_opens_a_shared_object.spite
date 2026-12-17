@@ -1,0 +1,166 @@
+# ../../../spite_documentation/foreign_libraries.md#opening-a-library
+
+var console = Console()
+
+var shared = DynamicLibrary()
+var scale = 3
+
+func ALinuxBuildOpensASharedObject() {
+    var missing = DynamicLibrary()
+    var missing_opened = missing.load_file("tests/a_linux_build_opens_a_shared_object/missing.so")
+    console.print("missing", missing_opened)
+    var opened = shared.load_file("tests/a_linux_build_opens_a_shared_object/fixture.so")
+    crash opened
+    shared.declarations["added"] = DynamicLibrary.FunctionDeclaration(
+        "added",
+        [DynamicLibrary.Argument("first", Integer), DynamicLibrary.Argument("second", Integer)],
+        Integer,
+    )
+    shared.declarations["operated"] = DynamicLibrary.FunctionDeclaration(
+        "operated",
+        [
+            DynamicLibrary.Argument("which", Integer)
+            DynamicLibrary.Argument("first", Integer)
+            DynamicLibrary.Argument("second", Integer)
+        ],
+        Integer,
+    )
+    shared.declarations["doubled_sum"] = DynamicLibrary.FunctionDeclaration(
+        "doubled_sum",
+        [DynamicLibrary.Argument("first", Integer), DynamicLibrary.Argument("second", Integer)],
+        Integer,
+    )
+    shared.declarations["bumped"] = DynamicLibrary.FunctionDeclaration("bumped", [], Integer)
+    shared.declarations["weighted"] = DynamicLibrary.FunctionDeclaration(
+        "weighted",
+        [
+            DynamicLibrary.Argument("first", Long)
+            DynamicLibrary.Argument("second", Long)
+            DynamicLibrary.Argument("third", Long)
+            DynamicLibrary.Argument("fourth", Long)
+            DynamicLibrary.Argument("fifth", Long)
+            DynamicLibrary.Argument("sixth", Long)
+            DynamicLibrary.Argument("seventh", Long)
+            DynamicLibrary.Argument("eighth", Long)
+        ],
+        Long,
+    )
+    shared.declarations["scaled"] = DynamicLibrary.FunctionDeclaration(
+        "scaled",
+        [DynamicLibrary.Argument("value", Double), DynamicLibrary.Argument("times", Integer)],
+        Double,
+    )
+    shared.declarations["text_length"] = DynamicLibrary.FunctionDeclaration(
+        "text_length",
+        [DynamicLibrary.Argument("text", String)],
+        Integer,
+    )
+    shared.declarations["sum_mapped"] = DynamicLibrary.FunctionDeclaration(
+        "sum_mapped",
+        [DynamicLibrary.Argument("count", Integer), DynamicLibrary.Argument("mapping", Function<Integer, Integer>)],
+        Integer,
+    )
+    var sum = added(2, 3)
+    console.print("added", sum)
+    var operated_added = operated(0, 7, 4)
+    var operated_subtracted = operated(1, 7, 4)
+    console.print("operated", operated_added, operated_subtracted)
+    var doubled = doubled_sum(5, 6)
+    console.print("doubled sum", doubled)
+    var first_bump = bumped()
+    var second_bump = bumped()
+    console.print("bumped", first_bump, second_bump)
+    var weight = weighted(1, 1, 1, 1, 1, 1, 1, 2)
+    console.print("weighted", weight)
+    var scaled_value = scaled(1.25, 3)
+    console.print("scaled", scaled_value)
+    var length = text_length("shared")
+    console.print("text length", length)
+    var mapped = sum_mapped(4, tripled)
+    console.print("sum mapped", mapped)
+    var names = List<String>()
+    var exports = shared.exports
+    var index = 0
+    while index < exports.count() {
+        var export = exports[index]
+        if export.name == "added" or export.name == "counted" {
+            names.append(export.name)
+        }
+        index = index + 1
+    }
+    var found_count = names.count()
+    console.print("exports", found_count)
+}
+
+func tripled(value: Integer): Integer {
+    return value * scale
+}
+
+func added(first: Integer, second: Integer): Integer {
+    var call = DynamicLibrary.Call(shared.declarations["added"])
+    call.arguments["first"] = first
+    call.arguments["second"] = second
+    return call.call()
+}
+
+func operated(which: Integer, first: Integer, second: Integer): Integer {
+    var call = DynamicLibrary.Call(shared.declarations["operated"])
+    call.arguments["which"] = which
+    call.arguments["first"] = first
+    call.arguments["second"] = second
+    return call.call()
+}
+
+func doubled_sum(first: Integer, second: Integer): Integer {
+    var call = DynamicLibrary.Call(shared.declarations["doubled_sum"])
+    call.arguments["first"] = first
+    call.arguments["second"] = second
+    return call.call()
+}
+
+func bumped(): Integer {
+    var call = DynamicLibrary.Call(shared.declarations["bumped"])
+    return call.call()
+}
+
+func weighted(
+    first: Long,
+    second: Long,
+    third: Long,
+    fourth: Long,
+    fifth: Long,
+    sixth: Long,
+    seventh: Long,
+    eighth: Long,
+): Long {
+    var call = DynamicLibrary.Call(shared.declarations["weighted"])
+    call.arguments["first"] = first
+    call.arguments["second"] = second
+    call.arguments["third"] = third
+    call.arguments["fourth"] = fourth
+    call.arguments["fifth"] = fifth
+    call.arguments["sixth"] = sixth
+    call.arguments["seventh"] = seventh
+    call.arguments["eighth"] = eighth
+    return call.call()
+}
+
+func scaled(value: Double, times: Integer): Double {
+    var call = DynamicLibrary.Call(shared.declarations["scaled"])
+    call.arguments["value"] = value
+    call.arguments["times"] = times
+    return call.call()
+}
+
+func text_length(text: String): Integer {
+    var call = DynamicLibrary.Call(shared.declarations["text_length"])
+    call.arguments["text"] = text
+    return call.call()
+}
+
+func sum_mapped(count: Integer, mapping: Function<Integer, Integer>): Integer {
+    var call = DynamicLibrary.Call(shared.declarations["sum_mapped"])
+    call.arguments["count"] = count
+    call.arguments["mapping"] = mapping
+    return call.call()
+}
