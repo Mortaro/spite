@@ -1609,7 +1609,9 @@ although `settle` may fall back, and `Journal` and the ring end exactly as runni
 singleton only bands call this way takes no lock at all. The bands run copies of the functions they reach that
 write such calls down, so the same functions called anywhere else run as written, with nothing tested.
 A pass that also reads a singleton such a call may change, by any path, runs in order: it would read the
-singleton before the calls of the positions before it were made.
+singleton before the calls of the positions before it were made. A call is written down only when what it changes
+is the singleton's own: its attributes, and lists or dictionaries of numbers or texts it made itself and never hands
+out. A call that writes into a list it was given runs in place, so the band studies it like any other call.
 The singleton is written plainly; the compiler picks this form, and
 `--optimization-report` names it under "Singletons other threads reach".
 
