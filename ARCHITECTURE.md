@@ -765,6 +765,16 @@ lowering made, keeps each block's class tag, and links every chunk and large blo
 the running program's objects ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)).
 Both write their code through `x64/routine_code.spite`. The allocator itself never asks which it was given.
 
+### The plan chooses what a build writes
+
+Once the generator has run, `outputs/outputs.spite` hands the program to an `Outputs.ProgramWriting` the plan chose
+(`BuildPlan.program_writing()`, D4531, spite_compiler#864). `outputs/executable_writing.spite` writes the crash map,
+the executable and its class names and runs the program when asked. `outputs/hosted_executable_writing.spite`, for a
+plan that swaps code on Windows, also writes the reload host and keeps the build for the compile server
+([HOT_RELOAD.md](HOT_RELOAD.md#the-manifest)). `outputs/reload_writing.spite`, for the reload plan, writes the reload
+library and tells what it changed ([HOT_RELOAD.md](HOT_RELOAD.md#the-parts)). Whether the sources are kept after
+lowering is the writing's answer too (`reads_the_sources`): the two that write a host or a reload read them.
+
 ### A session is wired in by the plan
 
 A build that swaps code adds the reloader (`Spite.ReloadPoint`) to the program once the builder is quiet. Whether the

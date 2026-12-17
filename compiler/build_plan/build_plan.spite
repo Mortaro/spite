@@ -23,6 +23,7 @@ var reads_the_console = false
 var repl_port = "0"
 var continues_a_session = false
 var answers_in_the_server = false
+var writes_a_reload_host = false
 
 # ../../DEVELOPMENT_BUILDS.md#the-rule
 func BuildPlan(flags: Dictionary<String, String>) {
@@ -36,6 +37,7 @@ func decide(flags: Dictionary<String, String>) {
     swaps = asks_for_a_session or flags["hot_reload"] == "true"
     var develops_here = flags["target_operating_system"] != "linux"
     has_a_session = asks_for_a_session or swaps and develops_here
+    writes_a_reload_host = swaps and develops_here
     calls_quickly = asks_for_a_session
     holds = swaps or flags["development"] == "true"
     is_lowered = flags["check"] != "true"
@@ -108,6 +110,17 @@ func lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
     settings.passes_foreign_faults = not swaps
     settings.names_its_state = swaps
     return settings
+}
+
+# ../../ARCHITECTURE.md#the-plan-chooses-what-a-build-writes
+func program_writing(): Outputs.ProgramWriting {
+    if reloads {
+        return Outputs.ReloadWriting()
+    }
+    if writes_a_reload_host {
+        return Outputs.HostedExecutableWriting()
+    }
+    return Outputs.ExecutableWriting()
 }
 
 # ../../ARCHITECTURE.md#a-session-is-wired-in-by-the-plan

@@ -1,15 +1,20 @@
 # ../../ARCHITECTURE.md#the-targets
+# ../../ARCHITECTURE.md#the-plan-chooses-what-a-build-writes
 
 type Generator {
     low: LowIntermediaryRepresentation.LoweredProgram
     function_map: String
     reload_host: Model.ReloadHost
-    has_a_reload_host: Boolean
     reload_answer: List<String>
     reload_bytes: Buffer
     reload_written: Boolean
     run: Function<Buffer>
     run_reload: Function<Model.ReloadHost, Long, Dictionary<String, Boolean>, Nothing>
+}
+
+type ProgramWriting {
+    reads_the_sources: Boolean
+    write: Function<Outputs, HighIntermediaryRepresentation.HighProgram, LowIntermediaryRepresentation.LoweredProgram, Generator, Nothing>
 }
 
 var program = Program()
@@ -36,8 +41,9 @@ func take_the_sources(starting_symbols: Symbols.SymbolTable, starting_model: Mod
 }
 
 # ../../ARCHITECTURE.md#what-a-stage-built-is-let-go-once-nothing-reads-it
-func reads_the_sources_after(low: LowIntermediaryRepresentation.LoweredProgram): Boolean {
-    if command_line.writes_high_ir or command_line.reloads or low.hot_reload {
+func reads_the_sources_after(): Boolean {
+    var writing = command_line.plan.program_writing()
+    if command_line.writes_high_ir or writing.reads_the_sources {
         return true
     }
     var report_path = command_line.flags["optimization_report"]
@@ -73,26 +79,11 @@ func run(
     }
     write_the_final_classes()
     fallback low and generator
-    if not command_line.reloads {
-        write_the_crash_map(high.crash_sites)
-    }
     if command_line.writes_low_ir {
         write_low_ir(low)
     }
-    if command_line.reloads {
-        write_the_reload(high, generator)
-        return
-    }
-    write_the_executable(generator)
-    write_the_class_names(low)
-    if generator.has_a_reload_host {
-        write_the_reload_host(high, generator.reload_host, generator.low, "reload_host")
-        var kept_build = CommandLine.CompileServer.KeptBuild(command_line)
-        kept_build.keep()
-    }
-    if command_line.runs_the_program() {
-        run_the_program()
-    }
+    var writing = command_line.plan.program_writing()
+    writing.write(this, high, low, generator)
 }
 
 # ../../DEVELOPMENT_BUILDS.md#before-the-entry-runs
