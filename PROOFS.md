@@ -2947,7 +2947,9 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   writing it again: no other object reads it, and no function of the class reached from outside reads it first.
   The own object is not handed on (passed, kept, compared or answered), the attributes it writes are read only
   through it, and neither its class nor what those attributes hold has a `drop` that does work, so the copies are
-  told apart from the object by nothing the program does.
+  told apart from the object by nothing the program does. A number attribute nothing writes is not copied: every
+  read of it is already its default ([an attribute nothing writes](#an-attribute-nothing-writes-is-read-as-its-default)),
+  and a copy would be the one write that proof was made without.
 - **Buys**: bands for passes that keep per-item working state in their own object, such as a proof's per-function
   `ranges`, `declared` and `proving`.
 - **Missing**: walks given a named function; objects other than the loop's own; attributes read after the loop that
@@ -2957,7 +2959,8 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`write_its_own`,
   `check_the_own_copy`), `owned/own_copy_order.spite`, `owned/own_copy_life.spite`, `owned/written.spite`,
   `banded_loops/own_copies.spite`, `banded_loops/position_loops.spite` (`claim_the_chunks`, `driver`).
-- **Checked by**: tests/band_own_object_copied, tests/band_own_object_read_first_runs_in_order.
+- **Checked by**: tests/band_own_object_copied, tests/band_own_object_read_first_runs_in_order,
+  tests/band_own_object_keeps_a_number_nothing_writes.
 
 ### A singleton that remembers answers is read under its lock
 
