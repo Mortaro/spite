@@ -35,6 +35,8 @@ var _carriage_return = 13
 var _tab = 9
 var _space = 32
 var _pause_milliseconds = 10
+var _first_free_port = 41000
+var _last_free_port = 42999
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#typing-spite-into-a-running-program
 func start(running_a_line: Spite.Function<String?>, console_asked: Boolean, port: Integer) {
@@ -43,9 +45,56 @@ func start(running_a_line: Spite.Function<String?>, console_asked: Boolean, port
     if port > 0 {
         listen(port)
     }
+    _open_the_console()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#remote---repl-port
+func start_on_a_free_port(running_a_line: Spite.Function<String?>, console_asked: Boolean) {
+    line_runner = running_a_line
+    reads_the_console = console_asked
+    listen_on_a_free_port()
+    _open_the_console()
+}
+
+func _open_the_console() {
     fallback reads_the_console
     _start_reading()
     console.write('output', "", "spite> ")
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#remote---repl-port
+func listen_on_a_free_port() {
+    var first = _first_free_port
+    var last = _last_free_port
+    var left = _left_port()
+    if left {
+        first = left
+        last = left
+    }
+    var candidate = first
+    while candidate <= last {
+        fallback not _holds(candidate)
+        candidate = candidate + 1
+    }
+    fallback not left
+    console.error("spite: no port from {_first_free_port} to {_last_free_port} is free on 127.0.0.1, so this run takes no lines: pick one with --repl-port=N")
+}
+
+func _holds(port: Integer): Boolean {
+    var made = Tcp.Server()
+    fallback made.listen_locally(port)
+    server = made
+    console.error("spite: repl listening on 127.0.0.1:{port} (pick one with --repl-port=N); send it a line with spite --connect --command=\"...\" in this folder")
+    _say_who_serves(port)
+    return true
+}
+
+func _left_port(): Integer? {
+    var said = _served_port_file()
+    fallback said and said.exists()
+    var text = said.read_as_string()
+    fallback text
+    return text.trim()
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#remote---repl-port
