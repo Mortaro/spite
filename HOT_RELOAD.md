@@ -196,8 +196,8 @@ before it reads a `reload_call`. `Spite.ReadEvaluatePrintLoop` then keeps the li
 ## A reload writes only the functions whose lowered code changed
 
 A build that swaps code runs no low pass (D3746), so a function's machine code follows from its lowered code alone.
-Every such build digests each lowered function (`UnchangedFunctions`: the printed low representation, its flags and
-its place) and the manifest keeps the digest (`lowered <key> <digest>`). A reload still builds and lowers the whole
+Every such build digests each lowered function (`UnchangedFunctions`, run by the driver and the compile server only
+for such a plan: the printed low representation, its flags and its place) and the manifest keeps the digest (`lowered <key> <digest>`). A reload still builds and lowers the whole
 program, then leaves out of the emission every function whose digest equals the running one: the program already
 runs that code, so only the rest is allocated, emitted and compared. A call into a function left out is resolved
 through the manifest like any call into the running program (`Fixups.fix_a_call` leaves it to the reload library),
