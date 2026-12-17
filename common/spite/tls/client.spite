@@ -1,0 +1,67 @@
+var _connection = Tls.Connection()
+var _trusted = List<Tls.Certificate>()
+var _refusal = ""
+var _loopback_first_part = 127
+
+func connect(address: IpAddress, port: Integer): Boolean {
+    _connection.close()
+    var connection = Tls.Connection()
+    _refusal = connection._connect_to(address, port, _trusted)
+    _connection = connection
+    return _refusal.is_empty()
+}
+
+func connect_locally(port: Integer): Boolean {
+    var address = IpAddress()
+    address._parts = [_loopback_first_part, 0, 0, 1]
+    address._name = "localhost"
+    return connect(address, port)
+}
+
+func trust(certificate: Tls.Certificate) {
+    _trusted.append(certificate)
+}
+
+func get_refusal(): String {
+    return _refusal
+}
+
+func get_closed(): Boolean {
+    return _connection.closed
+}
+
+func get_remote_address(): IpAddress {
+    return _connection.remote_address
+}
+
+func get_remote_port(): Integer {
+    return _connection.remote_port
+}
+
+func read_line(): String? {
+    return _connection.read_line()
+}
+
+func read_as_string(): String? {
+    return _connection.read_as_string()
+}
+
+func read_as_buffer(): Buffer? {
+    return _connection.read_as_buffer()
+}
+
+func write_line(text: String): Boolean {
+    return _connection.write_line(text)
+}
+
+func write_string(text: String): Boolean {
+    return _connection.write_string(text)
+}
+
+func write_buffer(bytes: Buffer): Boolean {
+    return _connection.write_buffer(bytes)
+}
+
+func close() {
+    _connection.close()
+}

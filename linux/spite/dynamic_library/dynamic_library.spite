@@ -1,4 +1,6 @@
 # https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#opening-a-library
+var _system_linker = SystemLinker()
+
 var _kernel_handle: Long = 1
 var _no_place: Long = 0
 var _readable_writable_runnable = 7
@@ -13,6 +15,9 @@ var _x86_64 = 62
 var _loaded_segment = 1
 var _dynamic_segment = 2
 var _thread_local_segment = 7
+var _own_name = 14
+var _c_library_name = "libc.so.6"
+var _linker_name_start = "ld-linux"
 var _dynamic_symbols_section = 11
 var _needed = 1
 var _symbol_hashes = 4
@@ -49,8 +54,13 @@ func _open_library(path: String): Long {
     if path == "kernel" {
         return _kernel_handle
     }
-    var bytes = _shared_object_bytes(path)
+    var located = _located(path)
+    fallback located
+    var bytes = _whole_file(located)
     fallback bytes
+    if _needs_the_c_library(bytes) {
+        return _system_linker.open(located)
+    }
     return _loaded(bytes)
 }
 
@@ -78,6 +88,7 @@ func _exports_of(table: Long): List<DynamicLibrary.Export> {
 
 func _close_library(library_handle: Long) {
     fallback library_handle != 0 and library_handle != _kernel_handle
+    fallback not _system_linker.closes(library_handle)
     var header = _bytes_at(library_handle, _table_header)
     var image = header.read_long_little_endian_at(8)
     var image_size = header.read_long_little_endian_at(16)
@@ -87,22 +98,33 @@ func _close_library(library_handle: Long) {
     _unmapped(library_handle, table_size)
 }
 
-func _shared_object_bytes(path: String): Buffer? {
-    var found = _whole_file(path)
-    if found or path.contains("/") {
-        return found
+func _located(path: String): String? {
+    if path.contains("/") {
+        return path
+    }
+    if _exists(path) {
+        return "./{path}"
     }
     var folders = ["/lib/x86_64-linux-gnu", "/usr/lib/x86_64-linux-gnu", "/lib64", "/usr/lib64", "/lib", "/usr/lib"]
     var index = 0
     while index < folders.count() {
         var folder = folders[index]
-        var in_folder = _whole_file("{folder}/{path}")
-        if in_folder {
+        var in_folder = "{folder}/{path}"
+        if _exists(in_folder) {
             return in_folder
         }
         index = index + 1
     }
     return null
+}
+
+func _exists(path: String): Boolean {
+    var file_path: Path? = path
+    fallback file_path
+    var file = File(file_path)
+    var size = file.byte_count()
+    fallback size
+    return true
 }
 
 func _whole_file(path: String): Buffer? {
@@ -168,6 +190,80 @@ func _is_a_shared_object(bytes: Buffer): Boolean {
     var machine = bytes.read_unsigned_short_little_endian_at(18)
     crash magic and kind and machine
     return magic == _elf_magic and _shared_object == kind and _x86_64 == machine
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#a-library-that-needs-the-c-library
+func _needs_the_c_library(bytes: Buffer): Boolean {
+    fallback _is_a_shared_object(bytes)
+    var headers_at = bytes.read_integer_little_endian_at(32)
+    var header_size = bytes.read_unsigned_short_little_endian_at(54)
+    var header_count = bytes.read_unsigned_short_little_endian_at(56)
+    crash headers_at and header_size and header_count
+    var dynamic_at = -1
+    var dynamic_size = 0
+    var index = 0
+    while index < header_count {
+        var at = headers_at + index * header_size
+        var kind = bytes.read_integer_little_endian_at(at)
+        var file_place = bytes.read_integer_little_endian_at(at + 8)
+        var file_size = bytes.read_integer_little_endian_at(at + 32)
+        crash kind and file_place and file_size
+        if kind == _dynamic_segment {
+            dynamic_at = file_place
+            dynamic_size = file_size
+        }
+        index = index + 1
+    }
+    fallback dynamic_at >= 0
+    var names: Long = 0
+    var wanted = List<Long>()
+    var at = dynamic_at
+    while at < dynamic_at + dynamic_size {
+        var tag = bytes.read_long_little_endian_at(at)
+        var value = bytes.read_long_little_endian_at(at + 8)
+        crash tag and value
+        if tag == _strings {
+            names = value
+        } else if tag == _needed or tag == _own_name {
+            wanted.append(value)
+        }
+        at = at + _dynamic_entry_size
+    }
+    var names_at = _file_place(bytes, names)
+    fallback names_at >= 0
+    index = 0
+    while index < wanted.count() {
+        var name_at = wanted[index]
+        crash name_at
+        var name_place = names_at + _whole(name_at)
+        var name = _text_in(bytes, name_place)
+        if name == _c_library_name or name.starts_with(_linker_name_start) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func _file_place(bytes: Buffer, address: Long): Integer {
+    var headers_at = bytes.read_integer_little_endian_at(32)
+    var header_size = bytes.read_unsigned_short_little_endian_at(54)
+    var header_count = bytes.read_unsigned_short_little_endian_at(56)
+    crash headers_at and header_size and header_count
+    var index = 0
+    while index < header_count {
+        var at = headers_at + index * header_size
+        var kind = bytes.read_integer_little_endian_at(at)
+        var file_place = bytes.read_integer_little_endian_at(at + 8)
+        var place = bytes.read_long_little_endian_at(at + 16)
+        var file_size = bytes.read_long_little_endian_at(at + 32)
+        crash kind and file_place and place and file_size
+        if kind == _loaded_segment and address >= place and address < place + file_size {
+            return file_place + _whole(address - place)
+        }
+        index = index + 1
+    }
+    return -1
 }
 
 func _copy_the_segments(bytes: Buffer, bias: Long) {

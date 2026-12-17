@@ -277,6 +277,15 @@ func Kernel32() {
         ],
         Nothing,
     )
+    _library.declarations["free_virtual"] = DynamicLibrary.FunctionDeclaration(
+        "VirtualFree",
+        [
+            DynamicLibrary.Argument("address", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+            DynamicLibrary.Argument("kind", DynamicLibrary.CInt),
+        ],
+        Nothing,
+    )
     _library.declarations["last_error"] = DynamicLibrary.FunctionDeclaration(
         "GetLastError",
         [],
@@ -969,6 +978,14 @@ func flush_instruction_cache(process: Long, address: Long, size: Integer) {
     call.arguments["process"] = process
     call.arguments["address"] = address
     call.arguments["size"] = size
+    call.call()
+}
+
+func free_virtual(address: Long, size: Long, kind: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["free_virtual"])
+    call.arguments["address"] = address
+    call.arguments["size"] = size
+    call.arguments["kind"] = kind
     call.call()
 }
 

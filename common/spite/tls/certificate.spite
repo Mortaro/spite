@@ -1,0 +1,79 @@
+var _base64 = Base64()
+
+var _chain = List<Buffer>()
+var _private_key = Buffer(0)
+var _pem_line_length = 64
+
+func Certificate(from: String): Certificate? {
+    var made = Tls.Certificate()
+    var blocks = from.split("-----BEGIN ")
+    var index = 1
+    while index < blocks.count() {
+        var block = blocks[index]
+        fallback made._read_block(block)
+        index = index + 1
+    }
+    fallback not made._chain.is_empty()
+    if not made._private_key.is_empty() {
+        fallback made._take_private_key()
+    }
+    return made
+}
+
+func make_self_signed(host_name: String): Boolean {
+    _chain = List<Buffer>()
+    _private_key = Buffer(0)
+    return _make_self_signed(host_name)
+}
+
+func to_string(): String {
+    fallback not _chain.is_empty()
+    var leaf = _chain[0]
+    var encoded = _base64.encode(leaf)
+    var text = "-----BEGIN CERTIFICATE-----\n"
+    var encoded_length = encoded.length()
+    var at = 0
+    while at < encoded_length {
+        var end = at + _pem_line_length
+        if end > encoded_length {
+            end = encoded_length
+        }
+        var line = encoded.slice(at, end)
+        crash line
+        text = "{text}{line}\n"
+        at = end
+    }
+    return "{text}-----END CERTIFICATE-----\n"
+}
+
+func _read_block(block: String): Boolean {
+    var label_end = block.index_of("-----")
+    fallback label_end
+    var label = block.slice(0, label_end)
+    crash label
+    var end_marker = block.index_of("-----END {label}-----")
+    fallback end_marker
+    var body = block.slice(label_end + 5, end_marker)
+    crash body
+    var joined = body.replace("\r", "").replace("\n", "").replace(" ", "")
+    var bytes = _base64.decode(joined)
+    fallback bytes
+    if label == "CERTIFICATE" {
+        _chain.append(bytes)
+    } else if label == "PRIVATE KEY" {
+        _private_key = bytes
+    }
+    return true
+}
+
+func _can_serve(): Boolean {
+    fallback not _chain.is_empty()
+    return _holds_a_private_key()
+}
+
+func _leaf(): Buffer {
+    if _chain.is_empty() {
+        return Buffer(0)
+    }
+    return _chain[0]
+}
