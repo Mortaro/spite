@@ -13,6 +13,7 @@ var _set_flags = 4
 var _nonblocking_flag = 2048
 var _readable = 1
 var _interrupted = -4
+var _system_address_size = 28
 
 func _start_sockets() {
 }
@@ -48,11 +49,14 @@ func _listen_for_clients(): Boolean {
 
 func _accept_handle(): Long {
     var socket = _socket()
-    var nothing: Long = 0
-    var accepted = _system.accept(socket, nothing, nothing, _close_on_exec)
+    var peer = _address_room()
+    var length_slot = _length_slot()
+    var accepted = _system.accept(socket, peer, length_slot, _close_on_exec)
     while accepted == _interrupted {
-        accepted = _system.accept(socket, nothing, nothing, _close_on_exec)
+        length_slot = _length_slot()
+        accepted = _system.accept(socket, peer, length_slot, _close_on_exec)
     }
+    _accepted_from = peer
     if accepted < 0 {
         return -1
     }
@@ -91,13 +95,31 @@ func _switch_blocking(socket: Integer, enabled: Boolean) {
 func _accept_handle_now(): Long {
     _use_nonblocking_calls()
     var socket = _socket()
-    var nothing: Long = 0
-    var accepted = _system.accept(socket, nothing, nothing, _close_on_exec)
+    var peer = _address_room()
+    var length_slot = _length_slot()
+    var accepted = _system.accept(socket, peer, length_slot, _close_on_exec)
+    _accepted_from = peer
     if accepted < 0 {
         return -1
     }
     _switch_blocking(accepted, false)
     return accepted
+}
+
+func _address_room(): Buffer {
+    var room = Buffer(_system_address_size)
+    var index = 0
+    while index < _system_address_size {
+        room.append(0)
+        index = index + 1
+    }
+    return room
+}
+
+func _length_slot(): Buffer {
+    var slot = Buffer(4)
+    slot.append_integer_little_endian(_system_address_size)
+    return slot
 }
 
 func _close_handle() {
