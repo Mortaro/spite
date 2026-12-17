@@ -168,11 +168,13 @@ differs from the manifest's, and that the line does not `load`, refuses the line
 ## A line that only calls a function
 
 A line such as `shot("intro", 2)` names a function of the entry class and hands it only literals. It needs no new
-code, so it compiles nothing (D3741). Every build with a session writes, in `Spite.Session`, `answer_a_line()` (what the
+code, so it compiles nothing (D3741). A build asked for a session (`--repl` or `--repl-port`) writes, in `Spite.Session`, `answer_a_line()` (what the
 console runs for each line), and for each function of the entry whose parameters are all `String`, `Integer`, `Long`,
 `Float`, `Double` or `Boolean` a `_quick_<name>(call)` that reads the arguments from text and calls it, except a getter or a setter by its name
 (`get_shots()`, `set_shots(3)`): a line writes the attribute instead, so such a line is compiled and refused with
-the fix it names, as a full compile refuses it. The manifest
+the fix it names, as a full compile refuses it. The development build a plain `spite` makes writes none (D4703): a
+quick call reaches every function of the entry, so the build would build, and prove over, functions the program
+never calls, and the development build builds what the release build builds; its lines all compile. The manifest
 lists those functions (`quick <name> <kinds> <answer>`). The line's compile (`CommandLine.QuickCall`) starts by
 reading the manifest and the session: when no program file differs from its digest, the session loads nothing, the
 line is one call of such a function with literals of the kinds its parameters take, and no typed name hides it, it
@@ -202,9 +204,10 @@ through the manifest like any call into the running program (`Fixups.fix_a_call`
 and a function written again whose `$alone` copy the program runs gets that copy written again too.
 
 A development start (DEVELOPMENT_BUILDS.md, "How a start runs today") digests every function too, also those it
-leaves to their first call, and the manifest marks those `waiting <key>`. A reload leaves out a waiting function
-whose digest is unchanged, so it keeps its stub; a first call writes a waiting function whatever its digest
-(`UnchangedFunctions.writes_the_waiting`). A function a reload library writes is no longer waiting.
+leaves to their first call, and the manifest marks those `waiting <key>`. A full reload leaves every waiting
+function waiting, while the server's quick reload and a first call write every waiting function they lowered
+(`UnchangedFunctions.writes_the_waiting`; DEVELOPMENT_BUILDS.md, "A reload writes a waiting function it builds
+again"). A function a reload library writes is no longer waiting.
 
 ## A fix in a development build restarts the compile
 
@@ -231,6 +234,32 @@ equals the old text, and `_reload_settle` calls it on every live object of the c
 `Spite.HotReload.reload_now` calls it right after it swaps the code in and before `Reload.rebuilt`
 hears of the reload, through the library's body-less `_settle_the_reload()`, which the lowering turns into a call of
 `_reload_settle` in a build that swaps code and into nothing in any other. A build or a reload that changes no default writes it empty.
+
+## A reload settles with every other thread stopped
+
+`_reload_settle` walks the allocator's chunks and writes into objects, so no other thread may allocate, free or write
+while it runs (spite_compiler#836). A build that swaps code keeps a count of the program's threads that run its code
+(`reload.stop`, named state: a stop request, the count, the stopping thread) and five routines
+(`ThreadStopWriting`):
+
+- **Counted.** The main thread counts itself first thing in `_start`, a pool thread first thing in `_pool_worker`, and
+  code C calls back (`_called_from_c_<n>`) on entry; the trampoline stops counting before it returns to C.
+- **Waits are not counted.** Around every place a thread waits outside the program's code the lowering
+  (`WaitBrackets`) writes `_reload_leave` before and `_reload_come_back` after: a call into C or the system
+  (`waits_outside`, every foreign call of the library), a pause, a lock or a condition wait of the thread primitives,
+  a thread's join, the waits of `Program.sleep` and the scheduler, and the first-call lock's sleep. Coming back counts
+  the thread again and, when a stop is asked, stops counting and waits until it ends.
+- **Check points park.** A check point whose flag is raised calls `_reload_park` before the reload point: under a stop
+  request it leaves and comes back, so it waits there.
+- **The stop.** `_reload_settle` calls `_reload_stop_the_threads` first: it claims the request (another stop already
+  asked parks it until that one ends), then raises the check points' flag every millisecond until it is the only
+  thread counted; after about two seconds it says once that it waits. The walk, the moves, the defaults and the
+  refilled reflection run there, and `_reload_let_the_threads_go` ends the stop. The stopping thread's own waits
+  (a fill that reads a file) never park it.
+
+The alarm thread and the fault handlers never run the program's objects and are not counted. No thread is ever
+stopped inside the allocator, which waits for nothing through these routines. A build that does not swap code writes
+none of this.
 
 ## A reload refreshes what reflection answers
 
@@ -451,14 +480,14 @@ as a full compile does, so a question that breaks the quick path still gets the 
 
 ## A hot-reload build says how far it is
 
-The first build of a `--hot-reload`, `--repl` or `--repl-port` run (and of such a `--build`) prints one line on the
+The first build of a development run (a plain `spite`, `--hot-reload`, `--repl` or `--repl-port`, and of such a `--build`) prints one line on the
 error stream as it enters each phase, with the seconds since the compile started: `spite --hot-reload: reading the
 program (0 s)`, then `resolving names`, `building`, `proving`, `cleaning the built code`, `lowering`, `noting what a
 reload compares` and `writing the executable` (`Diagnostics.Progress`, spite_compiler#803). While it builds, a line
 at most every 10 seconds says how many functions are built, how many wait and the last one built
 (`spite --hot-reload: building, 5120 functions built, 312 waiting, last Game.Hero.update (95 s)`), so a stuck build
 can be told from a slow one, and a build that keeps making new functions shows which (spite_compiler#857). A big program's first build
-takes minutes, and without these lines it looks stalled. A `--check`, a plain build, the compile server and the compile
+takes minutes, and without these lines it looks stalled. A `--check`, a `--release` build, the compile server and the compile
 it runs for a reload print none: a check answers in one report, and a reload's answer is the program's to show.
 On a terminal every line is printed; redirected to a file or a pipe, only the phases entered after the first 5
 seconds are, so a small program's build (and a test that prints the compiler's errors) reads the same each time.

@@ -35,9 +35,7 @@ func run() {
     if not flags.contains("target_operating_system") {
         flags["target_operating_system"] = compiling_build.target_operating_system
     }
-    if flags["hot_reload"] == "true" and not flags.contains("development") {
-        flags["development"] = "true"
-    }
+    choose_the_build()
     only_checks = flags["check"] == "true"
     var asks_for_code = flags.contains("reload_at") or flags.contains("compile_server")
     reloads = asks_for_code and flags["writes_the_start"] != "true"
@@ -47,6 +45,50 @@ func run() {
     if not reloads and not only_checks and not may_start_the_kept_build() {
         remove_the_last_build()
     }
+    if plan.has_a_session and runs_the_program() {
+        remove_a_left_port_file()
+    }
+}
+
+# ../../../spite_documentation/compiler.md#development-and-release-builds
+func choose_the_build() {
+    var develops_here = compiling_build.target_operating_system == "windows" and flags["target_operating_system"] == "windows"
+    if flags["release"] != "true" and develops_here {
+        if not flags.contains("development") {
+            flags["development"] = "true"
+        }
+        if not flags.contains("hot_reload") {
+            flags["hot_reload"] = "true"
+        }
+    }
+    if flags["hot_reload"] == "true" and not flags.contains("development") {
+        flags["development"] = "true"
+    }
+}
+
+# ../../../spite_documentation/repl.md#remote---repl-port
+func remove_a_left_port_file() {
+    var path = beside_the_executable("repl_port")
+    var left_path: Path? = path
+    crash left_path
+    var left = File(left_path)
+    fallback left.exists()
+    var text = left.read_as_string()
+    var written = ""
+    if text {
+        written = text.trim()
+    }
+    var left_port: Integer? = written
+    if left_port {
+        var probe = Tcp.Server()
+        fallback probe.listen_locally(left_port)
+        probe.close()
+    }
+    var removed = left.remove()
+    var writable = Validators.CommandLine.WritableFile.Validator()
+    var writing = Attempt(path, removed)
+    var writable_answer = writable.check(writing)
+    writable_answer.tell()
 }
 
 # ../../HOT_RELOAD.md#a-run-starts-from-the-kept-build
@@ -96,9 +138,7 @@ func take_the_build(model: Model.ProgramModel) {
     }
     writes_high_ir = writes_high_ir or flags["high_ir"] == "true"
     writes_low_ir = writes_low_ir or flags["low_ir"] == "true"
-    if flags["hot_reload"] == "true" and not flags.contains("development") {
-        flags["development"] = "true"
-    }
+    choose_the_build()
     only_checks = flags["check"] == "true"
     plan.decide(flags)
     var command_line_rules = Validators.CommandLine.EveryRule()

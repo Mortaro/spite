@@ -42,7 +42,10 @@ rm -rf "${folder:?}"
 # every copy sits where the runner's would, beside the library and spite_documentation its comments link to
 repositories=$folder/repositories
 mkdir -p "$repositories/spite_spec/tests" "$folder/built" "$folder/results"
-export old new folder repositories
+# the optimised build: --release for a compiler that takes it (spite_compiler#729), nothing for one from before it
+old_release=$(bash "$here/scripts/release_flag.sh" "$old")
+new_release=$(bash "$here/scripts/release_flag.sh" "$new")
+export old new folder repositories old_release new_release
 
 # copy_fresh SOURCE COPY: COPY becomes SOURCE without its .spite and .git folders
 copy_fresh() {
@@ -51,14 +54,20 @@ copy_fresh() {
     tar -C "$1" --exclude=.spite --exclude=.git -cf - . | tar -C "$2" -xf -
 }
 
-# build_with WHICH NAME PROJECT FLAGS...: builds PROJECT with compiler WHICH (old or new), keeps .spite/build in built/WHICH/NAME
+# build_with WHICH NAME PROJECT FLAGS...: builds PROJECT with compiler WHICH (old or new), keeps .spite/build in built/WHICH/NAME;
+# FLAGS naming no development build (--development, --hot-reload, --repl) build the optimised one
 build_with() {
     local which=$1 name=$2 project=$3
     shift 3
     local compiler=$old
+    local release=$old_release
     if [ "$which" = new ]; then
         compiler=$new
+        release=$new_release
     fi
+    case " $* " in
+        *" --development"*|*" --hot-reload"*|*" --repl"*) release="" ;;
+    esac
     # one path for both compilers: a swap build holds the path of the compiler that made it
     local runner=$folder/compilers/$name
     rm -rf "${runner:?}"
@@ -67,7 +76,8 @@ build_with() {
     if [ -f "${compiler%.exe}.functions" ]; then
         ln "${compiler%.exe}.functions" "$runner/spite.functions" || cp "${compiler%.exe}.functions" "$runner/spite.functions"
     fi
-    (cd "$project" && "$runner/spite.exe" "$@" > "$folder/built/$name.$which.log" 2>&1)
+    # shellcheck disable=SC2086
+    (cd "$project" && "$runner/spite.exe" $release "$@" > "$folder/built/$name.$which.log" 2>&1)
     local status=$?
     rm -rf "${runner:?}"
     mkdir -p "$folder/built/$which"
@@ -96,6 +106,13 @@ compare() {
         local second=$folder/built/new/$name/$executable.$extension
         if [ ! -f "$first" ] && [ ! -f "$second" ]; then
             continue
+        fi
+        # a compiler from before spite_compiler#877 writes no "# source" line into .functions: then the new one's
+        # .functions is compared without it
+        if [ "$extension" = functions ] && [ -f "$first" ] && [ -f "$second" ] &&
+            ! sed -n 2p "$first" | grep -q '^# source ' && sed -n 2p "$second" | grep -q '^# source '; then
+            sed 2d "$second" > "$second.unsourced"
+            second=$second.unsourced
         fi
         if ! cmp -s "$first" "$second"; then
             local where

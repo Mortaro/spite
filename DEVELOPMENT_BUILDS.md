@@ -3,9 +3,10 @@
 How a `--hot-reload`, `--repl` or `--check` build starts from a shared cache and loads lazily, and why its answers
 are the release build's answers (spite_compiler#860, D4530). This is a design; what is built so far is step 2a, the
 build plan (`compiler/build_plan/`, spite_compiler#862: the plan chooses the proof and pass lists, and no pass or proof
-tests the mode), step 3, the store and the file entry (`compiler/cache/`, its `contract.md`), and step 4's first form
+tests the mode), step 3, the store, the file entry and the desugared entry with its recorded answers
+(`compiler/cache/`, its `contract.md`), and step 4's first form
 (spite_compiler#866: machine code on a function's first call, `compiler/development/`). The rows it asks for are
-D4531-D4539 in mortaros_spite/DECISIONS.md, step 3's are D4550-D4555 and step 4's D4570-D4579.
+D4531-D4539 in mortaros_spite/DECISIONS.md, step 3's are D4550-D4555 and D4740-D4743, and step 4's D4570-D4579.
 
 His rule, the one every part below is checked against: "we can have different performances in them, but absolutely
 cant have different results".
@@ -88,7 +89,8 @@ game that patches one Slop file would lose all of Slop. With per-file and per-cl
 
 Every key is a digest of:
 
-1. the **compiler digest** (the digest of `spite.exe`, already used by `kept_build.spite` as the build key);
+1. the **compiler digest**: the digest of the compiler's source, which its `.functions` names, so a Windows and a
+   Linux compiler of one source share it (the digest of `spite.exe` for a compiler without it);
 2. the **stage name** and the version of its output format;
 3. the **settings the stage declares it reads** (each stage's contract lists them; a stage that reads a setting it
    did not declare is a bug the step-1 check finds). Most stages read none. `if build.X` loads and folded `Build`
@@ -201,7 +203,9 @@ with `--writes-the-start`, its error stream into `<name>.development_start_said`
 
 When the server ends without writing `<name>.development_start` (a compile error), the batch
 writes `<name>.development_start_ended`, and the run builds and runs the program itself exactly as before, so
-errors are told the same way. `--build`, `--check`, Linux and release builds never start this way.
+errors are told the same way. `--build`, `--check`, Linux and `--release` builds never start this way. Since
+spite_compiler#729 (D4690, D4700) this is what a plain `spite` run on Windows is: a build without `--release` is the
+development build, with the REPL on a free port.
 
 ### What is written whole at the start
 
@@ -247,12 +251,31 @@ with that library. The process swaps it in without keeping its manifest, since t
 newer, and asks again from its next address. In the end, it has taken every library the first process took, in
 the same order. Then it asks like any other process.
 
-### A reload leaves a waiting function waiting
+### A reload writes a waiting function it builds again
 
-A reload compares lowered code to choose what it writes, and then compares machine code. A waiting function has
-only its stub's machine code, so every waiting function that the reload lowers would look changed. A reload of a
-save or a typed line therefore leaves every waiting function waiting. Its first call takes the code of that moment.
-The `rebuilt` list names only the classes whose running code changed.
+A full reload compiles the whole program and compares lowered code, then machine code, to choose what it writes. A
+waiting function has only its stub's machine code, and its lowered code differs whenever a data label moved, so the
+full reload cannot tell an edited waiting function from an unchanged one: it leaves every waiting function waiting.
+A full answer ends the server and a fresh one builds what the program now runs, so a later first call takes the code
+of that moment. The fresh server lowers and digests the program as a start does and answers first calls from that
+lowering.
+
+The compile server's quick reload lowers only what it built again because its text changed, what a changed default
+or layout reaches, and what calls through a `type` that holds a new class. Each of those is written, waiting or
+not, so an edited waiting function is named in `rebuilt` as it is in a build where nothing waits, and a dispatch
+over a grown `type` is compiled again before anything calls it. A waiting function the reload did not build again
+keeps its stub.
+
+### Reflection and dispatch behind a stub
+
+A reflection fill (`<kind>._fill_<described>`) and a function that calls through a `type` are built functions like
+the rest: the start writes them whole when the program reaches them and leaves them to their first call otherwise.
+Their code is the code any build writes from the same sources, so they answer what a build where nothing waits
+answers. A class that appears by a later save is a new file, so the reload is a full one and the fresh server holds
+it; a save that hands an existing class to a `type` lowers every function calling through it again (`GrownTypes`)
+and writes it, as above. `Class.instances` is a list the reading function builds inline, so it follows the same
+rule. A typed line or a save whose new code asks reflection of something the running program never described is
+answered `full` (`QuickReload.reflection_grew`), not by a crash of the server.
 
 ### The kept build is written whole
 
@@ -515,7 +538,9 @@ The read also found inconsistencies the plan removes by construction: `split_cla
 1. **Release identity.** The installed compiler and the step's compiler build the compiler itself and every suite
    program with `--build`; the executables and their `.functions` are compared byte for byte
    (`scripts/release_identity.sh <old> <new>`). A step that
-   must change names (step 5) says so and compares behaviour instead, once.
+   must change names (step 5) says so and compares behaviour instead, once. Each build asks for the optimised one with
+   `--release` (`scripts/release_flag.sh`: nothing for a compiler from before spite_compiler#729), unless the test's
+   flags ask for a development build.
 2. **Same answers in both builds.** A suite list of programs that print reflection, `Class.instances`, walks,
    singletons and their making order, crash reports, and refusals is run in a release build and a development
    build; the outputs must be equal (`runner --both`, whose list is `spite_spec/runner/same_in_both_builds.txt`).
@@ -538,7 +563,7 @@ that delivers each is named here. Issue texts for filing are in work/batch_dc1_e
 | 2a | `build_plan/`: the plan decides once; pass and proof lists per plan; groups A and B's pass and proof skips leave the passes | 1 | 3, 4 | none slower | count 260 down by about 60 |
 | 2b | layout, emitter and allocation implementations behind contracts (`packed`/`movable`, `direct`/`slotted`, `registers`/`frame_slots`) | 2a | 2c, 3, 5 | none slower | count down by about 50 |
 | 2c | `development/`: session wiring, live hooks out of the desugarer, reloader setup, reload plan's outputs and proofs | 2a | 2b, 3, 5 | none slower | count to 0 with 2b |
-| 3 (built) | `cache/` store and the file entry (tokens and tree as parsed; the desugar asks other classes, so it waits for step 6's recorded answers), used by every plan | 1 | 2a-2c, 4 | reading time of Slop and of the game, cold and warm | part of #693 (cache passes between builds), #695 begun (proven equal: check 4) |
+| 3 (built) | `cache/` store, the file entry (tokens and tree as parsed) and the desugared entry (the tree after desugaring, under the answers to the questions desugaring asked: the first recorded answers), used by every plan | 1 | 2a-2c, 4 | reading time of Slop and of the game, cold and warm | part of #693 (cache passes between builds), #695 begun (proven equal: check 4) |
 | 4 | lazy back end: a development start links runtime, entry and stubs; first calls are compiled by the compile server, prefetched along the call graph, on all threads | 2a (2b helps) | 3, 5 | Slop small program start; game start once building finishes | #753's remaining direction (the program and server already talk), most of #803 |
 | 5 | pure functions: per-function numbering, per-function crash sites, class ids, data labels and texts joined at link | 1 | 2b, 2c, 4 | none slower | needed by 6 and 7; open question 2 |
 | 6 | interface and typed-body entries with recorded answers; per-file checks; judges and cross-call facts incremental from summaries; `--check` on the cache | 3, 5, #853 | 7 | `--check` targets in section 6 | #695, #693 |

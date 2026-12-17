@@ -3,9 +3,12 @@
 The settings a run is given.
 
 `command_line.spite` is the entry: `CommandLine`'s `run()` reads `Settings()`, names the program's folder and entry
-(`program_folder`, `program_name`), and removes the last build unless the run is a reload or a `--check`. `connect.spite`
-answers `--connect`, handing the port to `validators/command_line/connect_port` and what the socket answered to
-`validators/command_line/connection`, `settings_file.spite` reads the `.env` file and
+(`program_folder`, `program_name`), chooses the build (`choose_the_build`: without `--release`, on Windows, the
+development build, `--development` and `--hot-reload` unless given, D4700), and removes the last build unless the run
+is a reload or a `--check`, and a port file a run before it left (`.spite/build/<name>.repl_port`, D4702).
+`connect.spite` answers the connect flag, read from the flags given (not a typed setting, since a bare one finds
+the port in the port file of the folder it runs in), handing the port, or the port file's text, to
+`validators/command_line/connect_port` and what the socket answered to `validators/command_line/connection`, `settings_file.spite` reads the `.env` file and
 `reload_host_reader.spite` reads a running program's manifest, and `quick_call.spite` answers a REPL line that only calls
 a function of the entry with literals without compiling anything (`../HOT_RELOAD.md#a-line-that-only-calls-a-function`). `compile_server/` is the compile server a `--hot-reload` or REPL run starts beside the program (its own `contract.md`). `library_folder.spite` finds the standard library
 (`--standard-library-path`, else the volume of the library the compiler preloads when it is built) and what it
@@ -27,6 +30,8 @@ no compiler setting against the `Build` the program declares (`validators/comman
   compiler was built by one that does not fill `_flags`, and would otherwise ignore every flag
   (`validators/command_line/handed_flags`, handed each setting, whether it was given, the flag count and its variable).
 - `CommandLine.runs_the_program()`: neither `--check` nor `--build` was given, so the program is run once it is built.
+- `release`: from `--release`, the compiler's own flag (not a `Build` field): the optimised build. With
+  `--development`, `--hot-reload`, `--repl` or `--repl-port` it is refused (`known_flag`'s `check_the_release`).
 - `writes_high_ir`: from `--high-ir`, a Boolean; the whole program's high representation is written to
   `.spite/build/<name>.high_ir.txt`.
 - `writes_low_ir`: from `--low-ir`, the same for the low representation, `.spite/build/<name>.low_ir.txt`.
@@ -48,7 +53,8 @@ the compiler checks (`Environment.attributes["check"].name` is a compile error f
 removed or misspelled flag stops the build instead of being ignored. A flag joins a group only to say more about it:
 `_outputs` change nothing the program does, `_program_options` are the ones a program reads as `Build.x`,
 `_other_build_reads` the three more `Build` reads (`final_classes`, `desugar`, `target_operating_system`), `_without_a_library` the two a program with no `Build` takes, and
-`_connection` the flags of `--connect`. `scripts/flag_is_one_line.sh` builds a copy of the compiler with one more flag and checks it is read, checked and refused.
+`_connection` the flags of the connect flag (`connect` itself is no attribute: `connect_flag()` names it, and
+`Connect` reads it from the flags given). `scripts/flag_is_one_line.sh` builds a copy of the compiler with one more flag and checks it is read, checked and refused.
 
 ## What it does not do yet
 

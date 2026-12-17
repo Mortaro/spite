@@ -57,7 +57,7 @@ is decided; the programs of [spite_spec](https://github.com/Spite-Language/spite
 - Delegate to a cheaper subagent only when it is cheaper: if the round trips and the cold context cost more quota
   than doing the work inline, do it inline.
 - A fresh clone building from an old seed is not a goal. The installed compiler builds the next one, which becomes the installed one (`scripts/bootstrap.sh`); there are no stepping stones (D1887).
-- The compiler's source is the program `compiler/` (`compiler/compiler.spite`), with `spite/` beside it, which it loads for its settings (spite_compiler#718): build in `compiler/`, `../.spite/spite.exe --build --executable-path=../.spite/spite_next.exe`.
+- The compiler's source is the program `compiler/` (`compiler/compiler.spite`), with `spite/` beside it, which it loads for its settings (spite_compiler#718): build in `compiler/`, `../.spite/spite.exe --release --build --executable-path=../.spite/spite_next.exe` (a build without `--release` is the development build, D4700).
 - Build once per batch of changes (about twelve minutes, on one core), then run [spite_spec](https://github.com/Spite-Language/spite_spec) (see `README.md`).
 
 ## Trains (D4651)

@@ -141,8 +141,10 @@ func take_the_lock() {
     var other = encoder.jump_if(_jump_if_not_equal)
     emit(_stopped)
     fixups.patch_here(other)
+    call_a_stop_routine("_reload_leave")
     emit(_one_into_ecx)
     fixups.call_import("Sleep")
+    call_a_stop_routine("_reload_come_back")
     encoder.byte(_jump_relative)
     var back = encoder.position()
     encoder.dword(0)
@@ -151,6 +153,14 @@ func take_the_lock() {
     var at = encoder.load_address_of(encoder.rax)
     var fixup = Generators.X64.Fixup(at, "", state.program.prompt_objects_label)
     state.data_fixups.append(fixup)
+}
+
+# ../../../HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped
+func call_a_stop_routine(key: String) {
+    fallback state.program.stop_label >= 0
+    var at = encoder.call_relative()
+    var fixup = Generators.X64.Fixup(at, key, 0)
+    state.call_fixups.append(fixup)
 }
 
 # ../../../DEVELOPMENT_BUILDS.md#one-first-call-at-a-time
