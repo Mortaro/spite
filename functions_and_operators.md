@@ -399,6 +399,9 @@ is compiled once for each type a call hands it: `shown(cat)` with `func shown(na
 Each copy is checked as if it were written for that type, so a body that does not fit a copy is a compile error at
 the line in the body, naming the copy and the call that made it. Copies whose machine code comes out the same are
 one function in the executable ([optimizations.md](optimizations.md#functions-whose-machine-code-is-the-same-are-one)).
+A parameter that is a function answering a `union` or a `type` is copied the same way for a function whose answer fits
+it, taking the same parameters: `places.sort_by(distance_of)` with `func distance_of(place: Place): Float` calls a copy of
+`sort_by(measure: Function<Place, Number>)` whose `measure` answers a `Float`.
 
 ```spite
 type Stocked {

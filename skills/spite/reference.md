@@ -625,7 +625,8 @@ its read is the error everywhere.
   (`fixed:`). To call a function of yours with each element, pass it: `names.each(say_hello)`,
   `names.filter(is_short)`, and `any`, `all`, `count`, `find` (the first element it is true
   for, a `T?`), `sort_by` and `sum_by` the same way (`sum_by` totals in the number class its function answers,
-  `Float`, `Long` or `Integer`, and a function answering anything else, a `T?` included, is refused), on a list of anything (a `Dictionary` takes only `each`, `filter` and `sum_by`,
+  `Float`, `Long` or `Integer`, and a function answering anything else, a `T?` included, is refused; `sort_by`
+  takes a function answering any number and sorts by that class's own keys), on a list of anything (a `Dictionary` takes only `each`, `filter` and `sum_by`,
   through its values; ask `dictionary.values().any(f)` for the others), chained with the member
   templates or not (`people.filter_active().each(greeter.greet)`). The function takes the element as its only
   argument and is bound to its instance: `greeter.greet` is `greeter`'s, and a library value's works the same:
@@ -758,14 +759,15 @@ its read is the error everywhere.
   the same way, and a variadic parameter when every value given is of one class (`shout("a", "b")` calls a copy taking a `List<String>`; mixed classes reach it as written); a conversion meets only the exact class it names and a preset takes no argument, so neither has a copy; a parameter the body assigns or copies into an untyped
   local (`var current = node`) keeps its declared type in every copy. A copy calling a function already copied on
   the way to it with bigger types (a recursion that wraps its argument in a list) calls it as written, so copies end.
-- No value or constraint is typed `Number`. Write number code as a generic class that declares the `type` its codegen
-  value needs, listing only what it uses (`generic $number_type: Measure` with `type Measure { sum: Function<Measure, Measure> }`);
-  every number class (`Tiny` to `Double`, not `Boolean`) has the operators' functions, `sum` to `remainder`,
-  `less_than`, `greater_than`, and so may a class of your own (a custom math library). Ask
-  `$value_type.satisfies_type(Number)` (never ten comparisons) to tell a number apart in a walk: it takes any class
-  answering a number's operators (`sum`, `subtract`, `multiply`, `divide`, `remainder` taking and answering the
-  class, `equals`, `less_than`, `greater_than` answering a `Boolean`). There is no `is_number`: Spite code asks what
-  a class can do, never how it is stored.
+- `Number` is the `type` every number class is, declared by the `Spite` root class: `sum`, `subtract`, `multiply`,
+  `divide`, `remainder`, `minimum`, `maximum` taking and answering a number, `absolute`, and `equals`, `less_than`,
+  `greater_than` answering a `Boolean`. Every number class (`Tiny` to `Double`, not `Boolean`) fits it, and so may a
+  class of your own (a custom math library). Write number code generic over it (`generic $number_type: Number`, as
+  `Vector2`/`Vector3`/`Vector4` are) or take a `Number` parameter (`func larger_of(first: Number, second: Number)`),
+  copied per number class it is given, so nothing is boxed; a class may still declare a narrower `type` listing only
+  what it uses. A function passed where a `Function<T, Number>` is wanted may answer any number class (`sort_by`).
+  Ask `$value_type.satisfies_type(Number)` (never ten comparisons) to tell a number apart in a walk. There is no
+  `is_number`: Spite code asks what a class can do, never how it is stored.
   Inside a `type`, its own name in a member means the `type` (any value fitting it), not the class being checked:
   `type Component { render: Function<Component?> }` is met by `render(): Component?` answering any other
   component, and by a `render(): Card?` answering a class that fits. A function's parameters must be exactly the
@@ -977,9 +979,8 @@ its read is the error everywhere.
   `attribute.name == "health"` and `attribute.class == List<Integer>`, which compares the generic arguments too
   (`List<String>` is false; `attribute.class == List` is any list), so the branch not taken is never compiled.
   `attribute.class.satisfies_type(Number)` folds the same way: whether the class can stand in for a type, given by
-  name (a `type`, a union, a class, or `Number`, the compiler's own type of a number's operators, which
-  every number class `Byte` to `Double` and a program's own number class with them satisfy; `Number` cannot be
-  declared or hold a value). On a named value's class known only at run time (`held.class.satisfies_type(Named)`)
+  name (a `type`, a union, a class, or `Number`, the root class's type of a number's operators, which
+  every number class `Byte` to `Double` and a program's own number class with them satisfy). On a named value's class known only at run time (`held.class.satisfies_type(Named)`)
   it is tested while running against the fitting classes; on the class of something holding a call it is a compile
   error: hold the value in a local first. A test folds however it is
   written: inline, in `and`/`or`/`not`, behind a `fallback`, or through a function of the same class whose body is one

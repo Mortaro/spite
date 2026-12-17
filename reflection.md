@@ -767,13 +767,13 @@ the code, the way a class name is written for a `Class`:
 | a class, `Monster` or `List<Integer>` | that class, its generic arguments included |
 | `Number` | a class answering a number's operators: every number class, `Byte` to `Double`, and a program's own |
 
-`Number` is the compiler's own `type`, the operators a number answers: `sum`, `subtract`, `multiply`, `divide` and
-`remainder` (`+`, `-`, `*`, `/` and `%`), each taking the class and answering it, and `equals`, `less_than` and
-`greater_than` (`==`, `<` and `>`), each taking the class and answering a `Boolean`. It is broad, so a program's own
-number class fits it the way any class fits a `type`: a fixed-point or big-number class of a custom math library
-with those eight functions satisfies `Number`, and one missing `remainder` does not. A program names it here and
-cannot declare it, nor hold a value typed `Number`; only the library names it in a signature the compiler fills per call,
-`func sum_by(measure: Spite.Function<$element_type, Number>): Number`, whose total is of the class `measure`
+`Number` is the `type` the `Spite` root class declares, the operators a number answers: `sum`, `subtract`, `multiply`, `divide` and
+`remainder` (`+`, `-`, `*`, `/` and `%`), `minimum` and `maximum`, each taking the class and answering it, `absolute`,
+and `equals`, `less_than` and `greater_than` (`==`, `<` and `>`), each taking the class and answering a `Boolean`. A
+program's own number class fits it the way any class fits a `type`: a fixed-point or big-number class of a custom
+math library with those eleven functions satisfies `Number`, and one missing `remainder` does not. A value, a
+parameter and a generic may be typed `Number` ([values_and_types.md](values_and_types.md#a-number-library-declares-the-type-it-needs)),
+and `func sum_by(measure: Spite.Function<$element_type, Number>): Number` totals in the class `measure`
 answers ([collections.md](collections.md#passing-a-function-for-each-element)). It is the one number question: what a class can do, never how it
 is stored, so `$value_type.is_number` is an error naming `$value_type.satisfies_type(Number)`.
 

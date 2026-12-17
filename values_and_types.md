@@ -323,10 +323,10 @@ any class reaches an attribute through `set_x` and `get_x`, and `set_this` check
 (`crash value >= _smallest_value and value <= _largest_value`, with `-128` and `127` named in `Tiny`), and the
 compiler reads the width and the sign from that range. Reading and writing `this` are the compiler's own, so
 `count.get_this()` is rewritten to `count`, and `count.set_this(4)` on a line of its own to `count = 4`, each with a
-`fixed:` line; a `set_this` whose receiver is not a name or a member path stays an error. `Number`, the
-operators a number answers, is only asked about (`kind.satisfies_type(Number)`,
-[reflection.md](reflection.md#whether-a-class-satisfies-a-type)): no value is typed `Number`, and a class written
-over numbers is generic ([below](#a-number-library-declares-the-type-it-needs)).
+`fixed:` line; a `set_this` whose receiver is not a name or a member path stays an error. `Number` is the
+`type` every number class is, declared by the `Spite` root class in `common/spite/spite.spite`: a value, a
+parameter or a generic is typed `Number` like by any `type`, and `kind.satisfies_type(Number)` asks it
+([below](#a-number-library-declares-the-type-it-needs)).
 A reopening file:
 
 ```gdscript title=spite/integer.spite
@@ -531,15 +531,18 @@ its default where it is read, so it compiles to the number itself, and it bounds
 
 ### A number library declares the type it needs
 
-No value or constraint is typed `Number`. A class written over numbers is generic, and declares, as a `type` of its own,
-the functions its codegen value must have, listing only the operators and functions it uses
-([shapes](#inline-types-and-duck-typing)). The operators `+`, `-`, `*`, `/` and `%` are the functions `sum`,
-`subtract`, `multiply`, `divide` and `remainder`, and `<` and `>` (with `<=` and `>=`) are `less_than` and
-`greater_than`; the type's own name in them means any class that fits it, so an `Integer` adding an `Integer` and
-answering one fits. Every number class, `Tiny` to `Double`, has these functions, so it fits such a type the way any class
-fits a type, by having its members ([what fits a type](#what-fits-a-type)), and so does a program's own number
-class that has them, and `Boolean` fits none of them. The class is compiled once per number class it
-is given, so the values stay plain machine numbers and nothing is boxed. `$value_type.satisfies_type(Number)` asks,
+`Number` is the `type` of what every number class answers: the operators `+`, `-`, `*`, `/` and `%`, which are the
+functions `sum`, `subtract`, `multiply`, `divide` and `remainder`, `<` and `>` (with `<=` and `>=`), which are
+`less_than` and `greater_than`, `equals`, and `minimum`, `maximum` and `absolute`. The type's own name in them means
+any class that fits it, so an `Integer` adding an `Integer` and answering one fits. Every number class, `Tiny` to
+`Double`, has these functions, so it fits `Number` the way any class fits a type, by having its members
+([what fits a type](#what-fits-a-type)), and so does a program's own number class that has them, and `Boolean` and
+`String` do not. A class written over numbers is generic over `Number` (`generic $number_type: Number`), as the
+library's vectors are ([game_maths.md](game_maths.md)), or declares a `type` of its own listing only what it uses
+([shapes](#inline-types-and-duck-typing)); a function taking a `Number` is copied per number class it is given
+([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
+The class is compiled once per number class it is given, so the values stay plain machine numbers and nothing is
+boxed. `$value_type.satisfies_type(Number)` asks,
 while compiling, whether a type answers a number's operators, which is how a walk over types tells numbers apart
 ([metaprogramming.md](metaprogramming.md#asking-what-a-generic-was-given)):
 

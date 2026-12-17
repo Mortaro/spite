@@ -18,13 +18,13 @@ each answering a new vector: `+` is `sum`, `-` `subtract`, `*` and `/` work part
 `==` compares every part. Scaling by a number is `scaled(factor)`, since one name is one function and `*` already
 takes a vector.
 
-A vector holds any number class: `Vector2`, `Vector3` and `Vector4` are generic over a class that fits the
-[`type` each declares](values_and_types.md#a-number-library-declares-the-type-it-needs) (`Vector3Component` in `Vector3`, each with the
+A vector holds any number class: `Vector2`, `Vector3` and `Vector4` are generic over
+[`Number`](values_and_types.md#a-number-library-declares-the-type-it-needs), the type every number class is (the
 operators, `equals`, `minimum`, `maximum` and `absolute`), taken from the parts it is made with, so
 `Vector3(1.0, 2.0, 2.0)` is a `Vector3<Float>`, `Vector2(5, 1)` a `Vector2<Integer>`, and a `Vector3<Double>` keeps
 `Double`'s precision. There is no `Vector3i` or `Vector3d`: the class is written out where a type is named,
 `func move(by: Vector3<Float>)`, and each class is its own packed copy of the code. A class that does not fit is
-refused where the vector is made: `Vector3<String>` is "'String' does not fit type 'Vector3Component', which 'Vector3'
+refused where the vector is made: `Vector3<String>` is "'String' does not fit type 'Number', which 'Vector3'
 requires of $number_type: it has no function 'subtract'", and `Vector3i` is an unknown type.
 
 `linear_interpolate(target, amount)` is this vector at 0 and `target` at 1, and it does not clamp: 2 goes as far

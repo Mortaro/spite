@@ -388,7 +388,7 @@ compiling and kept in the executable only when read while running.
 Whether a class can stand in for a type is a question that takes an argument, the type's name:
 `attribute.class.satisfies_type(Number)` in a walk is `true` in the copies for numbers and `false` in the others, so
 a walker branches on numbers with no test left at run time. It takes a `type`, a union, a class or
-`Number`, the compiler's own type of the operators a number answers, which every number class and a program's own
+`Number`, the root class's type of the operators a number answers, which every number class and a program's own
 number class satisfy ([reflection.md](reflection.md#whether-a-class-satisfies-a-type)):
 
 ```gdscript
