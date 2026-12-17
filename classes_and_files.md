@@ -1232,8 +1232,9 @@ reader already knows which folder they are in. Three or more such names in one f
 (D1849, D4765): it makes the folder, moves the files into it (`backend/high_block.spite` becomes
 `backend/high/block.spite`, and `backend/high.spite` becomes `backend/high/high.spite`, the folder's own class),
 renames each constructor, writes every use of the classes through the folder (`Backend.HighBlock()` becomes
-`Backend.High.Block()`, a bare `HighBlock` becomes `High.Block`), puts one more `../` in front of each moved file's
-comment links, and prints one `fixed:` line listing the first three and `(and 9 more)` for the rest. A folder inside
+`Backend.High.Block()`, a bare `HighBlock` becomes `High.Block`, and plain `Block` in the moved files), reads the
+program's files it had not read yet so a use in one of them is renamed too, puts one more `../` in front of each
+moved file's comment links, and prints one `fixed:` line listing the first three and `(and 9 more)` for the rest. A folder inside
 the program's folder is a class with no `load`, so the move writes none. It stays an error naming the folder to move
 them into when the move could go wrong: the folder exists already, another class has one of the names or the new
 name would hide one, a moved file holds a `load`, or a file the compiler does not write (a markup file, a generated
