@@ -27,7 +27,7 @@ while [ "$round" -le "$rounds" ]; do
   echo "round $round: $(date +%T)"
   chmod +x "$previous"
   # a Linux build has no development build, so it is the optimised one with or without --release (spite_compiler#729)
-  (cd "$root/compiler" && SPITE_CACHE="$out/cache_$round" /usr/bin/time -v "$previous" --build --target-operating-system=linux \
+  (cd "$root/compiler" && CACHE_PATH="$out/cache_$round" /usr/bin/time -v "$previous" --build --target-operating-system=linux \
     "--standard-library-path=$library" "--executable-path=$made" > "$out/r$round.log" 2> "$out/r$round.time")
   code=$?
   grep -E "Elapsed|Maximum resident" "$out/r$round.time"

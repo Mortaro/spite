@@ -129,10 +129,10 @@ with and the next build hits it (spite_compiler#889).
 
 ### Where it lives
 
-Per user, per machine, one tree per compiler digest:
-
-- Windows: `%LOCALAPPDATA%\Spite\cache\<compiler digest>\`
-- Linux: `$XDG_CACHE_HOME/spite/<compiler digest>/`, else `~/.cache/spite/<compiler digest>/`
+In the folder `--cache-path` names, one tree per compiler digest (D5009, spite_compiler#897): the program's own
+`.spite/cache/` by default, or a folder several programs name, which they then share. The flag, `CACHE_PATH` in the
+environment or the program's `.env` set it, like any other setting. The sweep removes only a compiler's tree (a folder
+holding `last_used`), so a folder named for the cache that holds other things keeps them.
 
 Inside a compiler's tree:
 

@@ -9,9 +9,10 @@ whether its output came from here. No stage tests the build mode to use it, and 
   path and the program's folder; the compiler's tree, `<root>/<compiler digest>/`, is made on first use. `entry(key)`
   answers an entry's bytes or `null`; `keep(key, bytes)` writes one; `record_of(early_key)` and
   `keep_record(early_key, record)` do the same for records. Nothing else writes in the tree.
-- `command_line/cache_root.spite` (in `command_line`, the only reader of the environment) chooses the root:
-  `SPITE_CACHE` when set (tests point it at a folder of their own), else `%LOCALAPPDATA%\Spite\cache` on Windows,
-  `$XDG_CACHE_HOME/spite` or `$HOME/.cache/spite` elsewhere. Without one, the store is off and every stage runs.
+- `command_line/cache_root.spite` (in `command_line`, the only reader of the environment) chooses the root, the
+  `--cache-path` setting (D5009, spite_compiler#897): the flag, else `CACHE_PATH` in the environment, else the
+  program's `.env`, else the program's own `.spite/cache`; a relative path counts from the program's folder. It names
+  no system. Programs that name the same folder share its entries.
 - `compiler_digest.spite`: what names the running compiler's tree, so a new compiler starts a new tree and never
   reads an entry another compiler wrote: the digest of its source when its `.functions` names one (below), else the
   SHA-256 of its executable, hashed once per compiler file and remembered in `<root>/compilers/` under its path, size
@@ -40,7 +41,7 @@ whether its output came from here. No stage tests the build mode to use it, and 
 
 ## A cache folder can be sent
 
-A cache folder copied to another path or machine and named by `SPITE_CACHE` is reused whole (D4556): no key or
+A cache folder copied to another path or machine and named by `--cache-path` is reused whole (D4556): no key or
 entry holds an absolute path or anything of the machine, and the compilers memo is only a shortcut keyed by the
 compiler's own path, so on another machine the compiler is hashed once. Only a stage whose output differs per system
 (machine code, system calls) will put the target in its key; the file entry and the desugared entry put none, so a
@@ -62,7 +63,7 @@ paths in `command_line`, never what a stage writes.
 
 Two compilers of one source share a tree, so a round of a fixed-point build would take what the round before it
 worked out: `scripts/bootstrap.sh`, `scripts/selfbuild_on_linux.sh` and `scripts/release.sh` give each round a cache
-of its own (`SPITE_CACHE`).
+of its own (`CACHE_PATH`, which an older compiler leaves unread instead of refusing a flag it does not know).
 
 ## The tree of one compiler
 

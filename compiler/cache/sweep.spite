@@ -53,11 +53,19 @@ func sweep_the_trees() {
     var index = 0
     while index < found.count() {
         var entry = found[index]
-        if entry.class == Directory and entry.path != tree and entry.folder_name != "compilers" and is_older_than("{entry.path}/last_used", unused) {
+        if entry.class == Directory and entry.path != tree and is_a_tree(entry) and is_older_than("{entry.path}/last_used", unused) {
             remove_away(entry)
         }
         index = index + 1
     }
+}
+
+# ../../DEVELOPMENT_BUILDS.md#where-it-lives
+func is_a_tree(folder: Directory): Boolean {
+    var marker: Path? = "{folder.path}/last_used"
+    fallback marker
+    var file = File(marker)
+    return file.exists()
 }
 
 func remove_away(folder: Directory) {
