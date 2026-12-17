@@ -2,6 +2,7 @@ var state = Generators.WindowsX64.EmitterState()
 var encoder = Generators.X64.Encoder()
 var fixups = Generators.WindowsX64.Fixups(state)
 var frames = Generators.WindowsX64.Frames(state)
+var names = Generators.WindowsX64.SystemNames()
 
 func ImportCall(starting_state: Generators.WindowsX64.EmitterState) {
     state = starting_state
@@ -30,11 +31,11 @@ func emit(calling: LowIntermediaryRepresentation.Instructions.ImportCall) {
         }
         index = index + 1
     }
-    if calling.library.is_empty() {
+    if calling.family.is_empty() {
         fixups.call_import(calling.name)
     } else {
-        crash calling.library == "ucrtbase.dll"
-        fixups.call_library_import(calling.name)
+        var c_name = names.c_runtime_name(calling.family, calling.name, calling.answer_decimal_size)
+        fixups.call_library_import(c_name)
     }
     if calling.answer_decimal_size > 0 {
         encoder.rax_from_the_first_decimal_register(calling.answer_decimal_size == 8)

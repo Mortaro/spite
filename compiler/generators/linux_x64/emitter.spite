@@ -43,6 +43,8 @@ var system_routines = SystemRoutines(state)
 var store_instruction = Instructions.Store(state)
 var thread_identity_instruction = Instructions.ThreadIdentity(state)
 
+var _called_from_c = "_called_from_c_"
+
 func Emitter(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     encoder = state.encoder
     state.program = starting_program
@@ -56,12 +58,25 @@ func Emitter(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
 func emitted(): Buffer {
     state.span_keys.append("_stop_and_small_blocks")
     state.span_starts.append(0)
+    var rescues = CrashRescues(state)
+    if rescues.rescues() {
+        rescues.emit_the_crash_rescue()
+    }
     runtime_routines.emit_the_stop_routine()
+    if rescues.rescues() {
+        rescues.emit_the_rescued_call()
+        rescues.emit_the_rescued_check_point()
+    }
     state.start_routine = system_routines.emit_the_start(state.program.entry)
     state.small_blocks.emit_the_routines(state.stop_routine)
     if state.program.vector_loops > 0 {
         state.kernels.emit_the_detection()
     }
+    var first_calls = FirstCalls(state)
+    if first_calls.waits_for_first_calls() {
+        first_calls.emit_the_stub()
+    }
+    state.routines_end = encoder.position()
     var copies = LowIntermediaryRepresentation.AloneCopies(state.program)
     copies.find()
     state.alone_copies = copies.copied
@@ -70,6 +85,7 @@ func emitted(): Buffer {
     state.span_keys.append("_system_routines")
     var routines_start = encoder.position()
     state.span_starts.append(routines_start)
+    state.system_routines_start = routines_start
     system_routines.emit_the_routines()
     state.code_end = encoder.position()
     if state.program.place_table >= 0 {
@@ -114,6 +130,15 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     if state.program.hot_reload {
         jump_through_the_slot(key)
     }
+    if function.key.starts_with(_called_from_c) {
+        system_routines.emit_the_callback_adopting()
+    }
+    var first_calls = FirstCalls(state)
+    if first_calls.waits_for_its_first_call(function.key) {
+        first_calls.call_the_stub()
+        state.function_ends[key] = encoder.position()
+        return
+    }
     var prologue_start = encoder.position() - start
     state.block_fixups = List<Generators.X64.Fixup>()
     state.allocation = Generators.X64.Allocation(function, state.convention)
@@ -128,6 +153,8 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     state.current_block = 0
     var outgoing = state.convention.shadow_space + 8 * block_analysis.most_arguments_of(function)
     state.current_is_resumable = function.is_resumable
+    var rescues = CrashRescues(state)
+    state.current_arms_the_rescue = rescues.arms_the_rescue(function)
     state.current_ends_a_thread = function.ends_a_thread
     state.current_answer_decimal_size = function.answer_decimal_size
     if function.is_resumable {
