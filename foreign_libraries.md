@@ -743,19 +743,21 @@ linked program: it maps `/lib64/ld-linux-x86-64.so.2`, hands it a small program 
 `libc.so.6`, with the process's own environment and auxiliary vector (read from `/proc/self`), and lets it run until
 it would start that program. By then the system has set the C library up exactly as for any program of its own, and
 every library is opened with its `dlopen`, which runs its start functions; the table a call searches lists the
-library's exported symbols, read from its file, each function behind a small stub.
+library's exported symbols, read from its file, at their own addresses.
 
-The C library keeps its thread state in the `fs` register, where a Spite program keeps its own (D4189), so the two
-take turns: each stub puts the C library's thread state in `fs` for the length of the call and Spite's back before it
-returns, and only one thread at a time is inside such a library, the others waiting at the stub. What this means for a
-program:
+The C library keeps its thread state in the `fs` register and a Spite program keeps its own in `gs` (D4849), so
+each is left to its owner and the table a call searches points at the library's own functions: no stub, no lock and
+no switch is between a call and C. What this means for a program:
 
-- **Calls into these libraries take turns.** Threads that call them never run C at the same time; the C library sees
-  one thread.
-- **No calling back.** A library opened this way must not call a Spite function: a callback would run Spite with the
-  C library's state in `fs`. A binding passes data, never a Spite function.
-- **A fault names less.** A fault inside such a library still stops the program with a `spite.fault` line, without the
-  library and the foreign function it was in.
+- **Calls run at once.** Every thread that calls into these libraries runs C at the same time as the others. A
+  thread's first call into any foreign library, once the C library is open, gives that thread the C library's thread
+  state, made by the system's dynamic linker as for a thread of its own (`_dl_allocate_tls`), and lets it go when the
+  thread ends; the thread that opened the C library keeps the one the dynamic linker made for it.
+- **Calling back works.** C may call a Spite function, for one call or through a
+  [`ForeignCallback`](#for-as-long-as-the-program-keeps-it-foreigncallback), and from a thread it made: such a
+  thread is given Spite's own thread state the first time it calls back.
+- **A fault names the function.** A fault inside such a library stops the program with a `spite.fault` line that
+  names the foreign function and its library, as for any library ([When a foreign call faults](#when-a-foreign-call-faults)).
 - **The system's search.** A name with no `/` found in the working folder is opened from there (`./name`); any other
   is looked for by the system's dynamic linker, in its own folders and cache.
 
