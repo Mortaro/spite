@@ -136,6 +136,150 @@ func reads_the_line_as_written(built: AbstractSyntaxTree.Shapes.SourceFile, line
     return false
 }
 
+# A statement of a function that holds tags reads as written when the statement written at its line prints the same
+# as the one built there: the written function then holds the built statement, so a fix made to it is written into
+# the file as it is written, tags kept (D4901).
+# ../../../spite_documentation/markup.md#how-it-is-written
+func reads_the_statement_as_written(
+    built: AbstractSyntaxTree.Shapes.SourceFile,
+    declaration: Compiler.Declaration,
+    line: Integer,
+): Boolean {
+    var written = tree_as_written(built)
+    fallback written
+    var written_function = counterpart_in(written, declaration)
+    fallback written_function
+    var built_statements = statements_at(declaration, line)
+    var written_statements = statements_at(written_function, line)
+    var index = written_statements.count() - 1
+    while index >= 0 {
+        var found = written_statements[index]
+        if puts_back(found, built_statements) {
+            return true
+        }
+        index = index - 1
+    }
+    return false
+}
+
+func counterpart_in(
+    written: AbstractSyntaxTree.Shapes.SourceFile,
+    declaration: Compiler.Declaration,
+): Compiler.Declaration? {
+    var index = 0
+    while index < written.declarations.count() {
+        var candidate = written.declarations[index]
+        if candidate.class == declaration.class and candidate.line == declaration.line {
+            return candidate
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func statements_at(declaration: Compiler.Declaration, line: Integer): List<AbstractSyntaxTree.Walk.Found.Statement> {
+    var holder = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    holder.declarations.append(declaration)
+    var walk = AbstractSyntaxTree.Walk(holder)
+    var found = List<AbstractSyntaxTree.Walk.Found.Statement>()
+    var index = 0
+    while index < walk.statements.count() {
+        var candidate = walk.statements[index]
+        var statement = candidate.statement
+        if statement and statement.line == line {
+            found.append(candidate)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func puts_back(
+    written: AbstractSyntaxTree.Walk.Found.Statement,
+    built: List<AbstractSyntaxTree.Walk.Found.Statement>,
+): Boolean {
+    var written_statement = written.statement
+    fallback written_statement
+    var holder = written.holder
+    fallback holder
+    var written_printer = Printers.Spite.StatementPrinter(written_statement)
+    var shown = written_printer.text()
+    var index = 0
+    while index < built.count() {
+        var candidate = built[index]
+        var built_statement = candidate.statement
+        if built_statement and built_statement === written_statement {
+            return true
+        }
+        if built_statement {
+            var built_printer = Printers.Spite.StatementPrinter(built_statement)
+            if built_printer.text() == shown {
+                replace_in(holder.statements, written_statement, built_statement)
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func replace_in(
+    statements: List<Compiler.WrittenStatement>,
+    replaced: Compiler.WrittenStatement,
+    replacement: Compiler.WrittenStatement,
+) {
+    var index = 0
+    while index < statements.count() {
+        var statement = statements[index]
+        if statement === replaced {
+            statements[index] = replacement
+            return
+        }
+        index = index + 1
+    }
+}
+
+# A change to a block of a function that holds tags is made to the block as written that holds the statement put
+# back at its line (D4901); any other block is changed as it is.
+# ../../../spite_documentation/markup.md#how-it-is-written
+func written_block_of(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    block: List<Compiler.WrittenStatement>,
+    line: Integer,
+): List<Compiler.WrittenStatement> {
+    var written = printed_tree(tree)
+    if written === tree {
+        return block
+    }
+    var target = statement_at(block, line)
+    if not target {
+        return block
+    }
+    var walk = AbstractSyntaxTree.Walk(written)
+    var index = 0
+    while index < walk.statements.count() {
+        var found = walk.statements[index]
+        var holder = found.holder
+        if found.statement === target and holder {
+            return holder.statements
+        }
+        index = index + 1
+    }
+    return block
+}
+
+func statement_at(block: List<Compiler.WrittenStatement>, line: Integer): Compiler.WrittenStatement? {
+    var index = 0
+    while index < block.count() {
+        var statement = block[index]
+        if statement.line == line {
+            return statement
+        }
+        index = index + 1
+    }
+    return null
+}
+
 func shown_alone(file: AbstractSyntaxTree.Shapes.SourceFile, declaration: Compiler.Declaration): String {
     var holder = AbstractSyntaxTree.Shapes.SourceFile(file.path, file.namespace)
     holder.declarations.append(declaration)
@@ -180,7 +324,8 @@ func replaced_later(
     moved: List<Compiler.WrittenStatement>,
     problem: Diagnostics.Problem,
 ) {
-    var change = LaterChange(block, line, written, moved, false)
+    var changed = written_block_of(tree, block, line)
+    var change = LaterChange(changed, line, written, moved, false)
     change.problem = problem
     later_changes.append(change)
     found_later(tree, problem)
@@ -195,7 +340,8 @@ func cut_later(
     problem: Diagnostics.Problem,
 ) {
     var none_moved = List<Compiler.WrittenStatement>()
-    var change = LaterChange(block, line, written, none_moved, true)
+    var changed = written_block_of(tree, block, line)
+    var change = LaterChange(changed, line, written, none_moved, true)
     change.problem = problem
     later_changes.append(change)
     found_later(tree, problem)
