@@ -26,7 +26,8 @@ A number is written in plain digits, and `_` may separate them for reading: `1_0
 `0.000_01` a hundred-thousandth, a `_` standing only between two digits: the compiler takes a misplaced one out,
 so `1__000` becomes `1_000`, `1000_` becomes `1000` and `12._5` becomes `12.5`, each with a `fixed:` line.
 A decimal has digits on both sides of its point (`.5` is not a number). There is no exponent: a number written with
-one is written out in full, so `2.5e3` becomes `2_500.0` (a decimal stays a decimal) and `1e-5` becomes `0.00001`
+one is written out in full, so `2.5e3` becomes `2_500.0` (a decimal stays a decimal), `1e-5` becomes `0.00001`,
+and a whole number past the largest `Long` becomes a decimal, `1e51` written `1_000_..._000.0`
 ([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
 
 An integer literal is an `Integer` and a decimal literal a `Float`. A whole number too big for an `Integer` is a
@@ -82,7 +83,8 @@ sees is zero (`total / 0`) is a compile error. Float division stays IEEE: `x / 0
 `%` on a `Float` or a `Double` is the remainder of the division cut toward zero, so it keeps the sign of the left
 side as a whole number's does: `-7.5 % 2.0` is `-1.5`, `730.5 % 360.0` is `10.5`, and `x % 0.0` is not-a-number.
 A decimal prints with the fewest digits that read back as the same value, so a `Float` `0.1` prints `0.1`, never
-`0.100000001`; a value that would need an exponent prints with one (`1e+21`, `1.0000000000000001e-05`), and
+`0.100000001`; a value that would need an exponent prints with one, still with the fewest digits (`1e+21`, `1e-05`,
+`1e+51`, `1.7976931348623157e+308`), and
 infinity and not-a-number print `inf` and `nan` on every system.
 The same holds for `-` in front of a value (`-lowest` with the smallest `Integer`, or any unsigned value but `0`),
 and for the smallest signed value divided by `-1`. A number written into a name it does not fit (`var small: Byte =
@@ -386,6 +388,16 @@ A decimal is worked out for speed, and its last bits are never a promise. A deci
 order, which is what lets a loop over decimals run several at a time; `Float.NotANumber()` and the infinities still
 behave as they always do. A loop that compares decimals with `==` or `!=` keeps every step in the order written,
 so what an exact comparison sees is exact.
+
+### A number carries nothing but its value
+
+A number is only the bytes of its value, so a number class keeps no attribute beside them: its own room
+(`var _buffer = Buffer(8)`) and its [named numbers](#named-numbers), read as the number they name, are all it holds.
+Reading or writing any other attribute in a reopened number class is a compile error naming the attribute and what to
+do instead: `'_digits' is a List<Integer> kept in Double, and a Double is only the 8 bytes of its value, so it carries
+nothing beside them: keep the List<Integer> in a singleton class and bind that singleton as a local where it is used`.
+A singleton is bound as a local in the function that uses it, as in every value class
+([classes_and_files.md](classes_and_files.md#singletons)), and a number written to is a local of the function.
 
 ### Bitwise functions
 
