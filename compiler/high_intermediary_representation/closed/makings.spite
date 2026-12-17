@@ -178,7 +178,7 @@ func value_of(value: Compiler.Value?): Value {
         HighIntermediaryRepresentation.Values.Class.Membership: return failed()
         HighIntermediaryRepresentation.Values.Function.ValueCall: return failed()
         HighIntermediaryRepresentation.Values.NumberRoom: return failed()
-        HighIntermediaryRepresentation.Values.ShapeCall: return failed()
+        HighIntermediaryRepresentation.Values.ShapeCall: return shape_called(value)
         HighIntermediaryRepresentation.Values.EnumText: return failed()
         HighIntermediaryRepresentation.Values.EnumFromText: return failed()
         HighIntermediaryRepresentation.Values.Class.Object: return failed()
@@ -388,6 +388,24 @@ func called(call: HighIntermediaryRepresentation.Values.Call): Value {
     if not receiver.object or call.function.owner != receiver.object.class_key {
         return failed()
     }
+    run(key, receiver.object, arguments)
+    return run_answer
+}
+
+# ../../../PROOFS.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing
+func shape_called(call: HighIntermediaryRepresentation.Values.ShapeCall): Value {
+    if not call.receiver or call.shape.compares_the_held_class or call.member.is_an_attribute {
+        return failed()
+    }
+    var receiver = value_of(call.receiver)
+    var arguments = values_of(call.arguments)
+    if has_failed {
+        return unknown()
+    }
+    if not receiver.object {
+        return failed()
+    }
+    var key = "{receiver.object.class_key}.{call.member.name}"
     run(key, receiver.object, arguments)
     return run_answer
 }

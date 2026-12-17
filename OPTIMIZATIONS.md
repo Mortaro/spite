@@ -247,23 +247,23 @@ default by what the code after it writes. It asks again on every reload
 
 ```spite
 var no_program = Model.ProgramModel()
-var layout = Layout(no_program)
+var no_placing = HighIntermediaryRepresentation.Layout.Packed()
+var layout = HighIntermediaryRepresentation.Layout(no_program, no_placing)
 
-func Layout(starting_program: Model.ProgramModel) {
+func Layout(starting_program: Model.ProgramModel, starting_placing: ClassPlacing) {
     program = starting_program
+    placing = starting_placing
     offsets["Spite.FunctionValue.address"] = 16
     program.order.each(note_the_back_references)
-    if program.reload_host {
-        seed_the_class_ids(program.reload_host)
-    }
+    placing.seed_the_class_ids(this)
     ...
 }
 ```
 
-`Layout(no_program)` loops, writes a dictionary and can reach a `crash`, so the rules
+`Layout(no_program, no_placing)` loops, writes a dictionary and calls through a `type`, so the rules
 [above](#defaults-the-constructor-replaces-are-never-made) cannot call it quiet. But the program it is handed is one
-its own defaults just made: its lists are empty and its `reload_host` is `null`, so every loop stops before its first
-turn and the `if` is never taken. When a default left out is not quiet by those rules, the compiler runs its making
+its own defaults just made: its lists are empty, so every loop stops before its first turn, and the placing is a
+`Packed` it made, so the call through `ClassPlacing` runs `Packed.seed_the_class_ids`, which does nothing. When a default left out is not quiet by those rules, the compiler runs its making
 while compiling, on what the making itself makes ([the proof](PROOFS.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing)):
 numbers, `null`, text constants and the objects it makes are known, everything else (a decimal, a parameter of the
 class whose default it is, an object handed in) is not. If the run reaches its end, the default is quiet and goes. Every `FunctionLowering`
@@ -273,7 +273,7 @@ of 1.79 s (median of 10, #326).
 
 **When it applies:** to a default the constructor replaces, or one nothing reads, whose making
 `high_optimization_passes/replaced_defaults` asks about. The run follows calls into the functions of the objects it
-made, `if`s and loops whose conditions it knows, and the standard library's own code for lists, dictionaries and
+made (a call through a `type` on one of them runs the function of the class it holds, spite_compiler#864), `if`s and loops whose conditions it knows, and the standard library's own code for lists, dictionaries and
 buffers like any other code, so a program's own class built on a `Buffer` is followed the same way. It knows a text
 constant as the `String` the lowering writes for it (its length and its bytes, never written to), and each compiler
 intrinsic that code meets by what the lowering makes of it, written once in

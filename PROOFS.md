@@ -1284,7 +1284,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   object's attributes as its defaults and functions write them; a text constant as the `String` and `Buffer` the
   lowering writes, its length and bytes, marked never to be written); a decimal and anything read through an object
   it did not make are not. It follows `if`s and loops by their conditions and calls into a function of an object it
-  made or a text constant, the library's included. A compiler intrinsic (a library function with no body) is
+  made or a text constant, the library's included; a call through a `type` on such an object runs the function of
+  the class it holds (spite_compiler#864). A compiler intrinsic (a library function with no body) is
   answered by `closed/intrinsics.spite` from what the lowering makes of it, `LowIntermediaryRepresentation.Lowering.Meanings`
   (the one `Arithmetic` a number intrinsic is, the `Load` or `Store` a buffer access is, a list's item size, the
   bounds a narrowing checks, the numbers a text constant holds), which the lowering itself emits from, worked out by
@@ -1311,7 +1312,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `value.spite`, `object.spite` and `cell.spite`), reading `low_intermediary_representation/lowering/meanings.spite`
   and `low_intermediary_representation/numbers.spite`; asked by `quiet_values.spite` for the defaults `replaced_defaults` drops, when a making is not
   quiet by [the rules above](#a-quiet-value-changes-nothing-handed-in-and-never-halts).
-- **Checked by**: tests/default_replaced_runs_on_what_it_makes, tests/default_replaced_runs_through_its_own_buffer,
+- **Checked by**: tests/default_replaced_runs_on_what_it_makes, tests/default_replaced_runs_through_a_shape_call, tests/default_replaced_runs_through_its_own_buffer,
   tests/default_kept_runs_into_a_crash.
 
 ### The one class a `type` admits
