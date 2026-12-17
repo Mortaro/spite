@@ -1,0 +1,44 @@
+var console = Console()
+
+func BinaryThroughAClassSOwnToBuffer() {
+    var log = Log()
+    log.stamp.minutes = 75
+    log.stamp.seconds = 30
+    log.label = "b"
+    var writer = BinaryWriter<Log>()
+    var bytes = writer.write(log)
+    var size = bytes.count()
+    var reader = BinaryReader<Log>()
+    var read = reader.read(bytes)
+    crash read
+    console.print("log", size, read.stamp.minutes, read.stamp.seconds, read.label)
+    var stamps = List<Stamp>()
+    var first = Stamp()
+    first.minutes = 3
+    stamps.append(first)
+    var second = Stamp()
+    second.minutes = 700
+    stamps.append(second)
+    var list_writer = BinaryWriter<List<Stamp>>()
+    var list_bytes = list_writer.write(stamps)
+    var list_size = list_bytes.count()
+    var list_reader = BinaryReader<List<Stamp>>()
+    var read_list = list_reader.read(list_bytes)
+    crash read_list
+    var last = read_list.last()
+    crash last
+    console.print("list", list_size, last.minutes)
+    var bad = Buffer(2)
+    bad.append(1)
+    bad.append(9)
+    var stamp_reader = BinaryReader<Stamp>()
+    var failed = stamp_reader.read(bad)
+    var nothing_read = true
+    if failed {
+        nothing_read = false
+    }
+    console.print("short bytes fail", nothing_read)
+    var own_schema = writer.schema()
+    var read_schema = reader.schema()
+    console.print("schema", own_schema == read_schema)
+}
