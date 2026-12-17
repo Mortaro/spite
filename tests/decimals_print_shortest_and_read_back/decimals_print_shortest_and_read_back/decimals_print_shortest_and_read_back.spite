@@ -1,0 +1,102 @@
+var console = Console()
+
+var _multiplier: Long = 6364136223846793005
+var _increment: Long = 1442695040888963407
+var _first_seed: Long = 20261217
+
+func DecimalsPrintShortestAndReadBack() {
+    print_the_powers_of_ten()
+    print_the_edges()
+    print_the_floats()
+    round_trip_many()
+}
+
+func print_the_powers_of_ten() {
+    var exponent = -25
+    while exponent <= 25 {
+        var text = "1e{exponent}"
+        var read: Double? = text
+        crash read
+        var shown = read.to_string()
+        var again: Double? = shown
+        crash again
+        var same = again.bits() == read.bits()
+        console.print(text, shown, same)
+        exponent = exponent + 1
+    }
+}
+
+func print_the_edges() {
+    var tenth: Double = 0.1
+    var fifth: Double = 0.2
+    var three_tenths: Double = 0.3
+    var summed = tenth + fifth
+    console.print(tenth, fifth, three_tenths, summed)
+    var big: Double = 1_000_000_000_000_000_000_000_000_000_000_000_000_000_000_000_000_000.0
+    var minus_big = -big
+    console.print(big, minus_big)
+    var largest = Double.Largest()
+    var smallest = Double.Smallest()
+    console.print(largest, smallest)
+    var texts = [
+        "5e-324"
+        "4.9406564584124654e-324"
+        "2.4703282292062328e-324"
+        "2.4703282292062327e-324"
+        "1e-310"
+        "2.225073858507201e-308"
+        "2.2250738585072014e-308"
+        "1.7976931348623157e308"
+        "123456789012345680000"
+        "0.000001"
+        "0.0001"
+        "1e16"
+        "1e17"
+        "12345678901234567"
+        "9007199254740993"
+        "8.98846567431158e307"
+    ]
+    var index = 0
+    while index < texts.count() {
+        var text = texts[index]
+        var read: Double? = text
+        crash read
+        var read_bits = read.bits()
+        console.print(text, read, read_bits)
+        index = index + 1
+    }
+}
+
+func print_the_floats() {
+    var tenth = 0.1
+    var large = 10_000_000_000.0
+    var odd = 11_000_000_000.0
+    var tiny = 0.00001
+    var largest = Float.Largest()
+    console.print(tenth, large, odd, tiny, largest)
+}
+
+func round_trip_many() {
+    var seed = _first_seed
+    var tried = 0
+    var differing = 0
+    var count = 0
+    while count < 1000 {
+        seed = seed.wrapping_multiply(_multiplier)
+        seed = seed.wrapping_sum(_increment)
+        var value = seed.bits_as_double()
+        if value.is_finite() {
+            var shown = value.to_string()
+            var again: Double? = shown
+            crash again
+            if again.bits() != value.bits() {
+                differing = differing + 1
+                var value_bits = value.bits()
+                console.print("differs", shown, value_bits)
+            }
+            tried = tried + 1
+        }
+        count = count + 1
+    }
+    console.print("round trips", tried, differing)
+}
