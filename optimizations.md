@@ -1552,6 +1552,20 @@ and writes back only its own slot. It may read anything no pass writes, and call
 passes down (`seen.each(note)`); a pass that takes a `fallback` runs in order. The body moves into a function of its own that each band runs
 over its positions; the counter ends at the list's count, as the loop leaves it.
 
+A pass may also keep its working state in the object whose function holds the loop, as a proof keeps what it learns
+about one function in its own attributes before going on to the next. That runs in bands when every attribute a pass
+writes there is written before the pass reads it, through every call on the same object: each band then works on a
+copy of the object, and the band that runs the list's last position writes those attributes back, so after the loop
+the object holds what the last pass left, as running in order leaves it. An attribute that some pass may leave
+unwritten must not be read after the loop before it is written again. The object must not be handed on (passed,
+kept or compared), and neither it nor what those attributes hold may have a `drop` that does work; otherwise the
+loop runs in order, and the optimization report names the attribute.
+
+A pass may read the list's other items when no pass changes an item, as a pass that counts how many of a list's
+texts start with its own reads them all. It may also name a singleton it only reads, as an object it makes often
+does in an attribute default, when the singleton's end at exit runs no `drop` and no call on it waits for the loop
+to end.
+
 **What is checked when it runs.** Two items may share a list a pass writes, so the loop first walks every item and
 everything a pass writes through it (only along attributes and items that can lead there) and checks each is held
 exactly once. Anything held twice runs the whole loop in order. Below the count at which bands pay, it runs in order

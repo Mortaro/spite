@@ -676,6 +676,10 @@ they do not.
 spite --optimization-report=.spite/optimization.md --check
 ```
 
+With `--check` the report costs no build: the compiler still runs every optimisation a build runs, all but turning
+the program into machine code, so it lists the same places in the time a check takes, except the drop places,
+which only a build has.
+
 The report has one section per optimisation, with how many places it lists:
 
 - **Lists that hold references**: each `List<T>` whose items are kept as references, at the line that first made
