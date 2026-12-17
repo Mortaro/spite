@@ -219,15 +219,16 @@ func type_of_a_path(path: List<String>, arguments: List<AbstractSyntaxTree.Shape
         }
     }
     var suggestion = suggested_type(path, found)
-    var suggestion_answer = unknown.check_a_suggestion(found, suggestion, named_here, state)
-    if suggestion_answer.is_fixable() and named_here {
+    var typed_here = written_in_the_source(named_here)
+    var suggestion_answer = unknown.check_a_suggestion(found, suggestion, typed_here, state)
+    if suggestion_answer.is_fixable() and typed_here {
         var fixing = Fixes.AfterBuilding.EveryFix()
-        fixing.fixed_a_suggested_type(state, named_here, suggestion, here, "unknown type '{written}'")
+        fixing.fixed_a_suggested_type(state, typed_here, suggestion, here, "unknown type '{written}'")
         found = state.symbols.find(suggestion, state.context.file.namespace)
         written = suggestion
     }
-    var called_here: Compiler.Expression? = null
-    if not named_here and not found {
+    var called_here = constructor_named(named_here)
+    if not called_here and not typed_here and not found {
         called_here = called_path_at(here, written)
     }
     var called_answer = unknown.check_a_called_suggestion(found, suggestion, called_here, state)
@@ -249,6 +250,19 @@ func type_of_a_path(path: List<String>, arguments: List<AbstractSyntaxTree.Shape
 }
 
 # ../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
+func written_in_the_source(
+    named: AbstractSyntaxTree.Shapes.Types.NamedType?,
+): AbstractSyntaxTree.Shapes.Types.NamedType? {
+    fallback named and not named.made_by
+    return named
+}
+
+func constructor_named(named: AbstractSyntaxTree.Shapes.Types.NamedType?): Compiler.Expression? {
+    fallback named
+    return named.made_by
+}
+
+# ../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
 func called_path_at(place: Place, written: String): Compiler.Expression? {
     var tree = state.symbols.files[place.path]
     fallback tree
@@ -257,7 +271,7 @@ func called_path_at(place: Place, written: String): Compiler.Expression? {
     while index < walk.expressions.count() {
         var held = walk.expressions[index]
         var expression = held.expression
-        if held.line == place.line and expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        if held.line == place.line and names_a_class(expression) {
             var printer = Printers.Spite.ExpressionPrinter(expression)
             var printed = printer.text()
             if printed == written {
@@ -267,6 +281,15 @@ func called_path_at(place: Place, written: String): Compiler.Expression? {
         index = index + 1
     }
     return null
+}
+
+func names_a_class(expression: Compiler.Expression?): Boolean {
+    fallback expression
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return true
+    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return expression.is_a_class_name
 }
 
 func names_a_run_time_class(path: List<String>): Boolean {

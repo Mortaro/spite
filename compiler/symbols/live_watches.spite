@@ -778,15 +778,26 @@ func call_at_the_end(
     while index < tree.declarations.count() {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == function_name and declaration.body {
-            var called = generated.parsed_expression(call, declaration.line)
-            var statement = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(called)
-            statement.line = declaration.line
-            declaration.body.statements.append(statement)
+            append_once(generated, declaration.body, call, declaration.line)
             return true
         }
         index = index + 1
     }
     return false
+}
+
+# ../../../spite_documentation/compiler.md#inspect-merged-classes
+func append_once(
+    generated: AbstractSyntaxTree.Markup.GeneratedMembers,
+    body: AbstractSyntaxTree.Shapes.Statements.Block,
+    call: String,
+    line: Integer,
+) {
+    fallback not generated.makes_the_call(body, call)
+    var called = generated.parsed_expression(call, line)
+    var statement = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(called)
+    statement.line = line
+    body.statements.append(statement)
 }
 
 # ../../../spite_documentation/markup.md#a-read-the-compiler-cannot-follow

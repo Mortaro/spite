@@ -139,10 +139,10 @@ func check_a_called_suggestion(
     state: NameResolution.ResolutionState,
 ): Validators.Answer {
     fallback not found and not suggestion.is_empty()
-    fallback called and called.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var called_name = name_of_the_class(called)
     var segments = suggestion.split(".")
     var last = segments.last()
-    fallback segments.count() >= 2 and last == called.name
+    fallback segments.count() >= 2 and last == called_name
     fallback state.symbols.find(suggestion, state.context.file.namespace)
     fallback state.context.bound_types.is_empty()
     var path = state.context.file.path
@@ -152,6 +152,15 @@ func check_a_called_suggestion(
     var fixable = Validators.Answer()
     fixable.fix = "write '{suggestion}'"
     return fixable
+}
+
+func name_of_the_class(called: Compiler.Expression?): String {
+    fallback called
+    if called.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return called.name
+    }
+    fallback called.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return called.name
 }
 
 func check(

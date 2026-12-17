@@ -1022,8 +1022,60 @@ func holds_a_repository(folder: String): Boolean {
     var git_path: Path? = "{folder}/.git"
     crash git_path
     var git_folder = Directory(git_path)
+    if git_folder.exists() {
+        return true
+    }
     var git_file = File(git_path)
-    return git_folder.exists() or git_file.exists()
+    fallback git_file.exists()
+    var pointer = git_file.read_as_string()
+    fallback pointer
+    return is_pointed_back(folder, pointer)
+}
+
+# ../../../spite_documentation/packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
+func is_pointed_back(folder: String, pointer: String): Boolean {
+    var line = pointer.trim()
+    fallback line.starts_with("gitdir:")
+    var length = line.length()
+    var named = line.slice(7, length)
+    fallback named
+    var admin = resolved_beside(folder, named)
+    fallback not admin.is_empty()
+    var admin_path: Path? = admin
+    fallback admin_path
+    var admin_folder = Directory(admin_path)
+    fallback admin_folder.exists()
+    var back_path: Path? = "{admin}/gitdir"
+    fallback back_path
+    var back_file = File(back_path)
+    if not back_file.exists() {
+        return is_a_module_folder(admin)
+    }
+    var back = back_file.read_as_string()
+    fallback back
+    var named_back = resolved_beside(admin, back)
+    var own = resolved("{folder}/.git")
+    var pointed = resolved(named_back)
+    return own.lower_case() == pointed.lower_case()
+}
+
+func resolved_beside(folder: String, named: String): String {
+    var trimmed = named.trim()
+    fallback not trimmed.is_empty()
+    var named_path: Path? = trimmed
+    fallback named_path
+    if named_path.is_rooted {
+        return trimmed
+    }
+    return "{folder}/{trimmed}"
+}
+
+func is_a_module_folder(admin: String): Boolean {
+    var head_path: Path? = "{admin}/HEAD"
+    fallback head_path
+    var head = File(head_path)
+    var modules = admin.replace("\\", "/")
+    return head.exists() and modules.contains("/.git/modules/")
 }
 
 # ../../../spite_documentation/packages.md#a-package-is-fixed-by-its-own-compile

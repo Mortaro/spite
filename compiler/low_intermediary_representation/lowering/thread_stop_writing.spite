@@ -1,10 +1,12 @@
 var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
 var machine = MachineWriting(lowering)
+var locked_labels = List<Integer>()
 
 var _requested = 0
 var _running = 8
 var _stopping_thread = 16
+var _lock_owner = 40
 var _rounds_before_it_says_so: Long = 2000
 var _waits_text = "spite: the reload waits for the program's other threads to reach a check point or a wait before it settles the objects already made\n"
 
@@ -12,11 +14,20 @@ func ThreadStopWriting(
     starting_layout: HighIntermediaryRepresentation.Layout,
     starting_program: LowIntermediaryRepresentation.LoweredProgram,
     starting_slots: Dictionary<String, Integer>,
+    locked: List<String>,
 ) {
     var writer_state = FunctionLoweringState()
     writer_state.start_from(starting_layout, starting_program, starting_slots)
     lowering = FunctionLowering(writer_state)
     machine = MachineWriting(lowering)
+    var singletons = Singletons(writer_state)
+    var index = 0
+    while index < locked.count() {
+        var key = locked[index]
+        var label = singletons.slot_label_of(key)
+        locked_labels.append(label)
+        index = index + 1
+    }
 }
 
 # ../../../HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped
@@ -24,8 +35,11 @@ func write_the_stop() {
     fallback not machine.is_written("_reload_leave")
     machine.program.stop_label = machine.zeroed_label(24)
     machine.program.name_state(machine.program.stop_label, "reload.stop")
+    write_the_held_locks()
     write_the_leave()
     write_the_come_back()
+    write_the_counted("_reload_leave", "_reload_leave_always")
+    write_the_counted("_reload_come_back", "_reload_come_back_always")
     write_the_park()
     write_the_stop_of_the_threads()
     write_the_go_on()
@@ -54,7 +68,7 @@ func called(key: String) {
 
 # ../../../HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped
 func write_the_leave() {
-    machine.begin("_reload_leave", 0)
+    machine.begin("_reload_leave_always", 0)
     var state = stop()
     added(state, _running, -1)
     machine.answered_nothing()
@@ -63,7 +77,7 @@ func write_the_leave() {
 
 # ../../../HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped
 func write_the_come_back() {
-    machine.begin("_reload_come_back", 0)
+    machine.begin("_reload_come_back_always", 0)
     var state = stop()
     var top = machine.loop_top()
     added(state, _running, 1)
@@ -101,10 +115,51 @@ func write_the_park() {
     var goes_on = machine.opened_when(clear)
     machine.answered_nothing()
     machine.closed(goes_on)
-    called("_reload_leave")
-    called("_reload_come_back")
+    leave_out_a_lock_holder()
+    called("_reload_leave_always")
+    called("_reload_come_back_always")
     machine.answered_nothing()
     machine.finish()
+}
+
+# ../../../HOT_RELOAD.md#a-thread-that-holds-a-singletons-lock-is-not-stopped
+func write_the_held_locks() {
+    machine.begin("_reload_holds_a_lock", 0)
+    var thread = machine.thread_now()
+    var index = 0
+    while index < locked_labels.count() {
+        var label = locked_labels[index]
+        var slot = machine.data_at(label)
+        var owner = machine.loaded(slot, _lock_owner)
+        var mine = machine.compared('equal', owner, thread)
+        var holds = machine.opened_when(mine)
+        var yes = machine.constant_of(1)
+        machine.answered(yes)
+        machine.closed(holds)
+        index = index + 1
+    }
+    var no = machine.constant_of(0)
+    machine.answered(no)
+    machine.finish()
+}
+
+# ../../../HOT_RELOAD.md#a-thread-that-holds-a-singletons-lock-is-not-stopped
+func write_the_counted(key: String, always: String) {
+    machine.begin(key, 0)
+    leave_out_a_lock_holder()
+    called(always)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func leave_out_a_lock_holder() {
+    fallback not locked_labels.is_empty()
+    var no_arguments = machine.none_listed()
+    var held = machine.called("_reload_holds_a_lock", no_arguments)
+    var holds = machine.compared_to('not_equal', held, 0)
+    var leaves = machine.opened_when(holds)
+    machine.answered_nothing()
+    machine.closed(leaves)
 }
 
 # ../../../HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped
@@ -127,8 +182,8 @@ func write_the_stop_of_the_threads() {
     machine.writing.emit(claimed)
     var another_stops = machine.compared_to('not_equal', before, 0)
     var won = machine.loop_while(another_stops)
-    called("_reload_leave")
-    called("_reload_come_back")
+    called("_reload_leave_always")
+    called("_reload_come_back_always")
     machine.loop_back(claiming, won)
     var thread = machine.thread_now()
     machine.stored(state, _stopping_thread, thread)

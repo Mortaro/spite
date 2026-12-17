@@ -111,6 +111,10 @@ So an edit inside a body changes that file's entry and that class's bodies. It c
 class asks a question whose answer changed, and nothing else is rebuilt. An edit to a public signature changes the
 interface digest, and only entries that asked about that class are rebuilt.
 
+A file the build rewrites (the formatter, a fix with one answer) is read again from the text it wrote, under the same
+settings the first reading had (`AbstractSyntaxTree.again`), so its entry is kept under the key the next build asks
+with and the next build hits it (spite_compiler#889).
+
 ### What invalidates what
 
 | change | rebuilt | kept |
@@ -193,19 +197,20 @@ with `--writes-the-start`, its error stream into `<name>.development_start_said`
    maps, writes the port file (it already listens) and writes `<name>.development_start`, so the program starts at
    once (D4662).
 3. The run prints what the server said and runs the executable attached, as before. Meanwhile the server digests
-   every lowered function and writes `<name>.reload_host` and the kept build, with each source's digest as it was
-   built, so a save made while it digests is a change like any other; then it answers what was asked
+   every lowered function, on every thread (each digest is the function's own), and writes `<name>.reload_host`
+   and the kept build, with each source's digest as it was built (a file the start fixed, the text its fixes wrote,
+   so a late change notice of that write is answered `unchanged`), so a save made while it digests is a change like any other; then it answers what was asked
    meanwhile, in order, and goes on answering saves, typed lines and first calls. A first call asked before then
    waits for the server, as it waits for any answer. When the program ends, the run sends `ended` and returns at
-   once without waiting for the answer (D4670): the server rests and writes the kept build whole when it gets
-   there, and a next run first asks it `settled` and reads the kept build only once it is answered, so it never
-   reads a half-written one.
+   once without waiting for the answer (D4670): the server rests at once, and a next run first asks it `settled`
+   and reads the kept build only once it is answered, so it never reads a half-written one. That run takes the
+   resting server and runs the started executable again (D4760).
 
 When the server ends without writing `<name>.development_start` (a compile error), the batch
-writes `<name>.development_start_ended`, and the run builds and runs the program itself exactly as before, so
-errors are told the same way. `--build`, `--check`, Linux and `--release` builds never start this way. Since
-spite_compiler#729 (D4690, D4700) this is what a plain `spite` run on Windows is: a build without `--release` is the
-development build, with the REPL on a free port.
+writes `<name>.development_start_ended`, the watcher started for the program ends at once, and the run builds and
+runs the program itself exactly as before, so errors are told the same way. `--build`, `--check`, Linux and
+`--release` builds never start this way. Since spite_compiler#729 (D4690, D4700) this is what a plain `spite` run on
+Windows is: a build without `--release` is the development build, with the REPL on a free port.
 
 ### What is written whole at the start
 
@@ -251,6 +256,19 @@ with that library. The process swaps it in without keeping its manifest, since t
 newer, and asks again from its next address. In the end, it has taken every library the first process took, in
 the same order. Then it asks like any other process.
 
+### A library put back after a crash goes to no other process
+
+A save whose new code crashes right after its swap is put back by the program ([HOT_RELOAD.md](HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running)):
+the slots get their running addresses again and `<program>.reload_before` becomes the running manifest
+again. The library still sits at its room address, and a second process would take it `behind` and run the code
+that crashed (spite_compiler#885). So the server keeps, for each library it hands out, the digest of the running
+manifest it was swapped in over (`CommandLine.CompileServer.PutBacks`). Before each question it looks at the last
+one: when `<program>.reload_before` is gone and the running manifest is again the one that library was swapped in
+over, it was put back. The server then writes the library again with no slot in it (`<library>_put_back`: the same
+code at the same address, its imports, no slot pair) and answers `behind` with that one, so a second process moves
+its next address past it exactly as the first process did and runs the code the first process runs. The compile
+server log says `the library at <address> was put back after a crash`.
+
 ### A reload writes a waiting function it builds again
 
 A full reload compiles the whole program and compares lowered code, then machine code, to choose what it writes. A
@@ -280,11 +298,14 @@ answered `full` (`QuickReload.reflection_grew`), not by a crash of the server.
 ### The kept build is written whole
 
 While the server has answered only first calls, it holds the start's lowering, and writes a first call's functions
-from it instead of lowering them again. When the program ends and the server rests, it writes the whole executable
-from that lowering, every function with its machine code, with its manifest and kept build: the next start of the
-same build runs it at once, as a kept build did before, and asks for nothing. Nobody waits for that write: the run
-that ended has already returned, and a next run waits for it only by asking `settled` first (D4670). A save or a typed line forgets the
-start's lowering; then a first call lowers its functions again as a save does, and the kept build stays as it is.
+from it instead of lowering them again. When its quiet while ends with no run taking it, right before it ends, it
+writes the whole executable from that lowering, every function with its machine code, with its manifest (the
+sources' digests as built) and kept build: the next start of the same build runs it at once, as a kept build did
+before, and asks for nothing. It writes nothing when the program ends (D4760): on Slop that write took 25 s, which
+a run started again within a minute waited for. Until then the kept build leaves functions to their first calls,
+so a run starts it only by taking the resting server, which answers them, and builds again otherwise. A save or a typed line forgets the
+start's lowering (a reload answered `unchanged` keeps it); then a first call lowers its functions again as a save
+does, and the kept build stays as it is.
 
 ### What waits for the first call
 
