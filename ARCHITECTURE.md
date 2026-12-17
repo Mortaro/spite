@@ -776,6 +776,18 @@ lowering made, keeps each block's class tag, and links every chunk and large blo
 the running program's objects ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)).
 Both write their code through `x64/routine_code.spite`. The allocator itself never asks which it was given.
 
+### Markup is given its live hooks by the plan
+
+The markup desugarer writes plain code; what a build that reloads adds to it is a set of settings the plan hands it
+(`BuildPlan.live_settings()`, an `AbstractSyntaxTree.Markup.LiveSettings`, D4531, spite_compiler#864): tags named by
+their place so a reload finds them again (`names_tags_by_place`), every brace kept as a piece a reload runs again
+(`keeps_every_brace_live`), every setter kept (`keeps_every_setter`), the writes dispatched through `_live_written`
+(`dispatches_the_writes`), an assembling constructor run again when the tags change (`assembles_again`), tags a
+maker passes kept (`passes_tags_again`), and the `_live_reload` pings and their listeners (`listens_to_reloads`)
+([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-that-changes-the-tags)). A `--hot-reload` or `--repl` build turns them all
+on; every other build none, and writes the code a release build wrote before. The desugared entry of the cache is
+kept under them.
+
 ### The plan chooses which files are read
 
 Which of the program's files the symbols stage reads is a `Symbols.ProgramReading` the plan hands it

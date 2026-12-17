@@ -110,7 +110,7 @@ classes four kinds of question, and records each with its answer in `Desugaring.
 children) and `library <name>` (`Taking` or `Spite.Taking`, as the namespace sees it).
 
 - Its early key is the stage `desugared`, its format's version, the file entry's key of the text the tree was read
-  from, and the one setting it reads (`pings_on_reload`, a `--hot-reload` or `--repl` build). The record under it
+  from, and the live settings the plan gives markup (`LiveSettings.key_text()`, all on in a `--hot-reload` or `--repl` build). The record under it
   lists the questions the first desugaring asked.
 - A build asks those questions again (`Desugaring.answers_now`) and looks for the entry under the early key and
   every question with today's answer. When it is there, it is the tree desugaring would make now: the same tree,

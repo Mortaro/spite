@@ -3,7 +3,7 @@ var types = VisibleTypes()
 var assembling = false
 var owner_name = "this"
 var in_an_assembly = false
-var pings_on_reload = false
+var live_settings = LiveSettings()
 var tags_named = Dictionary<String, Integer>()
 var live_region = -1
 var live_owner = ""
@@ -43,7 +43,7 @@ func Desugarer(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
 
 # ../../../../spite_documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func run() {
-    live.pings_on_reload = pings_on_reload
+    live.settings = live_settings
     live.keeps_a_node = keeps_a_node
     taken_sites.keeps_a_node = keeps_a_node
     taken_sites.taking_class = taking_class
@@ -109,7 +109,7 @@ func lower_a_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionD
     var class_name = file.class_name()
     in_a_constructor = function.is_a_constructor_of(class_name)
     in_an_assembly = in_a_constructor and function.parameters.is_empty()
-    reassembling = in_an_assembly and pings_on_reload and only_assembles(function.body)
+    reassembling = in_an_assembly and live_settings.assembles_again and only_assembles(function.body)
     if reassembling {
         live.reassembles = true
         live.shape = shape_of(function.body)
@@ -781,7 +781,7 @@ func fresh_name(base: String, line: Integer): String {
 
 # ../../../../spite_documentation/markup.md#a-reload-runs-the-pieces-again
 func tag_name(base: String, line: Integer): String {
-    if not pings_on_reload {
+    if not live_settings.names_tags_by_place {
         return fresh_name(base, line)
     }
     var parent = ""
@@ -853,7 +853,7 @@ func built(element: AbstractSyntaxTree.Shapes.Markup.Element): String {
     if is_taken_again {
         made = parsed_value("_live_again_{name}()", element.line)
     }
-    var is_passed_again = pings_on_reload and is_made_by_a_maker and not element.calls_a_function()
+    var is_passed_again = live_settings.passes_tags_again and is_made_by_a_maker and not element.calls_a_function()
     var passed_holder = ""
     if is_passed_again {
         passed_holder = holder_of_a_passed_tag()
@@ -998,7 +998,7 @@ func take_back(element: AbstractSyntaxTree.Shapes.Markup.Element): String {
 
 # ../../../../spite_documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
 func taking_site(name: String): String {
-    if not pings_on_reload {
+    if not live_settings.names_tags_by_place {
         return name
     }
     return "{function_name}_{name}"
