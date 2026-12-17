@@ -1648,7 +1648,7 @@ A statement is one line: anything after it on the same line (after a `return` va
 closes an `if`, `while` or `switch`) is a parse error (`'attribute' is left over after the end of the statement`),
 never a second statement. `return` converts to the function's type, so a local declared only to be returned on
 the next line (`var twice: Long = amount * 2` then `return twice`) is an error: write
-`return amount * 2`. A decimal into a whole number (or a `Double` into a `Float`) is never that case: it is written
+`return amount * 2`. A local zeroing a number that may be null (`var place: Long = places[1]`, `return place`) stays, since zeroing is written only on its own line. A decimal into a whole number (or a `Double` into a `Float`) is never that case: it is written
 on its own line into a `T?` (`var whole: Integer? = scaled.round()`, `crash whole`, `return whole`), and a plain
 `var whole: Integer = scaled.round()` is the narrowing error `this value is a Float, which may not fit in an Integer`,
 unless the value is a local a holding condition bounds on both sides (`var rounded = scaled.round()`, then inside
