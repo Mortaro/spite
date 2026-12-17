@@ -29,8 +29,14 @@ refused where the vector is made: `Vector3<String>` is "'String' does not fit ty
 requires of $number_type: it has no function 'subtract'", and `Vector3i` is an unknown type.
 
 `linear_interpolate(target, amount)` is this vector at 0 and `target` at 1, and it does not clamp: 2 goes as far
-past `target` as `target` is from the start, and -1 goes backwards. `cross` is for `Vector3` only; a `Vector2` and a
-`Vector4` have no `cross`. `normalized()` of the zero vector stays the zero vector rather than becoming
+past `target` as `target` is from the start, and -1 goes backwards. A `Vector3`'s `cross(other)` is the vector square
+to both; a `Vector2`'s is the number `x * other.y - y * other.x`, positive when `other` turns counterclockwise from
+it, and a `Vector4` has none. A `Vector2` also has `perpendicular()`, itself turned a quarter counterclockwise
+(`(-y, x)`), and `rotated(angle)`, itself turned counterclockwise by `angle` radians, a number of its own class
+([angles](#angles)). A `Vector3` reads its parts by index too, `position[1]` being `y` (an index outside 0 to 2
+halts), and `largest_component()` and `smallest_component()` answer its largest and smallest part.
+`point.closest_point_on_segment(start, end)`, on a `Vector2` and a `Vector3`, is the point of the segment nearest
+`point`: an end when `point` lies beyond it, and `start` when the segment is a single point. `normalized()` of the zero vector stays the zero vector rather than becoming
 not-a-number, and `length_squared()` and `distance_squared_to(other)` skip the square root. `minimum` and `maximum` work part by part and pass not-a-number on, as the number
 classes do: a `nan` part stays `nan` in the answer, it is not ignored in favour of the other vector's part.
 
@@ -246,8 +252,12 @@ true true (0, 0, 0, 1)
 
 `AxisAlignedBox(lowest, highest)` is a box along the axes, held as six `Float`s, `lowest_x` to `highest_z`, and read
 back as vectors with `lowest()` and `highest()`: `contains(point)`, `intersects(other)`,
-`united(other)`, `including(point)`, `center()`, `size()`, and `transformed(matrix)`, the box that holds the
-turned and moved one. A `Plane()` is set with `set_point_normal(point, normal)` or `set_parts(x, y, z,
+`united(other)`, `including(point)`, `center()`, `size()`, `expanded(margin)`, the box grown by `margin` on every
+side, `closest_point(point)`, the point of the box nearest `point` (the point itself when it is inside), and
+`transformed(matrix)`, the box that holds the turned and moved one. `AxisAlignedBox.Empty()` is the box of no
+points, its lowest corner at the largest `Float` and its highest at the smallest, so `including` and `united` grow it
+from nothing, and a list of points converts to the box around them, `var around: AxisAlignedBox? = points`, `null`
+for an empty list. A `Plane()` is set with `set_point_normal(point, normal)` or `set_parts(x, y, z,
 distance)`, and `signed_distance_to(point)` says how far in front of it a point is (negative behind it). A plane is its
 `normal_x`, `normal_y`, `normal_z` and `distance`: the points where the normal's dot product with the point, plus
 `distance`, is 0. A new
@@ -260,8 +270,11 @@ matrix`, and culls: `contains_point`, `intersects_sphere(center, radius)` and `i
 farthest along each plane's normal, so it may keep a box that is only near a corner of the frustum, and never drops
 one that is inside. Planes, boxes, rays and frustums work in `Float`: a `Vector3<Double>` handed to one is the error
 "a Vector3<Double> cannot be used where a Vector3<Float> is needed". A `Ray(origin, direction)` picks:
-`hit_plane(plane)`, `hit_box(box)` and `hit_triangle(first, second, third)` answer how far along the ray the hit is,
-as a `Float?` that is `null` when there is none: a miss is an answer, not a failure. The direction does not have to
+`hit_plane(plane)` and `hit_triangle(first, second, third)` answer how far along the ray the hit is, as a `Float?`
+that is `null` when there is none: a miss is an answer, not a failure. `hit_box(box)` and
+`hit_sphere(center, radius)` answer a `RayHit?`, its `along`, how far, and its `normal`, the unit normal of the face
+or the sphere's surface where the ray meets it, pointing out of the box or sphere (for a ray starting inside, the
+face it leaves by; `(0, 0, 0)` for a ray with no direction). The direction does not have to
 be of length 1, and the distance is counted in lengths of it, so a direction of length 2 halves the number. A ray
 parallel to a plane, passing beside a box, or pointing away from a triangle misses; a triangle is hit from either
 side. `origin()` and `direction()` read the ray back as vectors, `point_at(distance)` is the point that far along,
@@ -281,7 +294,7 @@ func GamePickingBasics() {
     var ray = Ray(origin, forward)
     var hit = ray.hit_box(box)
     if hit {
-        console.print("hit {hit} away, at {ray.point_at(hit)}")
+        console.print("hit {hit.along} away, at {ray.point_at(hit.along)}, facing {hit.normal}")
     }
     var backward = Vector3(0.0, 0.0, 1.0)
     var away = Ray(origin, backward)
@@ -294,7 +307,7 @@ func GamePickingBasics() {
 }
 ```
 ```output
-hit 4 away, at (0, 0, 1)
+hit 4 away, at (0, 0, 1), facing (0, 0, 1)
 nothing behind
 ```
 
