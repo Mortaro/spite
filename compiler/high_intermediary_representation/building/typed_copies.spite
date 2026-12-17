@@ -248,7 +248,7 @@ func copy_for(function: Model.FunctionModel, arguments: List<Compiler.Value>): M
         var kept = parameter
         if argument and is_open(parameter.parameter_type) {
             var argument_type = argument.value_type
-            if not argument_type.is_the_same_as(parameter.parameter_type) {
+            if is_another_type(argument_type, parameter.parameter_type) {
                 kept = Model.ParameterModel(parameter.name, argument_type, parameter.is_variadic)
                 var piece = named_piece(argument_type)
                 named.append(piece)
@@ -318,6 +318,18 @@ func copy_for(function: Model.FunctionModel, arguments: List<Compiler.Value>): M
     }
     context.known_function_copies[copy_key] = made
     return made
+}
+
+# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+func is_another_type(given: Model.Type, wanted: Model.Type): Boolean {
+    if given.kind == 'function' and wanted.kind == 'function' {
+        var copied = copied_function_type(given, wanted)
+        if copied {
+            return true
+        }
+        return false
+    }
+    return not given.is_the_same_as(wanted)
 }
 
 # ../../../ARCHITECTURE.md#a-walk-stops-where-it-passed-before
