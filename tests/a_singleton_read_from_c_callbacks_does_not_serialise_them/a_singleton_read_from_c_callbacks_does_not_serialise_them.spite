@@ -1,0 +1,47 @@
+# ../../../spite_compiler/OPTIMIZATIONS.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
+
+var console = Console()
+var comparisons = Comparisons()
+
+var fixture = DynamicLibrary()
+
+var _threads = 8
+var _count = 2000
+
+func ASingletonReadFromCCallbacksDoesNotSerialiseThem() {
+    var fixture_opened = fixture.load_file("tests/a_singleton_read_from_c_callbacks_does_not_serialise_them/fixture.so")
+    crash fixture_opened
+    fixture.declarations["sort_on_threads"] = DynamicLibrary.FunctionDeclaration(
+        "sort_on_threads",
+        [
+            DynamicLibrary.Argument("threads", Integer)
+            DynamicLibrary.Argument("count", Integer)
+            DynamicLibrary.Argument("compare", Long)
+            DynamicLibrary.Argument("context", Long)
+        ],
+        Integer,
+    )
+    fixture.declarations["met_count"] = DynamicLibrary.FunctionDeclaration("met_count", [], Integer)
+    var meeting = fixture.exports.find_by_name("meet")
+    crash meeting
+    comparisons.prepare(meeting.address, _threads)
+    var comparing = ForeignCallback(comparisons.compared, 'context_last')
+    var sorted = sort_on_threads(_threads, _count, comparing.address, comparing.context)
+    console.print("threads sorted by the Spite comparison:", sorted)
+    var met = met_count()
+    console.print("threads inside the library at once:", met)
+}
+
+func sort_on_threads(threads: Integer, count: Integer, compare: Long, context: Long): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["sort_on_threads"])
+    call.arguments["threads"] = threads
+    call.arguments["count"] = count
+    call.arguments["compare"] = compare
+    call.arguments["context"] = context
+    return call.call()
+}
+
+func met_count(): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["met_count"])
+    return call.call()
+}
