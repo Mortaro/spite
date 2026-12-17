@@ -1,0 +1,29 @@
+var trusted = Tls.Certificate()
+var done = false
+var heard = List<String>()
+
+var _port = 47502
+var _closed_port = 47503
+
+func visit() {
+    var nobody = Tls.Client()
+    var answered = nobody.connect_locally(_closed_port)
+    heard.append("nobody: {answered}, {nobody.refusal}")
+    var doubting = Tls.Client()
+    var believed = doubting.connect_locally(_port)
+    heard.append("untrusted: {believed}, {doubting.refusal}")
+    var by_number = Tls.Client()
+    by_number.trust(trusted)
+    var loopback: IpAddress = "127.0.0.1"
+    var named = by_number.connect(loopback, _port)
+    heard.append("wrong name: {named}, {by_number.refusal}")
+    var write_after_a_refusal = by_number.write_line("anyone?")
+    heard.append("a refused client is closed: {by_number.closed}, a write answers {write_after_a_refusal}")
+    var trusting = Tls.Client()
+    trusting.trust(trusted)
+    crash trusting.connect_locally(_port)
+    heard.append("trusted: refusal '{trusting.refusal}'")
+    crash trusting.write_line("the trusted one")
+    trusting.close()
+    done = true
+}

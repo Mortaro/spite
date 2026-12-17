@@ -1,0 +1,42 @@
+# ../../../spite_compiler/OPTIMIZATIONS.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
+
+singleton
+
+var meeting: Long = 0
+var threads = 0
+
+var _number_size = 4
+
+func prepare(starting_meeting: Long, starting_threads: Integer) {
+    meeting = starting_meeting
+    threads = starting_threads
+}
+
+func compared(left: Long, right: Long): Integer {
+    meet()
+    return value_at(right) - value_at(left)
+}
+
+func value_at(address: Long): Integer {
+    var pointer: DynamicLibrary.CPointer = address
+    var memory: DynamicLibrary.CMemory = pointer
+    memory.size = _number_size
+    var bytes: Buffer? = memory
+    crash bytes
+    var value = bytes.read_integer_little_endian_at(0)
+    crash value
+    return value
+}
+
+func meet() {
+    var library = DynamicLibrary()
+    var export = DynamicLibrary.Export("meet", meeting)
+    library.declarations["meet"] = DynamicLibrary.FunctionDeclaration(
+        export,
+        [DynamicLibrary.Argument("threads", Integer)],
+        Nothing,
+    )
+    var call = DynamicLibrary.Call(library.declarations["meet"])
+    call.arguments["threads"] = threads
+    call.call()
+}

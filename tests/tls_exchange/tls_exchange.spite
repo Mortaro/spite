@@ -1,0 +1,41 @@
+var console = Console()
+var program = Program()
+
+var host = Host()
+var visitor = Visitor()
+var frames = 0
+
+var _keyless_port = 47504
+
+func TlsExchange() {
+    var certificate = Tls.Certificate()
+    crash certificate.make_self_signed("localhost")
+    crash host.listen(certificate)
+    var text = certificate.to_string()
+    var lines = text.split("\n")
+    var first_line = lines[0]
+    crash first_line
+    console.print("the certificate as text starts with {first_line}")
+    var shared: Tls.Certificate? = text
+    crash shared
+    visitor.trusted = shared
+    var keyless = Tls.Server()
+    keyless.certificate = shared
+    var listened = keyless.listen_locally(_keyless_port)
+    console.print("the text holds no key, so a server with it listens: {listened}")
+    var one_millisecond = Duration(1, 'milliseconds')
+    while not visitor.done or not host.done {
+        frames = frames + 1
+        if frames == 1 {
+            host.serve()
+            visitor.visit()
+        }
+        program.sleep(one_millisecond)
+    }
+    visitor.heard.each(show)
+    console.print(host.heard)
+}
+
+func show(line: String) {
+    console.print(line)
+}

@@ -1,0 +1,19 @@
+# ../../../spite_documentation/foreign_libraries.md#a-library-that-needs-the-c-library
+
+var console = Console()
+
+var fixture = DynamicLibrary()
+
+func ALinuxBuildReportsAFaultOnAThreadCMade() {
+    var opened = fixture.load_file("tests/a_linux_build_reports_a_fault_on_a_thread_c_made/fixture.so")
+    crash opened
+    fixture.declarations["fault_on_a_new_thread"] = DynamicLibrary.FunctionDeclaration(
+        "fault_on_a_new_thread",
+        [],
+        Nothing,
+    )
+    console.print("before the fault")
+    var call = DynamicLibrary.Call(fixture.declarations["fault_on_a_new_thread"])
+    call.call()
+    console.print("after the fault")
+}
