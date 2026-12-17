@@ -1187,8 +1187,11 @@ fits (`<Label>{count} items</Label>`); a tag with no children self-closing, with
 found after building in every function or attribute that reads the same as written: the file is read again from its
 text, that declaration takes the fix and the tags elsewhere stay tags. So a type a literal already says
 (`var scale: Float = 1`), `<>` on a class that is not generic, a number a preset spells digit for digit and a
-suggested type are written in a file with tags as anywhere else, wherever the declaration they sit in holds no tag. A function that holds tags is built from them, so a fix
-found after building inside it is told as an error instead, except the ones below.
+suggested type are written in a file with tags as anywhere else, wherever the declaration they sit in holds no tag,
+and so are the fixes inside such a function: a local nothing reads, which making does nothing, is removed (`fixed:
+'spare' was never read, and making it does nothing; removed it`), and a parameter of a function replacing a reopened
+one that nothing reads is renamed `_damage`. A function that holds tags is built from them, so a fix found after
+building inside it is told as an error instead, except the ones below.
 
 ### A loop a member template replaces is rewritten in a file that holds tags
 
