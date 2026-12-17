@@ -39,6 +39,10 @@ var deferred_scalars = [
     "Boolean"
 ]
 var answer_slot: Compiler.Value? = null
+var read_singletons = List<String>()
+var touched_singletons = List<String>()
+var walked_deferred = List<String>()
+var touches_any_singleton = false
 var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
 
 func Writes(
@@ -61,6 +65,7 @@ func proves(element_key: String, pass: Model.FunctionModel): Boolean {
         var answered = study(pass, item, no_arguments, no_bindings)
         fallback is_known(answered)
     }
+    refuse_a_singleton_a_call_changes()
     return not gave_up
 }
 
@@ -100,7 +105,71 @@ func proves_a_loop(
             read_block(current, body)
         }
     }
+    refuse_a_singleton_a_call_changes()
     return not gave_up
+}
+
+# ../../../../PROOFS.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func refuse_a_singleton_a_call_changes() {
+    fallback not deferred.is_empty() and not read_singletons.is_empty()
+    touched_singletons = List<String>()
+    walked_deferred = List<String>()
+    touches_any_singleton = false
+    deferred.each(touch_from_a_deferred)
+    var index = 0
+    while index < read_singletons.count() {
+        var key = read_singletons[index]
+        if touches_any_singleton or touched_singletons.contains(key) {
+            var model = high.model.class_named(key)
+            crash model
+            give_up("it reads the singleton `{model.shown}`, which a call it writes down for after the join may change")
+            return
+        }
+        index = index + 1
+    }
+}
+
+func touch_from_a_deferred(function: Model.FunctionModel) {
+    add_once(touched_singletons, function.owner)
+    var key = function.key()
+    touch_from(key)
+}
+
+func touch_from(key: String) {
+    fallback not walked_deferred.contains(key)
+    walked_deferred.append(key)
+    var built = built_by_key[key]
+    fallback built
+    var walk = Proofs.FixpointLoops.ValueWalk()
+    var found = walk.values_in(built.body)
+    found.each(touch_a_value)
+}
+
+func touch_a_value(value: Compiler.Value) {
+    if value.value_type.kind == 'object' {
+        note_a_touched_class(value.value_type.name)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        note_a_touched_class(value.function.owner)
+        var called = value.function.key()
+        touch_from(called)
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        touches_any_singleton = true
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
+        touches_any_singleton = true
+    }
+}
+
+func note_a_touched_class(class_key: String) {
+    var model = high.model.class_named(class_key)
+    fallback model and model.is_singleton
+    add_once(touched_singletons, class_key)
+}
+
+func note_a_singleton_read(class_key: String) {
+    var model = high.model.class_named(class_key)
+    fallback model and model.is_singleton
+    add_once(read_singletons, class_key)
 }
 
 func give_up(reason: String) {
@@ -605,6 +674,7 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
     var object_origin = origin_of(current, read.object)
     var origin = 0
     var attribute = read.attribute
+    note_a_singleton_read(attribute.owner)
     var held = stored_at("{attribute.owner}.{attribute.name}")
     if has(object_origin, fresh) {
         origin = joined(origin, held)
