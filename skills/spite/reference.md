@@ -1505,7 +1505,8 @@ made and its own slot (checked held once when it runs); `list.each(f)`, `list.ma
 the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when `f` is named at the call (not a `var`
 holding a function), and `map` still answers in order; a pass may take `fallback`s and call a singleton's
 function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
-calls down and they run after the loop, in the list's order); bands take small chunks of the list in turn, so uneven
+calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
+order); bands take small chunks of the list in turn, so uneven
 passes balance across the threads; what it runs at once prints what running in order prints, and the first crash stops
 the program. Counts are atomic only in code a band or other work runs; the code around the bands counts plainly.
 There is no lock, atomic or thread-local class to name: keep per-thread data in locals and shared data
