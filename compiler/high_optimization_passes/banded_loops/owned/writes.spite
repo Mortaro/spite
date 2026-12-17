@@ -26,6 +26,13 @@ var fresh = 1
 var item = 2
 var shared = 4
 var owned = 8
+var own_copy = 16
+var own = shared + own_copy
+var own_class = ""
+var own_written = List<String>()
+var element_written = false
+var shared_element_read = ""
+var made_singletons = List<String>()
 var most_deferred_arguments = 2
 var deferred_scalars = [
     "Tiny"
@@ -61,6 +68,8 @@ func proves(element_key: String, pass: Model.FunctionModel): Boolean {
         var answered = study(pass, item, no_arguments, no_bindings)
         fallback is_known(answered)
     }
+    refuse_a_read_element_a_pass_writes()
+    refuse_a_singleton_a_call_changes()
     return not gave_up
 }
 
@@ -87,7 +96,11 @@ func proves_a_loop(
         made_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
         shared_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
         ending_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
-        var current = Study(shared)
+        var this_origin = shared
+        if not own_class.is_empty() {
+            this_origin = own
+        }
+        var current = Study(this_origin)
         current.is_a_loop_body = true
         current.declared_names = declared.names
         current.index_name = index_name
@@ -100,7 +113,78 @@ func proves_a_loop(
             read_block(current, body)
         }
     }
+    refuse_a_read_element_a_pass_writes()
+    refuse_a_singleton_a_call_changes()
+    if not gave_up and not own_written.is_empty() {
+        check_the_own_copy(body)
+    }
     return not gave_up
+}
+
+# ../../../../PROOFS.md#passes-that-write-only-what-they-alone-reach
+func refuse_a_read_element_a_pass_writes() {
+    if element_written and not shared_element_read.is_empty() {
+        give_up(shared_element_read)
+    }
+}
+
+# ../../../../PROOFS.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band
+func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
+    var model = high.model.class_named(own_class)
+    crash model
+    if model.room_size > 0 or model.held_by_c() or model.function_named("drop") {
+        give_up("it writes its own `{model.shown}`, whose objects are not plain to copy")
+        return
+    }
+    var dropping = own_written.filter(drops_with_work)
+    var first_dropping = dropping.first()
+    if first_dropping {
+        give_up("its passes write `{first_dropping}`, whose values may run a `drop` when a copy lets go of them")
+        return
+    }
+    var order = OwnCopyOrder(built_by_key, own_written)
+    if not order.is_written_first(body) {
+        give_up(order.refusal)
+        return
+    }
+    var sometimes = own_written.filter(order.is_sometimes_written)
+    if not sometimes.is_empty() {
+        var life = OwnCopyLife(high, built_by_key, model)
+        var kept = sometimes.filter(life.is_read_after_the_passes)
+        var first_kept = kept.first()
+        if first_kept {
+            give_up("a pass may leave `{first_kept}` unwritten, and it is read after the loop")
+            return
+        }
+    }
+    model.declared_attributes.each(hold_an_attribute)
+}
+
+func drops_with_work(name: String): Boolean {
+    var model = high.model.class_named(own_class)
+    crash model
+    var attribute = model.attribute_named(name)
+    crash attribute
+    return may_run_a_drop(attribute.attribute_type)
+}
+
+func may_run_a_drop(of_type: Model.Type): Boolean {
+    if of_type.kind == 'function' or of_type.kind == 'shape' {
+        return true
+    }
+    if of_type.kind == 'object' {
+        var model = high.model.class_named(of_type.name)
+        if not model or model.function_named("drop") {
+            return true
+        }
+    }
+    return of_type.members.any(may_run_a_drop)
+}
+
+func hold_an_attribute(attribute: Model.AttributeModel) {
+    if not is_plain(attribute.attribute_type) {
+        hold(attribute.attribute_type)
+    }
 }
 
 func give_up(reason: String) {
@@ -145,7 +229,7 @@ func has(origin: Integer, bit: Integer): Boolean {
 func joined(first: Integer, second: Integer): Integer {
     var total = 0
     var bit = fresh
-    while bit <= owned {
+    while bit <= own_copy {
         if has(first, bit) or has(second, bit) {
             total = total + bit
         }
@@ -172,8 +256,9 @@ func may_hold_an_element(of_type: Model.Type): Boolean {
 func checked(origin: Integer, of_type: Model.Type?): Integer {
     fallback not is_plain(of_type)
     crash of_type
-    if has(origin, shared) and may_hold_an_element(of_type) {
-        give_up("it reads a `{of_type.name}` it does not own, which could be another pass's element")
+    if has(origin, shared) and may_hold_an_element(of_type) and shared_element_read.is_empty() {
+        var place = studied_place()
+        shared_element_read = "it reads a `{of_type.name}` it does not own, which could be another pass's element{place}"
     }
     note_the_type(origin, of_type)
     return origin
@@ -307,6 +392,9 @@ func supplied(
     if name == "_write_value" {
         var value_origin = argument_origins.last()
         crash value_origin
+        if has(value_origin, own_copy) {
+            give_up("it keeps its own object in a list")
+        }
         store(items_key, value_origin)
     }
     return 0
@@ -329,6 +417,9 @@ func store(key: String, origin: Integer) {
 }
 
 func write_through(origin: Integer, target: Compiler.Value?, class_key: String) {
+    if class_key == element_class and (has(origin, owned) or has(origin, item)) {
+        element_written = true
+    }
     if has(origin, owned) or has(origin, item) {
         var written_type = Model.Type('object', class_key)
         hold(written_type)
@@ -434,10 +525,31 @@ func read_an_attribute_write(current: Study, written: HighIntermediaryRepresenta
     var object_origin = origin_of(current, written.object)
     var value_origin = origin_of(current, written.value)
     var attribute = written.attribute
+    if has(value_origin, own_copy) {
+        give_up("it keeps its own object in another")
+        return
+    }
+    if object_origin == own and attribute.owner == own_class {
+        write_its_own(attribute, value_origin)
+        return
+    }
     write_through(object_origin, written.object, attribute.owner)
     if has(object_origin, fresh) or has(object_origin, owned) {
         store("{attribute.owner}.{attribute.name}", value_origin)
     }
+}
+
+# ../../../../PROOFS.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band
+func write_its_own(attribute: Model.AttributeModel, value_origin: Integer) {
+    if not own_written.contains(attribute.name) {
+        own_written.append(attribute.name)
+        stored_changed = true
+    }
+    store("$own.{attribute.name}", value_origin)
+}
+
+func is_an_own_attribute(attribute: Model.AttributeModel): Boolean {
+    return attribute.owner == own_class and own_written.contains(attribute.name)
 }
 
 func read_an_evaluation(current: Study, evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
@@ -446,11 +558,19 @@ func read_an_evaluation(current: Study, evaluated: HighIntermediaryRepresentatio
     }
     var value = evaluated.value
     if current.is_a_loop_body and value.class == HighIntermediaryRepresentation.Values.Call and is_the_slot_write(current, value) {
+        if is_the_walked_slot(current, value) {
+            element_written = true
+        }
         var slot_value = value.arguments.last()
         fallback reads(current, slot_value)
         return
     }
     fallback reads(current, value)
+}
+
+func is_the_walked_slot(current: Study, call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var places = HighOptimizationPasses.BandedLoops.Places()
+    return places.is_the_same(call.receiver, current.slot)
 }
 
 func is_the_slot_write(current: Study, call: HighIntermediaryRepresentation.Values.Call): Boolean {
@@ -548,7 +668,7 @@ func reads(current: Study, value: Compiler.Value?): Boolean {
 }
 
 func is_known(origin: Integer): Boolean {
-    return not gave_up and origin < owned * 2
+    return not gave_up and origin < own_copy * 2
 }
 
 func given_up_origin(reason: String): Integer {
@@ -605,6 +725,13 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
     var object_origin = origin_of(current, read.object)
     var origin = 0
     var attribute = read.attribute
+    if is_an_own_attribute(attribute) {
+        if object_origin == own {
+            return stored_at("$own.{attribute.name}")
+        }
+        give_up("it reads `{attribute.name}`, which its passes write, from an object that may not be its own copy")
+        return shared
+    }
     var held = stored_at("{attribute.owner}.{attribute.name}")
     if has(object_origin, fresh) {
         origin = joined(origin, held)
@@ -795,9 +922,76 @@ func origin_of_a_making(current: Study, made: HighIntermediaryRepresentation.Val
         return shared
     }
     if model.is_singleton {
-        give_up("it reaches the singleton `{model.shown}`")
+        return origin_of_a_singleton(made, model, argument_origins)
+    }
+    study_the_making(made, argument_origins)
+    return fresh
+}
+
+# ../../../../PROOFS.md#passes-that-write-only-what-they-alone-reach
+func origin_of_a_singleton(
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+    model: Model.ClassModel,
+    argument_origins: List<Integer>,
+): Integer {
+    var seen = List<String>()
+    var made_type = made.value_type
+    if drops_at_exit(made_type, seen) {
+        give_up("it reaches the singleton `{model.shown}`, whose end at exit may run a `drop`")
         return shared
     }
+    study_the_making(made, argument_origins)
+    add_once(made_singletons, model.key)
+    return shared
+}
+
+func drops_at_exit(of_type: Model.Type, seen: List<String>): Boolean {
+    if of_type.kind == 'function' or of_type.kind == 'shape' {
+        return true
+    }
+    if of_type.kind == 'object' and not seen.contains(of_type.name) {
+        seen.append(of_type.name)
+        var model = high.model.class_named(of_type.name)
+        if not model or model.function_named("drop") {
+            return true
+        }
+        var index = 0
+        while index < model.declared_attributes.count() {
+            var attribute = model.declared_attributes[index]
+            if drops_at_exit(attribute.attribute_type, seen) {
+                return true
+            }
+            index = index + 1
+        }
+    }
+    var member_index = 0
+    while member_index < of_type.members.count() {
+        var member = of_type.members[member_index]
+        if drops_at_exit(member, seen) {
+            return true
+        }
+        member_index = member_index + 1
+    }
+    return false
+}
+
+# ../../../../PROOFS.md#passes-that-write-only-what-they-alone-reach
+func refuse_a_singleton_a_call_changes() {
+    var index = 0
+    while index < deferred.count() {
+        var function = deferred[index]
+        if made_singletons.contains(function.owner) {
+            var model = high.model.class_named(function.owner)
+            crash model
+            give_up("it reads the singleton `{model.shown}`, whose calls wait for the join")
+            return
+        }
+        index = index + 1
+    }
+}
+
+func study_the_making(made: HighIntermediaryRepresentation.Values.MakeObject, argument_origins: List<Integer>) {
+    var class_key = made.value_type.name
     if not made.skips_the_defaults {
         var defaults_key = "{class_key}._attribute_defaults"
         var defaults = built_by_key[defaults_key]
@@ -808,12 +1002,10 @@ func origin_of_a_making(current: Study, made: HighIntermediaryRepresentation.Val
             fallback is_known(defaulted)
         }
     }
-    if made.constructor {
-        var made_bindings = Bindings()
-        var constructed = study(made.constructor, fresh, argument_origins, made_bindings)
-        fallback is_known(constructed)
-    }
-    return fresh
+    fallback made.constructor
+    var made_bindings = Bindings()
+    var constructed = study(made.constructor, fresh, argument_origins, made_bindings)
+    fallback is_known(constructed)
 }
 
 func add_the_reached(reached: List<String>) {

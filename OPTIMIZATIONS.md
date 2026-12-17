@@ -5714,7 +5714,9 @@ slot (`list[index] = answer`). It reads anything nothing in the loop writes (`lo
 declared outside it but the counter, returns nothing, and takes no `fallback`: the fallback ring is one object
 under a lock, and bands taking fallbacks by the million wait on it (a test pass that takes one per element used 35
 times the processor time of running in order), so a pass that takes one runs in order until each thread keeps a
-ring of its own.
+ring of its own. A pass may also write attributes of the object whose function holds the loop when
+[it writes them first](PROOFS.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band): a proof's
+`ranges = Dictionary<...>()` at the start of each function it proves.
 
 **What the compiler writes.** The loop's body moves, as it is, into `<function>$band<n>(start, end, ...)` on the
 same class, one parameter for each name it reads from outside; `<function>$band<n>$band_split` halves the
@@ -5723,7 +5725,9 @@ on the pool, and each band takes [chunks](#a-band-that-finishes-early-takes-the-
 and at the positions left, runs in order below the count at which the bands pay (the work per band reaching a
 million, and never under 64 positions, since the weights of passes that call through lists are rough and a small
 list called often would start bands by the thousand), and leaves the counter at the list's count, as the loop
-would.
+would. When a pass writes its own object, the driver first makes `<function>$band<n>$own_copy()` of it, each band copies
+that again and runs its passes on its copy, and the band whose chunk ends at the list's count calls
+`<function>$band<n>$own_copy_back(copy)` on the object.
 
 **Why some of it is at run time.** Whether two items share something one pass writes is known only when the loop
 runs. The proof records which classes and attributes the passes write through the item; when there are any, the

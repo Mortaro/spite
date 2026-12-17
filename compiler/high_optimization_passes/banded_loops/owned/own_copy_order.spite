@@ -1,0 +1,223 @@
+# ../../../../PROOFS.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band
+
+var refusal = ""
+var learned = Dictionary<String, Written>()
+var entered = List<String>()
+var exits = List<Written>()
+var no_names = List<String>()
+var ended = Written(no_names, false)
+var written = Written(no_names, true)
+var always_written = List<String>()
+var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+var own_names: List<String>
+
+func OwnCopyOrder(
+    starting_built: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+    starting_own_names: List<String>,
+) {
+    built_by_key = starting_built
+    own_names = starting_own_names
+}
+
+func is_written_first(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var nothing_written = List<String>()
+    written = Written(nothing_written, true)
+    exits.append(ended)
+    walk_block(body)
+    always_written = own_names.filter(written.holds)
+    return refusal.is_empty()
+}
+
+func is_sometimes_written(name: String): Boolean {
+    return not always_written.contains(name)
+}
+
+func reads_nothing_unwritten(function: Model.FunctionModel): Boolean {
+    var nothing_written = List<String>()
+    written = Written(nothing_written, true)
+    walk_its_own_call(function)
+    return refusal.is_empty()
+}
+
+func refuse(reason: String) {
+    if refusal.is_empty() {
+        refusal = reason
+    }
+}
+
+func walk_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count() and refusal.is_empty() {
+        var statement = block.statements[index]
+        walk_statement(statement)
+        index = index + 1
+    }
+}
+
+func walk_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: walk_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: walk_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: walk_an_attribute_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: walk_two(statement.object, statement.value)
+        HighIntermediaryRepresentation.Statements.Evaluate: walk_value(statement.value)
+        HighIntermediaryRepresentation.Statements.If: walk_a_branch(statement)
+        HighIntermediaryRepresentation.Statements.While: walk_a_loop(statement)
+        HighIntermediaryRepresentation.Statements.Return: walk_an_answer(statement)
+        HighIntermediaryRepresentation.Statements.Stop: walk_a_stop(statement)
+        HighIntermediaryRepresentation.Statements.Block: walk_block(statement)
+    }
+}
+
+func walk_an_attribute_write(write: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    crash write.object
+    if write.object.class != HighIntermediaryRepresentation.Values.ThisRead {
+        walk_two(write.object, write.value)
+        return
+    }
+    walk_value(write.value)
+    var name = write.attribute.name
+    if own_names.contains(name) {
+        written = written.with(name)
+    }
+}
+
+func walk_a_branch(branch: HighIntermediaryRepresentation.Statements.If) {
+    walk_two(branch.condition, branch.decided_condition)
+    var decided = written
+    walk_block(branch.then_branch)
+    var then_written = written
+    written = decided
+    walk_block(branch.else_branch)
+    written = then_written.met(written)
+}
+
+func walk_a_loop(loop: HighIntermediaryRepresentation.Statements.While) {
+    walk_value(loop.condition)
+    var tested = written
+    walk_block(loop.body)
+    written = tested
+}
+
+func walk_an_answer(returned: HighIntermediaryRepresentation.Statements.Return) {
+    walk_value(returned.value)
+    var reached = exits.remove_last()
+    crash reached
+    var leaving = reached.met(written)
+    exits.append(leaving)
+    written = ended
+}
+
+func walk_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
+    stop.shown.each(walk_value)
+    if not stop.then {
+        written = ended
+        return
+    }
+    walk_value(stop.then)
+}
+
+func walk_two(first: Compiler.Value?, second: Compiler.Value?) {
+    walk_value(first)
+    walk_value(second)
+}
+
+func walk_value(value: Compiler.Value?) {
+    fallback value
+    switch value {
+        HighIntermediaryRepresentation.Values.Call: walk_a_call(value)
+        HighIntermediaryRepresentation.Values.AttributeRead: walk_a_read(value)
+        HighIntermediaryRepresentation.Values.ThisRead: hand_on()
+        HighIntermediaryRepresentation.Values.Function.Value: walk_a_function_value(value)
+        HighIntermediaryRepresentation.Values.ShapeCall: walk_values(value.receiver, value.arguments)
+        HighIntermediaryRepresentation.Values.Function.ValueCall: walk_values(value.called, value.arguments)
+        HighIntermediaryRepresentation.Values.ForeignCall: walk_values(value.library, value.arguments)
+        HighIntermediaryRepresentation.Values.MakeObject: walk_values(null, value.arguments)
+        HighIntermediaryRepresentation.Values.MachineOperation: walk_two(value.left, value.right)
+        HighIntermediaryRepresentation.Values.Conversion: walk_value(value.converted)
+        HighIntermediaryRepresentation.Values.Negation: walk_value(value.negated)
+        HighIntermediaryRepresentation.Values.PresenceTest: walk_value(value.tested)
+        HighIntermediaryRepresentation.Values.Class.Membership: walk_value(value.tested)
+        HighIntermediaryRepresentation.Values.Class.OfValue: walk_value(value.described)
+        HighIntermediaryRepresentation.Values.NumberRoom: walk_two(value.made, value.number)
+        HighIntermediaryRepresentation.Values.EnumText: walk_value(value.number)
+        HighIntermediaryRepresentation.Values.EnumFromText: walk_value(value.text)
+        HighIntermediaryRepresentation.Values.WholeNumber: return
+        HighIntermediaryRepresentation.Values.DecimalNumber: return
+        HighIntermediaryRepresentation.Values.TextConstant: return
+        HighIntermediaryRepresentation.Values.NullConstant: return
+        HighIntermediaryRepresentation.Values.LocalRead: return
+        HighIntermediaryRepresentation.Values.Class.Object: return
+        HighIntermediaryRepresentation.Values.Function.Fact: return
+    }
+}
+
+func walk_values(first: Compiler.Value?, values: List<Compiler.Value>) {
+    walk_value(first)
+    values.each(walk_value)
+}
+
+func hand_on() {
+    refuse("it hands its own object on, so a copy per band could be told apart from it")
+}
+
+func walk_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
+    crash read.object
+    if read.object.class != HighIntermediaryRepresentation.Values.ThisRead {
+        walk_value(read.object)
+        return
+    }
+    var name = read.attribute.name
+    if own_names.contains(name) and not written.holds(name) {
+        refuse("a pass may read `{name}` before it writes it")
+    }
+}
+
+func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    if not call.receiver or call.receiver.class != HighIntermediaryRepresentation.Values.ThisRead {
+        walk_values(call.receiver, call.arguments)
+        return
+    }
+    walk_values(null, call.arguments)
+    walk_its_own_call(call.function)
+}
+
+func walk_a_function_value(value: HighIntermediaryRepresentation.Values.Function.Value) {
+    if not value.receiver or value.receiver.class != HighIntermediaryRepresentation.Values.ThisRead {
+        walk_value(value.receiver)
+        return
+    }
+    var made_at = written
+    walk_its_own_call(value.function)
+    written = made_at
+}
+
+func walk_its_own_call(function: Model.FunctionModel) {
+    fallback not written.holds_all(own_names)
+    var function_key = function.key()
+    var held = own_names.filter(written.holds)
+    var key = "{function_key}|{held.join(",")}"
+    var known = learned[key]
+    if known {
+        written = known
+        return
+    }
+    if entered.contains(key) {
+        refuse("`{function.name}` calls itself before its passes write all they write")
+        return
+    }
+    var built = built_by_key[function_key]
+    if not built {
+        refuse("it calls `{function.name}`, which has no built body")
+        return
+    }
+    entered.append(key)
+    exits.append(ended)
+    walk_block(built.body)
+    var returned = exits.remove_last()
+    crash returned
+    crash entered.remove_last()
+    written = returned.met(written)
+    learned[key] = written
+}

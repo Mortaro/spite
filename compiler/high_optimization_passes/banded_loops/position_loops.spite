@@ -30,6 +30,7 @@ var work_per_band_start = 1000000
 var chunks_per_band = 8
 var walk_shown = ""
 var answer_slot: Compiler.Value? = null
+var copies: OwnCopies? = null
 var passed_walks: PassedWalks
 
 func PositionLoops(
@@ -201,9 +202,16 @@ func banded_loop(
     }
     var proof = Owned.Writes(program, built_by_key)
     proof.answer_slot = answer_slot
+    if not owner.is_singleton {
+        proof.own_class = owner.key
+    }
     if not proof.proves_a_loop(element.name, middle, item_name, index_name, loop.condition.right.receiver) {
         var reason = proof.why_refused()
         note_in_order(loop, list_class, reason)
+        return null
+    }
+    if places.reads_one_of(loop.condition.right.receiver, owner.key, proof.own_written) {
+        note_in_order(loop, list_class, "its passes write the attribute that holds its list")
         return null
     }
     if is_collecting {
@@ -238,6 +246,10 @@ func banded_loop(
     var stem = "{enclosing.name}$band{banded_count}"
     var band_names = BandNames(stem)
     var band = made_band(band_names, loop, index_name)
+    copies = null
+    if not proof.own_written.is_empty() {
+        copies = OwnCopies(program, boolean, owner, stem, proof.own_written)
+    }
     var split = made_split(band_names, band)
     var split_key = split.key()
     program.band_fresh_classes[split_key] = proof.fresh_classes
@@ -358,6 +370,9 @@ func made_split(names: BandNames, band: Model.FunctionModel): Model.FunctionMode
     parameter(made, "band$bands", integer)
     parameter(made, "band$claims", integer)
     parameter(made, "band$per", integer)
+    if copies {
+        parameter(made, "band$template", copies.own_type)
+    }
     free_parameters(made)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var alone = HighIntermediaryRepresentation.Statements.Block(0)
@@ -426,6 +441,11 @@ func made_split(names: BandNames, band: Model.FunctionModel): Model.FunctionMode
 
 # ../../../OPTIMIZATIONS.md#a-band-that-finishes-early-takes-the-next-chunk
 func claim_the_chunks(block: HighIntermediaryRepresentation.Statements.Block, band: Model.FunctionModel) {
+    var receiver: Compiler.Value = this_value()
+    if copies {
+        copies.made_for_a_band(block)
+        receiver = copies.band_copy()
+    }
     var first = claimed_start()
     declare(block, "band$chunk", first)
     var made_log = intrinsic_call("_log_room")
@@ -444,9 +464,17 @@ func claim_the_chunks(block: HighIntermediaryRepresentation.Statements.Block, ba
     opened.arguments.append(opened_log)
     var opening = HighIntermediaryRepresentation.Statements.Evaluate(opened, 0)
     taking.statements.append(opening)
-    var running = call_with_free(band, from, to)
+    var band_arguments = List<Compiler.Value>()
+    band_arguments.append(from)
+    band_arguments.append(to)
+    var running = call_passing_free_to(band, receiver, band_arguments)
     var ran = HighIntermediaryRepresentation.Statements.Evaluate(running, 0)
     taking.statements.append(ran)
+    if copies {
+        var reached = read("band$chunk_end", integer)
+        var last = read("band$end", integer)
+        copies.copied_back_after(taking, reached, last)
+    }
     close_the_log(taking)
     var next = claimed_start()
     var stepped = HighIntermediaryRepresentation.Statements.Assign("band$chunk", next, 0)
@@ -662,6 +690,9 @@ func driver(
     var split_bands = read(bands_name, integer)
     var split_claims = read(claims_name, integer)
     var split_per = read(per_name, integer)
+    if copies {
+        copies.made_the_template(block)
+    }
     var splitting = call_with_bands(split, split_start, split_end, split_bands, split_claims, split_per)
     var running = HighIntermediaryRepresentation.Statements.Evaluate(splitting, 0)
     block.statements.append(running)
@@ -713,11 +744,24 @@ func call_with_bands(
     arguments.append(bands)
     arguments.append(claims)
     arguments.append(per)
+    if copies {
+        var template = copies.template()
+        arguments.append(template)
+    }
     return call_passing_free(function, arguments)
 }
 
 func call_passing_free(
     function: Model.FunctionModel,
+    arguments: List<Compiler.Value>,
+): HighIntermediaryRepresentation.Values.Call {
+    var own = this_value()
+    return call_passing_free_to(function, own, arguments)
+}
+
+func call_passing_free_to(
+    function: Model.FunctionModel,
+    own: Compiler.Value,
     arguments: List<Compiler.Value>,
 ): HighIntermediaryRepresentation.Values.Call {
     var index = 0
@@ -729,7 +773,6 @@ func call_passing_free(
         arguments.append(passed)
         index = index + 1
     }
-    var own = this_value()
     return HighIntermediaryRepresentation.Values.Call(function, own, arguments, "", "")
 }
 
