@@ -5,18 +5,27 @@ var has_a_reload_host = false
 var reload_answer = List<String>()
 var reload_bytes = Buffer()
 var reload_written = false
+var call_shape: Generators.X64.CallShape = Generators.X64.Direct()
+var value_allocation: Generators.X64.ValueAllocation = Generators.X64.Allocation.Registers()
 
-func WindowsX64(starting_low: LowIntermediaryRepresentation.LoweredProgram) {
+# ../../../ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
+func WindowsX64(
+    starting_low: LowIntermediaryRepresentation.LoweredProgram,
+    starting_shape: Generators.X64.CallShape,
+    starting_allocation: Generators.X64.ValueAllocation,
+) {
     low = starting_low
+    call_shape = starting_shape
+    value_allocation = starting_allocation
 }
 
 func run(): Buffer {
-    var emitter = Emitter(low)
+    var emitter = Emitter(low, call_shape, value_allocation)
     var code = emitter.emitted()
     var writer = PortableExecutable(emitter, code)
     var bytes = writer.written()
     function_map = emitter.function_map()
-    if low.hot_reload {
+    if not call_shape.slot_labels.is_empty() {
         var spans = FunctionSpans(emitter, code)
         var host_writing = ReloadHostWriting(spans, writer)
         reload_host = host_writing.written()
@@ -27,7 +36,7 @@ func run(): Buffer {
 
 # ../../../HOT_RELOAD.md#the-parts
 func run_reload(running: Model.ReloadHost, address: Long, declared: Dictionary<String, Boolean>) {
-    var emitter = Emitter(low)
+    var emitter = Emitter(low, call_shape, value_allocation)
     var code = emitter.emitted()
     var spans = FunctionSpans(emitter, code)
     var library = ReloadLibrary(spans, running, address)

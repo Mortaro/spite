@@ -808,7 +808,7 @@ program already runs.
 ## A development build keeps each value in its own frame slot
 
 A build that swaps code gives every value of a function its own frame slot and finds no lives
-(`Allocation.keep_each_value_in_its_slot`, set by the emitter for `program.hot_reload`), as a resumable function
+(`Allocation.OwnSlots`, which the plan chooses for such a build, [ARCHITECTURE.md](ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan)), as a resumable function
 always has: no register allocation, no live sets, no shared slots (D4439, spite_compiler#810). The live sets were sets
 of register and block pairs, and an unoptimised generated body of a big program (a slice of 69 pods) grew one past
 268 million entries. Each instruction now reads its operands from the frame and writes its answer back, so

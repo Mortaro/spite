@@ -707,7 +707,7 @@ call keeps (in the order values take them), the scratch registers a value may ho
 calls, the first decimal register a call keeps (16 when none is kept), and the room a caller leaves above its
 arguments (the shadow space).
 
-`x64/allocation.spite` is the allocator's entry: its lists live in one object, `AllocationState` (`allocation_state.spite`), and
+`x64/allocation/allocation.spite` is the allocator's entry: its lists live in one object, `AllocationState` (`allocation_state.spite`), and
 `allocate` calls the phases by name, each a class of its own that reads and fills those lists through the state it is given:
 `lay_out_the_blocks` and `find_the_flow` (`block_flow.spite`: block layout, positions, edges, reachability, loop depths),
 `read_the_operands` (`operand_readings.spite`: counts, constants, decimals), `fold_the_addresses` (`address_folds.spite`: fused
@@ -718,6 +718,26 @@ what the emitter asks once the registers are placed (`home_of`, `moves_on_the_ed
 `NoAllocation` (`no_allocation.spite`) is the state a phase holds until its constructor is given the real one, so making a phase
 builds no lists. Each phase reads what the ones before it filled. The layout runs first because the emitter reads it for a function
 the rest skips, and liveness runs after the flow because it walks the blocks in layout order.
+
+### A call shape and a value allocation are chosen by the plan
+
+Two things a build that swaps code writes differently are implementations of one contract each, declared in
+`generators/x64/x64.spite`, and the plan hands the target the one it chose (`BuildPlan.call_shape()` and
+`value_allocation()`, D4531, spite_compiler#863); no emitter, executable writer or allocator asks the mode:
+
+- **`CallShape`**: how a function starts and how a call of a shared routine is noted. `x64/direct/` starts a function
+  aligned to 16 bytes, notes nothing and keeps the constants in a read-only section. `x64/slotted/` aligns each
+  function to 32 bytes and starts it with `jmp [slot]`, a slot of eight bytes of data it names `slot.<key>`, and
+  keeps the slots and body offsets the executable fills and a reload library writes
+  ([HOT_RELOAD.md](HOT_RELOAD.md#the-parts)); it notes each call of a routine so a reload can find it, and keeps
+  every label writable. A target writes a reload host when the shape wrote slots.
+- **`ValueAllocation`**: `x64/allocation/registers.spite` allocates registers (`Allocation.allocate`);
+  `x64/allocation/own_slots.spite` gives each value its own frame slot and stops there
+  (`Allocation.give_each_value_its_slot`, [HOT_RELOAD.md](HOT_RELOAD.md#a-development-build-keeps-each-value-in-its-own-frame-slot)),
+  as `allocate` does for a resumable function.
+
+A plan that swaps code chooses `Slotted` and `OwnSlots`; every other plan `Direct` and `Registers`, which write the
+bytes a release build wrote before.
 
 ### The Linux target
 

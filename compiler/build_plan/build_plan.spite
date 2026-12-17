@@ -85,3 +85,19 @@ func low_passes(): LowOptimizationPasses {
     var listing = LowPassList(this)
     return listing.passes
 }
+
+# ../../ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
+func call_shape(): Generators.X64.CallShape {
+    if swaps {
+        return Generators.X64.Slotted()
+    }
+    return Generators.X64.Direct()
+}
+
+# ../../ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
+func value_allocation(): Generators.X64.ValueAllocation {
+    if swaps {
+        return Generators.X64.Allocation.OwnSlots()
+    }
+    return Generators.X64.Allocation.Registers()
+}

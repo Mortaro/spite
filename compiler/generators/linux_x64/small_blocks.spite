@@ -33,6 +33,7 @@ var filling_routine = -1
 var data_fixups: List<Generators.X64.Fixup>
 var import_fixups: List<Generators.X64.Fixup>
 var unwind: UnwindTables
+var call_shape: Generators.X64.CallShape
 
 var _largest_inlined_size: Long = 120
 var _largest_tagged_class = 65535
@@ -58,12 +59,14 @@ func SmallBlocks(
     starting_data_fixups: List<Generators.X64.Fixup>,
     starting_import_fixups: List<Generators.X64.Fixup>,
     starting_unwind: UnwindTables,
+    starting_shape: Generators.X64.CallShape,
 ) {
     encoder = starting_encoder
     program = starting_program
     data_fixups = starting_data_fixups
     import_fixups = starting_import_fixups
     unwind = starting_unwind
+    call_shape = starting_shape
 }
 
 func emit_the_routines(starting_stop_routine: Integer) {
@@ -190,10 +193,7 @@ func call_routine(routine: Integer) {
     fallback routine >= 0
     var at = encoder.call_relative()
     encoder.patch_dword(at, routine - (at + 4))
-    if program.hot_reload {
-        var fixup = Generators.X64.Fixup(at, "", routine)
-        routine_fixups.append(fixup)
-    }
+    call_shape.note_a_routine_call(at, routine, routine_fixups)
 }
 
 func lay_out_the_state() {

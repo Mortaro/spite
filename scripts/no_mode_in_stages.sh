@@ -19,8 +19,9 @@
 # 6c1c2d8e: the design's hand count (228, its appendix) plus the bodies of the predicates that wrap Inspection
 # (is_inspected, is_interactive, flag-presence tests) and lines it missed in the files it names.
 # Train nt2 (bp1's build plan, #862, with hb1's swap builds deciding defaults as the plain build) brings it to 188.
+# Train nr6 (#863: the generators' call shape and value allocation chosen by the plan; #867's maker names) brings it to 165.
 # --list prints every counted line (file:line: text) before the count.
-most=188
+most=165
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 cd "$here/compiler" || exit 2

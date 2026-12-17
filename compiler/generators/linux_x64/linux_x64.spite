@@ -7,16 +7,25 @@ var has_a_reload_host = false
 var reload_answer = List<String>()
 var reload_bytes = Buffer()
 var reload_written = false
+var call_shape: Generators.X64.CallShape = Generators.X64.Direct()
+var value_allocation: Generators.X64.ValueAllocation = Generators.X64.Allocation.Registers()
 
-func LinuxX64(starting_low: LowIntermediaryRepresentation.LoweredProgram) {
+# ../../../ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
+func LinuxX64(
+    starting_low: LowIntermediaryRepresentation.LoweredProgram,
+    starting_shape: Generators.X64.CallShape,
+    starting_allocation: Generators.X64.ValueAllocation,
+) {
     low = starting_low
+    call_shape = starting_shape
+    value_allocation = starting_allocation
 }
 
 func run(): Buffer {
     var refusals = Refusals(low)
     var refused = refusals.found()
     refused.tell()
-    var emitter = Emitter(low)
+    var emitter = Emitter(low, call_shape, value_allocation)
     var code = emitter.emitted()
     var writer = ExecutableAndLinkableFormat(emitter, code)
     var bytes = writer.written()

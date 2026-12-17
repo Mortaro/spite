@@ -1207,7 +1207,9 @@ func wrote_the_reload(host: Model.ReloadHost, rebuilt: List<HighIntermediaryRepr
     mismatch = "the new code calls {unwritten}, which the running program never had"
     fallback unwritten.is_empty()
     var lowering_finished = clock.now()
-    var generator = Generators.WindowsX64(lowered)
+    var shape = command_line.plan.call_shape()
+    var allocating = command_line.plan.value_allocation()
+    var generator = Generators.WindowsX64(lowered, shape, allocating)
     answer = outputs.written_reload(high, generator)
     var written = clock.now()
     var lowering_time = lowering_finished - lowering_started
