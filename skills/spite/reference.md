@@ -1563,7 +1563,7 @@ if `null` is wanted. **Between Spite programs, and for files a Spite program rea
 `BinaryReader<T>()` with `read(bytes): T?`, `null` on bytes that are not exactly one `T`; many values are one
 value, a `List<T>` or a class holding them; both are made once and reused;
 a quarter of JSON's size and more than ten times faster, with no keys, so both ends must be built from the same
-classes. An enum crosses as its number (its `=` number, else its place from 0; 1 byte when every number is 0 to 255,
+classes. A class with its own `to_buffer(): Buffer` crosses as those bytes, framed by their count (its attributes are not walked), and is read back through its conversion `X(from: Buffer)`, which the reader needs (refused while compiling, naming it, when missing; `null` from it fails the read); its schema text is `X(to_buffer)`. An enum crosses as its number (its `=` number, else its place from 0; 1 byte when every number is 0 to 255,
 2 when 0 to 65 535, else 4 signed; a number no value has fails the read), so a numbered enum's bytes survive values
 added or reordered; a `Class` crosses as its `.fingerprint` (8 bytes) and is read back as the class among
 `Class.instances` with that fingerprint (the program's own classes; any other fingerprint fails the read), so
