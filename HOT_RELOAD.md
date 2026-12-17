@@ -169,14 +169,12 @@ differs from the manifest's, and that the line does not `load`, refuses the line
 
 A line such as `shot("intro", 2)` names a function of the entry class and hands it only literals. It needs no new
 code, so it compiles nothing (D3741). A build asked for a session (`--repl` or `--repl-port`) writes, in `Spite.Session`, `answer_a_line()` (what the
-console runs for each line), and for each function of the entry the program reaches whose parameters are all `String`, `Integer`, `Long`,
+console runs for each line), and for each function of the entry whose parameters are all `String`, `Integer`, `Long`,
 `Float`, `Double` or `Boolean` a `_quick_<name>(call)` that reads the arguments from text and calls it, except a getter or a setter by its name
 (`get_shots()`, `set_shots(3)`): a line writes the attribute instead, so such a line is compiled and refused with
-the fix it names, as a full compile refuses it. The session is written once everything the program reaches is
-built, so a quick call is written only for an entry function already built (spite_compiler#908): a quick call
-reaches its function, and one for every function of the entry would build, and prove over, functions the program
-never calls. A line calling an entry function nothing else calls compiles through the server, which builds that
-function then. The development build a plain `spite` makes writes none (D4703); its lines all compile. The manifest
+the fix it names, as a full compile refuses it. The development build a plain `spite` makes writes none (D4703): a
+quick call reaches every function of the entry, so the build would build, and prove over, functions the program
+never calls, and the development build builds what the release build builds; its lines all compile. The manifest
 lists those functions (`quick <name> <kinds> <answer>`). The line's compile (`CommandLine.QuickCall`) starts by
 reading the manifest and the session: when no program file differs from its digest, the session loads nothing, the
 line is one call of such a function with literals of the kinds its parameters take, and no typed name hides it, it
