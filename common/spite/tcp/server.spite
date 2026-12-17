@@ -2,6 +2,7 @@ var handle: Long = -1
 var closed = true
 
 var _loopback_first_part = 127
+var _accepted_from = Buffer(0)
 
 func listen_locally(port: Integer): Boolean {
     var address = IpAddress()
@@ -41,7 +42,7 @@ func accept(): Tcp.Connection? {
     var accepted = _accept_handle()
     fallback accepted != -1
     var connection = Tcp.Connection()
-    connection._take_over(accepted)
+    connection._take_over(accepted, _accepted_from)
     return connection
 }
 
@@ -62,6 +63,6 @@ func _accept_now(): Tcp.Connection? {
     var accepted = _accept_handle_now()
     fallback accepted != -1
     var connection = Tcp.Connection()
-    connection._take_over(accepted)
+    connection._take_over(accepted, _accepted_from)
     return connection
 }

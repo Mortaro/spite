@@ -1,0 +1,195 @@
+singleton
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#the-windows-and-linux-namespaces
+var _library = DynamicLibrary()
+
+func Crypt32() {
+    var opened = _library.load_file("crypt32.dll")
+    crash opened
+    _library.declarations["certificate_chain"] = DynamicLibrary.FunctionDeclaration(
+        "CertGetCertificateChain",
+        [
+            DynamicLibrary.Argument("engine", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("time", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("additional_store", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("parameters", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("reserved", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("chain", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CBool,
+    )
+    _library.declarations["create_certificate_context"] = DynamicLibrary.FunctionDeclaration(
+        "CertCreateCertificateContext",
+        [
+            DynamicLibrary.Argument("encoding", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("encoded", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["create_self_signed_certificate"] = DynamicLibrary.FunctionDeclaration(
+        "CertCreateSelfSignCertificate",
+        [
+            DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("subject", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("key_information", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("signature_algorithm", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("start", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("end", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("extensions", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["free_certificate_chain"] = DynamicLibrary.FunctionDeclaration(
+        "CertFreeCertificateChain",
+        [
+            DynamicLibrary.Argument("chain", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["free_certificate_context"] = DynamicLibrary.FunctionDeclaration(
+        "CertFreeCertificateContext",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["name_to_encoded"] = DynamicLibrary.FunctionDeclaration(
+        "CertStrToNameW",
+        [
+            DynamicLibrary.Argument("encoding", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("text", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("kind", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("reserved", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("encoded", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("error", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CBool,
+    )
+    _library.declarations["set_certificate_property"] = DynamicLibrary.FunctionDeclaration(
+        "CertSetCertificateContextProperty",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("property", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("data", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CBool,
+    )
+    _library.declarations["verify_chain_policy"] = DynamicLibrary.FunctionDeclaration(
+        "CertVerifyCertificateChainPolicy",
+        [
+            DynamicLibrary.Argument("policy", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("chain", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("parameters", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("status", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CBool,
+    )
+}
+
+func certificate_chain(
+    engine: Long,
+    context: Long,
+    time: Long,
+    additional_store: Long,
+    parameters: Long,
+    flags: Integer,
+    reserved: Long,
+    chain: Long,
+): Boolean {
+    var call = DynamicLibrary.Call(_library.declarations["certificate_chain"])
+    call.arguments["engine"] = engine
+    call.arguments["context"] = context
+    call.arguments["time"] = time
+    call.arguments["additional_store"] = additional_store
+    call.arguments["parameters"] = parameters
+    call.arguments["flags"] = flags
+    call.arguments["reserved"] = reserved
+    call.arguments["chain"] = chain
+    return call.call()
+}
+
+func create_certificate_context(encoding: Integer, encoded: Buffer, size: Integer): Long {
+    var call = DynamicLibrary.Call(_library.declarations["create_certificate_context"])
+    call.arguments["encoding"] = encoding
+    call.arguments["encoded"] = encoded
+    call.arguments["size"] = size
+    return call.call()
+}
+
+func create_self_signed_certificate(
+    key: Long,
+    subject: Long,
+    flags: Integer,
+    key_information: Long,
+    signature_algorithm: Long,
+    start: Long,
+    end: Long,
+    extensions: Long,
+): Long {
+    var call = DynamicLibrary.Call(_library.declarations["create_self_signed_certificate"])
+    call.arguments["key"] = key
+    call.arguments["subject"] = subject
+    call.arguments["flags"] = flags
+    call.arguments["key_information"] = key_information
+    call.arguments["signature_algorithm"] = signature_algorithm
+    call.arguments["start"] = start
+    call.arguments["end"] = end
+    call.arguments["extensions"] = extensions
+    return call.call()
+}
+
+func free_certificate_chain(chain: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["free_certificate_chain"])
+    call.arguments["chain"] = chain
+    call.call()
+}
+
+func free_certificate_context(context: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["free_certificate_context"])
+    call.arguments["context"] = context
+    call.call()
+}
+
+func name_to_encoded(
+    encoding: Integer,
+    text: String,
+    kind: Integer,
+    reserved: Long,
+    encoded: Long,
+    size: Long,
+    error: Long,
+): Boolean {
+    var call = DynamicLibrary.Call(_library.declarations["name_to_encoded"])
+    call.arguments["encoding"] = encoding
+    call.arguments["text"] = text
+    call.arguments["kind"] = kind
+    call.arguments["reserved"] = reserved
+    call.arguments["encoded"] = encoded
+    call.arguments["size"] = size
+    call.arguments["error"] = error
+    return call.call()
+}
+
+func set_certificate_property(context: Long, property: Integer, flags: Integer, data: Long): Boolean {
+    var call = DynamicLibrary.Call(_library.declarations["set_certificate_property"])
+    call.arguments["context"] = context
+    call.arguments["property"] = property
+    call.arguments["flags"] = flags
+    call.arguments["data"] = data
+    return call.call()
+}
+
+func verify_chain_policy(policy: Long, chain: Long, parameters: Long, status: Long): Boolean {
+    var call = DynamicLibrary.Call(_library.declarations["verify_chain_policy"])
+    call.arguments["policy"] = policy
+    call.arguments["chain"] = chain
+    call.arguments["parameters"] = parameters
+    call.arguments["status"] = status
+    return call.call()
+}

@@ -15,6 +15,7 @@ var server: Tcp.Server? = null
 var client: Tcp.Connection? = null
 var is_running_a_line = false
 var ended = false
+var held = Buffer(0)
 var answer = ""
 var answered_class = ""
 var answered_well = true
@@ -488,3 +489,66 @@ func _run_the_line_now() {
 
 # https://github.com/Spite-Language/spite_compiler/blob/master/HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 func _crashed_calling(called: Spite.Function<Nothing>): Boolean
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#typing-spite-into-a-running-program
+func _ready_line(): String? {
+    var line = _held_line()
+    if line {
+        return line
+    }
+    fallback not ended
+    fallback _input_waits()
+    _read_some()
+    return _held_line()
+}
+
+func _next_line(): String? {
+    var line = _held_line()
+    while not line and not ended {
+        _read_some()
+        line = _held_line()
+    }
+    if line {
+        return line
+    }
+    return _the_rest()
+}
+
+func _held_line(): String? {
+    var index = 0
+    while index < held.count() {
+        var byte = held[index]
+        crash byte
+        var code: Integer = byte
+        if code == 10 {
+            return _taken(index, index + 1)
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func _the_rest(): String? {
+    var count = held.count()
+    fallback count > 0
+    return _taken(count, count)
+}
+
+func _taken(end: Integer, after: Integer): String {
+    var length = end
+    if length > 0 {
+        var byte = held[length - 1]
+        crash byte
+        var last: Integer = byte
+        if last == 13 {
+            length = length - 1
+        }
+    }
+    var line = held.read_string_at(0, length)
+    crash line
+    var rest = Buffer(0)
+    var rest_count = held.count() - after
+    rest.append_buffer(held, after, rest_count)
+    held = rest
+    return line
+}

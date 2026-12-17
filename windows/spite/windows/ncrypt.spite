@@ -1,0 +1,156 @@
+singleton
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#the-windows-and-linux-namespaces
+var _library = DynamicLibrary()
+
+func Ncrypt() {
+    var opened = _library.load_file("ncrypt.dll")
+    crash opened
+    _library.declarations["create_persisted_key"] = DynamicLibrary.FunctionDeclaration(
+        "NCryptCreatePersistedKey",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("algorithm", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("name", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("key_specification", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["delete_key"] = DynamicLibrary.FunctionDeclaration(
+        "NCryptDeleteKey",
+        [
+            DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        Nothing,
+    )
+    _library.declarations["finalize_key"] = DynamicLibrary.FunctionDeclaration(
+        "NCryptFinalizeKey",
+        [
+            DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["free_object"] = DynamicLibrary.FunctionDeclaration(
+        "NCryptFreeObject",
+        [
+            DynamicLibrary.Argument("object", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["import_key"] = DynamicLibrary.FunctionDeclaration(
+        "NCryptImportKey",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("importing_key", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("blob_type", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("parameters", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("data", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["open_storage_provider"] = DynamicLibrary.FunctionDeclaration(
+        "NCryptOpenStorageProvider",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("name", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["set_property"] = DynamicLibrary.FunctionDeclaration(
+        "NCryptSetProperty",
+        [
+            DynamicLibrary.Argument("object", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("property", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("value", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+}
+
+func create_persisted_key(
+    provider: Long,
+    key: Long,
+    algorithm: String,
+    name: String,
+    key_specification: Integer,
+    flags: Integer,
+): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["create_persisted_key"])
+    call.arguments["provider"] = provider
+    call.arguments["key"] = key
+    call.arguments["algorithm"] = algorithm
+    call.arguments["name"] = name
+    call.arguments["key_specification"] = key_specification
+    call.arguments["flags"] = flags
+    return call.call()
+}
+
+func delete_key(key: Long, flags: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["delete_key"])
+    call.arguments["key"] = key
+    call.arguments["flags"] = flags
+    call.call()
+}
+
+func finalize_key(key: Long, flags: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["finalize_key"])
+    call.arguments["key"] = key
+    call.arguments["flags"] = flags
+    return call.call()
+}
+
+func free_object(object: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["free_object"])
+    call.arguments["object"] = object
+    call.call()
+}
+
+func import_key(
+    provider: Long,
+    importing_key: Long,
+    blob_type: String,
+    parameters: Long,
+    key: Long,
+    data: Buffer,
+    size: Integer,
+    flags: Integer,
+): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["import_key"])
+    call.arguments["provider"] = provider
+    call.arguments["importing_key"] = importing_key
+    call.arguments["blob_type"] = blob_type
+    call.arguments["parameters"] = parameters
+    call.arguments["key"] = key
+    call.arguments["data"] = data
+    call.arguments["size"] = size
+    call.arguments["flags"] = flags
+    return call.call()
+}
+
+func open_storage_provider(provider: Long, name: String, flags: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["open_storage_provider"])
+    call.arguments["provider"] = provider
+    call.arguments["name"] = name
+    call.arguments["flags"] = flags
+    return call.call()
+}
+
+func set_property(object: Long, property: String, value: Long, size: Integer, flags: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["set_property"])
+    call.arguments["object"] = object
+    call.arguments["property"] = property
+    call.arguments["value"] = value
+    call.arguments["size"] = size
+    call.arguments["flags"] = flags
+    return call.call()
+}

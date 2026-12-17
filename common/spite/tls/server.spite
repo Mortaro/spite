@@ -1,0 +1,39 @@
+var certificate = Tls.Certificate()
+
+var _listener = Tcp.Server()
+
+func listen_locally(port: Integer): Boolean {
+    fallback certificate._can_serve()
+    return _listener.listen_locally(port)
+}
+
+func listen_everywhere(port: Integer): Boolean {
+    fallback certificate._can_serve()
+    return _listener.listen_everywhere(port)
+}
+
+func listen_at(address: IpAddress, port: Integer): Boolean {
+    fallback certificate._can_serve()
+    return _listener.listen_at(address, port)
+}
+
+func accept(): Tls.Connection? {
+    var accepted: Tls.Connection? = null
+    while not accepted and not _listener.closed {
+        var transport = _listener.accept()
+        fallback transport
+        var connection = Tls.Connection()
+        if connection._take_over(transport, certificate) {
+            accepted = connection
+        }
+    }
+    return accepted
+}
+
+func close() {
+    _listener.close()
+}
+
+func drop() {
+    close()
+}

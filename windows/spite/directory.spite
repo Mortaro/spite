@@ -35,6 +35,31 @@ func remove(): Boolean {
     return removed != 0
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#list-a-directory
+func name_on_disk(): String {
+    var written_name = get_folder_name()
+    var folder: Path? = path
+    if not folder {
+        return written_name
+    }
+    var parent = Directory(folder.parent)
+    var names = parent._entry_names(true)
+    if not names {
+        return written_name
+    }
+    var lowered = written_name.lower_case()
+    var index = 0
+    while index < names.count() {
+        var name = names[index]
+        var lowered_name = name.lower_case()
+        if lowered_name == lowered {
+            return name
+        }
+        index = index + 1
+    }
+    return written_name
+}
+
 func _is_a_link(): Boolean {
     var wide_path = path._long_path()._to_wide()
     var attributes = _file_attributes(wide_path)
