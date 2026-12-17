@@ -102,10 +102,8 @@ var lowered_digests = Dictionary<String, String>()
 var running_keys = Dictionary<String, Boolean>()
 var running_alone_keys = List<String>()
 var tags_classes = false
+var header: ObjectHeader = PlainHeader()
 var wordless_class_ids = Dictionary<Integer, Boolean>()
-
-var _tracked_class_offset = -8
-var _tagged_class_offset = -2
 
 func is_selected(key: String): Boolean {
     return selects_every_function or selected_keys.contains(key)
@@ -113,24 +111,9 @@ func is_selected(key: String): Boolean {
 
 # ../../OPTIMIZATIONS.md#the-allocators-tag-carries-the-class-number
 func class_number_read(target: Integer, object: Integer): Instructions.Load {
-    if counts_memory {
-        return Instructions.Load(target, object, _tracked_class_offset, 'bits_64', true, "", false)
-    }
-    if tags_classes {
-        return Instructions.Load(target, object, _tagged_class_offset, 'bits_16', false, "", false)
-    }
-    return Instructions.Load(target, object, 0, 'bits_64', true, "", false)
-}
-
-# ../../OPTIMIZATIONS.md#the-allocators-tag-carries-the-class-number
-func class_number_place(): Integer {
-    if counts_memory {
-        return _tracked_class_offset
-    }
-    if tags_classes {
-        return _tagged_class_offset
-    }
-    return 0
+    var place = header.class_number_place()
+    var width = header.class_number_width()
+    return Instructions.Load(target, object, place, width, width == 'bits_64', "", false)
 }
 
 # ../../OPTIMIZATIONS.md#a-class-word-nothing-reads-is-left-out

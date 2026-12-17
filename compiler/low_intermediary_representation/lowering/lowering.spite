@@ -76,6 +76,9 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     crash high.context
     program.hot_reload = high.context.plan.swaps
     program.tags_classes = layout.tags_classes
+    if layout.tags_classes {
+        program.header = LowIntermediaryRepresentation.TaggedHeader()
+    }
     note_the_wordless_classes()
     if layout.program.class_named("Spite.Fault") {
         program.reports_faults = true
@@ -95,8 +98,9 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         program.fills_fresh_memory = true
         program.checks_the_singleton_counts = true
     }
-    if counts_the_memory() {
+    if counts_each_allocation() {
         program.counts_memory = true
+        program.header = LowIntermediaryRepresentation.CountedHeader()
         program.allocation_count_label = zeroed_count()
         program.name_state(program.allocation_count_label, "memory.allocations")
         program.free_count_label = zeroed_count()
@@ -301,11 +305,11 @@ func reads_the_live_memory(): Boolean {
 }
 
 # ../../../OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
-func counts_the_memory(): Boolean {
+func counts_each_allocation(): Boolean {
     if program.settings.checks_the_memory or counts_like_the_running or reads_the_live_memory() {
         return true
     }
-    return additions.counts_the_memory(this)
+    return additions.counts_each_allocation(this)
 }
 
 func zeroed_count(): Integer {
@@ -1258,7 +1262,7 @@ func note_the_program_thread(lowering: FunctionLowering) {
 
 # ../../../OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it
 func frees_cycles_at_the_end(): Boolean {
-    if program.counts_memory or program.settings.frees_every_cycle_at_the_end {
+    if program.header.frees_every_cycle_at_the_end() or program.settings.frees_every_cycle_at_the_end {
         return true
     }
     var keys = program.cycle_capable.keys()

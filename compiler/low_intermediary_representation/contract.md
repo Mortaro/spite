@@ -2,7 +2,7 @@
 
 The program as functions of blocks of instructions over virtual registers, once the high passes have decided everything.
 
-- `low_intermediary_representation.spite`: the entry, `LowIntermediaryRepresentation(high, counts_memory)`; its `run` lowers every reached function into a `lowered_program.spite`.
+- `low_intermediary_representation.spite`: the entry, `LowIntermediaryRepresentation(high)`; its `run` lowers every reached function into a `lowered_program.spite`. It also declares `ObjectHeader`, where an object's class number is and how it is read (`counted_header.spite` when the allocator counts each allocation, `tagged_header.spite` when the layout tags classes, `plain_header.spite` otherwise); the lowering picks one, and the loop invariants and the frame study ask it instead of testing the counted allocator.
 - `lowering`: the builder, one file per concern.
 - `no_additions.spite`: the `LoweringAdditions` of a build that does not swap code: none ([ARCHITECTURE.md](../../ARCHITECTURE.md#the-lowering-is-given-what-a-development-build-adds)).
 - `lowering_settings.spite`: what the plan tells the lowering (`program.settings`, [ARCHITECTURE.md](../../ARCHITECTURE.md#the-lowering-is-given-its-settings)); the lowering never asks the mode.
