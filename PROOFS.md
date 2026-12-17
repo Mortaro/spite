@@ -2752,9 +2752,12 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   only reads them. Each function is studied once for each origin of its
   receiver and arguments; the stores are joined over the whole pass until they settle. A taken `fallback`, and any
   [call that only changes a singleton](#a-call-that-only-changes-a-singleton-waits-for-the-join), is no use of
-  it. A singleton the pass names (as an attribute default of an object it makes often does) is shared: its making
-  is followed as any other, and it is refused when its end at exit may run a `drop` (the bands could make two
-  singletons in another order, and they end in the reverse order) or a call on it waits for the join (D4904).
+  it. A singleton the pass names (as an attribute default of an object it makes often does) is shared, and it is
+  refused when a call on it waits for the join (D4904). In a loop over a list's positions the bands run only when
+  every such singleton made with no arguments is already made when the loop starts (a test of its slot); otherwise
+  the loop runs as one band, in order, so the bands never make one (D4908). In a walk its making is followed as any
+  other, and it is refused when its end at exit may run a `drop` (the bands could make two singletons in another
+  order, and they end in the reverse order).
   Refused: a write into a singleton, a foreign call, a function value, a call
   through a shape, a wait or a handle, recursion, and a function the compiler supplies outside that list. A block
   that only ends the program (a `crash` and its report) is not studied: the pass may halt (D1747).

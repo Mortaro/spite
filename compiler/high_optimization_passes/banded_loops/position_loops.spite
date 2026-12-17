@@ -31,6 +31,7 @@ var chunks_per_band = 8
 var walk_shown = ""
 var answer_slot: Compiler.Value? = null
 var copies: OwnCopies? = null
+var guarded = List<String>()
 var passed_walks: PassedWalks
 
 func PositionLoops(
@@ -202,9 +203,11 @@ func banded_loop(
     }
     var proof = Owned.Writes(program, built_by_key)
     proof.answer_slot = answer_slot
+    proof.guards_made_singletons = true
     if not owner.is_singleton {
         proof.own_class = owner.key
     }
+    guarded = proof.guarded_singletons
     if not proof.proves_a_loop(element.name, middle, item_name, index_name, loop.condition.right.receiver) {
         var reason = proof.why_refused()
         note_in_order(loop, list_class, reason)
@@ -664,6 +667,12 @@ func driver(
     var least_number = number(least)
     var too_few = operation('less', too_few_span, least_number, boolean)
     one_band_when(block, bands_name, too_few)
+    var guard_index = 0
+    while guard_index < guarded.count() {
+        var key = guarded[guard_index]
+        one_band_unless_made(block, bands_name, key)
+        guard_index = guard_index + 1
+    }
     if held {
         var checked = HighIntermediaryRepresentation.Statements.Block(0)
         var held_start = read(index_name, integer)
@@ -830,6 +839,20 @@ func lower_to(block: HighIntermediaryRepresentation.Statements.Block, name: Stri
     lowering.statements.append(lowered)
     var capped = HighIntermediaryRepresentation.Statements.If(above, lowering, null, 0, "")
     block.statements.append(capped)
+}
+
+# ../../../PROOFS.md#passes-that-write-only-what-they-alone-reach
+func one_band_unless_made(block: HighIntermediaryRepresentation.Statements.Block, name: String, class_key: String) {
+    var asking = intrinsic("_singleton_is_made")
+    var text = Model.Type('object', "String")
+    var named = HighIntermediaryRepresentation.Values.TextConstant(class_key, text, false)
+    var asked = List<Compiler.Value>()
+    asked.append(named)
+    var own = this_value()
+    var made = HighIntermediaryRepresentation.Values.Call(asking, own, asked, "", "")
+    var unmade_number = number(0)
+    var unmade = operation('equal', made, unmade_number, boolean)
+    one_band_when(block, name, unmade)
 }
 
 func one_band_when(block: HighIntermediaryRepresentation.Statements.Block, name: String, condition: Compiler.Value) {
