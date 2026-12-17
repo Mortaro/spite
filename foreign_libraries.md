@@ -98,8 +98,9 @@ library does not export stops the program at its first call with the same words.
 `load_file()` makes the library's export table readable as `exports`, a `List<DynamicLibrary.Export>`; each `Export` has a
 `name` and an `address`. Asking whether a function is there is a search of that list, `exports.find_by_name(...)`
 ([collections.md](collections.md#member-templates-loops-you-do-not-write)), and there is no `has`. The table is read the first time `exports` is read, so a program
-that never reads it pays nothing. A Linux build is a static executable whose C functions are compiled as system calls
-([compiler.md](compiler.md#linux-builds)), so it has no export table to read and `exports` is empty there.
+that never reads it pays nothing. On Linux `exports` lists the shared object's defined global and weak symbols, read from
+its dynamic symbol table when it was loaded, and is empty for `"kernel"`, whose functions are compiled as system calls
+([compiler.md](compiler.md#linux-builds)).
 
 ## Declaring a foreign function
 
@@ -343,8 +344,8 @@ that answers the size first is asked with an empty room. Each is the same few li
 ## The Windows and Linux namespaces
 
 The standard library declares the system functions it uses in one singleton per library, in each system's own
-folder: `Windows.Kernel32`, `Windows.Ucrt` (the C runtime), `Windows.Ws2` (sockets), `Windows.Bcrypt` and
-`Windows.Icu` in `windows/`, and `Linux.Kernel`, the kernel's system calls, in `linux/`. Each function has a Spite name and Spite types, and every
+folder: `Windows.Kernel32`, `Windows.Ucrt` (the C runtime), `Windows.Ws2` (sockets), `Windows.Bcrypt`,
+`Windows.Icu`, and for TLS `Windows.Secur32` (Schannel), `Windows.Crypt32` (certificates) and `Windows.Ncrypt` (keys) in `windows/`, and `Linux.Kernel`, the kernel's system calls, and for TLS `Linux.Ssl` and `Linux.Crypto` (OpenSSL), in `linux/`. Each function has a Spite name and Spite types, and every
 class of the standard library (`File`, `Clock`, `Console`, `Process`, `Fault`, `String`, ...) reaches the system only
 through them. They grow with what the library needs; they are not a copy of the whole system interface.
 
@@ -716,12 +717,54 @@ func working_directory(): String? {
 The standard library's own functions that call C start with `_`, so they add nothing to what a program can call.
 
 `common` names no system's library: what each system calls its own way (`Program.exit`, the console's write) is in
-`windows` and `linux`. A Linux build is a static executable that uses no C library (D4189) and opens no foreign
-library yet: `Linux.Kernel` declares the kernel's system calls on a library loaded as `"kernel"`, which opens no file,
-and each declaration names a system call and compiles as it ([compiler.md](compiler.md#linux-builds)). The compiler reads exactly one of these folders, the one for the
+`windows` and `linux`. A Linux build is a static executable that uses no C library (D4189): `Linux.Kernel` declares the
+kernel's system calls on a library loaded as `"kernel"`, which opens no file, and each declaration names a system call
+and compiles as it ([compiler.md](compiler.md#linux-builds)). Any other file is a shared object that `linux`'s
+`DynamicLibrary` opens with Spite's own loader, as `LoadLibrary` does on Windows: it reads the file with the kernel's
+`open` and `read`, so opening a library is a system call on both systems and not a `File` read the compiler counts as
+a wait (a name with no `/` is looked for in the working folder, then in `/lib/x86_64-linux-gnu`,
+`/usr/lib/x86_64-linux-gnu`, `/lib64`, `/usr/lib64`, `/lib` and `/usr/lib`), maps its loadable segments into one room it asks `mmap` for, opens the shared
+objects it needs the same way, applies its relocations (relative, whole addresses, global and procedure entries) and
+keeps a table of the symbols it defines, which a call's first run searches by name. A shared object that needs the C
+library (`libc.so.6` among the libraries it names, as `libssl.so.3`, `libcrypto.so.3` and nearly every system
+library do) is opened through the system's own dynamic linker instead ([below](#a-library-that-needs-the-c-library)).
+One that needs neither the C library nor anything else of the system, but thread-local storage, start functions or a
+relocation of another kind, does not open, and `load_file` answers `false`. The compiler reads exactly one of these folders, the one for the
 system a program is compiled for, and it loads `common` itself ([programs.md](programs.md#the-standard-library-needs-no-load)), so their functions replace
 or add members by the ordinary reopening rule ([packages.md](packages.md#monkey-patching-mods)).
 `--final-classes` prints each class as it came out, its system's functions included.
+
+### A library that needs the C library
+
+The C library cannot be opened as a plain shared object: `libc.so.6` keeps thread-local storage, runs start
+functions, resolves its own functions by the processor it runs on, and expects the system's dynamic linker
+(`ld-linux-x86-64.so.2`) to have prepared the process before it. So the first time a Linux program opens such a
+library, `DynamicLibrary.SystemLinker` starts the system's dynamic linker the way the kernel starts a dynamically
+linked program: it maps `/lib64/ld-linux-x86-64.so.2`, hands it a small program of its own that needs only
+`libc.so.6`, with the process's own environment and auxiliary vector (read from `/proc/self`), and lets it run until
+it would start that program. By then the system has set the C library up exactly as for any program of its own, and
+every library is opened with its `dlopen`, which runs its start functions; the table a call searches lists the
+library's exported symbols, read from its file, at their own addresses.
+
+The C library keeps its thread state in the `fs` register and a Spite program keeps its own in `gs` (D4849), so
+each is left to its owner and the table a call searches points at the library's own functions: no stub, no lock and
+no switch is between a call and C. What this means for a program:
+
+- **Calls run at once.** Every thread that calls into these libraries runs C at the same time as the others. A
+  thread's first call into any foreign library, once the C library is open, gives that thread the C library's thread
+  state, made by the system's dynamic linker as for a thread of its own (`_dl_allocate_tls`), and lets it go when the
+  thread ends; the thread that opened the C library keeps the one the dynamic linker made for it.
+- **Calling back works.** C may call a Spite function, for one call or through a
+  [`ForeignCallback`](#for-as-long-as-the-program-keeps-it-foreigncallback), and from a thread it made: such a
+  thread is given Spite's own thread state the first time it calls back. When such a thread has ended, the next thread
+  C makes takes over its state, so a library that starts a thread for every piece of work keeps the memory flat.
+- **A fault names the function.** A fault inside such a library stops the program with a `spite.fault` line that
+  names the foreign function and its library, as for any library ([When a foreign call faults](#when-a-foreign-call-faults)).
+- **The system's search.** A name with no `/` found in the working folder is opened from there (`./name`); any other
+  is looked for by the system's dynamic linker, in its own folders and cache.
+
+The standard library's `Linux.Ssl` and `Linux.Crypto` open `libssl.so.3` and `libcrypto.so.3` this way, for
+[TLS](standard_library.md#tls).
 
 ## Libraries written in other languages
 

@@ -285,8 +285,8 @@ is the digest of every file the build read, which names the cache folder of a co
 
 ## Linux builds
 
-`--target-operating-system=linux` builds a static ELF64 executable for x86-64 Linux: no C library, no loader and no
-shared library, so it runs on any x86-64 Linux kernel as it is. It follows Linux's conventions: the file is named
+`--target-operating-system=linux` builds a static ELF64 executable for x86-64 Linux: no C library, no system loader
+and no shared library it needs, so it runs on any x86-64 Linux kernel as it is. It follows Linux's conventions: the file is named
 `<name>` with no ending (unless `--executable-path` names another), and the compiler sets its `File.is_executable`
 after writing it, which adds execute permission where the umask gave read permission (usually 0755), so `./<name>` runs
 it without a `chmod`; a hot-reload library is made runnable the same way. `<name>.functions` and `<name>.crashes` stay
@@ -309,11 +309,19 @@ processors runs on a pool of Linux threads (`clone`, each with its own stack and
 condition variables and joins wait on futexes. What is not built yet is refused while compiling, naming what is
 missing, never left to fail while running:
 
-- a foreign library (`DynamicLibrary`, `ForeignCallback`) is refused, since a static executable has no loader to open
-  one yet (Spite-Language/spite_standard_library#57): only the kernel's system calls `Linux.Kernel` declares are
-  compiled, as those system calls;
-- hot reload and the REPL inside a Linux program are refused by the library's `linux` folder with
-  `'crash build._hot_reload_is_built_for_linux' always halts ...` (or `_the_repl_`);
+- a Windows library (a file name ending in `.dll`) is refused, `a Linux build opens shared objects ('.so' files), not
+  a Windows library`, and a function of `"kernel"` that is no system call the build carries is refused too. A shared
+  object is opened by Spite's own loader in the library's `linux` folder (`DynamicLibrary.load_file`,
+  [foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)), and a call into it or a
+  `ForeignCallback` handed to it uses the System V convention, as every call of a Linux build does. The loader takes
+  a self-contained shared object: one that needs thread-local storage, start functions (`DT_INIT`, `.init_array`) or
+  relocations past addresses and symbols does not open (`load_file` answers `false`), so a library built on the C
+  library, which needs all three, does not open yet (Spite-Language/spite_standard_library#57);
+- hot reload and the REPL inside a Linux program are refused by the Linux generator with `a Linux build cannot swap
+  new code in yet` (Spite-Language/spite_compiler#297): the library's `linux` folder already swaps code in and reads
+  typed lines through `Linux.Kernel` (a room kept near the program with `mmap`, the standard input read with `poll`
+  and `read`), and the Linux generator writes the reload host, the reload library, the crash rescues and the first-call
+  stub, but the compile server still starts through `cmd.exe` and translates for Windows;
 - `--hot-reload`, `--repl` and a run (no `--build` or `--check`) with `--target-operating-system=linux` are refused
   on the command line: a compiler built for Windows does not run, reload or talk to a Linux program.
 

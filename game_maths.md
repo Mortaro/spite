@@ -372,9 +372,9 @@ func HalfPrecisionBasics() {
 library version, so a level scatters its crates the same way on every run and a replay plays back. Its algorithm is
 xoshiro256\*\*, its four 64-bit words filled from the seed through SplitMix64, and it never changes under the name
 `Random`: a better one would come under a name of its own. `Random(null)`, or the preset `Random.Unpredictable()`,
-seeds it from `SecureRandom` instead, different on every call and every run. It is not for secrets (keys, tokens,
+seeds it from `Cryptography.SecureRandom` instead, different on every call and every run. It is not for secrets (keys, tokens,
 passwords): its sequence can be worked out from a few of its numbers, so those come from
-[`SecureRandom`](standard_library.md#bytes-base64-compression-hashes-and-passwords).
+[`Cryptography.SecureRandom`](standard_library.md#bytes-base64-compression-hashes-and-passwords).
 
 | Member | Answers |
 |---|---|

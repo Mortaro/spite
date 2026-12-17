@@ -55,11 +55,12 @@ code when a reload or a REPL line first reaches it.
 | `Random`, `Random.Bag<T>` | a seeded generator for games (xoshiro256\*\*, the same sequence for a seed on every machine): numbers in a range, chances, positions, shuffled orders, directions and rotations, and a bag that draws each item once; not for secrets | [game_maths.md](game_maths.md#random-numbers) |
 | `IpAddress` | an IPv4 or IPv6 address, read from text, resolved from a host name, written back as text | [below](#ipaddress) |
 | `Tcp.Server`, `Tcp.Client`, `Tcp.Connection` | TCP over IPv4 and IPv6: listen, accept, connect, lines and bytes | [below](#tcp) |
+| `Tls.Server`, `Tls.Client`, `Tls.Connection`, `Tls.Certificate` | TLS over TCP through the system's own TLS: the same lines and bytes, encrypted, with the server's certificate checked | [below](#tls) |
 | `Udp.Server`, `Udp.Client`, `Udp.Datagram` | UDP datagrams over IPv4 and IPv6 | [below](#udp) |
 | `Http.Server`, `Http.Client`, `Http.Request`, `Http.Response` | HTTP/1.1, connections kept alive | [below](#http) |
 | `WebSocket.Client`, `WebSocket.Server`, `WebSocket.Connection`, `WebSocket.Message` | WebSocket (RFC 6455) over an HTTP upgrade: text and binary messages both ways, ping and close | [below](#websocket) |
 | `Base64`, `Deflate`, `Zlib`, `Gzip` | bytes as base64 and base64url text; bytes compressed as raw DEFLATE, zlib and gzip | [below](#bytes-base64-compression-hashes-and-passwords) |
-| `Sha256`, `SecureRandom`, `Argon2` | SHA-256 and HMAC-SHA256; bytes from the operating system's secure random source; password hashes as PHC strings | [below](#bytes-base64-compression-hashes-and-passwords) |
+| `Cryptography.Sha256`, `Cryptography.SecureRandom`, `Cryptography.Argon2` | SHA-256 and HMAC-SHA256; bytes from the operating system's secure random source; password hashes as PHC strings, which wait like a sleep | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `DynamicLibrary` | call a native library | [foreign_libraries.md](foreign_libraries.md) |
 | `Windows.Kernel32`, `Linux.Kernel`, ... | the system libraries the standard library calls, one singleton each | [foreign_libraries.md](foreign_libraries.md#the-windows-and-linux-namespaces) |
 | `Node` | a place in a tree of objects a class joins by declaring `var node = Node(this)` (the tree's type is the library's `Spite.Tree.Placed`, or the one a library names): the tags place it, and lookups by class or `type` find the objects above and below | [markup.md](markup.md#a-tree-the-language-keeps) |
@@ -562,6 +563,7 @@ Everything else, `Process.run()` included, blocks the thread that calls it.
 |---|---|---|
 | `path` | `String` | |
 | `folder_name` | `String` | the last piece of the path: `Directory("levels/forest").folder_name` is `forest` |
+| `name_on_disk()` | `String` | the last piece as the disk spells it: on Windows, whose folders ignore case, `Directory("levels/FOREST").name_on_disk()` is `forest` when the folder was made as `forest`; on Linux it is `folder_name`, since a name that differs in case is another folder; `folder_name` when the folder is not there |
 | `entries()` | `List<Directory.Entry>?` | every folder and file inside it, as `Directory` and `File` values, each kind sorted by name with a merge sort (`n log n`), so a folder of thousands of files lists quickly; an empty folder gives an empty list, and `null` means it could not be listed |
 | `exists()` / `create()` | `Boolean` | |
 | `remove()` | `Boolean` | removes the folder when it is empty, and a link to a folder as a link, its target left alone; `false` when it holds something, is missing, or the system refuses |
@@ -750,6 +752,7 @@ output build finished
 | `read_errors_as_string()` | `String?` | what it wrote to its error stream, when `keeps_errors_apart` is `true`; `null` otherwise, before `run()`, or after a run that could not start |
 | `read_errors_as_buffer()` | `Buffer?` | the same error stream as bytes |
 | `was_stopped` | `Boolean` | `true` after a run its `time_limit` stopped; what it wrote until then can still be read |
+| `start()` | `Boolean` | starts it in the background through the system's shell and does not wait for it: nothing it writes reaches the console and it reads nothing, it is in a process group of its own, so the terminal's Ctrl+C does not stop it, and it goes on after the program ends; answers whether it started |
 | `run_attached()` | `Integer?` | runs it with the program's own terminal, so what it writes and reads is the user's, and answers its exit code, read as `run()` reads it; `null` when the system could not start it |
 
 Each argument reaches the child whole, as one argument, whatever it holds. On Linux and macOS each is put in single
@@ -760,6 +763,10 @@ with a `"` inside written `\"` and the backslashes before a quote doubled; and o
 its value, so `-script=a b` reaches the child's command line as `-script="a b"` (the form Unreal and other
 programs that read `-key=value` themselves expect) and still splits back into `-script=a b`.
 A `%` is still read by the Windows shell.
+
+A command that names a file is written the way its system spells a path, so `Process("tools/build.exe", [])` runs
+`tools\build.exe` on Windows, whose shell reads a `/` as the start of a switch; a command that names no file (`echo`,
+`git`) is written as given. Arguments are passed as they are.
 
 `working_directory` and `environment_variables` are set by the shell line itself, before the command: a
 `cd` into the folder and one assignment per variable, so a relative command or path is read from that folder, and
@@ -823,6 +830,9 @@ input, a prompt, is visible before the read. `print`, `error` and `debug` end a 
 system at once, whether the output is a terminal, a file or a pipe, so a server's log redirected to a file shows
 each line when it happens rather than when the program ends. A `write` whose `end` is not a line break leaves its text for the next line end, the
 next read of input or the end of the program. There is no `flush()` to call.
+
+A line break is one line feed, `\n`, on every system: nothing is turned into `\r\n`, so a program writes the same
+bytes on Windows and on Linux, to a terminal, a file or a pipe (D4803), and `read_line()` takes a line ended either way.
 
 A printed line is the one write that answers nothing: if the system refuses it (a closed pipe, a terminal that
 went away), the line is lost, since the place a failure would be reported is the output that just failed.
@@ -968,8 +978,10 @@ name? no input
 A program that calls `live_allocations()` or `live_bytes()` counts every allocation and free it makes, as a
 `--debug-memory` build does; one that calls neither carries none of the counting. Both answer a `Long`, the
 difference between two calls is what a stretch of code left alive, and an object that goes out of its function counts
-as freed again. A REPL build always counts, so a typed line can call them; a `--hot-reload` build counts only when
-its code calls them when it starts, and a save that first calls one is refused: start the program again.
+as freed again. A build with a session (a development build, a REPL) always counts, so a typed line or a save can
+call them, and counts in each thread's own state, so it allocates as fast as a build that counts nothing; a
+`--hot-reload` build without a session counts only when its code calls them when it starts, and a save that first
+calls one is refused: start the program again.
 
 A program's command line is not a list to pick apart: every value on it is a named setting, `--name=value`, declared
 as an attribute of the program's `Environment` ([programs.md](programs.md#run-time-settings-environment)), which is
@@ -1150,6 +1162,7 @@ the client left: true
 | `read_as_string(): String?` | the same read as text, finishing a character the network cut at its end; `null` once closed, or when the bytes are not UTF-8 |
 | `write_line(text): Boolean`, `write_string(text): Boolean`, `write_buffer(buffer): Boolean` | sends all of it, waiting while the system's buffer is full |
 | `closed: Boolean` | `true` once the other end has closed the connection (or it broke, or `close()` was called) |
+| `remote_address: IpAddress`, `remote_port: Integer` | get-only: the peer, the address and port a client connected to or a server accepted from (an IPv4 address inside `::ffff:` is that IPv4 address), so a server can tell its callers apart; they stay after the connection closes, and reading them on a client that never connected halts, since it has no peer |
 | `close()` | closes it |
 
 **Every read waits.** There is one read per kind, and it waits for what it answers or for the end: inside a
@@ -1166,6 +1179,128 @@ never connected is closed from the start, so its reads answer `null` and its wri
 is one after `close()`. A write that fails because the peer went away closes the connection.
 Every read answers a buffer of its own, as a `Udp.Datagram`'s does, and the numbers in it are read from it
 ([below](#bytes-are-a-buffer)). UDP, HTTP and WebSocket are [below](#udp).
+
+## TLS
+
+TLS is TCP with the connection encrypted and the server's identity checked, through the operating system's own TLS
+(D4805): Schannel on Windows, and OpenSSL's `libssl.so.3` on Linux, which a Linux build opens through the system's own
+dynamic linker ([foreign_libraries.md](foreign_libraries.md#a-library-that-needs-the-c-library)).
+A `Tls.Server` listens and accepts as a `Tcp.Server` does and presents a `Tls.Certificate`; a `Tls.Client` connects,
+checks the server's certificate against the name it asked for and refuses one that does not hold; after that each
+end talks exactly as a `Tcp.Connection` does, lines and bytes.
+
+```gdscript title=tls_greeting/greeter.spite
+var server = Tls.Server()
+
+var _port = 47421
+
+func listen(certificate: Tls.Certificate): Boolean {
+    server.certificate = certificate
+    return server.listen_locally(_port)
+}
+
+func serve() {
+    var peer = server.accept()
+    crash peer
+    var name = peer.read_line()
+    crash name
+    crash peer.write_line("hello {name}, over TLS from {peer.remote_address}")
+    peer.close()
+}
+```
+```gdscript title=tls_greeting/caller.spite
+var trusted = Tls.Certificate()
+var answer = ""
+
+var _port = 47421
+
+func call() {
+    var client = Tls.Client()
+    client.trust(trusted)
+    if not client.connect_locally(_port) {
+        answer = client.refusal
+        return
+    }
+    crash client.write_line("ada")
+    var line = client.read_line()
+    crash line
+    answer = line
+    client.close()
+}
+```
+```gdscript title=tls_greeting/tls_greeting.spite entry system=windows
+var console = Console()
+var program = Program()
+
+var greeter = Greeter()
+var caller = Caller()
+
+func TlsGreeting() {
+    var certificate = Tls.Certificate()
+    crash certificate.make_self_signed("localhost")
+    crash greeter.listen(certificate)
+    caller.trusted = certificate
+    var one_millisecond = Duration(1, 'milliseconds')
+    var started = false
+    while caller.answer.is_empty() {
+        if not started {
+            greeter.serve()
+            caller.call()
+            started = true
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print(caller.answer)
+}
+```
+```output
+hello ada, over TLS from 127.0.0.1
+```
+
+A handshake needs both ends at once, so the server and the client of one program run as two calls the frame loop
+starts ([concurrency.md](concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame)); two programs need nothing of the
+kind.
+
+| `Tls.Server` | Does |
+|---|---|
+| `certificate: Tls.Certificate` | the certificate it presents, with its private key; set it before listening |
+| `listen_locally(port)`, `listen_everywhere(port)`, `listen_at(address: IpAddress, port)` | listens as `Tcp.Server` does; `false` when it cannot, and while `certificate` holds no private key |
+| `accept(): Tls.Connection?` | waits for the next client and its handshake; a client whose handshake fails is closed and the wait goes on to the next one; `null` when the server is not listening |
+| `close()` | stops listening |
+
+| `Tls.Client` | Does |
+|---|---|
+| `connect(address: IpAddress, port)` | connects, shakes hands and checks the server's certificate against the name the address was read from (`var read: IpAddress? = "example.com"`), or against the address itself when it was written as one; `false` when nobody answers or the certificate is refused |
+| `connect_locally(port)` | connects to `127.0.0.1` and checks the name `localhost` |
+| `trust(certificate: Tls.Certificate)` | trusts that certificate too, beside the system's own authorities: a self-signed one, for tests and development; its name is still checked |
+| `refusal: String` | get-only: why the last `connect` failed, in words (`nobody answered at 127.0.0.1 port 47503`, `the certificate localhost sent is not trusted: ...`, `the certificate the server sent is not for 127.0.0.1`, `... has expired or is not valid yet`, `the TLS handshake with ... failed: ...`); `""` after one that succeeded |
+
+A `Tls.Client` and a `Tls.Connection` have the reads and writes of a `Tcp.Client` and a `Tcp.Connection`
+([above](#tcp)): `read_line()`, `read_as_buffer()`, `read_as_string()`, `write_line(text)`, `write_string(text)`,
+`write_buffer(buffer)`, `closed`, `close()`, `remote_address` and `remote_port`, answering the same way. Every read
+waits, and the compiler parks it as it parks a TCP read; a peer that closed is `closed`, not a failure; `close()`
+tells the peer the session ended before it closes the connection.
+
+| `Tls.Certificate` | Does |
+|---|---|
+| `Tls.Certificate()` | empty: no certificate and no key (a server holding it does not listen) |
+| `make_self_signed(host_name): Boolean` | replaces what it holds with a new private key and a certificate for that name signed with it (RSA 2048, SHA-256, valid for a year), for tests and development; `false` when the system cannot make one |
+| `var read: Tls.Certificate? = text` | reads PEM text: the `CERTIFICATE` blocks (the server's own first, then its chain) and, for a server, its `PRIVATE KEY` (PKCS#8, as `openssl` and Let's Encrypt write it); `null` when there is no certificate, the text is broken, or the system refuses the key |
+| `to_string(): String` | the certificate as PEM, never the key, so a client can be handed it to `trust` |
+
+**The check is the system's.** A client trusts what the operating system trusts (on Windows the machine's and the
+user's root authorities, on Linux OpenSSL's default authorities, the system's `/etc/ssl/certs`) plus what it was told
+to `trust`, and checks the name the way browsers do. Windows checks the certificate once the handshake is over, so a
+server there may accept a connection whose client then refuses it and closes at once: its first read answers `null`,
+and a server reading until it hears a line serves the next one. On Linux the client refuses inside the handshake, so
+`accept()` never hands such a client out. A Linux machine without `libssl.so.3` (Debian's and Ubuntu's `libssl3`)
+connects nothing (`the TLS handshake with ... failed: this system has no libssl.so.3`) and serves nothing.
+
+**Where the key lives.** On Windows a certificate's private key is kept by the system's key storage provider while
+the `Tls.Certificate` lives, because Schannel signs with it from another process, and it is deleted when the
+certificate goes; a program that halts leaves its key behind in the user's key folder. Windows speaks TLS 1.2 for
+now. On Linux the key stays in the program's memory, in OpenSSL's hands, and goes with the certificate; Linux speaks
+TLS 1.3, or 1.2 with a peer that speaks no newer.
 
 ## UDP
 
@@ -1355,7 +1490,7 @@ received is a `WebSocket.Message`, one holder with two reads: `is_text()`, `read
 | `largest_message: Integer` | on a `WebSocket.Connection`: the longest message `receive()` takes, 16 MiB unless set |
 
 A message goes out as one frame whose length is written in 7, 16 or 64 bits, whichever is the fewest; a client masks
-every frame with four bytes from `SecureRandom` and a server none. A client sends a fresh random key, the `host`
+every frame with four bytes from `Cryptography.SecureRandom` and a server none. A client sends a fresh random key, the `host`
 (with the port when it is not 80), and the request's headers, and a request that is not a `GET`, has a body or sets
 `host`, `upgrade`, `connection`, `content-length` or a `sec-websocket-` header other than `sec-websocket-protocol`
 halts. Calling `connect` twice halts, and so does `accept` on a request that does not ask to upgrade.
@@ -1409,6 +1544,12 @@ one (`pixels.map_reds()` over a `Byte` attribute, `keys()` of a `Dictionary<Byte
 generic class of your own bound to `Byte` whose list would hold them (`Box<Byte>` over `List<$held_type>`) at the line
 that binds it. The library's own classes keep what they hold as they like, so a `Dictionary<Byte, String>` is fine
 until its keys are asked for as a list. A list of `Byte?` is not a run of bytes and stays a list.
+
+A literal of bytes that is the whole value of a `var` with no written type has one right form, so it is rewritten
+(D4764): `var bytes = [first_byte, second_byte]` becomes `var bytes = Buffer()` followed by `bytes.append(first_byte)`
+and `bytes.append(second_byte)`, printed as `fixed: these items are bytes, and there is no List<Byte>: bytes are a
+Buffer; made 'bytes' a 'Buffer()' and appended each byte`. Anywhere else (an argument, a returned value, a walk or a
+library file) it stays the error above.
 
 **Byte order is said in each name.** A number of two bytes or more is read and written through a function that
 names its order after the number: `_little_endian`, the order of every machine Spite compiles for and of Spite's own
@@ -1507,16 +1648,23 @@ carries none of them.
 | | `decode(text): Buffer?`, `decode_url(text): Buffer?` | the bytes back; `null` for a character outside the alphabet, a length no encoding has, missing padding in `decode`, or set bits after the last byte |
 | `Deflate`, `Zlib`, `Gzip` | `compress(bytes): Buffer` | raw DEFLATE (RFC 1951), zlib (RFC 1950, Adler-32) or gzip (RFC 1952, CRC-32 and size) |
 | | `decompress(bytes): Buffer?` | the bytes back, with no length given in advance; `null` for a truncated or malformed stream, a checksum or size that does not match, or bytes after the end |
-| `Sha256` | `hash(bytes): Buffer` | the 32-byte SHA-256 digest (FIPS 180-4) |
+| `Cryptography.Sha256` | `hash(bytes): Buffer` | the 32-byte SHA-256 digest (FIPS 180-4) |
 | | `hmac(key, message): Buffer` | HMAC-SHA256 (RFC 2104), a key longer than 64 bytes hashed first |
-| `SecureRandom` | `random_buffer(count): Buffer?` | bytes from the operating system's secure source: `BCryptGenRandom` on Windows, `getrandom` on Linux, `getentropy` on macOS; `null` when the source gives none, and a negative `count` crashes. Keys, tokens and salts come from here; a game's dice come from [`Random`](game_maths.md#random-numbers), whose sequence a seed repeats |
-| `Argon2` | `hash(password): String?` | `null` when no random bytes came for the salt; otherwise a new Argon2id (RFC 9106) hash as a PHC string, `$argon2id$v=19$m=65536,t=3,p=1$<salt>$<tag>`: 64 MiB, 3 passes, 1 lane, a 16-byte random salt and a 32-byte tag |
+| `Cryptography.SecureRandom` | `random_buffer(count): Buffer?` | bytes from the operating system's secure source: `BCryptGenRandom` on Windows, `getrandom` on Linux, `getentropy` on macOS; `null` when the source gives none, and a negative `count` crashes. Keys, tokens and salts come from here; a game's dice come from [`Random`](game_maths.md#random-numbers), whose sequence a seed repeats |
+| `Cryptography.Argon2` | `hash(password): String?` | `null` when no random bytes came for the salt; otherwise a new Argon2id (RFC 9106) hash as a PHC string, `$argon2id$v=19$m=65536,t=3,p=1$<salt>$<tag>`: 64 MiB, 3 passes, 1 lane, a 16-byte random salt and a 32-byte tag |
 | | `verify(password, stored): Boolean?` | whether the password is the one `stored` was made from, for `argon2id`, `argon2i` and `argon2d` PHC strings of version 19 with any cost; `null` when `stored` is not such a string, so a damaged record is not taken for a wrong password; the tags are compared in constant time |
 | | `derive(password, salt, time_cost, memory_cost, lanes, tag_length): Buffer` | the raw Argon2id tag, `memory_cost` in KiB |
 
-A hash takes about 150 ms in an ordinary build and a few seconds in a `--debug-memory` one, whose arithmetic is
-checked; it waits in place, so a server runs it on the thread pool. The `Argon2` hash tree-shakes to Blake2b and
-the fill of its memory, both private to the class.
+The three live in the `Cryptography` namespace (`var hashing = Cryptography.Sha256()`); a program that still names
+one bare (`Sha256()`) has it written with its namespace by its next build, with a `fixed:` line
+([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
+
+An Argon2 hash takes about 150 ms in an ordinary build and a few seconds in a `--debug-memory` one, whose arithmetic
+is checked, so a call of `hash`, `verify` or `derive` is a wait, like a sleep: it runs on a helper thread of the
+program's thread pool while the caller waits where it is written, and other work runs meanwhile, a server's other
+connections and a game's next frame ([concurrency.md](concurrency.md#what-the-compiler-does-at-a-wait)). The program
+prints what running it in order prints. `Sha256` and `SecureRandom` take microseconds, so their calls stay where
+they are. The `Argon2` hash tree-shakes to Blake2b and the fill of its memory, both private to the class.
 
 ---
 
