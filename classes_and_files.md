@@ -1199,19 +1199,6 @@ class of its own gets a name no root has (`framework/missile/`).
 A class of your own may be named like a library class: `geometry/vector3.spite` is `Geometry.Vector3`, and the
 library's `Vector3` is written `Spite.Vector3` wherever yours is nearer.
 
-Names that all start with the same word say the same thing: `HighBlock`, `HighFunction`, `HighValue` are a
-folder written into each name. Make it a folder instead, `high/block.spite` and the rest, and the classes are
-`High.Block`, `High.Function` and `High.Value` outside it and `Block`, `Function` and `Value` inside it, where a
-reader already knows which folder they are in. Three or more such names in one folder are an error naming the
-folder to move them into, listing the first three and `(and 9 more)` for the rest. The shared word must be a whole
-word of each name: `Higher` and `Highway` beside `HighBlock` and `HighValue` are not four matches, and two matches
-are allowed. A class named for the word alone, `High`, counts as one of them. Only the program's own classes count: a
-folder that reopens a library folder (a loaded `spite/function.spite`, adding to `Function`) does not count the
-library's `FunctionDeclaration`, and a class reopened there counts once. A folder's own file
-(`backend/backend.spite`, the class `Backend`, beside `BackendBlock` and `BackendValue`) does not count: its name
-is the folder itself, not a word repeated in it. And name the folder for what it holds: `High` alone does not
-say high what.
-
 ```gdscript title=own_vector/geometry/vector3.spite
 var height = 2.5
 ```
@@ -1235,6 +1222,29 @@ func OwnVector() {
 2.5
 3
 ```
+
+## A word every name repeats is a folder
+
+Names that all start with the same word say the same thing: `HighBlock`, `HighFunction`, `HighValue` are a
+folder written into each name. Make it a folder instead, `high/block.spite` and the rest, and the classes are
+`High.Block`, `High.Function` and `High.Value` outside it and `Block`, `Function` and `Value` inside it, where a
+reader already knows which folder they are in. Three or more such names in one folder are moved by the compiler
+(D1849, D4765): it makes the folder, moves the files into it (`backend/high_block.spite` becomes
+`backend/high/block.spite`, and `backend/high.spite` becomes `backend/high/high.spite`, the folder's own class),
+renames each constructor, writes every use of the classes through the folder (`Backend.HighBlock()` becomes
+`Backend.High.Block()`, a bare `HighBlock` becomes `High.Block`), puts one more `../` in front of each moved file's
+comment links, and prints one `fixed:` line listing the first three and `(and 9 more)` for the rest. A folder inside
+the program's folder is a class with no `load`, so the move writes none. It stays an error naming the folder to move
+them into when the move could go wrong: the folder exists already, another class has one of the names or the new
+name would hide one, a moved file holds a `load`, or a file the compiler does not write (a markup file, a generated
+one, a loaded package's) names one of them. The shared word must be a whole
+word of each name: `Higher` and `Highway` beside `HighBlock` and `HighValue` are not four matches, and two matches
+are allowed. A class named for the word alone, `High`, counts as one of them. Only the program's own classes count: a
+folder that reopens a library folder (a loaded `spite/function.spite`, adding to `Function`) does not count the
+library's `FunctionDeclaration`, and a class reopened there counts once. A folder's own file
+(`backend/backend.spite`, the class `Backend`, beside `BackendBlock` and `BackendValue`) does not count: its name
+is the folder itself, not a word repeated in it. And name the folder for what it holds: `High` alone does not
+say high what.
 
 ---
 
