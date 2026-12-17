@@ -234,12 +234,51 @@ func fixed_a_walk(
     class_name: String,
     replacing: List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>,
 ): AbstractSyntaxTree.Walk {
+    var removed_any = fixed_the_functions(walk, walk.file, class_name, replacing)
+    if not removed_any {
+        return walk
+    }
+    return AbstractSyntaxTree.Walk(walk.file)
+}
+
+# ../../../../spite_documentation/markup.md#how-it-is-written
+func fixed_a_walk_as_written(
+    walk: AbstractSyntaxTree.Walk,
+    class_name: String,
+    replacing: List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>,
+): AbstractSyntaxTree.Walk {
+    var built = walk.file
+    var written = writer.tree_as_written(built)
+    crash written
+    var holding_no_tag = AbstractSyntaxTree.Shapes.SourceFile(built.path, built.namespace)
+    var index = 0
+    while index < walk.function_declarations.count() {
+        var function = walk.function_declarations[index]
+        if writer.reads_as_written(built, function) {
+            holding_no_tag.declarations.append(function)
+        }
+        index = index + 1
+    }
+    var walk_of_those = AbstractSyntaxTree.Walk(holding_no_tag)
+    var removed_any = fixed_the_functions(walk_of_those, written, class_name, replacing)
+    if not removed_any {
+        return walk
+    }
+    return AbstractSyntaxTree.Walk(built)
+}
+
+func fixed_the_functions(
+    walk: AbstractSyntaxTree.Walk,
+    written: AbstractSyntaxTree.Shapes.SourceFile,
+    class_name: String,
+    replacing: List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>,
+): Boolean {
     var parameters = IgnoredParameter.Fix()
     var renamed = parameters.fixed(walk, class_name, replacing)
     var index = 0
     while index < renamed.count() {
         var problem = renamed[index]
-        writer.found_later(walk.file, problem)
+        writer.found_later(written, problem)
         index = index + 1
     }
     var locals = UnreadPlainLocal.Fix()
@@ -247,13 +286,10 @@ func fixed_a_walk(
     index = 0
     while index < removed.count() {
         var problem = removed[index]
-        writer.found_later(walk.file, problem)
+        writer.found_later(written, problem)
         index = index + 1
     }
-    if removed.is_empty() {
-        return walk
-    }
-    return AbstractSyntaxTree.Walk(walk.file)
+    return not removed.is_empty()
 }
 
 # ../../../../spite_documentation/reflection.md
