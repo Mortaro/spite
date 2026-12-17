@@ -1,13 +1,16 @@
 # ../../../../../spite_documentation/compiler.md#linux-builds
 func check_a_foreign_function(key: String, name: String, file_name: String, carried: List<String>): Validators.Answer {
-    fallback file_name != "kernel" or not carried.contains(name)
-    var library = "'{file_name}'"
-    if file_name.is_empty() {
-        library = "a library"
+    var lowered_name = file_name.lower_case()
+    if lowered_name.ends_with(".dll") {
+        return mistake(
+            key,
+            "a Linux build opens shared objects ('.so' files), not a Windows library: '{name}' is called from '{file_name}' (Spite-Language/spite_standard_library#57)",
+        )
     }
+    fallback file_name == "kernel" and not carried.contains(name)
     return mistake(
         key,
-        "a Linux build is a static executable with no loader yet, so it opens no foreign library: '{name}' from {library} is not a system call of the kernel, which Linux.Kernel declares (Spite-Language/spite_standard_library#57)",
+        "'{name}' is not a system call a Linux build carries, which Linux.Kernel declares (Spite-Language/spite_standard_library#57)",
     )
 }
 
@@ -21,6 +24,19 @@ func check_a_system_routine(
         key,
         "a Linux build has no routine for the system's '{name}' yet, which this needs (spite_compiler#210)",
     )
+}
+
+# ../../../../../spite_documentation/compiler.md#linux-builds
+func check_the_swaps(program: LowIntermediaryRepresentation.LoweredProgram): Validators.Answer {
+    fallback program.hot_reload
+    var problem = Diagnostics.Problem(
+        "",
+        0,
+        "a Linux build cannot swap new code in yet: its compile server still starts through cmd.exe and translates for Windows (spite_compiler#297)",
+    )
+    var answer = Validators.Answer()
+    answer.mistakes.append(problem)
+    return answer
 }
 
 func mistake(key: String, text: String): Validators.Answer {
