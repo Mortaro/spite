@@ -1,0 +1,78 @@
+var console = Console()
+var build = Build()
+var shelf = Shelf()
+
+var _item_count = 20000
+var _shelf_files = 5
+var _page_files = 7
+
+func BandPassesAskAMemoAndReadFiles() {
+    write_the_files()
+    var first = shelf.length_of("shelf_0")
+    console.print("first shelf:", first)
+    var items = List<Item>()
+    var index = 0
+    while index < _item_count {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    var folder = "{build.program}/.spite/band_files"
+    var measurer = Measurer(folder)
+    measurer.measure_all(items)
+    var total: Long = 0
+    index = 0
+    while index < items.count() {
+        var item = items[index]
+        total = total + item.sum
+        index = index + 1
+    }
+    console.print("total:", total)
+    print_report()
+}
+
+func write_the_files() {
+    var folder_path: Path? = "{build.program}/.spite/band_files"
+    crash folder_path
+    var folder = Directory(folder_path)
+    var made = folder.create()
+    crash made or folder.exists()
+    write_some("shelf", _shelf_files)
+    write_some("page", _page_files)
+}
+
+func write_some(kind: String, count: Integer) {
+    var index = 0
+    while index < count {
+        var file_path: Path? = "{build.program}/.spite/band_files/{kind}_{index}.txt"
+        crash file_path
+        var text = ""
+        var times = 0
+        while times < index + 3 {
+            text = "{text}{kind} {index} "
+            times = times + 1
+        }
+        var written = File(file_path).write_string(text)
+        crash written
+        index = index + 1
+    }
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    var lines = report.split("\n")
+    var in_order = 0
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.contains("/measurer.spite:") and line.contains("Item>` runs in order") {
+            in_order = in_order + 1
+            console.print(line)
+        }
+        index = index + 1
+    }
+    console.print("loops run in order:", in_order)
+}
