@@ -1586,13 +1586,37 @@ chunk's carving has reached, and the list of large blocks, and hands each live b
 ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped)). A page whose blocks are all free stays with
 its chunk in such a build, so every block of a chunk can be read; a whole chunk still goes back to the system.
 
-**When it does not apply:** a build that counts memory keeps the live list: `--debug-memory`, a REPL (a typed line can
-ask `Program().live_allocations()`), a program that reads its live allocations, and a program of more than 30000
-classes. A save that first reads the live allocations is not swapped into a build that does not count them: the
+**When it does not apply:** a build that counts memory keeps the live list: `--debug-memory`, a program that reads
+its live allocations, and a program of more than 30000 classes. A session (a REPL, where a typed line can ask
+`Program().live_allocations()`) walks as well and counts in each thread's state
+([below](#a-session-counts-its-memory-in-each-threads-state)). A save that first reads the live allocations is not swapped into a build that does not count them: the
 reload answers that the routines every function shares are compiled differently, and the program starts again.
 
 **What a user can observe:** only the time: a development build allocates and frees as an optimised build does, and a
 reload settles the same objects (`tests/hot_reload_settles_objects_in_every_block`).
+
+## A session counts its memory in each thread's state
+
+A build with a session (every development build, D4700, and `--repl`) must answer `Program().live_allocations()` and
+`live_bytes()` the moment a typed line asks, so it once kept the counting allocator: a call per allocation and free,
+32 bytes in front of each block, and one lock every thread took. The plain development build of the compiler spent
+most of its time there (spite_compiler#824). Such a build now allocates in place as a hot-reload build does
+([above](#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)) and counts in the allocator's state of the
+thread that allocates or frees, with no lock:
+
+- each thread's state counts its allocations (byte 1104), its frees (byte 1112) and the bytes asked for less the
+  bytes freed (byte 1120); a block freed by another thread counts against that thread, so only the sum means anything;
+- a small block keeps the bytes it was asked for in its last 8 bytes, so its size class is chosen for 8 bytes more
+  (blocks of 1008 bytes and less are small); a large block keeps them in its header, 16 bytes before the object;
+- a resize in place changes the bytes by the difference; one that moves counts an allocation and a free, as the
+  counting allocator does;
+- `live_allocations()` and `live_bytes()` add the counts of the lone state and of every state in `blocks.table`;
+  states are kept for the next thread, never given back, so a thread that ended still counts;
+- the allocations and frees are not written inline, so each one passes the counting.
+
+**When it applies:** a development build with a session that counts nothing else; `--debug-memory`, a program that
+reads its live allocations when it starts, and more than 30000 classes keep the live list. **What a user can
+observe:** only the time: `live_allocations()` and `live_bytes()` answer what the counting allocator answers.
 
 ## The allocator's tag carries the class number
 

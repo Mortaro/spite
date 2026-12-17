@@ -113,6 +113,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         program.name_state(program.live_bytes_label, "memory.live_bytes")
     } else if program.hot_reload {
         lay_out_the_blocks_to_walk()
+        program.counts_in_states = counts_in_the_states()
     }
     if high.reload_check_point {
         program.prompt_flag_label = zeroed_count()
@@ -348,15 +349,23 @@ func reads_the_live_memory(): Boolean {
 
 # ../../../OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
 func counts_the_memory(): Boolean {
-    if counts_memory or high.prompt or counts_like_the_running or reads_the_live_memory() {
+    if counts_memory or counts_like_the_running or reads_the_live_memory() {
+        return true
+    }
+    if high.prompt and not program.hot_reload {
         return true
     }
     fallback program.hot_reload
-    crash high.context
-    if high.context.plan.has_a_session {
+    return layout.program.order.count() > _most_walked_classes
+}
+
+# ../../../OPTIMIZATIONS.md#a-session-counts-its-memory-in-each-threads-state
+func counts_in_the_states(): Boolean {
+    if high.prompt {
         return true
     }
-    return layout.program.order.count() > _most_walked_classes
+    crash high.context
+    return high.context.plan.has_a_session
 }
 
 # ../../../OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks

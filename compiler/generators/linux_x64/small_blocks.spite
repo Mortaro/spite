@@ -23,6 +23,7 @@ var freed_mark = "5B 5B 5B 5B 5B 5B 5B 5B"
 var live_tag = 1527775232
 var table_lock_label = -1
 var walks = false
+var counts = false
 var large_label = -1
 var large_lock_label = -1
 var chunk_header = "60"
@@ -70,6 +71,7 @@ func emit_the_routines(starting_stop_routine: Integer) {
     stop_routine = starting_stop_routine
     threaded = program.uses_threads
     walks = program.walks_the_blocks
+    counts = program.counts_in_states
     if walks {
         chunk_header = _walked_chunk_header
         large_header = _walked_large_header
@@ -393,11 +395,23 @@ func emit_the_making_routine() {
 
 func emit_the_allocating_routine() {
     allocating_routine = encoder.position()
-    code("48 83 EC 38 48 89 C8 48 C1 E8 28")
+    code("48 83 EC 38")
+    if counts {
+        code("48 89 4C 24 20")
+    }
+    code("48 89 C8 48 C1 E8 28")
     var too_large = encoder.jump_if(_jump_if_not_equal_opcode)
-    code("48 81 F9 F8 03 00 00")
+    if counts {
+        code("48 81 F9 F0 03 00 00")
+    } else {
+        code("48 81 F9 F8 03 00 00")
+    }
     var large = encoder.jump_if(_jump_if_above_opcode)
-    code("48 8D 51 0F 48 C1 EA 03 48 83 FA 02 73 05 BA 02 00 00 00")
+    if counts {
+        code("48 8D 51 17 48 C1 EA 03 48 83 FA 02 73 05 BA 02 00 00 00")
+    } else {
+        code("48 8D 51 0F 48 C1 EA 03 48 83 FA 02 73 05 BA 02 00 00 00")
+    }
     find_the_state()
     var retrying = encoder.position()
     code("49 8B 44 D3 40 48 85 C0")
@@ -409,6 +423,7 @@ func emit_the_allocating_routine() {
     var zeroing = encoder.position()
     code("4D 89 01 49 83 C1 08 48 83 E9 01")
     back_if(_jump_if_not_equal_opcode, zeroing)
+    count_a_small_allocation()
     leave()
     land(empty)
     if threaded {
@@ -459,6 +474,7 @@ func emit_the_allocating_routine() {
         code("C7 40 08 00 00 30 5B")
     }
     code("48 83 C0 {large_header}")
+    count_a_large_allocation()
     leave()
     land(too_large)
     land(no_chunk)
@@ -917,6 +933,7 @@ func emit_the_freeing_routine() {
     forget_the_class()
     code("83 C2 01")
     find_the_state()
+    count_a_small_free()
     var elsewhere = -1
     if threaded {
         code("44 0F B7 41 FC 45 3B 43 18")
@@ -940,6 +957,7 @@ func emit_the_freeing_routine() {
     land(not_small)
     code("3D 00 00 30 5B")
     var not_large = encoder.jump_if(_jump_if_not_equal_opcode)
+    count_a_large_free()
     code("31 C0")
     call_routine(sweeping_routine)
     code("C7 41 F8 00 00 40 5B")
@@ -977,8 +995,13 @@ func emit_the_resizing_routine() {
     var large = encoder.jump_if(_jump_if_equal_opcode)
     code("44 8D 80 FF FF EF A4 41 81 F8 80 00 00 00")
     var not_held = encoder.jump_if(_jump_if_above_or_equal_opcode)
-    code("49 C1 E0 03 4C 39 C2")
+    code("49 C1 E0 03")
+    if counts {
+        code("49 83 E8 08")
+    }
+    code("4C 39 C2")
     var moving = encoder.jump_if(_jump_if_above_opcode)
+    count_a_resize_in_place()
     code("48 89 C8")
     var clearing = encoder.position()
     code("4C 39 C2")
@@ -1018,6 +1041,7 @@ func emit_the_resizing_routine() {
     code("48 85 C0")
     var no_large = encoder.jump_if(_jump_if_equal_opcode)
     code("48 83 C0 {large_header}")
+    count_a_large_resize()
     leave()
     land(too_large)
     land(no_room)
@@ -1066,7 +1090,7 @@ func emit_the_releasing_routine() {
 }
 
 func inlines_size(size: Long): Boolean {
-    return not program.counts_memory and size >= 0 and size <= _largest_inlined_size
+    return not program.counts_memory and not counts and size >= 0 and size <= _largest_inlined_size
 }
 
 # ../../../OPTIMIZATIONS.md#small-blocks-come-from-the-compilers-own-free-lists
@@ -1126,7 +1150,7 @@ func forget_the_class() {
 }
 
 func free_inline() {
-    if program.counts_memory {
+    if program.counts_memory or counts {
         call_free()
         return
     }
@@ -1151,4 +1175,49 @@ func free_inline() {
     call_free()
     land(nothing)
     land(done)
+}
+
+# ../../../OPTIMIZATIONS.md#a-session-counts-its-memory-in-each-threads-state
+func count_a_small_allocation() {
+    fallback counts
+    code("48 8B 4C 24 20 48 89 4C D0 F0 49 01 8B 60 04 00 00 49 FF 83 50 04 00 00")
+}
+
+# ../../../OPTIMIZATIONS.md#a-session-counts-its-memory-in-each-threads-state
+func count_a_large_allocation() {
+    fallback counts
+    code("48 89 44 24 30 48 8B 4C 24 20")
+    find_the_state()
+    code("48 8B 44 24 30 48 89 48 F0 49 01 8B 60 04 00 00 49 FF 83 50 04 00 00")
+}
+
+# ../../../OPTIMIZATIONS.md#a-session-counts-its-memory-in-each-threads-state
+func count_a_small_free() {
+    fallback counts
+    code("48 8B 44 D1 F0 49 29 83 60 04 00 00 49 FF 83 58 04 00 00")
+}
+
+# ../../../OPTIMIZATIONS.md#a-session-counts-its-memory-in-each-threads-state
+func count_a_large_free() {
+    fallback counts
+    code("48 89 4C 24 20")
+    find_the_state()
+    code("48 8B 41 F0 49 29 83 60 04 00 00 49 FF 83 58 04 00 00 8B 41 F8")
+}
+
+# ../../../OPTIMIZATIONS.md#a-session-counts-its-memory-in-each-threads-state
+func count_a_resize_in_place() {
+    fallback counts
+    code("48 89 4C 24 20 48 89 54 24 28 4C 89 44 24 30")
+    find_the_state()
+    code("48 8B 4C 24 20 48 8B 54 24 28 4C 8B 44 24 30")
+    code("48 89 D0 4A 2B 04 01 49 01 83 60 04 00 00 4A 89 14 01")
+}
+
+# ../../../OPTIMIZATIONS.md#a-session-counts-its-memory-in-each-threads-state
+func count_a_large_resize() {
+    fallback counts
+    code("48 89 44 24 30 48 8B 54 24 28")
+    find_the_state()
+    code("48 8B 44 24 30 48 8B 54 24 28 48 89 D1 48 2B 48 F0 49 01 8B 60 04 00 00 48 89 50 F0")
 }
