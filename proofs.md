@@ -426,7 +426,7 @@ func Ranged() {
 - **Proves**: a maths function of known operands needs no call.
 - **Rule**: a maths member whose receiver and arguments are known is answered by the compiler, a not-a-number
   answer excepted.
-- **Falls back**: one call into the C library, or one instruction.
+- **Falls back**: one call into the system's maths, or one instruction.
 
 ### A dictionary only read by literal keys is never made
 
@@ -649,7 +649,11 @@ The rules are on [Concurrency](concurrency.md) and in
 - **Rule**: a singleton nothing changes after it is made takes no lock. One whose changing attributes are numbers or
   `Boolean`s touched once per function, outside loops, uses atomic operations. Any other takes its own lock for each
   function that reads `this`. A function that reads or writes no changing attribute and calls nothing that does runs
-  unlocked.
+  unlocked. A function that uses `this` only to call the singleton's own functions, and calls at most one of them
+  that reaches the changing state, once and outside loops, runs unlocked too: that call takes the lock. A function
+  that only reads numbers, `Boolean`s and enumerations of its singleton, and reaches no write of it (callbacks its
+  foreign calls can make included), reads them under the lock at its start and lets the lock go before its body, so
+  C threads calling back into it run at once.
 - **Falls back**: the whole singleton takes its lock.
 
 ### A counted loop takes a singleton's lock once
