@@ -1648,7 +1648,8 @@ declared attribute as before.
 
 ## A singleton still held at exit outlives its turn
 
-At exit the singletons are let go of newest first, each at its turn: its `drop()` runs and its attributes (and a
+At exit the singletons are let go of newest first, after the ones that use them on their way out
+([ARCHITECTURE.md](ARCHITECTURE.md#the-list-let-go-at-exit)), each at its turn: its `drop()` runs and its attributes (and a
 generic singleton's items) are cleared and let go of (`_destroy_{key}` in
 `low_intermediary_representation/lowering/freeing.spite`). Its memory is not given back then: the turn puts the
 object on a list (`singletons_kept_to_the_end.spite`), and the list's blocks go back after the last collection at

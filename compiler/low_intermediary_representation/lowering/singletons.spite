@@ -107,11 +107,8 @@ func write_the_maker(
     var object = lowering.new_register()
     var after = lowering.new_block()
     make_again_for_a_fault_report(slot)
-    halt_on_state(
-        slot,
-        3,
-        "spite: a drop() at exit used the singleton {class_key} after it was destroyed: singletons are destroyed in reverse order of when they were made, so keep {class_key} in an attribute of the singleton whose drop() uses it\n",
-    )
+    var destroyed_message = used_after_its_turn(class_key)
+    halt_on_state(slot, 3, destroyed_message)
     var thread = lowering.new_register()
     var asked = LowIntermediaryRepresentation.Instructions.ThreadIdentity(thread)
     lowering.emit(asked)
@@ -154,6 +151,24 @@ func write_the_maker(
     lowering.switch_to(after)
     var answered = LowIntermediaryRepresentation.Instructions.Return(object, -1, false)
     lowering.emit(answered)
+}
+
+# ../../../../spite_documentation/classes_and_files.md#singletons
+func used_after_its_turn(class_key: String): String {
+    var said = "spite: a drop() at exit used the singleton {class_key} after it was destroyed"
+    var kept = "{said}: keep {class_key} in an attribute of the singleton whose drop() uses it\n"
+    if not state.waits {
+        return kept
+    }
+    var order = ExitOrder(state.layout.program, state.waits)
+    var cycle = order.cycle_of(class_key)
+    if cycle.count() < 2 {
+        return kept
+    }
+    var named = cycle.copy()
+    named.append(class_key)
+    var path = named.join(" -> ")
+    return "{said}: the singletons {path} each use the next when they are let go, so one of them has to go first; let one of their drop() functions stop using the next\n"
 }
 
 func singleton_slot_key(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): String {
