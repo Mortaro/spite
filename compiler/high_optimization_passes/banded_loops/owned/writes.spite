@@ -33,6 +33,9 @@ var own_written = List<String>()
 var element_written = false
 var shared_element_read = ""
 var read_singletons = List<String>()
+var touched_singletons = List<String>()
+var walked_deferred = List<String>()
+var touches_any_singleton = false
 var most_deferred_arguments = 2
 var deferred_scalars = [
     "Tiny"
@@ -984,17 +987,59 @@ func drops_at_exit(of_type: Model.Type, seen: List<String>): Boolean {
 
 # ../../../../PROOFS.md#passes-that-write-only-what-they-alone-reach
 func refuse_a_singleton_a_call_changes() {
+    fallback not deferred.is_empty() and not read_singletons.is_empty()
+    touched_singletons = List<String>()
+    walked_deferred = List<String>()
+    touches_any_singleton = false
+    deferred.each(touch_from_a_deferred)
     var index = 0
-    while index < deferred.count() {
-        var function = deferred[index]
-        if read_singletons.contains(function.owner) {
-            var model = high.model.class_named(function.owner)
+    while index < read_singletons.count() {
+        var key = read_singletons[index]
+        if touches_any_singleton or touched_singletons.contains(key) {
+            var model = high.model.class_named(key)
             crash model
-            give_up("it reads the singleton `{model.shown}`, whose calls wait for the join")
+            give_up("it reads the singleton `{model.shown}`, which a call it writes down for after the join may change")
             return
         }
         index = index + 1
     }
+}
+
+func touch_from_a_deferred(function: Model.FunctionModel) {
+    add_once(touched_singletons, function.owner)
+    var key = function.key()
+    touch_from(key)
+}
+
+func touch_from(key: String) {
+    fallback not walked_deferred.contains(key)
+    walked_deferred.append(key)
+    var built = built_by_key[key]
+    fallback built
+    var walk = Proofs.FixpointLoops.ValueWalk()
+    var found = walk.values_in(built.body)
+    found.each(touch_a_value)
+}
+
+func touch_a_value(value: Compiler.Value) {
+    if value.value_type.kind == 'object' {
+        note_a_touched_class(value.value_type.name)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        note_a_touched_class(value.function.owner)
+        var called = value.function.key()
+        touch_from(called)
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        touches_any_singleton = true
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
+        touches_any_singleton = true
+    }
+}
+
+func note_a_touched_class(class_key: String) {
+    var model = high.model.class_named(class_key)
+    fallback model and model.is_singleton
+    add_once(touched_singletons, class_key)
 }
 
 func study_the_making(made: HighIntermediaryRepresentation.Values.MakeObject, argument_origins: List<Integer>) {
