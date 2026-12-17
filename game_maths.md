@@ -33,8 +33,8 @@ past `target` as `target` is from the start, and -1 goes backwards. A `Vector3`'
 to both; a `Vector2`'s is the number `x * other.y - y * other.x`, positive when `other` turns counterclockwise from
 it, and a `Vector4` has none. A `Vector2` also has `perpendicular()`, itself turned a quarter counterclockwise
 (`(-y, x)`), and `rotated(angle)`, itself turned counterclockwise by `angle` radians, a number of its own class
-([angles](#angles)). A `Vector3` reads its parts by index too, `position[1]` being `y` (an index outside 0 to 2
-halts), and `largest_component()` and `smallest_component()` answer its largest and smallest part.
+([angles](#angles)). A `Vector3` reads its parts by index too, `position[1]` being `y` (`null` outside 0 to 2,
+narrowed like any `[ ]`), and `largest_component()` and `smallest_component()` answer its largest and smallest part.
 `point.closest_point_on_segment(start, end)`, on a `Vector2` and a `Vector3`, is the point of the segment nearest
 `point`: an end when `point` lies beyond it, and `start` when the segment is a single point. `normalized()` of the zero vector stays the zero vector rather than becoming
 not-a-number, and `length_squared()` and `distance_squared_to(other)` skip the square root. `minimum` and `maximum` work part by part and pass not-a-number on, as the number
@@ -174,8 +174,8 @@ kept true
 
 An angle is a `Radians` or a `Degrees`, each holding one `Float`, `amount`, so a number is never guessed to be in
 one unit or the other. Each has a conversion from the other ([classes_and_files.md](classes_and_files.md#constructors-conversions-and-presets)),
-so either is taken where the other is wanted: `var turned: Radians = Degrees(90.0)` is a quarter turn, and a
-function taking a `Radians` is handed a `Degrees` as it is. `sine()`, `cosine()` and `tangent()` are the angle's and
+so one is made from the other like any conversion: `var turned: Radians? = Degrees(90.0)` is a quarter turn, narrowed
+before use like any conversion's answer. `sine()`, `cosine()` and `tangent()` are the angle's and
 answer a `Float`, the same digits a `Double`'s answer rounds to; a `Float` has none of them ("a Float has no
 function 'sine': an angle is a Radians or a Degrees, ..."), while a `Double` keeps its own, the base maths. A
 `Float`'s `arc_sine()`, `arc_cosine()`, `arc_tangent()` and `rise.arc_tangent_over(run)` answer a `Radians`. Two
@@ -189,14 +189,18 @@ var console = Console()
 
 func GameAngles() {
     var right = Degrees(90.0)
-    var turned: Radians = right
+    var turned: Radians? = right
+    crash turned
     var flat = Degrees(0.0)
     var level = flat.cosine()
     console.print("{turned} {level}")
     var ratio = 1.0
     var arc = ratio.arc_tangent()
-    var arc_degrees: Degrees = arc
-    var slope = Degrees(30.0)
+    var arc_degrees: Degrees? = arc
+    crash arc_degrees
+    var slope_degrees = Degrees(30.0)
+    var slope: Radians? = slope_degrees
+    crash slope
     var height = height_of(slope, 2.0)
     console.print("{arc_degrees} {height}")
 }
