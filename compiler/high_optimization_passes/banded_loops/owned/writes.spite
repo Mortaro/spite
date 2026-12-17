@@ -34,6 +34,7 @@ var element_written = false
 var shared_element_read = ""
 var read_singletons = List<String>()
 var checking_deferred = List<String>()
+var confined_owner = ""
 var guards_made_singletons = false
 var guarded_singletons = List<String>()
 var touched_singletons = List<String>()
@@ -91,8 +92,8 @@ func proves(element_key: String, pass: Model.FunctionModel): Boolean {
         var answered = study(pass, item, no_arguments, no_bindings)
         fallback is_known(answered)
     }
-    refuse_a_read_element_a_pass_writes()
-    refuse_a_singleton_a_call_changes()
+    give_up_on_a_read_element_a_pass_writes()
+    give_up_on_a_singleton_a_call_changes()
     return not gave_up
 }
 
@@ -136,8 +137,8 @@ func proves_a_loop(
             read_block(current, body)
         }
     }
-    refuse_a_read_element_a_pass_writes()
-    refuse_a_singleton_a_call_changes()
+    give_up_on_a_read_element_a_pass_writes()
+    give_up_on_a_singleton_a_call_changes()
     if not gave_up and not own_written.is_empty() {
         check_the_own_copy(body)
     }
@@ -145,7 +146,7 @@ func proves_a_loop(
 }
 
 # ../../../../PROOFS.md#passes-that-write-only-what-they-alone-reach
-func refuse_a_read_element_a_pass_writes() {
+func give_up_on_a_read_element_a_pass_writes() {
     if element_written and not shared_element_read.is_empty() {
         give_up(shared_element_read)
     }
@@ -784,6 +785,15 @@ func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Value
         defer(call.function)
         return 0
     }
+    if is_a_call_on_another_singleton(call) {
+        var index = 0
+        while index < call.arguments.count() {
+            var argument = call.arguments[index]
+            fallback reads(current, argument)
+            index = index + 1
+        }
+        return 0
+    }
     var receiver_origin = origin_of(current, call.receiver)
     note_a_set_call(call, receiver_origin)
     var argument_origins = origins_of(current, call.arguments)
@@ -859,6 +869,18 @@ func keep_the_deferred() {
 }
 
 # ../../../../PROOFS.md#a-list-used-only-as-a-set
+# ../../../../PROOFS.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func is_a_call_on_another_singleton(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback not confined_owner.is_empty()
+    fallback call.receiver and call.receiver.value_type.kind == 'object'
+    var owner = call.receiver.value_type.name
+    fallback owner != confined_owner
+    var model = high.model.class_named(owner)
+    fallback model and model.is_singleton
+    var function = call.function
+    return not function.answer and not function.is_a_constructor()
+}
+
 func note_a_set_call(call: HighIntermediaryRepresentation.Values.Call, receiver_origin: Integer) {
     fallback call.function.owner.starts_with("List_of_")
     fallback set_names.contains(call.function.name)
@@ -1034,7 +1056,7 @@ func drops_at_exit(of_type: Model.Type, seen: List<String>): Boolean {
 }
 
 # ../../../../PROOFS.md#passes-that-write-only-what-they-alone-reach
-func refuse_a_singleton_a_call_changes() {
+func give_up_on_a_singleton_a_call_changes() {
     fallback not deferred.is_empty() and not read_singletons.is_empty()
     touched_singletons = List<String>()
     walked_deferred = List<String>()

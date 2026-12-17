@@ -39,7 +39,7 @@ func reads_nothing_unwritten(function: Model.FunctionModel): Boolean {
     return refusal.is_empty()
 }
 
-func refuse(reason: String) {
+func give_up(reason: String) {
     if refusal.is_empty() {
         refusal = reason
     }
@@ -159,7 +159,7 @@ func walk_values(first: Compiler.Value?, values: List<Compiler.Value>) {
 }
 
 func hand_on() {
-    refuse("it hands its own object on, so a copy per band could be told apart from it")
+    give_up("it hands its own object on, so a copy per band could be told apart from it")
 }
 
 func walk_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
@@ -170,7 +170,7 @@ func walk_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
     }
     var name = read.attribute.name
     if own_names.contains(name) and not written.holds(name) {
-        refuse("a pass may read `{name}` before it writes it")
+        give_up("a pass may read `{name}` before it writes it")
     }
 }
 
@@ -204,12 +204,12 @@ func walk_its_own_call(function: Model.FunctionModel) {
         return
     }
     if entered.contains(key) {
-        refuse("`{function.name}` calls itself before its passes write all they write")
+        give_up("`{function.name}` calls itself before its passes write all they write")
         return
     }
     var built = built_by_key[function_key]
     if not built {
-        refuse("it calls `{function.name}`, which has no built body")
+        give_up("it calls `{function.name}`, which has no built body")
         return
     }
     entered.append(key)
