@@ -659,18 +659,24 @@ func _trigonometric(value: Double, kind: Long): Double {
     }
     var magnitude = value.absolute()
     var magnitude_word = _magnitude_high_word(value)
-    var reduced = List<Double>()
-    var quadrant: Long = 0
-    var small = magnitude_word <= _quarter_pi_high_word
-    if small {
-        reduced.append(magnitude)
-        reduced.append(0.0)
-    } else if magnitude_word <= _medium_reduction_high_word {
-        quadrant = _reduced_medium(magnitude, magnitude_word, reduced)
+    var answer: Double = 0.0
+    if magnitude_word <= _quarter_pi_high_word {
+        answer = _trigonometric_of_parts(kind, 0, magnitude, 0.0, false)
+    } else if magnitude_word > _medium_reduction_high_word {
+        var reduced = List<Double>()
+        var large_quadrant = _reduced_large(magnitude, reduced)
+        crash reduced.count() == 2
+        var large_head = reduced[0]
+        var large_tail = reduced[1]
+        crash large_head
+        crash large_tail
+        answer = _trigonometric_of_parts(kind, large_quadrant, large_head, large_tail, true)
     } else {
-        quadrant = _reduced_large(magnitude, reduced)
+        var quadrant = _medium_quadrant(magnitude)
+        var head = _reduced_medium(magnitude, magnitude_word, false)
+        var tail = _reduced_medium(magnitude, magnitude_word, true)
+        answer = _trigonometric_of_parts(kind, quadrant, head, tail, true)
     }
-    var answer = _trigonometric_of_reduced(kind, quadrant, reduced, not small)
     var value_bits = value.bits()
     if value_bits < 0 and kind != 1 {
         return -answer
@@ -678,10 +684,7 @@ func _trigonometric(value: Double, kind: Long): Double {
     return answer
 }
 
-func _trigonometric_of_reduced(kind: Long, quadrant: Long, reduced: List<Double>, has_tail: Boolean): Double {
-    crash reduced.count() == 2
-    var head = reduced[0]
-    var tail = reduced[1]
+func _trigonometric_of_parts(kind: Long, quadrant: Long, head: Double, tail: Double, has_tail: Boolean): Double {
     if kind == 2 {
         var odd = quadrant.bits_and(1)
         return _kernel_tangent(head, tail, 1 - odd * 2)
@@ -797,10 +800,16 @@ func _tiny_tangent(value: Double, sign_choice: Long): Double {
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
-func _reduced_medium(magnitude: Double, magnitude_word: Long, reduced: List<Double>): Long {
+func _medium_quadrant(magnitude: Double): Long {
     var estimate = magnitude * _two_over_pi + 0.5
     var whole: Long? = estimate
     crash whole
+    return whole
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
+func _reduced_medium(magnitude: Double, magnitude_word: Long, wants_the_tail: Boolean): Double {
+    var whole = _medium_quadrant(magnitude)
     var multiple: Double = whole
     var rest = magnitude - multiple * _half_pi_first_part
     var correction = multiple * _half_pi_first_tail
@@ -824,9 +833,10 @@ func _reduced_medium(magnitude: Double, magnitude_word: Long, reduced: List<Doub
         correction = multiple * _half_pi_third_tail - ((before_third - rest) - correction)
         head = rest - correction
     }
-    reduced.append(head)
-    reduced.append((rest - head) - correction)
-    return whole
+    if wants_the_tail {
+        return (rest - head) - correction
+    }
+    return head
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#maths-functions
