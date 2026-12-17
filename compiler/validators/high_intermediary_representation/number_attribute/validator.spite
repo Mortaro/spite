@@ -1,0 +1,40 @@
+# ../../../../../spite_documentation/values_and_types.md#a-number-carries-nothing-but-its-value
+var scalars = Model.Scalars()
+
+func check(
+    context: HighIntermediaryRepresentation.Building.Context,
+    number_type: Model.Type,
+    attribute: Model.AttributeModel,
+): Validators.Answer {
+    var held = attribute.attribute_type
+    fallback held.name != "Buffer"
+    var number = context.shown(number_type)
+    var scalar = scalars.of(number_type.name)
+    crash scalar
+    var shown = context.shown(held)
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var article = rules.article_of(shown)
+    var why = "'{attribute.name}' is {article} {shown} kept in {number}, and a {number} is only the {scalar.size} bytes of its value, so it carries nothing beside them"
+    if is_a_singleton(context, held) {
+        var names = Mapping.Names()
+        var local_name = names.snake_case_of(shown)
+        return rules.mistake(context, "{why}: bind the singleton as a local where it is used, 'var {local_name} = {shown}()'")
+    }
+    if held.kind == 'scalar' {
+        var private_name = attribute.name
+        if not private_name.starts_with("_") {
+            private_name = "_{private_name}"
+        }
+        return rules.mistake(
+            context,
+            "{why}: a number named once is a private attribute whose default is a written number and that nothing writes, 'var {private_name} = 17', read as that number; anything else is a local",
+        )
+    }
+    return rules.mistake(context, "{why}: keep the {shown} in a singleton class and bind that singleton as a local where it is used")
+}
+
+func is_a_singleton(context: HighIntermediaryRepresentation.Building.Context, held: Model.Type): Boolean {
+    fallback context.has_a_class(held)
+    var held_class = context.class_of(held)
+    return held_class.is_singleton
+}
