@@ -638,8 +638,10 @@ its read is the error everywhere.
   `map_with_index(f)` / `each_with_index(f)` hand it the index too, from 0 (`f(name, index)`). A member of the
   element is still collected with `map_<members>()`, and a value computed from the element alone can be a read-only
   attribute (`get_double()`) collected with `map_doubles()`. A value that needs more than the element and its index
-  is collected by a `while`. Ranges: `Range(from, to, step)` is the whole numbers from `from`, `step` apart, `to`
-  included when the walk lands on it (`Range(0, 10, 5)` is 0, 5, 10; `Range(3, 1, -1)` is 3, 2, 1); one that
+  is collected by a `while`. Ranges: `Range(from, to, step)` is the numbers from `from`, `step` apart, `to`
+  included when the walk lands on it (`Range(0, 10, 5)` is 0, 5, 10; `Range(3, 1, -1)` is 3, 2, 1); it is generic
+  over `Number` (`Range(0.0, 2.0, 0.5)` is a `Range<Float>`, `1..2.5` too since a decimal bound wins, `1..3` a
+  `Range<Integer>`; `count()` stays an `Integer`); one that
   cannot reach `to` is empty (`Range(0, -1, 1)`); a step of 0 written out is an error, computed it halts. `from..to`
   is `Range(from, to, 1)`, both ends included (`1..3` is 1, 2, 3; `0..count - 1` the indices of `count` elements,
   `..` looser than arithmetic, tighter than comparisons); a written `Range(a, b, 1)` is rewritten to `a..b`

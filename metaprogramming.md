@@ -919,7 +919,10 @@ The `generic` lines come first in the file, after a `singleton` line if there is
 value per line: `generic $left_type, $right_type` is an error asking for two lines, and so is a `generics` list, a
 `generic` line inside a function, and `func Pair<$left_type>(...)`. The values may be left out when every one of
 them can be read from the constructor's arguments: a parameter typed `$name`, `$name?` (a `T` or a `T?` argument both
-give `T`), `List<$name>`, `Dictionary<$key_type, $value_type>`, or a `Function<...>` that mentions it. A `null`
+give `T`), `List<$name>`, `Dictionary<$key_type, $value_type>`, or a `Function<...>` that mentions it. When several
+arguments give a value, the first one gives it, unless a later one is a decimal and the first is not: then the decimal
+wins (a `Double` over a `Float`), so `Vector3(1, 2.5, 0)` is a `Vector3<Float>` and `1..2.5` a `Range<Float>`
+([collections.md](collections.md#a-range-of-numbers)). A `null`
 argument says nothing, and when a value is still unknown the error asks for all of them between `<` and `>`.
 
 Calls are positional, so reordering the `generic` lines changes what every call means. When the types given have
