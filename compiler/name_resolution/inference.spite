@@ -67,7 +67,9 @@ func constructed_type_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpress
         path.append(callee.name)
     }
     fallback not path.is_empty()
-    return AbstractSyntaxTree.Shapes.Types.NamedType(path, call.generic_arguments)
+    var constructed = AbstractSyntaxTree.Shapes.Types.NamedType(path, call.generic_arguments)
+    constructed.made_by = callee
+    return constructed
 }
 
 func class_path_of(expression: Compiler.Expression?): List<String> {
@@ -125,6 +127,7 @@ func constructed_argument_of(
         return plain_argument(asked)
     }
     var constructed = AbstractSyntaxTree.Shapes.Types.NamedType(path, call.generic_arguments)
+    constructed.made_by = call.callee
     var shown = path.join(".")
     var made = AbstractSyntaxTree.Shapes.Types.GenericArgument(true, shown)
     made.of_type(constructed)

@@ -14,6 +14,7 @@ var exact_functions = List<String>()
 var exact_words = List<String>()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
+var named_by_attributes = List<AbstractSyntaxTree.Shapes.Expressions.LiteralExpression>()
 var gathered = Validators.Answer()
 
 var _least_digits = 3
@@ -102,7 +103,99 @@ func check_walk(walk: AbstractSyntaxTree.Walk, name: String) {
         }
         index = index + 1
     }
+    named_by_attributes = List<AbstractSyntaxTree.Shapes.Expressions.LiteralExpression>()
+    walk.statements.each(note_an_attribute_write)
     walk.expressions.each(check_found)
+}
+
+# ../../../../../spite_documentation/values_and_types.md#named-numbers
+func note_an_attribute_write(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    fallback writes_an_attribute(statement.target, found.function_name)
+    var number = number_written(statement.value)
+    fallback number
+    named_by_attributes.append(number)
+}
+
+func writes_an_attribute(target: Compiler.Expression?, function_name: String): Boolean {
+    fallback target
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return true
+    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback is_an_attribute(target.name)
+    return not is_a_local(target.name, function_name)
+}
+
+func is_an_attribute(name: String): Boolean {
+    var index = 0
+    while index < walked.attribute_declarations.count() {
+        var attribute = walked.attribute_declarations[index]
+        if attribute.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_a_local(name: String, function_name: String): Boolean {
+    var function = walked.function_named(function_name)
+    if function and is_a_parameter(function, name) {
+        return true
+    }
+    var index = 0
+    while index < walked.statements.count() {
+        var found = walked.statements[index]
+        if found.function_name == function_name and declares(found.statement, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_a_parameter(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
+    var index = 0
+    while index < function.parameters.count() {
+        var parameter = function.parameters[index]
+        if parameter.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func declares(statement: Compiler.WrittenStatement?, name: String): Boolean {
+    fallback statement and statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    return statement.name == name
+}
+
+func number_written(value: Compiler.Expression?): AbstractSyntaxTree.Shapes.Expressions.LiteralExpression? {
+    fallback value
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and value.operator == 'minus' {
+        return number_written(value.operand)
+    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return value
+}
+
+func is_named_by_an_attribute(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): Boolean {
+    var index = 0
+    while index < named_by_attributes.count() {
+        var named = named_by_attributes[index]
+        if named === literal {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_named(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): Boolean {
+    return literal.is_a_prop_value or is_named_by_an_attribute(literal)
 }
 
 func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
@@ -138,7 +231,7 @@ func check_literal(
     if literal.kind == 'decimal_literal' {
         check_decimal(found, literal, text)
     }
-    if literal.kind == 'integer_literal' and not found.function_name.is_empty() and not literal.is_a_prop_value {
+    if literal.kind == 'integer_literal' and not found.function_name.is_empty() and not is_named(literal) {
         check_whole(found, text)
     }
 }
@@ -154,7 +247,7 @@ func check_decimal(
     var placed = place_of(literal)
     var exact = exact_preset(text, placed)
     if exact.is_empty() {
-        if not literal.is_a_prop_value {
+        if not is_named(literal) {
             refuse(found, message)
         }
         return

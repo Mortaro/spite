@@ -326,6 +326,25 @@ func setter_of(name: String): String {
     return "_set_{bare}"
 }
 
+# ../../../../spite_documentation/compiler.md#inspect-merged-classes
+func makes_the_call(body: AbstractSyntaxTree.Shapes.Statements.Block, written: String): Boolean {
+    var index = 0
+    while index < body.statements.count() {
+        var statement = body.statements[index]
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement and written_call_text(statement.value) == written {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func written_call_text(value: Compiler.Expression?): String {
+    fallback value
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    return printer.text()
+}
+
 # ../../../../spite_documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func parsed_declarations(text: String, line: Integer): List<Compiler.Declaration> {
     return declarations_parsed(text, line, false)

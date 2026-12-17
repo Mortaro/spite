@@ -13,6 +13,7 @@ var start_low = LowIntermediaryRepresentation.LoweredProgram()
 var start_functions = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
 var start_low_holds = false
 var libraries = Dictionary<String, List<String>>()
+var put_backs = PutBacks()
 
 var _most_written = 2000
 var _profile_milliseconds: Long = 10000
@@ -20,6 +21,7 @@ var _alone_copy = "$alone"
 
 func FirstCalls(starting_command_line: CommandLine) {
     command_line = starting_command_line
+    put_backs.command_line = command_line
 }
 
 # ../../../DEVELOPMENT_BUILDS.md#before-the-entry-runs
@@ -92,6 +94,12 @@ func answered(quick: QuickReload, words: List<String>): List<String> {
     if behind {
         asked_key = "(a process that has not taken the code written at {address})"
         told.append("behind")
+        var skipping = put_backs.skipping_libraries[address]
+        if skipping {
+            asked_key = "(a process that has not taken the code written at {address}, which was put back after a crash)"
+            told.append("library {skipping}")
+            return told
+        }
         behind.each(told.append)
         return told
     }
@@ -157,11 +165,13 @@ func note_the_libraries(address: String, told: List<String>) {
     }
     fallback not written.is_empty()
     libraries[address] = written
+    put_backs.note_a_library(address, written)
 }
 
 # ../../../DEVELOPMENT_BUILDS.md#a-second-process-takes-the-code-the-first-one-took
 func forget_the_libraries() {
     libraries = Dictionary<String, List<String>>()
+    put_backs.forget()
 }
 
 # ../../../DEVELOPMENT_BUILDS.md#what-waits-for-the-first-call

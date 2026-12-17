@@ -264,6 +264,16 @@ The alarm thread and the fault handlers never run the program's objects and are 
 stopped inside the allocator, which waits for nothing through these routines. A build that does not swap code writes
 none of this.
 
+### A thread that holds a singleton's lock is not stopped
+
+A thread inside a locked singleton's method holds its lock (the owner at the singleton slot's +40). Stopped there,
+it would hold the lock through the stop, and a default or a refilled reflection object that reads that singleton
+would wait for it forever (spite_compiler#883). So `_reload_leave`, `_reload_come_back` and `_reload_park` first ask
+`_reload_holds_a_lock`, which compares the owner of every singleton the program locks (`Waits.locked`) with the
+thread: a thread that holds one stays counted through its waits and does not park; it parks at its first check point
+or wait after it lets the lock go. The stop itself counts and parks with `_reload_leave_always` and
+`_reload_come_back_always`. A program that locks no singleton writes the routines as before.
+
 ## A reload refreshes what reflection answers
 
 A reflection object (`Psd` as a `Spite.Class`, its `call_declarations`, a `Spite.Enum`) is made the first time the
@@ -715,10 +725,14 @@ flags are the same, and every program file the kept manifest lists has the diges
 anything else the build wrote under `.spite/` aside), the run
 puts the kept manifest back as the running one and starts the executable at once, without mapping or building
 anything, and starts the compile server beside it as after a build, or takes the one its last run left resting
-([A program started again reuses its compile server](#a-program-started-again-reuses-its-compile-server)). Any other run builds as before.
+([A program started again reuses its compile server](#a-program-started-again-reuses-its-compile-server)). A kept
+build that still leaves functions to their first calls (its manifest lists `waiting` keys: the server has not yet
+written it whole) starts only when it takes its resting server, which answers those first calls; with no such
+server it is built again (D4760). Any other run builds as before.
 `<program>.build_kept` says which it did, on every such run: `started the kept build`, or `built again:` and why
-(there is no kept build, the kept build has no key or no manifest, the compiler changed, the flags differ, or the
-first file that changed; `tests/hot_reload_says_why_it_built_again`). The standard
+(there is no kept build, the kept build has no key or no manifest, the compiler changed, the flags differ, the
+first file that changed, or the kept build leaves functions to their first calls and no resting compile server
+holds it; `tests/hot_reload_says_why_it_built_again`, `tests/hot_reload_waiting_kept_build_needs_its_server`). The standard
 library is installed with the compiler, so a new compiler is the only way it changes.
 
 ## A development build proves before the program starts
@@ -736,7 +750,7 @@ build on Theseus waited 75 s for a new server to build the whole program. When i
 watcher, for a killed run) writes `<program>.compile_server_asks` (so running checks stop) and sends `ended`. A run
 of a development start sends it without waiting for the answer and returns at once; the next run first asks the
 server `settled`, which it answers once everything asked before is answered, so the kept build it then reads is
-whole (D4670). A server
+never half-written (D4670). A server
 that still holds the kept build, the one `<program>.build_host` and `<program>.build_key` describe, answers
 `resting <n>` and keeps listening; any other server answers `ending`, writes its stop file and ends. A server holds the
 kept build when it started on it (the running manifest was the kept one) and no answer since changed a program file
@@ -755,7 +769,9 @@ kept build`.
 A resting server ends by itself after a quiet while: the watcher waits 300 seconds (`Launch._quiet_seconds`, short
 because a server holds the whole program in memory) and sends `quiet <n>`; a server still in rest `<n>` answers
 `ending` and ends (`ended after a quiet while with no program`), and one a run took since answers `busy` and stays
-with its new program. A program started alone (the spec runner's) keeps the old watcher: its server ends with it.
+with its new program. A server that still holds the start's lowering writes the kept build whole right before it
+ends there (`wrote the kept build whole`), never when its program ends, so a run within the quiet while takes it at
+once and runs the started executable, whose waiting functions the server answers (D4760). A program started alone (the spec runner's) keeps the old watcher: its server ends with it.
 `tests/hot_reload_run_again_takes_the_resting_server` and `tests/hot_reload_server_rests_after_a_killed_run` show
 it.
 
@@ -768,7 +784,9 @@ has sent the answer, the server runs every proof over the program it keeps, the 
 point (the server appends it to `<program>.compile_server_says`, which `Spite.HotReload` prints and removes, since the
 server has a console of its own): `spite: the checks after the swap refuse the code now running`
 and the compiler's own listing. The code stays swapped in; the next quick answer runs the checks again, and when they
-pass the server prints `spite: the checks after the swap pass again`. The checks never hold the next answer: a
+pass the server prints `spite: the checks after the swap pass again`. The server hands the console its line before
+it writes the log line, so whatever waits on the log finds the line already in `compile_server_says`, printed at the
+program's next check point (spite_compiler#901). The checks never hold the next answer: a
 reload compile writes `<program>.compile_server_asks` before it connects, the server looks for it after each proof,
 and when it is there it stops the checks (`checks after the swap stopped ... for a newer answer` in the log),
 answers, and runs every check again after that answer, so the newer code is proven with the older. A reload that goes `full` compiles and proves the
