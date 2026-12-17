@@ -577,17 +577,16 @@ func reached_while_making(made: String): List<String> {
         return remembered
     }
     var reached = List<String>()
-    var seen = Dictionary<String, Boolean>()
     var starts = starts_of[made]
     if starts {
-        add_the_new(reached, seen, starts)
+        add_the_new(reached, starts)
     }
     var index = 0
     while index < reached.count() {
         var key = reached[index]
         var targets = reaches[key]
         if targets {
-            reach_the_targets(reached, seen, targets)
+            reach_the_targets(reached, targets)
         }
         index = index + 1
     }
@@ -595,12 +594,12 @@ func reached_while_making(made: String): List<String> {
     return reached
 }
 
-func reach_the_targets(reached: List<String>, seen: Dictionary<String, Boolean>, targets: List<String>) {
+func reach_the_targets(reached: List<String>, targets: List<String>) {
     var index = 0
     while index < targets.count() {
         var target = targets[index]
         var found = functions_a_target_names(target)
-        add_the_new(reached, seen, found)
+        add_the_new(reached, found)
         index = index + 1
     }
 }
@@ -650,27 +649,24 @@ func note_an_own_call(call: HighIntermediaryRepresentation.Values.Call) {
 
 # ../../../../spite_documentation/markup.md#placement-is-proven-while-compiling
 func functions_run_while_made(): List<String> {
-    var reached = List<String>()
-    var seen = Dictionary<String, Boolean>()
-    add_the_new(reached, seen, construction_starts)
+    var reached = construction_starts.copy()
     var index = 0
     while index < reached.count() {
         var key = reached[index]
         var called = own_calls[key]
         if called {
-            add_the_new(reached, seen, called)
+            add_the_new(reached, called)
         }
         index = index + 1
     }
     return reached
 }
 
-func add_the_new(reached: List<String>, seen: Dictionary<String, Boolean>, called: List<String>) {
+func add_the_new(reached: List<String>, called: List<String>) {
     var index = 0
     while index < called.count() {
         var key = called[index]
-        if not seen.contains(key) {
-            seen[key] = true
+        if not reached.contains(key) {
             reached.append(key)
         }
         index = index + 1
