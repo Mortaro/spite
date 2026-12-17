@@ -450,6 +450,17 @@ replaces code and state the build cannot see:
 | `passes_foreign_faults` | `lowering.spite` (the fault handler) | false: a fault is reported, never passed back to a foreign caller |
 | `names_its_state` | `lowered_program.spite` (`name_state`, [the manifest](HOT_RELOAD.md#the-manifest)) | true |
 
+### The lowering is given what a development build adds
+
+What only a build that swaps code lowers is a `LowIntermediaryRepresentation.LoweringAdditions` the plan hands the
+lowering (`BuildPlan.lowering_additions()`, D4531, spite_compiler#864). `development/reload_additions.spite` counts
+every allocation in a build with a session or a very large program, and otherwise lays out the blocks a reload walks
+([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)). It lays out the
+reload point (the prompt's flag and objects, the check point, the crash rescue rooms, the stop of every thread), and
+after the fault handler writes the stack guard and the settling a reload runs, with the fills, texts and defaults it
+reads again ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes)).
+`low_intermediary_representation/no_additions.spite` adds nothing. The lowering does not ask which one it was given.
+
 ## A checked operation is two instructions
 
 An instruction does one job (D1939). A run-time halt the program must carry is an instruction of its own, never fields

@@ -16,5 +16,8 @@ code any build of the same plan writes.
   its typed lines, the program held in `start`, the loop on the console or a port, and `serve` as the prompt
   ([ARCHITECTURE.md](../../ARCHITECTURE.md#a-session-is-wired-in-by-the-plan)). `no_session.spite` wires nothing.
 
+- `reload_additions.spite`: `Development.ReloadAdditions(plan)`, what the lowering adds in a build that swaps code
+  ([ARCHITECTURE.md](../../ARCHITECTURE.md#the-lowering-is-given-what-a-development-build-adds)).
+
 The compile server runs it (`../command_line/compile_server/first_calls.spite`), and the Windows emitter writes the
 listed functions as a call of the first-call stub (`../generators/windows_x64/first_calls.spite`).
