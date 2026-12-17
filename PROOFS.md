@@ -2913,7 +2913,10 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   numbers, enums or texts that the singleton alone holds: every write of that attribute makes a new one in the
   singleton's own functions, and every read of it there calls a function on it that answers no object but a text
   (D4907). Such a function is studied as a pass on a fresh object with those holdings fresh and the rest shared; a
-  function that writes anything else is not written down, so the band studies it in place. A pass that
+  function that writes anything else is not written down, so the band studies it in place. A call it makes on
+  another singleton's function that answers nothing (the fallback ring writing its trace line to the console) runs
+  when it is replayed, and that singleton joins the ones the call may change, so a pass that reads it refuses and a
+  call of the pass on it is written down in the same order or refuses (D4913). A pass that
   reads an attribute of a singleton such a call may change, by any path (an attribute, a local, a parameter, a
   list's item, an object holding it, or a function of the singleton), refuses the band (D4906): the singletons a
   call may change are its own and every one its function and what it calls name, and all of them when it calls
@@ -2933,7 +2936,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   texts written in the source; a singleton split into one per group of attributes its callers use apart (D2210).
 - **Falls back**: the band refuses the pass, which runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`,
-  `refuse_a_singleton_a_call_changes`), `owned/deferred_confinement.spite`,
+  `give_up_on_a_singleton_a_call_changes`), `owned/deferred_confinement.spite`,
   `banded_loops/pass.spite` (`keep_the_fallback_ring`), `high_intermediary_representation/waits.spite`
   (`reach_from_a_band`), the lowering (`band_copies.spite`, `deferred_writing.spite`).
 - **Checked by**: tests/band_fallbacks_replayed, tests/band_fallbacks_traced, tests/band_singleton_calls_replayed,
