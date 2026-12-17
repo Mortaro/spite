@@ -49,8 +49,8 @@ func set_parts(starting_x: $number_type, starting_y: $number_type, starting_z: $
 func set_axis_angle(axis: Vector3<$number_type>, angle: $number_type) {
     var unit = axis.normalized()
     var half_angle = angle * 0.5
-    var half_sine = half_angle.sine()
-    var half_cosine = half_angle.cosine()
+    var half_sine = _sine(half_angle)
+    var half_cosine = _cosine(half_angle)
     x = unit.x * half_sine
     y = unit.y * half_sine
     z = unit.z * half_sine
@@ -85,8 +85,8 @@ func set_euler(angles: Vector3<$number_type>, order: Quaternion.RotationOrder) {
 func set_single_axis(axis_index: Integer, angle: $number_type) {
     crash axis_index >= 0 and axis_index <= 2
     var half_angle = angle * 0.5
-    var half_sine = half_angle.sine()
-    var half_cosine = half_angle.cosine()
+    var half_sine = _sine(half_angle)
+    var half_cosine = _cosine(half_angle)
     x = 0.0
     y = 0.0
     z = 0.0
@@ -243,12 +243,12 @@ func spherical_interpolate(target: Quaternion<$number_type>, amount: $number_typ
     if cosine > 0.9995 {
         return normalized_interpolate(target, amount)
     }
-    var angle = cosine.arc_cosine()
-    var angle_sine = angle.sine()
+    var angle = _arc_cosine(cosine)
+    var angle_sine = _sine(angle)
     var start_angle = (one - amount) * angle
     var end_angle = amount * angle
-    var start_sine = start_angle.sine()
-    var end_sine = end_angle.sine()
+    var start_sine = _sine(start_angle)
+    var end_sine = _sine(end_angle)
     var start_weight = start_sine / angle_sine
     var end_weight = end_sine / angle_sine * direction
     var blended = Quaternion<$number_type>()
@@ -271,4 +271,31 @@ func to_matrix(): Matrix4<$number_type> {
 
 func to_string(): String {
     return "({x}, {y}, {z}, {w})"
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
+func _sine(value: $number_type): $number_type {
+    var wide: Double = value
+    var answer = wide.sine()
+    var narrowed: $number_type? = answer
+    crash narrowed
+    return narrowed
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
+func _cosine(value: $number_type): $number_type {
+    var wide: Double = value
+    var answer = wide.cosine()
+    var narrowed: $number_type? = answer
+    crash narrowed
+    return narrowed
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
+func _arc_cosine(value: $number_type): $number_type {
+    var wide: Double = value
+    var answer = wide.arc_cosine()
+    var narrowed: $number_type? = answer
+    crash narrowed
+    return narrowed
 }
