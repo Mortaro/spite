@@ -3,16 +3,34 @@ var program = Program()
 
 var copy = ".spite/broken_layout"
 var compiler_copy = ".spite/broken_layout/spite_compiler/compiler"
+var stage_folders = [
+    "abstract_syntax_tree"
+    "build_plan"
+    "command_line"
+    "fixes"
+    "high_intermediary_representation"
+    "high_optimization_passes"
+    "low_intermediary_representation"
+    "low_optimization_passes"
+    "mapping"
+    "name_resolution"
+    "outputs"
+    "proofs"
+    "symbols"
+]
 
 # ../../../spite_compiler/ARCHITECTURE.md#the-folders
 func CompilerFolderLayoutBroken() {
     remove_the_old_copy()
     make_a_folder(".spite")
     make_a_folder(copy)
-    copy_a_folder("../spite_compiler", "{copy}/spite_compiler")
-    copy_a_folder("../spite_standard_library", "{copy}/spite_standard_library")
-    copy_a_folder("../spite_documentation", "{copy}/spite_documentation")
+    make_a_folder("{copy}/spite_compiler")
+    make_a_folder(compiler_copy)
+    copy_the_layout_check()
+    stage_folders.each(write_a_stage)
+    write_the_entry()
     var printer_folder = "{compiler_copy}/printers/folder_without_printer"
+    make_a_folder("{compiler_copy}/printers")
     write_a_folder(printer_folder, "helper")
     var wanted = wanted_error("crash has_a_printer", "Compiler.Printers.FolderWithoutPrinter")
     judge_a_refusal("--check", wanted)
@@ -23,12 +41,45 @@ func CompilerFolderLayoutBroken() {
     var wanted_entry = wanted_error("crash holds_its_entry", "Compiler.LowOptimizationPasses.PassWithoutEntry")
     judge_a_refusal("--check", wanted_entry)
     remove_a_folder(low_pass_folder)
+    make_a_folder("{compiler_copy}/validators")
+    make_a_folder("{compiler_copy}/validators/command_line")
+    write_a_file("{compiler_copy}/validators/command_line", "every_rule")
     var rule_folder = "{compiler_copy}/validators/command_line/rule_with_a_helper"
     write_a_folder(rule_folder, "validator")
     write_a_file(rule_folder, "helper")
     var wanted_alone = wanted_error("crash is_the_rule", "Compiler.Validators.CommandLine.RuleWithAHelper.Helper")
     judge_a_refusal("--check", wanted_alone)
     remove_the_old_copy()
+}
+
+# ../../../spite_compiler/ARCHITECTURE.md#the-folders
+func copy_the_layout_check() {
+    make_a_folder("{compiler_copy}/folder_layout")
+    copy_a_text("folder_layout/folder_layout.spite", compiler_copy)
+    copy_a_text("../ARCHITECTURE.md", compiler_copy)
+}
+
+func copy_a_text(name: String, into: String) {
+    var real_path: Path? = "../spite_compiler/compiler/{name}"
+    crash real_path
+    var real = File(real_path)
+    var text = real.read_as_string()
+    crash text
+    var copied_path: Path? = "{into}/{name}"
+    crash copied_path
+    var copied = File(copied_path)
+    crash copied.write_string(text)
+}
+
+func write_a_stage(name: String) {
+    write_a_folder("{compiler_copy}/{name}", name)
+}
+
+func write_the_entry() {
+    var entry_path: Path? = "{compiler_copy}/compiler.spite"
+    crash entry_path
+    var entry = File(entry_path)
+    crash entry.write_string("func Compiler() \{\n    var layout = FolderLayout()\n    layout.check()\n}\n")
 }
 
 func remove_the_old_copy() {
@@ -49,41 +100,6 @@ func make_a_folder(path: String) {
     var made = Directory(made_path)
     fallback not made.exists()
     crash made.create()
-}
-
-func copy_a_folder(from: String, to: String) {
-    make_a_folder(to)
-    var folder_path: Path? = from
-    crash folder_path
-    var folder = Directory(folder_path)
-    var entries = folder.entries()
-    crash entries
-    var index = 0
-    while index < entries.count() {
-        var entry = entries[index]
-        switch entry {
-            Directory: copy_a_subfolder(entry, to)
-            File: copy_a_file(entry, to)
-        }
-        index = index + 1
-    }
-}
-
-func copy_a_subfolder(folder: Directory, to: String) {
-    var name = folder.folder_name
-    fallback not name.starts_with(".")
-    copy_a_folder(folder.path, "{to}/{name}")
-}
-
-func copy_a_file(file: File, to: String) {
-    var name = file.file_name
-    fallback name.ends_with(".spite") or name.ends_with(".md")
-    var text = file.read_as_string()
-    crash text
-    var written_path: Path? = "{to}/{name}"
-    crash written_path
-    var written = File(written_path)
-    crash written.write_string(text)
 }
 
 func write_a_folder(folder: String, file_name: String) {
@@ -124,7 +140,9 @@ func wanted_error(line_wanted: String, folder_shown: String): String {
 func judge_a_refusal(flag: String, wanted: String) {
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler
-    var arguments = [flag, "--standard-library-path=../../spite_standard_library", "--release"]
+    var here = program.working_directory()
+    crash here
+    var arguments = [flag, "--standard-library-path={here}/../spite_standard_library", "--release"]
     var compiling = Process(compiler, arguments)
     compiling.working_directory = compiler_copy
     compiling.with_errors = true
