@@ -28,6 +28,7 @@ var foreign_owners = List<Integer>()
 var logged_root_calls = List<Instructions.Call>()
 var logged_owners = List<Integer>()
 var cycle_answers = Dictionary<String, Boolean>()
+var wanted_makers = List<WantedMaker>()
 var uses_threads = false
 var uses_the_pool = false
 var enters_the_cycles = false
@@ -108,6 +109,25 @@ func end_once() {
 
 func has_made(key: String): Boolean {
     return made_once.contains(key)
+}
+
+# ../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+func want_a_maker(wanted: WantedMaker) {
+    fallback not wants_the_maker(wanted.key)
+    wanted.owner = owner()
+    wanted_makers.append(wanted)
+}
+
+func wants_the_maker(key: String): Boolean {
+    var index = 0
+    while index < wanted_makers.count() {
+        var wanted = wanted_makers[index]
+        if wanted.key == key {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func note_an_unguarded_key(key: String) {

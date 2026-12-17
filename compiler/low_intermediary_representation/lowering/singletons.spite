@@ -70,6 +70,19 @@ func maker_of(class_key: String, made: HighIntermediaryRepresentation.Values.Mak
     if state.has_made(key, "maker") {
         return key
     }
+    if state.unit {
+        var wanted = LowIntermediaryRepresentation.WantedMaker(
+            key,
+            class_key,
+            made,
+            state.function.place,
+            state.path,
+            state.line,
+            state.function.placed_by_the_compiler,
+        )
+        state.unit.want_a_maker(wanted)
+        return key
+    }
     state.begin_once(key, "maker")
     var maker_state = FunctionLoweringState()
     maker_state.start_within(state)
@@ -86,6 +99,17 @@ func maker_of(class_key: String, made: HighIntermediaryRepresentation.Values.Mak
     state.add_a_function(maker.state.function)
     state.end_once()
     return key
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+func make_the_wanted(wanted: LowIntermediaryRepresentation.WantedMaker) {
+    state.begin_once(wanted.key, "maker")
+    var slot_key = singleton_slot_key(wanted.class_key, wanted.made)
+    var label = slot_label_of(slot_key)
+    write_the_maker(wanted.key, wanted.class_key, wanted.made, label, wanted.place)
+    state.function.placed_by_the_compiler = wanted.placed_by_the_compiler
+    state.add_a_function(state.function)
+    state.end_once()
 }
 
 func write_the_maker(

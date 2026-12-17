@@ -552,14 +552,19 @@ Step 5 (spite_compiler#867). Lowering one built function writes a `LoweredUnit`
 - its data, under labels of its own (`-2 - index`), and the pointers, constant marks, text sizes and state names on them;
 - what is made once per program, asked by name: a text, a class object, a singleton's slot, the empty room
   (looked up in the unit, then in what the program held before any function was lowered);
-- the functions it writes, with each function made once per program (a singleton's maker, a settling check, a held
-  owner's entry, the callback place taker) and everything written while making it;
+- the functions it writes, with each function made once per program (a settling check, a held owner's entry, the
+  callback place taker) and everything written while making it;
+- the singletons' makers it calls, by name only (`WantedMaker`): a maker is lowered once for the program after the
+  units are joined, not once per function that asks for its singleton;
 - its notes (handed calls, foreign sites, logged calls, unguarded keys) and flags.
 
 `Lowering` lowers every built function into its unit (`map`), then `UnitJoin` joins the units in the order of the
 built functions: each label gets the next program label unless the program already holds what it names, a function
 made once that the program already holds is left out with what its making wrote, and the instructions are relabelled.
-The labels come out as one function after the other would have given them, so a release build's data is unchanged.
+Then every maker a joined unit wanted, first wanted first, is lowered in a unit of its own and joined the same way;
+a maker that calls another singleton's maker adds it to the end of that list.
+The labels come out as one function after the other would have given them, with the makers after every built
+function, whichever thread lowered which unit.
 Names the lowering makes up are the function's own: `_parallel_<function>$<n>`, `_called_from_c_<function>$<n>`,
 `_make_<singleton slot>` (in every build).
 

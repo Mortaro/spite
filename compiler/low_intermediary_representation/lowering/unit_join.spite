@@ -5,6 +5,8 @@ var unit = LowIntermediaryRepresentation.LoweredUnit()
 var dropped_once = List<Boolean>()
 var mapped = List<Integer>()
 var appended = List<Boolean>()
+var wanted_makers = List<LowIntermediaryRepresentation.WantedMaker>()
+var wanted_keys = Dictionary<String, Boolean>()
 var singleton_slots: Dictionary<String, Integer>
 
 func UnitJoin(
@@ -24,6 +26,15 @@ func join(joined: LowIntermediaryRepresentation.LoweredUnit) {
     join_the_marks()
     join_the_functions()
     join_the_notes()
+    unit.wanted_makers.each(keep_a_wanted_maker)
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+func keep_a_wanted_maker(wanted: LowIntermediaryRepresentation.WantedMaker) {
+    fallback not is_dropped(wanted.owner)
+    fallback not program.has_made(wanted.key, "maker") and not wanted_keys.contains(wanted.key)
+    wanted_keys[wanted.key] = true
+    wanted_makers.append(wanted)
 }
 
 func decide_what_was_made_before() {

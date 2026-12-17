@@ -347,6 +347,30 @@ func lower_the_built_functions() {
     var units = high.built_functions.map(lowered_alone)
     var joining = UnitJoin(program, singleton_slots)
     units.each(joining.join)
+    var index = 0
+    while index < joining.wanted_makers.count() {
+        var wanted = joining.wanted_makers[index]
+        var made = maker_alone(wanted)
+        joining.join(made)
+        index = index + 1
+    }
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+func maker_alone(wanted: LowIntermediaryRepresentation.WantedMaker): LowIntermediaryRepresentation.LoweredUnit {
+    var unit = LowIntermediaryRepresentation.LoweredUnit()
+    var maker_state = FunctionLoweringState()
+    maker_state.start_from(layout, program, singleton_slots)
+    maker_state.unit = unit
+    maker_state.waits = waits
+    maker_state.assignments = assignments
+    maker_state.trimmed_keys = trimmed_keys
+    maker_state.makes_work = high.makes_work
+    maker_state.path = wanted.path
+    maker_state.line = wanted.line
+    var singletons = Singletons(maker_state)
+    singletons.make_the_wanted(wanted)
+    return unit
 }
 
 # ../../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
