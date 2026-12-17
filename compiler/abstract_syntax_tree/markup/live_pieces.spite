@@ -1560,10 +1560,12 @@ func append_the_calls(declaration: Compiler.Declaration, setter: String, calls: 
     while place < calls.count() {
         var call = calls[place]
         var written = call.trim()
-        var called = generated.parsed_expression(written, declaration.line)
-        var statement = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(called)
-        statement.line = declaration.line
-        declaration.body.statements.append(statement)
+        if not generated.makes_the_call(declaration.body, written) {
+            var called = generated.parsed_expression(written, declaration.line)
+            var statement = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(called)
+            statement.line = declaration.line
+            declaration.body.statements.append(statement)
+        }
         place = place + 1
     }
 }
