@@ -19,9 +19,9 @@
 # 6c1c2d8e: the design's hand count (228, its appendix) plus the bodies of the predicates that wrap Inspection
 # (is_inspected, is_interactive, flag-presence tests) and lines it missed in the files it names.
 # Train nt2 (bp1's build plan, #862, with hb1's swap builds deciding defaults as the plain build) brings it to 188.
-# Train nr6 (#863: the generators' call shape, the value allocation and the class layout and the lowering's settings chosen by the plan; #867's maker names; #864's block keeping, session wiring, program writing, option settings, program reading, reload proofs, fixes, diagnostics, the digests, the lowering's reload additions and markup's live settings) brings it to 79.
+# Train nr6 (#863: the generators' call shape, the value allocation and the class layout and the lowering's settings chosen by the plan; #867's maker names; #864's block keeping, session wiring, program writing, option settings, program reading, reload proofs, fixes, diagnostics, the digests, the lowering's reload additions, markup's live settings, the counted allocator, the progress and failure telling) brings it to 66.
 # --list prints every counted line (file:line: text) before the count.
-most=79
+most=66
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 cd "$here/compiler" || exit 2
@@ -38,7 +38,6 @@ names=(
 # file (a path ending, as grep --include takes it) and the local name that holds the mode there
 local_names=(
     'small_blocks.spite walks'
-    'progress.spite shows'
     'build_setting_reads.spite is_live'
     'crashes.spite asked'
     'fixes.spite reloads'
@@ -48,7 +47,6 @@ local_names=(
     'unread_attributes.spite interactive'
     'crash_rescues.spite rescues'
     'emitter.spite rescues'
-    'rounds.spite serves'
     'unreached_holders.spite hot'
 )
 

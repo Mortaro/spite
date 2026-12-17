@@ -80,7 +80,7 @@ func emit_the_routines(starting_stop_routine: Integer) {
             emit_the_making_routine()
         }
         emit_the_allocating_routine()
-        if program.counts_memory {
+        if keeping.counts_each_allocation {
             emit_the_freeing_routine()
             emit_the_tracking_routines()
         } else {
@@ -154,7 +154,7 @@ func allocates_with(instruction: Compiler.Instruction): Boolean {
 # ../../../OPTIMIZATIONS.md#the-allocators-tag-carries-the-class-number
 func name_the_allocation(class_id: Integer) {
     fallback class_id > 0
-    if program.counts_memory {
+    if keeping.counts_each_allocation {
         code("48 C7 40 F8")
         encoder.dword(class_id)
         return
@@ -432,7 +432,7 @@ func emit_the_allocating_routine() {
 
 # ../../../OPTIMIZATIONS.md#a-block-written-after-its-free-stops-a-memory-counting-build
 func check_the_freed_mark(): Integer {
-    if not program.counts_memory {
+    if not keeping.counts_each_allocation {
         return -1
     }
     code("48 83 FA 07")
@@ -932,7 +932,7 @@ func emit_the_releasing_routine() {
 }
 
 func inlines_size(size: Long): Boolean {
-    return not program.counts_memory and size >= 0 and size <= _largest_inlined_size
+    return not keeping.counts_each_allocation and size >= 0 and size <= _largest_inlined_size
 }
 
 # ../../../OPTIMIZATIONS.md#small-blocks-come-from-the-compilers-own-free-lists
@@ -992,7 +992,7 @@ func forget_the_class() {
 }
 
 func free_inline() {
-    if program.counts_memory {
+    if keeping.counts_each_allocation {
         call_free()
         return
     }

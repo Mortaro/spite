@@ -493,7 +493,8 @@ as a full compile does, so a question that breaks the quick path still gets the 
 The first build of a development run (a plain `spite`, `--hot-reload`, `--repl` or `--repl-port`, and of such a `--build`) prints one line on the
 error stream as it enters each phase, with the seconds since the compile started: `spite --hot-reload: reading the
 program (0 s)`, then `resolving names`, `building`, `proving`, `cleaning the built code`, `lowering`, `noting what a
-reload compares` and `writing the executable` (`Diagnostics.Progress`, spite_compiler#803). While it builds, a line
+reload compares` and `writing the executable` (`Diagnostics.Progress` through the `ShownProgress` the plan picks for a
+development start, `QuietProgress` otherwise; spite_compiler#803, #864). While it builds, a line
 at most every 10 seconds says how many functions are built, how many wait and the last one built
 (`spite --hot-reload: building, 5120 functions built, 312 waiting, last Game.Hero.update (95 s)`), so a stuck build
 can be told from a slow one, and a build that keeps making new functions shows which (spite_compiler#857). A big program's first build

@@ -774,7 +774,7 @@ The small-block allocator each target writes (`small_blocks.spite`) keeps its ch
 itself and lists nothing. `x64/walked_blocks.spite`, for a lowering that laid out blocks to walk, takes the state the
 lowering made, keeps each block's class tag, and links every chunk and large block into lists a reload walks to find
 the running program's objects ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)).
-Both write their code through `x64/routine_code.spite`. The allocator itself never asks which it was given.
+A plain keeping also says whether each allocation is counted (`counts_each_allocation`, for a lowering that counts the memory: the tracked routines, no inlined blocks, the class id in the header). Both write their code through `x64/routine_code.spite`. The allocator itself never asks which it was given.
 
 ### Markup is given its live hooks by the plan
 

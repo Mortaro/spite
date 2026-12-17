@@ -188,7 +188,7 @@ func Compiler() {
         return
     }
     var counts_memory = command_line.flags["debug_memory"] == "true"
-    progress.reached("lowering")
+    progress.showing.reached("lowering")
     var lowered = lowered_from(high, counts_memory)
     if not outputs.reads_the_sources_after() {
         outputs.let_go_of_the_sources()
@@ -199,7 +199,7 @@ func Compiler() {
     var written_functions = LowIntermediaryRepresentation.WrittenFunctions()
     written_functions.crash_on_an_unwritten_call(low)
     if command_line.plan.swaps {
-        progress.reached("noting what a reload compares")
+        progress.showing.reached("noting what a reload compares")
         var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(low)
         unchanged.note_the_digests()
         var running = high.model.reload_host
@@ -207,7 +207,7 @@ func Compiler() {
             unchanged.leave_out_what_the_program_runs(running)
         }
     }
-    progress.reached("writing the executable")
+    progress.showing.reached("writing the executable")
     var generator = made_generator(command_line, low)
     outputs.run(high, low, generator)
 }
@@ -226,14 +226,14 @@ func made_generator(command_line: CommandLine, low: LowIntermediaryRepresentatio
 # ../ARCHITECTURE.md#the-order
 func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRepresentation.HighProgram {
     gathering.start(command_line.program_folder)
-    progress.reached("reading the program")
+    progress.showing.reached("reading the program")
     var mapping = Mapping(command_line.program_folder)
     var map = mapping.run()
     gathering.map = map
     var symbol_stage = Symbols(map, command_line.program_folder, command_line.flags, command_line.plan)
     var symbols = symbol_stage.run()
     cache.keep_the_file_digests()
-    progress.reached("resolving names")
+    progress.showing.reached("resolving names")
     var resolution = NameResolution(
         symbols,
         command_line.program_folder,
@@ -246,13 +246,13 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     model.reload_host = command_line.reload_host
     outputs.take_the_sources(symbols, model)
     var plan = command_line.plan
-    progress.reached("building")
+    progress.showing.reached("building")
     var building = HighIntermediaryRepresentation(model, resolution.resolver, command_line.flags, plan)
     building.progress = progress
     var proofs = plan.proofs()
     building.judge_the_sites_with(proofs.recorded_sites)
     var built = building.run()
-    progress.reached("proving")
+    progress.showing.reached("proving")
     gathering.goes_on = true
     var proven = proofs.run(built)
     gathering.goes_on = false
@@ -264,7 +264,7 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     if proven.reload_is_unchanged {
         return proven
     }
-    progress.reached("cleaning the built code")
+    progress.showing.reached("cleaning the built code")
     var high_passes = plan.high_passes()
     return high_passes.run(proven)
 }
