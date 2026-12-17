@@ -2969,10 +2969,13 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   the loop is the receiver of `append`. Nothing but the loop can reach the list, and the loop only appends. Each
   chunk a band takes appends to a list of its own, kept by the chunk's place in a table; after the join the chunks'
   lists are appended in place order, which is the order running in order appends in. A loop run in order (one band,
-  chunks of no size) is handed the list itself.
+  chunks of no size) is handed the list itself. A list given as a parameter, or held by a local the function did not
+  make, may be appended to the same way when the loop only appends to it and the function never assigns the local;
+  then any list of its type the passes read could be it, so every such read must be of a list a pass made, or of a
+  place outside the loop (a local, `this` or an attribute of one that no pass writes), and at run time the loop runs
+  as one band when one of those places holds the very list it appends to (D4912).
 - **Buys**: bands for loops that gather texts or objects into a list.
-- **Missing**: lists given as parameters or held by attributes (they may be read elsewhere while the bands run);
-  appends made by a function the pass calls.
+- **Missing**: lists held by attributes; appends made by a function the pass calls.
 - **Falls back**: the append is studied as any write into a list the pass does not own, and refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/parted_lists.spite`, `chunked_appends.spite`,
   `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.

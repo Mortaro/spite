@@ -42,7 +42,8 @@ func keep(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     counting.retain_counted(part, part_value.value_type)
     var address = word_at(table, place)
     machine.stored(address, 0, part)
-    return Lowered(-1, -1)
+    var nothing = lowering.constant(0)
+    return lowering.single(nothing)
 }
 
 func take(call: HighIntermediaryRepresentation.Values.Call): Lowered {
@@ -58,7 +59,17 @@ func take(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 func free(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var table = argument(call, 0)
     machine.freed(table)
-    return Lowered(-1, -1)
+    var nothing = lowering.constant(0)
+    return lowering.single(nothing)
+}
+
+func same(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var first = argument(call, 0)
+    var second = argument(call, 1)
+    var equal = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(equal, 'equal', first, second, true)
+    lowering.emit(compared)
+    return Lowered(equal, -1)
 }
 
 func word_at(base: Integer, index: Integer): Integer {
