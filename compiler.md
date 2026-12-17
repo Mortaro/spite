@@ -483,10 +483,12 @@ formatted, so such a build passes with a mistake in it. `--check` checks everyth
 every file of the program's folder and of every package it loads, named or not, so it reports that mistake, and
 formats the program's own.
 A reflection walk names only the classes it keeps
-([reflection.md](reflection.md#a-walk-reads-only-what-its-filter-keeps)). A build with a session (`--repl`) reads
-every file, since a line typed later may name any of its classes
-([repl.md](repl.md#typing-spite-into-a-running-program)), and a name no class holds reads them all to say which
-classes declare it.
+([reflection.md](reflection.md#a-walk-reads-only-what-its-filter-keeps)). A development build reads the same files as a
+release build, so both answer the same: a save, or a line typed later
+([repl.md](repl.md#typing-spite-into-a-running-program)), that names a class nothing named before reads it then. A
+session that does not watch your files (`--repl --hot-reload=false`) reads every file at the start, since its lines are
+compiled against the files as the program loaded them ([repl.md](repl.md#loading-what-you-changed)). A name no class
+holds reads them all to say which classes declare it.
 
 ```gdscript
 func never_called(): Integer {
