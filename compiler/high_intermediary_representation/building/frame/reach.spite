@@ -140,7 +140,8 @@ func gather_the_taken() {
         var taken_high = bodies[taken_key]
         if taken_high {
             taken.append(taken_key)
-            taken_arities.append(taken_high.function.parameters.count())
+            var arity = taken_high.function.parameters.count()
+            taken_arities.append(arity)
         }
         taken_index = taken_index + 1
     }
@@ -316,10 +317,13 @@ func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     var number = loop_waits.count()
     var list = List<String>()
     loop_edges.append(list)
-    loop_edge_sites.append(List<Integer>())
-    loop_arities.append(List<Integer>())
+    var edge_sites = List<Integer>()
+    loop_edge_sites.append(edge_sites)
+    var arities = List<Integer>()
+    loop_arities.append(arities)
     loop_waits.append(false)
-    loop_sites.append(List<Integer>())
+    var sites_of_the_loop = List<Integer>()
+    loop_sites.append(sites_of_the_loop)
     open_loops.append(number)
     note_a_value(loop.condition)
     walk_block(loop.body)
@@ -387,22 +391,15 @@ func is_a_site(evaluated: HighIntermediaryRepresentation.Statements.Evaluate): B
 func is_a_site_call(call: HighIntermediaryRepresentation.Values.Call): Boolean {
     var is_plain = call.value_type.is_nothing() and not call.function.is_a_constructor()
     fallback is_plain and call.function.has_a_body()
-    var receiver = call.receiver
-    fallback receiver
-    return is_a_started_class(receiver.value_type)
+    fallback call.receiver
+    return is_a_started_class(call.receiver.value_type)
 }
 
 func is_a_site_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall): Boolean {
     fallback call.value_type.is_nothing()
     var fillers = program.fillers_of(call.shape.key)
     fallback not fillers.is_empty()
-    var index = 0
-    while index < fillers.count() {
-        var filler = fillers[index]
-        fallback is_a_started_class(filler)
-        index = index + 1
-    }
-    return true
+    return fillers.all(is_a_started_class)
 }
 
 func is_a_started_class(of_type: Model.Type): Boolean {
@@ -418,9 +415,8 @@ func add_a_site(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
     var is_own = false
     var value = evaluated.value
     if value.class == HighIntermediaryRepresentation.Values.Call {
-        var receiver = value.receiver
-        crash receiver
-        is_own = receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+        crash value.receiver
+        is_own = value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
         var key = value.function.key()
         site.callees.append(key)
         note_a_value(value.receiver)
@@ -489,7 +485,6 @@ func spread(pending: List<String>, callers: Dictionary<String, List<String>>, in
     var first = 0
     while first < pending.count() {
         var marked = pending[first]
-        crash marked
         into[marked] = true
         first = first + 1
     }
@@ -598,15 +593,7 @@ func mark_the_started() {
 func may_start_any(): Boolean {
     settle_the_waits()
     mark_the_started()
-    var index = 0
-    while index < sites.count() {
-        var site = sites[index]
-        if site.is_started {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+    return sites.any_is_started()
 }
 
 # ../../../../OPTIMIZATIONS.md#a-loop-whose-only-wait-is-started-keeps-it

@@ -14,12 +14,7 @@ func WrappedSetters(starting_context: Context) {
 func route(functions: List<HighIntermediaryRepresentation.HighFunction>) {
     find_the_wrapped_setters()
     fallback not setters.is_empty()
-    var index = 0
-    while index < functions.count() {
-        var built = functions[index]
-        route_a_function(built)
-        index = index + 1
-    }
+    functions.each(route_a_function)
 }
 
 func find_the_wrapped_setters() {
@@ -35,10 +30,12 @@ func find_the_wrapped_setters() {
         if automatic.is_a_written_setter(made) and wrappings.wraps(made) {
             var attribute = automatic.stored_attribute_of(made)
             setters["{attribute.owner}|{attribute.name}"] = made
-            kept_plain.append(made.key())
-            var unwrapped = context.unwrapped_bodies[made.key()]
+            var made_key = made.key()
+            kept_plain.append(made_key)
+            var unwrapped = context.unwrapped_bodies[made_key]
             if unwrapped {
-                kept_plain.append(unwrapped.key())
+                var unwrapped_key = unwrapped.key()
+                kept_plain.append(unwrapped_key)
             }
         }
         index = index + 1
@@ -47,7 +44,8 @@ func find_the_wrapped_setters() {
 
 func route_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     fallback built.function.name != "_attribute_defaults"
-    fallback not kept_plain.contains(built.function.key())
+    var built_key = built.function.key()
+    fallback not kept_plain.contains(built_key)
     route_a_block(built.body)
 }
 
@@ -55,7 +53,6 @@ func route_a_block(block: HighIntermediaryRepresentation.Statements.Block) {
     var index = 0
     while index < block.statements.count() {
         var statement = block.statements[index]
-        crash statement
         block.statements[index] = routed(statement)
         index = index + 1
     }
@@ -70,9 +67,8 @@ func routed(statement: Compiler.Statement): Compiler.Statement {
     }
     if statement.class == HighIntermediaryRepresentation.Statements.If {
         route_a_block(statement.then_branch)
-        var otherwise = statement.else_branch
-        if otherwise {
-            route_a_block(otherwise)
+        if statement.else_branch {
+            route_a_block(statement.else_branch)
         }
     }
     if statement.class == HighIntermediaryRepresentation.Statements.While {
@@ -88,11 +84,9 @@ func routed_write(write: HighIntermediaryRepresentation.Statements.Assign.Attrib
     if not setter or write.line == 0 {
         return write
     }
-    var object = write.object
-    var value = write.value
-    crash object and value
+    crash write.object and write.value
     var arguments = List<Compiler.Value>()
-    arguments.append(value)
-    var call = HighIntermediaryRepresentation.Values.Call(setter, object, arguments, "", "")
+    arguments.append(write.value)
+    var call = HighIntermediaryRepresentation.Values.Call(setter, write.object, arguments, "", "")
     return HighIntermediaryRepresentation.Statements.Evaluate(call, write.line)
 }
