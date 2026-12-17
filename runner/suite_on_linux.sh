@@ -20,6 +20,9 @@ if [ "${SUITE_ON_LINUX_ONE:-}" = 1 ]; then
   folder=${1%/}
   name=$(basename "$folder")
   copy=$copies/$name
+  system=""
+  [ -f "$folder/runs_on.txt" ] && system=$(tr -d '\r\n' < "$folder/runs_on.txt")
+  if [ -n "$system" ] && [ "$system" != linux ]; then echo "REFUSED $folder: it runs on $system only (runs_on.txt)"; exit 0; fi
   rm -rf -- "${copy:?}"
   mkdir -p "$copy" && (cd "$folder" && tar cf - --exclude=.spite .) | (cd "$copy" && tar xf -)
   project=$copy
