@@ -79,6 +79,23 @@ func names_a_singleton(written: String, namespace: String): Boolean {
         }
         index = index + 1
     }
+    return is_a_singleton_of_another_system(written)
+}
+
+# ../../../spite_documentation/style.md#a-file-is-ordered
+func is_a_singleton_of_another_system(written: String): Boolean {
+    var library = Mapping.StandardLibrary()
+    fallback not library.folder.is_empty()
+    var systems = ["windows", "linux", "mac"]
+    var index = 0
+    while index < systems.count() {
+        var system = systems[index]
+        var folder = "{library.folder}/{system}/{library.namespace_folder}"
+        if system != library.system and opens_a_singleton_in(written, folder) {
+            return true
+        }
+        index = index + 1
+    }
     return false
 }
 
