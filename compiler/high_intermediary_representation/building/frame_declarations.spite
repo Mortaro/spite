@@ -1,0 +1,53 @@
+# ../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
+
+var found_type: Model.Type? = null
+var is_one_type = true
+var name: String
+
+func FrameDeclarations(starting_name: String) {
+    name = starting_name
+}
+
+func find_in(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(find_in_a_statement)
+}
+
+func find_in_a_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        note(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        find_in_branches(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        find_in(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        find_in(statement)
+    }
+}
+
+# ../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+func find_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        find_in(current.then_branch)
+        link = current.else_if()
+        if not link {
+            find_in(current.else_branch)
+        }
+    }
+}
+
+func note(declaration: HighIntermediaryRepresentation.Statements.Declare) {
+    fallback declaration.name == name
+    var declared = declaration.declared_type
+    var known = found_type
+    if not known {
+        found_type = declared
+        return
+    }
+    var same = known.kind == declared.kind and known.name == declared.name
+    if not same or known.is_nullable != declared.is_nullable {
+        is_one_type = false
+    }
+}

@@ -549,13 +549,13 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 ### A lookup every placement proves is present
 
 - **Status**: built (#707 part 4, D3466; through a wrapper's brace, part 7, D3516).
-- **Rule**: `node.closest(Kind)`, on a node of class `C`, is present when every tag that places `C` has `Kind` above
+- **Rule**: `node.find_first_parent(Kind)`, on a node of class `C`, is present when every tag that places `C` has `Kind` above
   it, step by step up to the top: each holder is a `Kind`, or is itself placed only by tags that prove it. A class a
   writer's `_children_of_<tag>` function makes is placed under the tag holding each brace of the class that function
   is handed to (and on through a brace inside another wrapper's function). A tag
   whose holder is a root (placed by no tag, or made by code) can never have `Kind` above, and is the compile error
-  `'C' is placed here with no Kind above it, and C.f reads node.closest(Kind)`.
-- **Buys**: `var camera = node.closest(Camera)` then `camera.zoom` with no check, and a `crash camera` refused as
+  `'C' is placed here with no Kind above it, and C.f reads node.find_first_parent(Kind)`.
+- **Buys**: `var camera = node.find_first_parent(Camera)` then `camera.zoom` with no check, and a `crash camera` refused as
   already proven; a placement that cannot work is found while compiling.
 - **Falls back**: the `Kind?` it is declared, when `C` or a class above it is made by code, placed by hand (an
   `append` or `insert` the program writes, one handed a value typed by a `type` or a union, or one on the `node` of
@@ -565,7 +565,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   any call, another object's function, a function value of that many parameters, a member of a `type` by its name
   or a constructor (D3544, spite_compiler#715); and when the class is placed by no tag. Where a proven lookup is not
   folded, its answer is still tested where it is read, so a proof that is wrong halts with
-  `spite: 'node.closest(Camera)' was proven present by where its class is placed, but it found nothing there: the
+  `spite: 'node.find_first_parent(Camera)' was proven present by where its class is placed, but it found nothing there: the
   object was read before its tag placed it, at ...` (D3545).
 - **Lives in**: `proofs/placed_lookups`, run by `proven_present` right after the literal conversions; it marks the
   call (`Values.Call.is_proven_placed`, read by `PresenceFacts.is_present`) and hands each root placement to

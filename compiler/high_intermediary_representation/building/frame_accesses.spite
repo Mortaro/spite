@@ -1,0 +1,331 @@
+# ../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+
+var program = Model.ProgramModel()
+var reads = Dictionary<String, Boolean>()
+var writes = Dictionary<String, Boolean>()
+var callees = List<String>()
+var own_callees = List<String>()
+var value_call_arities = List<Integer>()
+var taken = List<String>()
+var uses_files = false
+var uses_the_console = false
+var locals = List<String>()
+var declared = List<String>()
+var assigned = List<String>()
+var returns = false
+var waits = false
+var sleeps = false
+var in_a_constructor = false
+var waiting_keys = List<String>()
+var sleep_key = ""
+
+func FrameAccesses(starting_program: Model.ProgramModel) {
+    program = starting_program
+    var names = Symbols.LibraryNames()
+    waiting_keys = names.all_waits()
+    sleep_key = names.sleep
+}
+
+func add(other: FrameAccesses) {
+    var read_names = other.reads.keys()
+    read_names.each(note_a_read)
+    var written_names = other.writes.keys()
+    written_names.each(note_a_write)
+    other.callees.each(note_a_callee)
+    other.own_callees.each(note_an_own_callee)
+    other.value_call_arities.each(note_an_arity)
+    uses_files = uses_files or other.uses_files
+    uses_the_console = uses_the_console or other.uses_the_console
+    waits = waits or other.waits
+}
+
+func add_effects(other: FrameAccesses) {
+    var read_names = other.reads.keys()
+    read_names.each(note_a_read)
+    var written_names = other.writes.keys()
+    written_names.each(note_a_write)
+    uses_files = uses_files or other.uses_files
+    uses_the_console = uses_the_console or other.uses_the_console
+}
+
+func note_a_read(name: String) {
+    reads[name] = true
+}
+
+func note_a_write(name: String) {
+    writes[name] = true
+}
+
+func note_a_callee(key: String) {
+    callees.append(key)
+}
+
+func note_an_own_callee(key: String) {
+    own_callees.append(key)
+}
+
+func note_an_arity(arity: Integer) {
+    value_call_arities.append(arity)
+}
+
+# ../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+func conflict_with(other: FrameAccesses): String {
+    var written_names = writes.keys()
+    var index = 0
+    while index < written_names.count() {
+        var name = written_names[index]
+        if other.reads.contains(name) or other.writes.contains(name) {
+            return "`{name}`"
+        }
+        index = index + 1
+    }
+    var read_names = reads.keys()
+    var read_index = 0
+    while read_index < read_names.count() {
+        var read_name = read_names[read_index]
+        if other.writes.contains(read_name) {
+            return "`{read_name}`"
+        }
+        read_index = read_index + 1
+    }
+    if uses_files and other.uses_files {
+        return "files"
+    }
+    if uses_the_console and other.uses_the_console {
+        return "the console"
+    }
+    return ""
+}
+
+func gather_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(gather_statement)
+}
+
+func gather_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: gather_a_declaration(statement)
+        HighIntermediaryRepresentation.Statements.Assign: gather_an_assignment(statement)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: gather_an_attribute_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: gather_a_shape_write(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: gather(statement.value)
+        HighIntermediaryRepresentation.Statements.Return: gather_a_return(statement)
+        HighIntermediaryRepresentation.Statements.If: gather_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: gather_a_while(statement)
+        HighIntermediaryRepresentation.Statements.Block: gather_block(statement)
+        HighIntermediaryRepresentation.Statements.Stop: gather_a_stop(statement)
+    }
+}
+
+func gather_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
+    stop.shown.each(gather_present)
+    gather(stop.then)
+}
+
+func gather_a_declaration(declaration: HighIntermediaryRepresentation.Statements.Declare) {
+    gather(declaration.value)
+    declared.append(declaration.name)
+}
+
+func gather_an_assignment(assignment: HighIntermediaryRepresentation.Statements.Assign) {
+    gather(assignment.value)
+    assigned.append(assignment.name)
+}
+
+func gather_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {
+    returns = true
+    gather(returned.value)
+}
+
+func gather_an_attribute_write(write: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    if not is_its_own_fresh_object(write.object) {
+        var name = "{write.attribute.owner}.{write.attribute.name}"
+        writes[name] = true
+    }
+    gather(write.object)
+    gather(write.value)
+}
+
+func gather_a_shape_write(write: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
+    var fillers = program.fillers_of(write.shape.key)
+    var index = 0
+    while index < fillers.count() {
+        var filler = fillers[index]
+        var name = "{filler.name}.{write.member}"
+        writes[name] = true
+        index = index + 1
+    }
+    gather(write.object)
+    gather(write.value)
+}
+
+# ../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+func gather_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        gather(current.condition)
+        gather_block(current.then_branch)
+        link = current.else_if()
+        if not link {
+            gather_block(current.else_branch)
+        }
+    }
+}
+
+func gather_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    gather(loop.condition)
+    gather_block(loop.body)
+}
+
+func gather_present(value: Compiler.Value) {
+    gather(value)
+}
+
+func gather(value: Compiler.Value?) {
+    fallback value
+    switch value {
+        HighIntermediaryRepresentation.Values.Call: gather_a_call(value)
+        HighIntermediaryRepresentation.Values.ShapeCall: gather_a_shape_call(value)
+        HighIntermediaryRepresentation.Values.AttributeRead: gather_an_attribute(value)
+        HighIntermediaryRepresentation.Values.LocalRead: locals.append(value.name)
+        HighIntermediaryRepresentation.Values.Conversion: gather_a_conversion(value)
+        HighIntermediaryRepresentation.Values.Class.OfValue: gather(value.described)
+        HighIntermediaryRepresentation.Values.Class.Membership: gather(value.tested)
+        HighIntermediaryRepresentation.Values.EnumFromText: gather(value.text)
+        HighIntermediaryRepresentation.Values.EnumText: gather(value.number)
+        HighIntermediaryRepresentation.Values.ForeignCall: value.arguments.each(gather_present)
+        HighIntermediaryRepresentation.Values.Function.Value: gather_a_taken_function(value)
+        HighIntermediaryRepresentation.Values.Function.ValueCall: gather_a_value_call(value)
+        HighIntermediaryRepresentation.Values.MachineOperation: gather_in_a_chain(value)
+        HighIntermediaryRepresentation.Values.MakeObject: gather_a_making(value)
+        HighIntermediaryRepresentation.Values.Negation: gather(value.negated)
+        HighIntermediaryRepresentation.Values.NumberRoom: gather_both(value.made, value.number)
+        HighIntermediaryRepresentation.Values.PresenceTest: gather(value.tested)
+        HighIntermediaryRepresentation.Values.WholeNumber: return
+        HighIntermediaryRepresentation.Values.DecimalNumber: return
+        HighIntermediaryRepresentation.Values.TextConstant: return
+        HighIntermediaryRepresentation.Values.NullConstant: return
+        HighIntermediaryRepresentation.Values.ThisRead: return
+        HighIntermediaryRepresentation.Values.Class.Object: return
+        HighIntermediaryRepresentation.Values.Function.Fact: return
+    }
+}
+
+func gather_both(first: Compiler.Value?, second: Compiler.Value?) {
+    gather(first)
+    gather(second)
+}
+
+# ../../../ARCHITECTURE.md#an-operator-chain-is-walked-in-a-loop
+func gather_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
+    var links = [operation]
+    var lowest = operation
+    var next = left_link_of(lowest)
+    while next {
+        links.append(next)
+        lowest = next
+        next = left_link_of(lowest)
+    }
+    gather(lowest.left)
+    var index = links.count() - 1
+    while index >= 0 {
+        var link = links[index]
+        crash link
+        gather(link.right)
+        index = index - 1
+    }
+}
+
+func left_link_of(
+    operation: HighIntermediaryRepresentation.Values.MachineOperation,
+): HighIntermediaryRepresentation.Values.MachineOperation? {
+    var left = operation.left
+    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
+    return left
+}
+
+func gather_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    var key = call.function.key()
+    note_a_called_key(key)
+    if call.function.has_a_body() {
+        callees.append(key)
+    }
+    var receiver = call.receiver
+    if receiver and receiver.class == HighIntermediaryRepresentation.Values.ThisRead {
+        own_callees.append(key)
+    }
+    gather(call.receiver)
+    call.arguments.each(gather_present)
+}
+
+func note_a_called_key(key: String) {
+    if key == sleep_key {
+        sleeps = true
+    }
+    if key == sleep_key or waiting_keys.contains(key) {
+        waits = true
+    }
+    if key.starts_with("File.") or key.starts_with("Directory.") {
+        uses_files = true
+    }
+    if key.starts_with("Console.") {
+        uses_the_console = true
+    }
+}
+
+func gather_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
+    var fillers = program.fillers_of(call.shape.key)
+    var index = 0
+    while index < fillers.count() {
+        var filler = fillers[index]
+        var key = "{filler.name}.{call.member.name}"
+        callees.append(key)
+        index = index + 1
+    }
+    gather(call.receiver)
+    call.arguments.each(gather_present)
+}
+
+func gather_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead) {
+    if not is_its_own_fresh_object(read.object) {
+        var name = "{read.attribute.owner}.{read.attribute.name}"
+        reads[name] = true
+    }
+    gather(read.object)
+}
+
+# ../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+func is_its_own_fresh_object(object: Compiler.Value?): Boolean {
+    fallback in_a_constructor and object
+    return object.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+func gather_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion) {
+    if conversion.kind == 'join' {
+        waits = true
+    }
+    gather(conversion.converted)
+}
+
+func gather_a_taken_function(taken_function: HighIntermediaryRepresentation.Values.Function.Value) {
+    var key = taken_function.function.key()
+    if not taken.contains(key) {
+        taken.append(key)
+    }
+    gather(taken_function.receiver)
+}
+
+func gather_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
+    var arity = call.arguments.count()
+    value_call_arities.append(arity)
+    gather(call.called)
+    call.arguments.each(gather_present)
+}
+
+func gather_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    made.arguments.each(gather_present)
+    fallback made.constructor
+    var key = made.constructor.key()
+    callees.append(key)
+}
