@@ -131,6 +131,42 @@ func absolute(): Vector3<$number_type> {
     return Vector3<$number_type>(x_part, y_part, z_part)
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func largest_component(): $number_type {
+    return x.maximum(y).maximum(z)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func smallest_component(): $number_type {
+    return x.minimum(y).minimum(z)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func get_at(index: Integer): $number_type {
+    crash index >= 0 and index <= 2
+    if index == 0 {
+        return x
+    }
+    if index == 1 {
+        return y
+    }
+    return z
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func closest_point_on_segment(start: Vector3<$number_type>, end: Vector3<$number_type>): Vector3<$number_type> {
+    var along = end - start
+    var squared = along.length_squared()
+    if squared == 0 {
+        return start
+    }
+    var from_start = Vector3<$number_type>(x, y, z) - start
+    var share = from_start.dot(along) / squared
+    var clamped = share.maximum(0).minimum(1)
+    var reached = along.scaled(clamped)
+    return start + reached
+}
+
 func to_string(): String {
     return "({x}, {y}, {z})"
 }

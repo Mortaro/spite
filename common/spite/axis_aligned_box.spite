@@ -14,6 +14,30 @@ func AxisAlignedBox(starting_lowest: Vector3<Float>, starting_highest: Vector3<F
     highest_z = starting_highest.z
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#boxes-frustums-and-rays
+func AxisAlignedBox(from: List<Vector3<Float>>): AxisAlignedBox? {
+    var first = from.first()
+    fallback first
+    var grown = AxisAlignedBox(first, first)
+    var index = 1
+    while index < from.count() {
+        var point = from[index]
+        crash point
+        grown = grown.including(point)
+        index = index + 1
+    }
+    return grown
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#boxes-frustums-and-rays
+func Empty(): AxisAlignedBox {
+    var largest = Float.Largest()
+    var smallest = Float.Smallest()
+    var low = Vector3<Float>(largest, largest, largest)
+    var high = Vector3<Float>(smallest, smallest, smallest)
+    return AxisAlignedBox(low, high)
+}
+
 func lowest(): Vector3<Float> {
     return Vector3<Float>(lowest_x, lowest_y, lowest_z)
 }
@@ -60,6 +84,21 @@ func including(point: Vector3<Float>): AxisAlignedBox {
     var grown_low = low.minimum(point)
     var grown_high = high.maximum(point)
     return AxisAlignedBox(grown_low, grown_high)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#boxes-frustums-and-rays
+func expanded(margin: Float): AxisAlignedBox {
+    var low = Vector3<Float>(lowest_x - margin, lowest_y - margin, lowest_z - margin)
+    var high = Vector3<Float>(highest_x + margin, highest_y + margin, highest_z + margin)
+    return AxisAlignedBox(low, high)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#boxes-frustums-and-rays
+func closest_point(point: Vector3<Float>): Vector3<Float> {
+    var x_part = point.x.clamp(lowest_x, highest_x)
+    var y_part = point.y.clamp(lowest_y, highest_y)
+    var z_part = point.z.clamp(lowest_z, highest_z)
+    return Vector3<Float>(x_part, y_part, z_part)
 }
 
 func transformed(matrix: Matrix4<Float>): AxisAlignedBox {
