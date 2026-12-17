@@ -11,8 +11,9 @@ func fixed(
     shown: String,
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): AbstractSyntaxTree.Shapes.Expressions.MemberExpression? {
-    var through = rule.read_through(shown, member.name)
-    fallback not through.is_empty()
+    var answer = rule.check_a_read_through(shown, member.name)
+    fallback answer.is_fixable()
+    var through = answer.fix
     var tree = sites.tree_of(context)
     fallback tree
     crash member.target

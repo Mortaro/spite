@@ -1,6 +1,7 @@
 var writer = Fixes()
 
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
+var rule = Validators.HighIntermediaryRepresentation.ListOfBytes.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
 # ../../../../../spite_documentation/standard_library.md#bytes-are-a-buffer
@@ -9,11 +10,12 @@ func fixed(
     literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral,
     refused: Validators.Answer,
 ) {
-    var made = made_by(context, literal)
-    if not refused.is_a_mistake() or not made {
+    var answer = rule.check_a_rewrite(context, literal, refused)
+    if not answer.is_fixable() {
         context.tell(refused)
         return
     }
+    var made = made_by(context)
     var tree = sites.tree_as_written(context)
     crash tree
     var block = sites.block_as_written(context, tree, made.line)
@@ -41,18 +43,11 @@ func fixed(
     writer.replaced_later(tree, block, made.line, written, none_moved, problem)
 }
 
-# ../../../../../spite_documentation/standard_library.md#bytes-are-a-buffer
 func made_by(
     context: HighIntermediaryRepresentation.Building.Context,
-    literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral,
-): AbstractSyntaxTree.Shapes.Statements.VariableStatement? {
-    fallback sites.tree_as_written(context)
-    fallback context.block_index < context.block_statements.count()
+): AbstractSyntaxTree.Shapes.Statements.VariableStatement {
     var statement = context.block_statements[context.block_index]
-    fallback statement and statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
-    fallback not statement.declared_type
-    fallback statement.value and statement.value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral
-    fallback statement.value === literal
+    crash statement and statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
     return statement
 }
 
