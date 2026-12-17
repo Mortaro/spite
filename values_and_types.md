@@ -457,8 +457,10 @@ func BitwiseBasics() {
 ### Maths functions
 
 The maths a game or a renderer needs are functions of the number classes too, spelled out in full: on a `Float`
-or a `Double`, `square_root()`, `sine()`, `cosine()`, `tangent()`, `arc_sine()`, `arc_cosine()`,
-`arc_tangent()`, `rise.arc_tangent_over(run)` (the angle of the point `(run, rise)`, in the right quadrant),
+or a `Double`, `square_root()`, `arc_sine()`, `arc_cosine()`,
+`arc_tangent()`, `rise.arc_tangent_over(run)` (the angle of the point `(run, rise)`, in the right quadrant; on a
+`Float` the four arcs answer a `Radians`), `sine()`, `cosine()` and `tangent()` on a `Double` and on an angle, a
+`Radians` or a `Degrees`, never on a `Float` ([game_maths.md](game_maths.md#angles)),
 `power(exponent)`, `exponential()`, `logarithm()` (natural), `logarithm_base_2()`, `logarithm_base_10()`,
 `floor()`, `ceiling()`, `round()` (half away from zero), `truncate()`, `absolute()`, `minimum(other)`,
 `maximum(other)`, `clamp(low, high)`, `is_finite()`, `is_infinite()` and `is_not_a_number()`. The whole numbers

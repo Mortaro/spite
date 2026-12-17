@@ -7,7 +7,8 @@ rendering need, and `Random`, the seeded generator a game rolls with. They are p
 nothing else, so a binary writer writes each as just its numbers (a `BinaryWriter<Vector3<Float>>` makes 12 bytes, a
 `Matrix4<Float>` 64), the vectors, matrices and quaternions are fixed size, which a [list](collections.md#one-list) can lay out
 flat, and a program that uses none of them carries none of their code. They are built on the number classes' own
-maths (`square_root()`, `sine()`, `arc_cosine()`, see [values_and_types.md](values_and_types.md#maths-functions))
+maths (`square_root()`, `arc_cosine()`, see [values_and_types.md](values_and_types.md#maths-functions)) and on
+[angles](#angles) (`sine()`)
 and every name is spelled out in full, except the type names themselves.
 
 ## Vectors
@@ -161,6 +162,47 @@ func DoublePrecision() {
 ```
 ```output
 kept true
+```
+
+## Angles
+
+An angle is a `Radians` or a `Degrees`, each holding one `Float`, `amount`, so a number is never guessed to be in
+one unit or the other. Each has a conversion from the other ([classes_and_files.md](classes_and_files.md#constructors-conversions-and-presets)),
+so either is taken where the other is wanted: `var turned: Radians = Degrees(90.0)` is a quarter turn, and a
+function taking a `Radians` is handed a `Degrees` as it is. `sine()`, `cosine()` and `tangent()` are the angle's and
+answer a `Float`, the same digits a `Double`'s answer rounds to; a `Float` has none of them ("a Float has no
+function 'sine': an angle is a Radians or a Degrees, ..."), while a `Double` keeps its own, the base maths. A
+`Float`'s `arc_sine()`, `arc_cosine()`, `arc_tangent()` and `rise.arc_tangent_over(run)` answer a `Radians`. Two
+angles of a unit add and subtract (`+`, `-`), scale by a `Float` (`*`, `/`), negate, and compare (`==`, `<`, `>`);
+`to_string()` is the amount alone. A vector, matrix or quaternion takes its angles as plain numbers of its own class
+in radians (`set_axis_angle(axis, angle)`, `set_perspective(field_of_view, ...)`), so a `Double` rotation keeps its
+precision: pass `angle.amount`.
+
+```gdscript title=game_angles/game_angles.spite entry
+var console = Console()
+
+func GameAngles() {
+    var right = Degrees(90.0)
+    var turned: Radians = right
+    var flat = Degrees(0.0)
+    var level = flat.cosine()
+    console.print("{turned} {level}")
+    var ratio = 1.0
+    var arc = ratio.arc_tangent()
+    var arc_degrees: Degrees = arc
+    var slope = Degrees(30.0)
+    var height = height_of(slope, 2.0)
+    console.print("{arc_degrees} {height}")
+}
+
+func height_of(angle: Radians, length: Float): Float {
+    var sine = angle.sine()
+    return sine * length
+}
+```
+```output
+1.5707964 1
+45 1
 ```
 
 ## Rotations

@@ -1171,7 +1171,7 @@ compiler has proven cannot overflow is one instruction.
 
 ### The maths functions are Spite code
 
-`sine()`, `cosine()`, `tangent()`, the arc functions, `power`, `exponential`, the logarithms, `floor`, `ceiling`,
+`sine()`, `cosine()`, `tangent()` (a `Double`'s and an angle's), the arc functions, `power`, `exponential`, the logarithms, `floor`, `ceiling`,
 `truncate`, `round` and `remainder` on `Float` and `Double` are Spite code in the standard library, the same on every
 system, so a Windows and a Linux build answer the same bits; `%` on decimals calls `remainder`, the exact remainder.
 They are ordinary calls: the compiler inlines them where it pays and works them out while compiling when their
@@ -1723,13 +1723,13 @@ func label(count: Integer): String {
 }
 
 func turn(point: Point) {
-    var turned_across = point.across * 0.5.cosine() - point.down * 0.5.sine()
+    var turned_across = point.across * Radians(0.5).cosine() - point.down * Radians(0.5).sine()
     point.across = turned_across
 }
 ```
 
 `"cactus".pluralize()` is the text `cacti` made in three allocations, with none of the inflection tables built or
-searched; `0.5.cosine()` and `0.5.sine()` are constants.
+searched; `Radians(0.5).cosine()` and `Radians(0.5).sine()` are constants.
 
 It does not apply when the call, or anything it calls, reads or writes a singleton or any memory the block did not
 make, calls the system or a library, starts or joins a thread, waits, would halt, or runs past a budget of

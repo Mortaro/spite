@@ -32,7 +32,8 @@ code when a reload or a REPL line first reaches it.
 | Class | What it is | Page |
 |---|---|---|
 | `String` | immutable text | [below](#string) |
-| `Integer`, `Long`, `Float`, `Double`, `Boolean`, ... | numbers, as classes, with their maths (`square_root()`, `sine()`, `Float.Pi()`, ...) | [values_and_types.md](values_and_types.md#numbers-are-classes), [maths](values_and_types.md#maths-functions) |
+| `Integer`, `Long`, `Float`, `Double`, `Boolean`, ... | numbers, as classes, with their maths (`square_root()`, `Float.Pi()`, ...) | [values_and_types.md](values_and_types.md#numbers-are-classes), [maths](values_and_types.md#maths-functions) |
+| `Radians`, `Degrees` | angles, each converting to the other, with `sine()`, `cosine()` and `tangent()` | [game_maths.md](game_maths.md#angles) |
 | `Nothing` | the language's one empty union, declared in the library's `Spite` class: it holds no value (what a function that answers nothing returns) | [values_and_types.md](values_and_types.md#nothing) |
 | `List<T>`, `Dictionary<Key, Value>` | containers, and the member templates | [collections.md](collections.md) |
 | `Observer<Value>`, `ListChange<T>`, `DictionaryChange<Key, Value>` | telling readers that something changed, and what a list or a dictionary changed | [collections.md](collections.md#observer-tells-who-subscribed) |
@@ -306,12 +307,13 @@ func describe(attribute: Attribute<Console.Printable>) {
 ## Maths
 
 The maths of a game or a renderer are members of the number classes, spelled out in full
-([values_and_types.md](values_and_types.md#maths-functions) teaches them): `square_root()`, `sine()`, `arc_tangent_over(run)`,
+([values_and_types.md](values_and_types.md#maths-functions) teaches them): `square_root()`, `arc_tangent_over(run)`,
 `power(exponent)`, `logarithm()`, `ceiling()`, `absolute()`, `minimum(other)`, `is_not_a_number()`. Another language's short
 name called on a number is renamed to the Spite one with a `fixed:` line: `side.sqrt()` becomes `side.square_root()`
 ("Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated; renamed it"), and so are `sin`, `cos`, `tan`, `asin`, `acos`, `atan`,
 `atan2`, `pow`, `exp`, `log`, `ln`, `log2`, `log10`, `ceil`, `trunc`, `fabs`, `min`, `max`, `isnan`, `isinf` and
-`isfinite`. There is no `fused_multiply_add`: the compiler assumes no fused multiply-add instruction of the machine
+`isfinite`, except that `sin`, `cos` and `tan` on a `Float` are refused with words naming `Radians`, since a
+`Float` is no angle ([game_maths.md](game_maths.md#angles)). There is no `fused_multiply_add`: the compiler assumes no fused multiply-add instruction of the machine
 it builds for, so it would be a slow exact routine, a cost a reader would not expect from one multiply and add.
 
 Floats keep infinity and not-a-number, so every edge answers the IEEE 754 value (`(-1.0).square_root()` is
@@ -343,10 +345,11 @@ there is one way to ask it. A whole number divided rounding up, the pages a coun
 `count.divided_rounding_up(per_page)`: `(7).divided_rounding_up(2)` is `4`, `(-7).divided_rounding_up(2)` is `-3` (up,
 toward the larger number), and a divisor of `0` halts like any division by zero.
 
-The sine, cosine and tangent take an angle in radians. On a whole number, `clamp(low, high)` also lets `high` win
+The sine, cosine and tangent are an angle's, a `Radians` or a `Degrees`, and a `Double`'s
+([game_maths.md](game_maths.md#angles)); a `Float`'s arcs answer a `Radians`. On a whole number, `clamp(low, high)` also lets `high` win
 when `low` is above it, and `minimum(other)` and `maximum(other)` cast `other` to the receiver's type first, like any
 argument, so a `Byte`'s `minimum(300)` is a compile error, and so is an `Integer` the compiler cannot prove fits a `Byte`. A call whose operands
-are all constants, `(0.5).sine()` or `Float.Pi().cosine()`, is worked out while compiling, with the same answer the
+are all constants, `Radians(0.5).sine()` or `Double.Pi().cosine()`, is worked out while compiling, with the same answer the
 program would have computed.
 
 ## Paths
