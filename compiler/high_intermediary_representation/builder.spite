@@ -1,5 +1,4 @@
 var gathering = Diagnostics.Gathering()
-var typed_lines = Diagnostics.TypedLines()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -256,8 +255,8 @@ func build_the_needed(): List<HighFunction> {
 
 # ../../../spite_documentation/repl.md#how-it-works
 func add_the_reloader() {
-    var has_a_console = context.plan.has_a_session
     fallback context.plan.swaps and not program.reload_start
+    var session = context.plan.session()
     var entry = context.program.class_named(context.program.entry)
     crash entry
     var folder = folder_of(entry.file.path)
@@ -266,10 +265,8 @@ func add_the_reloader() {
     if not symbols.library_folders.contains(reload_folder) {
         symbols.library_folders.append(reload_folder)
     }
-    if has_a_console {
-        add_the_session(entry, folder)
-    }
-    var writer = Building.Reload.Source(context)
+    session.add_the_session(this, entry, folder)
+    var writer = Building.Reload.Source(context, session)
     var point_text = writer.point_source()
     symbols.add_a_generated_class("Spite.ReloadPoint", "{reload_folder}/reload_point.spite", point_text)
     var model = context.resolver.monomorphiser.class_model_named("Spite.ReloadPoint")
@@ -288,168 +285,7 @@ func add_the_reloader() {
         context.need(answering)
         program.first_call_answer = answering
     }
-    fallback has_a_console
-    var serving = model.function_named("serve")
-    crash serving
-    context.need(serving)
-    program.prompt = serving
-    program.prompt_runs_the_console = true
-}
-
-# ../../../spite_documentation/repl.md#typing-spite-into-a-running-program
-func add_the_session(entry: Model.ClassModel, folder: String) {
-    var typed = Building.Reload.SessionFile()
-    var text = typed_session()
-    typed.read(text)
-    var writer = Building.Reload.Session(context, typed)
-    var session_text = writer.source(entry)
-    var typed_text = writer.typed_source()
-    program.session_variables = writer.line_variables
-    program.session_loads = typed.loaded
-    program.quick_calls = writer.quick_calls
-    make_the_folders(folder)
-    var session_path = "{folder}/.spite/build/spite/session.spite"
-    write_a_session_file(session_path, session_text)
-    var typed_path = "{folder}/.spite/build/spite/typed_lines.spite"
-    write_a_session_file(typed_path, typed_text)
-    var symbols = context.resolver.state.symbols
-    symbols.add_a_generated_class("Spite.Session", session_path, session_text)
-    symbols.add_a_typed_class("Spite.Session", typed_path, typed_text)
-    typed_lines.hold(typed_path, writer.shown_lines)
-    make_what_a_shown_null_needs()
-}
-
-# ../../HOT_RELOAD.md#lines-typed-at-the-repl
-func make_what_a_shown_null_needs() {
-    var names = Model.LanguageNames()
-    var null_class = context.program.null_class()
-    if not null_class {
-        null_class = context.resolver.monomorphiser.class_model_named(names.null_class)
-    }
-    crash null_class
-    context.need_defaults(null_class.key)
-}
-
-func write_a_session_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var session_file = File(file_path)
-    var written = session_file.write_string(text)
-    crash written
-}
-
-# ../../../spite_documentation/repl.md#typing-spite-into-a-running-program
-func typed_session(): String {
-    var executable = context.build_flags["executable_path"]
-    var reloads = context.build_flags.contains("reload_at")
-    fallback reloads and executable
-    var stem = executable
-    if executable.ends_with(".exe") {
-        var length = executable.length()
-        var sliced_stem = executable.slice(0, length - 4)
-        crash sliced_stem
-        stem = sliced_stem
-    }
-    var session_path: Path? = "{stem}.reload_session"
-    crash session_path
-    var file = File(session_path)
-    var text = file.read_as_string()
-    fallback text
-    if context.build_flags.contains("compile_server") {
-        var kept = without_the_line(text)
-        return without_new_functions(kept, stem)
-    }
-    return text
-}
-
-# ../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
-func without_new_functions(text: String, stem: String): String {
-    var running = running_typed_lines(stem)
-    if not running {
-        return text
-    }
-    var kept = List<String>()
-    var written = text.split("\n")
-    var index = 0
-    while index < written.count() {
-        var line = written[index]
-        index = index + 1
-        var block = List<String>()
-        if line.starts_with("func\t") {
-            var length = line.length()
-            var counted = line.slice(5, length)
-            crash counted
-            var count: Integer? = counted
-            crash count
-            var end = index + count
-            while index < end and index < written.count() {
-                var held = written[index]
-                block.append(held)
-                index = index + 1
-            }
-        }
-        var function_text = block.join("\n")
-        if block.is_empty() or running.contains(function_text) {
-            kept.append(line)
-            block.each(kept.append)
-        }
-    }
-    return kept.join("\n")
-}
-
-# ../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
-func running_typed_lines(stem: String): String? {
-    var forward = stem.replace("\\", "/")
-    var cut = forward.index_of("/.spite/build/")
-    fallback cut
-    var folder = forward.slice(0, cut)
-    crash folder
-    var running_path: Path? = "{folder}/.spite/build/spite/typed_lines.spite"
-    crash running_path
-    var running_file = File(running_path)
-    return running_file.read_as_string()
-}
-
-# ../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
-func without_the_line(text: String): String {
-    var kept = List<String>()
-    var written = text.split("\n")
-    var skipped = 0
-    var index = 0
-    while index < written.count() {
-        var line = written[index]
-        if skipped > 0 {
-            skipped = skipped - 1
-        } else if line.starts_with("line\t") {
-            var length = line.length()
-            var counted = line.slice(5, length)
-            crash counted
-            var count: Integer? = counted
-            crash count
-            skipped = count
-        } else {
-            kept.append(line)
-        }
-        index = index + 1
-    }
-    return kept.join("\n")
-}
-
-func make_the_folders(folder: String) {
-    var made = ["{folder}/.spite", "{folder}/.spite/build", "{folder}/.spite/build/spite"]
-    made.each(make_a_folder)
-}
-
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var directory = Directory(folder_path)
-    fallback not directory.exists()
-    var made = directory.create()
-    var writable = Validators.CommandLine.WritableFile.Validator()
-    var writing = CommandLine.Attempt(path, made)
-    var writable_answer = writable.check(writing)
-    writable_answer.tell()
+    session.serve(this, model)
 }
 
 func start_the_frame_calls() {

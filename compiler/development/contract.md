@@ -11,5 +11,10 @@ code any build of the same plan writes.
   reaches, with the start profile's functions and everything they reach; every other function the server can
   build again is listed in `compiled_on_first_call`.
 
+- `development.spite`: the contracts the plan fills with a development stage (`SessionWiring`).
+- `session.spite`: `Development.Session(plan)` wires a session into a build that has one: the typed session file and
+  its typed lines, the program held in `start`, the loop on the console or a port, and `serve` as the prompt
+  ([ARCHITECTURE.md](../../ARCHITECTURE.md#a-session-is-wired-in-by-the-plan)). `no_session.spite` wires nothing.
+
 The compile server runs it (`../command_line/compile_server/first_calls.spite`), and the Windows emitter writes the
 listed functions as a call of the first-call stub (`../generators/windows_x64/first_calls.spite`).

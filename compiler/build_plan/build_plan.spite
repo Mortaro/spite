@@ -19,6 +19,10 @@ var reloads = false
 var starts_a_development_program = false
 var starts_through_the_server = false
 var writes_the_start = false
+var reads_the_console = false
+var repl_port = "0"
+var continues_a_session = false
+var answers_in_the_server = false
 
 # ../../DEVELOPMENT_BUILDS.md#the-rule
 func BuildPlan(flags: Dictionary<String, String>) {
@@ -44,6 +48,14 @@ func decide(flags: Dictionary<String, String>) {
     var has_the_server = flags["target_operating_system"] != "linux"
     starts_through_the_server = starts_a_development_program and runs_it and has_the_server
     writes_the_start = flags["writes_the_start"] == "true"
+    reads_the_console = flags["repl"] == "true"
+    repl_port = "0"
+    var asked_port = flags["repl_port"]
+    if asked_port {
+        repl_port = asked_port
+    }
+    continues_a_session = flags.contains("reload_at")
+    answers_in_the_server = flags.contains("compile_server")
 }
 
 func port_is_served(flags: Dictionary<String, String>): Boolean {
@@ -96,6 +108,14 @@ func lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
     settings.passes_foreign_faults = not swaps
     settings.names_its_state = swaps
     return settings
+}
+
+# ../../ARCHITECTURE.md#a-session-is-wired-in-by-the-plan
+func session(): Development.SessionWiring {
+    if has_a_session {
+        return Development.Session(this)
+    }
+    return Development.NoSession()
 }
 
 # ../../ARCHITECTURE.md#a-class-layout-is-packed-or-movable

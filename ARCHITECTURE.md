@@ -765,6 +765,16 @@ lowering made, keeps each block's class tag, and links every chunk and large blo
 the running program's objects ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)).
 Both write their code through `x64/routine_code.spite`. The allocator itself never asks which it was given.
 
+### A session is wired in by the plan
+
+A build that swaps code adds the reloader (`Spite.ReloadPoint`) to the program once the builder is quiet. Whether the
+program also takes lines at a console or a port is a `Development.SessionWiring` (`development/development.spite`)
+the plan hands the builder (`BuildPlan.session()`, D4531, spite_compiler#864). `development/session.spite` writes the
+typed session and its typed lines, holds the program in `start`, starts the loop on the console or on a port (the one
+asked, or one it chooses and leaves in `<program>.repl_port`), and makes `serve` the program's prompt;
+`development/no_session.spite` writes a `start` with no program and nothing else. The builder and the reload point's
+source writer (`building/reload/source.spite`) never ask whether there is a session.
+
 ### A class layout is packed or movable
 
 Where a class's attributes sit is decided by `high_intermediary_representation/layout/layout.spite` (`Layout`, made
