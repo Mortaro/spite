@@ -1265,7 +1265,7 @@ kind.
 |---|---|
 | `certificate: Tls.Certificate` | the certificate it presents, with its private key; set it before listening |
 | `listen_locally(port)`, `listen_everywhere(port)`, `listen_at(address: IpAddress, port)` | listens as `Tcp.Server` does; `false` when it cannot, and while `certificate` holds no private key |
-| `accept(): Tls.Connection?` | waits for the next client and its handshake; a client whose handshake fails is closed and the wait goes on to the next one; `null` when the server is not listening |
+| `accept(): Tls.Connection?` | waits for the next client and answers it as soon as it connects; the handshake happens on the connection's first read or write, which waits as any read does, so a client that never speaks holds only its own connection; a client whose handshake fails or ends is closed there: its read answers `null` and its write `false`; `null` when the server is not listening |
 | `close()` | stops listening |
 
 | `Tls.Client` | Does |

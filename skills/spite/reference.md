@@ -1463,8 +1463,9 @@ TCP is `Tcp.Server()` (`listen_locally(port)`, `listen_everywhere(port)`, `liste
 there is no `_now` read. A peer that hung up is not an error: `closed` turns `true`, reads answer `null` and
 writes send nothing. `remote_address: IpAddress` and `remote_port` name the peer (they stay after a close; a client that
 never connected halts on them). TLS is the same shape through the system's own TLS (Schannel on Windows):
-`Tls.Server()` takes a `certificate: Tls.Certificate` before it listens and `accept(): Tls.Connection?` answers only
-clients whose handshake held; `Tls.Client()` has `connect(address, port)` (checking the certificate against the name
+`Tls.Server()` takes a `certificate: Tls.Certificate` before it listens and `accept(): Tls.Connection?` answers each
+client as it connects and shakes hands on that connection's first read or write (a failed one closes only that
+connection); `Tls.Client()` has `connect(address, port)` (checking the certificate against the name
 the `IpAddress` was read from, or the address itself), `connect_locally(port)` (checks `localhost`),
 `trust(certificate)` for a self-signed one, and `refusal: String`, why the last connect answered `false`; then both
 talk exactly as TCP does. A certificate is `Tls.Certificate()` then `make_self_signed("localhost"): Boolean`, or read
