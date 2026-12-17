@@ -409,7 +409,7 @@ its read is the error everywhere.
   called by name (`Color("#ff8000")`, `Integer(text)` and `Float(count)` are errors: write the value where the class is
   wanted), and a class with no such conversion is an error naming it (`IpAddress declares no
   'IpAddress(from: Point)'`). A class is built three ways: its constructor, a conversion (`func X(from: Y): X?`, always its class's `?`: `: X` is an error, `the conversion 'X' answers 'X', but a conversion always answers its class's '?'`; one with no `null` path needs no narrowing) and a
-  preset (`func Pi(): Float`, called `Float.Pi()`: one `return` of literals, `null` included, other presets or a constructor call on them; folded while compiling only when that constructor reads nothing, so `Random.Unpredictable()`, `return Random(null)`, seeds from `SecureRandom` at each call). Anything with a `to_string()` (numbers, `Boolean`, enums, a class that declares one) casts to text wherever a
+  preset (`func Pi(): Float`, called `Float.Pi()`: one `return` of literals, `null` included, other presets or a constructor call on them; folded while compiling only when that constructor reads nothing, so `Random.Unpredictable()`, `return Random(null)`, seeds from `Cryptography.SecureRandom` at each call). Anything with a `to_string()` (numbers, `Boolean`, enums, a class that declares one) casts to text wherever a
   `String` is wanted: `label.text = clicks`, `show(clicks)`, `return clicks`, `names[badge]` on a `Dictionary<String, V>` (a whole number given as its key is cast to its text: `scores[7]` is
   `scores["7"]`). So a
   text of one hole and nothing else, `"{clicks}"`, is rewritten to the direct form (`fixed:`); elsewhere it becomes
@@ -1436,7 +1436,7 @@ a class prints once it declares `func to_string(): String`, and `debug` shows an
 one kind is `entries.filter_files()` or `filter_directories()`, never a helper of its own), `exists`, `create`, `remove()` (an empty folder, or a link to one as a link), `remove_all()` (everything inside, then the folder; a link inside is
 removed, never followed; both `false` when something stays), `move_to(path)`),
 `Process(command, arguments)` (`run(): Integer?`, `null` when the command could not start; `read_output_as_string(): String?` or `read_output_as_buffer(): Buffer?`, `null` before a run: standard output only, `with_errors = true` adds the error stream, `keeps_errors_apart = true` reads it apart through `read_errors_as_string()`; `time_limit = Duration(...)` stops the child past it, `run()` answering `null` and `was_stopped` true; each argument reaches the child whole, `-key=value with spaces` as `-key="value with spaces"` on Windows; `working_directory` and `environment_variables["NAME"] = "value"` set for the child alone), `Program()` (`exit(code)`, `sleep(duration)`,
-`environment(name): String?`, `executable_path(): String?`, `working_directory(): String?`). The library halts only on the program's own mistakes (an index outside a text, a negative count); what the outside world does is an answer (`T?` or `Boolean`): a file, a folder, a lock, a process, a line of input that is not UTF-8, the system refusing a call, random bytes not given (`SecureRandom().random_buffer(count): Buffer?`), the machine's zone (`zones.system(): TimeZone?`), and the program decides with `fallback` or `crash`. `Console` is a singleton: `Console()` is the same instance everywhere, bound once
+`environment(name): String?`, `executable_path(): String?`, `working_directory(): String?`). The library halts only on the program's own mistakes (an index outside a text, a negative count); what the outside world does is an answer (`T?` or `Boolean`): a file, a folder, a lock, a process, a line of input that is not UTF-8, the system refusing a call, random bytes not given (`Cryptography.SecureRandom().random_buffer(count): Buffer?`), the machine's zone (`zones.system(): TimeZone?`), and the program decides with `fallback` or `crash`. `Console` is a singleton: `Console()` is the same instance everywhere, bound once
 as `var console = Console()`.
 `print`, `error` and `debug` write their line out at once, so a log redirected to a file shows every line as it
 happens; `write` waits for the next line end, the next `read_line()` or the exit. There is no `flush()`: lines from
@@ -1496,6 +1496,10 @@ whose `is_text()`, `read_as_string(): String?` and `read_as_buffer()` read it. P
 means the connection ended: `close_code` says how (`1000` a normal close, `1002` a broken frame, `1006` no close at
 all), so a protocol violation is never silent. `close()` sends the close and `receive()` keeps answering until the
 peer's close arrives.
+Hashes and secrets are under `Cryptography`: `Cryptography.Sha256()` (`hash(bytes)`, `hmac(key, message)`),
+`Cryptography.SecureRandom()` (`random_buffer(count): Buffer?`) and `Cryptography.Argon2()` (`hash(password): String?`,
+`verify(password, stored): Boolean?`, `derive(...)`); a bare `Sha256()` is written with its namespace (`fixed:`). An
+Argon2 call is a wait like a sleep: it runs on the pool while other work (connections, frames) goes on.
 A program never says what runs at once: call the function itself. The compiler runs independent calls in a row at once (only `var name = attribute.function(numbers)` declarations
 whose functions only compute a number; blocking IO runs on the pool's helper threads),
 an `each_<member>()` walk in bands when it proves each pass
@@ -1627,7 +1631,7 @@ constructor (all four always: `Color(r, g, b)` is an error); text becomes one on
 with `y_at_x(x)`, `var easing = Easing()` then `easing.in_out_cubic(amount)` and the rest, `Noise(seed)` (an `UnsignedInteger` seed) with
 `gradient_2d(x, y)` and `interleaved_gradient`, `Random(seed)` for dice (xoshiro256\*\* seeded through SplitMix64,
 the same sequence for a `Long` seed on every machine and library version; `Random(null)` or `Random.Unpredictable()`
-seeds from `SecureRandom`; not for secrets, which come from `SecureRandom`) with `seed` (writing it restarts), `state`
+seeds from `Cryptography.SecureRandom`; not for secrets, which come from `Cryptography.SecureRandom`) with `seed` (writing it restarts), `state`
 (a 32-byte `Buffer` to save and restore), `float()`, `float_between(low, high)` (`[low, high)`),
 `integer_between(low, high)` (both ends, crashes when `low > high`), `chance(probability)`, `normal(mean,
 deviation)`, `weighted_index(weights)`, `distinct_indices(count, total)`, `order(count)`, `child()`, `direction_2d()`,

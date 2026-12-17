@@ -59,7 +59,7 @@ code when a reload or a REPL line first reaches it.
 | `Http.Server`, `Http.Client`, `Http.Request`, `Http.Response` | HTTP/1.1, connections kept alive | [below](#http) |
 | `WebSocket.Client`, `WebSocket.Server`, `WebSocket.Connection`, `WebSocket.Message` | WebSocket (RFC 6455) over an HTTP upgrade: text and binary messages both ways, ping and close | [below](#websocket) |
 | `Base64`, `Deflate`, `Zlib`, `Gzip` | bytes as base64 and base64url text; bytes compressed as raw DEFLATE, zlib and gzip | [below](#bytes-base64-compression-hashes-and-passwords) |
-| `Sha256`, `SecureRandom`, `Argon2` | SHA-256 and HMAC-SHA256; bytes from the operating system's secure random source; password hashes as PHC strings | [below](#bytes-base64-compression-hashes-and-passwords) |
+| `Cryptography.Sha256`, `Cryptography.SecureRandom`, `Cryptography.Argon2` | SHA-256 and HMAC-SHA256; bytes from the operating system's secure random source; password hashes as PHC strings, which wait like a sleep | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `DynamicLibrary` | call a native library | [foreign_libraries.md](foreign_libraries.md) |
 | `Windows.Kernel32`, `Linux.Kernel`, ... | the system libraries the standard library calls, one singleton each | [foreign_libraries.md](foreign_libraries.md#the-windows-and-linux-namespaces) |
 | `Node` | a place in a tree of objects a class joins by declaring `var node = Node(this)` (the tree's type is the library's `Spite.Tree.Placed`, or the one a library names): the tags place it, and lookups by class or `type` find the objects above and below | [markup.md](markup.md#a-tree-the-language-keeps) |
@@ -1355,7 +1355,7 @@ received is a `WebSocket.Message`, one holder with two reads: `is_text()`, `read
 | `largest_message: Integer` | on a `WebSocket.Connection`: the longest message `receive()` takes, 16 MiB unless set |
 
 A message goes out as one frame whose length is written in 7, 16 or 64 bits, whichever is the fewest; a client masks
-every frame with four bytes from `SecureRandom` and a server none. A client sends a fresh random key, the `host`
+every frame with four bytes from `Cryptography.SecureRandom` and a server none. A client sends a fresh random key, the `host`
 (with the port when it is not 80), and the request's headers, and a request that is not a `GET`, has a body or sets
 `host`, `upgrade`, `connection`, `content-length` or a `sec-websocket-` header other than `sec-websocket-protocol`
 halts. Calling `connect` twice halts, and so does `accept` on a request that does not ask to upgrade.
@@ -1507,16 +1507,23 @@ carries none of them.
 | | `decode(text): Buffer?`, `decode_url(text): Buffer?` | the bytes back; `null` for a character outside the alphabet, a length no encoding has, missing padding in `decode`, or set bits after the last byte |
 | `Deflate`, `Zlib`, `Gzip` | `compress(bytes): Buffer` | raw DEFLATE (RFC 1951), zlib (RFC 1950, Adler-32) or gzip (RFC 1952, CRC-32 and size) |
 | | `decompress(bytes): Buffer?` | the bytes back, with no length given in advance; `null` for a truncated or malformed stream, a checksum or size that does not match, or bytes after the end |
-| `Sha256` | `hash(bytes): Buffer` | the 32-byte SHA-256 digest (FIPS 180-4) |
+| `Cryptography.Sha256` | `hash(bytes): Buffer` | the 32-byte SHA-256 digest (FIPS 180-4) |
 | | `hmac(key, message): Buffer` | HMAC-SHA256 (RFC 2104), a key longer than 64 bytes hashed first |
-| `SecureRandom` | `random_buffer(count): Buffer?` | bytes from the operating system's secure source: `BCryptGenRandom` on Windows, `getrandom` on Linux, `getentropy` on macOS; `null` when the source gives none, and a negative `count` crashes. Keys, tokens and salts come from here; a game's dice come from [`Random`](game_maths.md#random-numbers), whose sequence a seed repeats |
-| `Argon2` | `hash(password): String?` | `null` when no random bytes came for the salt; otherwise a new Argon2id (RFC 9106) hash as a PHC string, `$argon2id$v=19$m=65536,t=3,p=1$<salt>$<tag>`: 64 MiB, 3 passes, 1 lane, a 16-byte random salt and a 32-byte tag |
+| `Cryptography.SecureRandom` | `random_buffer(count): Buffer?` | bytes from the operating system's secure source: `BCryptGenRandom` on Windows, `getrandom` on Linux, `getentropy` on macOS; `null` when the source gives none, and a negative `count` crashes. Keys, tokens and salts come from here; a game's dice come from [`Random`](game_maths.md#random-numbers), whose sequence a seed repeats |
+| `Cryptography.Argon2` | `hash(password): String?` | `null` when no random bytes came for the salt; otherwise a new Argon2id (RFC 9106) hash as a PHC string, `$argon2id$v=19$m=65536,t=3,p=1$<salt>$<tag>`: 64 MiB, 3 passes, 1 lane, a 16-byte random salt and a 32-byte tag |
 | | `verify(password, stored): Boolean?` | whether the password is the one `stored` was made from, for `argon2id`, `argon2i` and `argon2d` PHC strings of version 19 with any cost; `null` when `stored` is not such a string, so a damaged record is not taken for a wrong password; the tags are compared in constant time |
 | | `derive(password, salt, time_cost, memory_cost, lanes, tag_length): Buffer` | the raw Argon2id tag, `memory_cost` in KiB |
 
-A hash takes about 150 ms in an ordinary build and a few seconds in a `--debug-memory` one, whose arithmetic is
-checked; it waits in place, so a server runs it on the thread pool. The `Argon2` hash tree-shakes to Blake2b and
-the fill of its memory, both private to the class.
+The three live in the `Cryptography` namespace (`var hashing = Cryptography.Sha256()`); a program that still names
+one bare (`Sha256()`) has it written with its namespace by its next build, with a `fixed:` line
+([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
+
+An Argon2 hash takes about 150 ms in an ordinary build and a few seconds in a `--debug-memory` one, whose arithmetic
+is checked, so a call of `hash`, `verify` or `derive` is a wait, like a sleep: it runs on a helper thread of the
+program's thread pool while the caller waits where it is written, and other work runs meanwhile, a server's other
+connections and a game's next frame ([concurrency.md](concurrency.md#what-the-compiler-does-at-a-wait)). The program
+prints what running it in order prints. `Sha256` and `SecureRandom` take microseconds, so their calls stay where
+they are. The `Argon2` hash tree-shakes to Blake2b and the fill of its memory, both private to the class.
 
 ---
 

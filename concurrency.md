@@ -155,6 +155,7 @@ could not carry:
 |---|---|
 | `program.sleep(duration)` | the state machine returns, and is run again once its time has come |
 | `Console.read_line()`, reading or writing a `File`, a `Tcp.Server`'s `accept`, a `Tcp.Client`'s `connect`, a `Tcp.Connection`'s `read_line`, `read_as_string` or `read_as_buffer`, a UDP `receive` | the one blocking system call runs on a helper thread of the program's thread pool, and the state machine is run again, on the program's thread, once it has returned |
+| `Cryptography.Argon2`'s `hash`, `verify` or `derive` | the hash runs on a helper thread of the pool, as a system call does, and the state machine is run again once it has its answer; `Sha256` and `SecureRandom` do little and stay where they are ([standard_library.md](standard_library.md#bytes-base64-compression-hashes-and-passwords)) |
 
 Code that is not inside a state machine waits where it is: its wait runs the event loop itself, so the state
 machines keep going around it until it is done. Only one piece of Spite code runs on the program's thread at a

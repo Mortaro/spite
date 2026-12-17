@@ -755,7 +755,7 @@ value on each call, so nobody can change a shared one. Its body is a single `ret
 other presets or a constructor call on literals: it does no work but building. The compiler folds a preset into one
 value made while compiling only when the constructor it calls reads nothing; one whose constructor reads the system
 runs at each call. `Random.Unpredictable()` is `return Random(null)`, and `Random`'s constructor seeds itself from
-`SecureRandom` when given `null`, so each call answers a different generator.
+`Cryptography.SecureRandom` when given `null`, so each call answers a different generator.
 
 A conversion and a preset answer with `return` and never assign `this`. Only these three shapes build a class.
 
