@@ -33,6 +33,8 @@ var own_written = List<String>()
 var element_written = false
 var shared_element_read = ""
 var read_singletons = List<String>()
+var guards_made_singletons = false
+var guarded_singletons = List<String>()
 var touched_singletons = List<String>()
 var walked_deferred = List<String>()
 var touches_any_singleton = false
@@ -135,7 +137,7 @@ func refuse_a_read_element_a_pass_writes() {
 func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
     var model = high.model.class_named(own_class)
     crash model
-    if model.room_size > 0 or model.held_by_c() or model.function_named("drop") {
+    if model.room_size > 0 or model.key.starts_with("DynamicLibrary.") or model.function_named("drop") {
         give_up("it writes its own `{model.shown}`, whose objects are not plain to copy")
         return
     }
@@ -938,6 +940,11 @@ func origin_of_a_singleton(
     model: Model.ClassModel,
     argument_origins: List<Integer>,
 ): Integer {
+    if guards_made_singletons and made.arguments.is_empty() {
+        add_once(guarded_singletons, model.key)
+        add_once(read_singletons, model.key)
+        return shared
+    }
     var seen = List<String>()
     var made_type = made.value_type
     if drops_at_exit(made_type, seen) {
