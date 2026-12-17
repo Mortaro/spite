@@ -1,0 +1,50 @@
+var server = Tls.Server()
+var done = false
+var heard = ""
+
+var _port = 47501
+var _bulk_size = 40000
+var _pattern_length = 251
+
+func listen(certificate: Tls.Certificate): Boolean {
+    server.certificate = certificate
+    return server.listen_locally(_port)
+}
+
+func serve() {
+    var peer = server.accept()
+    crash peer
+    var line = peer.read_line()
+    crash line
+    crash peer.write_line("hello {line}")
+    var bytes = Buffer()
+    while bytes.count() < _bulk_size and not peer.closed {
+        var more = peer.read_as_buffer()
+        if more {
+            var more_count = more.count()
+            bytes.append_buffer(more, 0, more_count)
+        }
+    }
+    var counted = bytes.count()
+    var ordered = in_order(bytes)
+    crash peer.write_line("the server got {counted} bytes, in order: {ordered}")
+    crash peer.write_string("€ and more")
+    heard = "the server heard '{line}' from {peer.remote_address}"
+    peer.close()
+    server.close()
+    done = true
+}
+
+func in_order(bytes: Buffer): Boolean {
+    var index = 0
+    while index < bytes.count() {
+        var byte = bytes[index]
+        crash byte
+        var value: Integer = byte
+        if value != index % _pattern_length {
+            return false
+        }
+        index = index + 1
+    }
+    return true
+}

@@ -1,0 +1,25 @@
+# ../../../spite_documentation/foreign_libraries.md#a-library-that-needs-the-c-library
+
+var console = Console()
+
+var c_library = DynamicLibrary()
+
+func ALinuxBuildNamesTheCLibraryFunctionThatFaults() {
+    var opened = c_library.load_file("libc.so.6")
+    crash opened
+    c_library.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
+        "strlen",
+        [DynamicLibrary.Argument("text", DynamicLibrary.CPointer)],
+        DynamicLibrary.CSize,
+    )
+    console.print("before the fault")
+    var nowhere: Long = 0
+    var length = length_of(nowhere)
+    console.print(length)
+}
+
+func length_of(text: Long): Long {
+    var call = DynamicLibrary.Call(c_library.declarations["length_of"])
+    call.arguments["text"] = text
+    return call.call()
+}

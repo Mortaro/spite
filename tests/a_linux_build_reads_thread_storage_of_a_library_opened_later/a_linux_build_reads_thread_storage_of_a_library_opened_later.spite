@@ -1,0 +1,34 @@
+# ../../../spite_documentation/foreign_libraries.md#a-library-that-needs-the-c-library
+
+var console = Console()
+
+var c_library = DynamicLibrary()
+var fixture = DynamicLibrary()
+
+func ALinuxBuildReadsThreadStorageOfALibraryOpenedLater() {
+    var c_library_opened = c_library.load_file("libc.so.6")
+    crash c_library_opened
+    c_library.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
+        "strlen",
+        [DynamicLibrary.Argument("text", String)],
+        DynamicLibrary.CSize,
+    )
+    var call = DynamicLibrary.Call(c_library.declarations["length_of"])
+    call.arguments["text"] = "four"
+    var length: Long = call.call()
+    console.print("the C library counted", length)
+    var fixture_opened = fixture.load_file(
+        "tests/a_linux_build_reads_thread_storage_of_a_library_opened_later/fixture.so",
+    )
+    crash fixture_opened
+    fixture.declarations["count_here"] = DynamicLibrary.FunctionDeclaration("count_here", [], Integer)
+    var first = count_here()
+    var second = count_here()
+    var third = count_here()
+    console.print("the library opened later counted", first, second, third)
+}
+
+func count_here(): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["count_here"])
+    return call.call()
+}
