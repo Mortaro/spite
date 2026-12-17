@@ -387,6 +387,16 @@ order, which is what lets a loop over decimals run several at a time; `Float.Not
 behave as they always do. A loop that compares decimals with `==` or `!=` keeps every step in the order written,
 so what an exact comparison sees is exact.
 
+### A number carries nothing but its value
+
+A number is only the bytes of its value, so a number class keeps no attribute beside them: its own room
+(`var _buffer = Buffer(8)`) and its [named numbers](#named-numbers), read as the number they name, are all it holds.
+Reading or writing any other attribute in a reopened number class is a compile error naming the attribute and what to
+do instead: `'_digits' is a List<Integer> kept in Double, and a Double is only the 8 bytes of its value, so it carries
+nothing beside them: keep the List<Integer> in a singleton class and bind that singleton as a local where it is used`.
+A singleton is bound as a local in the function that uses it, as in every value class
+([classes_and_files.md](classes_and_files.md#singletons)), and a number written to is a local of the function.
+
 ### Bitwise functions
 
 There are no bitwise operator symbols: `value << 3` and `value >> 3` name `value.shifted_left(count)` and
