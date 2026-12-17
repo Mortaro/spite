@@ -154,17 +154,16 @@ func _escape_codes_turned_on(kind: Integer): Boolean {
     return set != 0
 }
 
-func _write(stream: Integer, text: String, _length: Integer) {
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#console
+func _write(stream: Integer, text: String, length: Integer) {
+    fallback length != 0
     var kind = _standard_output
     if stream == _error_file {
         kind = _standard_error
     }
-    var ended_as_windows_ends_lines = text.replace("\n", "\r\n")
-    var length = ended_as_windows_ends_lines.length()
-    fallback length != 0
     var handle = _standard_handle(kind)
     var written = Buffer(4)
-    _write_file(handle, ended_as_windows_ends_lines, length, written, 0)
+    _write_file(handle, text, length, written, 0)
 }
 
 func _standard_handle(kind: Integer): Long {
