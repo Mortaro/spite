@@ -203,7 +203,7 @@ What the compiler fixes for you, and what it leaves as an error:
   `def` become `func`, `nil` becomes `null`, `} elif` becomes `} else if`, `new Creature(` becomes `Creature(`,
   `this.name` and `this.run()` become `name` and `run()` (unless a local or parameter of the function has that name),
   `assert` becomes `fallback`, and `load("level")` becomes `load "level"`. A number written with an exponent is written
-  in full (`2.5e3` becomes `2_500.0`, `1e-5` becomes `0.00001`) and a misplaced `_` in a number goes (`1__000` becomes
+  in full (`2.5e3` becomes `2_500.0`, `1e-5` becomes `0.00001`, and one too large for a `Long` ends in `.0`) and a misplaced `_` in a number goes (`1__000` becomes
   `1_000`). A case or a written key missing its `:` gets it (`'red' return 30` becomes `'red': return 30`), and a
   `generic` line inside a function, or a function's `<$a, $b>` list, becomes `generic` lines at the top of the file.
   A bit operator between two plain operands that make the whole value of a `var`, an assignment or a `return`

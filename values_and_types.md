@@ -26,7 +26,8 @@ A number is written in plain digits, and `_` may separate them for reading: `1_0
 `0.000_01` a hundred-thousandth, a `_` standing only between two digits: the compiler takes a misplaced one out,
 so `1__000` becomes `1_000`, `1000_` becomes `1000` and `12._5` becomes `12.5`, each with a `fixed:` line.
 A decimal has digits on both sides of its point (`.5` is not a number). There is no exponent: a number written with
-one is written out in full, so `2.5e3` becomes `2_500.0` (a decimal stays a decimal) and `1e-5` becomes `0.00001`
+one is written out in full, so `2.5e3` becomes `2_500.0` (a decimal stays a decimal), `1e-5` becomes `0.00001`,
+and a whole number past the largest `Long` becomes a decimal, `1e51` written `1_000_..._000.0`
 ([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
 
 An integer literal is an `Integer` and a decimal literal a `Float`. A whole number too big for an `Integer` is a
