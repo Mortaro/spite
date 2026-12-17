@@ -458,7 +458,8 @@ holding that loop returns. A later save swaps in as usual. What the crashed code
 written. A save is swapped in where a pass of a loop of the program's own code ends, so it can be taken back
 there; while the program waits elsewhere (in a `Program.sleep`, say), the save waits for the next such place, at
 most about half a second, and a program with no loop of its own swaps it in without that guard. A crash anywhere
-else ends the program as in a release build.
+else ends the program as in a release build. Another run of the same program started meanwhile (a test that runs
+its executable again) never takes the code that crashed: it goes on with the code the first run went back to.
 
 ### Changing a class's attributes
 
@@ -579,8 +580,11 @@ worked out while compiling, so the check folds away with the branch it guards.
   wait for them: the server stops the checks, answers it, and checks the newer code after.
 - **A run starts from the kept build.** Starting `spite --hot-reload` (or a REPL) again with no file changed, the
   same compiler and the same flags runs the executable the last build left, at once, instead of building again.
-  Every run writes `.spite/build/<program>.build_kept`: `started the kept build`, or `built again:` and why (there
-  is no kept build, the compiler changed, the flags differ, or the first file that changed).
+  Within five minutes of the last run's end it takes that run's compile server, which still answers the functions
+  left to their first calls; after that the server writes the whole executable and ends, and a later run starts
+  that one at once. Every run writes `.spite/build/<program>.build_kept`: `started the kept build`, or `built again:`
+  and why (there is no kept build, the compiler changed, the flags differ, the first file that changed, or the kept
+  build still leaves functions to their first calls and no compile server holds it).
 - **A function nothing calls is compiled at its first call.** On Windows a `--hot-reload` or REPL run (not
   `--build`) has its compile server build the program, prove it as any build does, write the fixes it finds and
   tell them, and write an executable in which what the program reaches (everything its start calls, takes the

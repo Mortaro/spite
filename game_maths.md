@@ -223,7 +223,9 @@ as a `Float?` that is `null` when there is none: a miss is an answer, not a fail
 be of length 1, and the distance is counted in lengths of it, so a direction of length 2 halves the number. A ray
 parallel to a plane, passing beside a box, or pointing away from a triangle misses; a triangle is hit from either
 side. `origin()` and `direction()` read the ray back as vectors, `point_at(distance)` is the point that far along,
-and a ray that starts inside a box hits it where it leaves.
+and a ray that starts inside a box hits it where it leaves. A ray parallel to a face of a box hits it when it runs
+inside that face's slab, a ray along a floor it starts on included, and misses when it runs beside it; a ray with no
+direction hits a box it starts in at 0.
 
 ```gdscript title=game_picking_basics/game_picking_basics.spite entry
 var console = Console()
