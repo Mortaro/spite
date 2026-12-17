@@ -148,7 +148,10 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
   followed too, at every call unless no object of its class ever leaves the functions that make it (made straight
   into a local and never stored, passed, returned, tested or called on, its class holding only numbers, enums,
   texts and singletons, its drop not reaching those functions and none of them run from started work or a
-  `ForeignCallback`): such a drop counts only in the functions that make its objects. Inside a loop, a call anywhere in the body undoes a narrowing made before the loop for the next pass.
+  `ForeignCallback`): such a drop counts only in the functions that make its objects. An assignment over a value
+  that may hold an object (`x = null`, `holder.x = other`) lets go of what it overwrites and counts like a call
+  that runs only those drops; a block's end needs no such count, since a proof made inside a block ends with it.
+  Inside a loop, a call anywhere in the body undoes a narrowing made before the loop for the next pass.
   A call in a condition counts: a side of an `and` is proven before a call on a later side, and after one on an
   earlier side. A call in a `fallback` or a `crash` counts for what was proven before it.
   A call earlier in the same statement counts too, a getter's included: `cleared(alias) + rack.item.number`,
