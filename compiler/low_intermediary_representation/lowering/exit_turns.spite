@@ -1,0 +1,194 @@
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+var machine = MachineWriting(lowering)
+var going_first = Dictionary<String, List<String>>()
+
+func ExitTurns(starting_lowering: FunctionLowering, order: ExitOrder) {
+    lowering = starting_lowering
+    machine = MachineWriting(starting_lowering)
+    find_who_goes_first(order)
+}
+
+# ../../../ARCHITECTURE.md#the-list-let-go-at-exit
+func destroy_the_singletons() {
+    var lowering_singletons = Singletons(lowering.state)
+    var head_label = lowering_singletons.made_singletons_label()
+    var head = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(head, head_label)
+    lowering.emit(addressed)
+    var checking = lowering.new_block()
+    var destroying = lowering.new_block()
+    var done = lowering.new_block()
+    lowering.jump_to(checking)
+    lowering.switch_to(checking)
+    var record = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(record, head, 0, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var zero = lowering.constant(0)
+    var empty = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(empty, 'equal', record, zero, true)
+    lowering.emit(compared)
+    var test = LowIntermediaryRepresentation.Instructions.Branch(empty, done, destroying)
+    lowering.emit(test)
+    lowering.switch_to(destroying)
+    var older = lowering.new_register()
+    var loaded_older = LowIntermediaryRepresentation.Instructions.Load(older, record, 8, 'bits_64', true, "", false)
+    lowering.emit(loaded_older)
+    var popped = LowIntermediaryRepresentation.Instructions.Store(head, 0, older, 'bits_64', "", false)
+    lowering.emit(popped)
+    var object = lowering.new_register()
+    var loaded_object = LowIntermediaryRepresentation.Instructions.Load(object, record, 0, 'bits_64', true, "", false)
+    lowering.emit(loaded_object)
+    var gone = lowering.new_register()
+    var compared_gone = LowIntermediaryRepresentation.Instructions.Compare(gone, 'equal', object, zero, true)
+    lowering.emit(compared_gone)
+    var letting_go = lowering.new_block()
+    var gone_test = LowIntermediaryRepresentation.Instructions.Branch(gone, checking, letting_go)
+    lowering.emit(gone_test)
+    lowering.switch_to(letting_go)
+    var being_let_go = lowering.constant(4)
+    var marked_going = LowIntermediaryRepresentation.Instructions.Store(record, 16, being_let_go, 'bits_64', "", false)
+    lowering.emit(marked_going)
+    let_go_first_of(record)
+    var destroy = lowering.new_register()
+    var loaded_destroy = LowIntermediaryRepresentation.Instructions.Load(
+        destroy,
+        record,
+        24,
+        'bits_64',
+        true,
+        "",
+        false,
+    )
+    lowering.emit(loaded_destroy)
+    var arguments = List<Integer>()
+    arguments.append(object)
+    var called = LowIntermediaryRepresentation.Instructions.CallAt(-1, destroy, arguments, false, -1, 0)
+    lowering.emit(called)
+    var cleared = LowIntermediaryRepresentation.Instructions.Store(record, 0, zero, 'bits_64', "", false)
+    lowering.emit(cleared)
+    var destroyed = lowering.constant(3)
+    var marked = LowIntermediaryRepresentation.Instructions.Store(record, 16, destroyed, 'bits_64', "", false)
+    lowering.emit(marked)
+    lowering.jump_to(checking)
+    lowering.switch_to(done)
+    write_the_turns()
+}
+
+# ../../../ARCHITECTURE.md#the-list-let-go-at-exit
+func find_who_goes_first(order: ExitOrder) {
+    var slot_keys = lowering.state.singleton_slots.keys()
+    var index = 0
+    while index < slot_keys.count() {
+        var slot_key = slot_keys[index]
+        var first = slots_going_before(slot_key, slot_keys, order)
+        if not first.is_empty() {
+            going_first[slot_key] = first
+        }
+        index = index + 1
+    }
+}
+
+func slots_going_before(slot_key: String, slot_keys: List<String>, order: ExitOrder): List<String> {
+    var first = List<String>()
+    var class_key = class_of(slot_key)
+    if not is_a_singleton(class_key) {
+        return first
+    }
+    var index = 0
+    while index < slot_keys.count() {
+        var other = slot_keys[index]
+        var other_class = class_of(other)
+        if other != slot_key and is_a_singleton(other_class) and reads(order, other_class, class_key) {
+            first.append(other)
+        }
+        index = index + 1
+    }
+    return first
+}
+
+func reads(order: ExitOrder, reader: String, read: String): Boolean {
+    var read_classes = order.reads_of(reader)
+    return read_classes.contains(read)
+}
+
+func class_of(slot_key: String): String {
+    var cut = slot_key.index_of("(")
+    if not cut {
+        return slot_key
+    }
+    var class_key = slot_key.slice(0, cut)
+    crash class_key
+    return class_key
+}
+
+func is_a_singleton(class_key: String): Boolean {
+    var model_class = lowering.state.layout.program.class_named(class_key)
+    fallback model_class
+    return model_class.is_singleton
+}
+
+# ../../../ARCHITECTURE.md#the-list-let-go-at-exit
+func let_go_first_of(record: Integer) {
+    var here = MachineWriting(lowering)
+    var turned = going_first.keys()
+    var index = 0
+    while index < turned.count() {
+        var slot_key = turned[index]
+        var label = lowering.state.singleton_slots[slot_key]
+        crash label
+        var slot = here.data_at(label)
+        var same = here.compared('equal', record, slot)
+        var after = here.opened_when(same)
+        var turn_key = turn_key_of(slot_key)
+        var no_arguments = here.none_listed()
+        here.called_for_nothing(turn_key, no_arguments)
+        here.closed(after)
+        index = index + 1
+    }
+}
+
+# ../../../ARCHITECTURE.md#the-list-let-go-at-exit
+func write_the_turns() {
+    var turned = going_first.keys()
+    turned.each(write_a_turn)
+}
+
+func write_a_turn(slot_key: String) {
+    var first = going_first[slot_key]
+    crash first
+    var key = turn_key_of(slot_key)
+    machine.begin(key, 0)
+    first.each(let_go_early)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func turn_key_of(slot_key: String): String {
+    var label = lowering.state.singleton_slots[slot_key]
+    crash label
+    return "_let_go_before_{label}"
+}
+
+func let_go_early(slot_key: String) {
+    var label = lowering.state.singleton_slots[slot_key]
+    crash label
+    var slot = machine.data_at(label)
+    var turn = machine.loaded(slot, 16)
+    var is_made = machine.compared_to('equal', turn, 2)
+    var after = machine.opened_when(is_made)
+    machine.stored_number(slot, 16, 4)
+    if going_first.contains(slot_key) {
+        var earlier = turn_key_of(slot_key)
+        var no_arguments = machine.none_listed()
+        machine.called_for_nothing(earlier, no_arguments)
+    }
+    var object = machine.loaded(slot, 0)
+    var destroy = machine.loaded(slot, 24)
+    var arguments = machine.one_listed(object)
+    var called = LowIntermediaryRepresentation.Instructions.CallAt(-1, destroy, arguments, false, -1, 0)
+    machine.writing.emit(called)
+    machine.stored_number(slot, 0, 0)
+    machine.stored_number(slot, 16, 3)
+    machine.closed(after)
+}

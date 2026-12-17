@@ -1255,7 +1255,7 @@ be null, a held-back function value) is freed by a count that knows it, written 
   three times what lives, the way a tracing collector sizes its heap. With only `kept / 4 + 1` the compiler's own
   trees, whose recursive classes make every list append a closing store, were walked about once per four drop points:
   `--check` of the compiler took 1176 s instead of 105 s. The end of the program collects before the singletons go and again after, until a walk frees nothing (a singleton such a cycle still holds outlives its turn, [A singleton still held at exit outlives its turn](#a-singleton-still-held-at-exit-outlives-its-turn)), when that can be seen: a
-  cycle-capable class declares `drop()`, or the build counts memory (`--debug-memory`, the prompt, a program that reads
+  cycle-capable class declares `drop()`, or the build counts memory (`--debug-memory`, a prompt or a release program that reads
   its live allocations) or reloads; otherwise the process ending frees it all the same, and the walk is left out.
 - The colors live in bits 61 and 62 only while the walk runs, when no code of the program does. Immortal objects
   (a count of 2^60) and the whites' mark (2^59) are never walked, and a cycle-capable class never lives in a frame.
@@ -1586,13 +1586,38 @@ chunk's carving has reached, and the list of large blocks, and hands each live b
 ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped)). A page whose blocks are all free stays with
 its chunk in such a build, so every block of a chunk can be read; a whole chunk still goes back to the system.
 
-**When it does not apply:** a build that counts memory keeps the live list: `--debug-memory`, a REPL (a typed line can
-ask `Program().live_allocations()`), a program that reads its live allocations, and a program of more than 30000
-classes. A save that first reads the live allocations is not swapped into a build that does not count them: the
+**When it does not apply:** a build that counts memory keeps the live list: `--debug-memory` and a program of more
+than 30000 classes. A session (a REPL, where a typed line can ask `Program().live_allocations()`) and a program that
+reads its live allocations walk as well and count in each thread's state
+([below](#a-session-counts-its-memory-in-each-threads-state)). A save that first reads the live allocations is not swapped into a build that does not count them: the
 reload answers that the routines every function shares are compiled differently, and the program starts again.
 
 **What a user can observe:** only the time: a development build allocates and frees as an optimised build does, and a
 reload settles the same objects (`tests/hot_reload_settles_objects_in_every_block`).
+
+## A session counts its memory in each thread's state
+
+A build with a session (every development build, D4700, and `--repl`) must answer `Program().live_allocations()` and
+`live_bytes()` the moment a typed line asks, so it once kept the counting allocator: a call per allocation and free,
+32 bytes in front of each block, and one lock every thread took. The plain development build of the compiler spent
+most of its time there (spite_compiler#824). Such a build now allocates in place as a hot-reload build does
+([above](#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)) and counts in the allocator's state of the
+thread that allocates or frees, with no lock:
+
+- each thread's state counts its allocations (byte 1104), its frees (byte 1112) and the bytes asked for less the
+  bytes freed (byte 1120); a block freed by another thread counts against that thread, so only the sum means anything;
+- a small block keeps the bytes it was asked for in its last 8 bytes, so its size class is chosen for 8 bytes more
+  (blocks of 1008 bytes and less are small); a large block keeps them in its header, 16 bytes before the object;
+- a resize changes the bytes by the difference and leaves the live count as it was, in place or moved, as the
+  counting allocator does;
+- `live_allocations()` and `live_bytes()` add the counts of the lone state and of every state in `blocks.table`;
+  states are kept for the next thread, never given back, so a thread that ended still counts;
+- the allocations and frees are not written inline, so each one passes the counting.
+
+**When it applies:** a hot-reload build with a session or whose code reads its live allocations; `--debug-memory`, a
+release build that reads them and more than 30000 classes keep the live list, and a reload counts as the running
+program does. **What a user can
+observe:** only the time: `live_allocations()` and `live_bytes()` answer what the counting allocator answers.
 
 ## The allocator's tag carries the class number
 
@@ -1648,7 +1673,8 @@ declared attribute as before.
 
 ## A singleton still held at exit outlives its turn
 
-At exit the singletons are let go of newest first, each at its turn: its `drop()` runs and its attributes (and a
+At exit the singletons are let go of newest first, after the ones that use them on their way out
+([ARCHITECTURE.md](ARCHITECTURE.md#the-list-let-go-at-exit)), each at its turn: its `drop()` runs and its attributes (and a
 generic singleton's items) are cleared and let go of (`_destroy_{key}` in
 `low_intermediary_representation/lowering/freeing.spite`). Its memory is not given back then: the turn puts the
 object on a list (`singletons_kept_to_the_end.spite`), and the list's blocks go back after the last collection at
@@ -1693,7 +1719,7 @@ words about `Console`.
 
 ## A block written after its free stops a memory-counting build
 
-In a build that counts memory (`--debug-memory`, the prompt, a program that reads its live allocations) every
+In a build that counts memory (`--debug-memory`, a prompt or a release program that reads its live allocations) every
 freed small block of 9 bytes or more gets a mark in its second word (where an object with a class word keeps its count), and taking a
 block from the free lists again checks the mark first. A block whose mark changed was written after it was freed,
 and the program stops with `spite: the program wrote memory after freeing it`, instead of going on with a count or
