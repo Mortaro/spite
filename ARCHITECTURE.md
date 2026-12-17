@@ -733,6 +733,10 @@ every register but `rax`, reached through the same table of addresses a Windows 
 emitter's other files and the small block allocator are the Windows ones with `fs` for `gs`. The start routine
 (`_start`, the entry) keeps the kernel's stack for the command line, gives the first thread its block (`fs`: its
 identity at `0x48`, the thread slots from `0x1480`, where Windows keeps them) and leaves with what the entry answers.
+Before that it raises its own stack limit (`RLIMIT_STACK`, read with `getrlimit` and written with `setrlimit`) to the
+64 MiB a Windows build reserves for every thread and a Linux build maps for each thread it starts, never above the
+hard limit and never lowering a higher one: the first thread's stack grows to the limit as it is used, so a deep
+expression needs the same room on both systems, not the 8 MiB a shell usually gives (#918).
 A static build opens no foreign library but `libc.so.6`, of which it carries `write`, `isatty`, `strlen`, `exit` and
 `_exit`, and every C library function the standard library's `linux` folder names that is one system call
 (`system_call_numbers`: `read`, `open`, `statx`, `getdents64`, `socket`, `poll`, `fork`, `execve`, `inotify_add_watch`,
