@@ -773,6 +773,10 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
 
 func origin_of_a_conversion(current: Study, conversion: HighIntermediaryRepresentation.Values.Conversion): Integer {
     var kind = conversion.kind
+    if kind == 'into_shape' and is_a_handed_text(conversion.converted) {
+        fallback reads(current, conversion.converted)
+        return 0
+    }
     if kind == 'join' or kind == 'into_handle' or kind == 'address' or kind == 'into_shape' {
         give_up("it holds the conversion `{kind}`")
         return shared
@@ -866,6 +870,13 @@ func is_a_deferred_call(current: Study, call: HighIntermediaryRepresentation.Val
 
 func keep_the_deferred() {
     deferred.each(high.keep_a_deferred)
+}
+
+# ../../../../PROOFS.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func is_a_handed_text(value: Compiler.Value?): Boolean {
+    fallback not confined_owner.is_empty() and value
+    var of_type = value.value_type
+    return of_type.kind == 'object' and of_type.name == "String"
 }
 
 # ../../../../PROOFS.md#a-list-used-only-as-a-set
