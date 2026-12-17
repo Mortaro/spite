@@ -1438,7 +1438,10 @@ that adds a wrapper may walk the declarations it wraps while it is being made; l
 ([reflection.md](reflection.md#spitefunctiondeclaration)).
 
 A wrapper nothing wraps is never compiled, and a function with no wrappers is compiled exactly as before. A
-constructor is not one of a class's `.functions`, so it is never wrapped.
+constructor is not one of a class's `.functions`, so it is never wrapped. A setter the compiler writes
+([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)) is wrapped like
+a written one: `Seat.functions["set_gold"].wrappers.append(guess)` runs `guess` on every write of `gold`, `seat.gold = 7`
+and a bare `gold = 7` alike, while a default still sets the storage without it.
 
 The mistakes are compile errors at the append:
 
