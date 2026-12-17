@@ -504,7 +504,7 @@ files, and a reading is added only for a file not yet read, so the steps end wit
 
 Only what a reading names is read (#694), unless `--check` asks for everything (#702). `read_the_program` and
 `read_the_packages` go through `read_or_note`: a file of the program's folder, of a folder it loads or of a package
-is read when `reads_every_file` (`--check`, or a session) or when it reopens a class declared outside its root; any
+is read when `reads_every_file` (`--check`, or a session without hot reload) or when it reopens a class declared outside its root; any
 other one is left unread, and when the entry's loads are judged its tokens are lexed for the mentions alone, so the
 judgement stays the one a reading would give. `follow_the_root` lexes a root's files and
 parses only the ones that write a `load`, and applies those loads. When a build leaves files unread, it does this for
@@ -521,7 +521,9 @@ A late read checks the unions of a generic class it brings in once the resolver'
 repeated unions and types (`late_repeats` picks the repeats a late file is in, `Fixes.Symbols.EveryFix.fixed_late`
 moves them) and the mapping
 rules that read files (`Validators.Mapping.EveryRule.check_the_late`). A session
-(`--repl`) still reads every program file, and `Types.check_a_class_member` reads them all, packages' too, before it
+without hot reload (`--repl --hot-reload=false`) still reads every program file, since its lines are compiled against
+the files as the program loaded them; a hot-reload build, a session included, reads as a release build does, and a
+save or a typed line that names an unread class reads it then (D4855, #926). `Types.check_a_class_member` reads them all, packages' too, before it
 names who declares an unknown name. `follow_the_root` parses a file that may hold a build condition (`if build.`, `if true`)
 as well, since judging one reads `Build` as it always did.
 
