@@ -434,6 +434,22 @@ a singleton, and `conversions` the conversions, boxing, shape calls and the chec
 collaborators that write one kind of function (`working`, `settling`, `callbacks`, `list_reads` and the rest) take the
 `FunctionLowering` they write into and reach its fields through `lowering.state`.
 
+### The lowering is given its settings
+
+Where a build that swaps code lowers a program differently, the lowering reads a setting the plan gives it, never the
+mode: `BuildPlan.lowering_settings()` fills a `LowIntermediaryRepresentation.LoweringSettings`, which the lowering keeps
+on the program (`program.settings`; D4531, spite_compiler#863). Each is what a plan that swaps code needs, since a reload
+replaces code and state the build cannot see:
+
+| setting | read by | a plan that swaps code |
+|---|---|---|
+| `shares_the_empty_room` | `values.spite`, `statements.spite`, `intrinsics.spite` ([an empty list holds no room of its own](OPTIMIZATIONS.md#an-empty-list-holds-no-room-of-its-own)) | false: each list makes its own |
+| `follows_parameters` | `unreached_holders.spite` ([a store into an object no object holds closes no cycle](OPTIMIZATIONS.md#a-store-into-an-object-no-object-holds-closes-no-cycle)) | false: a reload makes calls this build does not see |
+| `marks_every_suspect` | `lowering.spite` | true: every closing store marks its suspect |
+| `frees_every_cycle_at_the_end` | `lowering.spite` | true |
+| `passes_foreign_faults` | `lowering.spite` (the fault handler) | false: a fault is reported, never passed back to a foreign caller |
+| `names_its_state` | `lowered_program.spite` (`name_state`, [the manifest](HOT_RELOAD.md#the-manifest)) | true |
+
 ## A checked operation is two instructions
 
 An instruction does one job (D1939). A run-time halt the program must carry is an instruction of its own, never fields

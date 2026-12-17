@@ -37,6 +37,8 @@ A pass or proof never tests the mode itself.
 | `follows_element_passes` | `high_optimization_passes/banded_loops` | not inspectable |
 | `shrinks_every_class` | `high_optimization_passes/untouched_attributes` | not inspectable |
 | `trims_each_constructor_alone`, `reads_every_attribute` | `high_optimization_passes/replaced_defaults` | translates alone; inspectable |
+| `lowering_settings()`: `shares_the_empty_room`, `follows_parameters`, `passes_foreign_faults` | `low_intermediary_representation/lowering` | does not swap code |
+| `lowering_settings()`: `marks_every_suspect`, `frees_every_cycle_at_the_end`, `names_its_state` | `low_intermediary_representation/lowering`, `lowered_program` | swaps code ([ARCHITECTURE.md](../../ARCHITECTURE.md#the-lowering-is-given-its-settings)) |
 
 ## The implementations each stage is given
 

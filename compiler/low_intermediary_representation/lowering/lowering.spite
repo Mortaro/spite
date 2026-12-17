@@ -43,9 +43,9 @@ func study_the_cycles() {
     program.cycle_capable = cycles.study(high)
     fallback not program.cycle_capable.is_empty()
     var holders = UnreachedHolders(cycles, program.cycle_capable)
-    holders.mark(high, program.hot_reload)
+    holders.mark(high, program.settings.follows_parameters)
     program.collects_cycles = true
-    if high.prompt or program.hot_reload {
+    if high.prompt or program.settings.marks_every_suspect {
         program.marks_suspects = true
     }
 }
@@ -1295,7 +1295,7 @@ func lower_the_vectored_handler() {
     handling.switch_to(passing)
     answer(handling, _continue_searching)
     handling.switch_to(watching)
-    if program.hot_reload or program.foreign_sites.is_empty() {
+    if not program.settings.passes_foreign_faults or program.foreign_sites.is_empty() {
         handling.jump_to(reporting)
     } else {
         pass_what_a_foreign_call_raised(handling, record, code, reporting, passing)
@@ -1656,7 +1656,7 @@ func note_the_program_thread(lowering: FunctionLowering) {
 
 # ../../../OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it
 func frees_cycles_at_the_end(): Boolean {
-    if program.counts_memory or program.hot_reload {
+    if program.counts_memory or program.settings.frees_every_cycle_at_the_end {
         return true
     }
     var keys = program.cycle_capable.keys()
