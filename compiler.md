@@ -319,7 +319,8 @@ missing, never left to fail while running:
 - hot reload and the REPL inside a Linux program are refused by the Linux generator with `a Linux build cannot swap
   new code in yet` (Spite-Language/spite_compiler#297): the library's `linux` folder already swaps code in and reads
   typed lines through `Linux.Kernel` (a room kept near the program with `mmap`, the standard input read with `poll`
-  and `read`), but the generator writes no reload host, reload library or compile server for Linux yet;
+  and `read`), and the Linux generator writes the reload host, the reload library, the crash rescues and the first-call
+  stub, but the compile server still starts through `cmd.exe` and translates for Windows;
 - `--hot-reload`, `--repl` and a run (no `--build` or `--check`) with `--target-operating-system=linux` are refused
   on the command line: a compiler built for Windows does not run, reload or talk to a Linux program.
 
