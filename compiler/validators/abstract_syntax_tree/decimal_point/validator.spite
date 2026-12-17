@@ -1,0 +1,139 @@
+var path = ""
+var class_name = ""
+var places = List<String>()
+var range_steps = List<Compiler.Expression>()
+var point_walks = List<AbstractSyntaxTree.Walk>()
+var point_literals = List<AbstractSyntaxTree.Shapes.Expressions.LiteralExpression>()
+var point_types = List<String>()
+var point_classes = List<String>()
+var point_functions = List<String>()
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walked = AbstractSyntaxTree.Walk(empty_file)
+
+var _zero_code = 48
+var _nine_code = 57
+
+# ../../../../../spite_documentation/values_and_types.md#a-decimal-is-written-with-its-point
+func check(walks: List<AbstractSyntaxTree.Walk>, class_names: List<String>, decimal_places: List<String>) {
+    places = decimal_places
+    var index = 0
+    while index < walks.count() {
+        var walk = walks[index]
+        var name = class_names[index]
+        crash name
+        check_walk(walk, name)
+        index = index + 1
+    }
+}
+
+func check_walk(walk: AbstractSyntaxTree.Walk, name: String) {
+    walked = walk
+    path = walk.file.path
+    class_name = name
+    range_steps = List<Compiler.Expression>()
+    walk.expressions.each(note_a_range_step)
+    walk.expressions.each(check_found)
+}
+
+# ../../../../../spite_documentation/collections.md#a-range-of-numbers
+func note_a_range_step(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var expression = found.expression
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback expression.is_a_range_literal and expression.arguments.count() == 3
+    var step = expression.arguments[2]
+    crash step
+    range_steps.append(step)
+}
+
+func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var expression = found.expression
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    fallback expression.kind == 'integer_literal' and not expression.is_written_by_the_compiler
+    fallback not is_a_range_step(expression)
+    fallback is_plain_digits(expression.text)
+    var decimal = decimal_of(expression)
+    fallback not decimal.is_empty()
+    point_walks.append(walked)
+    point_literals.append(expression)
+    point_types.append(decimal)
+    point_classes.append(class_name)
+    point_functions.append(found.function_name)
+}
+
+func is_a_range_step(literal: Compiler.Expression): Boolean {
+    var index = 0
+    while index < range_steps.count() {
+        var step = range_steps[index]
+        if step === literal {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_plain_digits(text: String): Boolean {
+    var digits = text.replace("_", "")
+    fallback not digits.is_empty()
+    var index = 0
+    while index < digits.length() {
+        var code = digits.byte_at(index)
+        fallback code >= _zero_code and code <= _nine_code
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../../../spite_documentation/values_and_types.md#a-decimal-is-written-with-its-point
+func decimal_of(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String {
+    var opening = "whole|{path}:{literal.line}:{literal.column}:"
+    var index = 0
+    while index < places.count() {
+        var place = places[index]
+        if place.starts_with(opening) {
+            var length = place.length()
+            var start = opening.length()
+            var built = place.slice(start, length)
+            crash built
+            return built
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+# ../../../../../spite_documentation/values_and_types.md#a-decimal-is-written-with-its-point
+func check_a_rewrite(table: Symbols.SymbolTable, index: Integer): Validators.Answer {
+    var walk = point_walks[index]
+    var literal = point_literals[index]
+    var decimal = point_types[index]
+    crash walk and literal and decimal
+    var held_path = walk.file.path
+    var as_written = Symbols.FixesAsWritten(table)
+    var written = written_with_a_point(literal)
+    if as_written.may_fix_at(held_path, literal.line) {
+        var fixable = Validators.Answer()
+        fixable.fix = "write {written}"
+        return fixable
+    }
+    var held_class = point_classes[index]
+    var function_name = point_functions[index]
+    crash held_class and function_name
+    var problem = Diagnostics.Problem(held_path, literal.line, words_for(literal, decimal))
+    problem.class_name = held_class
+    problem.function_name = function_name
+    problem.is_among_the_attributes = function_name.is_empty()
+    var refused = Validators.Answer()
+    refused.mistakes.append(problem)
+    return refused
+}
+
+func written_with_a_point(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String {
+    return "{literal.text}.0"
+}
+
+# ../../../../../spite_documentation/values_and_types.md#a-decimal-is-written-with-its-point
+func words_for(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression, decimal: String): String {
+    var written = written_with_a_point(literal)
+    return "the number {literal.text} stands for a {decimal} here, and a decimal is always written with its point: write {written}"
+}

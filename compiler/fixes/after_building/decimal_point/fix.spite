@@ -1,0 +1,40 @@
+var writer = Fixes()
+
+# ../../../../../spite_documentation/values_and_types.md#a-decimal-is-written-with-its-point
+func fixed(table: Symbols.SymbolTable, rule: Validators.AbstractSyntaxTree.DecimalPoint.Validator) {
+    var index = 0
+    while index < rule.point_literals.count() {
+        var answer = rule.check_a_rewrite(table, index)
+        if answer.is_fixable() {
+            rewrite(rule, index)
+        } else {
+            answer.tell()
+        }
+        index = index + 1
+    }
+}
+
+func rewrite(rule: Validators.AbstractSyntaxTree.DecimalPoint.Validator, index: Integer) {
+    var walk = rule.point_walks[index]
+    var literal = rule.point_literals[index]
+    var decimal = rule.point_types[index]
+    var class_name = rule.point_classes[index]
+    var function_name = rule.point_functions[index]
+    crash walk and literal and decimal and class_name and function_name
+    var whole = literal.text
+    var written = rule.written_with_a_point(literal)
+    literal.kind = 'decimal_literal'
+    literal.text = written
+    literal.written = written
+    var path = walk.file.path
+    var problem = Diagnostics.Problem(
+        path,
+        literal.line,
+        "the number {whole} stands for a {decimal} here, and a decimal is always written with its point; wrote {written}",
+    )
+    problem.class_name = class_name
+    problem.function_name = function_name
+    problem.is_among_the_attributes = function_name.is_empty()
+    problem.is_fix = true
+    writer.found_later(walk.file, problem)
+}
