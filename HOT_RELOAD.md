@@ -702,6 +702,17 @@ attribute itself and waits exactly when it waited before cannot change which fun
 locked, shared, atomic or steady, so the kept study takes its new calls and nothing else is studied. Any other
 rebuilt function has the whole program studied again, as before.
 
+## A drop kept local is asked again after a save
+
+A proof may rest on a class's `drop()` running only in the functions that make its objects
+([PROOFS.md](PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there)): `show()` keeps a proof
+because the object `spare()` makes never leaves it. The kept study keeps what each function makes and lets go of, so
+reading the rebuilt functions again asks it again (`LocalDrops.read_again`). When a save or a typed line lets such
+an object leave, or makes the class's drop reach a function that makes it, the drop may run anywhere again and the
+proofs that rested on it are taken back: the server builds the whole program again and says so, "... and the drop of
+<Class> may now run outside the functions that make its objects, which a proof may rest on". A class that only
+becomes local after a save stays program-wide until then.
+
 ## A function built the same is not lowered again
 
 The server builds again every function of a changed file, but lowers only those whose built code changed: the

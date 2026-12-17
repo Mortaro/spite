@@ -316,6 +316,35 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/function_value_reach_flows_there, conformance/function_value_handed_to_a_function_that_calls_it,
   tests/value_call_reaches_functions_taken_later.
 
+### A drop whose objects stay where they are made runs only there
+
+- **Status**: built (spite_compiler#908), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: a class's `drop()` runs where its objects are let go. When every object of the class is made into a local
+  or a parameter of a function and never leaves it, the drop runs only inside that function, so it counts only in that
+  function's calls (and in what its callers reach through them), not as a `drop()` that may run at every call. An
+  object leaves when it is read as a value: stored, passed, returned, given to another local, tested, converted, taken
+  with a function, or called on, since a method is passed the object as `this` and none is proven not to keep it.
+  An object made anywhere but straight into a local leaves too, and a class's own code that reads `this` as a value
+  lets every object of it go. Reading and writing its attributes keeps it. A class stays program-wide when it is a
+  singleton or holds anything but numbers, enums, texts and singletons, since freeing it would let go of objects
+  made elsewhere, whose drops run there; when its drop reaches a function that makes its objects (a cycle through
+  drops); and when a function that makes them may run on another thread or in the middle of a call, reached from
+  started work (a started call, a `Parallel`, a filler's member started) or from a function handed to a
+  `ForeignCallback`, which C may call back from anywhere. A proof inside a function
+  that makes such objects counts their drop at every call, as before.
+- **Buys**: a `--repl` build, which builds every function, proves what a plain build proves: a function nobody calls
+  that lets go of an object whose drop shrinks a list no longer undoes every proof of that list.
+- **Falls back**: the drop counts as one that may run at every call, the refusal of
+  [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change) naming "a call here, through
+  '<Class>.drop'". After a save, a class that no longer stays local builds the program again
+  ([HOT_RELOAD.md](HOT_RELOAD.md#a-drop-kept-local-is-asked-again-after-a-save)).
+- **Lives in**: `high_intermediary_representation/local_drops.spite` (`LocalDrops`), asked by `assignments.spite`
+  (`read_a_function`, `keep_the_local_drops_apart`, `note_the_drops_that_may_run`).
+- **Checked by**: tests/a_repl_build_builds_what_a_plain_build_builds, tests/a_drop_kept_local_keeps_a_proof,
+  conformance/a_drop_of_an_object_called_on_runs_anywhere, conformance/a_drop_that_lets_go_of_fields_runs_anywhere,
+  conformance/a_drop_in_a_cycle_through_drops_runs_anywhere, conformance/a_drop_made_by_a_foreign_callback_runs_anywhere,
+  tests/hot_reload_takes_back_a_proof_a_local_drop_gave.
+
 ### An accessor is called where its attribute is written and read
 
 - **Status**: built (batch hf1, spite_compiler#769, D4185, for the ones the compiler writes; batch bq1,
