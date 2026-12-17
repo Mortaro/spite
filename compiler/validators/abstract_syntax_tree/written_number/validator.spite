@@ -23,10 +23,23 @@ func written_in_full(token: AbstractSyntaxTree.Tokens.Token): String {
         return separated_between_digits(written)
     }
     var plain = spelling.plain_digits(written)
-    if token.kind == 'decimal_literal' and not plain.contains(".") {
+    if plain.contains(".") {
+        return plain
+    }
+    if token.kind == 'decimal_literal' or not fits_a_whole_number(plain) {
         return "{plain}.0"
     }
     return plain
+}
+
+# ../../../../../spite_documentation/values_and_types.md#numeric-types-and-the-casting-rule
+func fits_a_whole_number(plain: String): Boolean {
+    var digits = plain.replace("_", "")
+    var whole: Long? = digits
+    if whole {
+        return true
+    }
+    return false
 }
 
 func separated_between_digits(written: String): String {
