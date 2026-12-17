@@ -334,6 +334,14 @@ What each one answers at its edges, on a `Float` or a `Double`:
 | `round()` | half away from zero: `2.5` is `3`, `-2.5` is `-3` |
 | `minimum(other)`, `maximum(other)` | not-a-number when either side is it |
 | `clamp(low, high)` | not-a-number when any operand is it; `high` wins when `low` is above it |
+| `distance_to(other)` (a `Float`) | the gap either way, `(other - this).absolute()`; not-a-number when either side is it |
+| `linear_interpolate(target, amount)` (a `Float`) | this at `0` and `target` at `1`, not clamped, as a vector's |
+| `sign()` (a `Float`) | `1`, `-1`, or the value itself at `0`, `-0` and not-a-number |
+
+Whether two decimals are close is written with the gap, `a.distance_to(b) < tolerance`; there is no `is_near`, so
+there is one way to ask it. A whole number divided rounding up, the pages a count of items fills, is
+`count.divided_rounding_up(per_page)`: `(7).divided_rounding_up(2)` is `4`, `(-7).divided_rounding_up(2)` is `-3` (up,
+toward the larger number), and a divisor of `0` halts like any division by zero.
 
 The sine, cosine and tangent take an angle in radians. On a whole number, `clamp(low, high)` also lets `high` win
 when `low` is above it, and `minimum(other)` and `maximum(other)` cast `other` to the receiver's type first, like any
