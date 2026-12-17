@@ -123,8 +123,8 @@ func _started_once(): Boolean {
 # https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#a-library-that-needs-the-c-library
 func _start(): Boolean {
     var linker_bytes = _whole_file(_linker_path)
-    var auxiliary = _kernel_file("/proc/self/auxv")
-    var environment = _kernel_file("/proc/self/environ")
+    var auxiliary = _whole_file("/proc/self/auxv")
+    var environment = _whole_file("/proc/self/environ")
     fallback linker_bytes and auxiliary and environment
     var entry = linker_bytes.read_long_little_endian_at(24)
     crash entry
@@ -735,15 +735,8 @@ func _closed(library: Long) {
     call.call()
 }
 
-func _whole_file(path: String): Buffer? {
-    var file_path: Path? = path
-    fallback file_path
-    var file = File(file_path)
-    return file.read_as_buffer()
-}
-
 # https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#the-windows-and-linux-namespaces
-func _kernel_file(path: String): Buffer? {
+func _whole_file(path: String): Buffer? {
     var system = DynamicLibrary()
     var opened = system.load_file("kernel")
     crash opened
