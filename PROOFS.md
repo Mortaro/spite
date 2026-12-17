@@ -2735,7 +2735,9 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   receiver and arguments; the stores are joined over the whole pass until they settle. A taken `fallback`, and any
   [call that only changes a singleton](#a-call-that-only-changes-a-singleton-waits-for-the-join), is no use of
   it. A singleton the pass names (as an attribute default of an object it makes often does) is shared, and it is
-  refused when a call on it waits for the join (D4904). In a loop over a list's positions the bands run only when
+  refused when a call on it waits for the join (D4904). A pass may read files (`File`'s `read_as_string`,
+  `read_as_buffer`, `read_buffer_at`, `byte_count`, `exists`, `last_written`): what it reads nothing in the
+  bands writes, and a read waits like any other wait (D4910). In a loop over a list's positions the bands run only when
   every such singleton made with no arguments is already made when the loop starts (a test of its slot); otherwise
   the loop runs as one band, in order, so the bands never make one (D4908). In a walk its making is followed as any
   other, and it is refused when its end at exit may run a `drop` (the bands could make two singletons in another
@@ -2936,6 +2938,27 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   `check_the_own_copy`), `owned/own_copy_order.spite`, `owned/own_copy_life.spite`, `owned/written.spite`,
   `banded_loops/own_copies.spite`, `banded_loops/position_loops.spite` (`claim_the_chunks`, `driver`).
 - **Checked by**: tests/band_own_object_copied, tests/band_own_object_read_first_runs_in_order.
+
+### A singleton that remembers answers is read under its lock
+
+- **Status**: built for the band proof (spite_compiler#788, D4909), the lock form.
+- **Rule**: a pass may call a function of a singleton that remembers answers: one with a cache, a list or dictionary
+  attribute that only the singleton's own functions make and use, and only by key (`get_at`, `set_at`, `contains`,
+  `append`, each given a parameter of the function it is in). The function, through what it calls, is studied as a
+  pass on a fresh object whose caches are fresh and whose other attributes are shared: it may write the singleton's
+  attributes, its caches and what it makes, and read files; it may not write what a cache already held or anything
+  else. Every other attribute it writes is written before it is read by whatever calls the singleton from outside, so
+  no call sees what another left. The pass hands it nothing of its own (each argument is a number or shared). The
+  answer for a key is then the same whichever band asks first, and the bands reach the singleton, so it takes its lock
+  and two bands never run its functions at once.
+- **Buys**: bands for passes that ask a memo, as the compiler's lookups do.
+- **Missing**: a copy of the cache per band when it holds only plain values (no lock); a miss whose work has effects
+  outside the singleton, such as the content cache's notes (D4909 notes the limit: logged in-order replay would put
+  such a miss's effects where running in order puts them only when the miss lands in the same pass).
+- **Falls back**: the call is studied as any other, so a write into the singleton refuses the band.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/memo_singletons.spite`, `owned/writes.spite`
+  (`is_a_memo_call`).
+- **Checked by**: tests/band_passes_ask_a_memo_and_read_files.
 
 ### A call that only changes a singleton waits for the join
 
