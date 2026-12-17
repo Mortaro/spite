@@ -1,0 +1,59 @@
+var console = Console()
+var build = Build()
+var tally = Tally()
+
+var _item_count = 20000
+
+func BandDeferredSingletonReadBackRunsInOrder() {
+    var items = List<Item>()
+    var index = 0
+    while index < _item_count {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    var settler = Settler()
+    settler.through_its_attribute(items)
+    print_total("through an attribute:", items)
+    settler.through_a_local(items)
+    print_total("through a local:", items)
+    settler.through_a_parameter(items)
+    print_total("through a parameter:", items)
+    settler.through_a_list(items)
+    print_total("through a list:", items)
+    settler.through_a_box(items)
+    print_total("through a box:", items)
+    settler.through_another_singleton(items)
+    print_total("through another singleton:", items)
+    console.print("notes:", tally.count)
+    print_report()
+}
+
+func print_total(label: String, items: List<Item>) {
+    var total: Long = 0
+    var index = 0
+    while index < items.count() {
+        var item = items[index]
+        total = total + item.sum
+        index = index + 1
+    }
+    console.print(label, total)
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    var lines = report.split("\n")
+    var in_order = 0
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.contains("/settler.spite:") and line.contains("runs in order") {
+            in_order = in_order + 1
+        }
+        index = index + 1
+    }
+    console.print("settler loops run in order:", in_order)
+}
