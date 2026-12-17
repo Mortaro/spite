@@ -720,9 +720,10 @@ The standard library's own functions that call C start with `_`, so they add not
 `windows` and `linux`. A Linux build is a static executable that uses no C library (D4189): `Linux.Kernel` declares the
 kernel's system calls on a library loaded as `"kernel"`, which opens no file, and each declaration names a system call
 and compiles as it ([compiler.md](compiler.md#linux-builds)). Any other file is a shared object that `linux`'s
-`DynamicLibrary` opens with Spite's own loader, as `LoadLibrary` does on Windows: it reads the file (a name with no
-`/` is looked for in the working folder, then in `/lib/x86_64-linux-gnu`, `/usr/lib/x86_64-linux-gnu`, `/lib64`,
-`/usr/lib64`, `/lib` and `/usr/lib`), maps its loadable segments into one room it asks `mmap` for, opens the shared
+`DynamicLibrary` opens with Spite's own loader, as `LoadLibrary` does on Windows: it reads the file with the kernel's
+`open` and `read`, so opening a library is a system call on both systems and not a `File` read the compiler counts as
+a wait (a name with no `/` is looked for in the working folder, then in `/lib/x86_64-linux-gnu`,
+`/usr/lib/x86_64-linux-gnu`, `/lib64`, `/usr/lib64`, `/lib` and `/usr/lib`), maps its loadable segments into one room it asks `mmap` for, opens the shared
 objects it needs the same way, applies its relocations (relative, whole addresses, global and procedure entries) and
 keeps a table of the symbols it defines, which a call's first run searches by name. A shared object that needs the C
 library (`libc.so.6` among the libraries it names, as `libssl.so.3`, `libcrypto.so.3` and nearly every system
