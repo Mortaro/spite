@@ -823,6 +823,11 @@ func only_tests(named: List<String>): List<String> {
 func build_for_linux(folder: String) {
     var wanted = expected_text(folder, "expected_exit_code.txt")
     fallback wanted
+    var system = optional_text(folder, "runs_on.txt")
+    if not system.is_empty() and system != "linux" {
+        console.print("{_refused_mark} {folder}: it runs on {system} only (runs_on.txt)")
+        return
+    }
     var copy = copy_of(folder)
     fallback copy
     var written_flags = optional_text(folder, "flags.txt")

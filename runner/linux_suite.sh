@@ -15,6 +15,9 @@ runner/.spite/build/runner.exe --linux "$@"
 built=$?
 [ -d .linux_suite/tests ] || { echo "nothing was built for Linux"; exit 1; }
 cp runner/run_on_linux.sh .linux_suite/
-tar czf - -C .linux_suite . | ssh "$host" "rm -rf -- \"\${HOME:?}/$folder\" && mkdir -p \"\$HOME/$folder\" && cd \"\$HOME/$folder\" && tar xzf - && sh run_on_linux.sh ."
+# A copy made on Windows carries no mode: each built program (a file with no ending under .spite/build) is made
+# executable on the Linux side, as a build on Linux makes it (spite_compiler#887).
+executable_bits="find tests -path '*/.spite/build/*' -type f ! -name '*.*' -exec chmod +x {} +"
+tar czf - -C .linux_suite . | ssh "$host" "rm -rf -- \"\${HOME:?}/$folder\" && mkdir -p \"\$HOME/$folder\" && cd \"\$HOME/$folder\" && tar xzf - && $executable_bits && sh run_on_linux.sh ."
 ran=$?
 [ "$built" = 0 ] && [ "$ran" = 0 ]

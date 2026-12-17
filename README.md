@@ -36,7 +36,7 @@ change is checked by the tests it touches and not by one long run of everything.
     tests/<name>/input.txt                    what it reads from the console (optional)
     tests/<name>/flags.txt                    the compiler's flags after the folder (optional)
     tests/<name>/arguments.txt                what the program is run with (optional)
-    tests/<name>/runs_on.txt                  the system it runs on, when not the runner's own (optional, `linux`)
+    tests/<name>/runs_on.txt                  the system it runs on, when not every system (optional, `linux` or `windows`)
     tests/<name>/expected_output_on_linux.txt what it prints on Linux, where that differs (optional)
     tests/<name>/same_bytes_in_another_folder.txt   built again in a deeper folder, and its .exe, .crashes and
                                               .functions must be the same bytes (optional, empty)
@@ -64,6 +64,9 @@ holds the whole test folder, so the `spite` folder stays the test's own and is n
 A test whose `runs_on.txt` names another system than the one the runner was built for (`linux`, with
 `--target-operating-system=linux` in its `flags.txt`) is built like any test, and passes when its executable is
 there; it is not run, since this machine cannot run it. The suite on Linux runs it.
+A test whose `runs_on.txt` says `windows` runs on Windows as any test and is counted as refused by the suite on Linux
+(`runner.exe --linux` and `runner/suite_on_linux.sh`), without being built: a test that starts a development build
+with live reload, which Linux does not have yet (spite_compiler#297).
 
 ### The suite on Linux
 
@@ -75,8 +78,8 @@ Linux: the refusals decide. Any other failed build fails. A built test is copied
 `.linux_suite/tests/<name>`.
 
 `SPITE_LINUX_HOST=<host> bash runner/linux_suite.sh [--tests=...]` does that, copies `.linux_suite` to the Linux
-machine `ssh <host>` reaches (into `~/spite/linux_suite`, or `SPITE_LINUX_FOLDER`, made fresh), and runs
-`sh run_on_linux.sh .` there: each test's exit code and both streams are compared with its expected files as the
+machine `ssh <host>` reaches (into `~/spite/linux_suite`, or `SPITE_LINUX_FOLDER`, made fresh), makes each built
+program executable there (a copy made on Windows carries no mode), and runs `sh run_on_linux.sh .` there: each test's exit code and both streams are compared with its expected files as the
 runner does (trimmed, `...` for any text). Linux keeps an exit code's last 8 bits, so `expected_exit_code.txt` is
 compared by them there (1000 is 232), `arguments.txt` is split by the shell's quoting, and a test whose output
 names the system it was built on keeps what Linux prints in `expected_output_on_linux.txt`. A line `allocations: A frees: F`
