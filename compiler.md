@@ -549,27 +549,26 @@ the program's own file, a file it loads, or the reopening that replaced it, as a
 The files are printed by the one printer the formatter uses, so compiling the printed folder rewrites nothing. The
 folder holds a `.final-classes` file, which is what lets a comment there link a `.spite` file
 ([style.md](style.md#comments-are-links)), so the printed program compiles with its links checked like any other.
+A link is checked at the path its `..` steps lead to, so one that climbs out of a deep printed folder and back into a
+deep source folder is found even where the path written out would pass Windows' 260 characters.
 A folder holding that file is never part of the program around it: printed into the program's own folder
 (`--final-classes=final`), the classes are not read as the program's source the next time it compiles.
 
-The classes are printed **desugared**: nothing the program runs is hidden behind the sugar it was written with. A
-tag is printed as the calls it becomes (`var twin_6 = Twin()`, `node.append(twin_6)`, a `_children_of_twin_6`
-function for its children), a live block as the `_live_*` attributes and functions that keep it current, an
-attribute a live block watches with the setter the compiler adds (`set_shown`, which writes the storage and runs
-`_live_0()`), and a reopening merged into its class, each member under the link to the file that supplied it, so a
-monkey patch shows which file replaced what. `--desugar` goes one step further, to the calls every operator makes
-([below](#see-the-classes-desugared)).
-The members generated for tags and live blocks are printed as code that compiles: `Node<Spite.Tree.Placed>` written
-in a file names the library's tree type, a variable holding a singleton the compiler adds (`var _taking = Taking()`)
-is printed among the variables holding singletons, as the formatter writes it, a parameter a generated function never reads is printed
-with its `_` (`_given_to`), a class is named as short as the file it is printed in can name it (`Row`, not
-`Shop.Row`, and `Function`, not `Spite.Function`), a member of the class itself is read by its name (`children`, not
-`this.children`), and the setter of an attribute written without a type (`var shown = false`) takes the type
-the attribute was given (`func set_shown(value: Boolean)`), and an `if`/`else` that sits in a branch of another
-`if`/`else` because it places tags ([markup.md](markup.md#a-choice-inside-a-choice)) is printed as one `if` per
-branch, a `chose_<line>` flag saying which branch ran (the tags are printed as calls, which would no longer make the
-nesting legal), so a printed folder of a program with tags and live blocks builds and runs as the same
-program too.
+The classes are printed **as written, summed**: a class merged from several files is one file, each member under
+the link to the file that supplied it, so a monkey patch shows which file replaced what, and a file with tags and
+live blocks keeps its markup as it was written (`<Twin shown={shown} />`, an `if`/`else` that places tags inside a
+branch of another, [markup.md](markup.md#a-choice-inside-a-choice)). What the compiler generates for a class besides
+its markup is printed as it is: the setter it adds for an attribute a live block watches (`set_shown`, which writes
+the storage and runs `_live_0()`) is printed with the type the attribute was given (`func set_shown(value: Boolean)`)
+and its calls, and compiling the printed file gives that setter no second call. The `_live_*` and `_children_of_*`
+members the markup becomes are not printed: compiling the printed markup makes them again, so a printed folder of a
+program with tags and live blocks builds and runs as the same program. `--desugar` is the view with no markup at
+all ([below](#see-the-classes-desugared)).
+Members are printed as code that compiles: `Node<Spite.Tree.Placed>` written in a file names the library's tree
+type, a variable holding a singleton the compiler adds is printed among the variables holding singletons, as the
+formatter writes it, a parameter a generated function never reads is printed with its `_` (`_given_to`), a class is
+named as short as the file it is printed in can name it (`Row`, not `Shop.Row`, and `Function`, not
+`Spite.Function`), and a member of the class itself is read by its name (`children`, not `this.children`).
 
 What is written is what the program **ends up with**, not what was written down: the classes come from the
 generator after it has run, so a class the generator never made is not there, and a generic template the program
@@ -624,7 +623,11 @@ function of its class.
 
 What reads no function stays as written: `and`, `or`, `not`, `===` and `!==`, a comparison with `null`, a class test
 (`shape.class == Circle`), and the storage `attributes["age"].value`, which the accessors themselves read and write.
-Tags and live blocks are printed as the code they build either way ([above](#inspect-merged-classes)).
+Markup is gone too: a tag is printed as the calls it becomes (`var twin_6 = Twin()`, `node.append(twin_6)`, a
+`_children_of_twin_6` function for its children), a live block as the `_live_*` attributes and functions that keep it
+current, and an `if`/`else` that sits in a branch of another `if`/`else` because it places tags is printed as one `if`
+per branch, a `chose_<line>` flag saying which branch ran (the tags are calls now, which would no longer make the
+nesting legal).
 
 ```gdscript
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
@@ -652,7 +655,9 @@ func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
 
 The desugared folder is for reading, not for building: compiled again, a call by an operator's name is rewritten back
 to the operator where it can be, and refused where it cannot
-([Use the operator, not its function](functions_and_operators.md#use-the-operator-not-its-function)).
+([Use the operator, not its function](functions_and_operators.md#use-the-operator-not-its-function)). Until it is
+rewritten, such a call is judged as its operator, so a markup `if`/`else` whose printed branches each advance with
+`live_at.sum(1)` is not refused as the same work in both branches.
 `desugar` is a `Build` field like `final_classes`: `--desugar`, the `DESUGAR` variable or `var desugar = true` in
 `spite/build.spite` (beside `var final_classes = ".spite/final"`) sets it, and without a `final_classes` folder it is an error: `'--desugar' says how '--final-classes' writes the classes, and no
 '--final-classes' is given: give the folder too, spite --final-classes=.spite/final --desugar`.

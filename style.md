@@ -219,7 +219,10 @@ What the compiler fixes for you, and what it leaves as an error:
   `upper()` and `lower()` become `upper_case()` and `lower_case()`, and a number's `text()` becomes `to_string()`.
   An enum value literal where text is wanted, `greet('world')`, becomes the text `"world"`.
 - **Names with one meaning.** An unknown type with exactly one class it can mean is written as that class, in a
-  declaration and in a call (`Server.Component.Eye()` becomes `Component.Eye()`), and a
+  declaration and in a call (`Server.Component.Eye()` becomes `Component.Eye()`), and so is a bare name that is the
+  last part of exactly one class, in a type, a call in a function and an attribute's default (`var request = Request()`
+  becomes `Http.Request()`), so a class moved into a namespace moves every program that names it on its next build;
+  and a
   type declared by one class named outside it (`Job` for `Player.Job`) is named through its class. A function an
   operator calls, called by its name (`first.sum(4)`, `names.get_at(0)`, `negate()`), becomes the operator (`first +
   4`, `names[0]`, `-this`), through a `type` or a union too, and `shelf.set_at(0, 3)` on a line of its own becomes
@@ -563,7 +566,7 @@ func days_of(cycles: Integer, remaining: Integer): Integer {
 ```
 
 `146097` in the middle of the arithmetic is an error that asks for this form:
-`the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here`. A tag attribute's whole value is already named by the prop, so `width={146}` stands
+`the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here`. A tag attribute's whole value is already named by the prop, so `width={146}` stands, and so does the whole value written to an attribute, `sword.width = 146`
 ([values_and_types.md](values_and_types.md#named-numbers)).
 It covers a whole number of three or more digits that is neither a power of
 ten nor a power of two, and a decimal that is a preset of the library (`3.14159` is refused, naming `Double.Pi()` and `Float.Pi()`).
@@ -756,7 +759,10 @@ computed once before the `if`. It stays narrow: only a call with at least one ar
 that prints identically in every branch of an `if`/`else` or of a whole `else if` chain ending in `else`, at the start
 of the branches. A call that stands alone as a statement, differing arguments, a call that mentions a name the branch
 declared, assigned or asserted before it, anything after the branch's first nested `if`, `while` or `switch`, and the
-right side of `and` or `or` are not reported.
+right side of `and` or `or` are not reported. An operator is not a call here, and neither is a call by an operator's
+name (`at.sum(1)`, `names.get_at(0)`): it is judged as the operator it is rewritten to
+([Use the operator, not its function](functions_and_operators.md#use-the-operator-not-its-function)), so `--desugar`'s
+folder builds again.
 
 ```gdscript title=repeated_branch_error/repeated_branch_error.spite entry error
 var console = Console()

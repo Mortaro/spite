@@ -36,8 +36,8 @@ spite --build                           build .spite/build/program.exe without r
 spite --check --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lookups that walk their parents), each with its line and why, linked relative to the report (absolute when on another drive); a build also lists every drop place (what goes and why)
 spite --low-ir                          also write .spite/build/program.low_ir.txt; each drop, free and retain ends with | site: the name, line and why (scope end, overwrite, last use, the proof that frees it); threads show as named instructions (a thread running _pool_worker, lock, unlock, wait on the condition, wake, pause), never a system's function
 spite --high-ir                         also write .spite/build/program.high_ir.txt: each function as the compiler holds it; a folded operation reads (6 folded from cut subtract 1), a check it dropped (index add 1, proven to fit)
-spite --final-classes=.spite/final --check   write every class as it ended up, merged, in the project's folder structure (desugared: tags as calls, live blocks as `_live_*` members, added setters, a choice inside a choice of tags as one `if` per branch with a `chose_<line>` flag; a program class where its file sits, a class loaded from outside under its root's folder, the library's classes whole under `library/` and the program's patches to them at the top)
-spite --final-classes=.spite/final --desugar --check   the same, for reading: operators as the calls they make (`a.sum(b)`, `not a.equals(b)`, `a.get_at(x)`, `a.set_at(x, v)`, `a.negate()`) and each attribute's generated `set_x`/`get_x` printed as functions; without --final-classes, --desugar is an error (both are Build fields: `var desugar = true` beside `var final_classes = ...` in spite/build.spite does the same)
+spite --final-classes=.spite/final --check   write every class as it ended up, merged, in the project's folder structure (as written, summed: markup kept as written, plus the setters the compiler adds, as they are; a program class where its file sits, a class loaded from outside under its root's folder, the library's classes whole under `library/` and the program's patches to them at the top)
+spite --final-classes=.spite/final --desugar --check   the same with no markup and no sugar: tags as calls, live blocks as `_live_*` members, a choice inside a choice of tags as one `if` per branch with a `chose_<line>` flag, operators as the calls they make (`a.sum(b)`, `not a.equals(b)`, `a.get_at(x)`, `a.set_at(x, v)`, `a.negate()`) and each attribute's generated `set_x`/`get_x` printed as functions; without --final-classes, --desugar is an error (both are Build fields: `var desugar = true` beside `var final_classes = ...` in spite/build.spite does the same)
 spite --player-count=2                  a field the program's spite/build.spite declares (kebab-case)
 ```
 
@@ -73,7 +73,7 @@ shell that started the run is closed. A line that crashes stops only that line: 
 the program goes on:` and the report, and the program goes on from the check point where the line ran. A save whose
 new code crashes right after the swap (until the loop that swapped comes round again) is reported, its swap taken
 back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save
-again to reload`), and the program goes on from that check point with its old code; the next save swaps in as usual. A run with nothing changed starts the last build at once; otherwise its first build prints a line per phase
+again to reload`), and the program goes on from that check point with its old code; the next save swaps in as usual. Another run of the same program started meanwhile never takes the crashed code. A run with nothing changed starts the last build at once; otherwise its first build prints a line per phase
 (`spite --hot-reload: building (41 s)`; piped, only past the first 5 s), and while it builds a count every 10 s
 (`building, 5120 functions built, 312 waiting, last Game.Hero.update (95 s)`), so a long one is not mistaken for a stall. A development build accepts every
 program a release build accepts and proves what it proves before the program starts, so it refuses what a release build refuses
@@ -184,8 +184,9 @@ folder`), `Volume("x")` with nothing preloaded as `x`, a literal `File("x://..."
 no `Volume` reads. A preloaded folder leaves out names starting with `.`.
 A name that resolves to no class is `unknown type 'X'`, with `did you mean
 'Component.Eye'?` when a class ends the same way: an environment's folder (`server/`) is not part of the name. With
-exactly one such class, the compiler writes it in your file for you (`fixed:`), in a type and in a call
-(`Server.Component.Eye()` becomes `Component.Eye()`); in a loaded folder's file, which is never rewritten, it stays the error.
+exactly one such class, the compiler writes it in your file for you (`fixed:`), in a type, in a call and in an
+attribute's default (`Server.Component.Eye()` becomes `Component.Eye()`, `var request = Request()` becomes
+`Http.Request()`); in a loaded folder's file, which is never rewritten, it stays the error.
 A program's settings and arguments reach it as typed, from bash, PowerShell or `cmd` alike:
 `/Game/Legacy/` stays `/Game/Legacy/`, so do not work around Git for Windows' path rewriting.
 
@@ -218,7 +219,7 @@ func is_alive(): Boolean {
   variables that both have some, none inside a group. A file in the wrong order is put back in order by the compiler
   (`fixed: ... moved it up, since a file is ordered`), stable inside each group, comments moving with their function;
   a file the program loads from past its folder is grouped too when it is in the program's repository (the nearest
-  folder at or above the program holding `.git`), which also takes the fixes found after building (a needless check, a loop a member
+  folder at or above the program holding `.git`; a stale `.git` pointer counts as none), which also takes the fixes found after building (a needless check, a loop a member
   template replaces, a renamed member) as the program's own files do, and a file outside it (another repository, a package, the library) is never refused over its order;
   the library's `Buffer`, `ForeignCallback` and `Spite.*` classes keep their attributes as written because the
   compiler lays them out as written. Every `var` has a default value (`a variable is given its value where it is
@@ -262,7 +263,7 @@ func is_alive(): Boolean {
   directly as an argument of a statement, the compiler makes it first itself, named for its class (`fixed:`), unless
   that name is taken in the function or the class; the error then names the first free name, `label_2`.
 - The two branches of an `if`/`else` never compute the same call (`'measure(2)' is computed in both branches`):
-  compute it once before the `if`.
+  compute it once before the `if`. An operator, or a call by an operator's name (`at.sum(1)`), does not count.
 - An `if`/`else` never sits directly inside a branch of another `if`/`else`: move the inner decision into a
   function named for what it decides, or use one `switch` when both test which member of a union or which value
   of an enum a value is. A
@@ -1618,7 +1619,7 @@ parts `column_0_row_0` to `column_3_row_3`, and `matrix.set_at(column, row, valu
 `var moved = velocity.scaled(delta)` then `position = position + moved`. Culling and picking: `AxisAlignedBox(lowest,
 highest)`, `Plane()` with `set_point_normal`, `Frustum()` set with `frustum.from_view_projection = matrix` then
 `intersects_box`/`intersects_sphere`, and `Ray(origin, direction)` whose `hit_plane`, `hit_box` and `hit_triangle`
-answer a `Float?` distance, `null` for a miss; planes, boxes, rays and frustums take `Float` only (a `Vector3<Double>`
+answer a `Float?` distance, `null` for a miss (`hit_box` hits along a face a ray runs on, a floor it starts on included); planes, boxes, rays and frustums take `Float` only (a `Vector3<Double>`
 is refused). Colours: `Color(0.2, 0.5, 0.9, 1.0)` holds `red`, `green`, `blue`, `alpha` from 0 to 1, its one
 constructor (all four always: `Color(r, g, b)` is an error); text becomes one only through a conversion, `var read: Color? = text`, a `Color?` (a literal needs no narrowing, `var read: Color = "#ff6347"`) (also `rgb()`, `rgba()`, `hsl()`,
 `hsla()` and CSS names; `null` for text naming none, so `crash` it), written with `to_hexadecimal_string()`, `to_rgb_string()`, `to_hsl_string()` (each clamps every channel, alpha too, to 0 to 1), converted with

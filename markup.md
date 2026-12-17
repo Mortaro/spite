@@ -572,8 +572,8 @@ nesting is an error ([control_flow.md](control_flow.md#if)). The inner `if`/`els
 its own line, is given to a `var` or is returned anywhere inside one of its branches, at any depth; that holds at a
 constructor's top level, among a tag's children, among the children a wrapper is passed, and in a function returning
 a tag. An inner `if`/`else` that only chooses a value, even right before a tag, is the error as before: name the
-choice in a function. `--final-classes` prints the tags as calls, so it writes such an inner choice as one `if` per
-branch ([compiler.md](compiler.md#inspect-merged-classes)).
+choice in a function. `--final-classes` prints it as written; `--final-classes --desugar` prints the tags as calls,
+so it writes such an inner choice as one `if` per branch ([compiler.md](compiler.md#see-the-classes-desugared)).
 
 ```gdscript title=choice_inside_a_choice/choice_inside_a_choice.spite entry
 var console = Console()
@@ -659,7 +659,9 @@ type 'Component': it has no function 'describe'`.
 A number written as a prop's whole value, `<Sword attack_speed={1.2} />`, needs no named attribute: the prop's name
 says what the number means ([values_and_types.md](values_and_types.md#named-numbers)). A `key={146}` is a prop
 too, and a `--hot-reload` build judges every prop as the release build does. Inside an expression,
-`width={146 * scale}`, the number still needs its name.
+`width={146 * scale}`, the number still needs its name. The same holds outside markup: a number written as the whole
+value of an attribute, `sword.width = 146`, is named by the attribute, so the tag and the plain code it stands for are
+judged alike.
 
 ## Text between tags
 
