@@ -50,6 +50,7 @@ func watch_the_paths(paths: List<String>) {
             reader.live_passed = written.live_passed
             reader.live_passed_tags = written.live_passed_tags
             type_the_passed_lists(reader)
+            watch_the_telling_setters(reader)
             if not reader.live_watches.is_empty() {
                 watch_for(reader)
             }
@@ -663,6 +664,40 @@ func names_read(
         index = index + 1
     }
     return heard
+}
+
+# ../../../spite_documentation/compiler.md#inspect-merged-classes
+func watch_the_telling_setters(watched: AbstractSyntaxTree.Shapes.SourceFile) {
+    var generated = AbstractSyntaxTree.Markup.GeneratedMembers(watched)
+    var names = List<String>()
+    var index = 0
+    while index < watched.declarations.count() {
+        var declaration = watched.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and tells_from_its_setter(watched, generated, declaration.name) {
+            names.append(declaration.name)
+        }
+        index = index + 1
+    }
+    fallback not names.is_empty()
+    prepare(watched, names)
+}
+
+func tells_from_its_setter(
+    watched: AbstractSyntaxTree.Shapes.SourceFile,
+    generated: AbstractSyntaxTree.Markup.GeneratedMembers,
+    name: String,
+): Boolean {
+    var setter = generated.setter_of(name)
+    var told_name = "_jsx_tell(\"{name}\")"
+    var index = 0
+    while index < watched.declarations.count() {
+        var declaration = watched.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == setter and declaration.body {
+            return generated.makes_the_call(declaration.body, told_name)
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func add_once(names: List<String>, name: String) {
