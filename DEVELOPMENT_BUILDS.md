@@ -592,7 +592,7 @@ of a `type` is named by a digest of what it is, not by how many came before.
    `development`, `swaps`, `holds`, `translates_alone` and the names the stages hold the mode in, outside
    `build_plan/` and `command_line/` (its header has the rule). The count may only go down; by the script's rule it
    starts at 260 (the appendix's 228 plus the predicates wrapping `Inspection` and lines the read missed), is 188
-   after step 2a, and ends at 0.
+   after step 2a, and reads 0 since train nr6 (spite_compiler#864).
 4. **Cache on equals cache off.** Each check above runs once with an empty cache and once with a warm one.
 
 ## 10. Steps

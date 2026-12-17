@@ -15,7 +15,7 @@ A pass or proof never tests the mode itself.
   spite_compiler#860): `holds` (an inspectable build, D1384), `swaps` (a build that swaps code), `has_a_session` (every build that swaps code for Windows has one and
   listens on a port, a chosen one unless `--repl-port` names it, D4690; for Linux only `--repl` or `--repl-port` asks one), `calls_quickly` (only `--repl` or `--repl-port`
   asked: the session calls the entry's functions without compiling, which builds every one of them, D4703), `translates_alone` (a lowered build that swaps code) and `starts_a_development_program` (the
-  judges run after the start). `proofs()`, `high_passes()` and `low_passes()` answer the plan's lists; `class_layout()`, `call_shape()`, `value_allocation()`, `block_keeping(low)`, `session()`, `program_writing()`, `program_reading()` and `lowering_additions()` the implementations the layout and the generators are given (below); `windows_generator(low)` is the Windows generator made with them and `crash_rescuing()`.
+  judges run after the start). `proofs()`, `high_passes()` and `low_passes()` answer the plan's lists; `class_layout()`, `call_shape()`, `value_allocation()`, `block_keeping(low)`, `session()`, `program_writing()`, `program_reading()`, `lowering_additions()` and `reloading()` the implementations the layout and the generators are given (below); `windows_generator(low)` is the Windows generator made with them and `crash_rescuing()`.
 - `proof_list.spite`: the proofs `Proofs` runs, in order. An inspectable build leaves out `every_attribute_is_read`
   and `setup_lists`.
 - `high_pass_list.spite`: the high passes and the proofs registered among them, in order
@@ -63,6 +63,7 @@ A pass or proof never tests the mode itself.
 | `Outputs.ProgramWriting` (`program_writing()`) | outputs | `ExecutableWriting` | `HostedExecutableWriting` on Windows; `ReloadWriting` for the reload plan |
 | `Symbols.ProgramReading` (`program_reading()`) | symbols | `ReachedFiles` | `EveryFile` (also for `--check`) |
 | `LowIntermediaryRepresentation.LoweringAdditions` (`lowering_additions()`) | the lowering | `NoAdditions` | `Development.ReloadAdditions` |
+| `Development.Reloading` (`reloading()`) | the builder, once it is quiet | `NoReloader` | `AddedReloader`: `Spite.ReloadPoint` and the session's prompt |
 | `Generators.WindowsX64.CrashRescuing` (`crash_rescuing()`, set by `windows_generator(low)`) | the Windows emitter, its runtime routines | `StoppedCrashes`: a crash ends the program (`ExitProcess`) | `RescuedCrashes`: the rescue routines, a crash goes to `_crash_rescue` |
 | `HighIntermediaryRepresentation.Layout.ClassPlacing` (`class_layout()`) | `high_optimization_passes/layouts_by_use` (the `Layout` it makes) | `Packed`: every class laid out in place | `Movable`: the program's classes laid out to move, class ids seeded from the running program |
 

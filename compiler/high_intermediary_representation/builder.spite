@@ -11,6 +11,7 @@ var program = HighProgram(no_program)
 var defaults_built = 0
 var late_questions_found = false
 var frames_started = false
+var reloader_added = false
 var default_order = Building.DefaultOrder()
 var progress = Diagnostics.Progress()
 
@@ -221,6 +222,7 @@ func continue_from(high: HighProgram) {
     program = high
     defaults_built = context.made_classes.count()
     frames_started = true
+    reloader_added = true
 }
 
 # ../../ARCHITECTURE.md#a-high-pass-that-rewrites-and-builds-functions
@@ -262,37 +264,10 @@ func build_the_needed(): List<HighFunction> {
 
 # ../../../spite_documentation/repl.md#how-it-works
 func add_the_reloader() {
-    fallback context.plan.swaps and not program.reload_start
-    var session = context.plan.session()
-    var entry = context.program.class_named(context.program.entry)
-    crash entry
-    var folder = folder_of(entry.file.path)
-    var reload_folder = "{folder}/.spite/build/spite"
-    var symbols = context.resolver.state.symbols
-    if not symbols.library_folders.contains(reload_folder) {
-        symbols.library_folders.append(reload_folder)
-    }
-    session.add_the_session(this, entry, folder)
-    var writer = Building.Reload.Source(context, session)
-    var point_text = writer.point_source()
-    symbols.add_a_generated_class("Spite.ReloadPoint", "{reload_folder}/reload_point.spite", point_text)
-    var model = context.resolver.monomorphiser.class_model_named("Spite.ReloadPoint")
-    crash model
-    context.need_defaults(model.key)
-    var starting = model.function_named("start")
-    crash starting
-    context.need(starting)
-    program.reload_start = starting
-    var checking = model.function_named("check_point")
-    crash checking
-    context.need(checking)
-    program.reload_check_point = checking
-    var answering = model.function_named("first_call")
-    if answering {
-        context.need(answering)
-        program.first_call_answer = answering
-    }
-    session.serve(this, model)
+    fallback not reloader_added
+    reloader_added = true
+    var reloading = context.plan.reloading()
+    reloading.add_the_reloader(this)
 }
 
 func start_the_frame_calls() {

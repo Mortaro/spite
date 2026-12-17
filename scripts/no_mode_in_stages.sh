@@ -19,9 +19,12 @@
 # 6c1c2d8e: the design's hand count (228, its appendix) plus the bodies of the predicates that wrap Inspection
 # (is_inspected, is_interactive, flag-presence tests) and lines it missed in the files it names.
 # Train nt2 (bp1's build plan, #862, with hb1's swap builds deciding defaults as the plain build) brings it to 188.
-# Train nr6 (#863: the generators' call shape, the value allocation and the class layout and the lowering's settings chosen by the plan; #867's maker names; #864's block keeping, session wiring, program writing, option settings, program reading, reload proofs, fixes, diagnostics, the digests, the lowering's reload additions, markup's live settings, the counted allocator, the progress and failure telling, the reload point in _start, the builder's and proofs' settings, --debug-memory and the settle call as lowering settings, the object header, the lowering's crash rescue) brings it to 30.
+# Train nr6 (#863: the generators' call shape, the value allocation and the class layout and the lowering's settings chosen by the plan; #867's maker names; #864's block keeping, session wiring, program writing, option settings, program reading, reload proofs, fixes, diagnostics, the digests, the lowering's reload additions, markup's live settings, the counted allocator, the progress and failure telling, the reload point in _start, the builder's and proofs' settings, --debug-memory and the settle call as lowering settings, the object header, the lowering's crash rescue) brings it to 30, and its real moves (the generator's crash rescuing
+# and the reloader chosen by the plan, the running program as a model contract, the object finding set with the blocks'
+# layout, the check points as the program's CheckPointing, and the prompt tests that repeated what the plan's settings
+# already said) bring it to 0.
 # --list prints every counted line (file:line: text) before the count.
-most=9
+most=0
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 cd "$here/compiler" || exit 2

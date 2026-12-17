@@ -814,7 +814,9 @@ lowering is the writing's answer too (`reads_the_sources`): the two that write a
 
 ### A session is wired in by the plan
 
-A build that swaps code adds the reloader (`Spite.ReloadPoint`) to the program once the builder is quiet. Whether the
+A build that swaps code adds the reloader (`Spite.ReloadPoint`) to the program once the builder is quiet, through the
+`Development.Reloading` the plan picks (`BuildPlan.reloading()`: `development/added_reloader.spite`, or
+`development/no_reloader.spite`, which adds nothing); the builder does not ask whether the build swaps. Whether the
 program also takes lines at a console or a port is a `Development.SessionWiring` (`development/development.spite`)
 the plan hands the builder (`BuildPlan.session()`, D4531, spite_compiler#864). `development/session.spite` writes the
 typed session and its typed lines, holds the program in `start`, starts the loop on the console or on a port (the one
@@ -830,7 +832,8 @@ spite_compiler#863). `layout/packed.spite` lays out every class in place and see
 for a plan that swaps code, seeds the class ids from the running program and lays out each of the program's own
 classes to move ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes)): an attribute keeps the
 place the running program gave it, a new one takes a hole or the end, and the size leaves room to grow. The running
-layouts it reads are those of the running program's reload host, or none when nothing runs yet. No other line of
+layouts it reads are those of the running program's host (`ProgramModel.running`, an empty host when nothing runs
+yet, [HOT_RELOAD.md](HOT_RELOAD.md#a-reload-reaches-only-what-the-running-program-has)). No other line of
 the layout asks the mode.
 
 ### The Linux target

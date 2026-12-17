@@ -228,8 +228,11 @@ func lower_call(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     if state.makes_work and called_key == "Program.sleep" and not lowering.is_locked_here() {
         return working.plain_sleep(call)
     }
-    if state.program.prompt_sleeps and called_key == "Program.sleep" {
-        return sleep_answering_the_prompt(call)
+    if called_key == "Program.sleep" {
+        var slept = state.program.check_pointing.lowered_sleep(this, call)
+        if slept {
+            return slept
+        }
     }
     var add_a_check_point = false
     if statements.checks_points() and not lowering.is_locked_here() and lowering.waits_in_the_library(call) {
