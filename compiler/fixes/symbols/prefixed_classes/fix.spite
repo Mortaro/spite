@@ -1,0 +1,102 @@
+var writer = Fixes()
+
+var names = Mapping.Names()
+var no_folders = Mapping.FolderMap()
+var table = Symbols.SymbolTable(no_folders)
+var rule = Validators.Mapping.ClassNames.Validator(no_folders)
+var word = ""
+
+# ../../../../../spite_documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func fixed(starting_table: Symbols.SymbolTable) {
+    table = starting_table
+    rule = Validators.Mapping.ClassNames.Validator(table.map)
+    rule.find_the_moves(table)
+    var index = 0
+    while index < rule.moved_folders.count() {
+        fix_a_word(index)
+        index = index + 1
+    }
+}
+
+func fix_a_word(index: Integer) {
+    var relative = rule.moved_relatives[index]
+    var sharing = rule.moved_sharing[index]
+    var shared = rule.moved_words[index]
+    crash relative and sharing and shared
+    word = shared
+    var paths = Symbols.WrittenClassPaths(word, sharing)
+    var walk_index = 0
+    while walk_index < table.walks.count() {
+        var walk = table.walks[walk_index]
+        if paths.rewrite(walk) {
+            writer.later_trees[walk.file.path] = walk.file
+        }
+        walk_index = walk_index + 1
+    }
+    sharing.each(rename_the_moved)
+    var first = sharing.first()
+    crash first
+    var text = rule.moved_text(relative, word, sharing)
+    var problem = Diagnostics.Problem(first.path, 0, text)
+    problem.is_fix = true
+    var first_move = moved(first)
+    writer.moved_later(first_move, problem)
+    var others = 1
+    while others < sharing.count() {
+        var file = sharing[others]
+        var move = moved(file)
+        writer.moved_with_the_last_fix(move)
+        others = others + 1
+    }
+}
+
+# ../../../../../spite_documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func moved(file: Mapping.ClassFile): Fixes.Move {
+    var file_name = names.last_segment(file.path)
+    var cut = file.path.length() - file_name.length()
+    var folder = file.path.slice(0, cut)
+    crash folder
+    var lowered = word.lower_case()
+    var rest = rule.rest_of(word, file.simple_name)
+    var new_name = file_name
+    if not rest.is_empty() {
+        var snake = names.snake_case_of(rest)
+        new_name = "{snake}.spite"
+    }
+    return Fixes.Move(file.path, "{folder}{lowered}/{new_name}", false)
+}
+
+# ../../../../../spite_documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func rename_the_moved(file: Mapping.ClassFile) {
+    var tree = table.files[file.path]
+    crash tree
+    var rest = rule.rest_of(word, file.simple_name)
+    var index = 0
+    while index < tree.declarations.count() {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and not rest.is_empty() {
+            rename_a_constructor(declaration, file.simple_name, rest)
+        }
+        index = index + 1
+    }
+    tree.comments.each(link_one_folder_deeper)
+    writer.later_trees[tree.path] = tree
+}
+
+func rename_a_constructor(
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    old: String,
+    rest: String,
+) {
+    if function.name == old {
+        function.name = rest
+    }
+}
+
+# ../../../../../spite_documentation/style.md#comments-are-links
+func link_one_folder_deeper(comment: AbstractSyntaxTree.Shapes.Comment) {
+    var is_a_link = not comment.text.contains(" ") and not comment.text.is_empty()
+    fallback is_a_link
+    fallback not comment.text.starts_with("https://") and not comment.text.starts_with("http://")
+    comment.text = "../{comment.text}"
+}
