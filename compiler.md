@@ -560,7 +560,9 @@ live blocks keeps its markup as it was written (`<Twin shown={shown} />`, an `if
 branch of another, [markup.md](markup.md#a-choice-inside-a-choice)). What the compiler generates for a class besides
 its markup is printed as it is: the setter it adds for an attribute a live block watches (`set_shown`, which writes
 the storage and runs `_live_0()`) is printed with the type the attribute was given (`func set_shown(value: Boolean)`)
-and its calls, and compiling the printed file gives that setter no second call. The `_live_*` and `_children_of_*`
+and its calls, and compiling the printed file gives that setter no second call. A setter that tells another class's
+live piece (`set_name`, ending in `_jsx_tell("name")`) makes its class watched as soon as the printed class is read,
+so it builds even when the program reads the class before the live piece that watches it. The `_live_*` and `_children_of_*`
 members the markup becomes are not printed: compiling the printed markup makes them again, so a printed folder of a
 program with tags and live blocks builds and runs as the same program. `--desugar` is the view with no markup at
 all ([below](#see-the-classes-desugared)).
