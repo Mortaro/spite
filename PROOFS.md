@@ -1913,7 +1913,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   holds an object, a union or a `type` (the only ones the rule above picks): any other is answered from
   [the proof below](#children-that-never-outlive-their-owner-point-back-without-a-count) alone, so a `--check` whose
   deep copies ask only about lists and numbers never reads them; the shared back word in
-  `high_intermediary_representation/layout.spite` (`place_the_shared_back_words`).
+  `high_intermediary_representation/layout/layout.spite` (`place_the_shared_back_words`).
 - **Checked by**: tests/parent_back_reference, tests/back_reference_two_functions, tests/back_reference_calls,
   tests/back_reference_two_levels, tests/a_back_reference_found_many_calls_down (73 calls down),
   tests/back_reference_other_way_six_parts_deep, tests/back_reference_six_parts_deep,
@@ -2121,7 +2121,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   value) is the next rule's.
 - **Lives in**: `high_intermediary_representation/building/function_comparers.spite`, `building/calls.spite`
   (`observer_intrinsic`), `high_optimization_passes/unsubscribed_observers/held_subscribers.spite`,
-  `low_intermediary_representation/lowering/held_owner_entries.spite`, `high_intermediary_representation/layout.spite`.
+  `low_intermediary_representation/lowering/held_owner_entries.spite`, `high_intermediary_representation/layout/layout.spite`.
 - **Checked by**: tests/an_observer_reader_holding_its_list_is_freed, tests/an_observer_lets_go_of_freed_readers,
   tests/an_observer_reader_subscribing_its_attribute_is_freed, tests/an_observer_reader_subscribing_a_local_is_freed,
   tests/an_observer_reader_subscribing_from_a_list_is_freed, tests/an_observer_reader_kept_by_a_function_is_freed.

@@ -58,7 +58,7 @@ like "is this call ever reached" or "may this value be null" has no answer on th
   declared in `compiler.spite`. `values/written_operation.spite` is no value: it is the words a
   `MachineOperation` the source wrote holds.
 - `ownership`: which parameters a function keeps and how a value is used, which the lowering counts with.
-- `layout.spite`, `waits.spite`, `assignments.spite`, `singleton_forms.spite`, `coarse_loops.spite`, `quiet_values.spite`,
+- `layout/` (`layout.spite`, with `packed.spite` and `movable.spite`, the class placing the plan chooses, [ARCHITECTURE.md](../../ARCHITECTURE.md#a-class-layout-is-packed-or-movable)), `waits.spite`, `assignments.spite`, `singleton_forms.spite`, `coarse_loops.spite`, `quiet_values.spite`,
   `list_gets.spite` and `setup_list_walk.spite`: what the high passes record on the program for the lowering.
 - `presence_facts.spite` and `narrowed_read.spite`: what is proven present and what is narrowed; `writes.spite`: which write undoes a narrowed read, for the proofs that ask.
 - `made_once.spite`: which attributes only their own default gives a value, a new object, so a constructor's write through one is to an object its own construction made (`assignments.spite`).

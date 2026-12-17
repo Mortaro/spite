@@ -739,6 +739,17 @@ Two things a build that swaps code writes differently are implementations of one
 A plan that swaps code chooses `Slotted` and `OwnSlots`; every other plan `Direct` and `Registers`, which write the
 bytes a release build wrote before.
 
+### A class layout is packed or movable
+
+Where a class's attributes sit is decided by `high_intermediary_representation/layout/layout.spite` (`Layout`, made
+by the `layouts_by_use` pass) through a `Layout.ClassPlacing` the plan hands it (`BuildPlan.class_layout()`, D4531,
+spite_compiler#863). `layout/packed.spite` lays out every class in place and seeds no class id. `layout/movable.spite`,
+for a plan that swaps code, seeds the class ids from the running program and lays out each of the program's own
+classes to move ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes)): an attribute keeps the
+place the running program gave it, a new one takes a hole or the end, and the size leaves room to grow. The running
+layouts it reads are those of the running program's reload host, or none when nothing runs yet. No other line of
+the layout asks the mode.
+
 ### The Linux target
 
 `linux_x64` repeats the Windows emitter (D1709) and changes what Linux does differently. `executable_and_linkable_format.spite`
