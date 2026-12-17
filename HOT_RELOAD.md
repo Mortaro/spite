@@ -222,8 +222,9 @@ the fixed file.
 
 ## A changed default reaches the objects already made
 
-A build that swaps code can reach every live object with its class number: a REPL build keeps every allocation in the
-live list (`memory.live`, as `--debug-memory` does), and a `--hot-reload` build finds them in the allocator's own chunks
+A build that swaps code can reach every live object with its class number: a build that counts memory
+(`--debug-memory`) keeps every allocation in the live list (`memory.live`), and any other, a REPL's included, finds
+them in the allocator's own chunks
 ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)). The manifest lists every literal default of a scalar or enum attribute of the
 program's own classes (`default <Class.attribute> <bits> <bytes>`: a whole number, a decimal's bits, a `Boolean` or
 an enum value's number) and every text literal default of a `String` attribute (`default <Class.attribute> text

@@ -8,6 +8,7 @@ var assignments: HighIntermediaryRepresentation.Assignments? = null
 var trimmed_keys = List<String>()
 var counts_memory = false
 var counts_like_the_running = false
+var counts_in_states_like_the_running = false
 var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var fresh_by_constructor = Dictionary<String, List<String>>()
 var calls_of = Dictionary<String, Integer>()
@@ -349,19 +350,21 @@ func reads_the_live_memory(): Boolean {
 
 # ../../../OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
 func counts_the_memory(): Boolean {
-    if counts_memory or counts_like_the_running or reads_the_live_memory() {
+    if counts_memory or counts_like_the_running {
         return true
     }
-    if high.prompt and not program.hot_reload {
+    if program.hot_reload {
+        return layout.program.order.count() > _most_walked_classes
+    }
+    if high.prompt {
         return true
     }
-    fallback program.hot_reload
-    return layout.program.order.count() > _most_walked_classes
+    return reads_the_live_memory()
 }
 
 # ../../../OPTIMIZATIONS.md#a-session-counts-its-memory-in-each-threads-state
 func counts_in_the_states(): Boolean {
-    if high.prompt {
+    if counts_in_states_like_the_running or high.prompt or reads_the_live_memory() {
         return true
     }
     crash high.context
