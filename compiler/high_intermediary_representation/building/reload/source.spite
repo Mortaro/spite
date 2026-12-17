@@ -57,6 +57,7 @@ func point_source(): String {
     } else {
         lines.append("func start() \{")
     }
+    lines.append("    start_from_the_build()")
     lines.append("    reloader.forget_the_left_session()")
     lines.append("    reloader.start(working_folder, compiler, arguments, watched_folders)")
     var chooses_the_port = has_a_console and port == "0"
@@ -97,6 +98,7 @@ func point_source(): String {
         }
     }
     lines.append("}")
+    add_the_start_from_the_build()
     if chooses_the_port {
         add_the_chosen_port()
     }
@@ -140,6 +142,11 @@ func add_the_chosen_port() {
 
 # ../../../../../spite_documentation/repl.md#remote---repl-port
 func add_the_port_file() {
+    add_the_stem()
+    lines.append("    var path = \"\{stem}.repl_port\"")
+}
+
+func add_the_stem() {
     lines.append("    var running = Program()")
     lines.append("    var executable = running.executable_path()")
     lines.append("    crash executable")
@@ -150,7 +157,31 @@ func add_the_port_file() {
     lines.append("        crash sliced")
     lines.append("        stem = sliced")
     lines.append("    }")
-    lines.append("    var path = \"\{stem}.repl_port\"")
+}
+
+# ../../../../HOT_RELOAD.md#a-program-started-alone-runs-its-build
+func add_the_start_from_the_build() {
+    lines.append("")
+    lines.append("func start_from_the_build() \{")
+    add_the_stem()
+    lines.append("    var started_by_a_run = running.environment(\"SPITE_COMPILE_SERVER\")")
+    lines.append("    fallback not started_by_a_run")
+    lines.append("    var built_path: Path? = \"\{stem}.build_host\"")
+    lines.append("    crash built_path")
+    lines.append("    var built_file = File(built_path)")
+    lines.append("    fallback built_file.exists()")
+    lines.append("    var built = built_file.read_as_string()")
+    lines.append("    fallback built")
+    lines.append("    var host_path: Path? = \"\{stem}.reload_host\"")
+    lines.append("    crash host_path")
+    lines.append("    var host = File(host_path)")
+    lines.append("    if not host.write_string(built) \{")
+    lines.append("        var said = Console()")
+    lines.append(
+        "        said.error(\"spite: '\{stem}.reload_host' could not take back the build's manifest, so a reload would compile against code this run does not have: start the program again\")",
+    )
+    lines.append("    }")
+    lines.append("}")
 }
 
 # ../../../../../spite_documentation/repl.md#remote---repl-port

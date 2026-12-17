@@ -6,6 +6,12 @@ var names = Mapping.Names()
 var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
 var answer = Validators.Answer()
+var moved_folders = List<Mapping.MappedFolder>()
+var has_read_the_program = false
+var moved_relatives = List<String>()
+var moved_words = List<String>()
+var moved_sharing = List<List<Mapping.ClassFile>>()
+var moved_answers = List<Validators.Answer>()
 
 func Validator(starting_map: Mapping.FolderMap) {
     map = starting_map
@@ -14,6 +20,8 @@ func Validator(starting_map: Mapping.FolderMap) {
 func check(symbols: Symbols.SymbolTable): Validators.Answer {
     table = symbols
     answer = Validators.Answer()
+    has_read_the_program = false
+    forget_the_moves()
     var every = map.every_class()
     var index = 0
     while index < every.count() {
@@ -26,6 +34,23 @@ func check(symbols: Symbols.SymbolTable): Validators.Answer {
     }
     map.roots.each(check_the_prefixes_below)
     return answer
+}
+
+# ../../../../../spite_documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func find_the_moves(symbols: Symbols.SymbolTable) {
+    table = symbols
+    answer = Validators.Answer()
+    has_read_the_program = false
+    forget_the_moves()
+    map.roots.each(check_the_prefixes_below)
+}
+
+func forget_the_moves() {
+    moved_folders = List<Mapping.MappedFolder>()
+    moved_relatives = List<String>()
+    moved_words = List<String>()
+    moved_sharing = List<List<Mapping.ClassFile>>()
+    moved_answers = List<Validators.Answer>()
 }
 
 func check_the_prefixes_below(root: Mapping.MappedFolder) {
@@ -67,6 +92,50 @@ func check_the_prefixes(folder: Mapping.MappedFolder, relative: String) {
 }
 
 func check_a_prefix(folder: Mapping.MappedFolder, relative: String, word: String) {
+    var sharing = sharing_of(folder, word)
+    fallback sharing.count() >= 3
+    read_the_program()
+    var reason = reason_it_stays(folder, relative, word, sharing)
+    if reason.is_empty() {
+        moved_folders.append(folder)
+        moved_relatives.append(relative)
+        moved_words.append(word)
+        moved_sharing.append(sharing)
+        var fixable = Validators.Answer()
+        fixable.fix = moved_text(relative, word, sharing)
+        moved_answers.append(fixable)
+        return
+    }
+    var first_file = sharing.first()
+    crash first_file
+    var text = prefix_text(relative, word, sharing)
+    add_a_mistake(first_file.path, "{text} (the compiler leaves them as they are: {reason})")
+}
+
+# ../../../../../spite_documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func read_the_program() {
+    fallback not has_read_the_program
+    has_read_the_program = true
+    map.roots.each(read_a_root)
+}
+
+func read_a_root(root: Mapping.MappedFolder) {
+    var folder_path = "{root.path}/"
+    fallback not library.holds(folder_path)
+    read_a_folder(root)
+}
+
+func read_a_folder(folder: Mapping.MappedFolder) {
+    folder.files.each(read_a_file)
+    folder.folders.each(read_a_folder)
+}
+
+func read_a_file(file: Mapping.ClassFile) {
+    fallback not file.is_implicit and not library.holds(file.path) and not table.is_unchosen(file.path)
+    table.read_a_class(file)
+}
+
+func sharing_of(folder: Mapping.MappedFolder, word: String): List<Mapping.ClassFile> {
     var sharing = List<Mapping.ClassFile>()
     var index = 0
     while index < folder.files.count() {
@@ -78,22 +147,33 @@ func check_a_prefix(folder: Mapping.MappedFolder, relative: String, word: String
         }
         index = index + 1
     }
-    fallback sharing.count() >= 3
+    return sharing
+}
+
+# ../../../../../spite_documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func prefix_text(relative: String, word: String, sharing: List<Mapping.ClassFile>): String {
+    var named = shown_names(sharing)
+    var lowered = word.lower_case()
+    var new_names = shown_new_names(word, sharing)
+    return "{named} in '{relative}' all start with '{word}': a word every name repeats is a folder, so move them into the folder '{relative}{lowered}/' and name them {new_names}"
+}
+
+# ../../../../../spite_documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func moved_text(relative: String, word: String, sharing: List<Mapping.ClassFile>): String {
+    var named = shown_names(sharing)
+    var lowered = word.lower_case()
+    var new_names = shown_new_names(word, sharing)
+    return "{named} in '{relative}' all started with '{word}': a word every name repeats is a folder; moved them into the folder '{relative}{lowered}/', named them {new_names} and renamed every use"
+}
+
+func shown_names(sharing: List<Mapping.ClassFile>): String {
     var quoted = List<String>()
-    var renamed = List<String>()
-    var shown_index = 0
-    while shown_index < 3 {
-        var file = sharing[shown_index]
+    var index = 0
+    while index < 3 {
+        var file = sharing[index]
         crash file
         quoted.append("'{file.simple_name}'")
-        var length = file.simple_name.length()
-        var start = word.length()
-        var rest = file.simple_name.slice(start, length)
-        crash rest
-        if not rest.is_empty() {
-            renamed.append("'{rest}'")
-        }
-        shown_index = shown_index + 1
+        index = index + 1
     }
     var last = quoted.remove_last()
     crash last
@@ -103,14 +183,142 @@ func check_a_prefix(folder: Mapping.MappedFolder, relative: String, word: String
     if more > 0 {
         named = "{named} (and {more} more)"
     }
-    var first_file = sharing.first()
-    crash first_file
+    return named
+}
+
+func shown_new_names(word: String, sharing: List<Mapping.ClassFile>): String {
+    var renamed = List<String>()
+    var index = 0
+    while index < 3 {
+        var file = sharing[index]
+        crash file
+        var rest = rest_of(word, file.simple_name)
+        if not rest.is_empty() {
+            renamed.append("'{rest}'")
+        }
+        index = index + 1
+    }
+    return renamed.join(", ")
+}
+
+func rest_of(word: String, simple_name: String): String {
+    var length = simple_name.length()
+    var start = word.length()
+    var rest = simple_name.slice(start, length)
+    crash rest
+    return rest
+}
+
+# ../../../../../spite_documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func reason_it_stays(
+    folder: Mapping.MappedFolder,
+    relative: String,
+    word: String,
+    sharing: List<Mapping.ClassFile>,
+): String {
     var lowered = word.lower_case()
-    var new_names = renamed.join(", ")
-    add_a_mistake(
-        first_file.path,
-        "{named} in '{relative}' all start with '{word}': a word every name repeats is a folder, so move them into the folder '{relative}{lowered}/' and name them {new_names}",
-    )
+    var index = 0
+    while index < folder.folders.count() {
+        var inner = folder.folders[index]
+        if folder_name_of(inner) == lowered {
+            return "the folder '{relative}{lowered}/' is there already"
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < sharing.count() {
+        var file = sharing[index]
+        var reason = reason_a_file_stays(folder, word, file)
+        if not reason.is_empty() {
+            return reason
+        }
+        index = index + 1
+    }
+    return reason_a_use_stays(word, sharing)
+}
+
+func reason_a_file_stays(folder: Mapping.MappedFolder, word: String, file: Mapping.ClassFile): String {
+    var shown = standard_library.shown(file.path)
+    if not table.may_move(file.path) or not table.may_fix_later(file.path) {
+        return "the compiler does not write {shown}"
+    }
+    if not is_named_once(file) {
+        return "another class is named '{file.simple_name}' too"
+    }
+    var hidden = hidden_by_the_move(folder, word, file)
+    if hidden {
+        return "it would hide the class '{hidden.namespace}'"
+    }
+    if holds_a_load(file) {
+        return "{shown} holds a 'load', which names a folder from where the file is"
+    }
+    return ""
+}
+
+func reason_a_use_stays(word: String, sharing: List<Mapping.ClassFile>): String {
+    var paths = Symbols.WrittenClassPaths(word, sharing)
+    var index = 0
+    while index < table.walks.count() {
+        var walk = table.walks[index]
+        var path = walk.file.path
+        if not table.may_fix_later(path) and paths.names_one(walk) {
+            var shown = standard_library.shown(path)
+            return "{shown} names one of them, and the compiler does not write it"
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func holds_a_load(file: Mapping.ClassFile): Boolean {
+    var tree = table.files[file.path]
+    fallback tree
+    var walk = AbstractSyntaxTree.Walk(tree)
+    return walk.statements.any(is_a_load)
+}
+
+func is_a_load(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
+    fallback found.statement
+    return found.statement.class == AbstractSyntaxTree.Shapes.Statements.LoadStatement
+}
+
+func is_named_once(moved: Mapping.ClassFile): Boolean {
+    var every = map.every_class()
+    var index = 0
+    while index < every.count() {
+        var class_file = every[index]
+        var is_another = class_file.path != moved.path
+        fallback not is_another or class_file.simple_name != moved.simple_name
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../../../spite_documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func hidden_by_the_move(folder: Mapping.MappedFolder, word: String, moved: Mapping.ClassFile): Mapping.ClassFile? {
+    var rest = rest_of(word, moved.simple_name)
+    var namespace = "{folder.namespace}.{word}.{rest}"
+    if rest.is_empty() {
+        namespace = "{folder.namespace}.{word}"
+    }
+    var segments = namespace.split(".")
+    var start = 1
+    while start < segments.count() {
+        var shorter = List<String>()
+        var index = start
+        while index < segments.count() {
+            var segment = segments[index]
+            shorter.append(segment)
+            index = index + 1
+        }
+        var hidden_name = shorter.join(".")
+        var hidden = class_reached_around(hidden_name, namespace)
+        if hidden and hidden.path != moved.path and not hidden.is_implicit {
+            return hidden
+        }
+        start = start + 1
+    }
+    return null
 }
 
 func is_a_counted_name(folder: Mapping.MappedFolder, file: Mapping.ClassFile): Boolean {

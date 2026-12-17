@@ -8,6 +8,7 @@ var assignments: HighIntermediaryRepresentation.Assignments? = null
 var trimmed_keys = List<String>()
 var counts_memory = false
 var counts_like_the_running = false
+var counts_in_states_like_the_running = false
 var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var fresh_by_constructor = Dictionary<String, List<String>>()
 var calls_of = Dictionary<String, Integer>()
@@ -113,6 +114,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         program.name_state(program.live_bytes_label, "memory.live_bytes")
     } else if program.hot_reload {
         lay_out_the_blocks_to_walk()
+        program.counts_in_states = counts_in_the_states()
     }
     if high.reload_check_point {
         program.prompt_flag_label = zeroed_count()
@@ -144,6 +146,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         stopping.write_the_stop()
     }
     study_the_cycles()
+    note_the_exit_circles()
     write_the_whole_class_objects()
     high.built_functions.each(lower_function)
     lower_the_unguarded_bodies()
@@ -348,15 +351,25 @@ func reads_the_live_memory(): Boolean {
 
 # ../../../OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
 func counts_the_memory(): Boolean {
-    if counts_memory or high.prompt or counts_like_the_running or reads_the_live_memory() {
+    if counts_memory or counts_like_the_running {
         return true
     }
-    fallback program.hot_reload
+    if program.hot_reload {
+        return layout.program.order.count() > _most_walked_classes
+    }
+    if high.prompt {
+        return true
+    }
+    return reads_the_live_memory()
+}
+
+# ../../../OPTIMIZATIONS.md#a-session-counts-its-memory-in-each-threads-state
+func counts_in_the_states(): Boolean {
+    if counts_in_states_like_the_running or high.prompt or reads_the_live_memory() {
+        return true
+    }
     crash high.context
-    if high.context.plan.has_a_session {
-        return true
-    }
-    return layout.program.order.count() > _most_walked_classes
+    return high.context.plan.has_a_session
 }
 
 # ../../../OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
@@ -1441,57 +1454,32 @@ func lower_the_site_texts() {
     program.lowered_functions.append(texts.state.function)
 }
 
+# ../../../ARCHITECTURE.md#the-list-let-go-at-exit
+func note_the_exit_circles() {
+    crash waits
+    var order = ExitOrder(layout.program, waits)
+    var index = 0
+    while index < high.model.order.count() {
+        var model = high.model.order[index]
+        if model.is_singleton {
+            note_an_exit_circle(order, model.key)
+        }
+        index = index + 1
+    }
+}
+
+func note_an_exit_circle(order: ExitOrder, class_key: String) {
+    var circle = order.cycle_of(class_key)
+    fallback circle.count() > 1
+    program.singletons_in_exit_circles.append(class_key)
+}
+
+# ../../../ARCHITECTURE.md#the-list-let-go-at-exit
 func destroy_the_singletons(lowering: FunctionLowering) {
-    var lowering_singletons = Singletons(lowering.state)
-    var head_label = lowering_singletons.made_singletons_label()
-    var head = lowering.new_register()
-    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(head, head_label)
-    lowering.emit(addressed)
-    var checking = lowering.new_block()
-    var destroying = lowering.new_block()
-    var done = lowering.new_block()
-    lowering.jump_to(checking)
-    lowering.switch_to(checking)
-    var record = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(record, head, 0, 'bits_64', true, "", false)
-    lowering.emit(loaded)
-    var zero = lowering.constant(0)
-    var empty = lowering.new_register()
-    var compared = LowIntermediaryRepresentation.Instructions.Compare(empty, 'equal', record, zero, true)
-    lowering.emit(compared)
-    var test = LowIntermediaryRepresentation.Instructions.Branch(empty, done, destroying)
-    lowering.emit(test)
-    lowering.switch_to(destroying)
-    var older = lowering.new_register()
-    var loaded_older = LowIntermediaryRepresentation.Instructions.Load(older, record, 8, 'bits_64', true, "", false)
-    lowering.emit(loaded_older)
-    var popped = LowIntermediaryRepresentation.Instructions.Store(head, 0, older, 'bits_64', "", false)
-    lowering.emit(popped)
-    var object = lowering.new_register()
-    var loaded_object = LowIntermediaryRepresentation.Instructions.Load(object, record, 0, 'bits_64', true, "", false)
-    lowering.emit(loaded_object)
-    var destroy = lowering.new_register()
-    var loaded_destroy = LowIntermediaryRepresentation.Instructions.Load(
-        destroy,
-        record,
-        24,
-        'bits_64',
-        true,
-        "",
-        false,
-    )
-    lowering.emit(loaded_destroy)
-    var arguments = List<Integer>()
-    arguments.append(object)
-    var called = LowIntermediaryRepresentation.Instructions.CallAt(-1, destroy, arguments, false, -1, 0)
-    lowering.emit(called)
-    var cleared = LowIntermediaryRepresentation.Instructions.Store(record, 0, zero, 'bits_64', "", false)
-    lowering.emit(cleared)
-    var destroyed = lowering.constant(3)
-    var marked = LowIntermediaryRepresentation.Instructions.Store(record, 16, destroyed, 'bits_64', "", false)
-    lowering.emit(marked)
-    lowering.jump_to(checking)
-    lowering.switch_to(done)
+    crash waits
+    var order = ExitOrder(layout.program, waits)
+    var turns = ExitTurns(lowering, order)
+    turns.destroy_the_singletons()
 }
 
 # ../../../../spite_documentation/repl.md#how-it-works
