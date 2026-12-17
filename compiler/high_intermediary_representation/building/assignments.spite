@@ -102,6 +102,15 @@ func assign_a_name(
         return
     }
     var own = literals.this_value()
+    if own.value_type.kind == 'scalar' {
+        var number_attribute = Validators.HighIntermediaryRepresentation.NumberAttribute.Validator()
+        var number_attribute_answer = number_attribute.check(state.context, own.value_type, attribute)
+        state.context.tell(number_attribute_answer)
+        if number_attribute_answer.is_a_mistake() {
+            state.values.go_on_past_a_mistake()
+            return
+        }
+    }
     state.context.scope.forget(target.name)
     assign_an_attribute(statement, own, attribute, "this.{target.name}")
 }

@@ -524,8 +524,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Buys**: `var paint: Color = "#ff8000"` and `client.connect("127.0.0.1", 8080)` need no narrowing, and a mistyped
   literal cannot reach a run.
 - **Falls back**: the evaluator (`proofs/literal_conversions/evaluator.spite`) walks the high representation over its
-  own model of objects; it stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
-  a foreign call other than `strtod`/`strtof` of `ucrtbase.dll`, a singleton, a write through a `this` it did not
+  own model of objects, and reads a decimal itself where the library reads one (`Double._decimal_of`, `Float._decimal_of`,
+  which each system's folder implements, D4802), so it never asks a system library; it stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
+  a foreign call, a singleton, a write through a `this` it did not
   make, a function value, a reflected class, a `stop`, an arithmetic that would halt or overflow, a read past a
   buffer, or more than 1 000 000 steps for one literal (20 000 000 for all the literals written in the program's own
   classes). A literal in a library class counts only its own 1 000 000 (spite_compiler#798). A literal the compiler
@@ -1057,7 +1058,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Rule**: a maths member whose receiver and arguments are known is answered by the compiler, a not-a-number answer
   excepted ([standard_library.md](../spite_documentation/standard_library.md#maths)).
 - **Buys**: no call at run time.
-- **Falls back**: one call into the C library, or one instruction.
+- **Falls back**: the call of the library's Spite function (D4813), or one instruction.
 - **Lives in**: the passes `low_optimization_passes/compile_time_evaluation` and `constant_folding`; see
   `OPTIMIZATIONS.md`.
 - **Checked by**: tests/maths_folding; conformance/maths_constant_assigned, conformance/maths_constant_called,

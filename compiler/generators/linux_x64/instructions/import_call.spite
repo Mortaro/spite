@@ -3,6 +3,7 @@ var encoder = Generators.X64.Encoder()
 var fixups = Generators.LinuxX64.Fixups(state)
 var frames = Generators.LinuxX64.Frames(state)
 var routine_registers = [1, 2, 8, 9]
+var routines = Generators.LinuxX64.SystemRoutines(state)
 
 func ImportCall(starting_state: Generators.LinuxX64.EmitterState) {
     state = starting_state
@@ -32,11 +33,11 @@ func emit(calling: LowIntermediaryRepresentation.Instructions.ImportCall) {
         }
         index = index + 1
     }
-    if calling.library.is_empty() {
+    if calling.family.is_empty() {
         fixups.call_import(calling.name)
     } else {
-        crash calling.library == "ucrtbase.dll"
-        fixups.call_library_import(calling.name)
+        var routine = routines.routine_name(calling.family, calling.name, calling.answer_decimal_size)
+        fixups.call_library_import(routine)
     }
     if calling.answer_decimal_size > 0 {
         encoder.rax_from_the_first_decimal_register(calling.answer_decimal_size == 8)
