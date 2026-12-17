@@ -1458,7 +1458,8 @@ the name for HTTP's `host`; `null` when neither), `"example.com".resolve_ip_addr
 address (IPv4 first), `to_string()` writes it as RFC 5952 does, `==` compares; no constructor and no network call
 takes text, so a program writes the literal (`var read: IpAddress = "127.0.0.1"`) or narrows a read `IpAddress?` and passes the `IpAddress`.
 Text has no `to_integer()` or `to_float()`, and there is no `to_ip_address()`: each is a conversion,
-`var count: Integer? = text`, `var address: IpAddress? = text`. `split("")` splits text into characters. `snake_case()`,
+`var count: Integer? = text`, `var address: IpAddress? = text`. `split("")` splits text into characters, and
+`runes()` answers them as a `List<Rune>`; `last_index_of(text)` is the last start, an `Integer?`. `snake_case()`,
 `camel_case()` and `pascal_case()` respell a text's words (`"total_count".camel_case()` is `totalCount`, `.pascal_case()`
 `TotalCount`, `"TotalCount".snake_case()` `total_count`); words end at `_`, `-`, `.` and spaces (dropped, so `"_kit"`
 is `kit`), before a capital after a small letter or digit, and before the last capital of a run a small letter follows
@@ -1593,7 +1594,7 @@ given to the serializer, keyed by the attribute (`{MeshRecord.attributes["minimu
 a class never declares `json_key_<attribute>()`, which is an error; a writer given `keys` walks the class's attributes itself, so the class's own `to_json()` is not used by it. A function value anywhere in what they see, a `type` for JSON and a `type` asking for a function for bytes, a union for the readers and `BinaryWriter`, and for `JsonWriter` a union with a member that answers no `to_json()`, is a compile error at
 the line that makes the writer or reader (`JsonReader cannot read 'Owner': 'Owner.pet' is the union Pet, ...`, `... 'Holder.pets' is the union Pet, and its member Dog answers no to_json(): ...`):
 keep what they see to the kinds above ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md)).
-Measure with `clock.elapsed()` (`var clock = Clock()` beside the attributes, a singleton), the monotonic clock: a `Duration`; subtract two readings (`clock.elapsed() - started`). Every wait is a `Duration` too: `var frame_time = Duration(16, 'milliseconds')`, then `program.sleep(frame_time)`.
+Measure with `clock.elapsed()` (`var clock = Clock()` beside the attributes, a singleton), the monotonic clock: a `Duration`; subtract two readings (`clock.elapsed() - started`). Every wait is a `Duration` too: `var frame_time = Duration(16, 'milliseconds')`, then `program.sleep(frame_time)`. `duration.fraction('seconds')` is its length as a `Float` (`1.5` for 1500 milliseconds), the step a frame multiplies by.
 To time one function, `var benchmark = Benchmark(work)` calls `work` (no arguments, passed by name) once between two
 readings: `benchmark.answer` is what it answered (a `Benchmark<Nothing>` for one that answers nothing) and
 `benchmark.duration` a `Duration` (`benchmark.duration.total('microseconds')`). There is no `clock.benchmark(...)`.
@@ -1651,7 +1652,8 @@ runs on, a floor it starts on included). Vectors: `Vector2.cross` (a number), `p
 is refused). Colours: `Color(0.2, 0.5, 0.9, 1.0)` holds `red`, `green`, `blue`, `alpha` from 0 to 1, its one
 constructor (all four always: `Color(r, g, b)` is an error); text becomes one only through a conversion, `var read: Color? = text`, a `Color?` (a literal needs no narrowing, `var read: Color = "#ff6347"`) (also `rgb()`, `rgba()`, `hsl()`,
 `hsla()` and CSS names; `null` for text naming none, so `crash` it), written with `to_hexadecimal_string()`, `to_rgb_string()`, `to_hsl_string()` (each clamps every channel, alpha too, to 0 to 1), converted with
-`to_linear()` and `to_standard_rgb()`. Animation and shading: `CubicBezier(start, first_handle, second_handle, end)`
+`to_linear()` and `to_standard_rgb()`; `luminance()` (of the channels as they are, so a linear colour's),
+`scaled(factor)` (red, green, blue; alpha kept) and `a * b` channel by channel. Animation and shading: `CubicBezier(start, first_handle, second_handle, end)`
 with `y_at_x(x)`, `var easing = Easing()` then `easing.in_out_cubic(amount)` and the rest, `Noise(seed)` (an `UnsignedInteger` seed) with
 `gradient_2d(x, y)` and `interleaved_gradient`, `Random(seed)` for dice (xoshiro256\*\* seeded through SplitMix64,
 the same sequence for a `Long` seed on every machine and library version; `Random(null)` or `Random.Unpredictable()`

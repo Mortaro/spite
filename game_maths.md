@@ -325,7 +325,10 @@ else (a wrong count of digits or numbers, a letter where a number goes, a missin
 `to_hexadecimal_string()`, which adds two digits for alpha when alpha is below 1 (`#33669940`).
 A colour writes itself back as `to_hexadecimal_string()`, `to_rgb_string()` and `to_hsl_string()`, and
 `to_linear()` and `to_standard_rgb()` convert between the sRGB a picker or a texture holds and the linear light a
-shader adds up, leaving alpha alone. The channels are not clamped when set (`Color(2.0, -1.0, 0.5, 1.0)` reads back
+shader adds up, leaving alpha alone. `luminance()` is the brightness the eye sees, `0.2126 * red + 0.7152 * green +
+0.0722 * blue`, of the channels as they are, so it is the relative luminance of a linear colour: ask
+`color.to_linear().luminance()` of an sRGB one. `scaled(factor)` multiplies red, green and blue by `factor` and keeps
+alpha, and `a * b` (`multiply`) multiplies channel by channel, alpha included, as a tint or a light does. The channels are not clamped when set (`Color(2.0, -1.0, 0.5, 1.0)` reads back
 as it was given, and so do the results of `linear_interpolate`); writing clamps each channel, alpha included, to 0 to 1 and rounds it
 to a byte, so that colour is `#ff0080`. Read from text, a channel above 255 or below 0 is held at the end
 (`rgb(300, -5, 0)` is `rgb(255, 0, 0)`) and a hue may be any number of turns, negative or past 360. `==` is exact:

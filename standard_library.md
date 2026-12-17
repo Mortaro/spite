@@ -173,6 +173,8 @@ ADA 3 null da d
 | `byte_at(index)` | `Integer` | the byte itself; below 0 or past the end halts, naming the index and the length |
 | `contains(text)`, `starts_with(text)`, `ends_with(text)` | `Boolean` | |
 | `index_of(text)` | `Integer?` | the byte where `text` first starts; `null` when it is absent |
+| `last_index_of(text)` | `Integer?` | the byte where `text` last starts; `null` when it is absent |
+| `runes()` | `List<Rune>` | every character in order, each a [`Rune`](#rune); walk it with `each` or a `while` |
 | `replace(from, to)` | `String` | replaces every occurrence |
 | `trim()`, `upper_case()`, `lower_case()` | `String` | |
 | `split(separator)` | `List<String>` | an empty separator, `split("")`, gives one text per character |
