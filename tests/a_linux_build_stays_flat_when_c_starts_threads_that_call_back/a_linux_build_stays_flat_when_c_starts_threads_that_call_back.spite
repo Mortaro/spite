@@ -1,0 +1,49 @@
+# ../../../spite_documentation/foreign_libraries.md#a-library-that-needs-the-c-library
+
+var console = Console()
+
+var fixture = DynamicLibrary()
+
+var _warm_up_threads = 200
+var _threads = 3000
+var _allowed_growth_in_kilobytes = 2048
+
+func ALinuxBuildStaysFlatWhenCStartsThreadsThatCallBack() {
+    var fixture_opened = fixture.load_file(
+        "tests/a_linux_build_stays_flat_when_c_starts_threads_that_call_back/fixture.so",
+    )
+    crash fixture_opened
+    fixture.declarations["add_on_new_threads"] = DynamicLibrary.FunctionDeclaration(
+        "add_on_new_threads",
+        [
+            DynamicLibrary.Argument("count", Integer)
+            DynamicLibrary.Argument("add", Long)
+            DynamicLibrary.Argument("context", Long)
+        ],
+        Long,
+    )
+    fixture.declarations["resident_kilobytes"] = DynamicLibrary.FunctionDeclaration("resident_kilobytes", [], Long)
+    var tally = Tally()
+    var adding = ForeignCallback(tally.doubled, 'context_last')
+    var warm = add_on_new_threads(_warm_up_threads, adding.address, adding.context)
+    console.print("the first threads added up to", warm)
+    var before = resident_kilobytes()
+    var total = add_on_new_threads(_threads, adding.address, adding.context)
+    console.print("the next threads added up to", total)
+    var after = resident_kilobytes()
+    var grew = after - before
+    console.print("the memory stayed flat:", grew < _allowed_growth_in_kilobytes)
+}
+
+func add_on_new_threads(count: Integer, add: Long, context: Long): Long {
+    var call = DynamicLibrary.Call(fixture.declarations["add_on_new_threads"])
+    call.arguments["count"] = count
+    call.arguments["add"] = add
+    call.arguments["context"] = context
+    return call.call()
+}
+
+func resident_kilobytes(): Long {
+    var call = DynamicLibrary.Call(fixture.declarations["resident_kilobytes"])
+    return call.call()
+}
