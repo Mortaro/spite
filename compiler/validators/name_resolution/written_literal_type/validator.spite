@@ -39,6 +39,59 @@ func check_the_generic_arguments(
     return answer
 }
 
+# ../../../../../spite_documentation/values_and_types.md#a-literal-says-its-own-type
+func check_a_constructor(
+    written: Compiler.Type?,
+    declared: Model.Type?,
+    inferred: String,
+    tree: AbstractSyntaxTree.Shapes.SourceFile?,
+): Validators.Answer {
+    var answer = Validators.Answer()
+    fallback tree and written and declared
+    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType
+    fallback not written.is_nullable and not written.arguments.is_empty()
+    fallback declared.kind == 'object' and not declared.is_nullable
+    fallback not inferred.is_empty() and inferred == declared.name
+    answer.fix = "remove the written type"
+    return answer
+}
+
+func constructor_call_of(value: Compiler.Expression?): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
+    fallback value
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback value.generic_arguments.is_empty() and not value.arguments.is_empty()
+    return value
+}
+
+func literal_argument_types(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): List<Model.Type> {
+    var argument_types = List<Model.Type>()
+    var index = 0
+    while index < call.arguments.count() {
+        var argument = call.arguments[index]
+        var literal_type = literal_type_of(argument)
+        if not literal_type {
+            return List<Model.Type>()
+        }
+        argument_types.append(literal_type)
+        index = index + 1
+    }
+    return argument_types
+}
+
+func literal_type_of(argument: Compiler.Expression?): Model.Type? {
+    var literal = number_literal_of(argument)
+    if literal and literal.kind == 'decimal_literal' {
+        return Model.Type('scalar', "Float")
+    }
+    if literal {
+        return Model.Type('scalar', "Integer")
+    }
+    fallback argument
+    fallback argument.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    fallback argument.kind == 'keyword_true' or argument.kind == 'keyword_false'
+    return Model.Type('scalar', "Boolean")
+}
+
 func number_literal_of(value: Compiler.Expression?): AbstractSyntaxTree.Shapes.Expressions.LiteralExpression? {
     fallback value
     if value.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and value.operator == 'minus' {
