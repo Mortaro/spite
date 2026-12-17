@@ -383,8 +383,9 @@ itself. Compile times are not quoted here until they are measured on the compile
 treat Spite as an experiment. [DECISIONS.md](https://github.com/Spite-Language/mortaros_spite/blob/master/DECISIONS.md)
 
 **Which platforms?** The compiler runs on Windows on x64 and builds programs for Windows and for Linux on x64.
-A Linux build is a static executable, and files, sockets, processes and foreign libraries
-are not built for it yet ([compiler.md](compiler.md#linux-builds)). Other systems and the web are planned. [docs/targets.md](targets.md)
+A Linux build is a static executable that runs files, sockets and processes on raw system calls and opens a
+self-contained shared object with Spite's own loader; hot reload and the REPL are not built for it yet
+([compiler.md](compiler.md#linux-builds)). Other systems and the web are planned. [docs/targets.md](targets.md)
 
 **How do I install it and run hello world?** Spite needs no C toolchain: the compiler is a program written in Spite
 that writes the executable itself. [docs/getting_started.md](getting_started.md)
