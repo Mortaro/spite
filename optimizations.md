@@ -1633,6 +1633,41 @@ What you can observe: the time and the same output. A `--trace-fallbacks` build 
 lines when the loop ends, in the same order. A crash inside a band may report a ring without the fallbacks of the
 positions before it, as a banded crash may already be a later position's.
 
+### A pass may ask a singleton that remembers answers, and read files
+
+```spite
+singleton
+
+var known = Dictionary<String, Integer>()
+
+func length_of(name: String): Integer {
+    var found = known[name]
+    if found {
+        return found
+    }
+    var file_path: Path? = "shelf/{name}.txt"
+    crash file_path
+    var text = File(file_path).read_as_string()
+    crash text
+    var length = text.length()
+    known[name] = length
+    return length
+}
+```
+
+A pass in bands may call a function like `length_of`: one of a singleton that keeps earlier answers in a list or
+dictionary only its own functions make and use, by a key the function was given. Whatever the function writes, apart
+from those caches, it writes before reading it on each call, so the answer for a key is the same whichever band asks
+first. Bands reach the singleton, so it takes its lock, and two bands never run its functions at once. A pass may
+also read files (`read_as_string`, `read_as_buffer`, `read_buffer_at`, `byte_count`, `exists`, `last_written`):
+nothing in the bands writes them, and a band waits on a read as on any other wait. A pass that writes, removes or
+moves a file, or whose remembered answer has another effect, runs in order.
+
+A loop whose passes name a singleton runs in bands only when that singleton is already made as the loop starts;
+otherwise it runs in order, so the bands never make one.
+
+What you can observe: the time and the same output. Not in `--hot-reload`, `--repl` or `--development` builds.
+
 ### Calls in a row that only compute a number run at once
 
 ```spite

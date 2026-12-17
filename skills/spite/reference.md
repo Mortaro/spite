@@ -1509,7 +1509,9 @@ calls down and they run after the loop, in the list's order, so a pass that also
 order); a `while` pass may also write attributes of the
 object that holds the loop when it writes each before reading it (each band works on a copy, and the band with the
 last position writes them back; one a pass may skip must not be read after the loop); a pass may read the other
-items when no pass changes one, and read a singleton it names; bands take small chunks of the list in turn, so uneven
+items when no pass changes one, read a singleton it names (bands run only when that singleton is already made as
+the loop starts), call a singleton that remembers answers by key in a list or dictionary only it uses (under its
+lock), and read files; bands take small chunks of the list in turn, so uneven
 passes balance across the threads; what it runs at once prints what running in order prints, and the first crash stops
 the program. Counts are atomic only in code a band or other work runs; the code around the bands counts plainly.
 There is no lock, atomic or thread-local class to name: keep per-thread data in locals and shared data
