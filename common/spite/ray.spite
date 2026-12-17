@@ -39,25 +39,45 @@ func hit_plane(plane: Plane): Float? {
 }
 
 func hit_box(box: AxisAlignedBox): Float? {
-    var inverse_x = 1.0 / direction_x
-    var inverse_y = 1.0 / direction_y
-    var inverse_z = 1.0 / direction_z
-    var first_x = (box.lowest_x - origin_x) * inverse_x
-    var second_x = (box.highest_x - origin_x) * inverse_x
-    var first_y = (box.lowest_y - origin_y) * inverse_y
-    var second_y = (box.highest_y - origin_y) * inverse_y
-    var first_z = (box.lowest_z - origin_z) * inverse_z
-    var second_z = (box.highest_z - origin_z) * inverse_z
-    var enter_x = first_x.minimum(second_x)
-    var enter_y = first_y.minimum(second_y)
-    var enter_z = first_z.minimum(second_z)
-    var leave_x = first_x.maximum(second_x)
-    var leave_y = first_y.maximum(second_y)
-    var leave_z = first_z.maximum(second_z)
-    var entering = enter_x.maximum(enter_y)
-    entering = entering.maximum(enter_z)
-    var leaving = leave_x.minimum(leave_y)
-    leaving = leaving.minimum(leave_z)
+    var entering: Float = -340282346638528859811704183484516925440.0
+    var leaving: Float = 340282346638528859811704183484516925440.0
+    var bounded = false
+    if direction_x == 0.0 {
+        fallback origin_x >= box.lowest_x and origin_x <= box.highest_x
+    } else {
+        var first_x = (box.lowest_x - origin_x) / direction_x
+        var second_x = (box.highest_x - origin_x) / direction_x
+        var enter_x = first_x.minimum(second_x)
+        var leave_x = first_x.maximum(second_x)
+        entering = entering.maximum(enter_x)
+        leaving = leaving.minimum(leave_x)
+        bounded = true
+    }
+    if direction_y == 0.0 {
+        fallback origin_y >= box.lowest_y and origin_y <= box.highest_y
+    } else {
+        var first_y = (box.lowest_y - origin_y) / direction_y
+        var second_y = (box.highest_y - origin_y) / direction_y
+        var enter_y = first_y.minimum(second_y)
+        var leave_y = first_y.maximum(second_y)
+        entering = entering.maximum(enter_y)
+        leaving = leaving.minimum(leave_y)
+        bounded = true
+    }
+    if direction_z == 0.0 {
+        fallback origin_z >= box.lowest_z and origin_z <= box.highest_z
+    } else {
+        var first_z = (box.lowest_z - origin_z) / direction_z
+        var second_z = (box.highest_z - origin_z) / direction_z
+        var enter_z = first_z.minimum(second_z)
+        var leave_z = first_z.maximum(second_z)
+        entering = entering.maximum(enter_z)
+        leaving = leaving.minimum(leave_z)
+        bounded = true
+    }
+    if not bounded {
+        return 0.0
+    }
     fallback leaving >= 0.0 and entering <= leaving
     if entering >= 0.0 {
         return entering
