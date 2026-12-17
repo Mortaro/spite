@@ -787,6 +787,14 @@ func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Value
     var receiver_origin = origin_of(current, call.receiver)
     note_a_set_call(call, receiver_origin)
     var argument_origins = origins_of(current, call.arguments)
+    var reading = FileReads()
+    if reading.is_a_file_read(call.function) {
+        return checked(fresh, call.function.answer)
+    }
+    if is_a_memo_call(call, argument_origins) {
+        add_once(read_singletons, call.function.owner)
+        return checked(shared, call.function.answer)
+    }
     var function_key = call.function.key()
     var is_built = built_by_key.contains(function_key)
     fallback not is_plain_receiver(call.receiver) or is_built
@@ -973,6 +981,20 @@ func origin_of_a_singleton(
     study_the_making(made, argument_origins)
     add_once(read_singletons, model.key)
     return shared
+}
+
+# ../../../../PROOFS.md#a-singleton-that-remembers-answers-is-read-under-its-lock
+func is_a_memo_call(call: HighIntermediaryRepresentation.Values.Call, argument_origins: List<Integer>): Boolean {
+    var model = high.model.class_named(call.function.owner)
+    fallback model and model.is_singleton
+    var index = 0
+    while index < argument_origins.count() {
+        var origin = argument_origins[index]
+        fallback origin == 0 or origin == shared
+        index = index + 1
+    }
+    var memos = MemoSingletons(high, built_by_key)
+    return memos.is_a_memo(call.function)
 }
 
 func note_a_singleton_read(class_key: String) {
