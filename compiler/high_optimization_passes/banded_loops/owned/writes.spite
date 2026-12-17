@@ -33,6 +33,7 @@ var own_written = List<String>()
 var element_written = false
 var shared_element_read = ""
 var read_singletons = List<String>()
+var checking_deferred = List<String>()
 var guards_made_singletons = false
 var guarded_singletons = List<String>()
 var touched_singletons = List<String>()
@@ -59,6 +60,23 @@ func Writes(
 ) {
     high = starting_high
     built_by_key = starting_built
+}
+
+# ../../../../PROOFS.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func proves_a_deferral(function: Model.FunctionModel): Boolean {
+    stored_changed = true
+    while stored_changed and not gave_up {
+        stored_changed = false
+        answers = Dictionary<String, Integer>()
+        var argument_origins = List<Integer>()
+        while argument_origins.count() < function.parameters.count() {
+            argument_origins.append(shared)
+        }
+        var no_bindings = Bindings()
+        var answered = study(function, fresh, argument_origins, no_bindings)
+        fallback is_known(answered)
+    }
+    return not gave_up
 }
 
 # ../../../../PROOFS.md#every-loop-in-a-proof-settles-with-no-round-limit
@@ -824,7 +842,8 @@ func is_a_deferred_call(current: Study, call: HighIntermediaryRepresentation.Val
         fallback reads(current, argument)
         index = index + 1
     }
-    return true
+    var confinement = DeferredConfinement(high, built_by_key)
+    return confinement.keeps_to_its_singleton(function, checking_deferred)
 }
 
 func keep_the_deferred() {
