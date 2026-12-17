@@ -7,6 +7,7 @@ var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
 var answer = Validators.Answer()
 var moved_folders = List<Mapping.MappedFolder>()
+var has_read_the_program = false
 var moved_relatives = List<String>()
 var moved_words = List<String>()
 var moved_sharing = List<List<Mapping.ClassFile>>()
@@ -18,6 +19,7 @@ func Validator(starting_map: Mapping.FolderMap) {
 func check(symbols: Symbols.SymbolTable): Validators.Answer {
     table = symbols
     answer = Validators.Answer()
+    has_read_the_program = false
     forget_the_moves()
     var every = map.every_class()
     var index = 0
@@ -37,6 +39,7 @@ func check(symbols: Symbols.SymbolTable): Validators.Answer {
 func find_the_moves(symbols: Symbols.SymbolTable) {
     table = symbols
     answer = Validators.Answer()
+    has_read_the_program = false
     forget_the_moves()
     map.roots.each(check_the_prefixes_below)
 }
@@ -89,6 +92,7 @@ func check_the_prefixes(folder: Mapping.MappedFolder, relative: String) {
 func check_a_prefix(folder: Mapping.MappedFolder, relative: String, word: String) {
     var sharing = sharing_of(folder, word)
     fallback sharing.count() >= 3
+    read_the_program()
     var reason = reason_it_stays(folder, relative, word, sharing)
     if reason.is_empty() {
         moved_folders.append(folder)
@@ -101,6 +105,29 @@ func check_a_prefix(folder: Mapping.MappedFolder, relative: String, word: String
     crash first_file
     var text = prefix_text(relative, word, sharing)
     add_a_mistake(first_file.path, "{text} (the compiler leaves them as they are: {reason})")
+}
+
+# ../../../../../spite_documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func read_the_program() {
+    fallback not has_read_the_program
+    has_read_the_program = true
+    map.roots.each(read_a_root)
+}
+
+func read_a_root(root: Mapping.MappedFolder) {
+    var folder_path = "{root.path}/"
+    fallback not library.holds(folder_path)
+    read_a_folder(root)
+}
+
+func read_a_folder(folder: Mapping.MappedFolder) {
+    folder.files.each(read_a_file)
+    folder.folders.each(read_a_folder)
+}
+
+func read_a_file(file: Mapping.ClassFile) {
+    fallback not file.is_implicit and not library.holds(file.path) and not table.is_unchosen(file.path)
+    table.read_a_class(file)
 }
 
 func sharing_of(folder: Mapping.MappedFolder, word: String): List<Mapping.ClassFile> {

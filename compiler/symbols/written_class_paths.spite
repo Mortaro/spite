@@ -1,6 +1,8 @@
 var old_names = List<String>()
 var new_names = List<String>()
 var namespaces = List<List<String>>()
+var moved_paths = List<String>()
+var is_inside = false
 var writes = false
 var changed = false
 var word: String
@@ -11,6 +13,7 @@ func WrittenClassPaths(starting_word: String, moved: List<Mapping.ClassFile>) {
     var index = 0
     while index < moved.count() {
         var file = moved[index]
+        moved_paths.append(file.path)
         var length = file.simple_name.length()
         var start = word.length()
         var rest = file.simple_name.slice(start, length)
@@ -39,6 +42,7 @@ func rewrite(walk: AbstractSyntaxTree.Walk): Boolean {
 
 func walked(walk: AbstractSyntaxTree.Walk): Boolean {
     changed = false
+    is_inside = moved_paths.contains(walk.file.path)
     walk.file.declarations.each(rewrite_a_declaration)
     walk.statements.each(rewrite_a_statement)
     walk.expressions.each(rewrite_an_expression)
@@ -210,7 +214,9 @@ func path_through_the_word(segments: List<String>, at: Integer, rest: String): L
     var index = 0
     while index < segments.count() {
         var segment = segments[index]
-        if index == at {
+        if index == at and is_inside and at == 0 {
+            path.append(rest)
+        } else if index == at {
             path.append(word)
             path.append(rest)
         } else {
