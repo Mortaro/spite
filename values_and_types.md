@@ -637,7 +637,13 @@ The same holds for the `<...>` of a construction whose literal arguments already
 `Vector3<Float>(1.2, 1.3, 1.8)` becomes `Vector3(1.2, 1.3, 1.8)`, an argument, a `return` or a default alike, while
 `List<Integer>()` and `Dictionary<String, Long>()` keep theirs, since nothing in their arguments says them, and so
 does a construction with an argument that is not a literal
-([metaprogramming.md](metaprogramming.md#generics-and-codegen-values-)). Neither fix is written where it cannot be:
+([metaprogramming.md](metaprogramming.md#generics-and-codegen-values-)). A type written beside such a construction
+says it twice the same way and goes: `var spot: Vector3<Float> = Vector3(1.0, 2.0, 3.0)` becomes
+`var spot = Vector3(1.0, 2.0, 3.0)`, on an attribute or a local, and `var mixed: Vector3<Float> = Vector3(1, 2.5, 0)`
+becomes `var mixed = Vector3(1.0, 2.5, 0.0)`, its whole numbers getting their point
+([below](#a-decimal-is-written-with-its-point)). It stays where it says more: `T?`, a `type`, a union, a parent
+class, another codegen value than the arguments give, or an argument that is not a literal
+(`var moved: Vector3<Float> = Vector3(start, 2.0, 3.0)`). None of these fixes is written where it cannot be:
 inside a generic class, in a walk's copy, in a file holding markup, or in the standard library seen from a program.
 
 ### A decimal is written with its point

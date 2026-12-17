@@ -429,8 +429,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   beside a literal that already says it is removed with a `fixed:` line, `var scale: Float = 1` becoming
   `var scale = 1.0`; `Long`, `Double`, `T?`, a `type` or a union stay), and leave out the `<...>` literal arguments
   decide: `Vector3(1.2, 1.3, 1.8)`, not `Vector3<Float>(...)` (rewritten the same way); `List<Integer>()` and a
-  construction with a non-literal argument keep theirs. Neither is fixed in a generic class, a walk's copy or a file
-  with markup.
+  construction with a non-literal argument keep theirs. A type written beside such a construction goes too:
+  `var spot: Vector3<Float> = Vector3(1.0, 2.0, 3.0)` becomes `var spot = Vector3(1.0, 2.0, 3.0)` (`T?`, a `type`,
+  a union, a parent class or a non-literal argument keep it). None is fixed in a generic class, a walk's copy or a
+  file with markup.
 - An attribute's type may be left out when the compiler reads it from the default's signatures, as a local's: a literal,
   a list or dictionary literal (a literal is the library's type whatever the class is named), a constructor (a generic
   one's `<...>` read from its arguments, `var still = Vector3(0.0, 0.0, 0.0)`), a class's function (`var full = Thing.Full()` is what `Full` answers),
