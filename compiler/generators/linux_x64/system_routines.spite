@@ -132,10 +132,31 @@ func emit_the_routines() {
         }
         index = index + 1
     }
+    if state.program.hot_reload {
+        var every = every_routine()
+        index = 0
+        while index < every.count() {
+            var routine = every[index]
+            if not names.contains(routine) {
+                names.append(routine)
+            }
+            index = index + 1
+        }
+    }
+    state.routine_names = names
     if names.contains("GetProcAddress") or names.contains("LoadLibraryA") {
         emit_the_carried_functions()
     }
     names.each(emit_a_routine)
+}
+
+# ../../../ARCHITECTURE.md#the-linux-target
+func every_routine(): List<String> {
+    var bodies = simple_bodies()
+    var every = bodies.keys()
+    var written = written_routines()
+    written.each(every.append)
+    return every
 }
 
 # ../../../ARCHITECTURE.md#the-targets
@@ -294,7 +315,13 @@ func answers(name: String): Boolean {
     if simple {
         return true
     }
-    var written = [
+    var written = written_routines()
+    return written.contains(name)
+}
+
+# ../../../ARCHITECTURE.md#the-linux-target
+func written_routines(): List<String> {
+    return [
         "LoadLibraryA"
         "GetProcAddress"
         "WriteFile"
@@ -321,7 +348,6 @@ func answers(name: String): Boolean {
         "pause"
         "processor_count"
     ]
-    return written.contains(name)
 }
 
 # ../../../OPTIMIZATIONS.md#the-stack-guard-is-a-call-of-the-system
@@ -414,6 +440,11 @@ func emit_the_threads_body(name: String) {
 }
 
 func simple_body(name: String): String? {
+    var bodies = simple_bodies()
+    return bodies[name]
+}
+
+func simple_bodies(): Dictionary<String, String> {
     var bodies = Dictionary<String, String>()
     bodies["ExitProcess"] = "89 CF B8 E7 00 00 00 0F 05"
     bodies["GetStdHandle"] = "B8 F6 FF FF FF 29 C8 48 63 C0"
@@ -436,7 +467,7 @@ func simple_body(name: String): String? {
     bodies["clock_frequency"] = "48 C7 01 00 CA 9A 3B {_answer_one}"
     bodies["clock_ticks"] = "49 89 C8 48 83 EC 10 BF 01 00 00 00 48 89 E6 B8 E4 00 00 00 0F 05 48 8B 04 24 48 69 C0 00 CA 9A 3B 48 03 44 24 08 48 83 C4 10 49 89 00 {_answer_one}"
     bodies["GetModuleHandleA"] = "48 B8 00 00 40 00 00 00 00 00"
-    return bodies[name]
+    return bodies
 }
 
 # ../../../ARCHITECTURE.md#the-linux-target

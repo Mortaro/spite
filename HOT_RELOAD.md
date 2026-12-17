@@ -106,6 +106,9 @@ runtime) and of the function. The swap fills each cell with `LoadLibraryA` and `
 slot, and refuses the reload, naming both, when the system lacks the function. The manifest then lists the cell as
 that function's `import` (or `library`) line, so a later reload calls through it too. A program that never reloads
 pays nothing: its calls go through its import table as before.
+A Linux build imports nothing from the system: its calls go through a table of the program's own routines, which a
+hot-reload build fills for every routine the target has, so its reload finds each in the manifest
+([ARCHITECTURE.md](ARCHITECTURE.md#the-linux-target)).
 
 ## Crash reports inside reloaded code
 

@@ -48,8 +48,7 @@ func written(): Buffer {
     var code_count = code.count()
     var code_room = aligned(code_count, page_size)
     data_address = text_address + code_room
-    emitter.state.import_fixups.each(add_an_import)
-    emitter.state.library_imports.each(add_a_name)
+    imports = emitter.state.routine_names
     lay_out_the_data()
     patch_the_code()
     lay_out_the_section_names()
@@ -58,16 +57,6 @@ func written(): Buffer {
     write_padded(data, 8)
     write_the_section_headers()
     return file
-}
-
-func add_an_import(fixup: Generators.X64.Fixup) {
-    add_a_name(fixup.target)
-}
-
-func add_a_name(name: String) {
-    if not imports.contains(name) {
-        imports.append(name)
-    }
 }
 
 func aligned(size: Integer, alignment: Integer): Integer {
@@ -263,6 +252,14 @@ func label_address(label: Integer): Long {
     crash label_offset
     var base = image_base + data_address
     return base + label_offset
+}
+
+# ../../../HOT_RELOAD.md#the-manifest
+func import_address(name: String): Long {
+    var place = imports.index_of(name)
+    crash place
+    var base = image_base + data_address
+    return base + address_table_offset + 8 * place
 }
 
 func write_text_at(at: Integer, text: String) {

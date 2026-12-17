@@ -764,9 +764,24 @@ CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID`): the new thread's `fs` i
 record's thread identity when the thread ends and wakes its futex, which `WaitForSingleObject` waits on;
 `let_the_thread_go` gives the region back once the thread ended. A lock is a futex word (0 free, 1 held, 2 held with sleepers), a
 condition variable a futex sequence a wake steps (a sleeper may wake early, as on Windows), `Sleep(0)` is
-`sched_yield`, and `processor_count` counts the processors `sched_getaffinity` allows. What a Linux build cannot do yet is refused by the target: a hot-reload or REPL build by `refusals.spite`
-(`check_the_swaps`, spite_compiler#297), since the library's `linux` folder swaps code in and reads typed lines
-already but the generator writes no reload host for Linux.
+`sched_yield`, and `processor_count` counts the processors `sched_getaffinity` allows.
+A hot-reload build writes the Windows parts (HOT_RELOAD.md) from the same files: `function_spans`, `reference`,
+`reload_host_writing` and `reload_library` read the ELF writer's addresses (`import_address` is a cell of the table of
+routine addresses). The routines code reaches by offset (the stop routine, `_start`, the small blocks, the crash
+rescues and the first-call stub) end at `routines_end` and make the routines' digest; the system routines after the
+functions are reached only through the table, so a reload neither copies nor digests them. Such a build carries
+every routine the target answers (`SystemRoutines.every_routine`), each listed in the manifest as an `import` (one
+the lowering calls as a library function as a `library`), so changed code calling a routine the running program
+never called finds its cell; a name the running program lacks gets a cell in the reload library, which the
+library's `_imports_answered` refuses by name. `crash_rescues.spite` and `first_calls.spite` are the Windows routines
+with `fs` for `gs`, `rdi` and `rsi` for the arguments they pass (the function value's receiver, the check point's
+reloader, `ReloadPoint.first_call`'s receiver and start) and `pause` for `Sleep`. A native fault comes to
+`_crash_rescue` from the signal handler, on the signal stack with the signal blocked, so the rescue unblocks
+`SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` (`rt_sigprocmask`) before it goes on at the armed record's stack; the
+stack guard needs no rearming (`rearm_the_guard` answers 1: a thread's guard page stays). What a Linux build cannot
+do yet is refused by the target: a hot-reload or REPL build by `refusals.spite` (`check_the_swaps`,
+spite_compiler#297), since every reload asks the compile server, which is started through `cmd.exe` and translates
+with the Windows generator.
 A crash report walks its callers through the frame pointers: `RtlCaptureContext`, `RtlLookupFunctionEntry` and
 `RtlVirtualUnwind` are routines that read the `rbp` chain (every code address has an entry, a frame pointer of zero
 ends the walk), so no unwind table is written. A resumable function points `rbp` at its frame on the heap, so the
