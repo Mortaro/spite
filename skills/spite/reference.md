@@ -1439,7 +1439,8 @@ removed, never followed; both `false` when something stays), `move_to(path)`),
 as `var console = Console()`.
 `print`, `error` and `debug` write their line out at once, so a log redirected to a file shows every line as it
 happens; `write` waits for the next line end, the next `read_line()` or the exit. There is no `flush()`: lines from
-two threads never split each other, and everything is out before an exit, a crash report or a read.
+two threads never split each other, and everything is out before an exit, a crash report or a read. A line ends
+with `\n` alone on every system, Windows' console and redirected output included (no `\r\n`, D4803); `read_line()` takes either.
 An address is an `IpAddress` (IPv4 or IPv6 only, the port a number beside it): `var read: IpAddress = "::1"` (a literal address is read while compiling)
 reads one from text or resolves a host name (`var read: IpAddress? = "example.com"`, its first address, IPv4 first, keeping
 the name for HTTP's `host`; `null` when neither), `"example.com".resolve_ip_addresses(): List<IpAddress>` gives every

@@ -830,6 +830,9 @@ system at once, whether the output is a terminal, a file or a pipe, so a server'
 each line when it happens rather than when the program ends. A `write` whose `end` is not a line break leaves its text for the next line end, the
 next read of input or the end of the program. There is no `flush()` to call.
 
+A line break is one line feed, `\n`, on every system: nothing is turned into `\r\n`, so a program writes the same
+bytes on Windows and on Linux, to a terminal, a file or a pipe (D4803), and `read_line()` takes a line ended either way.
+
 A printed line is the one write that answers nothing: if the system refuses it (a closed pipe, a terminal that
 went away), the line is lost, since the place a failure would be reported is the output that just failed.
 
