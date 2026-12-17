@@ -139,9 +139,10 @@ thing. A class that hides another class visible from a class around it (`Physics
 library's `Vector3` is fine, and hides it inside `Geometry`). A loaded root's folder named like another loaded root
 (`framework/projectile/` beside a loaded `projectile/`) reopens that root, so `Framework.Projectile.Spot` written
 anywhere is that hiding error, naming both folders and suggesting nothing: give the folder a name no root has. Three or more classes in one folder whose names start with the
-same whole word (`HighBlock`, `HighFunction`, `HighValue`) are an error: move them into the folder `high/` and name
-them `Block`, `Function`, `Value` (only the program's own classes count, so `spite/function.spite` reopening
-`Function` is fine). `load "folder"` inside a function loads another package (it takes literal text: a
+same whole word (`HighBlock`, `HighFunction`, `HighValue`) are moved by the compiler into the folder `high/` and named
+`Block`, `Function`, `Value` (only the program's own classes written in files count, so `spite/function.spite` reopening
+`Function` is fine, and folders never count: `network_client/`, `network_server/`, `network_shared/` side by side are
+fine, D5002). `load "folder"` inside a function loads another package (it takes literal text: a
 folder path relative to the file, never absolute, or `repository@commit/folder` for a pinned repository; only its last
 folder, the root and its class, must be snake_case); a file at the same dotted path
 reopens the class: same-named functions, attributes and enums replace (an enum declared again is its whole new
