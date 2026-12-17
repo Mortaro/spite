@@ -456,8 +456,10 @@ What only a build that swaps code lowers is a `LowIntermediaryRepresentation.Low
 lowering (`BuildPlan.lowering_additions()`, D4531, spite_compiler#864). `development/reload_additions.spite` counts
 every allocation in a build with a session or a very large program, and otherwise lays out the blocks a reload walks
 ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)). It lays out the
-reload point (the prompt's flag and objects, the check point, the crash rescue rooms, the stop of every thread), and
-after the fault handler writes the stack guard and the settling a reload runs, with the fills, texts and defaults it
+reload point (the prompt's flag and objects, the check point, the crash rescue rooms, the stop of every thread); in
+`_start` it starts the reloader and its alarm thread before the entry, serves the prompt after it in a build with a
+session, stops the check points before the entry object is let go, and ends the pieces through `_ends`, which a
+reload can swap; and after the fault handler it writes the stack guard and the settling a reload runs, with the fills, texts and defaults it
 reads again ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes)).
 `low_intermediary_representation/no_additions.spite` adds nothing. The lowering does not ask which one it was given.
 

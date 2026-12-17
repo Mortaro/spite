@@ -658,14 +658,7 @@ func lower_the_start() {
     }
     var entry_key = high.model.entry
     var object = lowering_values.make_object(entry_key)
-    var prompt_object = -1
-    if high.prompt {
-        prompt_object = lowering_values.make_object(high.prompt.owner)
-    }
-    var reloader = -1
-    if high.reload_start {
-        reloader = start_the_reloader(lowering, object, high.reload_start)
-    }
+    additions.start_the_reload_point(this, lowering, object)
     var code = lowering.constant(0)
     if high.entry {
         code = call_the_entry(lowering, object, high.entry)
@@ -674,27 +667,15 @@ func lower_the_start() {
         var working = Working(lowering)
         working.drain()
     }
-    if high.prompt and high.prompt_runs_the_console {
-        call_the_prompt(lowering, prompt_object, object, high.prompt)
-    }
+    additions.serve_the_prompt(this, lowering, object)
     if high.makes_work {
         var ending = Working(lowering)
         var lets_go_of_flights = high.in_flight_sites > 0
         ending.end(lets_go_of_flights)
     }
-    if reloader >= 0 {
-        stop_the_check_points(lowering)
-        lowering_counting.release(reloader)
-    }
+    additions.stop_the_reload_point(this, lowering)
     lowering_counting.release(object)
-    if program.hot_reload {
-        var no_arguments = List<Integer>()
-        var ended = LowIntermediaryRepresentation.Instructions.Call(-1, "_ends", no_arguments, -1, false)
-        lowering.emit(ended)
-        lower_the_ends()
-    } else {
-        end_the_pieces(lowering)
-    }
+    additions.end_the_pieces(this, lowering)
     if counts_memory {
         report_the_memory(lowering)
     }
@@ -702,19 +683,6 @@ func lower_the_start() {
     lowering.emit(exited)
     lowering.state.function.counts_alone = program.counts_alone_outside_the_work
     program.lowered_functions.append(lowering.state.function)
-}
-
-# ../../../HOT_RELOAD.md#the-parts
-func lower_the_ends() {
-    var ends_state = FunctionLoweringState()
-    ends_state.start_from(layout, program, singleton_slots)
-    var ends = FunctionLowering(ends_state)
-    ends.start("_ends")
-    end_the_pieces(ends)
-    var nothing = LowIntermediaryRepresentation.Instructions.Return(-1, -1, false)
-    ends.emit(nothing)
-    ends.state.function.counts_alone = program.counts_alone_outside_the_work
-    program.lowered_functions.append(ends.state.function)
 }
 
 # ../../../HOT_RELOAD.md#the-parts
@@ -1235,96 +1203,6 @@ func destroy_the_singletons(lowering: FunctionLowering) {
     lowering.emit(marked)
     lowering.jump_to(checking)
     lowering.switch_to(done)
-}
-
-# ../../../../spite_documentation/repl.md#how-it-works
-func start_the_reloader(lowering: FunctionLowering, entry_object: Integer, starting: Model.FunctionModel): Integer {
-    var lowering_values = Values(lowering.state)
-    var reloader = lowering_values.make_object(starting.owner)
-    var objects = lowering.new_register()
-    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(objects, program.prompt_objects_label)
-    lowering.emit(addressed)
-    var kept_entry = LowIntermediaryRepresentation.Instructions.Store(objects, 8, entry_object, 'bits_64', "", false)
-    lowering.emit(kept_entry)
-    var kept_reloader = LowIntermediaryRepresentation.Instructions.Store(objects, 24, reloader, 'bits_64', "", false)
-    lowering.emit(kept_reloader)
-    var waits = PromptWaits(lowering)
-    waits.keep_the_main_thread(lowering, objects)
-    var arguments = List<Integer>()
-    arguments.append(reloader)
-    if not starting.parameters.is_empty() {
-        arguments.append(entry_object)
-    }
-    var starting_key = starting.key()
-    var started_watching = LowIntermediaryRepresentation.Instructions.Call(-1, starting_key, arguments, -1, false)
-    lowering.emit(started_watching)
-    waits.start_the_sleep(lowering)
-    write_the_alarm()
-    var no_block = lowering.constant(0)
-    var thread = lowering.new_register()
-    var started = LowIntermediaryRepresentation.Instructions.StartThread(thread, "_prompt_alarm", no_block)
-    lowering.emit(started)
-    return reloader
-}
-
-# ../../../HOT_RELOAD.md#the-parts
-func stop_the_check_points(lowering: FunctionLowering) {
-    var objects = lowering.new_register()
-    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(objects, program.prompt_objects_label)
-    lowering.emit(addressed)
-    var nothing = lowering.constant(0)
-    var forgotten = LowIntermediaryRepresentation.Instructions.Store(objects, 24, nothing, 'bits_64', "", false)
-    lowering.emit(forgotten)
-}
-
-# ../../../../spite_documentation/repl.md#remote---repl-port
-func write_the_alarm() {
-    var writer_state = FunctionLoweringState()
-    writer_state.start_from(layout, program, singleton_slots)
-    var writer = FunctionLowering(writer_state)
-    var machine = MachineWriting(writer)
-    machine.begin("_prompt_alarm", 1)
-    var top = machine.loop_top()
-    var objects = machine.data_at(program.prompt_objects_label)
-    var stopping = machine.loaded(objects, 16)
-    var goes_on = machine.is_zero(stopping)
-    var done = machine.loop_while(goes_on)
-    var pause = machine.constant_of(25)
-    var pausing = machine.one_listed(pause)
-    machine.thread_primitive("pause", pausing)
-    var flag = machine.data_at(program.prompt_flag_label)
-    machine.stored_number(flag, 0, 1)
-    if program.prompt_sleeps {
-        var event = machine.loaded(objects, 40)
-        var waking = machine.one_listed(event)
-        machine.call_imported("SetEvent", waking)
-    }
-    machine.loop_back(top, done)
-    var nothing = machine.constant_of(0)
-    machine.answered(nothing)
-    machine.finish()
-}
-
-func call_the_prompt(
-    lowering: FunctionLowering,
-    prompt_object: Integer,
-    entry_object: Integer,
-    prompt: Model.FunctionModel,
-) {
-    var lowering_counting = Counting(lowering.state)
-    var arguments = List<Integer>()
-    arguments.append(prompt_object)
-    if not prompt.parameters.is_empty() {
-        arguments.append(entry_object)
-    }
-    var prompt_key = prompt.key()
-    var called = LowIntermediaryRepresentation.Instructions.Call(-1, prompt_key, arguments, -1, false)
-    lowering.emit(called)
-    if high.makes_work {
-        var working = Working(lowering)
-        working.drain()
-    }
-    lowering_counting.release(prompt_object)
 }
 
 # ../../../../spite_documentation/programs.md#run-time-settings-environment

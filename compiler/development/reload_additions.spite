@@ -1,6 +1,9 @@
 # ../../HOT_RELOAD.md#the-parts
 
+var prompt_object = -1
+var reloader = -1
 var counts_every_allocation: Boolean
+var serves_the_prompt: Boolean
 
 var _check_point_room = 64
 var _rescue_room = 288
@@ -11,6 +14,7 @@ var _most_walked_classes = 30000
 # ../../ARCHITECTURE.md#the-lowering-is-given-what-a-development-build-adds
 func ReloadAdditions(plan: BuildPlan) {
     counts_every_allocation = plan.has_a_session
+    serves_the_prompt = plan.has_a_session
 }
 
 # ../../OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
@@ -59,6 +63,163 @@ func lay_out_the_reload_point(lowering: LowIntermediaryRepresentation.Lowering) 
         lowering.waits.locked,
     )
     stopping.write_the_stop()
+}
+
+# ../../../spite_documentation/repl.md#how-it-works
+func start_the_reload_point(
+    stage: LowIntermediaryRepresentation.Lowering,
+    lowering: LowIntermediaryRepresentation.Lowering.FunctionLowering,
+    entry_object: Integer,
+) {
+    if serves_the_prompt {
+        crash stage.high.prompt
+        var lowering_values = LowIntermediaryRepresentation.Lowering.Values(lowering.state)
+        prompt_object = lowering_values.make_object(stage.high.prompt.owner)
+    }
+    crash stage.high.reload_start
+    reloader = start_the_reloader(stage, lowering, entry_object, stage.high.reload_start)
+}
+
+# ../../../spite_documentation/repl.md#typing-spite-into-a-running-program
+func serve_the_prompt(
+    stage: LowIntermediaryRepresentation.Lowering,
+    lowering: LowIntermediaryRepresentation.Lowering.FunctionLowering,
+    entry_object: Integer,
+) {
+    fallback serves_the_prompt
+    crash stage.high.prompt
+    call_the_prompt(stage, lowering, prompt_object, entry_object, stage.high.prompt)
+}
+
+# ../../HOT_RELOAD.md#the-parts
+func stop_the_reload_point(
+    stage: LowIntermediaryRepresentation.Lowering,
+    lowering: LowIntermediaryRepresentation.Lowering.FunctionLowering,
+) {
+    stop_the_check_points(stage, lowering)
+    var lowering_counting = LowIntermediaryRepresentation.Lowering.Counting(lowering.state)
+    lowering_counting.release(reloader)
+}
+
+# ../../HOT_RELOAD.md#the-parts
+func end_the_pieces(
+    stage: LowIntermediaryRepresentation.Lowering,
+    lowering: LowIntermediaryRepresentation.Lowering.FunctionLowering,
+) {
+    var no_arguments = List<Integer>()
+    var ended = LowIntermediaryRepresentation.Instructions.Call(-1, "_ends", no_arguments, -1, false)
+    lowering.emit(ended)
+    lower_the_ends(stage)
+}
+
+# ../../../spite_documentation/repl.md#how-it-works
+func start_the_reloader(
+    stage: LowIntermediaryRepresentation.Lowering,
+    lowering: LowIntermediaryRepresentation.Lowering.FunctionLowering,
+    entry_object: Integer,
+    starting: Model.FunctionModel,
+): Integer {
+    var lowering_values = LowIntermediaryRepresentation.Lowering.Values(lowering.state)
+    var point = lowering_values.make_object(starting.owner)
+    var objects = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(objects, stage.program.prompt_objects_label)
+    lowering.emit(addressed)
+    var kept_entry = LowIntermediaryRepresentation.Instructions.Store(objects, 8, entry_object, 'bits_64', "", false)
+    lowering.emit(kept_entry)
+    var kept_reloader = LowIntermediaryRepresentation.Instructions.Store(objects, 24, point, 'bits_64', "", false)
+    lowering.emit(kept_reloader)
+    var waits = LowIntermediaryRepresentation.Lowering.PromptWaits(lowering)
+    waits.keep_the_main_thread(lowering, objects)
+    var arguments = List<Integer>()
+    arguments.append(point)
+    if not starting.parameters.is_empty() {
+        arguments.append(entry_object)
+    }
+    var starting_key = starting.key()
+    var started_watching = LowIntermediaryRepresentation.Instructions.Call(-1, starting_key, arguments, -1, false)
+    lowering.emit(started_watching)
+    waits.start_the_sleep(lowering)
+    write_the_alarm(stage)
+    var no_block = lowering.constant(0)
+    var thread = lowering.new_register()
+    var started = LowIntermediaryRepresentation.Instructions.StartThread(thread, "_prompt_alarm", no_block)
+    lowering.emit(started)
+    return point
+}
+
+# ../../HOT_RELOAD.md#the-parts
+func stop_the_check_points(
+    stage: LowIntermediaryRepresentation.Lowering,
+    lowering: LowIntermediaryRepresentation.Lowering.FunctionLowering,
+) {
+    var objects = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(objects, stage.program.prompt_objects_label)
+    lowering.emit(addressed)
+    var nothing = lowering.constant(0)
+    var forgotten = LowIntermediaryRepresentation.Instructions.Store(objects, 24, nothing, 'bits_64', "", false)
+    lowering.emit(forgotten)
+}
+
+# ../../../spite_documentation/repl.md#remote---repl-port
+func write_the_alarm(stage: LowIntermediaryRepresentation.Lowering) {
+    var writer_state = LowIntermediaryRepresentation.Lowering.FunctionLoweringState()
+    writer_state.start_from(stage.layout, stage.program, stage.singleton_slots)
+    var writer = LowIntermediaryRepresentation.Lowering.FunctionLowering(writer_state)
+    var machine = LowIntermediaryRepresentation.Lowering.MachineWriting(writer)
+    machine.begin("_prompt_alarm", 1)
+    var top = machine.loop_top()
+    var objects = machine.data_at(stage.program.prompt_objects_label)
+    var stopping = machine.loaded(objects, 16)
+    var goes_on = machine.is_zero(stopping)
+    var done = machine.loop_while(goes_on)
+    var pause = machine.constant_of(25)
+    var pausing = machine.one_listed(pause)
+    machine.thread_primitive("pause", pausing)
+    var flag = machine.data_at(stage.program.prompt_flag_label)
+    machine.stored_number(flag, 0, 1)
+    var event = machine.loaded(objects, 40)
+    var waking = machine.one_listed(event)
+    machine.call_imported("SetEvent", waking)
+    machine.loop_back(top, done)
+    var nothing = machine.constant_of(0)
+    machine.answered(nothing)
+    machine.finish()
+}
+
+func call_the_prompt(
+    stage: LowIntermediaryRepresentation.Lowering,
+    lowering: LowIntermediaryRepresentation.Lowering.FunctionLowering,
+    prompt_object: Integer,
+    entry_object: Integer,
+    serving: Model.FunctionModel,
+) {
+    var lowering_counting = LowIntermediaryRepresentation.Lowering.Counting(lowering.state)
+    var arguments = List<Integer>()
+    arguments.append(prompt_object)
+    if not serving.parameters.is_empty() {
+        arguments.append(entry_object)
+    }
+    var prompt_key = serving.key()
+    var called = LowIntermediaryRepresentation.Instructions.Call(-1, prompt_key, arguments, -1, false)
+    lowering.emit(called)
+    if stage.high.makes_work {
+        var working = LowIntermediaryRepresentation.Lowering.Working(lowering)
+        working.drain()
+    }
+    lowering_counting.release(prompt_object)
+}
+
+# ../../HOT_RELOAD.md#the-parts
+func lower_the_ends(stage: LowIntermediaryRepresentation.Lowering) {
+    var ends_state = LowIntermediaryRepresentation.Lowering.FunctionLoweringState()
+    ends_state.start_from(stage.layout, stage.program, stage.singleton_slots)
+    var ends = LowIntermediaryRepresentation.Lowering.FunctionLowering(ends_state)
+    ends.start("_ends")
+    stage.end_the_pieces(ends)
+    var nothing = LowIntermediaryRepresentation.Instructions.Return(-1, -1, false)
+    ends.emit(nothing)
+    ends.state.function.counts_alone = stage.program.counts_alone_outside_the_work
+    stage.program.lowered_functions.append(ends.state.function)
 }
 
 # ../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
