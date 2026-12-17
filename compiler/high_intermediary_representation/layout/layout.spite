@@ -1,3 +1,11 @@
+# ../../../ARCHITECTURE.md#a-class-layout-is-packed-or-movable
+
+type ClassPlacing {
+    seed_the_class_ids: Function<Layout, Nothing>
+    moves: Function<Layout, Model.ClassModel, Boolean>
+    running_layout: Function<Layout, String, String?>
+}
+
 var scalars = Model.Scalars()
 
 var program = Model.ProgramModel()
@@ -29,14 +37,14 @@ var embedded = Dictionary<String, String>()
 var lent = List<String>()
 var wordless = Dictionary<String, Boolean>()
 var tags_classes = false
-var swaps = false
-var library = Mapping.LibraryFile()
+var placing: ClassPlacing = Packed()
 var protected_names = ["_buffer", "_length", "item_count", "handle", "address", "context", "_function", "_cell"]
 
 var _smallest_room = 64
 
-func Layout(starting_program: Model.ProgramModel) {
+func Layout(starting_program: Model.ProgramModel, starting_placing: ClassPlacing) {
     program = starting_program
+    placing = starting_placing
     offsets["Spite.FunctionValue.address"] = 16
     offsets["Spite.FunctionValue.owner"] = 24
     program.order.each(note_the_back_references)
@@ -45,9 +53,7 @@ func Layout(starting_program: Model.ProgramModel) {
     var function_value_owners = program.function_value_owners()
     function_value_owners.each(hold_back)
     program.owners_held_by_observers.each(hold_back)
-    if program.reload_host {
-        seed_the_class_ids(program.reload_host)
-    }
+    placing.seed_the_class_ids(this)
     var index = 0
     while index < program.order.count() {
         var model = program.order[index]
@@ -61,23 +67,7 @@ func Layout(starting_program: Model.ProgramModel) {
     place_the_shared_back_words()
 }
 
-# ../../../spite_documentation/repl.md#how-it-works
-func seed_the_class_ids(host: Model.ReloadHost) {
-    var index = 0
-    while index < host.class_keys.count() {
-        var key = host.class_keys[index]
-        var id = host.class_ids[key]
-        crash id
-        if program.class_named(key) or host.is_made_by_the_compiler(key) {
-            class_ids[key] = id
-        }
-        index = index + 1
-    }
-    var largest = host.largest_class_id()
-    next_class_id = largest + 1
-}
-
-# ../../HOT_RELOAD.md#the-manifest
+# ../../../HOT_RELOAD.md#the-manifest
 func described(model: Model.ClassModel): String {
     var size = sizes[model.key]
     var shown_size = "-"
@@ -115,8 +105,6 @@ func described(model: Model.ClassModel): String {
 
 func lay_out_by_use(high: HighProgram) {
     packs = high.packs_layouts
-    crash high.context
-    swaps = high.context.plan.swaps
     absent = high.absent_attributes
     rebuilt = high.rebuilt_attributes
     folded = high.folded_attributes
@@ -142,7 +130,7 @@ func lay_out(model: Model.ClassModel) {
         pack(model)
         return
     }
-    if swaps and is_a_program_class(model) {
+    if placing.moves(this, model) {
         lay_out_to_move(model)
         return
     }
@@ -171,7 +159,7 @@ func lay_out(model: Model.ClassModel) {
     sizes[model.key] = offset
 }
 
-# ../../HOT_RELOAD.md#a-reload-reaches-only-what-the-running-program-has
+# ../../../HOT_RELOAD.md#a-reload-reaches-only-what-the-running-program-has
 func lay_out_a_new_class(model: Model.ClassModel) {
     fallback not sizes.contains(model.key)
     if not class_ids.contains(model.key) {
@@ -181,14 +169,7 @@ func lay_out_a_new_class(model: Model.ClassModel) {
     lay_out(model)
 }
 
-# ../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
-func is_a_program_class(model: Model.ClassModel): Boolean {
-    fallback not keeps_its_declared_layout(model)
-    fallback not model.file.path.is_empty()
-    return not library.holds(model.file.path)
-}
-
-# ../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
+# ../../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
 func lay_out_to_move(model: Model.ClassModel) {
     var running = running_places(model)
     var taken = Dictionary<Integer, Boolean>()
@@ -249,7 +230,7 @@ func lay_out_to_move(model: Model.ClassModel) {
     sizes[model.key] = room_for(running, end)
 }
 
-# ../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
+# ../../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
 func past_the_back_word(running: Dictionary<String, String>, end: Integer): Integer {
     var running_back = running["^back"]
     if running_back {
@@ -271,8 +252,7 @@ func shown_attribute(attribute: Model.AttributeModel): String {
 
 func running_places(model: Model.ClassModel): Dictionary<String, String> {
     var places = Dictionary<String, String>()
-    fallback program.reload_host
-    var described_text = program.reload_host.layouts[model.key]
+    var described_text = placing.running_layout(this, model.key)
     fallback described_text
     var parts = described_text.split(";")
     var size_text = parts[0]
@@ -412,7 +392,7 @@ func reached_by(was: String, end: Integer): Integer {
     return reached
 }
 
-# ../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
+# ../../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
 func room_for(running: Dictionary<String, String>, end: Integer): Integer {
     var size_text = running["^size"]
     if size_text {
@@ -501,7 +481,7 @@ func bytes_of(class_key: String): List<Boolean> {
     return made
 }
 
-# ../../OPTIMIZATIONS.md#a-class-word-nothing-reads-is-left-out
+# ../../../OPTIMIZATIONS.md#a-class-word-nothing-reads-is-left-out
 func has_a_class_word(class_key: String): Boolean {
     return wordless[class_key] != true
 }
@@ -692,7 +672,7 @@ func holds_one_of_several(attribute: Model.AttributeModel): Boolean {
     return kind == 'union' or kind == 'shape'
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func place_the_shared_back_words() {
     fallback not shared_back_held.is_empty()
     var offset = running_shared_back_offset()
@@ -706,12 +686,9 @@ func place_the_shared_back_words() {
     shared_back_held.each(place_a_shared_back_word)
 }
 
-# ../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
+# ../../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
 func running_shared_back_offset(): Integer {
     var found = -1
-    if not swaps or not program.reload_host {
-        return found
-    }
     var index = 0
     while index < shared_back_held.count() {
         var key = shared_back_held[index]
@@ -794,7 +771,7 @@ func place_a_shared_back_word(key: String) {
     }
 }
 
-# ../../PROOFS.md#a-foreigncallback-kept-by-the-object-it-calls-holds-that-object-back
+# ../../../PROOFS.md#a-foreigncallback-kept-by-the-object-it-calls-holds-that-object-back
 func hold_back(held: String) {
     fallback not back_held.contains(held)
     back_held.append(held)
@@ -851,7 +828,7 @@ func rebuilder_of(attribute: Model.AttributeModel): Model.FunctionModel? {
     return rebuilt["{attribute.owner}.{attribute.name}"]
 }
 
-# ../../OPTIMIZATIONS.md#an-object-only-its-holder-holds-lives-inside-it
+# ../../../OPTIMIZATIONS.md#an-object-only-its-holder-holds-lives-inside-it
 func embed(found: Dictionary<String, String>) {
     var keys = found.keys()
     var index = 0
@@ -911,7 +888,7 @@ func size_of(class_key: String): Integer {
     return found
 }
 
-# ../../OPTIMIZATIONS.md#a-lists-objects-sit-inside-its-storage
+# ../../../OPTIMIZATIONS.md#a-lists-objects-sit-inside-its-storage
 func inline_stride_of(list_key: String): Integer {
     var stride = inline_strides[list_key]
     if stride {
