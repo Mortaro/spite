@@ -849,11 +849,8 @@ func follow_the_root(folder: String, from_the_library: Boolean) {
 
 # ../../../spite_documentation/compiler.md#every-function-is-checked
 func follow_the_files_of(root: Mapping.MappedFolder, from_the_library: Boolean) {
-    var followed = root.files
-    if from_the_library or not reads_every_file() {
-        followed = List<Mapping.ClassFile>()
-        map.collect_classes(root, followed)
-    }
+    var program_reading = plan.program_reading()
+    var followed = program_reading.files_to_follow(this, root, from_the_library)
     followed.each(follow_a_files_loads)
 }
 
@@ -1517,36 +1514,18 @@ func read_the_program() {
     var every = map.every_class()
     var root = map.roots.first()
     fallback root
-    if not reads_every_file() {
-        follow_the_files_of(root, false)
-    }
+    var program_reading = plan.program_reading()
+    program_reading.start_from(this, root)
     var index = 0
     while index < every.count() {
         var class_file = every[index]
         var is_the_programs = is_inside_the_root(class_file.path, root.path)
         var is_left_out = is_unchosen(class_file.path)
         if is_the_programs and not is_left_out and not files[class_file.path] {
-            read_or_note(class_file)
+            program_reading.read_or_note(this, class_file)
         }
         index = index + 1
     }
-}
-
-# ../../../spite_documentation/compiler.md#every-function-is-checked
-func read_or_note(class_file: Mapping.ClassFile) {
-    var holding = map.root_holding(class_file.path)
-    crash holding
-    if reads_every_file() or reopens_a_class_from_outside(class_file, holding) {
-        read_class(class_file)
-    } else {
-        note_the_mentions_of_an_unread(class_file)
-    }
-}
-
-# ../../../spite_documentation/compiler.md#every-function-is-checked
-func reads_every_file(): Boolean {
-    var a_line_may_name_it = plan.has_a_session
-    return build_flags["check"] == "true" or a_line_may_name_it
 }
 
 # ../../../spite_documentation/classes_and_files.md#reopening-a-class
@@ -1723,6 +1702,7 @@ func read_the_packages() {
     var every = map.every_class()
     var root = map.roots.first()
     fallback root
+    var program_reading = plan.program_reading()
     var index = 0
     while index < every.count() {
         var class_file = every[index]
@@ -1730,7 +1710,7 @@ func read_the_packages() {
         var is_the_librarys = library.holds(class_file.path)
         var is_left_out = is_unchosen(class_file.path)
         if not is_the_programs and not is_the_librarys and not is_left_out and not files[class_file.path] {
-            read_or_note(class_file)
+            program_reading.read_or_note(this, class_file)
         }
         index = index + 1
     }

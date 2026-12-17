@@ -765,6 +765,14 @@ lowering made, keeps each block's class tag, and links every chunk and large blo
 the running program's objects ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)).
 Both write their code through `x64/routine_code.spite`. The allocator itself never asks which it was given.
 
+### The plan chooses which files are read
+
+Which of the program's files the symbols stage reads is a `Symbols.ProgramReading` the plan hands it
+(`BuildPlan.program_reading()`, D4531, spite_compiler#864). `symbols/reached_files.spite` starts from the program's
+root, follows the loads, and reads a file only once something names it or it reopens a class from outside; the
+rest is only noted for its mentions. `symbols/every_file.spite`, for `--check` and for a build with a session (a
+typed line may name any class), reads every file of the program.
+
 ### The plan chooses what a build writes
 
 Once the generator has run, `outputs/outputs.spite` hands the program to an `Outputs.ProgramWriting` the plan chose
