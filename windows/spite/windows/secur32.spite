@@ -1,0 +1,244 @@
+singleton
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#the-windows-and-linux-namespaces
+var _library = DynamicLibrary()
+
+func Secur32() {
+    var opened = _library.load_file("secur32.dll")
+    crash opened
+    _library.declarations["accept_security_context"] = DynamicLibrary.FunctionDeclaration(
+        "AcceptSecurityContext",
+        [
+            DynamicLibrary.Argument("credential", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("input", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("data_representation", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("new_context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("output", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("attributes", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("expiry", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["acquire_credentials_handle"] = DynamicLibrary.FunctionDeclaration(
+        "AcquireCredentialsHandleW",
+        [
+            DynamicLibrary.Argument("principal", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("package", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("credential_use", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("logon_identifier", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("authentication_data", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("get_key_function", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("get_key_argument", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("credential", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("expiry", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["apply_control_token"] = DynamicLibrary.FunctionDeclaration(
+        "ApplyControlToken",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("input", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["decrypt_message"] = DynamicLibrary.FunctionDeclaration(
+        "DecryptMessage",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("message", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("sequence", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("quality", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["delete_security_context"] = DynamicLibrary.FunctionDeclaration(
+        "DeleteSecurityContext",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["encrypt_message"] = DynamicLibrary.FunctionDeclaration(
+        "EncryptMessage",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("quality", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("message", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("sequence", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["free_context_buffer"] = DynamicLibrary.FunctionDeclaration(
+        "FreeContextBuffer",
+        [
+            DynamicLibrary.Argument("room", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["free_credentials_handle"] = DynamicLibrary.FunctionDeclaration(
+        "FreeCredentialsHandle",
+        [
+            DynamicLibrary.Argument("credential", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["initialize_security_context"] = DynamicLibrary.FunctionDeclaration(
+        "InitializeSecurityContextW",
+        [
+            DynamicLibrary.Argument("credential", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("target", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("reserved", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("data_representation", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("input", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("second_reserved", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("new_context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("output", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("attributes", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("expiry", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["query_context_attributes"] = DynamicLibrary.FunctionDeclaration(
+        "QueryContextAttributesW",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("attribute", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("room", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+}
+
+func accept_security_context(
+    credential: Long,
+    context: Long,
+    input: Long,
+    flags: Integer,
+    data_representation: Integer,
+    new_context: Long,
+    output: Long,
+    attributes: Long,
+    expiry: Long,
+): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["accept_security_context"])
+    call.arguments["credential"] = credential
+    call.arguments["context"] = context
+    call.arguments["input"] = input
+    call.arguments["flags"] = flags
+    call.arguments["data_representation"] = data_representation
+    call.arguments["new_context"] = new_context
+    call.arguments["output"] = output
+    call.arguments["attributes"] = attributes
+    call.arguments["expiry"] = expiry
+    return call.call()
+}
+
+func acquire_credentials_handle(
+    principal: Long,
+    package: String,
+    credential_use: Integer,
+    logon_identifier: Long,
+    authentication_data: Long,
+    get_key_function: Long,
+    get_key_argument: Long,
+    credential: Long,
+    expiry: Long,
+): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["acquire_credentials_handle"])
+    call.arguments["principal"] = principal
+    call.arguments["package"] = package
+    call.arguments["credential_use"] = credential_use
+    call.arguments["logon_identifier"] = logon_identifier
+    call.arguments["authentication_data"] = authentication_data
+    call.arguments["get_key_function"] = get_key_function
+    call.arguments["get_key_argument"] = get_key_argument
+    call.arguments["credential"] = credential
+    call.arguments["expiry"] = expiry
+    return call.call()
+}
+
+func apply_control_token(context: Long, input: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["apply_control_token"])
+    call.arguments["context"] = context
+    call.arguments["input"] = input
+    return call.call()
+}
+
+func decrypt_message(context: Long, message: Long, sequence: Integer, quality: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["decrypt_message"])
+    call.arguments["context"] = context
+    call.arguments["message"] = message
+    call.arguments["sequence"] = sequence
+    call.arguments["quality"] = quality
+    return call.call()
+}
+
+func delete_security_context(context: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["delete_security_context"])
+    call.arguments["context"] = context
+    call.call()
+}
+
+func encrypt_message(context: Long, quality: Integer, message: Long, sequence: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["encrypt_message"])
+    call.arguments["context"] = context
+    call.arguments["quality"] = quality
+    call.arguments["message"] = message
+    call.arguments["sequence"] = sequence
+    return call.call()
+}
+
+func free_context_buffer(room: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["free_context_buffer"])
+    call.arguments["room"] = room
+    call.call()
+}
+
+func free_credentials_handle(credential: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["free_credentials_handle"])
+    call.arguments["credential"] = credential
+    call.call()
+}
+
+func initialize_security_context(
+    credential: Long,
+    context: Long,
+    target: Long,
+    flags: Integer,
+    reserved: Integer,
+    data_representation: Integer,
+    input: Long,
+    second_reserved: Integer,
+    new_context: Long,
+    output: Long,
+    attributes: Long,
+    expiry: Long,
+): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["initialize_security_context"])
+    call.arguments["credential"] = credential
+    call.arguments["context"] = context
+    call.arguments["target"] = target
+    call.arguments["flags"] = flags
+    call.arguments["reserved"] = reserved
+    call.arguments["data_representation"] = data_representation
+    call.arguments["input"] = input
+    call.arguments["second_reserved"] = second_reserved
+    call.arguments["new_context"] = new_context
+    call.arguments["output"] = output
+    call.arguments["attributes"] = attributes
+    call.arguments["expiry"] = expiry
+    return call.call()
+}
+
+func query_context_attributes(context: Long, attribute: Integer, room: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["query_context_attributes"])
+    call.arguments["context"] = context
+    call.arguments["attribute"] = attribute
+    call.arguments["room"] = room
+    return call.call()
+}
