@@ -652,7 +652,9 @@ func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
 
 The desugared folder is for reading, not for building: compiled again, a call by an operator's name is rewritten back
 to the operator where it can be, and refused where it cannot
-([Use the operator, not its function](functions_and_operators.md#use-the-operator-not-its-function)).
+([Use the operator, not its function](functions_and_operators.md#use-the-operator-not-its-function)). Until it is
+rewritten, such a call is judged as its operator, so a markup `if`/`else` whose printed branches each advance with
+`live_at.sum(1)` is not refused as the same work in both branches.
 `desugar` is a `Build` field like `final_classes`: `--desugar`, the `DESUGAR` variable or `var desugar = true` in
 `spite/build.spite` (beside `var final_classes = ".spite/final"`) sets it, and without a `final_classes` folder it is an error: `'--desugar' says how '--final-classes' writes the classes, and no
 '--final-classes' is given: give the folder too, spite --final-classes=.spite/final --desugar`.

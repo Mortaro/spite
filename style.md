@@ -756,7 +756,10 @@ computed once before the `if`. It stays narrow: only a call with at least one ar
 that prints identically in every branch of an `if`/`else` or of a whole `else if` chain ending in `else`, at the start
 of the branches. A call that stands alone as a statement, differing arguments, a call that mentions a name the branch
 declared, assigned or asserted before it, anything after the branch's first nested `if`, `while` or `switch`, and the
-right side of `and` or `or` are not reported.
+right side of `and` or `or` are not reported. An operator is not a call here, and neither is a call by an operator's
+name (`at.sum(1)`, `names.get_at(0)`): it is judged as the operator it is rewritten to
+([Use the operator, not its function](functions_and_operators.md#use-the-operator-not-its-function)), so `--desugar`'s
+folder builds again.
 
 ```gdscript title=repeated_branch_error/repeated_branch_error.spite entry error
 var console = Console()

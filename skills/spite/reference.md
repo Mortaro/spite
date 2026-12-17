@@ -262,7 +262,7 @@ func is_alive(): Boolean {
   directly as an argument of a statement, the compiler makes it first itself, named for its class (`fixed:`), unless
   that name is taken in the function or the class; the error then names the first free name, `label_2`.
 - The two branches of an `if`/`else` never compute the same call (`'measure(2)' is computed in both branches`):
-  compute it once before the `if`.
+  compute it once before the `if`. An operator, or a call by an operator's name (`at.sum(1)`), does not count.
 - An `if`/`else` never sits directly inside a branch of another `if`/`else`: move the inner decision into a
   function named for what it decides, or use one `switch` when both test which member of a union or which value
   of an enum a value is. A
