@@ -145,7 +145,10 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
   handed, and one handed to a function that never calls it (the `==` of two function values, an observer's
   `unsubscribe` looking for its subscriber) counts as nothing there; a call into C reaches the
   functions handed to a `ForeignCallback`, which C may call back, and nothing else; a `drop()` that may run is
-  followed too. Inside a loop, a call anywhere in the body undoes a narrowing made before the loop for the next pass.
+  followed too, at every call unless no object of its class ever leaves the functions that make it (made straight
+  into a local and never stored, passed, returned, tested or called on, its class holding only numbers, enums,
+  texts and singletons, its drop not reaching those functions and none of them run from started work or a
+  `ForeignCallback`): such a drop counts only in the functions that make its objects. Inside a loop, a call anywhere in the body undoes a narrowing made before the loop for the next pass.
   A call in a condition counts: a side of an `and` is proven before a call on a later side, and after one on an
   earlier side. A call in a `fallback` or a `crash` counts for what was proven before it.
   A call earlier in the same statement counts too, a getter's included: `cleared(alias) + rack.item.number`,
