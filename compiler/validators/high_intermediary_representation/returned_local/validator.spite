@@ -37,7 +37,7 @@ func check_a_pair(
     }
     fallback declared.value
     fallback not makes_a_default(declared)
-    fallback not loses_on_its_own_line(carried)
+    fallback not converts_only_on_its_own_line(carried)
     var printer = Printers.Spite.ExpressionPrinter(declared.value)
     var computed = printer.text()
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
@@ -78,11 +78,13 @@ func makes_a_default(declared: AbstractSyntaxTree.Shapes.Statements.VariableStat
 }
 
 # ../../../../../spite_documentation/values_and_types.md#a-number-that-may-not-fit-is-narrowed
-func loses_on_its_own_line(carried: Compiler.Value?): Boolean {
-    if carried.class == HighIntermediaryRepresentation.Values.Conversion {
-        return carried.kind == 'to_whole' or carried.kind == 'narrow_decimal'
+# ../../../../../spite_documentation/values_and_types.md#a-number-that-may-be-null-is-zeroed-on-its-own-line
+func converts_only_on_its_own_line(carried: Compiler.Value?): Boolean {
+    fallback carried.class == HighIntermediaryRepresentation.Values.Conversion
+    if carried.kind == 'to_whole' or carried.kind == 'narrow_decimal' or carried.kind == 'zero_when_null' {
+        return true
     }
-    return false
+    return converts_only_on_its_own_line(carried.converted)
 }
 
 func carried_value_of(built: List<Compiler.Statement>, line: Integer): Compiler.Value? {

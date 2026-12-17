@@ -578,7 +578,10 @@ typed`; the server reads the session, writes `Spite.Session` from it again (`Bui
 it loads no file, it parses the new `typed_lines.spite` alone, pairs `run_line` with the kept one and translates it
 as a changed body (`QuickReload.took_the_typed_line`). The answer carries the line's `session value` as a full compile's
 does; an answer to a save or a quick call carries none, though the kept `run_line` is the last typed line's. Any other line (a `var` kept for later lines, a new typed function, a `load`) is answered `full` and compiled as
-before. A typed line is held to the rules a full compile holds it to
+before, and so is a line typed while a program file changed since the server kept it, outside `--hot-reload`
+(`QuickReload.line_meets_a_changed_file`): a line is compiled against the files as the program loaded them, so the
+full compile refuses it until a `load` takes the change. Whether the server read the files before or after the
+program changed one must never change the answer (spite_compiler#915). A typed line is held to the rules a full compile holds it to
 ([below](#a-typed-line-is-checked-on-what-it-built)); a line they refuse is answered `full`, so the server's own
 compiler gives the refusal a full compile gives (`the checks refuse the typed line`). A line that cannot be built (a name nothing declares) is gathered, not
 crashed on: the building goes on with a stand-in value and the server refuses it

@@ -378,6 +378,12 @@ func scalar_attribute(number: Compiler.Value, attribute: Model.AttributeModel): 
     if attribute.declaration and is_a_named_number(attribute) {
         return values.value_of(attribute.declaration.value, attribute.attribute_type)
     }
+    var number_attribute = Validators.HighIntermediaryRepresentation.NumberAttribute.Validator()
+    var number_attribute_answer = number_attribute.check(context, number.value_type, attribute)
+    context.tell(number_attribute_answer)
+    if number_attribute_answer.is_a_mistake() {
+        return values.unbuilt()
+    }
     return number_room(number, attribute)
 }
 
