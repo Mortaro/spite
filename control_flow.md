@@ -868,7 +868,10 @@ The compiler returns the value itself: `fixed: 'twice' was declared only to be r
 function that answers `T?`) is a different conversion, and is left alone. So is a local that narrows a decimal
 into a whole number or a `Double` into a `Float`: that narrowing is written only on its own line and declared
 `T?` ([values_and_types.md](values_and_types.md#a-number-that-may-not-fit-is-narrowed)), so `return` could not
-carry it, and a plain `Integer` local there gets that rule's error instead:
+carry it. A local that zeroes a number that may be null (`var place: Long = places[1]`, then `return place`) is
+left alone too, since that zeroing is written only on its own line
+([values_and_types.md](values_and_types.md#a-number-that-may-be-null-is-zeroed-on-its-own-line)) and `return places[1]`
+would be refused as a `Long?`. A plain `Integer` local narrowing a decimal gets the narrowing rule's error instead:
 
 ```gdscript title=returned_local_narrowing/returned_local_narrowing.spite entry error
 var console = Console()
