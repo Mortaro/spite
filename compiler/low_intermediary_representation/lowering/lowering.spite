@@ -5,7 +5,6 @@ var singleton_slots = Dictionary<String, Integer>()
 var waits: HighIntermediaryRepresentation.Waits? = null
 var assignments: HighIntermediaryRepresentation.Assignments? = null
 var trimmed_keys = List<String>()
-var counts_memory = false
 var counts_like_the_running = false
 var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var fresh_by_constructor = Dictionary<String, List<String>>()
@@ -92,7 +91,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         program.name_state(program.call_table, "table.calls")
     }
     read_the_preloaded_paths()
-    if counts_memory {
+    if program.settings.checks_the_memory {
         program.fills_fresh_memory = true
         program.checks_the_singleton_counts = true
     }
@@ -166,7 +165,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     program.locked_singletons = waits.locked
     program.shared_classes = waits.shared_owners()
     high.quiet_singletons.each(note_a_quiet_singleton)
-    if counts_memory {
+    if program.settings.checks_the_memory {
         var report_writer_state = FunctionLoweringState()
         report_writer_state.start_from(layout, program, singleton_slots)
         var report_writer = FunctionLowering(report_writer_state)
@@ -303,7 +302,7 @@ func reads_the_live_memory(): Boolean {
 
 # ../../../OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
 func counts_the_memory(): Boolean {
-    if counts_memory or counts_like_the_running or reads_the_live_memory() {
+    if program.settings.checks_the_memory or counts_like_the_running or reads_the_live_memory() {
         return true
     }
     return additions.counts_the_memory(this)
@@ -676,7 +675,7 @@ func lower_the_start() {
     additions.stop_the_reload_point(this, lowering)
     lowering_counting.release(object)
     additions.end_the_pieces(this, lowering)
-    if counts_memory {
+    if program.settings.checks_the_memory {
         report_the_memory(lowering)
     }
     var exited = LowIntermediaryRepresentation.Instructions.Exit(code)

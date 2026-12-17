@@ -33,6 +33,7 @@ var checks_the_loaded_files = false
 var reads_defaults_again = false
 var needs_the_fault_frames = false
 var reports_through_the_rescue = false
+var checks_the_memory = false
 var folds_every_build_setting = true
 var fallback_trace_streams = 0
 var names_crash_sites_briefly = false
@@ -78,6 +79,7 @@ func decide(flags: Dictionary<String, String>) {
     reads_defaults_again = swaps
     needs_the_fault_frames = swaps
     reports_through_the_rescue = swaps
+    checks_the_memory = flags["debug_memory"] == "true"
     var runs_live = flags["hot_reload"] == "true" or flags["repl"] == "true" or flags["development"] == "true"
     folds_every_build_setting = not runs_live
     fallback_trace_streams = 0
@@ -137,6 +139,8 @@ func lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
     settings.frees_every_cycle_at_the_end = swaps
     settings.passes_foreign_faults = not swaps
     settings.names_its_state = swaps
+    settings.checks_the_memory = checks_the_memory
+    settings.settles_after_a_reload = swaps
     return settings
 }
 

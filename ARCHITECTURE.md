@@ -449,6 +449,10 @@ replaces code and state the build cannot see:
 | `frees_every_cycle_at_the_end` | `lowering.spite` | true |
 | `passes_foreign_faults` | `lowering.spite` (the fault handler) | false: a fault is reported, never passed back to a foreign caller |
 | `names_its_state` | `lowered_program.spite` (`name_state`, [the manifest](HOT_RELOAD.md#the-manifest)) | true |
+| `settles_after_a_reload` | `intrinsics.spite` (the call of `_reload_settle`) | true |
+
+`checks_the_memory` is not the mode but the `--debug-memory` option: the lowering counts and checks every allocation and
+reports the memory at the end.
 
 ### The lowering is given what a development build adds
 
