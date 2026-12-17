@@ -430,7 +430,7 @@ its read is the error everywhere.
   `a.wrapping_sum(b)`, `a.wrapping_subtract(b)` or `a.wrapping_multiply(b)`, which keep the low bits. A whole number divided by zero (`/` or `%`) halts naming the line, and a divisor written as zero is an error; after `fallback divisor != 0` the check is gone. Floats keep infinity and not-a-number.
   An integer literal is an `Integer`: `var big = 3000000000` is an error (`does not fit in an Integer ... store it
   in a wider type`); write `var big: Long = 3000000000`. `%` on a `Float`/`Double` keeps the left side's sign
-  (`-7.5 % 2.0` is `-1.5`). A decimal prints its shortest round-trip digits (`0.1`, `1e+21`), and `inf` / `nan`.
+  (`-7.5 % 2.0` is `-1.5`). A decimal prints its shortest round-trip digits (`0.1`, `1e+21`, `1e-05`, `1e+51`), with an exponent below `0.0001` and from `1e+17` up (`1e+09` for a `Float`), and `inf` / `nan`.
 - A `var` may redeclare a name in the same scope, with a new type: `fallback content` then
   `var content = content.trim()` turns a `String?` into a `String`. The right side reads the old binding, then the old
   value is dropped. A shadowed name never read is removed with `fixed:`. A `var` never shadows a function it can see.
@@ -1225,7 +1225,7 @@ its read is the error everywhere.
   Console()`, and uses that name, unless the name is taken by something else, which stays the error (`'Console' is a
   singleton: bind it once beside the attributes`); a binding inside a function (`var build = Build()`) moves beside
   the attributes the same way. A binding nothing reads is an error, even in a loaded package, except in a function added to a value class (`String`, a number, `List`, `Dictionary`, `Buffer`), which
-  binds it as a local `var`, made the first time that line runs. At exit singletons are destroyed newest first (`drop()`, then what they hold is let go); their memory goes back only after the last collection at exit, so a cycle that collection frees may still hold one. Write no lock for one: work the compiler runs at once never
+  binds it as a local `var`, made the first time that line runs. A number class holds nothing but its value: beside its room (`var _buffer = Buffer(8)`) and its named numbers, any attribute it reads or writes is an error naming the attribute (`'_digits' is a List<Integer> kept in Double, and a Double is only the 8 bytes of its value, so it carries nothing beside them: keep the List<Integer> in a singleton class and bind that singleton as a local where it is used`); a number it writes is a local. At exit singletons are destroyed newest first (`drop()`, then what they hold is let go); their memory goes back only after the last collection at exit, so a cycle that collection frees may still hold one. Write no lock for one: work the compiler runs at once never
   shares a singleton one of them writes. Singletons whose attributes bind each other, even through an ordinary object
   (`World` binds `Column<Entity>`, which makes an `Entity`, which binds `World`; a literal default makes its class,
 `var home: Path = "home"`), are allowed while no default or
@@ -1650,7 +1650,7 @@ A statement is one line: anything after it on the same line (after a `return` va
 closes an `if`, `while` or `switch`) is a parse error (`'attribute' is left over after the end of the statement`),
 never a second statement. `return` converts to the function's type, so a local declared only to be returned on
 the next line (`var twice: Long = amount * 2` then `return twice`) is an error: write
-`return amount * 2`. A decimal into a whole number (or a `Double` into a `Float`) is never that case: it is written
+`return amount * 2`. A local zeroing a number that may be null (`var place: Long = places[1]`, `return place`) stays, since zeroing is written only on its own line. A decimal into a whole number (or a `Double` into a `Float`) is never that case: it is written
 on its own line into a `T?` (`var whole: Integer? = scaled.round()`, `crash whole`, `return whole`), and a plain
 `var whole: Integer = scaled.round()` is the narrowing error `this value is a Float, which may not fit in an Integer`,
 unless the value is a local a holding condition bounds on both sides (`var rounded = scaled.round()`, then inside
