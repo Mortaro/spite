@@ -305,14 +305,8 @@ func check_after_building(text_holes: List<String>, other_holes: List<String>, d
         var walk = walks[index]
         var class_name = walked_classes[index]
         crash class_name
-        var checked = walk
-        if may_fix_later(walk.file.path) {
-            var fixing = Fixes.AfterBuilding.EveryFix()
-            checked = fixing.fixed_a_walk(walk, class_name, replacing_functions)
-        } else if may_write_a_later_fix(walk.file.path) {
-            var fixing_as_written = Fixes.AfterBuilding.EveryFix()
-            checked = fixing_as_written.fixed_a_walk_as_written(walk, class_name, replacing_functions)
-        }
+        var fixing = Fixes.AfterBuilding.EveryFix()
+        var checked = fixing.fixed_a_walk_where_it_may(walk, class_name, replacing_functions, this)
         var rules = Validators.AbstractSyntaxTree.EveryRule()
         rules.check_after_building(checked, class_name, replacing_functions)
         index = index + 1

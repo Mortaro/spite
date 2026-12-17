@@ -229,6 +229,23 @@ func fixed_an_attribute(
 }
 
 # ../../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
+func fixed_a_walk_where_it_may(
+    walk: AbstractSyntaxTree.Walk,
+    class_name: String,
+    replacing: List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>,
+    table: Symbols.SymbolTable,
+): AbstractSyntaxTree.Walk {
+    var path = walk.file.path
+    if table.may_fix_later(path) {
+        return fixed_a_walk(walk, class_name, replacing)
+    }
+    if table.may_write_a_later_fix(path) {
+        return fixed_a_walk_as_written(walk, class_name, replacing)
+    }
+    return walk
+}
+
+# ../../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed_a_walk(
     walk: AbstractSyntaxTree.Walk,
     class_name: String,

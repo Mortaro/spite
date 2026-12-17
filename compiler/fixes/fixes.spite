@@ -136,9 +136,6 @@ func reads_the_line_as_written(built: AbstractSyntaxTree.Shapes.SourceFile, line
     return false
 }
 
-# A statement of a function that holds tags reads as written when the statement written at its line prints the same
-# as the one built there: the written function then holds the built statement, so a fix made to it is written into
-# the file as it is written, tags kept (D4901).
 # ../../../spite_documentation/markup.md#how-it-is-written
 func reads_the_statement_as_written(
     built: AbstractSyntaxTree.Shapes.SourceFile,
@@ -154,6 +151,7 @@ func reads_the_statement_as_written(
     var index = written_statements.count() - 1
     while index >= 0 {
         var found = written_statements[index]
+        crash found
         if puts_back(found, built_statements) {
             return true
         }
@@ -185,8 +183,7 @@ func statements_at(declaration: Compiler.Declaration, line: Integer): List<Abstr
     var index = 0
     while index < walk.statements.count() {
         var candidate = walk.statements[index]
-        var statement = candidate.statement
-        if statement and statement.line == line {
+        if candidate.statement and candidate.statement.line == line {
             found.append(candidate)
         }
         index = index + 1
@@ -198,23 +195,20 @@ func puts_back(
     written: AbstractSyntaxTree.Walk.Found.Statement,
     built: List<AbstractSyntaxTree.Walk.Found.Statement>,
 ): Boolean {
-    var written_statement = written.statement
-    fallback written_statement
-    var holder = written.holder
-    fallback holder
-    var written_printer = Printers.Spite.StatementPrinter(written_statement)
+    fallback written.statement
+    fallback written.holder
+    var written_printer = Printers.Spite.StatementPrinter(written.statement)
     var shown = written_printer.text()
     var index = 0
     while index < built.count() {
         var candidate = built[index]
-        var built_statement = candidate.statement
-        if built_statement and built_statement === written_statement {
+        if candidate.statement and candidate.statement === written.statement {
             return true
         }
-        if built_statement {
-            var built_printer = Printers.Spite.StatementPrinter(built_statement)
+        if candidate.statement {
+            var built_printer = Printers.Spite.StatementPrinter(candidate.statement)
             if built_printer.text() == shown {
-                replace_in(holder.statements, written_statement, built_statement)
+                replace_in(written.holder.statements, written.statement, candidate.statement)
                 return true
             }
         }
@@ -239,8 +233,6 @@ func replace_in(
     }
 }
 
-# A change to a block of a function that holds tags is made to the block as written that holds the statement put
-# back at its line (D4901); any other block is changed as it is.
 # ../../../spite_documentation/markup.md#how-it-is-written
 func written_block_of(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
@@ -259,9 +251,8 @@ func written_block_of(
     var index = 0
     while index < walk.statements.count() {
         var found = walk.statements[index]
-        var holder = found.holder
-        if found.statement === target and holder {
-            return holder.statements
+        if found.statement === target and found.holder {
+            return found.holder.statements
         }
         index = index + 1
     }
