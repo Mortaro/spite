@@ -1,0 +1,20 @@
+singleton
+
+var console = Console()
+
+var let_through = 0
+
+func Guard() {
+    Door.functions.each(guard_opening)
+}
+
+func guard_opening(function: FunctionDeclaration) {
+    fallback function.name == "open"
+    function.wrappers.append(guarded)
+}
+
+func guarded(wrapped: Function, call: Call<Door>): wrapped.returns {
+    console.print("guard lets", wrapped.name, "through")
+    let_through = let_through + 1
+    return call.call()
+}
