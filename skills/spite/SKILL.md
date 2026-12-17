@@ -121,10 +121,11 @@ Leave the loop only when you need to:
 - Measure speed only on `spite --release` (and no `--debug-memory`): a plain `spite` is the development build.
   `--optimized` only sets `Build.optimized`; it does not make the program faster.
 - To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --check`
-  prints every class desugared (tags as their calls, live blocks as their `_live_*` members, the setters the compiler
-  adds, reopenings merged with a link to the file that supplied each member), the library's classes under `library/`
-  for reading; add `--desugar` to also see every operator as the call it makes (`a + b` as `a.sum(b)`, `a[x]` as
-  `a.get_at(x)`) and every attribute's generated `set_`/`get_` accessor (or set `var final_classes = ".spite/final"` and `var desugar = true` in `spite/build.spite`). The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
+  prints every class as written, summed (reopenings merged with a link to the file that supplied each member, markup
+  kept as written, plus what the compiler generates besides it, such as the setter a live block's attribute gets, as
+  it is), the library's classes under `library/` for reading; add `--desugar` for the view with no markup and no
+  sugar: tags as their calls, live blocks as their `_live_*` members, every operator as the call it makes (`a + b`
+  as `a.sum(b)`, `a[x]` as `a.get_at(x)`) and every attribute's generated `set_`/`get_` accessor (or set `var final_classes = ".spite/final"` and `var desugar = true` in `spite/build.spite`). The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
   rewrites nothing (it is printed by the formatter's own printer).
 - A loaded package may reopen `Build` in its own `spite/build.spite`; a field both it and the program declare is the one
   loaded last's (the package's), so a package names its fields after itself (`assets_cooked`, never `production`).
