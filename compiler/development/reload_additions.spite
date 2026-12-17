@@ -2,7 +2,7 @@
 
 var prompt_object = -1
 var reloader = -1
-var counts_every_allocation: Boolean
+var counts_for_its_session: Boolean
 var serves_the_prompt: Boolean
 
 var _check_point_room = 64
@@ -13,13 +13,13 @@ var _most_walked_classes = 30000
 
 # ../../ARCHITECTURE.md#the-lowering-is-given-what-a-development-build-adds
 func ReloadAdditions(plan: BuildPlan) {
-    counts_every_allocation = plan.has_a_session
+    counts_for_its_session = plan.has_a_session
     serves_the_prompt = plan.has_a_session
 }
 
 # ../../OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
 func counts_each_allocation(lowering: LowIntermediaryRepresentation.Lowering): Boolean {
-    return counts_every_allocation or lowering.layout.program.order.count() > _most_walked_classes
+    return lowering.layout.program.order.count() > _most_walked_classes
 }
 
 # ../../OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
@@ -35,6 +35,7 @@ func lay_out_the_blocks(lowering: LowIntermediaryRepresentation.Lowering) {
     program.name_state(program.blocks_count_label, "blocks.count")
     program.blocks_large_label = lowering.zeroed_count()
     program.name_state(program.blocks_large_label, "blocks.large")
+    program.counts_in_states = counts_for_its_session or lowering.counts_in_states_without_a_session()
 }
 
 # ../../HOT_RELOAD.md#the-parts

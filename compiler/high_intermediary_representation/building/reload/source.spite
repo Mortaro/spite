@@ -44,6 +44,7 @@ func point_source(): String {
     var entry = context.program.class_named(context.program.entry)
     crash entry
     session.write_the_start(lines, entry)
+    lines.append("    start_from_the_build()")
     lines.append("    reloader.forget_the_left_session()")
     lines.append("    reloader.start(working_folder, compiler, arguments, watched_folders)")
     session.write_the_loop(lines)
@@ -54,10 +55,49 @@ func point_source(): String {
     session.write_the_serving(lines)
     lines.append("}")
     session.write_the_port_choice(lines)
+    add_the_start_from_the_build()
     if context.build_flags["target_operating_system"] != "linux" {
         add_the_first_call()
     }
     return lines.join("\n")
+}
+
+func add_the_stem() {
+    lines.append("    var running = Program()")
+    lines.append("    var executable = running.executable_path()")
+    lines.append("    crash executable")
+    lines.append("    var stem = executable")
+    lines.append("    if executable.ends_with(\".exe\") \{")
+    lines.append("        var length = executable.length()")
+    lines.append("        var sliced = executable.slice(0, length - 4)")
+    lines.append("        crash sliced")
+    lines.append("        stem = sliced")
+    lines.append("    }")
+}
+
+# ../../../../HOT_RELOAD.md#a-program-started-alone-runs-its-build
+func add_the_start_from_the_build() {
+    lines.append("")
+    lines.append("func start_from_the_build() \{")
+    add_the_stem()
+    lines.append("    var started_by_a_run = running.environment(\"SPITE_COMPILE_SERVER\")")
+    lines.append("    fallback not started_by_a_run")
+    lines.append("    var built_path: Path? = \"\{stem}.build_host\"")
+    lines.append("    crash built_path")
+    lines.append("    var built_file = File(built_path)")
+    lines.append("    fallback built_file.exists()")
+    lines.append("    var built = built_file.read_as_string()")
+    lines.append("    fallback built")
+    lines.append("    var host_path: Path? = \"\{stem}.reload_host\"")
+    lines.append("    crash host_path")
+    lines.append("    var host = File(host_path)")
+    lines.append("    if not host.write_string(built) \{")
+    lines.append("        var said = Console()")
+    lines.append(
+        "        said.error(\"spite: '\{stem}.reload_host' could not take back the build's manifest, so a reload would compile against code this run does not have: start the program again\")",
+    )
+    lines.append("    }")
+    lines.append("}")
 }
 
 # ../../../../DEVELOPMENT_BUILDS.md#what-waits-for-the-first-call

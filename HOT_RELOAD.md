@@ -223,8 +223,9 @@ the fixed file.
 
 ## A changed default reaches the objects already made
 
-A build that swaps code can reach every live object with its class number: a REPL build keeps every allocation in the
-live list (`memory.live`, as `--debug-memory` does), and a `--hot-reload` build finds them in the allocator's own chunks
+A build that swaps code can reach every live object with its class number: a build that counts memory
+(`--debug-memory`) keeps every allocation in the live list (`memory.live`), and any other, a REPL's included, finds
+them in the allocator's own chunks
 ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)). The manifest lists every literal default of a scalar or enum attribute of the
 program's own classes (`default <Class.attribute> <bits> <bytes>`: a whole number, a decimal's bits, a `Boolean` or
 an enum value's number) and every text literal default of a `String` attribute (`default <Class.attribute> text
@@ -732,6 +733,17 @@ file therefore lowers that function alone; a function whose lines moved is lower
 right. A function the running program does not have is lowered whatever its text
 (`QuickReload.runs_in_the_program`): the server kept the text of every function it built, also of those the
 program's build left out because nothing called them (a session's `get_names` before a typed line reads `names`).
+
+## A program started alone runs its build
+
+A program started alone runs the code its build wrote, whatever an earlier run of the same executable swapped in, so
+before anything else (`Spite.ReloadPoint.start_from_the_build`) it puts `<program>.build_host`, the manifest as built,
+back as the running `<program>.reload_host`. Without that, the server it starts read the manifest the last run left
+behind, took the code that run had swapped in for code this run has, and answered a typed line with a library that
+called functions this run never loaded: the second start of a `--repl` executable crashed (spite_compiler#907). A
+program a run started needs nothing: the run put the kept manifest back before it started it
+([A run starts from the kept build](#a-run-starts-from-the-kept-build)). `tests/repl_executable_starts_again`
+starts one three times.
 
 ## A run starts from the kept build
 

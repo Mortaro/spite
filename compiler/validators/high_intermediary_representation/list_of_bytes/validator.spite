@@ -25,3 +25,23 @@ func check_an_answer(
         "'{function.name}' would answer a List<Byte>, and {written_rule.no_list_of_bytes}: append each byte to a 'Buffer()' instead",
     )
 }
+
+# ../../../../../spite_documentation/standard_library.md#bytes-are-a-buffer
+func check_a_rewrite(
+    context: HighIntermediaryRepresentation.Building.Context,
+    literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral,
+    refused: Validators.Answer,
+): Validators.Answer {
+    fallback refused.is_a_mistake()
+    var sites = HighIntermediaryRepresentation.Building.FixableSite()
+    fallback sites.tree_as_written(context)
+    fallback context.block_index < context.block_statements.count()
+    var statement = context.block_statements[context.block_index]
+    fallback statement and statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback not statement.declared_type
+    fallback statement.value and statement.value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral
+    fallback statement.value === literal
+    var fixable = Validators.Answer()
+    fixable.fix = "make '{statement.name}' a 'Buffer()' and append each byte"
+    return fixable
+}

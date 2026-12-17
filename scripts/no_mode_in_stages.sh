@@ -54,7 +54,7 @@ local_names=(
 
 # tests_of PATTERN: keeps the lines of grep -rn that still name PATTERN once prose texts are blanked, and test it
 tests_of() {
-    perl -pe 's/"([^"]*)"/index($1, " ") < 0 ? "\"$1\"" : "\"\""/ge' |
+    perl -pe 's/"((?:[^"\\]|\\.)*)"/index($1, " ") < 0 ? "\"$1\"" : "\"\""/ge' |
         grep -E "^[^:]+:[0-9]+:.*$1" |
         grep -vE '^\./(build_plan|command_line|validators/command_line)/' |
         grep -vE '^\./compiler\.spite:' |
