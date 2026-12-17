@@ -2942,7 +2942,12 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Status**: built for calls from bands (spite_compiler#441, D2210, D2211).
 - **Rule**: in a pass the band proof studies, a call is written down instead of made when its receiver is a
   singleton made with no arguments, its function answers nothing and is not a constructor, and each of its
-  arguments (at most two) is a text written in the source, a whole number, a `Boolean` or an enum. A pass that
+  arguments (at most two) is a text written in the source, a whole number, a `Boolean` or an enum, and everything
+  the function writes, through what it calls, is the singleton's own attributes or a list or dictionary of
+  numbers, enums or texts that the singleton alone holds: every write of that attribute makes a new one in the
+  singleton's own functions, and every read of it there calls a function on it that answers no object but a text
+  (D4907). Such a function is studied as a pass on a fresh object with those holdings fresh and the rest shared; a
+  function that writes anything else is not written down, so the band studies it in place. A pass that
   reads an attribute of a singleton such a call may change, by any path (an attribute, a local, a parameter, a
   list's item, an object holding it, or a function of the singleton), refuses the band (D4906): the singletons a
   call may change are its own and every one its function and what it calls name, and all of them when it calls
@@ -2960,7 +2965,8 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Missing**: calls from overlapped work and `Parallel` (they keep the lock); arguments other than numbers and
   texts written in the source; a singleton split into one per group of attributes its callers use apart (D2210).
 - **Falls back**: the band refuses the pass, which runs in order.
-- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`),
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`,
+  `refuse_a_singleton_a_call_changes`), `owned/deferred_confinement.spite`,
   `banded_loops/pass.spite` (`keep_the_fallback_ring`), `high_intermediary_representation/waits.spite`
   (`reach_from_a_band`), the lowering (`band_copies.spite`, `deferred_writing.spite`).
 - **Checked by**: tests/band_fallbacks_replayed, tests/band_fallbacks_traced, tests/band_singleton_calls_replayed,
