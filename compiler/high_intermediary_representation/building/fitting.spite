@@ -1227,8 +1227,14 @@ func has_the_member(
     member: Model.FunctionModel,
     shape: Model.ShapeModel,
 ): Boolean {
-    fallback has_a_filling_member(found, member)
     var attribute = model.attribute_named(member.name)
+    if member.is_an_attribute {
+        var getter = getter_meeting(model, member, attribute)
+        if getter {
+            return has_a_fitting_getter(getter, member)
+        }
+    }
+    fallback has_a_filling_member(found, member)
     if member.is_an_attribute {
         crash attribute
         if not member.answer {
@@ -1250,6 +1256,15 @@ func has_the_member(
 }
 
 # ../../../../spite_documentation/values_and_types.md#what-fits-a-type
+func has_a_fitting_getter(getter: Model.FunctionModel, member: Model.FunctionModel): Boolean {
+    if not member.answer {
+        return true
+    }
+    crash getter.answer
+    return fits_the_needed_type(getter.answer, member.answer)
+}
+
+# ../../../../spite_documentation/values_and_types.md#what-fits-a-type
 func has_a_filling_member(given: Model.Type, member: Model.FunctionModel): Boolean {
     if given.kind == 'enumeration' or given.is_a_walked_name {
         return member.name == "to_string"
@@ -1259,6 +1274,10 @@ func has_a_filling_member(given: Model.Type, member: Model.FunctionModel): Boole
     var attribute = filler.attribute_named(member.name)
     if member.is_an_attribute {
         if attribute {
+            return true
+        }
+        var getter = getter_meeting(filler, member, attribute)
+        if getter {
             return true
         }
         return false
