@@ -1608,6 +1608,12 @@ notes its site in the ring of the last 32 fallbacks a crash report prints. So `s
 although `settle` may fall back, and `Journal` and the ring end exactly as running in order leaves them. A
 singleton only bands call this way takes no lock at all. The bands run copies of the functions they reach that
 write such calls down, so the same functions called anywhere else run as written, with nothing tested.
+A pass that also reads a singleton such a call may change, by any path, runs in order: it would read the
+singleton before the calls of the positions before it were made. A call is written down only when what it changes
+is the singleton's own: its attributes, and lists or dictionaries of numbers or texts it made itself and never hands
+out. A call that writes into a list it was given runs in place, so the band studies it like any other call. A
+written-down call may itself call another singleton's function that answers nothing, as the fallback ring writes its
+trace line to the console; that call runs when it is replayed, and a pass that reads that singleton runs in order.
 The singleton is written plainly; the compiler picks this form, and
 `--optimization-report` names it under "Singletons other threads reach".
 

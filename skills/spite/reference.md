@@ -1417,7 +1417,7 @@ its read is the error everywhere.
   `children` is an ordinary one (`children={parts}`). A missing parameter or an attribute naming none is an error at
   the tag naming the function and parameter.
 - Generated locals are `<tag in snake case>_<line>` (`view_3`), so crash reports and `locals` read like the code.
-  The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a fix found after building is written in a file holding tags too, except inside a function that holds tags (told as an error there); a loop a member template replaces, and the local it then only returns, is written even there, into the file as it is written, tags and all.
+  The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a fix found after building is written in a file holding tags too, inside a function that holds tags as well when its statement holds no tag (a statement holding a tag, and a guarding `if` that would move tags, keep the error); a loop a member template replaces, and the local it then only returns, is written even there, into the file as it is written, tags and all.
 - `children` (and any `set_children`) comes from the library a tag's class belongs to (the render library), never
   from Spite. Markup by ordinary calls still works.
 - A component is built from its constructor: there is no kept render, no retained tree and no fragment, and a
@@ -1522,7 +1522,8 @@ made and its own slot (checked held once when it runs); `list.each(f)`, `list.ma
 the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when `f` is named at the call (not a `var`
 holding a function), and `map` still answers in order; a pass may take `fallback`s and call a singleton's
 function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
-calls down and they run after the loop, in the list's order); bands take small chunks of the list in turn, so uneven
+calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
+order); bands take small chunks of the list in turn, so uneven
 passes balance across the threads; what it runs at once prints what running in order prints, and the first crash stops
 the program. Counts are atomic only in code a band or other work runs; the code around the bands counts plainly.
 There is no lock, atomic or thread-local class to name: keep per-thread data in locals and shared data
