@@ -1026,9 +1026,12 @@ func call_the_reload_check_point(objects: Integer) {
     arguments.append(reloader)
     var checking = state.program.reload_check_point
     var rescues = state.rescues_this_check_point and not state.resumable_mode
-    if rescues and state.program.rescue_swap_label >= 0 {
-        checking = "_rescued_check_point"
-        state.function.checks_points = true
+    if rescues {
+        var rescued = state.program.rescue.checks_the_point_with(checking)
+        if rescued != checking {
+            checking = rescued
+            state.function.checks_points = true
+        }
     }
     var called = LowIntermediaryRepresentation.Instructions.Call(-1, checking, arguments, -1, false)
     lowering.emit(called)
@@ -1066,19 +1069,11 @@ func lower_returned_value(value: Compiler.Value?): Lowered {
     return lowering.lower_value(value)
 }
 
-# ../../../HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
-func rescue_the_crash(lowering: FunctionLowering) {
-    fallback state.program.rescue_line_label >= 0
-    var no_arguments = List<Integer>()
-    var rescued = LowIntermediaryRepresentation.Instructions.Call(-1, "_crash_rescue", no_arguments, -1, false)
-    lowering.emit(rescued)
-}
-
 func lower_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
     var lowering = FunctionLowering(state)
     var plain = stop.pieces.is_empty() and not stop.then
     if plain and stop.message.is_empty() {
-        rescue_the_crash(lowering)
+        state.program.rescue.rescue_a_crash(lowering)
         var failure = lowering.constant(1)
         var exited = LowIntermediaryRepresentation.Instructions.Exit(failure)
         lowering.emit(exited)
@@ -1139,7 +1134,7 @@ func lower_a_reported_stop(stop: HighIntermediaryRepresentation.Statements.Stop)
     lowering.emit(stopped)
     var reported = lowering.lower_value(stop.then)
     counting.release_later(reported, stop.then.value_type)
-    rescue_the_crash(lowering)
+    state.program.rescue.rescue_a_crash(lowering)
     var failure = lowering.constant(1)
     var exited = LowIntermediaryRepresentation.Instructions.Exit(failure)
     lowering.emit(exited)

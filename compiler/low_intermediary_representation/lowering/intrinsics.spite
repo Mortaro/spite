@@ -387,19 +387,14 @@ func crashed_calling(call: HighIntermediaryRepresentation.Values.Call): Lowered 
     lowering.emit(loaded_receiver)
     lowering.state.function.calls_function_values = true
     var crashed = lowering.new_register()
-    if lowering.state.program.rescue_line_label < 0 or lowering.state.resumable_mode {
+    var rescue = lowering.state.program.rescue
+    if lowering.state.resumable_mode or not rescue.calls_a_value(lowering, crashed, address, receiver) {
         var passed = List<Integer>()
         passed.append(receiver)
         var plain = LowIntermediaryRepresentation.Instructions.CallAt(-1, address, passed, false, -1, 0)
         lowering.emit(plain)
         var never = LowIntermediaryRepresentation.Instructions.Constant(crashed, 0)
         lowering.emit(never)
-    } else {
-        var arguments = List<Integer>()
-        arguments.append(address)
-        arguments.append(receiver)
-        var rescued = LowIntermediaryRepresentation.Instructions.Call(crashed, "_rescued_call", arguments, -1, false)
-        lowering.emit(rescued)
     }
     if called.owned {
         counting.release(called.value)

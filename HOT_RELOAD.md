@@ -565,6 +565,11 @@ as before. Other builds write none of this: their code is unchanged (identity).
   before. What the crashed code already wrote stays written. The compile server built the new code, so the next
   save is compiled in full.
 
+The lowering reaches the rescue through `LowIntermediaryRepresentation.CrashRescue`, held on the lowered program:
+`NoRescue` unless the development additions lay out the rescue rooms, which put `Development.RescuedCrashes` there.
+The fault report, a `crash` statement, a function value's call, the reload check point and the list of written
+functions ask it, so no stage tests whether the rooms are there.
+
 ## A compile server answers a typed line
 
 A typed REPL line that is not a quick call is answered by the server too. The client asks `reload <address>
