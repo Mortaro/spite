@@ -383,6 +383,8 @@ func _shortest_text(value: Double, significand_limit: Long, lowest_exponent: Lon
         lower_exponent = _decimal_exponent(lower, exponent - 2)
     }
     var even = significand % 2 == 0
+    var shortest = ""
+    var shortest_exponent: Long = 0
     var precision: Long = 1
     while precision <= most_digits {
         var candidate = _rounded_digits(digits, precision)
@@ -403,22 +405,14 @@ func _shortest_text(value: Double, significand_limit: Long, lowest_exponent: Lon
         if fixed and clears_lower and clears_upper {
             return _fixed_text(candidate, candidate_exponent)
         }
+        if shortest.is_empty() and clears_lower and clears_upper {
+            shortest = candidate
+            shortest_exponent = candidate_exponent
+        }
         precision = precision + 1
     }
-    var rounded = _rounded_digits(digits, most_digits)
-    var rounded_exponent = digits_exponent + rounded.length() - most_digits
-    if most_digits < rounded.length() {
-        var cut: Integer? = most_digits
-        crash cut
-        var sliced_rounded = rounded.slice(0, cut)
-        crash sliced_rounded
-        rounded = sliced_rounded
-    }
-    rounded = _without_trailing_zeros(rounded)
-    if _is_fixed(rounded_exponent, most_digits) {
-        return _fixed_text(rounded, rounded_exponent)
-    }
-    return _scientific_text(rounded, rounded_exponent)
+    crash not shortest.is_empty()
+    return _scientific_text(shortest, shortest_exponent)
 }
 
 func _exact_digits(multiplier: Long, exponent: Long): String {
