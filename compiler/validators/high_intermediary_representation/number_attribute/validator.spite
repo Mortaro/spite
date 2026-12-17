@@ -15,10 +15,14 @@ func check(
     var shown = context.shown(held)
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     var article = rules.article_of(shown)
-    var why = "'{attribute.name}' is {article} {shown} kept in {number}, and a {number} is only the {scalar.size} bytes of its value, so it carries nothing beside them"
+    var number_article = rules.article_of(number)
+    var why = "'{attribute.name}' is {article} {shown} kept in {number}, and {number_article} {number} is only the {scalar.size} bytes of its value, so it carries nothing beside them"
     if is_a_singleton(context, held) {
+        var parts = shown.split(".")
+        var last = parts.last()
+        crash last
         var names = Mapping.Names()
-        var local_name = names.snake_case_of(shown)
+        var local_name = names.snake_case_of(last)
         return rules.mistake(
             context,
             "{why}: bind the singleton as a local where it is used, 'var {local_name} = {shown}()'",
