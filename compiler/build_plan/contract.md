@@ -40,17 +40,17 @@ A pass or proof never tests the mode itself.
 | `lowering_settings()`: `shares_the_empty_room`, `follows_parameters`, `passes_foreign_faults` | `low_intermediary_representation/lowering` | does not swap code |
 | `lowering_settings()`: `marks_every_suspect`, `frees_every_cycle_at_the_end`, `names_its_state` | `low_intermediary_representation/lowering`, `lowered_program` | swaps code ([ARCHITECTURE.md](../../ARCHITECTURE.md#the-lowering-is-given-its-settings)) |
 | `lowering_settings()`: `checks_the_memory` | `low_intermediary_representation/lowering` | `--debug-memory` |
-| `lowering_settings()`: `settles_after_a_reload` | `low_intermediary_representation/lowering/intrinsics` | swaps code |
-| `folds_every_build_setting` | `high_intermediary_representation/building/build_setting_reads` | not `--hot-reload`, `--repl` or `--development` (a live build folds only the library's options) |
-| `fallback_trace_streams` | `high_intermediary_representation/building/crashes` | 1 with `--trace-fallbacks`, else 0 |
-| `names_crash_sites_briefly` | `high_intermediary_representation/building/crashes` | `--optimized` |
-| `follows_the_compared_flows` | `high_intermediary_representation/building/compared_flows` | not inspectable ([PROOFS.md](../../PROOFS.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison)) |
-| `leaves_replaced_defaults_uncompared` | `high_intermediary_representation/building/placeholder_defaults` | not inspectable ([PROOFS.md](../../PROOFS.md#a-function-taken-only-as-a-replaced-default-is-never-compared)) |
-| `watches_the_folders` | `high_intermediary_representation/building/reload/source` (the reload point watches the program's folders) | `--hot-reload` |
+| `lowering_settings()`: `settles_after_a_reload` | `low_intermediary_representation/lowering` (intrinsics) | swaps code |
+| `folds_every_build_setting` | `high_intermediary_representation/building` (the build setting reads) | not `--hot-reload`, `--repl` or `--development` (a live build folds only the library's options) |
+| `fallback_trace_streams` | `high_intermediary_representation/building` (crash sites) | 1 with `--trace-fallbacks`, else 0 |
+| `names_crash_sites_briefly` | `high_intermediary_representation/building` (crash sites) | `--optimized` |
+| `follows_the_compared_flows` | `high_intermediary_representation/building` (compared flows) | not inspectable ([PROOFS.md](../../PROOFS.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison)) |
+| `leaves_replaced_defaults_uncompared` | `high_intermediary_representation/building` (placeholder defaults) | not inspectable ([PROOFS.md](../../PROOFS.md#a-function-taken-only-as-a-replaced-default-is-never-compared)) |
+| `watches_the_folders` | `high_intermediary_representation/building/reload` (the reload point watches the program's folders) | `--hot-reload` |
 | `checks_the_loaded_files` | `proofs/reload_changed_classes` | a session without `--hot-reload` |
-| `reads_defaults_again`, `needs_the_fault_frames`, `reports_through_the_rescue` | `high_intermediary_representation/builder`, `building/reports` | swaps code |
+| `reads_defaults_again`, `needs_the_fault_frames`, `reports_through_the_rescue` | `high_intermediary_representation` (the builder) and `high_intermediary_representation/building` (reports) | swaps code |
 | `has_a_running_program` | `proof_list.spite`, `high_pass_list.spite`: the two reload proofs are listed only then, and take the running program's host as given | a reload with `reload_at` (the compile server's first build has none, D4872) |
-| `live_settings()`: `names_tags_by_place`, `keeps_every_brace_live`, `keeps_every_setter`, `dispatches_the_writes`, `assembles_again`, `passes_tags_again`, `listens_to_reloads` | `abstract_syntax_tree/markup` (through `symbols/desugaring`), the desugared cache key | `--hot-reload` or `--repl` ([ARCHITECTURE.md](../../ARCHITECTURE.md#markup-is-given-its-live-hooks-by-the-plan)) |
+| `live_settings()`: `names_tags_by_place`, `keeps_every_brace_live`, `keeps_every_setter`, `dispatches_the_writes`, `assembles_again`, `passes_tags_again`, `listens_to_reloads` | `abstract_syntax_tree/markup` (through `symbols` (desugaring)), the desugared cache key | `--hot-reload` or `--repl` ([ARCHITECTURE.md](../../ARCHITECTURE.md#markup-is-given-its-live-hooks-by-the-plan)) |
 
 ## The implementations each stage is given
 

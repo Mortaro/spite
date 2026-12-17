@@ -33,16 +33,14 @@ func check_a_paradox(
 }
 
 # ../../../../PROOFS.md#an-if-on-a-late-answer-builds-only-the-branch-it-keeps
-func check_a_decided_branch(
-    fact: HighIntermediaryRepresentation.Values.Function.Fact,
-    found: Boolean,
-): Validators.Answer {
+func check_a_decided_branch(fact: HighIntermediaryRepresentation.Values.Function.Fact): Validators.Answer {
     var answer = Validators.Answer()
+    fallback fact.decided_answer != fact.answer
     var asked = "{fact.owner_shown}.{fact.function_name}"
     var problem = Diagnostics.Problem(
         fact.path,
         fact.line,
-        "this 'if' kept the branch for {fact.answer} when '{asked}' was built, but the answer is {found} once every function is built: the branches it decides change the answer, so ask it where no branch it decides reaches what it asks about",
+        "this 'if' kept the branch for {fact.decided_answer} when '{asked}' was built, but the answer is {fact.answer} once every function is built: the branches it decides change the answer, so ask it where no branch it decides reaches what it asks about",
     )
     problem.class_name = fact.owner_shown
     problem.function_name = fact.function_name
