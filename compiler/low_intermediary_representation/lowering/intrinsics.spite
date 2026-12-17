@@ -10,6 +10,9 @@ var _log_bytes = 24
 var _rescue_frame = 256
 var _rescue_crashed = 272
 var _rescue_room = 288
+var _state_allocations = 1104
+var _state_frees = 1112
+var _state_bytes = 1120
 
 func Intrinsics(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
@@ -231,6 +234,22 @@ func bound_to_a_freed_object(call: HighIntermediaryRepresentation.Values.Call): 
 
 # ../../../../spite_documentation/repl.md#the-wire-protocol
 func live_allocations(): Lowered {
+    if lowering.state.program.counts_in_states {
+        var made_in_the_states = summed_in_the_states(_state_allocations)
+        var freed_in_the_states = summed_in_the_states(_state_frees)
+        var live_in_the_states = lowering.new_register()
+        var subtracting = LowIntermediaryRepresentation.Instructions.Arithmetic(
+            live_in_the_states,
+            'subtract',
+            made_in_the_states.value,
+            freed_in_the_states.value,
+            'bits_64',
+            true,
+            true,
+        )
+        lowering.emit(subtracting)
+        return lowering.single(live_in_the_states)
+    }
     var made = counted_at(lowering.state.program.allocation_count_label)
     var freed = counted_at(lowering.state.program.free_count_label)
     var live = lowering.new_register()
@@ -245,6 +264,113 @@ func live_allocations(): Lowered {
     )
     lowering.emit(subtracted)
     return lowering.single(live)
+}
+
+# ../../../../spite_documentation/repl.md#the-wire-protocol
+func live_bytes(): Lowered {
+    if lowering.state.program.counts_in_states {
+        return summed_in_the_states(_state_bytes)
+    }
+    return counted_at(lowering.state.program.live_bytes_label)
+}
+
+# ../../../OPTIMIZATIONS.md#a-session-counts-its-memory-in-each-threads-state
+func summed_in_the_states(offset: Integer): Lowered {
+    var program = lowering.state.program
+    var total = lowering.new_register()
+    var lone_state = lowering.new_register()
+    var lone_addressed = LowIntermediaryRepresentation.Instructions.DataAddress(lone_state, program.blocks_state_label)
+    lowering.emit(lone_addressed)
+    var lone_count = LowIntermediaryRepresentation.Instructions.Load(
+        total,
+        lone_state,
+        offset,
+        'bits_64',
+        true,
+        "",
+        false,
+    )
+    lowering.emit(lone_count)
+    var table = lowering.new_register()
+    var table_addressed = LowIntermediaryRepresentation.Instructions.DataAddress(table, program.blocks_table_label)
+    lowering.emit(table_addressed)
+    var count_place = lowering.new_register()
+    var count_addressed = LowIntermediaryRepresentation.Instructions.DataAddress(
+        count_place,
+        program.blocks_count_label,
+    )
+    lowering.emit(count_addressed)
+    var states = lowering.new_register()
+    var states_loaded = LowIntermediaryRepresentation.Instructions.Load(
+        states,
+        count_place,
+        0,
+        'bits_64',
+        true,
+        "",
+        false,
+    )
+    lowering.emit(states_loaded)
+    var index = lowering.new_register()
+    var zero = lowering.constant(0)
+    var started = LowIntermediaryRepresentation.Instructions.Copy(index, zero)
+    lowering.emit(started)
+    var testing = lowering.new_block()
+    var adding = lowering.new_block()
+    var summed = lowering.new_block()
+    lowering.jump_to(testing)
+    lowering.switch_to(testing)
+    var more = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(more, 'less', index, states, true)
+    lowering.emit(compared)
+    var branched = LowIntermediaryRepresentation.Instructions.Branch(more, adding, summed)
+    lowering.emit(branched)
+    lowering.switch_to(adding)
+    var eight = lowering.constant(8)
+    var step = lowering.new_register()
+    var stepping = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        step,
+        'multiply',
+        index,
+        eight,
+        'bits_64',
+        true,
+        true,
+    )
+    lowering.emit(stepping)
+    var slot = lowering.new_register()
+    var slotted = LowIntermediaryRepresentation.Instructions.Arithmetic(slot, 'add', table, step, 'bits_64', true, true)
+    lowering.emit(slotted)
+    var state = lowering.new_register()
+    var state_loaded = LowIntermediaryRepresentation.Instructions.Load(state, slot, 0, 'bits_64', true, "", false)
+    lowering.emit(state_loaded)
+    var counted = lowering.new_register()
+    var count_loaded = LowIntermediaryRepresentation.Instructions.Load(
+        counted,
+        state,
+        offset,
+        'bits_64',
+        true,
+        "",
+        false,
+    )
+    lowering.emit(count_loaded)
+    var added = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        total,
+        'add',
+        total,
+        counted,
+        'bits_64',
+        true,
+        true,
+    )
+    lowering.emit(added)
+    var one = lowering.constant(1)
+    var next = LowIntermediaryRepresentation.Instructions.Arithmetic(index, 'add', index, one, 'bits_64', true, true)
+    lowering.emit(next)
+    lowering.jump_to(testing)
+    lowering.switch_to(summed)
+    return lowering.single(total)
 }
 
 func counted_at(label: Integer): Lowered {
@@ -568,38 +694,6 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
         return resize_the_shared_room(call)
     } else if call.function.name == "_square_root" {
         return square_root(call)
-    } else if call.function.name == "_sine" {
-        return c_maths(call, "sin")
-    } else if call.function.name == "_cosine" {
-        return c_maths(call, "cos")
-    } else if call.function.name == "_tangent" {
-        return c_maths(call, "tan")
-    } else if call.function.name == "_arc_sine" {
-        return c_maths(call, "asin")
-    } else if call.function.name == "_arc_cosine" {
-        return c_maths(call, "acos")
-    } else if call.function.name == "_arc_tangent" {
-        return c_maths(call, "atan")
-    } else if call.function.name == "_arc_tangent_over" {
-        return c_maths(call, "atan2")
-    } else if call.function.name == "_raised_to" {
-        return c_maths(call, "pow")
-    } else if call.function.name == "_exponential" {
-        return c_maths(call, "exp")
-    } else if call.function.name == "_logarithm" {
-        return c_maths(call, "log")
-    } else if call.function.name == "_logarithm_base_2" {
-        return c_maths(call, "log2")
-    } else if call.function.name == "_logarithm_base_10" {
-        return c_maths(call, "log10")
-    } else if call.function.name == "_floor" {
-        return c_maths(call, "floor")
-    } else if call.function.name == "_ceiling" {
-        return c_maths(call, "ceil")
-    } else if call.function.name == "_truncate" {
-        return c_maths(call, "trunc")
-    } else if call.function.name == "_round" {
-        return c_maths(call, "round")
     } else if call.function.name == "_step" {
         return stepped(call)
     } else if call.function.name == "_frame_result" {
@@ -651,7 +745,7 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
     } else if call.function.name == "_live_allocations" {
         return live_allocations()
     } else if call.function.name == "_live_bytes" {
-        return counted_at(lowering.state.program.live_bytes_label)
+        return live_bytes()
     } else if call.function.name == "_let_go" {
         return let_go(call)
     } else if call.function.name == "_crash_gate" {
@@ -1024,34 +1118,6 @@ func square_root(call: HighIntermediaryRepresentation.Values.Call): Lowered {
         number.value,
         number_type.name == "Double",
     )
-    lowering.emit(computed)
-    return lowering.single(target)
-}
-
-func c_maths(call: HighIntermediaryRepresentation.Values.Call, c_name: String): Lowered {
-    var number = lowering.lower_value(call.receiver)
-    crash call.receiver
-    var number_type = call.receiver.value_type
-    var size = 4
-    var name = "{c_name}f"
-    if number_type.name == "Double" {
-        size = 8
-        name = c_name
-    }
-    var arguments = List<Integer>()
-    arguments.append(number.value)
-    var sizes = List<Integer>()
-    sizes.append(size)
-    var index = 0
-    while index < call.arguments.count() {
-        var other = argument(call, index)
-        arguments.append(other)
-        sizes.append(size)
-        index = index + 1
-    }
-    var target = lowering.new_register()
-    var computed = LowIntermediaryRepresentation.Instructions.ImportCall(target, name, arguments, "ucrtbase.dll", size)
-    computed.decimal_sizes = sizes
     lowering.emit(computed)
     return lowering.single(target)
 }

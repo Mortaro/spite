@@ -106,6 +106,9 @@ runtime) and of the function. The swap fills each cell with `LoadLibraryA` and `
 slot, and refuses the reload, naming both, when the system lacks the function. The manifest then lists the cell as
 that function's `import` (or `library`) line, so a later reload calls through it too. A program that never reloads
 pays nothing: its calls go through its import table as before.
+A Linux build imports nothing from the system: its calls go through a table of the program's own routines, which a
+hot-reload build fills for every routine the target has, so its reload finds each in the manifest
+([ARCHITECTURE.md](ARCHITECTURE.md#the-linux-target)).
 
 ## Crash reports inside reloaded code
 
@@ -220,8 +223,9 @@ the fixed file.
 
 ## A changed default reaches the objects already made
 
-A build that swaps code can reach every live object with its class number: a REPL build keeps every allocation in the
-live list (`memory.live`, as `--debug-memory` does), and a `--hot-reload` build finds them in the allocator's own chunks
+A build that swaps code can reach every live object with its class number: a build that counts memory
+(`--debug-memory`) keeps every allocation in the live list (`memory.live`), and any other, a REPL's included, finds
+them in the allocator's own chunks
 ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)). The manifest lists every literal default of a scalar or enum attribute of the
 program's own classes (`default <Class.attribute> <bits> <bytes>`: a whole number, a decimal's bits, a `Boolean` or
 an enum value's number) and every text literal default of a `String` attribute (`default <Class.attribute> text
@@ -460,9 +464,9 @@ minutes.
 A run (`spite --hot-reload`, a REPL run) hands the program the id of the server it started in the environment
 variable `SPITE_COMPILE_SERVER`, and such a program only waits for that server. A program started alone (its
 executable run directly, as the spec runner does) has no run to start one: the first time it needs a server and
-none listens, it writes `<program>.compile_server_alone.cmd`, which runs the compiler that built it with the build's
-flags and `--compile-server=<id>` (the time in milliseconds and a count, so a stop file an earlier server left never
-stops it), starts it in the background and waits at that check point until it answers, as a typed line does
+none listens, it starts the compiler that built it with the build's flags and `--compile-server=<id>` (the time in
+milliseconds and a count, so a stop file an earlier server left never stops it) in the background with the library's
+`Process.start()`, which names no system (D4802), and waits at that check point until it answers, as a typed line does
 (`_start_a_server_when_alone`, again whenever its server ended without answering): such a program has no one watching it, so a save it saw is taken before it goes on. That is the resident server, not a
 compile per save, and it starts again only once a started server has answered and gone (a full answer ends it). A
 server whose id `<program>.compile_server_watch.ps1` does not name writes and starts the watcher itself
@@ -715,6 +719,17 @@ file therefore lowers that function alone; a function whose lines moved is lower
 right. A function the running program does not have is lowered whatever its text
 (`QuickReload.runs_in_the_program`): the server kept the text of every function it built, also of those the
 program's build left out because nothing called them (a session's `get_names` before a typed line reads `names`).
+
+## A program started alone runs its build
+
+A program started alone runs the code its build wrote, whatever an earlier run of the same executable swapped in, so
+before anything else (`Spite.ReloadPoint.start_from_the_build`) it puts `<program>.build_host`, the manifest as built,
+back as the running `<program>.reload_host`. Without that, the server it starts read the manifest the last run left
+behind, took the code that run had swapped in for code this run has, and answered a typed line with a library that
+called functions this run never loaded: the second start of a `--repl` executable crashed (spite_compiler#907). A
+program a run started needs nothing: the run put the kept manifest back before it started it
+([A run starts from the kept build](#a-run-starts-from-the-kept-build)). `tests/repl_executable_starts_again`
+starts one three times.
 
 ## A run starts from the kept build
 

@@ -21,11 +21,28 @@ func run(): Buffer {
     var writer = ExecutableAndLinkableFormat(emitter, code)
     var bytes = writer.written()
     function_map = emitter.function_map()
+    if low.hot_reload {
+        var spans = FunctionSpans(emitter, code)
+        var host_writing = ReloadHostWriting(spans, writer)
+        reload_host = host_writing.written()
+        has_a_reload_host = true
+    }
     return bytes
 }
 
 # ../../../HOT_RELOAD.md#the-parts
-func run_reload(_running: Model.ReloadHost, _address: Long, _declared: Dictionary<String, Boolean>) {
-    var refused_on_the_command_line = false
-    crash refused_on_the_command_line
+func run_reload(running: Model.ReloadHost, address: Long, declared: Dictionary<String, Boolean>) {
+    var refusals = Refusals(low)
+    var refused = refusals.found()
+    refused.tell()
+    var emitter = Emitter(low)
+    var code = emitter.emitted()
+    var spans = FunctionSpans(emitter, code)
+    var library = ReloadLibrary(spans, running, address)
+    library.declared_keys = declared
+    reload_written = library.written()
+    reload_answer = library.answer
+    reload_bytes = library.bytes
+    reload_host = library.host
+    has_a_reload_host = true
 }

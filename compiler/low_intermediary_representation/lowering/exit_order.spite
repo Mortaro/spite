@@ -1,0 +1,129 @@
+var model = Model.ProgramModel()
+var reads_by_class = Dictionary<String, List<String>>()
+var waits: HighIntermediaryRepresentation.Waits
+
+func ExitOrder(starting_model: Model.ProgramModel, starting_waits: HighIntermediaryRepresentation.Waits) {
+    model = starting_model
+    waits = starting_waits
+}
+
+# ../../../../spite_documentation/classes_and_files.md#singletons
+func reads_of(class_key: String): List<String> {
+    var known = reads_by_class[class_key]
+    if known {
+        return known
+    }
+    var held = List<String>()
+    var found = List<String>()
+    hold(class_key, held, found)
+    var index = 0
+    while index < held.count() {
+        var holder = held[index]
+        read_the_drop_of(holder, found)
+        index = index + 1
+    }
+    var others = List<String>()
+    index = 0
+    while index < found.count() {
+        var read = found[index]
+        if read != class_key {
+            others.append(read)
+        }
+        index = index + 1
+    }
+    reads_by_class[class_key] = others
+    return others
+}
+
+func hold(class_key: String, held: List<String>, found: List<String>) {
+    fallback not held.contains(class_key)
+    var model_class = model.class_named(class_key)
+    fallback model_class
+    held.append(class_key)
+    var index = 0
+    while index < model_class.declared_attributes.count() {
+        var attribute = model_class.declared_attributes[index]
+        hold_a_type(attribute.attribute_type, held, found)
+        index = index + 1
+    }
+    var bound_names = model_class.bound_types.keys()
+    index = 0
+    while index < bound_names.count() {
+        var bound_name = bound_names[index]
+        var bound = model_class.bound_types[bound_name]
+        if bound {
+            hold_a_type(bound, held, found)
+        }
+        index = index + 1
+    }
+}
+
+func hold_a_type(held_type: Model.Type, held: List<String>, found: List<String>) {
+    var index = 0
+    while index < held_type.members.count() {
+        var member = held_type.members[index]
+        hold_a_type(member, held, found)
+        index = index + 1
+    }
+    var model_class = model.class_named(held_type.name)
+    fallback model_class
+    if model_class.is_singleton {
+        note(held_type.name, found)
+        return
+    }
+    hold(held_type.name, held, found)
+}
+
+func read_the_drop_of(class_key: String, found: List<String>) {
+    var model_class = model.class_named(class_key)
+    fallback model_class
+    var drop = model_class.function_named("drop")
+    fallback drop
+    var drop_key = drop.key()
+    var reached = waits.singletons_reached_from(drop_key)
+    var index = 0
+    while index < reached.count() {
+        var read = reached[index]
+        note(read, found)
+        index = index + 1
+    }
+}
+
+func note(class_key: String, found: List<String>) {
+    fallback not found.contains(class_key)
+    found.append(class_key)
+}
+
+# ../../../../spite_documentation/classes_and_files.md#singletons
+func cycle_of(class_key: String): List<String> {
+    var reached = List<String>()
+    reach_from(class_key, reached)
+    var cycle = List<String>()
+    var index = 0
+    while index < reached.count() {
+        var member = reached[index]
+        if member == class_key or reaches(member, class_key) {
+            cycle.append(member)
+        }
+        index = index + 1
+    }
+    return cycle
+}
+
+func reaches(start: String, goal: String): Boolean {
+    var reached = List<String>()
+    reach_from(start, reached)
+    return reached.contains(goal)
+}
+
+func reach_from(class_key: String, reached: List<String>) {
+    fallback not reached.contains(class_key)
+    reached.append(class_key)
+    var read = reads_of(class_key)
+    var index = 0
+    while index < read.count() {
+        var next = read[index]
+        reach_from(next, reached)
+        index = index + 1
+    }
+}

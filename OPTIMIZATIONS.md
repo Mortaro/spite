@@ -1255,7 +1255,7 @@ be null, a held-back function value) is freed by a count that knows it, written 
   three times what lives, the way a tracing collector sizes its heap. With only `kept / 4 + 1` the compiler's own
   trees, whose recursive classes make every list append a closing store, were walked about once per four drop points:
   `--check` of the compiler took 1176 s instead of 105 s. The end of the program collects before the singletons go and again after, until a walk frees nothing (a singleton such a cycle still holds outlives its turn, [A singleton still held at exit outlives its turn](#a-singleton-still-held-at-exit-outlives-its-turn)), when that can be seen: a
-  cycle-capable class declares `drop()`, or the build counts memory (`--debug-memory`, the prompt, a program that reads
+  cycle-capable class declares `drop()`, or the build counts memory (`--debug-memory`, a prompt or a release program that reads
   its live allocations) or reloads; otherwise the process ending frees it all the same, and the walk is left out.
 - The colors live in bits 61 and 62 only while the walk runs, when no code of the program does. Immortal objects
   (a count of 2^60) and the whites' mark (2^59) are never walked, and a cycle-capable class never lives in a frame.
@@ -1586,13 +1586,38 @@ chunk's carving has reached, and the list of large blocks, and hands each live b
 ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped)). A page whose blocks are all free stays with
 its chunk in such a build, so every block of a chunk can be read; a whole chunk still goes back to the system.
 
-**When it does not apply:** a build that counts memory keeps the live list: `--debug-memory`, a REPL (a typed line can
-ask `Program().live_allocations()`), a program that reads its live allocations, and a program of more than 30000
-classes. A save that first reads the live allocations is not swapped into a build that does not count them: the
+**When it does not apply:** a build that counts memory keeps the live list: `--debug-memory` and a program of more
+than 30000 classes. A session (a REPL, where a typed line can ask `Program().live_allocations()`) and a program that
+reads its live allocations walk as well and count in each thread's state
+([below](#a-session-counts-its-memory-in-each-threads-state)). A save that first reads the live allocations is not swapped into a build that does not count them: the
 reload answers that the routines every function shares are compiled differently, and the program starts again.
 
 **What a user can observe:** only the time: a development build allocates and frees as an optimised build does, and a
 reload settles the same objects (`tests/hot_reload_settles_objects_in_every_block`).
+
+## A session counts its memory in each thread's state
+
+A build with a session (every development build, D4700, and `--repl`) must answer `Program().live_allocations()` and
+`live_bytes()` the moment a typed line asks, so it once kept the counting allocator: a call per allocation and free,
+32 bytes in front of each block, and one lock every thread took. The plain development build of the compiler spent
+most of its time there (spite_compiler#824). Such a build now allocates in place as a hot-reload build does
+([above](#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)) and counts in the allocator's state of the
+thread that allocates or frees, with no lock:
+
+- each thread's state counts its allocations (byte 1104), its frees (byte 1112) and the bytes asked for less the
+  bytes freed (byte 1120); a block freed by another thread counts against that thread, so only the sum means anything;
+- a small block keeps the bytes it was asked for in its last 8 bytes, so its size class is chosen for 8 bytes more
+  (blocks of 1008 bytes and less are small); a large block keeps them in its header, 16 bytes before the object;
+- a resize changes the bytes by the difference and leaves the live count as it was, in place or moved, as the
+  counting allocator does;
+- `live_allocations()` and `live_bytes()` add the counts of the lone state and of every state in `blocks.table`;
+  states are kept for the next thread, never given back, so a thread that ended still counts;
+- the allocations and frees are not written inline, so each one passes the counting.
+
+**When it applies:** a hot-reload build with a session or whose code reads its live allocations; `--debug-memory`, a
+release build that reads them and more than 30000 classes keep the live list, and a reload counts as the running
+program does. **What a user can
+observe:** only the time: `live_allocations()` and `live_bytes()` answer what the counting allocator answers.
 
 ## The allocator's tag carries the class number
 
@@ -1648,7 +1673,8 @@ declared attribute as before.
 
 ## A singleton still held at exit outlives its turn
 
-At exit the singletons are let go of newest first, each at its turn: its `drop()` runs and its attributes (and a
+At exit the singletons are let go of newest first, after the ones that use them on their way out
+([ARCHITECTURE.md](ARCHITECTURE.md#the-list-let-go-at-exit)), each at its turn: its `drop()` runs and its attributes (and a
 generic singleton's items) are cleared and let go of (`_destroy_{key}` in
 `low_intermediary_representation/lowering/freeing.spite`). Its memory is not given back then: the turn puts the
 object on a list (`singletons_kept_to_the_end.spite`), and the list's blocks go back after the last collection at
@@ -1693,7 +1719,7 @@ words about `Console`.
 
 ## A block written after its free stops a memory-counting build
 
-In a build that counts memory (`--debug-memory`, the prompt, a program that reads its live allocations) every
+In a build that counts memory (`--debug-memory`, a prompt or a release program that reads its live allocations) every
 freed small block of 9 bytes or more gets a mark in its second word (where an object with a class word keeps its count), and taking a
 block from the free lists again checks the mark first. A block whose mark changed was written after it was freed,
 and the program stops with `spite: the program wrote memory after freeing it`, instead of going on with a count or
@@ -3207,9 +3233,8 @@ are made as they would be; a walker that needs nothing known walks the list as a
 A call whose arguments are all known while compiling, and whose function touches nothing but its own memory, is run
 by the compiler, and the call is replaced by its answer: a number becomes a constant, and an object (a `String`,
 a list, any graph of objects the call made) becomes the instructions that allocate it and write its bytes, so the
-program gets exactly the object the call would have made, without running the call. A maths function of the C
-library on known operands (`0.5.cosine()`, see [the maths functions are one call into the C
-library](#the-maths-functions-are-one-call-into-the-c-library)) is answered the same way, and so is every
+program gets exactly the object the call would have made, without running the call. A maths function on known
+operands (`0.5.cosine()`) is such a call, Spite code like any other, and so is every
 instruction left with known operands: a decimal operation, a conversion, a read of a text's bytes or of an object
 made in the same block.
 
@@ -3962,27 +3987,21 @@ function of a number (`sum`, `minimum`, `to_string`, `bits`, the maths) paid an 
 not apply: a read at another offset or of another width, and `to_buffer()`, which still copies the bytes into a
 `Buffer` the caller keeps. What a user can observe: the time, and no allocation under `--debug-memory`.
 
-## The maths functions are one call into the C library
+## The stack guard is a call of the system
 
-`sine()`, `cosine()`, `tangent()`, `arc_sine()`, `arc_cosine()`, `arc_tangent()`, `arc_tangent_over(run)`,
-`power(exponent)`, `exponential()`, the three logarithms, `floor()`, `ceiling()`, `truncate()` and `round()` on
-`Float` and `Double` are bodiless declarations (`_sine()` and the rest), and `%` on them is `fmodf` or `fmod`, exact
-where `x - trunc(x / y) * y` lost digits once the quotient passed 2^53. The compiler writes them as one call through the
-import table to the C library's function (`sinf`, `cos`, ...), with the operands in the decimal registers the
-Windows calling convention passes them in. The executable imports `ucrtbase.dll` only when it calls one of them,
-and only the functions it calls. `square_root()` is one `sqrtss` or `sqrtsd`.
+The maths functions are not this: `sine()`, `cosine()`, `tangent()`, the arcs, `power(exponent)`,
+`exponential()`, the three logarithms, `floor()`, `ceiling()`, `truncate()`, `round()` and `remainder(other)` on
+`Float` and `Double` are Spite code in the standard library's `common` folder, written once for every system (D4813),
+and `%` on a decimal is a call of `remainder`, so they are ordinary calls the compiler inlines and runs while
+compiling when their operands are known ([calls on constants](#calls-on-constants-are-run-while-compiling)), and a
+Windows and a Linux build answer the same bits. `square_root()` stays one `sqrtss` or `sqrtsd`.
 
-```spite
-func height_at(angle: Float): Float {
-    return angle.sine() * 10.0
-}
-```
-
-Before, each call made a `DynamicLibrary` (three `String`s copied byte by byte), opened `ucrtbase.dll`, looked the
-function up and called it through a pointer. When it does not apply: nothing else calls the C library this way;
-the system classes still open their library with `DynamicLibrary`. What a user can observe: the answers are the C
-library's, bit for bit, as before; the time; and one more imported library in the executable.
-
+What is left of the system is the stack guard a REPL build re-arms after a line overflowed its stack: one
+`ImportCall` of the family `stack` named `rearm_the_guard`, its name neutral in the shared lowering (D4802, D4810).
+Windows calls the C runtime's `_resetstkoflw` through the import table (`generators/windows_x64/system_names.spite`
+holds the name, so the executable imports the C runtime only when it re-arms the guard); Linux answers it with a
+routine of its own. When it does not apply: a program that is no REPL build never re-arms the guard. What a user
+can observe: nothing but the time.
 ## A count taken and let go with nothing between is never taken
 
 A `retain` of an object followed, on the only path from it, by a release of the same object (through any copy of
@@ -5523,6 +5542,65 @@ Eight `Parallel`s running `run` read `Transforms` together; `insert`, called bet
 **What a program can observe:** only the time: readers run in an order they could already run in, and nothing they
 read changes while they run. **When it does not apply:** a loop that calls a function writing anything, or one
 reaching another lock, takes the lock alone; a single call outside such a loop takes it alone too.
+
+## A function that calls one function of its singleton takes no lock
+
+A function of a locked singleton that reads none of its changing attributes and uses `this` only to call functions of
+its own class takes the lock only when two of those calls (or one inside a `while`) reach the singleton's changing
+state. With one such call, that call takes the lock for itself, so the function is as atomic as before and runs
+unlocked around it. A function that does make two such calls, or reads a changing attribute as well, holds the lock
+for its whole call as before, and so does any function that makes it.
+
+## A function that only reads its singleton holds the lock only to read
+
+A function of a locked singleton that reads only whole numbers, `Boolean`s, decimals and enums of its own, never
+hands `this` on, calls no function of its own that touches the singleton's changing state, and reaches nothing that
+writes the singleton takes the singleton's lock at its start. It reads every such attribute it names and lets the lock
+go before its first statement runs, and its body then uses what it read. Reaching includes the callbacks a foreign call
+can make. So the lock is held for a few loads instead of the whole call, and callbacks a C library makes on many threads
+run at once, even when the function itself calls back into the library and waits there.
+
+```spite
+singleton
+
+var meeting: Long = 0
+var threads = 0
+
+func prepare(starting_meeting: Long, starting_threads: Integer) {
+    meeting = starting_meeting
+    threads = starting_threads
+}
+
+func compared(left: Long, right: Long): Integer {
+    meet()
+    return value_at(right) - value_at(left)
+}
+
+func meet() {
+    var library = DynamicLibrary()
+    var export = DynamicLibrary.Export("meet", meeting)
+    library.declarations["meet"] = DynamicLibrary.FunctionDeclaration(
+        export,
+        [DynamicLibrary.Argument("threads", Integer)],
+        Nothing,
+    )
+    var call = DynamicLibrary.Call(library.declarations["meet"])
+    call.arguments["threads"] = threads
+    call.call()
+}
+```
+
+Eight C threads sorting with `compared` as their comparison callback are all inside the library at once
+(`tests/a_singleton_read_from_c_callbacks_does_not_serialise_them`). `compared` makes one call that reaches the changing
+state (`value_at` reads none), so it takes no lock, and `meet` reads `meeting` and `threads` under the lock and calls C
+without it. Before this, `compared` held the lock across the foreign call, so the eight ran one after another.
+
+**What a program can observe:** only the time. All the attributes are read together under the lock, so the function
+sees the singleton as it was between two calls that change it, never half-way through one. A later call that changes
+the singleton is no longer held off until this one returns, so the function works on what it read. That is what it
+would see if it ran just before that change, which it could already do. **When it does not apply:** a function that
+writes its singleton, hands `this` on, reads an attribute that is an object or a `String`, calls a function of its own
+that reads changing state, or reaches a write of the singleton holds the lock for its whole call as before.
 
 ## A call that only changes a singleton waits for the join
 
