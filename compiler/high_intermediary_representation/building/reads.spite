@@ -766,6 +766,13 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         }
     }
     var receiver_type = context.receiver_type_of(member.target, target.value_type)
+    if not attribute {
+        var rewriting = Rewriting(context)
+        var read_through = rewriting.read_through(member, receiver_type)
+        if read_through {
+            return member_value(read_through)
+        }
+    }
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
     var unknown_member_answer = unknown_member.check_an_attribute(context, attribute, receiver_type, member.name)
     context.tell(unknown_member_answer)
