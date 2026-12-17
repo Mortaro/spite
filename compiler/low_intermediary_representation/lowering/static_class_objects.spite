@@ -18,7 +18,7 @@ func address_of(slot_key: String): Integer {
 }
 
 func label_of(slot_key: String): Integer {
-    var known = state.program.static_objects[slot_key]
+    var known = state.known_static(slot_key)
     if known {
         return known
     }
@@ -39,8 +39,8 @@ func label_of(slot_key: String): Integer {
         var one: Long = 1
         bytes.write_long_little_endian_at(back_slot, one)
     }
-    var label = lowering.data_label(bytes)
-    state.program.static_objects[slot_key] = label
+    var label = lowering.state.data_label(bytes)
+    state.keep_a_static(slot_key, label)
     return label
 }
 
@@ -277,17 +277,17 @@ func point_at_a_text(label: Integer, offset: Integer, text: String) {
     var lowering = FunctionLowering(state)
     var joins = TextJoins(lowering)
     var text_label = joins.constant_text_label(text)
-    state.program.note_a_pointer_to(label, offset, text_label, 0)
+    state.note_a_pointer_to(label, offset, text_label, 0)
 }
 
 func point_at_an_object(label: Integer, offset: Integer, object: HighIntermediaryRepresentation.Values.Class.Object) {
     var object_label = label_of("{object.reflection_kind}:{object.described}")
-    state.program.note_a_pointer_to(label, offset, object_label, 0)
+    state.note_a_pointer_to(label, offset, object_label, 0)
 }
 
 func write_a_number(label: Integer, offset: Integer, held: Model.Type, number: Long) {
     var lowering = FunctionLowering(state)
-    var bytes = state.program.data[label]
+    var bytes = state.bytes_at(label)
     crash bytes
     var width = lowering.width_of(held)
     if width == 'bits_64' {

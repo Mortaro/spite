@@ -65,17 +65,14 @@ func singleton_of(class_key: String, made: HighIntermediaryRepresentation.Values
 }
 
 func maker_of(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject, label: Integer): String {
-    var key = "_make_{class_key}${label}"
-    if state.program.hot_reload {
-        var slot_key = singleton_slot_key(class_key, made)
-        key = "_make_{slot_key}"
-    }
-    if state.program.singleton_makers.contains(key) {
+    var slot_key = singleton_slot_key(class_key, made)
+    var key = "_make_{slot_key}"
+    if state.has_made(key, "maker") {
         return key
     }
-    state.program.singleton_makers.append(key)
+    state.begin_once(key, "maker")
     var maker_state = FunctionLoweringState()
-    maker_state.start_from(state.layout, state.program, state.singleton_slots)
+    maker_state.start_within(state)
     var maker = FunctionLowering(maker_state)
     var maker_singletons = Singletons(maker_state)
     maker.state.waits = state.waits
@@ -86,7 +83,8 @@ func maker_of(class_key: String, made: HighIntermediaryRepresentation.Values.Mak
     maker.state.line = state.line
     maker_singletons.write_the_maker(key, class_key, made, label, state.function.place)
     maker.state.function.placed_by_the_compiler = state.function.placed_by_the_compiler
-    state.program.lowered_functions.append(maker.state.function)
+    state.add_a_function(maker.state.function)
+    state.end_once()
     return key
 }
 
@@ -594,7 +592,7 @@ func slot_label_of(class_key: String): Integer {
 
 func record_label_of(class_key: String): Integer {
     var lowering = FunctionLowering(state)
-    var known = state.singleton_slots[class_key]
+    var known = state.known_singleton(class_key)
     if known {
         return known
     }
@@ -604,9 +602,9 @@ func record_label_of(class_key: String): Integer {
         empty.append(0)
         index = index + 1
     }
-    var label = lowering.data_label(empty)
-    state.singleton_slots[class_key] = label
-    state.program.name_state(label, "singleton.{class_key}")
+    var label = lowering.state.data_label(empty)
+    state.keep_a_singleton(class_key, label)
+    state.name_state(label, "singleton.{class_key}")
     return label
 }
 

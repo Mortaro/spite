@@ -71,7 +71,8 @@ func build(): HighProgram {
     program.makes_work = context.makes_work
     program.narrowed_reads = context.narrowed_reads
     program.in_flight_sites = context.in_flight_sites
-    program.crash_sites = context.crash_sites
+    program.crash_sites = context.every_crash_site()
+    program.preloads = context.resolver.state.symbols.preloads
     program.context = context
     return program
 }
@@ -955,9 +956,12 @@ func declared_default(own: Compiler.Value, attribute: Model.AttributeModel, valu
     return Values.AttributeRead(own, attribute)
 }
 
+# ../../DEVELOPMENT_BUILDS.md#where-a-stage-is-not-a-pure-function-of-its-inputs-today
 func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.current_class = owner
     context.current_function = function
+    context.object_count = 0
+    statements_state.values.temporary_count = 0
     context.undecided_guards = List<String>()
     context.undecided_guard_starts = List<Integer>()
     context.resolver.state.building_function_name = function.name

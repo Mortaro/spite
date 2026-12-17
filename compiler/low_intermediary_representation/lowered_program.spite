@@ -150,6 +150,44 @@ func note_a_pointer_to(label: Integer, place: Integer, target_label: Integer, ta
     pointer_targets.append(target)
 }
 
+# ../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+func has_made(key: String, kind: String): Boolean {
+    if kind == "maker" {
+        return singleton_makers.contains(key)
+    }
+    if kind == "settled" {
+        return settled_keys.contains(key)
+    }
+    if kind == "place_taker" {
+        return takes_callback_places
+    }
+    return has_lowered(key)
+}
+
+func note_made_once(key: String, kind: String) {
+    if kind == "maker" {
+        singleton_makers.append(key)
+    }
+    if kind == "settled" {
+        settled_keys.append(key)
+    }
+    if kind == "place_taker" {
+        takes_callback_places = true
+    }
+}
+
+func has_lowered(key: String): Boolean {
+    var index = 0
+    while index < lowered_functions.count() {
+        var function = lowered_functions[index]
+        if function.key == key {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 # ../../HOT_RELOAD.md#the-manifest
 func name_state(label: Integer, name: String) {
     if hot_reload {

@@ -67,7 +67,7 @@ func table_label(): Integer {
     var count = paths.count()
     var bytes = Buffer()
     pad_to(bytes, count * _entry_size)
-    var label = lowering.data_label(bytes)
+    var label = lowering.state.data_label(bytes)
     program.volume_table = label
     program.name_state(label, "volumes.table")
     var empty = Buffer()
@@ -120,9 +120,9 @@ func append_a_text(bytes: Buffer, label: Integer, text: String): Integer {
     var written = text.to_buffer()
     write_the_bytes(bytes, at + characters_at, written)
     var buffer_slot = joins.string_offset("_buffer")
-    lowering.state.program.note_a_pointer(label, at + buffer_slot, buffer_at)
+    lowering.state.note_a_pointer(label, at + buffer_slot, buffer_at)
     var storage_slot = buffer_at + layout.storage_offset
-    lowering.state.program.note_a_pointer(label, storage_slot, at + characters_at)
+    lowering.state.note_a_pointer(label, storage_slot, at + characters_at)
     return at
 }
 
@@ -135,7 +135,7 @@ func append_a_buffer(bytes: Buffer, label: Integer, content: Buffer): Integer {
     write_a_buffer_header(bytes, at, length)
     write_the_bytes(bytes, bytes_at, content)
     var storage_slot = at + layout.storage_offset
-    lowering.state.program.note_a_pointer(label, storage_slot, bytes_at)
+    lowering.state.note_a_pointer(label, storage_slot, bytes_at)
     return at
 }
 

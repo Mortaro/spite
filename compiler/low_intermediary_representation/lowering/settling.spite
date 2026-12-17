@@ -59,19 +59,20 @@ func wait_until_settled(register: Integer, of_type: Model.Type) {
 func settled_function(of_type: Model.Type): String {
     var simple = of_type.name.replace(".", "_").replace("<", "_").replace(">", "_").replace(",", "_").replace(" ", "")
     var key = "_settled_{of_type.kind}_{simple}"
-    if lowering.state.program.settled_keys.contains(key) {
+    if lowering.state.has_made(key, "settled") {
         return key
     }
-    lowering.state.program.settled_keys.append(key)
+    lowering.state.begin_once(key, "settled")
     var writing_state = FunctionLoweringState()
-    writing_state.start_from(lowering.state.layout, lowering.state.program, lowering.state.singleton_slots)
+    writing_state.start_within(lowering.state)
     var writing = FunctionLowering(writing_state)
     writing.start(key)
     writing.state.function.parameter_count = 1
     var object = writing.new_register()
     var inner = Settling(writing)
     inner.write_the_check(object, of_type)
-    lowering.state.program.lowered_functions.append(writing.state.function)
+    lowering.state.add_a_function(writing.state.function)
+    lowering.state.end_once()
     return key
 }
 

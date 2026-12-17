@@ -1,0 +1,309 @@
+# ../../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+
+var program = LowIntermediaryRepresentation.LoweredProgram()
+var unit = LowIntermediaryRepresentation.LoweredUnit()
+var dropped_once = List<Boolean>()
+var mapped = List<Integer>()
+var appended = List<Boolean>()
+var singleton_slots: Dictionary<String, Integer>
+
+func UnitJoin(
+    starting_program: LowIntermediaryRepresentation.LoweredProgram,
+    starting_slots: Dictionary<String, Integer>,
+) {
+    program = starting_program
+    singleton_slots = starting_slots
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+func join(joined: LowIntermediaryRepresentation.LoweredUnit) {
+    unit = joined
+    decide_what_was_made_before()
+    unit.data.each_with_index(join_a_datum)
+    join_the_pointers()
+    join_the_marks()
+    join_the_functions()
+    join_the_notes()
+}
+
+func decide_what_was_made_before() {
+    dropped_once = List<Boolean>()
+    mapped = List<Integer>()
+    appended = List<Boolean>()
+    var index = 0
+    while index < unit.once_keys.count() {
+        var key = unit.once_keys[index]
+        var kind = unit.once_kinds[index]
+        var parent = unit.once_parents[index]
+        crash kind
+        crash parent
+        var made_before = program.has_made(key, kind) or is_dropped(parent)
+        dropped_once.append(made_before)
+        index = index + 1
+    }
+}
+
+func is_dropped(owner: Integer): Boolean {
+    fallback owner >= 0
+    return dropped_once[owner] == true
+}
+
+func join_a_datum(bytes: Buffer, index: Integer) {
+    var label = unit.label_at(index)
+    var kind = unit.interned_kinds[label]
+    var name = unit.interned_names[label]
+    if kind and name {
+        join_an_interned_datum(bytes, kind, name)
+        return
+    }
+    var owner = unit.data_owners[index]
+    crash owner
+    if is_dropped(owner) {
+        mapped.append(-1)
+        appended.append(false)
+        return
+    }
+    append_a_datum(bytes)
+}
+
+func join_an_interned_datum(bytes: Buffer, kind: String, name: String) {
+    var known = interned_label(kind, name)
+    if known >= 0 {
+        mapped.append(known)
+        appended.append(false)
+        return
+    }
+    append_a_datum(bytes)
+    var label = program.data.count() - 1
+    keep_interned(kind, name, label)
+}
+
+func append_a_datum(bytes: Buffer) {
+    program.data.append(bytes)
+    var label = program.data.count() - 1
+    mapped.append(label)
+    appended.append(true)
+}
+
+# ../../../OPTIMIZATIONS.md#a-text-literal-is-made-once-in-the-programs-data
+func interned_label(kind: String, name: String): Integer {
+    var known: Integer? = null
+    if kind == "text" {
+        known = program.constant_texts[name]
+    }
+    if kind == "static" {
+        known = program.static_objects[name]
+    }
+    if kind == "singleton" {
+        known = singleton_slots[name]
+    }
+    if kind == "empty_room" {
+        known = program.empty_room
+    }
+    if known {
+        return known
+    }
+    return -1
+}
+
+func keep_interned(kind: String, name: String, label: Integer) {
+    if kind == "text" {
+        program.constant_texts[name] = label
+    }
+    if kind == "static" {
+        program.static_objects[name] = label
+    }
+    if kind == "singleton" {
+        singleton_slots[name] = label
+    }
+    if kind == "empty_room" {
+        program.empty_room = label
+    }
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+func global_label(label: Integer): Integer {
+    if not unit.is_its_own(label) {
+        return label
+    }
+    var index = unit.index_of(label)
+    var global = mapped[index]
+    crash global
+    crash global >= 0
+    return global
+}
+
+func is_kept(label: Integer): Boolean {
+    if not unit.is_its_own(label) {
+        return true
+    }
+    var index = unit.index_of(label)
+    return appended[index] == true
+}
+
+func join_the_pointers() {
+    var index = 0
+    while index < unit.pointer_labels.count() {
+        var label = unit.pointer_labels[index]
+        crash label
+        if is_kept(label) {
+            join_a_pointer(index, label)
+        }
+        index = index + 1
+    }
+}
+
+func join_a_pointer(index: Integer, label: Integer) {
+    var place = unit.pointer_places[index]
+    var target_label = unit.pointer_target_labels[index]
+    var target = unit.pointer_targets[index]
+    crash place
+    crash target_label
+    crash target
+    var global = global_label(label)
+    var global_target = global_label(target_label)
+    program.note_a_pointer_to(global, place, global_target, target)
+}
+
+func join_the_marks() {
+    unit.constant_labels.each(join_a_constant_mark)
+    var buffers = unit.text_buffers.keys()
+    buffers.each(join_a_text_buffer)
+    var named = unit.state_names.keys()
+    named.each(join_a_state_name)
+}
+
+func join_a_constant_mark(label: Integer) {
+    fallback is_kept(label)
+    var global = global_label(label)
+    program.constant_labels[global] = true
+}
+
+func join_a_text_buffer(label: Integer) {
+    fallback is_kept(label)
+    var size = unit.text_buffers[label]
+    crash size
+    var global = global_label(label)
+    program.constant_text_buffers[global] = size
+}
+
+func join_a_state_name(label: Integer) {
+    fallback is_kept(label)
+    var name = unit.state_names[label]
+    crash name
+    var global = global_label(label)
+    program.name_state(global, name)
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+func join_the_functions() {
+    var index = 0
+    while index < unit.unit_functions.count() {
+        var function = unit.unit_functions[index]
+        var owner = unit.function_owners[index]
+        crash owner
+        if not is_dropped(owner) {
+            relabel(function)
+            program.lowered_functions.append(function)
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < unit.once_keys.count() {
+        var key = unit.once_keys[index]
+        var kind = unit.once_kinds[index]
+        crash kind
+        if dropped_once[index] != true {
+            program.note_made_once(key, kind)
+        }
+        index = index + 1
+    }
+}
+
+func relabel(function: LowIntermediaryRepresentation.LowFunction) {
+    var block_index = 0
+    while block_index < function.blocks.count() {
+        var block = function.blocks[block_index]
+        block.instructions.each(relabel_an_instruction)
+        block_index = block_index + 1
+    }
+}
+
+func relabel_an_instruction(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress {
+        instruction.label = global_label(instruction.label)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Stop {
+        instruction.label = global_label(instruction.label)
+        var labels = instruction.labels.map(global_label)
+        instruction.labels = labels
+    }
+}
+
+func join_the_notes() {
+    unit.unguarded_keys.each(join_an_unguarded_key)
+    var index = 0
+    while index < unit.handed_callees.count() {
+        var callee = unit.handed_callees[index]
+        var owner = unit.handed_owners[index]
+        crash owner
+        if not is_dropped(owner) {
+            add_a_handed_call(callee)
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < unit.foreign_sites.count() {
+        var text = unit.foreign_sites[index]
+        var number = unit.foreign_site_numbers[index]
+        var owner = unit.foreign_owners[index]
+        crash number
+        crash owner
+        if not is_dropped(owner) {
+            program.foreign_sites.append(text)
+            program.foreign_site_numbers.append(number)
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < unit.logged_root_calls.count() {
+        var call = unit.logged_root_calls[index]
+        var owner = unit.logged_owners[index]
+        crash owner
+        if not is_dropped(owner) {
+            program.logged_root_calls.append(call)
+        }
+        index = index + 1
+    }
+    join_the_flags()
+}
+
+func join_an_unguarded_key(key: String) {
+    if not program.unguarded_keys.contains(key) {
+        program.unguarded_keys.append(key)
+    }
+}
+
+func add_a_handed_call(callee: String) {
+    var known = program.handed_calls[callee]
+    if known {
+        program.handed_calls[callee] = known + 1
+    } else {
+        program.handed_calls[callee] = 1
+    }
+}
+
+func join_the_flags() {
+    if unit.uses_threads {
+        program.uses_threads = true
+    }
+    if unit.uses_the_pool {
+        program.uses_the_pool = true
+    }
+    if unit.enters_the_cycles {
+        program.enters_the_cycles = true
+    }
+    if unit.marks_suspects {
+        program.marks_suspects = true
+    }
+}

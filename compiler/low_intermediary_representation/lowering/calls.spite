@@ -182,12 +182,7 @@ func handed_over(value: Compiler.Value): Integer {
 
 func note_a_handed_call(callee: String) {
     fallback not callee.is_empty()
-    var known = state.program.handed_calls[callee]
-    if known {
-        state.program.handed_calls[callee] = known + 1
-    } else {
-        state.program.handed_calls[callee] = 1
-    }
+    state.note_a_handed_call(callee)
 }
 
 func lower_call(call: HighIntermediaryRepresentation.Values.Call): Lowered {
@@ -497,9 +492,7 @@ func unguarded_in_a_coarse_loop(key: String): String {
     if state.waits.owner_of(key) != state.coarse_class or not state.waits.is_locked(key) {
         return key
     }
-    if not state.program.unguarded_keys.contains(key) {
-        state.program.unguarded_keys.append(key)
-    }
+    state.note_an_unguarded_key(key)
     return "{key}$unguarded"
 }
 
@@ -812,8 +805,7 @@ func note_the_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCa
     var lowering = FunctionLowering(state)
     var text = "foreign={call.function_name}\tfrom={state.path}:{state.line}"
     var site_number = site_number_of(text)
-    state.program.foreign_sites.append(text)
-    state.program.foreign_site_numbers.append(site_number)
+    state.note_a_foreign_site(text, site_number)
     var site = lowering.constant(site_number)
     set_the_foreign_slot(0, site)
     set_the_foreign_slot(8, library)

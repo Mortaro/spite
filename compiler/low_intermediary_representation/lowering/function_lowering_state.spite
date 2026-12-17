@@ -69,6 +69,7 @@ var nested_back_index = -1
 var counts_alone = false
 var register_names = Dictionary<Integer, String>()
 var drop_owner = ""
+var unit: LowIntermediaryRepresentation.LoweredUnit? = null
 
 func start_from(
     starting_layout: HighIntermediaryRepresentation.Layout,
@@ -78,4 +79,256 @@ func start_from(
     layout = starting_layout
     program = starting_program
     singleton_slots = starting_slots
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+func start_within(parent: FunctionLoweringState) {
+    layout = parent.layout
+    program = parent.program
+    singleton_slots = parent.singleton_slots
+    unit = parent.unit
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+func data_label(bytes: Buffer): Integer {
+    if unit {
+        return unit.data_label(bytes)
+    }
+    program.data.append(bytes)
+    return program.data.count() - 1
+}
+
+func bytes_at(label: Integer): Buffer? {
+    if unit and unit.is_its_own(label) {
+        return unit.bytes_at(label)
+    }
+    return program.data[label]
+}
+
+func mark_a_constant(label: Integer) {
+    if unit {
+        unit.constant_labels.append(label)
+        return
+    }
+    program.constant_labels[label] = true
+}
+
+func note_a_pointer(label: Integer, place: Integer, target: Integer) {
+    note_a_pointer_to(label, place, label, target)
+}
+
+func note_a_pointer_to(label: Integer, place: Integer, target_label: Integer, target: Integer) {
+    if unit {
+        unit.note_a_pointer_to(label, place, target_label, target)
+        return
+    }
+    program.note_a_pointer_to(label, place, target_label, target)
+}
+
+func name_state(label: Integer, name: String) {
+    if unit {
+        unit.state_names[label] = name
+        return
+    }
+    program.name_state(label, name)
+}
+
+func add_a_function(made: LowIntermediaryRepresentation.LowFunction) {
+    if unit {
+        unit.add_a_function(made)
+        return
+    }
+    program.lowered_functions.append(made)
+}
+
+func made_number(): Integer {
+    if unit {
+        return unit.unit_functions.count()
+    }
+    return program.lowered_functions.count()
+}
+
+# ../../../OPTIMIZATIONS.md#a-text-literal-is-made-once-in-the-programs-data
+func known_text(text: String): Integer? {
+    if unit {
+        var own = unit.known("text", text)
+        if own {
+            return own
+        }
+    }
+    return program.constant_texts[text]
+}
+
+func keep_a_text(text: String, label: Integer, size: Integer) {
+    if unit {
+        unit.intern("text", text, label)
+        unit.text_buffers[label] = size
+        return
+    }
+    program.constant_texts[text] = label
+    program.constant_text_buffers[label] = size
+}
+
+# ../../../OPTIMIZATIONS.md#a-class-object-is-static-data
+func known_static(key: String): Integer? {
+    if unit {
+        var own = unit.known("static", key)
+        if own {
+            return own
+        }
+    }
+    return program.static_objects[key]
+}
+
+func keep_a_static(key: String, label: Integer) {
+    if unit {
+        unit.intern("static", key, label)
+        return
+    }
+    program.static_objects[key] = label
+}
+
+func known_singleton(class_key: String): Integer? {
+    if unit {
+        var own = unit.known("singleton", class_key)
+        if own {
+            return own
+        }
+    }
+    return singleton_slots[class_key]
+}
+
+func keep_a_singleton(class_key: String, label: Integer) {
+    if unit {
+        unit.intern("singleton", class_key, label)
+        return
+    }
+    singleton_slots[class_key] = label
+}
+
+# ../../../OPTIMIZATIONS.md#an-empty-list-holds-no-room-of-its-own
+func known_empty_room(): Integer {
+    if unit {
+        var own = unit.known("empty_room", "")
+        if own {
+            return own
+        }
+    }
+    return program.empty_room
+}
+
+func keep_the_empty_room(label: Integer) {
+    if unit {
+        unit.intern("empty_room", "", label)
+        return
+    }
+    program.empty_room = label
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+func has_made(key: String, kind: String): Boolean {
+    if unit and unit.has_made(key) {
+        return true
+    }
+    return program.has_made(key, kind)
+}
+
+func begin_once(key: String, kind: String) {
+    if unit {
+        unit.begin_once(key, kind)
+        return
+    }
+    program.note_made_once(key, kind)
+}
+
+func end_once() {
+    fallback unit
+    unit.end_once()
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+func note_it_uses_threads() {
+    if unit {
+        unit.uses_threads = true
+        return
+    }
+    program.uses_threads = true
+}
+
+func note_it_uses_the_pool() {
+    if unit {
+        unit.uses_the_pool = true
+        return
+    }
+    program.uses_the_pool = true
+}
+
+func note_it_enters_the_cycles() {
+    if unit {
+        unit.enters_the_cycles = true
+        return
+    }
+    program.enters_the_cycles = true
+}
+
+func note_it_marks_suspects() {
+    if unit {
+        unit.marks_suspects = true
+        return
+    }
+    program.marks_suspects = true
+}
+
+func note_a_handed_call(callee: String) {
+    if unit {
+        unit.note_a_handed_call(callee)
+        return
+    }
+    var known = program.handed_calls[callee]
+    if known {
+        program.handed_calls[callee] = known + 1
+    } else {
+        program.handed_calls[callee] = 1
+    }
+}
+
+func note_an_unguarded_key(key: String) {
+    if unit {
+        unit.note_an_unguarded_key(key)
+        return
+    }
+    if not program.unguarded_keys.contains(key) {
+        program.unguarded_keys.append(key)
+    }
+}
+
+func note_a_foreign_site(text: String, number: Long) {
+    if unit {
+        unit.note_a_foreign_site(text, number)
+        return
+    }
+    program.foreign_sites.append(text)
+    program.foreign_site_numbers.append(number)
+}
+
+func note_a_logged_root_call(call: LowIntermediaryRepresentation.Instructions.Call) {
+    if unit {
+        unit.note_a_logged_root_call(call)
+        return
+    }
+    program.logged_root_calls.append(call)
+}
+
+# ../../../OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it
+func cycle_answers(): Dictionary<String, Boolean> {
+    if unit {
+        return unit.cycle_answers
+    }
+    if not program.cycle_answers {
+        var none_yet = Dictionary<String, Boolean>()
+        program.cycle_answers = none_yet
+    }
+    var answers = program.cycle_answers
+    crash answers
+    return answers
 }

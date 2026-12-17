@@ -8,6 +8,7 @@ The program as functions of blocks of instructions over virtual registers, once 
 - `checks.spite`: what a pass asks of an arithmetic and its check (`check_after`, `is_checked_at`, `end_of`, `operation_count`).
 - `vector`: the vector instructions.
 - `low_function.spite` and `low_block.spite`: a function and its blocks.
+- `lowered_unit.spite`: what the lowering of one built function wrote, with data labels of its own; `lowering/unit_join.spite` joins the units into the program in the order of the built functions (DEVELOPMENT_BUILDS.md, "A function's lowering writes only its own unit").
 - `placed_objects.spite`, `proven_tests.spite` and `register_ranges.spite`: the facts a proof records on a function; `call_frames.spite`: the frame of a call.
 - `alone_copies.spite`: which functions get a copy for the code run alone (no lock on its counts), decided once for every target (D4431); each target's emitter writes them.
 - `written_functions.spite`: run once the low passes end, it crashes on a call of a function the program never wrote, a fault of the compiler.

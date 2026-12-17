@@ -122,20 +122,16 @@ func type_key(of_type: Model.Type): String {
 
 # ../../../OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it
 func known_answer(key: String): Integer {
-    fallback state.program.cycle_answers and state.program.cycle_answers.contains(key)
-    if state.program.cycle_answers[key] == true {
+    var answers = state.cycle_answers()
+    fallback answers.contains(key)
+    if answers[key] == true {
         return 1
     }
     return -1
 }
 
 func keep_an_answer(key: String, answer: Boolean) {
-    if not state.program.cycle_answers {
-        var none_yet = Dictionary<String, Boolean>()
-        state.program.cycle_answers = none_yet
-    }
-    var answers = state.program.cycle_answers
-    crash answers
+    var answers = state.cycle_answers()
     answers[key] = answer
 }
 
