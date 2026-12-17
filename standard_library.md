@@ -1290,10 +1290,9 @@ tells the peer the session ended before it closes the connection.
 
 **The check is the system's.** A client trusts what the operating system trusts (on Windows the machine's and the
 user's root authorities, on Linux OpenSSL's default authorities, the system's `/etc/ssl/certs`) plus what it was told
-to `trust`, and checks the name the way browsers do. Windows checks the certificate once the handshake is over, so a
-server there may accept a connection whose client then refuses it and closes at once: its first read answers `null`,
-and a server reading until it hears a line serves the next one. On Linux the client refuses inside the handshake, so
-`accept()` never hands such a client out. A Linux machine without `libssl.so.3` (Debian's and Ubuntu's `libssl3`)
+to `trust`, and checks the name the way browsers do. Windows checks the certificate once the handshake is over and
+Linux inside it; either way the server's connection to a client that refused it is closed on its first read, which
+answers `null`, and a server reading until it hears a line serves the next one. A Linux machine without `libssl.so.3` (Debian's and Ubuntu's `libssl3`)
 connects nothing (`the TLS handshake with ... failed: this system has no libssl.so.3`) and serves nothing.
 
 **Where the key lives.** On Windows a certificate's private key is kept by the system's key storage provider while
