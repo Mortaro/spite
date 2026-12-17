@@ -781,7 +781,9 @@ has sent the answer, the server runs every proof over the program it keeps, the 
 point (the server appends it to `<program>.compile_server_says`, which `Spite.HotReload` prints and removes, since the
 server has a console of its own): `spite: the checks after the swap refuse the code now running`
 and the compiler's own listing. The code stays swapped in; the next quick answer runs the checks again, and when they
-pass the server prints `spite: the checks after the swap pass again`. The checks never hold the next answer: a
+pass the server prints `spite: the checks after the swap pass again`. The server hands the console its line before
+it writes the log line, so whatever waits on the log finds the line already in `compile_server_says`, printed at the
+program's next check point (spite_compiler#901). The checks never hold the next answer: a
 reload compile writes `<program>.compile_server_asks` before it connects, the server looks for it after each proof,
 and when it is there it stops the checks (`checks after the swap stopped ... for a newer answer` in the log),
 answers, and runs every check again after that answer, so the newer code is proven with the older. A reload that goes `full` compiles and proves the
