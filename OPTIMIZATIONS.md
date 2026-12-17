@@ -3207,9 +3207,8 @@ are made as they would be; a walker that needs nothing known walks the list as a
 A call whose arguments are all known while compiling, and whose function touches nothing but its own memory, is run
 by the compiler, and the call is replaced by its answer: a number becomes a constant, and an object (a `String`,
 a list, any graph of objects the call made) becomes the instructions that allocate it and write its bytes, so the
-program gets exactly the object the call would have made, without running the call. A maths function of the C
-library on known operands (`0.5.cosine()`, see [the maths functions are one call into the C
-library](#the-maths-functions-are-one-call-into-the-c-library)) is answered the same way, and so is every
+program gets exactly the object the call would have made, without running the call. A maths function on known
+operands (`0.5.cosine()`) is such a call, Spite code like any other, and so is every
 instruction left with known operands: a decimal operation, a conversion, a read of a text's bytes or of an object
 made in the same block.
 
@@ -3962,27 +3961,21 @@ function of a number (`sum`, `minimum`, `to_string`, `bits`, the maths) paid an 
 not apply: a read at another offset or of another width, and `to_buffer()`, which still copies the bytes into a
 `Buffer` the caller keeps. What a user can observe: the time, and no allocation under `--debug-memory`.
 
-## The maths functions are one call into the C library
+## The stack guard is a call of the system
 
-`sine()`, `cosine()`, `tangent()`, `arc_sine()`, `arc_cosine()`, `arc_tangent()`, `arc_tangent_over(run)`,
-`power(exponent)`, `exponential()`, the three logarithms, `floor()`, `ceiling()`, `truncate()` and `round()` on
-`Float` and `Double` are bodiless declarations (`_sine()` and the rest), and `%` on them is `fmodf` or `fmod`, exact
-where `x - trunc(x / y) * y` lost digits once the quotient passed 2^53. The compiler writes them as one call through the
-import table to the C library's function (`sinf`, `cos`, ...), with the operands in the decimal registers the
-Windows calling convention passes them in. The executable imports `ucrtbase.dll` only when it calls one of them,
-and only the functions it calls. `square_root()` is one `sqrtss` or `sqrtsd`.
+The maths functions are not this: `sine()`, `cosine()`, `tangent()`, the arcs, `power(exponent)`,
+`exponential()`, the three logarithms, `floor()`, `ceiling()`, `truncate()`, `round()` and `remainder(other)` on
+`Float` and `Double` are Spite code in the standard library's `common` folder, written once for every system (D4813),
+and `%` on a decimal is a call of `remainder`, so they are ordinary calls the compiler inlines and runs while
+compiling when their operands are known ([calls on constants](#calls-on-constants-are-run-while-compiling)), and a
+Windows and a Linux build answer the same bits. `square_root()` stays one `sqrtss` or `sqrtsd`.
 
-```spite
-func height_at(angle: Float): Float {
-    return angle.sine() * 10.0
-}
-```
-
-Before, each call made a `DynamicLibrary` (three `String`s copied byte by byte), opened `ucrtbase.dll`, looked the
-function up and called it through a pointer. When it does not apply: nothing else calls the C library this way;
-the system classes still open their library with `DynamicLibrary`. What a user can observe: the answers are the C
-library's, bit for bit, as before; the time; and one more imported library in the executable.
-
+What is left of the system is the stack guard a REPL build re-arms after a line overflowed its stack: one
+`ImportCall` of the family `stack` named `rearm_the_guard`, its name neutral in the shared lowering (D4802, D4810).
+Windows calls the C runtime's `_resetstkoflw` through the import table (`generators/windows_x64/system_names.spite`
+holds the name, so the executable imports the C runtime only when it re-arms the guard); Linux answers it with a
+routine of its own. When it does not apply: a program that is no REPL build never re-arms the guard. What a user
+can observe: nothing but the time.
 ## A count taken and let go with nothing between is never taken
 
 A `retain` of an object followed, on the only path from it, by a release of the same object (through any copy of
@@ -5523,6 +5516,65 @@ Eight `Parallel`s running `run` read `Transforms` together; `insert`, called bet
 **What a program can observe:** only the time: readers run in an order they could already run in, and nothing they
 read changes while they run. **When it does not apply:** a loop that calls a function writing anything, or one
 reaching another lock, takes the lock alone; a single call outside such a loop takes it alone too.
+
+## A function that calls one function of its singleton takes no lock
+
+A function of a locked singleton that reads none of its changing attributes and uses `this` only to call functions of
+its own class takes the lock only when two of those calls (or one inside a `while`) reach the singleton's changing
+state. With one such call, that call takes the lock for itself, so the function is as atomic as before and runs
+unlocked around it. A function that does make two such calls, or reads a changing attribute as well, holds the lock
+for its whole call as before, and so does any function that makes it.
+
+## A function that only reads its singleton holds the lock only to read
+
+A function of a locked singleton that reads only whole numbers, `Boolean`s, decimals and enums of its own, never
+hands `this` on, calls no function of its own that touches the singleton's changing state, and reaches nothing that
+writes the singleton takes the singleton's lock at its start. It reads every such attribute it names and lets the lock
+go before its first statement runs, and its body then uses what it read. Reaching includes the callbacks a foreign call
+can make. So the lock is held for a few loads instead of the whole call, and callbacks a C library makes on many threads
+run at once, even when the function itself calls back into the library and waits there.
+
+```spite
+singleton
+
+var meeting: Long = 0
+var threads = 0
+
+func prepare(starting_meeting: Long, starting_threads: Integer) {
+    meeting = starting_meeting
+    threads = starting_threads
+}
+
+func compared(left: Long, right: Long): Integer {
+    meet()
+    return value_at(right) - value_at(left)
+}
+
+func meet() {
+    var library = DynamicLibrary()
+    var export = DynamicLibrary.Export("meet", meeting)
+    library.declarations["meet"] = DynamicLibrary.FunctionDeclaration(
+        export,
+        [DynamicLibrary.Argument("threads", Integer)],
+        Nothing,
+    )
+    var call = DynamicLibrary.Call(library.declarations["meet"])
+    call.arguments["threads"] = threads
+    call.call()
+}
+```
+
+Eight C threads sorting with `compared` as their comparison callback are all inside the library at once
+(`tests/a_singleton_read_from_c_callbacks_does_not_serialise_them`). `compared` makes one call that reaches the changing
+state (`value_at` reads none), so it takes no lock, and `meet` reads `meeting` and `threads` under the lock and calls C
+without it. Before this, `compared` held the lock across the foreign call, so the eight ran one after another.
+
+**What a program can observe:** only the time. All the attributes are read together under the lock, so the function
+sees the singleton as it was between two calls that change it, never half-way through one. A later call that changes
+the singleton is no longer held off until this one returns, so the function works on what it read. That is what it
+would see if it ran just before that change, which it could already do. **When it does not apply:** a function that
+writes its singleton, hands `this` on, reads an attribute that is an object or a `String`, calls a function of its own
+that reads changing state, or reaches a write of the singleton holds the lock for its whole call as before.
 
 ## A call that only changes a singleton waits for the join
 

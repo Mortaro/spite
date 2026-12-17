@@ -106,6 +106,9 @@ runtime) and of the function. The swap fills each cell with `LoadLibraryA` and `
 slot, and refuses the reload, naming both, when the system lacks the function. The manifest then lists the cell as
 that function's `import` (or `library`) line, so a later reload calls through it too. A program that never reloads
 pays nothing: its calls go through its import table as before.
+A Linux build imports nothing from the system: its calls go through a table of the program's own routines, which a
+hot-reload build fills for every routine the target has, so its reload finds each in the manifest
+([ARCHITECTURE.md](ARCHITECTURE.md#the-linux-target)).
 
 ## Crash reports inside reloaded code
 
@@ -460,9 +463,9 @@ minutes.
 A run (`spite --hot-reload`, a REPL run) hands the program the id of the server it started in the environment
 variable `SPITE_COMPILE_SERVER`, and such a program only waits for that server. A program started alone (its
 executable run directly, as the spec runner does) has no run to start one: the first time it needs a server and
-none listens, it writes `<program>.compile_server_alone.cmd`, which runs the compiler that built it with the build's
-flags and `--compile-server=<id>` (the time in milliseconds and a count, so a stop file an earlier server left never
-stops it), starts it in the background and waits at that check point until it answers, as a typed line does
+none listens, it starts the compiler that built it with the build's flags and `--compile-server=<id>` (the time in
+milliseconds and a count, so a stop file an earlier server left never stops it) in the background with the library's
+`Process.start()`, which names no system (D4802), and waits at that check point until it answers, as a typed line does
 (`_start_a_server_when_alone`, again whenever its server ended without answering): such a program has no one watching it, so a save it saw is taken before it goes on. That is the resident server, not a
 compile per save, and it starts again only once a started server has answered and gone (a full answer ends it). A
 server whose id `<program>.compile_server_watch.ps1` does not name writes and starts the watcher itself
