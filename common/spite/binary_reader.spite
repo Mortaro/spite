@@ -99,6 +99,8 @@ func _read(): $value_type {
         return _read_list()
     } else if $value_type == Dictionary {
         return _read_dictionary()
+    } else if $value_type.has_function("to_buffer") {
+        return _read_own_buffer()
     } else {
         var created = _made()
         read_attributes(created)
@@ -221,6 +223,17 @@ func _read_dictionary(): $value_type {
         index = index + 1
     }
     return dictionary
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-written-as-its-own-bytes
+func _read_own_buffer(): $value_type {
+    var own = _read_buffer()
+    var made: $value_type? = own
+    if made and not _failed {
+        return made
+    }
+    _fail()
+    return _made()
 }
 
 func _made(): $value_type {
