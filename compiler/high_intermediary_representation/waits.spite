@@ -42,6 +42,17 @@ var reached_owners = List<String>()
 var known_waits = Dictionary<String, Boolean>()
 var kept_answers_because = ""
 var values_taken_while_reading = 0
+var uses_itself = List<String>()
+var reading_first = List<String>()
+var own_call_sites = Dictionary<String, List<String>>()
+var current_own_calls = List<String>()
+var loop_depth = 0
+var written_by = Dictionary<String, List<String>>()
+var current_written = List<String>()
+var shape_writers = List<String>()
+var writes_through_a_shape = false
+var foreign_callers = List<String>()
+var callback_roots = List<String>()
 
 func Waits(high: HighProgram) {
     var library_names = Symbols.LibraryNames()
@@ -52,6 +63,7 @@ func Waits(high: HighProgram) {
     reach = FunctionValueReach(high)
     high.built_functions.each(read_a_function)
     touch_what_reads_a_changing_attribute(high)
+    touch_what_calls_itself_twice()
     callees["$value"] = taken_as_values
     known_waits.clear()
     high.deferred_functions.each(note_a_deferred)
@@ -85,6 +97,111 @@ func Waits(high: HighProgram) {
     started.each(make_resumable)
     find_the_shared_classes()
     lock_the_atomics_a_loop_holds(high)
+    find_what_reads_first()
+}
+
+# ../../OPTIMIZATIONS.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
+func find_what_reads_first() {
+    var keys = own_reads.keys()
+    var index = 0
+    while index < keys.count() {
+        var key = keys[index]
+        if reads_first(key) {
+            reading_first.append(key)
+        }
+        index = index + 1
+    }
+}
+
+func reads_first(key: String): Boolean {
+    fallback is_locked(key) and not uses_itself.contains(key) and not is_resumable(key)
+    fallback touching_own_calls(key) == 0
+    var owner_key = owner_of(key)
+    return not reaches_a_write_of(owner_key, key)
+}
+
+func reaches_a_write_of(owner_key: String, key: String): Boolean {
+    var seen = List<String>()
+    var waiting = List<String>()
+    waiting.append(key)
+    var callbacks_added = false
+    while not waiting.is_empty() {
+        var next = waiting.remove_last()
+        crash next
+        if not seen.contains(next) {
+            seen.append(next)
+            if writes(next, owner_key) {
+                return true
+            }
+            add_the_callees(next, waiting)
+            if not callbacks_added and foreign_callers.contains(next) {
+                callbacks_added = true
+                callback_roots.each(waiting.append)
+            }
+        }
+    }
+    return false
+}
+
+func writes(key: String, owner_key: String): Boolean {
+    if shape_writers.contains(key) {
+        return true
+    }
+    var written = written_by[key]
+    fallback written
+    return written.contains(owner_key)
+}
+
+# ../../OPTIMIZATIONS.md#a-function-that-calls-one-function-of-its-singleton-takes-no-lock
+func touch_what_calls_itself_twice() {
+    var changed = true
+    while changed {
+        changed = false
+        var keys = own_call_sites.keys()
+        var index = 0
+        while index < keys.count() {
+            var key = keys[index]
+            var twice = touching_own_calls(key) > 1
+            var reads_and_calls = touching_own_calls(key) > 0 and touching.contains(key)
+            if not uses_itself.contains(key) and (twice or reads_and_calls) {
+                uses_itself.append(key)
+                if not touching.contains(key) {
+                    touching.append(key)
+                }
+                changed = true
+            }
+            index = index + 1
+        }
+    }
+}
+
+func touching_own_calls(key: String): Integer {
+    var count = 0
+    var sites = own_call_sites[key]
+    if not sites {
+        return count
+    }
+    var index = 0
+    while index < sites.count() {
+        var callee = sites[index]
+        if touching.contains(callee) {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    return count
+}
+
+func is_reading_first(key: String): Boolean {
+    return reading_first.contains(key)
+}
+
+func own_reads_of(key: String): List<String> {
+    var read = own_reads[key]
+    if read {
+        return read
+    }
+    return List<String>()
 }
 
 # ../../OPTIMIZATIONS.md#an-attribute-a-loop-only-reads-is-read-before-it
@@ -435,6 +552,10 @@ func read_a_function(function: HighFunction) {
     touches_itself = false
     is_starting = false
     is_unplain = false
+    current_own_calls = List<String>()
+    current_written = List<String>()
+    writes_through_a_shape = false
+    loop_depth = 0
     read_a_block(function.body)
     var key = function.function.key()
     var is_a_leaf = current.is_empty() and current_makes.is_empty()
@@ -446,9 +567,17 @@ func read_a_function(function: HighFunction) {
     }
     if touches_itself {
         touching.append(key)
+        uses_itself.append(key)
     }
     if not current_own_reads.is_empty() {
         own_reads[key] = current_own_reads
+    }
+    if not current_own_calls.is_empty() {
+        own_call_sites[key] = current_own_calls
+    }
+    written_by[key] = current_written
+    if writes_through_a_shape {
+        shape_writers.append(key)
     }
     callees[key] = current
     makes[key] = current_makes
@@ -601,7 +730,7 @@ func read_a_statement(statement: Compiler.Statement) {
         Statements.Declare: read_a_held_value(statement.value)
         Statements.Assign: read_a_held_value(statement.value)
         Statements.Assign.Attribute: read_an_attribute_write(statement)
-        Statements.Assign.ThroughShape: read_both(statement.object, statement.value)
+        Statements.Assign.ThroughShape: read_a_shape_write(statement)
         Statements.Evaluate: read_an_evaluation(statement)
         Statements.Return: read_a_value(statement.value)
         Statements.If: read_an_if(statement)
@@ -609,6 +738,11 @@ func read_a_statement(statement: Compiler.Statement) {
         Statements.Block: read_a_block(statement)
         Statements.Stop: return
     }
+}
+
+func read_a_shape_write(written: Statements.Assign.ThroughShape) {
+    writes_through_a_shape = true
+    read_both(written.object, written.value)
 }
 
 func read_an_evaluation(evaluated: Statements.Evaluate) {
@@ -633,6 +767,7 @@ func read_a_held_value(value: Compiler.Value?) {
 
 func read_an_attribute_write(written: Statements.Assign.Attribute) {
     current_touched.append(written.attribute.owner)
+    current_written.append(written.attribute.owner)
     if held_work.holds(written.attribute.attribute_type) {
         is_waiting = true
     }
@@ -655,8 +790,10 @@ func read_an_if(branch: Statements.If) {
 
 func read_a_while(loop: Statements.While) {
     is_unplain = true
+    loop_depth = loop_depth + 1
     read_a_value(loop.condition)
     read_a_block(loop.body)
+    loop_depth = loop_depth - 1
 }
 
 func read_both(first: Compiler.Value?, second: Compiler.Value?) {
@@ -773,6 +910,9 @@ func note_a_callback_root(made: Values.MakeObject) {
         if not started_in_parallel.contains(key) {
             started_in_parallel.append(key)
         }
+        if not callback_roots.contains(key) {
+            callback_roots.append(key)
+        }
     }
 }
 
@@ -881,12 +1021,27 @@ func read_a_call(call: Values.Call) {
     }
     note_a_clear(call)
     current.append(key)
-    read_a_value(call.receiver)
+    if call.receiver and call.receiver.class == Values.ThisRead {
+        note_an_own_call(key)
+    } else {
+        read_a_value(call.receiver)
+    }
     call.arguments.each(read_a_present)
+}
+
+# ../../OPTIMIZATIONS.md#a-function-that-calls-one-function-of-its-singleton-takes-no-lock
+func note_an_own_call(key: String) {
+    current_own_calls.append(key)
+    if loop_depth > 0 {
+        current_own_calls.append(key)
+    }
 }
 
 func read_a_foreign_call(call: Values.ForeignCall) {
     is_unplain = true
+    if not foreign_callers.contains(current_key) {
+        foreign_callers.append(current_key)
+    }
     call.arguments.each(read_a_present)
 }
 

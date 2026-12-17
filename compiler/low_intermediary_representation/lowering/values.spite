@@ -76,6 +76,10 @@ func lower_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead):
     var singletons = Singletons(state)
     var conversions = Conversions(state)
     var columns = ColumnLists(lowering)
+    var read_before = read_first_of(read)
+    if read_before {
+        return read_before
+    }
     var from_columns = columns.read_of(read)
     if from_columns {
         return from_columns
@@ -111,6 +115,15 @@ func lower_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead):
         counting.release_later(object, read.object.value_type)
     }
     return loaded
+}
+
+# ../../../OPTIMIZATIONS.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
+func read_first_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Lowered? {
+    fallback read.object and read.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    var register = state.read_first["{read.attribute.owner}.{read.attribute.name}"]
+    fallback register
+    var lowering = FunctionLowering(state)
+    return lowering.single(register)
 }
 
 # ../../../../spite_documentation/functions_and_operators.md#comparing-function-values
