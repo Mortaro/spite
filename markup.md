@@ -659,7 +659,9 @@ type 'Component': it has no function 'describe'`.
 A number written as a prop's whole value, `<Sword attack_speed={1.2} />`, needs no named attribute: the prop's name
 says what the number means ([values_and_types.md](values_and_types.md#named-numbers)). A `key={146}` is a prop
 too, and a `--hot-reload` build judges every prop as the release build does. Inside an expression,
-`width={146 * scale}`, the number still needs its name.
+`width={146 * scale}`, the number still needs its name. The same holds outside markup: a number written as the whole
+value of an attribute, `sword.width = 146`, is named by the attribute, so the tag and the plain code it stands for are
+judged alike.
 
 ## Text between tags
 
