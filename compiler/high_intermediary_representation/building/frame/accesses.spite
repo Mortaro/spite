@@ -1,4 +1,4 @@
-# ../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+# ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
 
 var program = Model.ProgramModel()
 var reads = Dictionary<String, Boolean>()
@@ -19,14 +19,14 @@ var in_a_constructor = false
 var waiting_keys = List<String>()
 var sleep_key = ""
 
-func FrameAccesses(starting_program: Model.ProgramModel) {
+func Accesses(starting_program: Model.ProgramModel) {
     program = starting_program
     var names = Symbols.LibraryNames()
     waiting_keys = names.all_waits()
     sleep_key = names.sleep
 }
 
-func add(other: FrameAccesses) {
+func add(other: Accesses) {
     var read_names = other.reads.keys()
     read_names.each(note_a_read)
     var written_names = other.writes.keys()
@@ -39,7 +39,7 @@ func add(other: FrameAccesses) {
     waits = waits or other.waits
 }
 
-func add_effects(other: FrameAccesses) {
+func add_effects(other: Accesses) {
     var read_names = other.reads.keys()
     read_names.each(note_a_read)
     var written_names = other.writes.keys()
@@ -68,8 +68,8 @@ func note_an_arity(arity: Integer) {
     value_call_arities.append(arity)
 }
 
-# ../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
-func conflict_with(other: FrameAccesses): String {
+# ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+func conflict_with(other: Accesses): String {
     var written_names = writes.keys()
     var index = 0
     while index < written_names.count() {
@@ -159,7 +159,7 @@ func gather_a_shape_write(write: HighIntermediaryRepresentation.Statements.Assig
     gather(write.value)
 }
 
-# ../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+# ../../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
 func gather_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
@@ -217,7 +217,7 @@ func gather_both(first: Compiler.Value?, second: Compiler.Value?) {
     gather(second)
 }
 
-# ../../../ARCHITECTURE.md#an-operator-chain-is-walked-in-a-loop
+# ../../../../ARCHITECTURE.md#an-operator-chain-is-walked-in-a-loop
 func gather_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
     var links = [operation]
     var lowest = operation
@@ -295,7 +295,7 @@ func gather_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRe
     gather(read.object)
 }
 
-# ../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+# ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
 func is_its_own_fresh_object(object: Compiler.Value?): Boolean {
     fallback in_a_constructor and object
     return object.class == HighIntermediaryRepresentation.Values.ThisRead

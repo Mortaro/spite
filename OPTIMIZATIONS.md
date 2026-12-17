@@ -3756,7 +3756,7 @@ medians (820, 676, 684 ms and 2 497, 2 339, 2 457 ms) move with the load.
 ## Whether a function sleeps is worked out once
 
 [A wait in a frame](PROOFS.md#a-wait-in-a-frame-is-started) is started only in a loop that sleeps: its body calls
-`Program.sleep`, or calls on `this` a function of its class that sleeps (`frame_starts.spite`). Before (#668), every
+`Program.sleep`, or calls on `this` a function of its class that sleeps (`frame/starts.spite`). Before (#668), every
 loop gathered the body of every own function it reached again, and a loop that did not sleep was searched again for
 the loops inside it, so a build gathered loops times reachable bodies. Now:
 

@@ -1,4 +1,4 @@
-# ../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
+# ../../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
 
 var program = Model.ProgramModel()
 var library = Mapping.LibraryFile()
@@ -9,7 +9,7 @@ var no_loops = List<HighIntermediaryRepresentation.Statements.Block>()
 var no_holders = List<String>()
 var no_owners = List<String>()
 var no_keys = Dictionary<String, Boolean>()
-var reach = FrameReach(program, bodies, no_loops, no_holders, no_owners, no_keys)
+var reach = Reach(program, bodies, no_loops, no_holders, no_owners, no_keys)
 var no_function = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
 var no_body = HighIntermediaryRepresentation.Statements.Block(0)
 var current = HighIntermediaryRepresentation.HighFunction(no_function, no_body)
@@ -20,11 +20,11 @@ var moved = List<List<Compiler.Statement>>()
 var made = List<HighIntermediaryRepresentation.HighFunction>()
 var made_count = 0
 
-func FrameRests(
+func Rests(
     starting_program: Model.ProgramModel,
     starting_bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
     starting_built: List<HighIntermediaryRepresentation.HighFunction>,
-    starting_reach: FrameReach,
+    starting_reach: Reach,
 ) {
     program = starting_program
     bodies = starting_bodies
@@ -32,7 +32,7 @@ func FrameRests(
     reach = starting_reach
 }
 
-# ../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
+# ../../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
 func make_the_pieces() {
     var index = 0
     while index < reach.loop_bodies.count() {
@@ -80,7 +80,7 @@ func pieces_in(block: HighIntermediaryRepresentation.Statements.Block?) {
     }
 }
 
-# ../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+# ../../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
 func pieces_inside(statement: Compiler.Statement) {
     if statement.class == HighIntermediaryRepresentation.Statements.If {
         var link: HighIntermediaryRepresentation.Statements.If? = statement
@@ -101,8 +101,8 @@ func pieces_inside(statement: Compiler.Statement) {
     }
 }
 
-func own_values_of(statement: Compiler.Statement): FrameAccesses {
-    var found = FrameAccesses(program)
+func own_values_of(statement: Compiler.Statement): Accesses {
+    var found = Accesses(program)
     if statement.class == HighIntermediaryRepresentation.Statements.If {
         found.gather(statement.condition)
     } else if statement.class == HighIntermediaryRepresentation.Statements.While {
@@ -127,15 +127,15 @@ func waits_in_place(statement: Compiler.Statement): Boolean {
     return reach.reaches_any(targets, reach.waiting)
 }
 
-func paces(found: FrameAccesses): Boolean {
+func paces(found: Accesses): Boolean {
     fallback is_a_frame_owner
     return found.sleeps or reach.reaches_any(found.own_callees, reach.sleeping)
 }
 
-# ../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
+# ../../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
 func make_a_piece(block: HighIntermediaryRepresentation.Statements.Block, first: Integer) {
     var last = last_of_the_piece(block, first)
-    var inside = FrameAccesses(program)
+    var inside = Accesses(program)
     var piece = List<Compiler.Statement>()
     var index = first
     while index <= last {
@@ -230,13 +230,13 @@ func line_of(statement: Compiler.Statement): Integer {
     return statement.line
 }
 
-# ../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
+# ../../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
 func last_of_the_piece(block: HighIntermediaryRepresentation.Statements.Block, first: Integer): Integer {
     var index = first + 1
     while index < block.statements.count() {
         var statement = block.statements[index]
         crash statement
-        var found = FrameAccesses(program)
+        var found = Accesses(program)
         found.gather_statement(statement)
         if paces(found) {
             return index - 1
@@ -249,13 +249,13 @@ func last_of_the_piece(block: HighIntermediaryRepresentation.Statements.Block, f
 func keeps_its_names(
     block: HighIntermediaryRepresentation.Statements.Block,
     last: Integer,
-    inside: FrameAccesses,
+    inside: Accesses,
 ): Boolean {
     var index = last + 1
     while index < block.statements.count() {
         var statement = block.statements[index]
         crash statement
-        var found = FrameAccesses(program)
+        var found = Accesses(program)
         found.gather_statement(statement)
         var name_index = 0
         while name_index < found.locals.count() {
@@ -268,7 +268,7 @@ func keeps_its_names(
     return true
 }
 
-func assigns_only_its_own(inside: FrameAccesses): Boolean {
+func assigns_only_its_own(inside: Accesses): Boolean {
     var index = 0
     while index < inside.assigned.count() {
         var name = inside.assigned[index]
@@ -278,7 +278,7 @@ func assigns_only_its_own(inside: FrameAccesses): Boolean {
     return true
 }
 
-func typed_the_names(inside: FrameAccesses, names: List<String>, types: List<Model.Type>): Boolean {
+func typed_the_names(inside: Accesses, names: List<String>, types: List<Model.Type>): Boolean {
     var index = 0
     while index < inside.locals.count() {
         var name = inside.locals[index]
@@ -302,13 +302,13 @@ func type_of_a_name(name: String): Model.Type? {
         }
         index = index + 1
     }
-    var declarations = FrameDeclarations(name)
+    var declarations = BlockNames(name)
     declarations.find_in(current.body)
     fallback declarations.is_one_type
     return declarations.found_type
 }
 
-# ../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
+# ../../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
 func undo(number: Integer) {
     var calling = calls[number]
     var block = blocks[number]

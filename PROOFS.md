@@ -3043,7 +3043,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   state machine of the compiler's own, unless either side writes back a value read before a wait
   ([concurrency.md](../spite_documentation/concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame)).
 - **Falls back**: it waits where it is written, listed under "Waits that hold the frame".
-- **Lives in**: `high_intermediary_representation/building/frame_starts.spite`.
+- **Lives in**: `high_intermediary_representation/building/frame/starts.spite`.
 - **Checked by**: tests/frame_waits, tests/frame_waits_kept.
 
 ### Reads in a row are independent

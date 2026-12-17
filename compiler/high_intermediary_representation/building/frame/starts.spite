@@ -39,7 +39,7 @@ var changes = ["insert", "set_at", "remove_at", "remove", "swap", "truncate", "r
 var ignores_the_waits = false
 var built: List<HighIntermediaryRepresentation.HighFunction>
 
-func FrameStarts(starting_context: Context, starting_built: List<HighIntermediaryRepresentation.HighFunction>) {
+func Starts(starting_context: Context, starting_built: List<HighIntermediaryRepresentation.HighFunction>) {
     context = starting_context
     built = starting_built
 }
@@ -49,13 +49,13 @@ func start_the_calls() {
     built.each(find_frame_loops)
     fallback not owners.is_empty()
     var frame_keys = the_frame_keys()
-    var first = FrameReach(context.program, bodies, loop_bodies, loop_holders, owners, frame_keys)
+    var first = Reach(context.program, bodies, loop_bodies, loop_holders, owners, frame_keys)
     first.find_the_sites()
     var may_start = first.may_start_any()
-    var rests = FrameRests(context.program, bodies, built, first)
+    var rests = Rests(context.program, bodies, built, first)
     rests.make_the_pieces()
     fallback may_start or not rests.made.is_empty()
-    var reach = FrameReach(context.program, bodies, loop_bodies, loop_holders, owners, frame_keys)
+    var reach = Reach(context.program, bodies, loop_bodies, loop_holders, owners, frame_keys)
     reach.find_the_sites()
     if not reach.may_start_any() {
         undo_every_piece(rests)
@@ -93,7 +93,7 @@ func the_frame_keys(): Dictionary<String, Boolean> {
     return keys
 }
 
-func undo_every_piece(rests: FrameRests) {
+func undo_every_piece(rests: Rests) {
     var index = rests.calls.count() - 1
     while index >= 0 {
         rests.undo(index)
@@ -101,7 +101,7 @@ func undo_every_piece(rests: FrameRests) {
     }
 }
 
-func undo_the_unstarted_pieces(rests: FrameRests, reach: FrameReach) {
+func undo_the_unstarted_pieces(rests: Rests, reach: Reach) {
     var index = rests.calls.count() - 1
     while index >= 0 {
         var calling = rests.calls[index]
@@ -114,8 +114,8 @@ func undo_the_unstarted_pieces(rests: FrameRests, reach: FrameReach) {
     }
 }
 
-# ../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
-func hold_the_hazards(reach: FrameReach) {
+# ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+func hold_the_hazards(reach: Reach) {
     var owner_reasons = Dictionary<String, String>()
     var any_reason = ""
     var index = 0
@@ -129,7 +129,7 @@ func hold_the_hazards(reach: FrameReach) {
         }
         index = index + 1
     }
-    var order = FrameOrder(context.program, bodies, reach)
+    var order = Order(context.program, bodies, reach)
     var site_index = 0
     while site_index < reach.sites.count() {
         var site = reach.sites[site_index]
@@ -141,9 +141,9 @@ func hold_the_hazards(reach: FrameReach) {
 }
 
 func hold_a_hazard(
-    site: FrameSite,
-    reach: FrameReach,
-    order: FrameOrder,
+    site: Site,
+    reach: Reach,
+    order: Order,
     owner_reasons: Dictionary<String, String>,
     any_reason: String,
 ) {
@@ -162,7 +162,7 @@ func hold_a_hazard(
     }
 }
 
-func owner_written(site: FrameSite, owner_reasons: Dictionary<String, String>, any_reason: String): String {
+func owner_written(site: Site, owner_reasons: Dictionary<String, String>, any_reason: String): String {
     var high = bodies[site.holder]
     fallback high
     var known = owner_reasons[high.function.owner]
@@ -172,7 +172,7 @@ func owner_written(site: FrameSite, owner_reasons: Dictionary<String, String>, a
     return any_reason
 }
 
-func report_and_start(reach: FrameReach, rests: FrameRests) {
+func report_and_start(reach: Reach, rests: Rests) {
     var index = 0
     while index < reach.sites.count() {
         var site = reach.sites[index]
@@ -185,7 +185,7 @@ func report_and_start(reach: FrameReach, rests: FrameRests) {
     }
 }
 
-func note_a_held_site(site: FrameSite, rests: FrameRests) {
+func note_a_held_site(site: Site, rests: Rests) {
     var written_call = shown_call(site.evaluate.value)
     var shown = "`{written_call}` waits in place"
     if is_a_made_piece(site, rests) {
@@ -196,7 +196,7 @@ func note_a_held_site(site: FrameSite, rests: FrameRests) {
     held.append("{shown}: {site.held}")
 }
 
-func is_a_made_piece(site: FrameSite, rests: FrameRests): Boolean {
+func is_a_made_piece(site: Site, rests: Rests): Boolean {
     var index = 0
     while index < rests.calls.count() {
         var calling = rests.calls[index]
@@ -227,8 +227,8 @@ func study_every_function() {
     facts.study(keys)
 }
 
-func mentions(): FrameMentions {
-    return FrameMentions(context.program, facts)
+func mentions(): Mentions {
+    return Mentions(context.program, facts)
 }
 
 func find_frame_loops(high: HighIntermediaryRepresentation.HighFunction) {
@@ -262,7 +262,7 @@ func find_loops_in_a_statement(statement: Compiler.Statement) {
     }
 }
 
-# ../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+# ../../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
 func find_loops_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
@@ -275,7 +275,7 @@ func find_loops_in_branches(branch: HighIntermediaryRepresentation.Statements.If
     }
 }
 
-# ../../../OPTIMIZATIONS.md#whether-a-function-sleeps-is-worked-out-once
+# ../../../../OPTIMIZATIONS.md#whether-a-function-sleeps-is-worked-out-once
 func find_loops_in_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     if block_sleeps(loop.body) {
         note_a_loop(loop.body)
@@ -314,7 +314,7 @@ func sleeps_through(call: HighIntermediaryRepresentation.Values.Call): Boolean {
     return sleeping_functions.contains(key)
 }
 
-# ../../../OPTIMIZATIONS.md#whether-a-function-sleeps-is-worked-out-once
+# ../../../../OPTIMIZATIONS.md#whether-a-function-sleeps-is-worked-out-once
 func settle_the_functions_reached_from(first_key: String) {
     var reached = [first_key]
     var on_the_way = Dictionary<String, Boolean>()
@@ -487,7 +487,7 @@ func collect_in_a_statement(statement: Compiler.Statement) {
     }
 }
 
-# ../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+# ../../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
 func collect_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
@@ -747,7 +747,7 @@ func append_all(added: List<String>, into: List<String>) {
     }
 }
 
-# ../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+# ../../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
 func add_branch_callees(branch: HighIntermediaryRepresentation.Statements.If, into: List<String>) {
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
@@ -882,7 +882,7 @@ func walk_statement(statement: Compiler.Statement) {
     }
 }
 
-# ../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+# ../../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
 func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
@@ -908,7 +908,7 @@ func walk_both(first: Compiler.Value?, second: Compiler.Value?) {
     walk(second)
 }
 
-func walk_value(value: Compiler.Value?): FrameMentions {
+func walk_value(value: Compiler.Value?): Mentions {
     var seen = mentions()
     walk_into(seen, value)
     return seen
@@ -919,7 +919,7 @@ func walk(value: Compiler.Value?) {
     walk_into(seen, value)
 }
 
-func walk_into(seen: FrameMentions, value: Compiler.Value?) {
+func walk_into(seen: Mentions, value: Compiler.Value?) {
     seen.gather(value)
     seen.calls.each(check_a_passing)
     if seen.waits {
@@ -944,7 +944,7 @@ func walk_naming(name: String, value: Compiler.Value?) {
     }
 }
 
-func derive(name: String, seen: FrameMentions) {
+func derive(name: String, seen: Mentions) {
     var sources = List<String>()
     append_all(seen.read_attributes, sources)
     var index = 0
@@ -978,7 +978,7 @@ func source_of(local: String): String {
     return ""
 }
 
-func answered_source(seen: FrameMentions): String {
+func answered_source(seen: Mentions): String {
     var index = 0
     while index < seen.calls.count() {
         var call = seen.calls[index]
@@ -1047,7 +1047,7 @@ func carries_a_parameter(locals: List<String>): Boolean {
     return false
 }
 
-# ../../../OPTIMIZATIONS.md#a-wait-that-carries-a-value-holds-the-frame
+# ../../../../OPTIMIZATIONS.md#a-wait-that-carries-a-value-holds-the-frame
 func note_a_parameter_write(attribute: String) {
     if not parameter_writes.contains(current_key) {
         parameter_writes[current_key] = List<String>()
@@ -1131,8 +1131,8 @@ func check_a_passing(call: HighIntermediaryRepresentation.Values.Call) {
     }
 }
 
-# ../../../OPTIMIZATIONS.md#a-wait-that-carries-a-value-holds-the-frame
-func check_a_handed_value(call: HighIntermediaryRepresentation.Values.Call, seen: FrameMentions) {
+# ../../../../OPTIMIZATIONS.md#a-wait-that-carries-a-value-holds-the-frame
+func check_a_handed_value(call: HighIntermediaryRepresentation.Values.Call, seen: Mentions) {
     var key = call.function.key()
     var written = parameter_writes[key]
     fallback written
@@ -1150,7 +1150,7 @@ func check_a_handed_value(call: HighIntermediaryRepresentation.Values.Call, seen
     }
 }
 
-func handed_sources(seen: FrameMentions): List<String> {
+func handed_sources(seen: Mentions): List<String> {
     var names = List<String>()
     append_all(seen.read_attributes, names)
     var index = 0
