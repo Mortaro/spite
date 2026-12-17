@@ -48,10 +48,19 @@ func start_the_calls() {
     built.each(note_a_body)
     built.each(find_frame_loops)
     fallback not owners.is_empty()
-    ignores_the_waits = true
-    var may_start = owners.any(may_start_a_call)
-    ignores_the_waits = false
-    fallback may_start
+    var frame_keys = the_frame_keys()
+    var first = FrameReach(context.program, bodies, loop_bodies, loop_holders, owners, frame_keys)
+    first.find_the_sites()
+    var may_start = first.may_start_any()
+    var rests = FrameRests(context.program, bodies, built, first)
+    rests.make_the_pieces()
+    fallback may_start or not rests.made.is_empty()
+    var reach = FrameReach(context.program, bodies, loop_bodies, loop_holders, owners, frame_keys)
+    reach.find_the_sites()
+    if not reach.may_start_any() {
+        undo_every_piece(rests)
+        return
+    }
     study_every_function()
     summarise_the_returns()
     parameter_writes_grew = true
@@ -59,13 +68,144 @@ func start_the_calls() {
         parameter_writes_grew = false
         summarise_the_returns()
     }
-    owners.each(start_in_a_class)
+    hold_the_hazards(reach)
+    reach.decide_the_starts()
+    undo_the_unstarted_pieces(rests, reach)
+    report_and_start(reach, rests)
 }
 
-# ../../../OPTIMIZATIONS.md#a-frame-loop-with-nothing-to-start-studies-nothing
-func may_start_a_call(owner_key: String): Boolean {
-    gather_the_candidates(owner_key)
-    return not candidates.is_empty()
+func the_frame_keys(): Dictionary<String, Boolean> {
+    var keys = Dictionary<String, Boolean>()
+    ignores_the_waits = true
+    var index = 0
+    while index < owners.count() {
+        var owner_key = owners[index]
+        gather_the_candidates(owner_key)
+        var function_index = 0
+        while function_index < frame_functions.count() {
+            var key = frame_functions[function_index]
+            keys[key] = true
+            function_index = function_index + 1
+        }
+        index = index + 1
+    }
+    ignores_the_waits = false
+    return keys
+}
+
+func undo_every_piece(rests: FrameRests) {
+    var index = rests.calls.count() - 1
+    while index >= 0 {
+        rests.undo(index)
+        index = index - 1
+    }
+}
+
+func undo_the_unstarted_pieces(rests: FrameRests, reach: FrameReach) {
+    var index = rests.calls.count() - 1
+    while index >= 0 {
+        var calling = rests.calls[index]
+        crash calling
+        var number = reach.site_number_of(calling)
+        if number < 0 or not reach.is_a_started_site(number) {
+            rests.undo(index)
+        }
+        index = index - 1
+    }
+}
+
+# ../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+func hold_the_hazards(reach: FrameReach) {
+    var owner_reasons = Dictionary<String, String>()
+    var any_reason = ""
+    var index = 0
+    while index < owners.count() {
+        var owner_key = owners[index]
+        gather_the_candidates(owner_key)
+        var written = frame_side_write(owner_key)
+        owner_reasons[owner_key] = written
+        if any_reason.is_empty() {
+            any_reason = written
+        }
+        index = index + 1
+    }
+    var order = FrameOrder(context.program, bodies, reach)
+    var site_index = 0
+    while site_index < reach.sites.count() {
+        var site = reach.sites[site_index]
+        if not site.is_dropped {
+            hold_a_hazard(site, reach, order, owner_reasons, any_reason)
+        }
+        site_index = site_index + 1
+    }
+}
+
+func hold_a_hazard(
+    site: FrameSite,
+    reach: FrameReach,
+    order: FrameOrder,
+    owner_reasons: Dictionary<String, String>,
+    any_reason: String,
+) {
+    var reason = started_side_reason(site.evaluate.value)
+    if reason.is_empty() {
+        var written = owner_written(site, owner_reasons, any_reason)
+        if not written.is_empty() {
+            reason = "the frame loop writes `{written}` from a value it read before a wait, and the call could write it while the frame waits"
+        }
+    }
+    if reason.is_empty() and site.keeps_what_follows and reach.waits_in_place(site) {
+        reason = order.reason_for(site)
+    }
+    if not reason.is_empty() {
+        site.hold(reason)
+    }
+}
+
+func owner_written(site: FrameSite, owner_reasons: Dictionary<String, String>, any_reason: String): String {
+    var high = bodies[site.holder]
+    fallback high
+    var known = owner_reasons[high.function.owner]
+    if known {
+        return known
+    }
+    return any_reason
+}
+
+func report_and_start(reach: FrameReach, rests: FrameRests) {
+    var index = 0
+    while index < reach.sites.count() {
+        var site = reach.sites[index]
+        if site.is_started {
+            start(site.evaluate)
+        } else if not site.is_dropped and not site.held.is_empty() and reach.waits_in_place(site) {
+            note_a_held_site(site, rests)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_held_site(site: FrameSite, rests: FrameRests) {
+    var written_call = shown_call(site.evaluate.value)
+    var shown = "`{written_call}` waits in place"
+    if is_a_made_piece(site, rests) {
+        shown = "a wait whose answer the frame reads waits in place"
+    }
+    held_paths.append(site.path)
+    held_lines.append(site.evaluate.line)
+    held.append("{shown}: {site.held}")
+}
+
+func is_a_made_piece(site: FrameSite, rests: FrameRests): Boolean {
+    var index = 0
+    while index < rests.calls.count() {
+        var calling = rests.calls[index]
+        if calling === site.evaluate {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func note_a_body(high: HighIntermediaryRepresentation.HighFunction) {
@@ -261,19 +401,6 @@ func is_an_own_call(call: HighIntermediaryRepresentation.Values.Call): Boolean {
     return on_itself and call.function.owner == current_owner and not call.function.is_a_constructor()
 }
 
-func start_in_a_class(owner_key: String) {
-    gather_the_candidates(owner_key)
-    var frame_attribute = frame_side_write(owner_key)
-    var owner = context.program.class_named(owner_key)
-    crash owner
-    var candidate_index = 0
-    while candidate_index < candidates.count() {
-        var candidate = candidates[candidate_index]
-        decide(candidate, owner.file.path, frame_attribute)
-        candidate_index = candidate_index + 1
-    }
-}
-
 func gather_the_candidates(owner_key: String) {
     current_owner = owner_key
     frame_functions = List<String>()
@@ -456,18 +583,6 @@ func is_an_item_read(call: HighIntermediaryRepresentation.Values.Call): Boolean 
     var is_a_literal = position.class == HighIntermediaryRepresentation.Values.WholeNumber
     var is_an_attribute = call.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
     return (is_a_name or is_a_literal) and is_an_attribute and is_a_frame_path(call.receiver)
-}
-
-func decide(candidate: HighIntermediaryRepresentation.Statements.Evaluate, path: String, frame_attribute: String) {
-    var reason = started_side_reason(candidate.value)
-    if reason.is_empty() and not frame_attribute.is_empty() {
-        reason = "the frame loop writes `{frame_attribute}` from a value it read before a wait, and the call could write it while the frame waits"
-    }
-    if reason.is_empty() {
-        start(candidate)
-    } else {
-        hold(candidate, path, reason)
-    }
 }
 
 func hold(candidate: HighIntermediaryRepresentation.Statements.Evaluate, path: String, reason: String) {
