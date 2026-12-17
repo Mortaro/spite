@@ -591,7 +591,8 @@ its read is the error everywhere.
   `Entity`, with no run-time test (in one returning `Integer`, write `if $slot_type != Entity { return 0 }`);
   `crash $component_type.is_fixed_size` halts every call in an instance whose type does not fit.
 - Do not hand-optimise: the compiler folds `Build` fields and codegen tests, fuses chains, appends to text in
-  place, puts short-lived buffers in the frame and shakes out what is unused, on its own. Every such optimisation,
+  place, puts short-lived buffers in the frame, keeps only the branch a constant every call passes takes and shakes
+  out what is unused, on its own. Every such optimisation,
   and what it could ever change that you see, is in [optimizations.md](https://github.com/Spite-Language/spite_documentation/blob/master/optimizations.md).
 - On a list or dictionary of a class or of text: `filter_<member>()`, `count_<member>()`, `any_`, `all_` (a `Boolean` member),
   `sum_<member>()` (a number), `sort_by_<member>()`, `find_by_<member>(value)` (a `T?`),
