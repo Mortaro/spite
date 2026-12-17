@@ -759,7 +759,11 @@ test of a zero cell. A thread `CreateThread` started hands its state to the rele
 callback's trampoline (`_called_from_c_...`) starts, once the maker is there, with `adopt_for_spite`: a thread inherits
 `gs` from the thread that made it, so a thread C made starts with its maker's block. When the block's C state is this
 thread's `fs` the thread is the block's own; otherwise `gettid` against the identity at `0x48` says, and a thread
-that is not the owner gets a block of its own (its identity, its `fs` at `0x1F10`) before any Spite code runs on it.
+that is not the owner gets a block of its own (its identity, its `fs` at `0x1F10`) before any Spite code runs on it. Each
+such block is kept on a list (`c_thread.adopted`, linked through `0x1F18`): a thread that needs one first walks the list
+for a block whose thread has ended (`tgkill` with signal 0 answers that no such thread is left) and takes it with a
+compare-exchange of the identity at `0x48`, with what that thread left in it, and maps a new one only when none has
+ended (Spite-Language/spite_compiler#913).
 That block stays when the thread ends, since C ends its threads without telling Spite.
 
 What a Linux build cannot do is refused while compiling, never left to the run. Before emitting, `refusals.spite`

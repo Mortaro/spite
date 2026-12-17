@@ -7,6 +7,7 @@ var command_line_label = -1
 var thread_slot_count_label = -1
 var carried_names = ["write", "isatty", "strlen", "exit", "_exit", "c_thread_makers"]
 var c_block = "10 1F 00 00"
+var adopted_link = "18 1F 00 00"
 var system_call_numbers = {
     "read": 0
     "open": 2
@@ -67,6 +68,7 @@ var function_entry_label = -1
 var fault_handler_label = -1
 var resumable_table_label = -1
 
+var _no_such_thread = "FD"
 var _thread_block_size = "00 20 00 00"
 var _thread_mapping_size = "00 30 04 04"
 var _signal_stack_size = "00 00 04 00"
@@ -560,16 +562,58 @@ func emit_the_spite_thread_adopting() {
     land(not_given)
     code("B8 BA 00 00 00 0F 05 65 48 3B 04 25 48 00 00 00")
     var owned = encoder.jump_if(_jump_if_equal)
+    code("50")
+    var claimed = emit_the_ended_threads_block()
     code(_map_anonymous_pages_of_a_block)
     code(_is_a_failed_call)
     var no_block = encoder.jump_if(_jump_if_above)
-    code("49 89 C0 48 89 00 B8 BA 00 00 00 0F 05 49 89 40 48")
+    code("49 89 C0 48 89 00 48 8B 04 24 49 89 40 48")
+    emit_the_adopted_block_kept()
+    land(claimed)
     code("48 83 EC 10 BF 03 10 00 00 48 89 E6 B8 9E 00 00 00 0F 05 48 8B 04 24 48 83 C4 10 49 89 80 {c_block}")
     code("BF 01 10 00 00 4C 89 C6 B8 9E 00 00 00 0F 05")
+    land(no_block)
+    code("48 83 C4 08")
     land(own)
     land(owned)
-    land(no_block)
     code("58")
+}
+
+# ../../../ARCHITECTURE.md#the-linux-target
+func emit_the_ended_threads_block(): Integer {
+    var adopted = adopted_blocks()
+    code("B8 27 00 00 00 0F 05 49 89 C2")
+    at_label("4C 8B 05", adopted)
+    var walking = encoder.position()
+    code("4D 85 C0")
+    var none_ended = encoder.jump_if(_jump_if_equal)
+    code("4C 89 D7 49 8B 70 48 31 D2 B8 EA 00 00 00 0F 05 48 83 F8 {_no_such_thread}")
+    var alive = encoder.jump_if(_jump_if_not_equal)
+    code("48 89 F0 48 8B 0C 24 F0 49 0F B1 48 48")
+    var claimed = encoder.jump_if(_jump_if_equal)
+    land(alive)
+    code("4D 8B 80 {adopted_link}")
+    back(walking)
+    land(none_ended)
+    return claimed
+}
+
+# ../../../ARCHITECTURE.md#the-linux-target
+func emit_the_adopted_block_kept() {
+    var adopted = adopted_blocks()
+    var pushing = encoder.position()
+    at_label("48 8B 05", adopted)
+    code("49 89 80 {adopted_link}")
+    at_label("F0 4C 0F B1 05", adopted)
+    back_if(_jump_if_not_equal, pushing)
+}
+
+func adopted_blocks(): Integer {
+    if state.adopted_blocks_label < 0 {
+        state.adopted_blocks_label = zeroed_label(8)
+        state.program.name_state(state.adopted_blocks_label, "c_thread.adopted")
+    }
+    return state.adopted_blocks_label
 }
 
 # ../../../ARCHITECTURE.md#the-linux-target
