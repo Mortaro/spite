@@ -6,13 +6,12 @@ var _tried = false
 var _area: Long = 0
 var _enter: Long = 0
 var _trampoline: Long = 0
-var _common_thunk: Long = 0
+var _maker: Long = 0
+var _releaser: Long = 0
 var _opening: Long = 0
 var _finding: Long = 0
 var _closing: Long = 0
 var _handles = Dictionary<Long, Long>()
-var _thunk_rooms = Dictionary<Long, Long>()
-var _thunk_room_sizes = Dictionary<Long, Long>()
 var _linker_path = "/lib64/ld-linux-x86-64.so.2"
 var _c_library_name = "libc.so.6"
 var _hex_digits = "0123456789ABCDEF"
@@ -27,12 +26,22 @@ var _read_only = 0
 var _chunk_size = 65536
 var _area_size = 65536
 var _code_at = 256
-var _opening_thunk_at = 1024
-var _finding_thunk_at = 1056
-var _closing_thunk_at = 1088
+var _thread_code_at = 1024
+var _adopter_cell = 16
+var _initial_cell = 24
+var _allocating_cell = 32
+var _releasing_cell = 40
+var _identity_offset_cell = 48
+var _sequence_offset_cell = 56
 var _fake_stack_cell = 88
 var _linker_entry_cell = 96
-var _thunk_size = 32
+var _block_header_size = 64
+var _self_at = 16
+var _shared_threads_at = 24
+var _stack_guard_at = 40
+var _pointer_guard_at = 48
+var _identity_field_size = 12
+var _no_processor_yet = -2
 var _image_size = 16384
 var _stack_room = 1048576
 var _program_name_room = 16
@@ -72,7 +81,6 @@ var _symbol_versions_section = 1879048191
 var _hidden_version = 32768
 var _global_binding = 1
 var _weak_binding = 2
-var _function_symbol = 2
 var _thread_local_symbol = 6
 var _indirect_function_symbol = 10
 var _table_header = 32
@@ -93,18 +101,13 @@ func open(path: String): Long {
 
 func closes(table: Long): Boolean {
     var library = _handles[table]
-    var room = _thunk_rooms[table]
-    var room_size = _thunk_room_sizes[table]
-    fallback library and room and room_size
+    fallback library
     _closed(library)
-    _unmapped(room, room_size)
     var header = _bytes_at(table, _table_header)
     var table_size = header.read_long_little_endian_at(24)
     crash table_size
     _unmapped(table, table_size)
     _handles.remove_at(table)
-    _thunk_rooms.remove_at(table)
-    _thunk_room_sizes.remove_at(table)
     return true
 }
 
@@ -148,46 +151,61 @@ func _write_the_code() {
     _enter = _area + _code_at
     _append_hex(code, "53 55 41 54 41 55 41 56 41 57 49 BA")
     code.append_long_little_endian(_area)
-    _append_hex(code, "49 89 62 08 64 4C 8B 1C 25 00 00 00 00 4D 89 5A 10 BF 28 00 00 00 49 8D 72 68 B8 9D 00 00 00 0F 05")
+    _append_hex(code, "49 89 62 08 BF 28 00 00 00 49 8D 72 68 B8 9D 00 00 00 0F 05")
     _append_hex(code, "49 8B 62 58 4D 8B 5A 60 31 D2 41 FF E3")
     var code_count = code.count()
     _trampoline = _area + _code_at + code_count
     _append_hex(code, "49 BA")
     code.append_long_little_endian(_area)
-    _append_hex(code, "64 4C 8B 1C 25 00 00 00 00 4D 89 5A 18 BF 02 10 00 00 49 8B 72 10 B8 9E 00 00 00 0F 05")
-    _append_hex(code, "49 8B 7A 68 B8 DA 00 00 00 0F 05")
+    _append_hex(code, "64 4C 8B 1C 25 00 00 00 00 4D 89 5A 18 49 8B 7A 68 B8 DA 00 00 00 0F 05")
     _append_hex(code, "49 8B 62 08 41 5F 41 5E 41 5D 41 5C 5D 5B B8 01 00 00 00 C3")
-    code_count = code.count()
-    _common_thunk = _area + _code_at + code_count
-    _append_hex(code, "49 BA")
-    code.append_long_little_endian(_area)
-    _append_hex(code, "50 B8 01 00 00 00 41 87 02 85 C0 74 04 F3 90 EB F0 58")
-    _append_hex(code, "4D 89 5A 28 41 5B 4D 89 5A 20 49 89 7A 30 49 89 72 38 49 89 4A 40 49 89 42 48")
-    _append_hex(code, "64 4C 8B 1C 25 00 00 00 00 4D 89 5A 10 BF 02 10 00 00 49 8B 72 18 B8 9E 00 00 00 0F 05")
-    _append_hex(code, "49 8B 7A 30 49 8B 72 38 49 8B 4A 40 49 8B 42 48 41 FF 52 28 49 BA")
-    code.append_long_little_endian(_area)
-    _append_hex(code, "49 89 42 50 BF 02 10 00 00 49 8B 72 10 B8 9E 00 00 00 0F 05")
-    _append_hex(code, "49 8B 42 50 4D 8B 5A 20 41 C7 02 00 00 00 00 41 FF E3")
     code_count = code.count()
     var place = _bytes_at(_area + _code_at, code_count)
     place.write_buffer_at(0, code, 0, code_count)
 }
 
-func _thunk(target: Long): Buffer {
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#a-library-that-needs-the-c-library
+func _write_the_thread_code(knows_the_sequence: Boolean) {
     var code = Buffer()
-    _append_hex(code, "49 BB")
-    code.append_long_little_endian(target)
-    _append_hex(code, "FF 25 00 00 00 00")
-    code.append_long_little_endian(_common_thunk)
-    return code
+    _maker = _area + _thread_code_at
+    _append_hex(code, "53 41 54 41 55 48 BB")
+    code.append_long_little_endian(_area)
+    _append_lock(code)
+    _append_hex(code, "31 FF FF 53 20 49 89 C5 48 85 C0 74")
+    var filling = Buffer()
+    _append_hex(filling, "4D 89 6D 00 4D 89 6D 10 48 8B 43 18 48 8B 48 28 49 89 4D 28 48 8B 48 30 49 89 4D 30")
+    _append_hex(filling, "41 C7 45 18 01 00 00 00 48 8B 4B 30 45 89 64 0D 00")
+    if knows_the_sequence {
+        _append_hex(filling, "48 8B 4B 38 41 C7 44 0D 04 FE FF FF FF")
+    }
+    var filling_count = filling.count()
+    var skipped: Byte? = filling_count
+    crash skipped
+    code.append(skipped)
+    code.append_buffer(filling, 0, filling_count)
+    _append_hex(code, "BF 02 10 00 00 4C 89 EE B8 9E 00 00 00 0F 05 C7 03 00 00 00 00 4C 89 E8 41 5D 41 5C 5B C3")
+    _releaser = _maker + code.count()
+    _append_hex(code, "53 41 54 41 55 48 BB")
+    code.append_long_little_endian(_area)
+    _append_hex(code, "49 89 FD 48 3B 7B 18 74")
+    var releasing = Buffer()
+    _append_lock(releasing)
+    _append_hex(releasing, "4C 89 EF BE 01 00 00 00 FF 53 28 BF 02 10 00 00 31 F6 B8 9E 00 00 00 0F 05 C7 03 00 00 00 00")
+    var releasing_count = releasing.count()
+    var released: Byte? = releasing_count
+    crash released
+    code.append(released)
+    code.append_buffer(releasing, 0, releasing_count)
+    _append_hex(code, "41 5D 41 5C 5B C3")
+    var code_count = code.count()
+    var place = _bytes_at(_maker, code_count)
+    place.write_buffer_at(0, code, 0, code_count)
 }
 
-func _put_thunk(at: Long, target: Long): Long {
-    var code = _thunk(target)
-    var code_count = code.count()
-    var place = _bytes_at(at, code_count)
-    place.write_buffer_at(0, code, 0, code_count)
-    return at
+func _append_lock(code: Buffer) {
+    _append_hex(code, "B8 01 00 00 00 87 03 85 C0 74 09 B8 18 00 00 00 0F 05 EB EC")
+    _append_hex(code, "B8 BA 00 00 00 0F 05 41 89 C4 48 8B 43 10 48 8B 4B 30 44 89 24 08")
+    _append_hex(code, "BF 02 10 00 00 48 89 C6 B8 9E 00 00 00 0F 05")
 }
 
 func _append_hex(code: Buffer, hex: String) {
@@ -374,10 +392,97 @@ func _found_the_c_library(linker_bytes: Buffer, linker_bias: Long): Boolean {
     var finding = _symbol_value(c_library, "dlsym")
     var closing = _symbol_value(c_library, "dlclose")
     fallback opening != 0 and finding != 0 and closing != 0
-    _opening = _put_thunk(_area + _opening_thunk_at, c_library_bias + opening)
-    _finding = _put_thunk(_area + _finding_thunk_at, c_library_bias + finding)
-    _closing = _put_thunk(_area + _closing_thunk_at, c_library_bias + closing)
+    _opening = c_library_bias + opening
+    _finding = c_library_bias + finding
+    _closing = c_library_bias + closing
+    return _threads_prepared(linker_bytes, linker_bias, c_library, c_library_bias)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#a-library-that-needs-the-c-library
+func _threads_prepared(linker_bytes: Buffer, linker_bias: Long, c_library: Buffer, c_library_bias: Long): Boolean {
+    var allocating = _symbol_value(linker_bytes, "_dl_allocate_tls")
+    var releasing = _symbol_value(linker_bytes, "_dl_deallocate_tls")
+    var identity_field = _symbol_value(c_library, "_thread_db_pthread_tid")
+    var single_threaded = _symbol_value(c_library, "__libc_single_threaded")
+    fallback allocating != 0 and releasing != 0 and identity_field != 0 and single_threaded != 0
+    var sequence = _symbol_value(linker_bytes, "__rseq_offset")
+    var field = _bytes_at(c_library_bias + identity_field, _identity_field_size)
+    var read_identity_offset = field.read_integer_little_endian_at(8)
+    crash read_identity_offset
+    var identity_offset: Long = read_identity_offset
+    var cells = _bytes_at(_area, _code_at)
+    cells.write_long_little_endian_at(_allocating_cell, linker_bias + allocating)
+    cells.write_long_little_endian_at(_releasing_cell, linker_bias + releasing)
+    cells.write_long_little_endian_at(_identity_offset_cell, identity_offset)
+    var sequence_offset: Long = 0
+    if sequence != 0 {
+        var sequence_view = _bytes_at(linker_bias + sequence, 8)
+        var read_offset = sequence_view.read_long_little_endian_at(0)
+        crash read_offset
+        sequence_offset = read_offset
+        cells.write_long_little_endian_at(_sequence_offset_cell, sequence_offset)
+    }
+    _write_the_thread_code(sequence != 0)
+    var initial = cells.read_long_little_endian_at(_initial_cell)
+    crash initial
+    var adopter = _new_block(linker_bias + allocating)
+    fallback adopter != 0
+    _fill(adopter, initial, sequence_offset)
+    cells.write_long_little_endian_at(_adopter_cell, adopter)
+    var single = _bytes_at(c_library_bias + single_threaded, 1)
+    var no: Tiny = 0
+    single.write_tiny_at(0, no)
+    var first = _bytes_at(initial, _block_header_size)
+    first.write_integer_little_endian_at(_shared_threads_at, 1)
+    _register_the_makers()
     return true
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#a-library-that-needs-the-c-library
+func _fill(block: Long, initial: Long, sequence_offset: Long) {
+    var first = _bytes_at(initial, _block_header_size)
+    var stack_guard = first.read_long_little_endian_at(_stack_guard_at)
+    var pointer_guard = first.read_long_little_endian_at(_pointer_guard_at)
+    crash stack_guard and pointer_guard
+    var header = _bytes_at(block, _block_header_size)
+    header.write_long_little_endian_at(0, block)
+    header.write_long_little_endian_at(_self_at, block)
+    header.write_integer_little_endian_at(_shared_threads_at, 1)
+    header.write_long_little_endian_at(_stack_guard_at, stack_guard)
+    header.write_long_little_endian_at(_pointer_guard_at, pointer_guard)
+    if sequence_offset != 0 {
+        var processor = _bytes_at(block + sequence_offset + 4, 4)
+        processor.write_integer_little_endian_at(0, _no_processor_yet)
+    }
+}
+
+func _new_block(allocating: Long): Long {
+    var linker = DynamicLibrary()
+    var allocate = DynamicLibrary.Export("_dl_allocate_tls", allocating)
+    linker.declarations["allocate"] = DynamicLibrary.FunctionDeclaration(
+        allocate,
+        [DynamicLibrary.Argument("memory", DynamicLibrary.CPointer)],
+        DynamicLibrary.CPointer,
+    )
+    var call = DynamicLibrary.Call(linker.declarations["allocate"])
+    call.arguments["memory"] = _no_place
+    return call.call()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#the-windows-and-linux-namespaces
+func _register_the_makers() {
+    var system = DynamicLibrary()
+    var opened = system.load_file("kernel")
+    crash opened
+    system.declarations["makers"] = DynamicLibrary.FunctionDeclaration(
+        "c_thread_makers",
+        [DynamicLibrary.Argument("maker", DynamicLibrary.CPointer), DynamicLibrary.Argument("releaser", DynamicLibrary.CPointer)],
+        Nothing,
+    )
+    var call = DynamicLibrary.Call(system.declarations["makers"])
+    call.arguments["maker"] = _maker
+    call.arguments["releaser"] = _releaser
+    call.call()
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#a-library-that-needs-the-c-library
@@ -420,18 +525,11 @@ func _table_for(library: Long): Long {
     var names_offset = bytes.read_integer_little_endian_at(names_header + 24)
     var names_size = bytes.read_long_little_endian_at(names_header + 32)
     crash names_address and names_offset and names_size
-    var room_size: Long = _thunk_size * symbol_count
-    var room = _mapped(room_size, _readable_writable_runnable)
-    fallback room > 0
     var table_size = _table_header + _table_entry * symbol_count
     var mapped_table_size: Long = table_size
     var table = _mapped(mapped_table_size, _readable_writable)
-    if table <= 0 {
-        _unmapped(room, room_size)
-        return 0
-    }
+    fallback table > 0
     var written = _bytes_at(table, table_size)
-    var code = Buffer()
     var count = 0
     index = 1
     while index < symbol_count {
@@ -458,12 +556,6 @@ func _table_for(library: Long): Long {
                 crash name_text
                 address = _found(library, name_text)
             }
-            if _function_symbol == kind or _indirect_function_symbol == kind {
-                var thunk = _thunk(address)
-                var thunk_count = thunk.count()
-                address = room + code.count()
-                code.append_buffer(thunk, 0, thunk_count)
-            }
             var entry_at = _table_header + count * _table_entry
             written.write_long_little_endian_at(entry_at, bias + names_address + name)
             written.write_long_little_endian_at(entry_at + 8, address)
@@ -471,19 +563,12 @@ func _table_for(library: Long): Long {
         }
         index = index + 1
     }
-    var code_count = code.count()
-    if code_count > 0 {
-        var place = _bytes_at(room, code_count)
-        place.write_buffer_at(0, code, 0, code_count)
-    }
     var counted: Long = count
     written.write_long_little_endian_at(0, counted)
     written.write_long_little_endian_at(8, bias + names_address)
     written.write_long_little_endian_at(16, names_size)
     written.write_long_little_endian_at(24, mapped_table_size)
     _handles[table] = library
-    _thunk_rooms[table] = room
-    _thunk_room_sizes[table] = room_size
     return table
 }
 
