@@ -39,6 +39,9 @@ A pass or proof never tests the mode itself.
 | `trims_each_constructor_alone`, `reads_every_attribute` | `high_optimization_passes/replaced_defaults` | translates alone; inspectable |
 | `lowering_settings()`: `shares_the_empty_room`, `follows_parameters`, `passes_foreign_faults` | `low_intermediary_representation/lowering` | does not swap code |
 | `lowering_settings()`: `marks_every_suspect`, `frees_every_cycle_at_the_end`, `names_its_state` | `low_intermediary_representation/lowering`, `lowered_program` | swaps code ([ARCHITECTURE.md](../../ARCHITECTURE.md#the-lowering-is-given-its-settings)) |
+| `folds_every_build_setting` | `high_intermediary_representation/building/build_setting_reads` | not `--hot-reload`, `--repl` or `--development` (a live build folds only the library's options) |
+| `fallback_trace_streams` | `high_intermediary_representation/building/crashes` | 1 with `--trace-fallbacks`, else 0 |
+| `names_crash_sites_briefly` | `high_intermediary_representation/building/crashes` | `--optimized` |
 
 ## The implementations each stage is given
 
