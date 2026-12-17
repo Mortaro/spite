@@ -756,7 +756,8 @@ no switch is between a call and C. What this means for a program:
   thread ends; the thread that opened the C library keeps the one the dynamic linker made for it.
 - **Calling back works.** C may call a Spite function, for one call or through a
   [`ForeignCallback`](#for-as-long-as-the-program-keeps-it-foreigncallback), and from a thread it made: such a
-  thread is given Spite's own thread state the first time it calls back.
+  thread is given Spite's own thread state the first time it calls back. When such a thread has ended, the next thread
+  C makes takes over its state, so a library that starts a thread for every piece of work keeps the memory flat.
 - **A fault names the function.** A fault inside such a library stops the program with a `spite.fault` line that
   names the foreign function and its library, as for any library ([When a foreign call faults](#when-a-foreign-call-faults)).
 - **The system's search.** A name with no `/` found in the working folder is opened from there (`./name`); any other
