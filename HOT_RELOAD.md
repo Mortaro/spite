@@ -713,6 +713,17 @@ right. A function the running program does not have is lowered whatever its text
 (`QuickReload.runs_in_the_program`): the server kept the text of every function it built, also of those the
 program's build left out because nothing called them (a session's `get_names` before a typed line reads `names`).
 
+## A program started alone runs its build
+
+A program started alone runs the code its build wrote, whatever an earlier run of the same executable swapped in, so
+before anything else (`Spite.ReloadPoint.start_from_the_build`) it puts `<program>.build_host`, the manifest as built,
+back as the running `<program>.reload_host`. Without that, the server it starts read the manifest the last run left
+behind, took the code that run had swapped in for code this run has, and answered a typed line with a library that
+called functions this run never loaded: the second start of a `--repl` executable crashed (spite_compiler#907). A
+program a run started needs nothing: the run put the kept manifest back before it started it
+([A run starts from the kept build](#a-run-starts-from-the-kept-build)). `tests/repl_executable_starts_again`
+starts one three times.
+
 ## A run starts from the kept build
 
 A build that swaps code keeps, beside the manifest, `<program>.build_host` (the manifest as built) and
