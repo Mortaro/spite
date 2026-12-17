@@ -371,14 +371,14 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   on its own line at a constructor's top level attaches the list's entries to `this`, in order, as inside a tag. A tag names a class as
   code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
-  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment. A class that declares `var node = Node(this)` (no tree type written: the compiler gives every
-  such node the type `Spite.Tree.Placed`; a library names its own, `Node<Slop.Component>(this)`) places its tags
-  through `node` instead (`holder.node.append(child)`, no `parent`/`children`), and `node.closest(Kind)`,
-  `find(Kind)` and the other lookups take a class or a `type` and answer the objects as asked for; where every tag
-  placing the class has `Kind` above it, `closest(Kind)` is proven present, and where that `Kind` is always the same
+  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment. A class that declares `var node = TreeNode(this)` (no tree type written: the compiler gives every
+  such node the type `Spite.Tree.Placed`; a library names its own, `TreeNode<Slop.Component>(this)`) places its tags
+  through `node` instead (`holder.node.append_child(child)`, no `parent`/`children`), and `node.find_first_parent(Kind)`,
+  `find_all_children(Kind)` and the other lookups take a class or a `type` and answer the objects as asked for; where every tag
+  placing the class has `Kind` above it, `find_first_parent(Kind)` is proven present, and where that `Kind` is always the same
   number of parents up it reads that many parents, no walk. In such a tree a wrapper writes `{children}` where its
   written children go (nothing declared, no `set_children`): they are made right there, so their `parent` is the
-  brace's tag and `closest(Camera)` is proven through it; props keep the writer's scope and re-run on every set made,
+  brace's tag and `find_first_parent(Camera)` is proven through it; props keep the writer's scope and re-run on every set made,
   and a loop counter or other block local they read is kept per tag (its type read from its declaration). A live
   `if`/`while` among them matches its tags by `key` or position in each set, like any live block, and a `var`
   written among them before it is a local it reads. While a brace or live block runs, a tag it makes, even in a

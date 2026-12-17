@@ -572,7 +572,7 @@ and its calls, and compiling the printed file gives that setter no second call. 
 members the markup becomes are not printed: compiling the printed markup makes them again, so a printed folder of a
 program with tags and live blocks builds and runs as the same program. `--desugar` is the view with no markup at
 all ([below](#see-the-classes-desugared)).
-Members are printed as code that compiles: `Node<Spite.Tree.Placed>` written in a file names the library's tree
+Members are printed as code that compiles: `TreeNode<Spite.Tree.Placed>` written in a file names the library's tree
 type, a variable holding a singleton the compiler adds is printed among the variables holding singletons, as the
 formatter writes it, a parameter a generated function never reads is printed with its `_` (`_given_to`), a class is
 named as short as the file it is printed in can name it (`Row`, not `Shop.Row`, and `Function`, not
@@ -631,7 +631,7 @@ function of its class.
 
 What reads no function stays as written: `and`, `or`, `not`, `===` and `!==`, a comparison with `null`, a class test
 (`shape.class == Circle`), and the storage `attributes["age"].value`, which the accessors themselves read and write.
-Markup is gone too: a tag is printed as the calls it becomes (`var twin_6 = Twin()`, `node.append(twin_6)`, a
+Markup is gone too: a tag is printed as the calls it becomes (`var twin_6 = Twin()`, `node.append_child(twin_6)`, a
 `_children_of_twin_6` function for its children), a live block as the `_live_*` attributes and functions that keep it
 current, and an `if`/`else` that sits in a branch of another `if`/`else` because it places tags is printed as one `if`
 per branch, a `chose_<line>` flag saying which branch ran (the tags are calls now, which would no longer make the
@@ -703,11 +703,14 @@ The report has one section per optimisation, with how many places it lists:
   nothing proves or the ranges that let the answer pass its type
   (`` `product * 3` keeps its overflow check: 'product' runs from -2147483648 to 2147483647, so the answer may not
   fit in an Integer ``). Hold a total in a wider type, or bound a value where it is made, and the line goes.
-- **Waits that hold the frame**: each call a frame loop would have started
-  ([concurrency.md](concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame)) that waits in place instead,
-  because the call or the frame writes something back from a value it read before a wait
+- **Waits that hold the frame**: each piece of frame work the compiler would have started
+  ([concurrency.md](concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame)) that waits in place instead, with
+  why: the piece or the frame writes something back from a value it read before a wait
   (`` `tally.add_late()` waits in place: Tally.add_late writes `count` from a value it read before a wait, and the
-  frame could write it while the call waits ``). Read the value again after the wait, and the line goes.
+  frame could write it while the call waits ``), what follows it would see the difference
+  (`` `store.save()` waits in place: what runs after it before its wait ends touches `Store.saved`, which it touches
+  too ``), or the loop around it would no longer wait. Read the value again after the wait, or move what depends on
+  the piece into it, and the line goes.
 - **Text literals made on each evaluation**: each text literal that still allocates every time it runs
   ([optimizations.md](optimizations.md#a-text-literal-is-made-once-in-the-programs-data)), with why: it starts a
   local the function writes into (`` `""` is made on each evaluation: it starts `made`, which is written in place,
@@ -726,9 +729,9 @@ The report has one section per optimisation, with how many places it lists:
   changes in it; a band writes down its calls that only change it and makes them in order after the join ``): no
   lock when it never changes, atomic updates for a counter or flag, a lock (shared by a counted loop of reads), or
   its own lock. Only a build fills this section.
-- **Lookups that walk their parents**: each `node.closest(Kind)` that walks up the tree instead of reading a fixed
+- **Lookups that walk their parents**: each `node.find_first_parent(Kind)` that walks up the tree instead of reading a fixed
   number of parents ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)), with why:
-  the `Kind` is at more than one distance (`` `closest(Camera)` walks the parents of a `Gun`: where it is placed, the
+  the `Kind` is at more than one distance (`` `find_first_parent(Camera)` walks the parents of a `Gun`: where it is placed, the
   `Camera` is 1 or 2 parents up, not one distance ``), a placement is known only while running, it is read while the
   object is made, or the build swaps code. Write the class in one place, and the line goes.
 - **Setter calls in loops of writes**: each loop whose body writes an attribute through a setter that stores and then
