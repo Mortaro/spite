@@ -251,8 +251,8 @@ func fixed_a_walk(
     class_name: String,
     replacing: List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>,
 ): AbstractSyntaxTree.Walk {
-    var removed_any = fixed_the_functions(walk, walk.file, class_name, replacing)
-    if not removed_any {
+    var removed = fixed_the_functions(walk, walk.file, class_name, replacing)
+    if removed.is_empty() {
         return walk
     }
     return AbstractSyntaxTree.Walk(walk.file)
@@ -277,8 +277,8 @@ func fixed_a_walk_as_written(
         index = index + 1
     }
     var walk_of_those = AbstractSyntaxTree.Walk(holding_no_tag)
-    var removed_any = fixed_the_functions(walk_of_those, written, class_name, replacing)
-    if not removed_any {
+    var removed = fixed_the_functions(walk_of_those, written, class_name, replacing)
+    if removed.is_empty() {
         return walk
     }
     return AbstractSyntaxTree.Walk(built)
@@ -289,7 +289,7 @@ func fixed_the_functions(
     written: AbstractSyntaxTree.Shapes.SourceFile,
     class_name: String,
     replacing: List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>,
-): Boolean {
+): List<Diagnostics.Problem> {
     var parameters = IgnoredParameter.Fix()
     var renamed = parameters.fixed(walk, class_name, replacing)
     var index = 0
@@ -306,7 +306,7 @@ func fixed_the_functions(
         writer.found_later(written, problem)
         index = index + 1
     }
-    return not removed.is_empty()
+    return removed
 }
 
 # ../../../../spite_documentation/reflection.md
