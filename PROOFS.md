@@ -330,7 +330,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   made elsewhere, whose drops run there; when its drop reaches a function that makes its objects (a cycle through
   drops); and when a function that makes them may run on another thread or in the middle of a call, reached from
   started work (a started call, a `Parallel`, a filler's member started) or from a function handed to a
-  `ForeignCallback`, which C may call back from anywhere. A proof inside a function
+  `ForeignCallback`, which C may call back from anywhere. A function value alone does not count: what it calls runs
+  on the caller's thread, where it is called, and the call reaches the functions that flow into it, their drops
+  included (the `--repl` session's `answer_a_line`, which `loop.start` takes, reaches every entry function this way). A proof inside a function
   that makes such objects counts their drop at every call, as before.
 - **Buys**: a `--repl` build, which builds every function, proves what a plain build proves: a function nobody calls
   that lets go of an object whose drop shrinks a list no longer undoes every proof of that list.
