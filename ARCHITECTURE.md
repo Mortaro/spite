@@ -732,11 +732,13 @@ the count of decimal registers. The lowering still names Windows' kernel functio
 no shared code names a system library or a C function, D4802): in a Linux build each is a routine of the target (`system_routines.spite`),
 written with system calls, called the way the runtime routines call them (`rcx`, `rdx`, `r8`, `r9`) and keeping
 every register but `rax`, reached through the same table of addresses a Windows build reads its imports from, so the
-emitter's other files and the small block allocator are the Windows ones with `fs` for `gs`. The start routine
-(`_start`, the entry) keeps the kernel's stack for the command line, gives the first thread its block (`fs`: its
-identity at `0x48`, the thread slots from `0x1480`, where Windows keeps them) and leaves with what the entry answers.
+emitter's other files and the small block allocator are the Windows ones, `gs` and all: a thread's block is in `gs`
+on Linux too, and `fs` is left to the C library (D4849). The start routine
+(`_start`, the entry) keeps the kernel's stack for the command line, gives the first thread its block (`gs`, set with
+`arch_prctl(ARCH_SET_GS)`: its identity at `0x48`, the thread slots from `0x1480`, where Windows keeps them) and
+leaves with what the entry answers.
 A static build carries, on the library loaded as `"kernel"` (handle 1), `write`, `isatty`, `strlen`, `exit` and
-`_exit`, and every C library function the standard library's `linux` folder names that is one system call
+`_exit`, `c_thread_makers` (below), and every C library function the standard library's `linux` folder names that is one system call
 (`system_call_numbers`: `read`, `open`, `statx`, `getdents64`, `socket`, `poll`, `fork`, `execve`, `inotify_add_watch`,
 `getrandom` ...): `rcx` moved to `r10`, the call's number in `eax`, `syscall`, so it answers what the kernel answers,
 a negative error number where the C library answers -1, and the library tests for below zero, which both mean.
@@ -745,6 +747,20 @@ mapped, its relocations applied); its handle is the address of the table it leav
 address and size at 8 and 16, the table's size at 24, then a name address and a symbol address per entry from 32.
 `GetProcAddress`'s routine searches the carried functions for handle 1 and that table for any other handle, so a
 foreign call's first run finds a shared object's function as it finds a system call.
+A library that needs `libc.so.6` is opened through the system's dynamic linker (`DynamicLibrary.SystemLinker`), and
+the C library keeps each thread's state in `fs`. A thread's block keeps that state's address at `0x1F10`, zero until the
+thread has one, and every foreign call (`CallAt` with `waits_outside`) tests it right before the call: when it is zero
+and the library has handed over its maker (`c_thread_maker`, a cell `c_thread_makers` fills with the maker and the
+releaser the library writes once the C library is open), it calls `adopt_for_the_c_library`, which keeps every
+register, takes the thread's `fs` when it has one (the thread that started the dynamic linker) and otherwise calls the
+maker, which makes the thread its own state with the dynamic linker's `_dl_allocate_tls` and puts it in `fs`. So the
+calls run at once, with no lock and nothing switched per call, and a program that never opens the C library pays one
+test of a zero cell. A thread `CreateThread` started hands its state to the releaser when its entry returns. A
+callback's trampoline (`_called_from_c_...`) starts, once the maker is there, with `adopt_for_spite`: a thread inherits
+`gs` from the thread that made it, so a thread C made starts with its maker's block. When the block's C state is this
+thread's `fs` the thread is the block's own; otherwise `gettid` against the identity at `0x48` says, and a thread
+that is not the owner gets a block of its own (its identity, its `fs` at `0x1F10`) before any Spite code runs on it.
+That block stays when the thread ends, since C ends its threads without telling Spite.
 
 What a Linux build cannot do is refused while compiling, never left to the run. Before emitting, `refusals.spite`
 walks the low program and hands each finding to `validators/command_line/linux_build`: a foreign function from a
@@ -759,8 +775,9 @@ primitives it is made of are low instructions (D4432): `StartThread`, `JoinThrea
 system's form (Windows' `windows_x64/system_names.spite` names its kernel32 functions). On Linux they are system routines: `CreateThread` maps one region per thread (a guard
 page, a 64 MiB stack as a Windows build reserves, a 256 KiB signal stack and the thread's 8 KiB block, its record at
 `0x1F00`) and starts it with `clone` (`CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|
-CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID`): the new thread's `fs` is its block, it keeps its identity at
-`0x48`, sets its signal stack, calls the entry with the parameter in `rdi` and ends with `exit`. The kernel clears the
+CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID`): the new thread's `fs` is zero, for the C library's state
+to come, and it puts its block in `gs` itself, keeps its identity at `0x48`, sets its signal stack, calls the entry
+with the parameter in `rdi`, hands the C library's state it was given, if any, to the releaser and ends with `exit`. The kernel clears the
 record's thread identity when the thread ends and wakes its futex, which `WaitForSingleObject` waits on;
 `let_the_thread_go` gives the region back once the thread ended. A lock is a futex word (0 free, 1 held, 2 held with sleepers), a
 condition variable a futex sequence a wake steps (a sleeper may wake early, as on Windows), `Sleep(0)` is
@@ -774,7 +791,7 @@ every routine the target answers (`SystemRoutines.every_routine`), each listed i
 the lowering calls as a library function as a `library`), so changed code calling a routine the running program
 never called finds its cell; a name the running program lacks gets a cell in the reload library, which the
 library's `_imports_answered` refuses by name. `crash_rescues.spite` and `first_calls.spite` are the Windows routines
-with `fs` for `gs`, `rdi` and `rsi` for the arguments they pass (the function value's receiver, the check point's
+(`gs` included), `rdi` and `rsi` for the arguments they pass (the function value's receiver, the check point's
 reloader, `ReloadPoint.first_call`'s receiver and start) and `pause` for `Sleep`. A native fault comes to
 `_crash_rescue` from the signal handler, on the signal stack with the signal blocked, so the rescue unblocks
 `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` (`rt_sigprocmask`) before it goes on at the armed record's stack; the
@@ -795,8 +812,11 @@ and listens for `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` with `SA_SIGINFO|SA_O
 makes the Windows shapes the lowering reads on its signal stack: an exception record (the code the signal stands for,
 `0xc00000fd` when a `SIGSEGV`'s address is within 64 KiB below to 1 MiB above the stack pointer; the faulting
 instruction; read, write or execute from the page fault's error code; the address) and a context with the
-ucontext's `rsp`, `rbp` and `rip`, then calls `_fault_handler`. When that answers (a code it does not watch), the
-signal's default comes back and the instruction faults again, so the kernel ends the program as it would have.
+ucontext's `rsp`, `rbp` and `rip`, then calls `_fault_handler`. When that answers, the handler hands the same shapes
+to the filter `SetUnhandledExceptionFilter` kept (`_unhandled_fault`), as Windows does when no handler of the library
+took the fault, so a fault inside a foreign call is reported with the foreign function and its library. When that
+answers too (a code it does not watch), the signal's default comes back and the instruction faults again, so the
+kernel ends the program as it would have.
 
 ## What the compiler writes itself
 

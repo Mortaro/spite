@@ -43,6 +43,8 @@ var system_routines = SystemRoutines(state)
 var store_instruction = Instructions.Store(state)
 var thread_identity_instruction = Instructions.ThreadIdentity(state)
 
+var _called_from_c = "_called_from_c_"
+
 func Emitter(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     encoder = state.encoder
     state.program = starting_program
@@ -127,6 +129,9 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     places.note_the_place(start, shown_place)
     if state.program.hot_reload {
         jump_through_the_slot(key)
+    }
+    if function.key.starts_with(_called_from_c) {
+        system_routines.emit_the_callback_adopting()
     }
     var first_calls = FirstCalls(state)
     if first_calls.waits_for_its_first_call(function.key) {
