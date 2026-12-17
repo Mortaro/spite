@@ -32,7 +32,7 @@ var own_class = ""
 var own_written = List<String>()
 var element_written = false
 var shared_element_read = ""
-var made_singletons = List<String>()
+var read_singletons = List<String>()
 var most_deferred_arguments = 2
 var deferred_scalars = [
     "Tiny"
@@ -725,6 +725,7 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
     var object_origin = origin_of(current, read.object)
     var origin = 0
     var attribute = read.attribute
+    note_a_singleton_read(attribute.owner)
     if is_an_own_attribute(attribute) {
         if object_origin == own {
             return stored_at("$own.{attribute.name}")
@@ -941,8 +942,14 @@ func origin_of_a_singleton(
         return shared
     }
     study_the_making(made, argument_origins)
-    add_once(made_singletons, model.key)
+    add_once(read_singletons, model.key)
     return shared
+}
+
+func note_a_singleton_read(class_key: String) {
+    var model = high.model.class_named(class_key)
+    fallback model and model.is_singleton
+    add_once(read_singletons, class_key)
 }
 
 func drops_at_exit(of_type: Model.Type, seen: List<String>): Boolean {
@@ -980,7 +987,7 @@ func refuse_a_singleton_a_call_changes() {
     var index = 0
     while index < deferred.count() {
         var function = deferred[index]
-        if made_singletons.contains(function.owner) {
+        if read_singletons.contains(function.owner) {
             var model = high.model.class_named(function.owner)
             crash model
             give_up("it reads the singleton `{model.shown}`, whose calls wait for the join")

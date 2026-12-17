@@ -2939,10 +2939,11 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Status**: built for calls from bands (spite_compiler#441, D2210, D2211).
 - **Rule**: in a pass the band proof studies, a call is written down instead of made when its receiver is a
   singleton made with no arguments, its function answers nothing and is not a constructor, and each of its
-  arguments (at most two) is a text written in the source, a whole number, a `Boolean` or an enum. The band
-  refuses every other use of a singleton, so nothing a band runs can read what such a call changes, and the
-  arguments need no count. A band chunk's calls are replayed in the order of the list's positions after the join,
-  so the singleton sees the calls in the order running in order makes them. A pass the number rule bands
+  arguments (at most two) is a text written in the source, a whole number, a `Boolean` or an enum. A pass that
+  reads an attribute of such a singleton, by any path (the attribute of an object that holds it, or a function of
+  the singleton that reads it), refuses the band (D4906), so nothing a band runs can read what such a call
+  changes, and the arguments need no count. A band chunk's calls are replayed in the order of the list's positions
+  after the join, so the singleton sees the calls in the order running in order makes them. A pass the number rule bands
   (`pass_weights.spite`) calls no singleton but the fallback ring, through its `fallback`s, whose site texts are
   written in the source. The band calls copies of the functions it reaches (`<key>$logged`), and only the copies
   write the call down; every function a band can reach the call from is copied, reading the lowered calls, with a
@@ -2958,7 +2959,8 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`),
   `banded_loops/pass.spite` (`keep_the_fallback_ring`), `high_intermediary_representation/waits.spite`
   (`reach_from_a_band`), the lowering (`band_copies.spite`, `deferred_writing.spite`).
-- **Checked by**: tests/band_fallbacks_replayed, tests/band_fallbacks_traced, tests/band_singleton_calls_replayed.
+- **Checked by**: tests/band_fallbacks_replayed, tests/band_fallbacks_traced, tests/band_singleton_calls_replayed,
+  tests/band_deferred_singleton_read_back_runs_in_order.
 
 ### A function that touches no changing state takes no lock
 
