@@ -347,6 +347,37 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/a_drop_in_a_cycle_through_drops_runs_anywhere, conformance/a_drop_made_by_a_foreign_callback_runs_anywhere,
   tests/hot_reload_takes_back_a_proof_a_local_drop_gave.
 
+### An assignment lets go of what it overwrites
+
+- **Status**: built (spite_compiler#924), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: an assignment over a value that may hold an object (`x = null`, `x = other`, `this.x = ...`,
+  `holder.x = ...`, a write through a type) lets go of the object it overwrites, and when that was the last
+  reference, its `drop()` runs right there. So the assignment counts like a call that runs nothing but the drops that
+  may run in its function: a `drop()` that may run anywhere ("$drop") and the drops of the objects that function
+  makes and keeps ([A drop whose objects stay where they are made runs only there](#a-drop-whose-objects-stay-where-they-are-made-runs-only-there)).
+  A proof the drop may undo, a `[]` or count proof whose list it may shrink or a narrowing of an attribute it may
+  assign, is refused after the assignment as after a call, the refusal naming "the assignment, letting go of what it
+  overwrites, runs '<Class>.drop', which ...". The assignment is marked on the value it logs
+  (`Context.let_go_points`, `NarrowedRead.lets_go_at`), so it counts where the value is assigned, after that value
+  is worked out. An assignment of a number, an enum or a text lets go of nothing.
+  A block's end lets go of its locals too, but it needs no mark of its own: a proof made inside a block ends with the
+  block (only what is proven before the block outlives it, and two branches that both prove an index keep nothing
+  past their join), so the proof a read rests on was made before the block opened. Every local of the block then got
+  its object after the proof, either from a call, which counts, or as another reference to an object something
+  older still holds, which goes only by an assignment, which counts, or by a call. So by the block's end the read is
+  already refused, or the block's locals hold nothing whose drop can run there.
+- **Buys**: `shrinker = null` between `if registry.names.count() > 0` and `registry.names[0]`, where the
+  `Shrinker`'s drop clears the list, is refused at build time instead of halting at run time.
+- **Falls back**: the assignment counts every drop that may run in its function, the same set a call there counts,
+  whatever the overwritten value held.
+- **Lives in**: `high_intermediary_representation/building/logged_writes.spite` (`LoggedWrites`: `log_an_assignment`,
+  `log_an_attribute_write`, `log_a_shape_write`), asked by `building/statements.spite` (`log_the_calls_of`); the proofs ask
+  `Assignments.let_go_may_shrink` and `let_go_may_assign` in `proofs/narrowings_kept_across_calls/proof.spite` and
+  `proofs/proven_checks/kept_copies.spite`.
+- **Checked by**: conformance/an_assignment_lets_go_of_a_drop_that_shrinks_a_proven_list,
+  conformance/an_assignment_lets_go_of_a_drop_that_assigns_a_narrowed_attribute,
+  tests/a_block_end_cannot_break_a_proven_read.
+
 ### An accessor is called where its attribute is written and read
 
 - **Status**: built (batch hf1, spite_compiler#769, D4185, for the ones the compiler writes; batch bq1,
