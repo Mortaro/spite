@@ -36,7 +36,7 @@ change is checked by the tests it touches and not by one long run of everything.
     tests/<name>/input.txt                    what it reads from the console (optional)
     tests/<name>/flags.txt                    the compiler's flags after the folder (optional)
     tests/<name>/arguments.txt                what the program is run with (optional)
-    tests/<name>/runs_on.txt                  the system it runs on, when not the runner's own (optional, `linux`)
+    tests/<name>/runs_on.txt                  the system it runs on, when not every system (optional, `linux` or `windows`)
     tests/<name>/expected_output_on_linux.txt what it prints on Linux, where that differs (optional)
     tests/<name>/same_bytes_in_another_folder.txt   built again in a deeper folder, and its .exe, .crashes and
                                               .functions must be the same bytes (optional, empty)
@@ -64,6 +64,9 @@ holds the whole test folder, so the `spite` folder stays the test's own and is n
 A test whose `runs_on.txt` names another system than the one the runner was built for (`linux`, with
 `--target-operating-system=linux` in its `flags.txt`) is built like any test, and passes when its executable is
 there; it is not run, since this machine cannot run it. The suite on Linux runs it.
+A test whose `runs_on.txt` says `windows` runs on Windows as any test and is counted as refused by the suite on Linux
+(`runner.exe --linux` and `runner/suite_on_linux.sh`), without being built: a test that starts a development build
+with live reload, which Linux does not have yet (spite_compiler#297).
 
 ### The suite on Linux
 
