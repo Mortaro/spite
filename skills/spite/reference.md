@@ -590,6 +590,9 @@ its read is the error everywhere.
   value.id`, in a function returning `Integer?`, compiles for every `Slot<T>`, answering `null` where `T` is not
   `Entity`, with no run-time test (in one returning `Integer`, write `if $slot_type != Entity { return 0 }`);
   `crash $component_type.is_fixed_size` halts every call in an instance whose type does not fit.
+- `if $kind.function_waits("fetch") { made.rest() }` (and `function_writes_parameter`, `$kind.is_stateful`) keeps only
+  the branch the class takes too, so the other may call what the class lacks; the copy is built after the rest of the
+  program, since the answer reads every built function.
 - Do not hand-optimise: the compiler folds `Build` fields and codegen tests, fuses chains, appends to text in
   place, puts short-lived buffers in the frame and shakes out what is unused, on its own. Every such optimisation,
   and what it could ever change that you see, is in [optimizations.md](https://github.com/Spite-Language/spite_documentation/blob/master/optimizations.md).

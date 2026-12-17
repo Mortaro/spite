@@ -468,6 +468,16 @@ func Ranged() {
 - **Falls back**: refused when an answer would decide itself: `whether '...' can wait was answered ... before the
   functions that ask 'function_waits' were compiled ...`.
 
+### An `if` on a late answer keeps only its branch
+
+- **Proves**: which branch of an `if` on `function_waits`, `function_writes_parameter` or `$kind.is_stateful` is
+  taken, for each class a copy is made for.
+- **Rule**: a function whose `if` asks one of these is built once the rest of the program is built, with the answer
+  the built bodies give; only the kept branch is compiled, so the other may call what the class lacks. The answer is
+  worked out again once every function is built.
+- **Falls back**: refused when the answer changes once everything is built: `this 'if' kept the branch for ... when
+  '...' was built, but the answer is ... once every function is built ...`.
+
 ### How many arguments a function takes
 
 - **Proves**: `$T.argument_count("<pattern>")` and a walk's `phase.argument_count()` fold to a whole number.
