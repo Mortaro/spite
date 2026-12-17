@@ -1,0 +1,21 @@
+param([string]$compiler, [string]$library, [string]$folder)
+$build = Join-Path $folder '.spite\build'
+foreach ($name in @('quick.exe', 'quick.build_key', 'quick.build_host', 'quick.build_kept')) {
+  $path = Join-Path $build $name
+  if (Test-Path $path) { Remove-Item -LiteralPath $path -Force }
+}
+$source = Join-Path $folder 'quick.spite'
+function Run-Once([string]$step) {
+  Push-Location $folder
+  $printed = & $compiler --hot-reload "--standard-library-path=$library" 2>&1 | Out-String
+  Pop-Location
+  $said = (Get-Content -Raw (Join-Path $build 'quick.build_kept')).Trim()
+  $said = $said.Replace('\', '/') -replace '[A-Za-z]:/[^ ]*/', '<folder>/'
+  "$step printed: $($printed.Contains('quick runs'))"
+  "$step kept: $said"
+}
+Run-Once 'first run'
+"the start wrote its fix: $(-not (Get-Content -Raw $source).Contains(': Float'))"
+Run-Once 'second run'
+Run-Once 'third run'
+Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'kept_fixes' -and $_.CommandLine -match 'compile.server' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
