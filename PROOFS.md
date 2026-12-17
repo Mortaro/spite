@@ -3370,7 +3370,8 @@ texts in at most 3, so the other limits never stopped a loop.
   keep the code the program runs.
 - **When it does not apply**: the whole program is still compiled to find which functions changed: compiling only
   the changed classes against the manifest's facts is to build.
-- **Lives in**: `proofs/reload_changed_classes`.
+- **Lives in**: `proofs/reload_changed_classes`, listed only by a plan with a running program
+  (`BuildPlan.has_a_running_program`, D4872).
 - **Checked by**: tests/hot_reload_swaps_a_function (a save that changed nothing answers `unchanged`), hot_reload_watches_saved_files.
 
 ### A reload reaches every object whose attributes it changes
@@ -3391,6 +3392,6 @@ texts in at most 3, so the other limits never stopped a loop.
   move first, or the reload is refused and the program keeps all of its code.
 - **When it does not apply**: a build without `--hot-reload` has no reload.
 - **Lives in**: `proofs/reload_reaches_moved_objects`, registered after `lent_attributes` through
-  `HighOptimizationPasses.Proving`.
+  `HighOptimizationPasses.Proving`, only by a plan with a running program (`BuildPlan.has_a_running_program`, D4872).
 - **Checked by**: tests/hot_reload_takes_new_attributes, tests/hot_reload_moves_objects_to_new_attributes,
   tests/hot_reload_refuses_attributes_past_the_room.

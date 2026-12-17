@@ -42,6 +42,7 @@ A pass or proof never tests the mode itself.
 | `folds_every_build_setting` | `high_intermediary_representation/building/build_setting_reads` | not `--hot-reload`, `--repl` or `--development` (a live build folds only the library's options) |
 | `fallback_trace_streams` | `high_intermediary_representation/building/crashes` | 1 with `--trace-fallbacks`, else 0 |
 | `names_crash_sites_briefly` | `high_intermediary_representation/building/crashes` | `--optimized` |
+| `has_a_running_program` | `proof_list.spite`, `high_pass_list.spite`: the two reload proofs are listed only then, and take the running program's host as given | a reload with `reload_at` (the compile server's first build has none, D4872) |
 
 ## The implementations each stage is given
 
