@@ -216,7 +216,8 @@ func is_alive(): Boolean {
   (`var console = Console()`), public variables, private variables (`_name`), each group with a default before
   those without one, the constructor, conversions, presets, public functions, then private functions (`a file holds
   declarations and nothing else` for a statement at file level). One blank line stands between two groups of
-  variables that both have some, none inside a group. A file in the wrong order is put back in order by the compiler
+  variables that both have some, none inside a group. A class of another system's library (`Windows.Kernel32` in a
+  Linux build) counts as that library makes it, so a file is grouped the same for every target. A file in the wrong order is put back in order by the compiler
   (`fixed: ... moved it up, since a file is ordered`), stable inside each group, comments moving with their function;
   a file the program loads from past its folder is grouped too when it is in the program's repository (the nearest
   folder at or above the program holding `.git`; a stale `.git` pointer counts as none), which also takes the fixes found after building (a needless check, a loop a member
