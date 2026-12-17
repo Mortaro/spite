@@ -1097,6 +1097,7 @@ object, so nothing in it can be called by itself.
 | Member | Answers | Example |
 |---|---|---|
 | `.name` | the function's name | `alive.name` is `alive` |
+| `.owner_class` | the class that declares it, a generic class with its codegen values (`Shelf<Box>`); a function a reopening declares answers the class it reopens | `Monster.functions["roar"].owner_class` is `Monster` |
 | `.arguments` | a `List<Argument>`, in order | `hurt.arguments[0].name` is `amount` |
 | `.returns` | exactly the answer it declares: a `Class` for a class (`Integer?` too), a `Union` for a union and for `Nothing` (the empty union, also when none is declared), a `Type` for a `type`. `.name` and `.name_with_outer_classes` are read on any of them, and `declared.returns == Integer` or `== Nothing` compares it | `alive.returns` is `Boolean` |
 | `.is_resumable` | it can reach a wait (a sleep, a file or socket read), so it is also compiled as a state machine that can pause there and be resumed ([concurrency.md](concurrency.md)) | `load_each.is_resumable` |

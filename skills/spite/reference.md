@@ -1215,7 +1215,7 @@ its read is the error everywhere.
   over `Monster.attributes` hands `AttributeDeclaration`s and a walk over `troll.attributes` hands
   `Attribute`s; a parameter of the other kind is an error. Neither lists the state the compiler writes for a class's
   tags (`_live_site_box_3`, `_live_reload`), in any build. A declaration answers `.owner_class`, the class that
-  declares the attribute (`Shelf<Box>` for a generic copy), beside `.class`, the class it holds; a bound attribute
+  declares the attribute or function (`Shelf<Box>` for a generic copy, the reopened class for a reopening's function), beside `.class`, the class it holds; a bound attribute
   answers it through `.declaration.owner_class`, and an attribute typed by a union or a `type` answers a `Spite.Class` named after it (`Readout`, `Labeled`). An object literal made for a `type` reports that type as its `.class` (`var shown: Labeled = {label: "a"}`, then `shown.class` is `Labeled`); one with nothing to say its type is named by its members, `{ x: Integer, y: Integer }`.
 - A class whose file starts with a `singleton` line has one instance: `Journal()` always returns it. A
   singleton whose constructor takes arguments has one instance per literal argument list: `Channel(1)` is the same
