@@ -382,7 +382,9 @@ its read is the error everywhere.
 ## Values
 
 - Numbers: `Integer` (32 bit, the default), `Long`, `Tiny`, `Short`, `Byte`, `UnsignedShort`, `UnsignedInteger`,
-  `UnsignedLong`, `Float` (the default for decimals), `Double`. `Boolean`. `String` (double quotes only; escapes
+  `UnsignedLong`, `Float` (the default for decimals), `Double`. A decimal is always written with its point, never
+  as a whole number: `speed * 2.0`, `half_of(4.0)`, `Vector3(1.0, 2.5, 0.0)`, `1.0..2.5` (a whole number where a
+  `Float` or `Double` is meant is rewritten with `fixed:`; generic code keeps its `0`). `Boolean`. `String` (double quotes only; escapes
   `\n`, `\t`, `\r`, `\\`, `\"` and `\{` for a literal brace, in any order: `"\\\{"` is a backslash and a brace; a
   text inside a hole keeps its own escapes and holes). One character is a `Rune`: `text[index]` is the `Rune?` starting
   at byte `index` (`null` out of range or inside a character), `rune.unicode` its Unicode number (`"é"` is 233),
@@ -645,7 +647,7 @@ its read is the error everywhere.
   attribute (`get_double()`) collected with `map_doubles()`. A value that needs more than the element and its index
   is collected by a `while`. Ranges: `Range(from, to, step)` is the numbers from `from`, `step` apart, `to`
   included when the walk lands on it (`Range(0, 10, 5)` is 0, 5, 10; `Range(3, 1, -1)` is 3, 2, 1); it is generic
-  over `Number` (`Range(0.0, 2.0, 0.5)` is a `Range<Float>`, `1..2.5` too since a decimal bound wins, `1..3` a
+  over `Number` (`Range(0.0, 2.0, 0.5)` is a `Range<Float>`, `1.0..2.5` too, `1..3` a
   `Range<Integer>`; `count()` stays an `Integer`); one that
   cannot reach `to` is empty (`Range(0, -1, 1)`); a step of 0 written out is an error, computed it halts. `from..to`
   is `Range(from, to, 1)`, both ends included (`1..3` is 1, 2, 3; `0..count - 1` the indices of `count` elements,

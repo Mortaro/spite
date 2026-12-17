@@ -1059,16 +1059,17 @@ on it: `Range(1, 3, 1)` is 1, 2 and 3, `Range(0, 10, 5)` is 0, 5 and 10, and `Ra
 range is generic over [`Number`](values_and_types.md#a-number-library-declares-the-type-it-needs), so it holds any
 number class: `Range(0.0, 2.0, 0.5)` is a `Range<Float>` of 0, 0.5, 1, 1.5 and 2, `Range<Long>(10, 0, -5)` walks
 `Long`s, and its forms take and answer that class (`first()` is a `Float?`, `each` hands a `Float`), while `count()`
-stays an `Integer`. The class comes from the bounds: when they differ, a decimal wins, so a range with any `Float`
-bound is a `Range<Float>` (a `Double` bound makes it a `Range<Double>`), and one with only whole numbers is a
-`Range<Integer>`, or the class of its first bound. A
+stays an `Integer`. The class comes from the bounds: a range with a decimal bound is a `Range<Float>` (a `Double`
+bound makes it a `Range<Double>`), and one with only whole numbers a `Range<Integer>`, or the class of its first
+bound; a whole-number bound of a decimal range is rewritten with its point, `1..2.5` becoming `1.0..2.5`
+([values_and_types.md](values_and_types.md#a-decimal-is-written-with-its-point)). A
 range that cannot reach `to` in its step's direction is empty, so `Range(0, -1, 1)`, the indices of an empty list,
 walks nothing. A step of 0 never reaches its end: written as a number it is an error
 (`'Range(1, 3, 0)' has a step of 0, so it would never reach its end: give a step that walks toward it, 1 upward or
 -1 downward`), and computed it halts the program at the constructor, naming the value.
 
-`from..to` is `Range(from, to, 1)`, both ends included: `1..3` is 1, 2 and 3 (a `Range<Integer>`), `1..2.5` is 1 and
-2 (a `Range<Float>`, since a bound is a decimal), and `0..count - 1` is the indices of
+`from..to` is `Range(from, to, 1)`, both ends included: `1..3` is 1, 2 and 3 (a `Range<Integer>`), `1.0..2.5` is 1 and
+2 (a `Range<Float>`), and `0..count - 1` is the indices of
 `count` elements, since `..` binds looser than arithmetic (and tighter than a comparison). A `Range(from, to, 1)`
 written out is rewritten to `from..to` with a `fixed:` line; any other step keeps the constructor. A range holds
 only `from`, `to` and `step`, never a list, and has the forms of a `List` that make sense on numbers: `each`, `map`,

@@ -640,6 +640,19 @@ does a construction with an argument that is not a literal
 ([metaprogramming.md](metaprogramming.md#generics-and-codegen-values-)). Neither fix is written where it cannot be:
 inside a generic class, in a walk's copy, in a file holding markup, or in the standard library seen from a program.
 
+### A decimal is written with its point
+
+A whole-number literal never stands for a decimal. Wherever a literal is a `Float` or a `Double`, an argument, a
+variable, a `return`, an operand beside a decimal, a range bound, it is written with its point, and a whole number
+written there is rewritten with a `fixed:` line: `speed * 2` with a `Float` `speed` becomes `speed * 2.0`,
+`half_of(4)` for a `Float` parameter becomes `half_of(4.0)`, and `Vector3(1, 2.5, 0)`, a `Vector3<Float>` since one
+of its parts is a decimal ([metaprogramming.md](metaprogramming.md#generics-and-codegen-values-)), becomes
+`Vector3(1.0, 2.5, 0.0)` ("the number 1 stands for a Float here, and a decimal is always written with its point;
+wrote 1.0"). Source keeps no whole number in a decimal's place, so a reader never wonders which it is. Code written
+once for several number classes, a generic class or a copy per class, keeps its whole numbers, since there the
+same `0` is an `Integer` in one copy and a `Float` in another; where the rewrite cannot be written (the standard
+library seen from a program) it is an error asking for the point.
+
 ## `String`
 
 Immutable, length-prefixed (not a bare `char*`), reference counted. A value is placed inside written text rather
