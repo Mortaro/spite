@@ -599,8 +599,8 @@ true true
 
 The same holds across the files of a reopened class and for a default in a file the compiler never rewrites: the
 order is the compiler's, decided on every compile, so a normal, a `--development` and a kept-slot build read the
-same values. The singletons the defaults make are made in that order too, and destroyed newest first
-([below](#singletons)).
+same values. The singletons the defaults make are made in that order too, and destroyed newest first, after the
+ones that use them on their way out ([below](#singletons)).
 
 When no order can work it is an error. Defaults that read or write each other in a circle, or a default reading or
 writing its own attribute, could never run:
@@ -756,7 +756,7 @@ value on each call, so nobody can change a shared one. Its body is a single `ret
 other presets or a constructor call on literals: it does no work but building. The compiler folds a preset into one
 value made while compiling only when the constructor it calls reads nothing; one whose constructor reads the system
 runs at each call. `Random.Unpredictable()` is `return Random(null)`, and `Random`'s constructor seeds itself from
-`SecureRandom` when given `null`, so each call answers a different generator.
+`Cryptography.SecureRandom` when given `null`, so each call answers a different generator.
 
 A conversion and a preset answer with `return` and never assign `this`. Only these three shapes build a class.
 
@@ -800,13 +800,18 @@ the file's first line, with a `fixed:` line, and declaring it in a reopening of 
 since a reopening cannot replace a reflection function ([packages.md](packages.md#the-spite-class-is-reserved)).
 A later file may reopen a class and add the `singleton` line, and the class is then a singleton everywhere.
 
-A singleton lives until the program ends, and its `drop()` runs then, newest singleton first, so a `drop()` may
-use any singleton its class keeps in an attribute. A singleton counts as made when its constructor finishes, so the
+A singleton lives until the program ends, and its `drop()` runs then, newest singleton first, except that a singleton
+goes before every singleton it uses on its way out: the ones its own `drop()` fetches, the ones it holds, and the ones
+the `drop()` of anything it holds fetches, through every attribute and every function those `drop()`s call. So a
+`drop()` may use any singleton, kept in an attribute or fetched as it runs, and an early singleton holding objects
+made later (a session holding the program, a registry holding pieces whose `drop()` writes to a later `Log`) lets them
+go while the singletons they use are still there. A singleton counts as made when its constructor finishes, so the
 ones its attributes make are made before it and outlive it. At exit the calls a frame loop started finish first,
 the output is flushed, and the singletons are destroyed; a `DynamicLibrary` closes when the object holding it goes,
-after that object's `drop()`, so a `drop()` may call a library it keeps. A `drop()` that fetches a singleton made after its own, which is already gone, halts
-with `spite: a drop() at exit used the singleton Archive after it was destroyed`, and says to keep that singleton
-in an attribute of the one whose `drop()` uses it. A native fault's report is the one exception: it uses the
+after that object's `drop()`, so a `drop()` may call a library it keeps. Only singletons that use each other on their
+way out leave no order that works: one of them goes first, newest last, and the other's `drop()` halts with
+`spite: a drop() at exit used the singleton First after it was destroyed: the singletons First -> Second -> First
+each use the next when they are let go`, naming the circle so one of those `drop()`s can stop using the next. A native fault's report is the one exception: it uses the
 ordinary `Console`, and a fault after `Console`'s turn makes it again to print its `spite.fault` line
 ([failure.md](failure.md#what-a-native-fault-reports)). A singleton first made inside a `drop()` is destroyed right after
 that `drop()`. A singleton is destroyed at its turn whatever still points at it: its `drop()` runs and what it holds
@@ -1195,19 +1200,6 @@ class of its own gets a name no root has (`framework/missile/`).
 A class of your own may be named like a library class: `geometry/vector3.spite` is `Geometry.Vector3`, and the
 library's `Vector3` is written `Spite.Vector3` wherever yours is nearer.
 
-Names that all start with the same word say the same thing: `HighBlock`, `HighFunction`, `HighValue` are a
-folder written into each name. Make it a folder instead, `high/block.spite` and the rest, and the classes are
-`High.Block`, `High.Function` and `High.Value` outside it and `Block`, `Function` and `Value` inside it, where a
-reader already knows which folder they are in. Three or more such names in one folder are an error naming the
-folder to move them into, listing the first three and `(and 9 more)` for the rest. The shared word must be a whole
-word of each name: `Higher` and `Highway` beside `HighBlock` and `HighValue` are not four matches, and two matches
-are allowed. A class named for the word alone, `High`, counts as one of them. Only the program's own classes count: a
-folder that reopens a library folder (a loaded `spite/function.spite`, adding to `Function`) does not count the
-library's `FunctionDeclaration`, and a class reopened there counts once. A folder's own file
-(`backend/backend.spite`, the class `Backend`, beside `BackendBlock` and `BackendValue`) does not count: its name
-is the folder itself, not a word repeated in it. And name the folder for what it holds: `High` alone does not
-say high what.
-
 ```gdscript title=own_vector/geometry/vector3.spite
 var height = 2.5
 ```
@@ -1231,6 +1223,30 @@ func OwnVector() {
 2.5
 3
 ```
+
+## A word every name repeats is a folder
+
+Names that all start with the same word say the same thing: `HighBlock`, `HighFunction`, `HighValue` are a
+folder written into each name. Make it a folder instead, `high/block.spite` and the rest, and the classes are
+`High.Block`, `High.Function` and `High.Value` outside it and `Block`, `Function` and `Value` inside it, where a
+reader already knows which folder they are in. Three or more such names in one folder are moved by the compiler
+(D1849, D4765): it makes the folder, moves the files into it (`backend/high_block.spite` becomes
+`backend/high/block.spite`, and `backend/high.spite` becomes `backend/high/high.spite`, the folder's own class),
+renames each constructor, writes every use of the classes through the folder (`Backend.HighBlock()` becomes
+`Backend.High.Block()`, a bare `HighBlock` becomes `High.Block`, and plain `Block` in the moved files), reads the
+program's files it had not read yet so a use in one of them is renamed too, puts one more `../` in front of each
+moved file's comment links, and prints one `fixed:` line listing the first three and `(and 9 more)` for the rest. A folder inside
+the program's folder is a class with no `load`, so the move writes none. It stays an error naming the folder to move
+them into when the move could go wrong: the folder exists already, another class has one of the names or the new
+name would hide one, a moved file holds a `load`, or a file the compiler does not write (a markup file, a generated
+one, a loaded package's) names one of them. The shared word must be a whole
+word of each name: `Higher` and `Highway` beside `HighBlock` and `HighValue` are not four matches, and two matches
+are allowed. A class named for the word alone, `High`, counts as one of them. Only the program's own classes count: a
+folder that reopens a library folder (a loaded `spite/function.spite`, adding to `Function`) does not count the
+library's `FunctionDeclaration`, and a class reopened there counts once. A folder's own file
+(`backend/backend.spite`, the class `Backend`, beside `BackendBlock` and `BackendValue`) does not count: its name
+is the folder itself, not a word repeated in it. And name the folder for what it holds: `High` alone does not
+say high what.
 
 ---
 
