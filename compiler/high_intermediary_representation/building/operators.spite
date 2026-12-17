@@ -401,6 +401,9 @@ func operated_value(
             judge_a_cut(binary, fitted_right, left.value_type, right.value_type)
         }
         judge_a_division(binary, operator, left, fitted_right)
+        if operator == 'remainder' and is_a_decimal(left.value_type) {
+            return decimal_remainder(left, fitted_right)
+        }
         var decided = decided_comparison(binary, operator, left, fitted_right)
         if decided {
             return decided
@@ -1449,6 +1452,19 @@ func declares_no_equals(left_type: Model.Type): Boolean {
         return true
     }
     return parameter.parameter_type.kind != 'object'
+}
+
+# ../../../../spite_documentation/values_and_types.md#maths-functions
+func is_a_decimal(value_type: Model.Type): Boolean {
+    return value_type.name == "Double" or value_type.name == "Float"
+}
+
+# ../../../../spite_documentation/values_and_types.md#maths-functions
+func decimal_remainder(left: Compiler.Value, right: Compiler.Value): Compiler.Value {
+    var calls = Calls(context, values)
+    var arguments = List<Compiler.Value>()
+    arguments.append(right)
+    return calls.method_call(left, "remainder", arguments)
 }
 
 func operator_function_name(operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator): String {
