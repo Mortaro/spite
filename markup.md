@@ -396,7 +396,7 @@ are handed to it again on each run, as one list through its `children` setter, l
 that places them keeps the object's own tree, and a plain `children` attribute takes the new list. In a tree
 ([below](#a-tree-the-language-keeps)) a tag's children are placed under it one by one, so when the block runs again
 every object the last run made first loses the children that run placed under it, each one still under it taken out
-with `child.node.remove()`, before the block's own code runs, and this run's children are placed after the ones its
+with `child.node.remove_from_parent()`, before the block's own code runs, and this run's children are placed after the ones its
 own constructor placed, which stay. Nothing the block writes between an `if` and a tag inside it runs a call that
 changes the tree, so `if icon { <Box><Image texture={icon} /></Box> }` keeps the narrowing of `icon`.
 `key` is an ordinary attribute, so a class with tags in a live block that are keyed declares it.
@@ -588,14 +588,14 @@ func ChoiceInsideAChoice() {
 }
 
 func show(button: ThemedButton) {
-    var labels = button.node.find(Label)
+    var labels = button.node.find_all_children(Label)
     var label = labels[0]
     crash label
     console.print(label.text)
 }
 ```
 ```gdscript title=choice_inside_a_choice/themed_button.spite
-var node = Node(this)
+var node = TreeNode(this)
 var themed = true
 var disabled = false
 
@@ -612,7 +612,7 @@ func ThemedButton() {
 }
 ```
 ```gdscript title=choice_inside_a_choice/label.spite
-var node = Node(this)
+var node = TreeNode(this)
 var text = ""
 ```
 ```output
@@ -703,27 +703,27 @@ children `_live_passed_panel_6`, handed by `_live_hand_<n>()`. So a crash report
 
 ## A tree the language keeps
 
-A class joins a tree by declaring `var node = Node(this)`: the node is handed the object that holds it. `Node` is
-generic in the type every object of its tree is, and a program writes none: the compiler gives every `Node(this)`
-written without one the same type, `Spite.Tree.Placed` (`type Placed { node: Spite.Node<Placed> }`, a type of the standard library's
+A class joins a tree by declaring `var node = TreeNode(this)`: the node is handed the object that holds it. `TreeNode` is
+generic in the type every object of its tree is, and a program writes none: the compiler gives every `TreeNode(this)`
+written without one the same type, `Spite.Tree.Placed` (`type Placed { node: Spite.TreeNode<Placed> }`, a type of the standard library's
 `common/spite/tree.spite` which every class declaring such a node fits), so any of them can be placed under any other. A library that builds its own tree names
-its type, `Node<Slop.Component>(this)`, and its classes are a tree of that type. The language only asks that a class
+its type, `TreeNode<Slop.Component>(this)`, and its classes are a tree of that type. The language only asks that a class
 whose tags are placed in a tree has a `node`. Nothing else has a `node`: a class that does not declare it
-keeps `parent` and `children` as above, and a `Node` of the program's own is not this one. In a class that declares
+keeps `parent` and `children` as above, and a `TreeNode` of the program's own is not this one. In a class that declares
 it, every tag is placed through `node`, so the classes its tags name declare `node` too (one that does not is the
 ordinary error, `... has no attribute or function 'node'`, at the tag's line):
 
-- a top-level tag of the constructor is placed under the component, `node.append(child)`, in the order written, and
-  a tag inside another tag under that tag's object, `holder.node.append(child)`, once the child is whole; nothing is
+- a top-level tag of the constructor is placed under the component, `node.append_child(child)`, in the order written, and
+  a tag inside another tag under that tag's object, `holder.node.append_child(child)`, once the child is whole; nothing is
   passed through `children`;
-- a live block's tags are put in with `holder.node.insert(child, at)`, and each run takes the last run's tags out with
+- a live block's tags are put in with `holder.node.insert_child(child, at)`, and each run takes the last run's tags out with
   `holder.node.remove_children(at, count)`; every object the last run made loses the children that run placed under it the same way
   when the run starts, before the block's own code, and keeps the ones its constructor placed.
 
-`Node` is a class of the standard library written in plain Spite, and these are ordinary calls: the same tree
-can be built by hand, for a test or a layout box, with `append`, `insert`, `remove` and `remove_children`. Every lookup answers the objects
+`TreeNode` is a class of the standard library written in plain Spite, and these are ordinary calls: the same tree
+can be built by hand, for a test or a layout box, with `append_child`, `insert_child`, `remove_from_parent` and `remove_children`. Every lookup answers the objects
 themselves, never their nodes, so `===` compares one identity. A lookup takes a class or a `type` (its parameter is the
-union `Node.Wanted` of `Class` and `Type`), is compiled for the one written at the call, and answers it
+union `TreeNode.Wanted` of `Class` and `Type`), is compiled for the one written at the call, and answers it
 ([A class or a type in one parameter](reflection.md#a-class-or-a-type-in-one-parameter),
 [A list of the class compared](reflection.md#a-list-of-the-class-compared)):
 
@@ -732,47 +732,47 @@ union `Node.Wanted` of `Class` and `Type`), is compiled for the one written at t
 | `parent` | the object above, `null` at the root |
 | `children` | the objects directly below, in order |
 | `root` | the topmost object |
-| `closest(Kind)` | the nearest object above that is a `Kind`, starting at the parent, or `null` |
-| `parents(Kind)` | every object above that is a `Kind`, nearest first |
-| `children_of(Kind)` | the direct children that are a `Kind` |
-| `find(Kind)` | every object below that is a `Kind`, in tree order (depth first, children in order) |
-| `find_first(Kind)` | the first of those, or `null` |
-| `find_key(key)` | the first object below whose `key` is that text, or `null` |
+| `find_first_parent(Kind)` | the nearest object above that is a `Kind`, starting at the parent, or `null` |
+| `find_all_parents(Kind)` | every object above that is a `Kind`, nearest first |
+| `find_direct_children(Kind)` | the direct children that are a `Kind` |
+| `find_all_children(Kind)` | every object below that is a `Kind`, in tree order (depth first, children in order) |
+| `find_first_child(Kind)` | the first of those, or `null` |
+| `find_child_by_key(key)` | the first object below whose `key` is that text, or `null` |
 | `index` | its place among its parent's children, `null` at the root |
 | `siblings` | its parent's other children |
 | `next`, `previous` | the sibling after or before it, or `null` |
-| `contains(other)` | whether `other` is below it |
+| `has_child(other)` | whether `other` is below it |
 | `inside_tree` | whether it has a parent or children |
-| `append(child)`, `insert(child, index)`, `remove()` | write the tree by hand, as tags do; a child placed elsewhere is moved |
-| `remove_children(start, count)` | takes out up to `count` children from `start` on (a `start` below 0 is the first child), each with its `remove()` |
+| `append_child(child)`, `insert_child(child, index)`, `remove_from_parent()` | write the tree by hand, as tags do; a child placed elsewhere is moved |
+| `remove_children(start, count)` | takes out up to `count` children from `start` on (a `start` below 0 is the first child), each with its `remove_from_parent()` |
 
 Placing an object under itself or under one below it halts. What a member answers when no class or type was asked
 for is the tree's type, `Spite.Tree.Placed` for a program's tree, narrowed like any value typed by a `type`.
 
 ```gdscript title=tree_by_node/tree_by_node.spite entry
-var node = Node(this)
+var node = TreeNode(this)
 
 func TreeByNode() {
     <Camera>
         <Gun />
     </Camera>
-    var guns = node.find(Gun)
+    var guns = node.find_all_children(Gun)
     var gun = guns[0]
     crash gun
     gun.aim()
 }
 ```
 ```gdscript title=tree_by_node/camera.spite
-var node = Node(this)
+var node = TreeNode(this)
 var zoom = 2
 ```
 ```gdscript title=tree_by_node/gun.spite
 var console = Console()
 
-var node = Node(this)
+var node = TreeNode(this)
 
 func aim() {
-    var camera = node.closest(Camera)
+    var camera = node.find_first_parent(Camera)
     console.print("zoom", camera.zoom)
 }
 ```
@@ -786,8 +786,8 @@ zoom 2
 func TreeByNode() {
     var camera_8 = Camera()
     var gun_9 = Gun()
-    camera_8.node.append(gun_9)
-    node.append(camera_8)
+    camera_8.node.append_child(gun_9)
+    node.append_child(camera_8)
     ...
 }
 ```
@@ -800,7 +800,7 @@ there, not where they are written: each is made, joins the tree and gets its own
 receives them.
 
 ```gdscript title=passed_where_placed/passed_where_placed.spite entry
-var node = Node(this)
+var node = TreeNode(this)
 var glow = 1
 
 func PassedWherePlaced() {
@@ -813,14 +813,14 @@ func PassedWherePlaced() {
 }
 
 func report() {
-    var blooms = node.find(Bloom)
+    var blooms = node.find_all_children(Bloom)
     var bloom = blooms[0]
     crash bloom
     bloom.show()
 }
 ```
 ```gdscript title=passed_where_placed/orbit.spite
-var node = Node(this)
+var node = TreeNode(this)
 
 func Orbit() {
     <Camera>
@@ -829,17 +829,17 @@ func Orbit() {
 }
 ```
 ```gdscript title=passed_where_placed/camera.spite
-var node = Node(this)
+var node = TreeNode(this)
 var zoom = 2
 ```
 ```gdscript title=passed_where_placed/bloom.spite
 var console = Console()
 
-var node = Node(this)
+var node = TreeNode(this)
 var intensity = 0
 
 func show() {
-    var camera = node.closest(Camera)
+    var camera = node.find_first_parent(Camera)
     console.print("intensity", intensity, "zoom", camera.zoom)
 }
 ```
@@ -881,7 +881,7 @@ intensity 3 zoom 2
   every `Shelf` made from that tag, by every brace, each with its own place among its own children.
 - **A class that writes no `{children}`** takes the children written inside its tag directly under itself, as above.
 - **Placement is proven through the brace.** `{children}` inside `<Camera>` places every child passed to an `Orbit`
-  under a `Camera`, so `node.closest(Camera)` in `Bloom` is a `Camera` ([below](#placement-is-proven-while-compiling)),
+  under a `Camera`, so `node.find_first_parent(Camera)` in `Bloom` is a `Camera` ([below](#placement-is-proven-while-compiling)),
   and an `Orbit` whose brace has no `Camera` above it is the usual error at the tag that places it. A brace inside
   another wrapper's tag passes them on, and the proof follows them there. It stays a `Camera?` when the brace is
   inside a live block, or when the children are made again because the tag stands in a live block or a block among
@@ -897,7 +897,7 @@ or however often its brace makes its children:
 ```gdscript title=kept_for_the_children/kept_for_the_children.spite entry
 var console = Console()
 
-var node = Node(this)
+var node = TreeNode(this)
 
 func KeptForTheChildren() {
     var index = 0
@@ -907,7 +907,7 @@ func KeptForTheChildren() {
         </Orbit>
         index = index + 1
     }
-    var notes = node.find(Note)
+    var notes = node.find_all_children(Note)
     var first = notes[0]
     var last = notes[1]
     crash first and last
@@ -915,7 +915,7 @@ func KeptForTheChildren() {
 }
 ```
 ```gdscript title=kept_for_the_children/orbit.spite
-var node = Node(this)
+var node = TreeNode(this)
 
 func Orbit() {
     <Camera>
@@ -924,10 +924,10 @@ func Orbit() {
 }
 ```
 ```gdscript title=kept_for_the_children/camera.spite
-var node = Node(this)
+var node = TreeNode(this)
 ```
 ```gdscript title=kept_for_the_children/note.spite
-var node = Node(this)
+var node = TreeNode(this)
 var number = 0
 ```
 ```output
@@ -952,7 +952,7 @@ from one tag, never take each other's. An object no tag takes back leaves the tr
 ```gdscript title=matched_among_passed/matched_among_passed.spite entry
 var console = Console()
 
-var node = Node(this)
+var node = TreeNode(this)
 var shown = true
 var size = 2
 
@@ -967,13 +967,13 @@ func MatchedAmongPassed() {
             index = index + 1
         }
     </Orbit>
-    var before = node.find(Bloom)
+    var before = node.find_all_children(Bloom)
     var lit = before[0]
     var second = before[2]
     crash lit and second
     lit.intensity = 5
     size = 3
-    var after = node.find(Bloom)
+    var after = node.find_all_children(Bloom)
     var kept = after[0]
     var still = after[2]
     crash kept and still
@@ -981,7 +981,7 @@ func MatchedAmongPassed() {
     console.print(kept === lit, kept.intensity, still === second, total)
     shown = false
     size = 1
-    var fewer = node.find(Bloom)
+    var fewer = node.find_all_children(Bloom)
     var first = fewer[0]
     crash first
     var left = fewer.count()
@@ -989,7 +989,7 @@ func MatchedAmongPassed() {
 }
 ```
 ```gdscript title=matched_among_passed/orbit.spite
-var node = Node(this)
+var node = TreeNode(this)
 
 func Orbit() {
     <Camera>
@@ -998,10 +998,10 @@ func Orbit() {
 }
 ```
 ```gdscript title=matched_among_passed/camera.spite
-var node = Node(this)
+var node = TreeNode(this)
 ```
 ```gdscript title=matched_among_passed/bloom.spite
-var node = Node(this)
+var node = TreeNode(this)
 var key = ""
 var intensity = 0
 ```
@@ -1037,7 +1037,7 @@ block, so a counter starts again from `0` each time the block runs.
 ```gdscript title=local_among_passed/local_among_passed.spite entry
 var console = Console()
 
-var node = Node(this)
+var node = TreeNode(this)
 var size = 2
 
 func LocalAmongPassed() {
@@ -1049,7 +1049,7 @@ func LocalAmongPassed() {
         }
     </Orbit>
     size = 3
-    var blooms = node.find(Bloom)
+    var blooms = node.find_all_children(Bloom)
     var last = blooms[2]
     crash last
     var count = blooms.count()
@@ -1057,7 +1057,7 @@ func LocalAmongPassed() {
 }
 ```
 ```gdscript title=local_among_passed/orbit.spite
-var node = Node(this)
+var node = TreeNode(this)
 
 func Orbit() {
     <Camera>
@@ -1066,10 +1066,10 @@ func Orbit() {
 }
 ```
 ```gdscript title=local_among_passed/camera.spite
-var node = Node(this)
+var node = TreeNode(this)
 ```
 ```gdscript title=local_among_passed/bloom.spite
-var node = Node(this)
+var node = TreeNode(this)
 var intensity = 0
 ```
 ```output
@@ -1078,7 +1078,7 @@ var intensity = 0
 
 ### A lookup read by a live piece runs again
 
-A live piece that reads a lookup, `node.find(Lamp)`, `node.children` or `node.closest(Camera)` alike, runs again
+A live piece that reads a lookup, `node.find_all_children(Lamp)`, `node.children` or `node.find_first_parent(Camera)` alike, runs again
 whenever the tree changes where the lookup can see it: when an object is placed or taken out anywhere below the node,
 and when the node itself, or one above it, is moved. The piece listens to the node it reads, as it listens to a
 list it reads ([A list a brace reads](#a-list-a-brace-reads)), from the end of the constructor on, so no
@@ -1091,33 +1091,33 @@ func LiveLookup() {
     var shelf = Shelf()
     shelf.report()
     var added = Lamp()
-    shelf.node.append(added)
+    shelf.node.append_child(added)
     shelf.report()
 }
 ```
 ```gdscript title=live_lookup/shelf.spite
 var console = Console()
 
-var node = Node(this)
+var node = TreeNode(this)
 
 func Shelf() {
     <Lamp />
-    var lamps = node.find(Lamp)
+    var lamps = node.find_all_children(Lamp)
     var shown = lamps.count()
     <Label count={shown} />
 }
 
 func report() {
-    var label = node.find_first(Label)
+    var label = node.find_first_child(Label)
     crash label
     console.print("lamps", label.count)
 }
 ```
 ```gdscript title=live_lookup/lamp.spite
-var node = Node(this)
+var node = TreeNode(this)
 ```
 ```gdscript title=live_lookup/label.spite
-var node = Node(this)
+var node = TreeNode(this)
 var count = 0
 ```
 ```output
@@ -1128,7 +1128,7 @@ lamps 2
 ### Placement is proven while compiling
 
 Tags are written down, so the compiler knows where each object they make is placed. Where every tag that places a
-class has the class asked for above it, at every step up to the top, `node.closest(Kind)` read by that class (on
+class has the class asked for above it, at every step up to the top, `node.find_first_parent(Kind)` read by that class (on
 its own `node`, or on the `node` of another object of that class) is a `Kind` proven present: it is read as a `Kind`,
 with no check, and a `crash`, `fallback` or `if` on it is the usual "already proven" error. Above, `Gun` is only ever
 placed inside a `Camera`, so `camera.zoom` needs no check.
@@ -1142,17 +1142,17 @@ A tag that places the class where the class asked for can never be above it is a
 object holding the tag is placed by no tag, or made by code, so it is a root with nothing above it:
 
 ```
-'Gun' is placed here with no Camera above it, and Gun.aim reads node.closest(Camera)
+'Gun' is placed here with no Camera above it, and Gun.aim reads node.find_first_parent(Camera)
 ```
 
 The answer stays a `Kind?`, narrowed like any other, where a placement is known only while the program runs:
 
 - the class, or one above it, is also made by code, placed by hand (`append` or `insert` written in the program,
-  or handed a value typed by a `type` or a union), taken out by hand (`remove()`), or placed by a live block, which
+  or handed a value typed by a `type` or a union), taken out by hand (`remove_from_parent()`), or placed by a live block, which
   takes its tags out again;
 - the lookup is read while the object, or one it is placed under on the way to the class asked for, is made: in its
   constructor, its defaults, or any function they can reach, another object's function, a function value or a
-  member of a `type` included (`Gun()` calling `sight.aim(this)`, which reads `gun.node.closest(Camera)`), before
+  member of a `type` included (`Gun()` calling `sight.aim(this)`, which reads `gun.node.find_first_parent(Camera)`), before
   its tag places it. The same function called once the tag has placed the object, from the program's constructor
   after the tags, is proven.
 
@@ -1160,10 +1160,10 @@ A proven lookup is still tested where it is read (a folded one at each parent st
 wrong is never a read through `null`: the program stops naming the lookup,
 
 ```
-spite: 'node.closest(Camera)' was proven present by where its class is placed, but it found nothing there: the object was read before its tag placed it, at <file>:<line> in <function>
+spite: 'node.find_first_parent(Camera)' was proven present by where its class is placed, but it found nothing there: the object was read before its tag placed it, at <file>:<line> in <function>
 ```
 
-A proven `closest(Kind)` whose `Kind` is the same number of parents up from every place the class is put, through a
+A proven `find_first_parent(Kind)` whose `Kind` is the same number of parents up from every place the class is put, through a
 wrapper's brace too, reads that many parents instead of walking: above, `Gun` reads its parent for its
 `Camera` ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)).
 

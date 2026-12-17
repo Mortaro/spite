@@ -1784,7 +1784,7 @@ first
 
 In the copy a call makes for a class written at it, the class is a type ([above](#known-while-compiling)), so the
 copy may make a list of it, `List<wanted>()`, and fill it with values proven that class. Where every value the copy
-returns is such a list, the call answers it: `find(Gun)` answers a `List<Gun>` when the function is declared to answer
+returns is such a list, the call answers it: `find_all_children(Gun)` answers a `List<Gun>` when the function is declared to answer
 a `List<Piece>` and `Gun` fits `Piece`. Called with a class known only while running, the function cannot make
 `List<wanted>`, and that call is the error `'wanted' is not a class known while compiling, so it cannot be a type here`.
 

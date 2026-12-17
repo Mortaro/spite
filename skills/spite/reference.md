@@ -1143,7 +1143,7 @@ its read is the error everywhere.
   stops the compiler sharing a copy with its original. `===` on a number, `Boolean`, `String` or enum
   is the error `'===' asks whether two names hold the very same object, and a 'Integer' is a value, not
   an object: compare it with '=='`; two classes that are never one object are refused too, and so is a `type`
-  beside a class without its members (`lamp.node.parent === holder.node`: a `Node` is never a `Spite.Tree.Placed`), and
+  beside a class without its members (`lamp.node.parent === holder.node`: a `TreeNode` is never a `Spite.Tree.Placed`), and
   `a.is_same_instance(b)` written is rewritten to `a === b` for you (`fixed: 'a.is_same_instance(b)' is what '===' calls; wrote 'a === b'`). `a == b` is `a.equals(b)`: the right side casts to what `equals` takes (the class itself when it has no
   `equals`) like any argument, so `price == "10"` needs `func Price(from: String): Price?` and without it is the error
   `a String cannot be used where a Price is needed: ... Price declares no 'Price(from: String)'`, never a silent
@@ -1342,34 +1342,36 @@ its read is the error everywhere.
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-local-is-followed-by-what-it-holds)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-live-block-among-the-children)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-constructor-assembles-its-tags)
-- A class joins a tree the language keeps by declaring `var node = Node(this)` (a generic library class in
-  plain Spite, handed its object; a program writes no tree type: every `Node(this)` written without one is a
-  `Node<Spite.Tree.Placed>`, a type the compiler writes, so any such class goes under any other; a library names
-  its own, `Node<Slop.Component>(this)`; nothing gets `node` without
-  declaring it, and a program's own `Node` is not it). In a class that declares it every tag is placed through `node`, and the
-  tag classes declare `node` too: a top-level tag is `node.append(child)`, a nested one `holder.node.append(child)`
-  (nothing passed through `children`, no `parent`), a live block's tags `holder.node.insert(child, at)` and each run
+- A class joins a tree the language keeps by declaring `var node = TreeNode(this)` (a generic library class in
+  plain Spite, handed its object; a program writes no tree type: every `TreeNode(this)` written without one is a
+  `TreeNode<Spite.Tree.Placed>`, a type the compiler writes, so any such class goes under any other; a library names
+  its own, `TreeNode<Slop.Component>(this)`; nothing gets `node` without
+  declaring it, and a program's own `TreeNode` is not it). In a class that declares it every tag is placed through `node`, and the
+  tag classes declare `node` too: a top-level tag is `node.append_child(child)`, a nested one `holder.node.append_child(child)`
+  (nothing passed through `children`, no `parent`), a live block's tags `holder.node.insert_child(child, at)` and each run
   takes the last run's out with `holder.node.remove_children(at, count)`; when it starts, every object the last run made loses the children
   that run placed under it (not those its constructor placed), before the block's own code, so a tag inside an `if`
   keeps the `if`'s narrowing (`if icon { <Box><Image texture={icon} /></Box> }`). Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children`,
-  `root`, `index` (`Integer?`), `siblings`, `next`, `previous`, `inside_tree`, `contains(other)`, `find_key(text)`
-  answer the tree's type; `closest(Kind)` (from the parent up), `find_first(Kind)` answer `Kind?`, and
-  `parents(Kind)`, `children_of(Kind)`, `find(Kind)` a `List<Kind>` in tree order, for a class or a `type` written at
-  the call (they take `Node.Wanted`, the union of `Class` and `Type`, and each call is compiled for its kind with the
-  other branch left out; a class known only while running cannot make the list: error). Build a
-  tree by hand with `append(child)`, `insert(child, index)`, `remove()`, `remove_children(start, count)` (up to `count`
+  `root`, `index` (`Integer?`), `siblings`, `next`, `previous`, `inside_tree`, `has_child(other)` (anywhere below), `find_child_by_key(text)`
+  answer the tree's type; `find_first_parent(Kind)` (from the parent up), `find_first_child(Kind)` answer `Kind?`, and
+  `find_all_parents(Kind)`, `find_direct_children(Kind)`, `find_all_children(Kind)` (anywhere below) a `List<Kind>` in tree order, for a class or a `type` written at
+  the call (they take `TreeNode.Wanted`, the union of `Class` and `Type`, and each call is compiled for its kind with the
+  other branch left out; a class known only while running cannot make the list: error). The class was `Node` and
+  its lookups `closest`, `parents`, `children_of`, `find`, `find_first`, `find_key`, `contains`, `append`, `insert`,
+  `remove` until D4970: rename them by hand, nothing rewrites them, and `Node` is free for a class of your own. Build a
+  tree by hand with `append_child(child)`, `insert_child(child, index)`, `remove_from_parent()`, `remove_children(start, count)` (up to `count`
   children from `start` on); a placed child is moved; placing an object
   under itself halts. Placement is proven while compiling: where every tag placing a class has `Kind` above it up to
-  the top, `node.closest(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven");
+  the top, `node.find_first_parent(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven");
   the steps follow the tags as written (a `<Body />` inside `Arena`'s `<Transform>` goes up through the tags placing
   `Arena`, whatever other `Transform`s are placed elsewhere),
   and a tag whose holder is a root (placed by no tag, or made by code) is `'Gun' is placed here with no Camera above
-  it, and Gun.aim reads node.closest(Camera)`; it stays `Kind?` when the class or one above it is made by code,
+  it, and Gun.aim reads node.find_first_parent(Camera)`; it stays `Kind?` when the class or one above it is made by code,
   placed or removed by hand, placed by a live block, or the lookup is read while the object (or one it is placed under)
   is made, through any function its making reaches (another object's, a function value); a proof that turned out
-  wrong halts at the read, `spite: 'node.closest(Camera)' was proven present by where its class is placed, but it
+  wrong halts at the read, `spite: 'node.find_first_parent(Camera)' was proven present by where its class is placed, but it
   found nothing there: ...`, never a read through `null`. A proven
-  `closest(Kind)` whose `Kind` is the same number of parents up from every placement is read as that many parents (no
+  `find_first_parent(Kind)` whose `Kind` is the same number of parents up from every placement is read as that many parents (no
   walk); write the lookup plainly, and `--optimization-report` lists under "Lookups that walk their parents" each one
   that still walks and why.
 - In such a tree a wrapper writes `{children}` where the children written inside its tag go; `children` is declared
@@ -1387,7 +1389,7 @@ its read is the error everywhere.
   is a local it reads, given again on each run; so does a live brace there
   (`{rows()}`), and a live block inside a passed tag runs for every object made from that tag. A set in which such a
   block made nothing is lost when the object before its brace leaves the tree. A class that writes no `{children}` holds its children itself.
-  `{children}` inside `<Camera>` proves `closest(Camera)` for every child passed there (not from a brace in a live
+  `{children}` inside `<Camera>` proves `find_first_parent(Camera)` for every child passed there (not from a brace in a live
   block, nor when the tag hands them again).
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#children-made-where-the-brace-is)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-tree-the-language-keeps)
@@ -1541,12 +1543,18 @@ run ([concurrency.md](https://github.com/Spite-Language/spite_documentation/blob
 wait is written (an `and`, a function value, a constructor), keeping the written order: in `count + bump()`,
 `count` is read before `bump()` waits.
 `$system_type.functions["update_each"].is_resumable` is decided while compiling (and `phase.is_resumable` for each
-function a walk visits): `true` when the function can reach a wait. A system never says that it does IO. A wait in a frame does not hold the frame: in a `while` that sleeps on a
-`Program` (itself or through its own class's functions), and in its own class's functions it calls, a statement
-`report.fetch()` or `systems[index].update()` (no arguments, answering nothing, on another object of the program)
-whose function can wait is started by the compiler as a state machine of its own and finishes in a later frame,
-with no limit on how many from one call site are unfinished at once (the room grows and is let go as they finish), all
-of them before the program ends. Write the IO plainly in the system's own class.
+function a walk visits): `true` when the function can reach a wait. A system never says that it does IO. A wait in a frame does not hold the frame: in everything a `while` that sleeps on a
+`Program` reaches (itself or through its own class's functions), the nearest call around a wait that answers nothing
+(`report.fetch()`, `socket.listen()`, `client.connect_to(port)`, any receiver, a singleton included, any
+arguments) is started by the compiler as a state machine of its own. It waits where the wait is written, goes on
+with the answer, and finishes in a later frame. A wait with no such call around it
+(`var answer = server.ask(question)` in the loop, a library call, an answer nobody reads) makes the rest of its
+block, up to the frame's sleep, the piece.
+There is no limit on how many from one call site are unfinished at once (the room grows and is let go as they
+finish), and all of them finish before the program ends. A piece waits in place when what follows it in its
+function (or its own object's callers) would see the difference (`save()` then `load()`), when it would let a
+non-counted loop spin, or when a value read before a wait is written back; `--optimization-report` lists each under
+"Waits that hold the frame". Write the IO plainly where it is used.
 `update.arguments[1].is_mutated` (with `var update = $system_type.functions["last_each"]` narrowed by `crash update`)
 is decided while compiling the same way: `true` when the function, or anything it calls, changes what its argument
 number 1 (from 0) is given or anything reached through it (handing it to `each(f)` or another function value

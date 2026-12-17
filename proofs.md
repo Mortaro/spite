@@ -703,8 +703,10 @@ The rules are on [Concurrency](concurrency.md) and in
 ### A wait in a frame is started
 
 - **Proves**: waits in a loop overlap.
-- **Rule**: in a loop that sleeps, a call with no arguments and no answer that can wait is started as a
-  state machine of its own, unless either side writes back a value read before a wait.
+- **Rule**: in the work a loop that sleeps reaches, the nearest call around each wait that answers nothing (or the
+  rest of the block, when the frame uses the wait's answer) is started as a state machine of its own, unless either
+  side writes back a value read before a wait, what follows it would see the difference, or the loop around it
+  would no longer wait.
 - **Falls back**: it waits where it is written. See
   [a wait in a frame](concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame).
 
