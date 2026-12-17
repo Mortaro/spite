@@ -1226,7 +1226,10 @@ holds reaches, through attribute types, generic arguments and union members, and
 `_let_go_before_<label>` (`exit_turns.spite`) first lets go of each made slot that uses it, the same way and before
 its own users; a slot already let go keeps a null object, and the loop passes over it when it reaches it. A slot that
 is going is not let go again, so singletons that use each other stop there: the newest goes last, and the other's
-fetch of it halts with the circle named (`Singletons.used_after_its_turn`).
+fetch of it halts with the circle named (`Singletons.used_after_its_turn`). A singleton holds the others it uses in
+attributes, so the use is mostly a call, not a fetch: each function of a singleton in such a circle, other than its
+constructor and `drop()`, starts by reading its slot's turn (`Singletons.halt_once_let_go`), and a call after its
+turn halts the same way, before reading an attribute already let go.
 
 ### Work a condition needs runs where the condition reaches it
 

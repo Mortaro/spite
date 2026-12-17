@@ -73,6 +73,9 @@ func lowered(
     }
     hold_the_parameters(high.function)
     var owner_key = high.function.owner
+    if state.program.singletons_in_exit_circles.contains(owner_key) and not high.function.is_a_constructor() {
+        singletons.halt_once_let_go(owner_key, high.function.name)
+    }
     var guarded = state.waits and not high.function.is_a_constructor() and not state.skips_the_lock
     if guarded and is_locked_here() {
         state.locks_its_singleton = true
