@@ -1,5 +1,7 @@
 var file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var paths = Outputs.RelativePaths("")
+var splits_nested_choices = true
+var written_as_they_are = List<Compiler.Declaration>()
 var links: Dictionary<String, String>
 var place: String
 
@@ -28,7 +30,7 @@ func text(): String {
         index = index + 1
     }
     var printer = Printers.Spite.Printer(printed)
-    printer.splits_nested_choices = true
+    printer.splits_nested_choices = splits_nested_choices
     var written = printer.text()
     restore(kept_comments, kept_names)
     return loads_moved_by_link(written)
@@ -71,7 +73,22 @@ func link_a_function(
         index = index + 1
     }
     kept_names.append(names)
-    mark_the_unread(function)
+    if not is_written_as_it_is(function) {
+        mark_the_unread(function)
+    }
+}
+
+# ../../../../spite_documentation/compiler.md#inspect-merged-classes
+func is_written_as_it_is(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    var index = 0
+    while index < written_as_they_are.count() {
+        var written = written_as_they_are[index]
+        if written === function {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../../spite_documentation/compiler.md#inspect-merged-classes

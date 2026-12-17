@@ -24,15 +24,19 @@ func run_if_kept() {
     fallback command_line.may_start_the_kept_build()
     var launch = Launch(command_line)
     launch.wait_for_a_busy_server()
-    if starts_the_kept_build() {
+    if starts_the_kept_build(launch) {
         var outputs = Outputs(command_line)
-        outputs.run_the_program()
+        if launch.started_id.is_empty() {
+            outputs.run_the_program()
+        } else {
+            outputs.run_the_started_program(launch)
+        }
         return
     }
     command_line.remove_the_last_build()
 }
 
-func starts_the_kept_build(): Boolean {
+func starts_the_kept_build(launch: Launch): Boolean {
     var executable_path: Path? = command_line.executable_path()
     crash executable_path
     var executable = File(executable_path)
@@ -61,9 +65,18 @@ func starts_the_kept_build(): Boolean {
         write_beside("build_kept", "built again: the kept build has no manifest")
         return false
     }
-    var changed = changed_file(manifest)
+    var reader = CommandLine.ReloadHostReader()
+    var host = reader.read(manifest)
+    var changed = changed_file(host)
     if not changed.is_empty() {
         write_beside("build_kept", "built again: {changed} changed since the kept build")
+        return false
+    }
+    if not host.waiting_keys.is_empty() and not launch.takes_a_resting_server() {
+        write_beside(
+            "build_kept",
+            "built again: the kept build leaves functions to their first calls and no resting compile server holds it",
+        )
         return false
     }
     write_beside("build_kept", "started the kept build")
@@ -107,10 +120,8 @@ func names_the_build(word: String): Boolean {
     return word != "--development" and word != "--build"
 }
 
-func changed_file(manifest: String): String {
+func changed_file(host: Model.ReloadHost): String {
     var facts = Outputs.ReloadFacts()
-    var reader = CommandLine.ReloadHostReader()
-    var host = reader.read(manifest)
     if host.file_paths.is_empty() {
         return "the kept manifest lists no file, so everything"
     }

@@ -211,13 +211,21 @@ func read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     read_names(call)
     var local = reads_a_branch_name()
     var counted = not local and not call.arguments.is_empty() and not is_a_construction(call)
-    if counted {
+    if counted and not is_an_operators_call(call) {
         var printer = Printers.Spite.ExpressionPrinter(call)
         var written = printer.text()
         branch_calls.append(written)
     }
     call.arguments.each(read_present)
     note_the_receiver(call)
+}
+
+# ../../../../../spite_documentation/functions_and_operators.md#use-the-operator-not-its-function
+func is_an_operators_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
+    var callee = call.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var names = ["sum", "subtract", "multiply", "divide", "remainder", "equals", "less_than", "greater_than", "get_at"]
+    return names.contains(callee.name)
 }
 
 func is_a_construction(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
