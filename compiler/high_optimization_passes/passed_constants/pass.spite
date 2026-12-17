@@ -1,0 +1,400 @@
+# ../../../OPTIMIZATIONS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var opening = Opening()
+var known = HeldValues(opening)
+var evaluation = Evaluation(known)
+var by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var by_name = Dictionary<String, List<String>>()
+var reached = Dictionary<String, Boolean>()
+var queued = Dictionary<String, Boolean>()
+var waiting = List<String>()
+var callers = Dictionary<String, List<String>>()
+var forced = Dictionary<String, Boolean>()
+var undecided = Dictionary<String, Boolean>()
+var has_an_unknown = false
+
+# ../../../OPTIMIZATIONS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.will_be_lowered()
+    program = high
+    opening.note_the_program(high)
+    high.built_functions.each(note_a_function)
+    high.built_functions.each(reach_a_root)
+    reach_the_side_functions(high)
+    settle()
+    while forced_the_unknown() {
+        settle()
+    }
+    var kept = List<HighIntermediaryRepresentation.HighFunction>()
+    var index = 0
+    while index < high.built_functions.count() {
+        var built = high.built_functions[index]
+        var key = built.function.key()
+        if reached.contains(key) {
+            known.start_a_function(built)
+            decide_a_block(built.body)
+            kept.append(built)
+        }
+        index = index + 1
+    }
+    high.built_functions = kept
+}
+
+func note_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    var function = built.function
+    var key = function.key()
+    by_key[key] = built
+    known.note_a_body(key)
+    var named = by_name[function.name]
+    if named {
+        named.append(key)
+        return
+    }
+    var first = List<String>()
+    first.append(key)
+    by_name[function.name] = first
+}
+
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func reach_a_root(built: HighIntermediaryRepresentation.HighFunction) {
+    var function = built.function
+    var is_the_entry = false
+    if program.entry {
+        is_the_entry = program.entry.key() == function.key()
+    }
+    if is_the_entry or known.is_open(function) {
+        var reached_key = function.key()
+        reach(reached_key)
+    }
+}
+
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func reach_the_side_functions(high: HighIntermediaryRepresentation.HighProgram) {
+    crash high.context
+    var context = high.context
+    context.fills.each(reach_a_side_function)
+    context.describers.each(reach_a_side_function)
+    context.function_comparers.each(reach_a_side_function)
+    context.value_finders.each(reach_a_side_function)
+    context.synthetic_functions.each(reach_a_side_function)
+    var fillers = context.reach_fillers.values()
+    fillers.each(reach_a_side_function)
+    context.taken_functions.each(reach_a_function)
+    context.described_functions.each(reach_a_function)
+    context.reach_asked.each(reach_a_function)
+    context.calls_asked.each(reach_a_function)
+}
+
+func reach_a_side_function(built: HighIntermediaryRepresentation.HighFunction) {
+    var key = built.function.key()
+    if not by_key.contains(key) {
+        by_key[key] = built
+        known.note_a_body(key)
+        known.opening.open_functions[key] = true
+    }
+    reach(key)
+}
+
+func reach(key: String) {
+    fallback by_key.contains(key) and not reached.contains(key)
+    reached[key] = true
+    wait_for(key)
+}
+
+func wait_for(key: String) {
+    fallback reached.contains(key) and not queued.contains(key)
+    queued[key] = true
+    waiting.append(key)
+}
+
+func wait_for_each(keys: List<String>?) {
+    fallback keys
+    keys.each(wait_for)
+}
+
+func settle() {
+    while not waiting.is_empty() {
+        var key = waiting.remove_first()
+        crash key
+        queued.remove_at(key)
+        walk(key)
+    }
+}
+
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func forced_the_unknown(): Boolean {
+    var keys = undecided.keys()
+    var forced_one = false
+    var index = 0
+    while index < keys.count() {
+        var key = keys[index]
+        if not forced.contains(key) {
+            forced[key] = true
+            wait_for(key)
+            forced_one = true
+        }
+        index = index + 1
+    }
+    return forced_one
+}
+
+func walk(key: String) {
+    var built = by_key[key]
+    crash built
+    known.start_a_function(built)
+    has_an_unknown = false
+    walk_a_block(built.body)
+    if has_an_unknown {
+        undecided[key] = true
+    } else if undecided.contains(key) {
+        undecided.remove_at(key)
+    }
+}
+
+func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(walk_a_statement)
+}
+
+func walk_a_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        walk_an_if(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        visit(statement.condition)
+        walk_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        walk_a_block(statement)
+    } else {
+        var rewriting = HighOptimizationPasses.Rewriting(this)
+        rewriting.rewrite_statement(statement)
+        join_what_it_writes(statement)
+    }
+}
+
+func visit(value: Compiler.Value?) {
+    fallback value
+    var probe = HighIntermediaryRepresentation.Statements.Evaluate(value, 0)
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_statement(probe)
+}
+
+func join_what_it_writes(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+        join_an_attribute_write(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Return {
+        join_an_answer(statement.value)
+    }
+}
+
+func join_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    var held = known.attribute_set(written.attribute)
+    var set = evaluation.values_of(written.value)
+    fallback held.joined(set)
+    var key = known.attribute_key(written.attribute)
+    var reading = known.readers[key]
+    wait_for_each(reading)
+}
+
+func join_an_answer(value: Compiler.Value?) {
+    var held = known.answer_of(known.walked_key)
+    var set = evaluation.values_of(value)
+    fallback held.joined(set)
+    var calling = callers[known.walked_key]
+    wait_for_each(calling)
+}
+
+# ../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        visit(current.condition)
+        var outcome = outcome_of(current.condition)
+        if outcome == "then" or outcome == "both" {
+            walk_a_block(current.then_branch)
+        }
+        link = null
+        if outcome == "else" or outcome == "both" {
+            link = current.else_if()
+            if not link {
+                walk_a_block(current.else_branch)
+            }
+        }
+    }
+}
+
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func outcome_of(condition: Compiler.Value?): String {
+    if forced.contains(known.walked_key) or not evaluation.is_pure(condition) {
+        return "both"
+    }
+    var set = evaluation.values_of(condition)
+    if set.is_any {
+        return "both"
+    }
+    if set.items.is_empty() {
+        has_an_unknown = true
+        return "none"
+    }
+    if set.items.count() != 1 {
+        return "both"
+    }
+    if set.items.contains("n:1") {
+        return "then"
+    }
+    if set.items.contains("n:0") {
+        return "else"
+    }
+    return "both"
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        note_a_call(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        reach_a_constructor(value.constructor)
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        var reached_key = value.function.key()
+        reach(reached_key)
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.Fact {
+        value.asked_functions.each(reach_a_function)
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        var named = by_name[value.member.name]
+        reach_each(named)
+    }
+    return value
+}
+
+func reach_a_constructor(constructor: Model.FunctionModel?) {
+    fallback constructor
+    var reached_key = constructor.key()
+    reach(reached_key)
+}
+
+func reach_a_function(function: Model.FunctionModel) {
+    var reached_key = function.key()
+    reach(reached_key)
+}
+
+func reach_each(keys: List<String>?) {
+    fallback keys
+    keys.each(reach)
+}
+
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    var key = call.function.key()
+    var built = by_key[key]
+    fallback built
+    reach(key)
+    note_a_caller(key)
+    var sets = known.parameters_of(built.function)
+    var arguments = call.arguments
+    var changed = false
+    if arguments.count() != sets.count() {
+        changed = made_each_any(sets)
+    } else {
+        var index = 0
+        while index < arguments.count() {
+            var argument = arguments[index]
+            var held = sets[index]
+            crash held
+            var set = evaluation.values_of(argument)
+            if held.joined(set) {
+                changed = true
+            }
+            index = index + 1
+        }
+    }
+    if changed {
+        wait_for(key)
+    }
+}
+
+func made_each_any(sets: List<ValueSet>): Boolean {
+    var changed = false
+    var index = 0
+    while index < sets.count() {
+        var held = sets[index]
+        if held.made_any() {
+            changed = true
+        }
+        index = index + 1
+    }
+    return changed
+}
+
+func note_a_caller(key: String) {
+    var calling = callers[key]
+    var walked = known.walked_key
+    if calling {
+        if not calling.contains(walked) {
+            calling.append(walked)
+        }
+        return
+    }
+    var first = List<String>()
+    first.append(walked)
+    callers[key] = first
+}
+
+# ../../../OPTIMIZATIONS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func decide_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var kept = List<Compiler.Statement>()
+    var index = 0
+    while index < block.statements.count() {
+        var statement = block.statements[index]
+        var decided = decided_statement(statement)
+        if decided {
+            kept.append(decided)
+            if leaves(decided) {
+                index = block.statements.count()
+            }
+        }
+        index = index + 1
+    }
+    block.statements = kept
+}
+
+func decided_statement(statement: Compiler.Statement): Compiler.Statement? {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        return decided_if(statement)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.While {
+        decide_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        decide_a_block(statement)
+    }
+    return statement
+}
+
+func decided_if(branch: HighIntermediaryRepresentation.Statements.If): Compiler.Statement? {
+    var outcome = outcome_of(branch.condition)
+    if outcome == "then" {
+        decide_a_block(branch.then_branch)
+        return branch.then_branch
+    }
+    if outcome == "else" {
+        decide_a_block(branch.else_branch)
+        return branch.else_branch
+    }
+    decide_a_block(branch.then_branch)
+    decide_a_block(branch.else_branch)
+    return branch
+}
+
+func leaves(statement: Compiler.Statement): Boolean {
+    var is_a_return = statement.class == HighIntermediaryRepresentation.Statements.Return
+    if is_a_return or statement.class == HighIntermediaryRepresentation.Statements.Stop {
+        return true
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        var last = statement.statements.last()
+        fallback last
+        return leaves(last)
+    }
+    return false
+}

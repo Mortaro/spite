@@ -6042,6 +6042,47 @@ and the optimisation report lists it under "Chains run step by step" (`tests/fus
 **Not built:** a `filter_` or `find_by_` after a `map_`, a passed function (`filter(f)`), chains on a
 `Dictionary`'s values.
 
+## A parameter every call passes the same constant is that constant
+
+A function every call of which hands a parameter the same constant runs as if the constant were written there,
+and so does an attribute every write of which is one of a few constants: an `if` the constant decides runs only
+its branch, and a function only the other branch called is not compiled (D4930, spite_compiler#930).
+
+```spite
+func load_file(path: String): Boolean {
+    _close_library(handle)
+    handle = _open_library(path)
+    return handle != 0
+}
+
+func _open_library(path: String): Long {
+    if path == "kernel" {
+        return _kernel_handle
+    }
+    var located = _located(path)
+    ...
+}
+```
+
+A Linux program opens only `"kernel"` (through `Linux.Kernel`, which every program reaches for its faults), so
+`_open_library` is `return 1`, `handle` only ever holds 0 or 1, and `_close_library`'s
+`fallback library_handle != 0 and library_handle != _kernel_handle` always returns: none of the ELF loader, the
+system linker or their dictionaries is compiled. Measured on tests/short_text_allocations built for Linux: 1117
+functions and 2 656 392 bytes before, 652 functions after (631 before the loader was written in Spite).
+
+How it works (`high_optimization_passes/passed_constants`, the first whole-program pass): a walk from the entry, the
+functions the compiler calls by name and the functions it cannot follow (see
+[PROOFS.md](PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant)) follows only the branches
+that can run, joining into each callee's parameters what each call hands it, into each attribute what each write
+gives it, and into each function's answer what each `return` gives, at most 8 constants each, re-walking a function
+when something it reads grows. Then each decided `if` is replaced by its branch (what follows a branch that
+returns goes too), and the functions the walk never reached leave `HighProgram.built_functions`.
+
+**When it does not apply:** a build that holds the program for a reload (`--hot-reload`, `--development`, a
+session), a parameter of a function taken as a value, called through a shape or by the compiler, and a condition
+that calls something. **What a program can observe:** a smaller executable, the studies after it finding more, and
+nothing else.
+
 ## A function only a replaced call reached is not compiled
 
 A high pass that replaces a call ([fused chains](#a-chain-of-filter_-steps-runs-as-one-loop),

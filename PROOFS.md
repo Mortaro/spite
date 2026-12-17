@@ -1096,6 +1096,37 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Checked by**: tests/decided_and_false, tests/decided_and_false_after_a_call, tests/split_by_a_constant
   (output only).
 
+### A parameter every call passes the same constant is that constant
+
+- **Status**: built (D4930, spite_compiler#930).
+- **Rule**: a value that only ever holds a few constants (at most 8: numbers, `Boolean`s, texts, `null`) holds one
+  of them. A parameter holds what every call the program can run hands it, an attribute what every write the
+  program can run gives it (its default included), and an answer what every `return` the function can run gives.
+  The high pass `passed_constants` follows these sets and which code can run together, to a fixed point: a call is
+  followed only from code that can run, and an `if` whose condition (an equality, `and`, `or`, `not`,
+  `is present` or a text compared, over parameters, `this`'s attributes and constants) holds the same answer for
+  every combination of what its inputs hold runs only that branch. A function nothing that can run reaches is not
+  compiled. A condition that calls something keeps both branches, so the call still runs.
+- **Where it cannot see every write**: a parameter of a function taken as a value, called through a shape, a
+  constructor, a variadic one, or one the compiler calls by its name (`drop`, `to_string`, `equals`, the functions
+  of `String`, `Buffer`, `Program`, `Path`, the numbers and `Spite.` classes) holds anything; so does an attribute
+  of those classes, one the lowering writes (`_buffer`, `_length`, `item_count` and the rest), one a write through
+  a shape names, and every attribute of a class handed to C or made without a constructor. Those functions, the
+  entry, and every function the builder's side lists hold (fills, describers, comparers) are where the walk
+  starts. A condition none of whose inputs has been given anything yet runs neither branch while the walk goes on;
+  a function left with one at the end is walked again with both, so nothing is decided on an input nothing gave.
+- **Buys**: code only another constant would run is not compiled: a Linux program that only opens `"kernel"`
+  carries none of the loader `DynamicLibrary._open_library` holds for other files, and none of what that code
+  would have cost the whole-program studies after it (class object reads, the room of a short text, the frame).
+- **Missing**: ranges (`<`, `>`), arithmetic and locals assigned more than once are not followed; a value that may
+  hold more than 8 constants holds anything.
+- **Falls back**: both branches, as written. A build that holds the program for a reload (`--hot-reload`,
+  `--development`, a session) does not run the pass, so a saved change that hands a function a new constant runs
+  the branch it asks for (tests/hot_reload_a_new_constant_runs_its_branch).
+- **Lives in**: `high_optimization_passes/passed_constants`, the first of the whole-program passes.
+- **Checked by**: tests/a_constant_every_call_passes_decides_its_branch,
+  tests/an_attribute_of_a_few_constants_decides_its_tests, tests/a_linux_program_carries_no_loader_it_never_opens.
+
 ### Whether a function waits
 
 - **Status**: built (D1134, D1253).

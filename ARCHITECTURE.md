@@ -181,6 +181,11 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    so it reads the program without the telling nobody hears: in a lowered build, a back attribute that cannot be null
    (`var parent: Parent`) whose children never outlive their owner holds no count
    (`BackReferences.hold_back_without_null`, read by `holds_no_count` from the layout on); see `PROOFS.md`.
+   Then, in a build that does not hold the program for a reload, `passed_constants`: a parameter every call hands
+   the same constants, an attribute every write gives a few constants and an answer every `return` gives them
+   decide the `if`s they test, and the functions only the branches left out reached leave
+   `HighProgram.built_functions` before any study reads them
+   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant)).
 0. `literal_answers`: a number or an enum value the proof `literal_conversions` worked out replaces its call.
    Right after it, `folded_lookups`: a `node.closest(Kind)` the placement proof found at one distance is that many
    parent reads ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-lookup-at-one-distance-reads-its-parents)). Then `walked_lists`: a list of a few plain items made only to be handed to a function whose body only
