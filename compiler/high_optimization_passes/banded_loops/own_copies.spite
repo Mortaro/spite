@@ -1,0 +1,137 @@
+# ../../../PROOFS.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band
+
+var owner: Model.ClassModel
+var copy: Model.FunctionModel
+var copy_back: Model.FunctionModel
+var program: HighIntermediaryRepresentation.HighProgram
+var boolean: Model.Type
+var own_type: Model.Type
+
+func OwnCopies(
+    starting_program: HighIntermediaryRepresentation.HighProgram,
+    starting_boolean: Model.Type,
+    starting_owner: Model.ClassModel,
+    stem: String,
+    written: List<String>,
+) {
+    program = starting_program
+    boolean = starting_boolean
+    owner = starting_owner
+    own_type = starting_owner.type_of_an_instance()
+    copy = made_copy("{stem}$own_copy")
+    copy_back = made_copy_back("{stem}$own_copy_back", written)
+}
+
+func made_copy(name: String): Model.FunctionModel {
+    var made = function_named(name, own_type)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var no_arguments = List<Compiler.Value>()
+    var skips_the_defaults = true
+    var making = HighIntermediaryRepresentation.Values.MakeObject(own_type, null, no_arguments, "", skips_the_defaults)
+    var declared = HighIntermediaryRepresentation.Statements.Declare("band$made", own_type, making, 0, "")
+    body.statements.append(declared)
+    var index = 0
+    while index < owner.declared_attributes.count() {
+        var attribute = owner.declared_attributes[index]
+        var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "band$made")
+        var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+        var read = HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
+        var written = HighIntermediaryRepresentation.Statements.Assign.Attribute(copied, attribute, read, 0)
+        written.is_to_a_fresh_object = true
+        body.statements.append(written)
+        index = index + 1
+    }
+    var answered = HighIntermediaryRepresentation.Values.LocalRead(own_type, "band$made")
+    var answer = HighIntermediaryRepresentation.Statements.Return(answered, 0)
+    body.statements.append(answer)
+    add(made, body)
+    return made
+}
+
+func made_copy_back(name: String, written: List<String>): Model.FunctionModel {
+    var made = function_named(name, null)
+    var parameter = Model.ParameterModel("band$copy", own_type, false)
+    made.parameters.append(parameter)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var index = 0
+    while index < written.count() {
+        var name_written = written[index]
+        var attribute = owner.attribute_named(name_written)
+        crash attribute
+        var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "band$copy")
+        var read = HighIntermediaryRepresentation.Values.AttributeRead(copied, attribute)
+        var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+        var back = HighIntermediaryRepresentation.Statements.Assign.Attribute(own, attribute, read, 0)
+        body.statements.append(back)
+        index = index + 1
+    }
+    add(made, body)
+    return made
+}
+
+func made_the_template(block: HighIntermediaryRepresentation.Statements.Block) {
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var no_arguments = List<Compiler.Value>()
+    var copying = HighIntermediaryRepresentation.Values.Call(copy, own, no_arguments, "", "")
+    var declared = HighIntermediaryRepresentation.Statements.Declare("band$template", own_type, copying, 0, "")
+    block.statements.append(declared)
+}
+
+func template(): Compiler.Value {
+    return HighIntermediaryRepresentation.Values.LocalRead(own_type, "band$template")
+}
+
+func made_for_a_band(block: HighIntermediaryRepresentation.Statements.Block) {
+    var no_arguments = List<Compiler.Value>()
+    var copied_from = template()
+    var copying = HighIntermediaryRepresentation.Values.Call(copy, copied_from, no_arguments, "", "")
+    var declared = HighIntermediaryRepresentation.Statements.Declare("band$own", own_type, copying, 0, "")
+    block.statements.append(declared)
+}
+
+func band_copy(): Compiler.Value {
+    return HighIntermediaryRepresentation.Values.LocalRead(own_type, "band$own")
+}
+
+func copied_back_after(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    reached: Compiler.Value,
+    end: Compiler.Value,
+) {
+    var last = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', reached, end, null)
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var passed = List<Compiler.Value>()
+    var copied = band_copy()
+    passed.append(copied)
+    var copying_back = HighIntermediaryRepresentation.Values.Call(copy_back, own, passed, "", "")
+    var back = HighIntermediaryRepresentation.Statements.Block(0)
+    var ran = HighIntermediaryRepresentation.Statements.Evaluate(copying_back, 0)
+    back.statements.append(ran)
+    var only_last = HighIntermediaryRepresentation.Statements.If(last, back, null, 0, "")
+    block.statements.append(only_last)
+}
+
+func function_named(name: String, answer: Model.Type?): Model.FunctionModel {
+    var is_synthetic = true
+    var made = Model.FunctionModel(
+        name,
+        owner.key,
+        answer,
+        null,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
+    owner.declared_functions.append(made)
+    return made
+}
+
+func add(made: Model.FunctionModel, body: HighIntermediaryRepresentation.Statements.Block) {
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    program.built_functions.append(function)
+}
