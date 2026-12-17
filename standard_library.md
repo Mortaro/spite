@@ -1410,6 +1410,12 @@ generic class of your own bound to `Byte` whose list would hold them (`Box<Byte>
 that binds it. The library's own classes keep what they hold as they like, so a `Dictionary<Byte, String>` is fine
 until its keys are asked for as a list. A list of `Byte?` is not a run of bytes and stays a list.
 
+A literal of bytes that is the whole value of a `var` with no written type has one right form, so it is rewritten
+(D4764): `var bytes = [first_byte, second_byte]` becomes `var bytes = Buffer()` followed by `bytes.append(first_byte)`
+and `bytes.append(second_byte)`, printed as `fixed: these items are bytes, and there is no List<Byte>: bytes are a
+Buffer; made 'bytes' a 'Buffer()' and appended each byte`. Anywhere else (an argument, a returned value, a walk or a
+library file) it stays the error above.
+
 **Byte order is said in each name.** A number of two bytes or more is read and written through a function that
 names its order after the number: `_little_endian`, the order of every machine Spite compiles for and of Spite's own
 binary format, or `_big_endian`, which puts the most significant byte first (PNG, network order). So a call says what

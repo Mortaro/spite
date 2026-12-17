@@ -1127,8 +1127,11 @@ An object's `.functions` is a `Dictionary<String, Function>`: each function boun
 
 A function named without calling it (`troll.alive`) given where a `Function` is wanted is the same bound function.
 What the function is (`.arguments`, `.returns` and the rest) is asked of its `.declaration`: `function.returns` is
-the error `a Spite.Function has no 'returns' of its own: write 'function.declaration.returns'`. In the same way,
-whether an attribute's class is a singleton is `attribute.class.is_singleton`, never `attribute.is_singleton`.
+rewritten for you (`fixed: Spite.Function has no 'returns' of its own, and its declaration has it; wrote
+'function.declaration.returns'`). In the same way, whether an attribute's class is a singleton is
+`attribute.class.is_singleton`, and `attribute.is_singleton` is rewritten to it (D4764). In a walk or a generic class,
+code written once for each function or attribute it is made for, neither is rewritten and each stays the error naming
+the right read.
 
 #### A function value is a `Spite.Function`
 
