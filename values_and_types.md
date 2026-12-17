@@ -82,7 +82,8 @@ sees is zero (`total / 0`) is a compile error. Float division stays IEEE: `x / 0
 `%` on a `Float` or a `Double` is the remainder of the division cut toward zero, so it keeps the sign of the left
 side as a whole number's does: `-7.5 % 2.0` is `-1.5`, `730.5 % 360.0` is `10.5`, and `x % 0.0` is not-a-number.
 A decimal prints with the fewest digits that read back as the same value, so a `Float` `0.1` prints `0.1`, never
-`0.100000001`; a value that would need an exponent prints with one (`1e+21`, `1.0000000000000001e-05`), and
+`0.100000001`; a value that would need an exponent prints with one, still with the fewest digits (`1e+21`, `1e-05`,
+`1e+51`, `1.7976931348623157e+308`), and
 infinity and not-a-number print `inf` and `nan` on every system.
 The same holds for `-` in front of a value (`-lowest` with the smallest `Integer`, or any unsigned value but `0`),
 and for the smallest signed value divided by `-1`. A number written into a name it does not fit (`var small: Byte =

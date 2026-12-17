@@ -429,7 +429,7 @@ its read is the error everywhere.
   `a.wrapping_sum(b)`, `a.wrapping_subtract(b)` or `a.wrapping_multiply(b)`, which keep the low bits. A whole number divided by zero (`/` or `%`) halts naming the line, and a divisor written as zero is an error; after `fallback divisor != 0` the check is gone. Floats keep infinity and not-a-number.
   An integer literal is an `Integer`: `var big = 3000000000` is an error (`does not fit in an Integer ... store it
   in a wider type`); write `var big: Long = 3000000000`. `%` on a `Float`/`Double` keeps the left side's sign
-  (`-7.5 % 2.0` is `-1.5`). A decimal prints its shortest round-trip digits (`0.1`, `1e+21`), and `inf` / `nan`.
+  (`-7.5 % 2.0` is `-1.5`). A decimal prints its shortest round-trip digits (`0.1`, `1e+21`, `1e-05`, `1e+51`), with an exponent below `0.0001` and from `1e+17` up (`1e+09` for a `Float`), and `inf` / `nan`.
 - A `var` may redeclare a name in the same scope, with a new type: `fallback content` then
   `var content = content.trim()` turns a `String?` into a `String`. The right side reads the old binding, then the old
   value is dropped. A shadowed name never read is removed with `fixed:`. A `var` never shadows a function it can see.
