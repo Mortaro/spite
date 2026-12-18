@@ -161,6 +161,9 @@ func is_the_json(given: Model.Type): Boolean {
 # ../../../../spite_documentation/json.md#a-class-converts-to-json
 func written_into_json(json: Model.ClassModel, given: Model.Type): Model.FunctionModel? {
     fallback not is_the_json(given)
+    if given.kind == 'union' {
+        return written_by_member(json, given)
+    }
     fallback is_serialized(given, "JsonWriter")
     var json_type = json.type_of_an_instance()
     var made = conversion_model(json, json_type, given)
@@ -180,6 +183,62 @@ func written_into_json(json: Model.ClassModel, given: Model.Type): Model.Functio
     var written = calls.method_call(writer, walk, arguments)
     answer_with(made, written)
     return made
+}
+
+# A union's JSON is its member's: each member is tested in turn and converted as itself (D5011, D5014).
+# ../../../../spite_documentation/json.md#a-class-converts-to-json
+func written_by_member(json: Model.ClassModel, given: Model.Type): Model.FunctionModel? {
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(given)
+    fallback not united.members.is_empty
+    var json_type = json.type_of_an_instance()
+    var made = conversion_model(json, json_type, given)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var index = 0
+    while index < united.members.count {
+        var member = united.members[index]
+        var converted = member_converted(json, given, member)
+        fallback converted
+        var returned = HighIntermediaryRepresentation.Statements.Return(converted, 0)
+        var last = index == united.members.count - 1
+        if last {
+            body.statements.append(returned)
+        } else {
+            var from = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
+            var tested = HighIntermediaryRepresentation.Values.Class.Membership(from, member)
+            var then_branch = HighIntermediaryRepresentation.Statements.Block(0)
+            then_branch.statements.append(returned)
+            var test = HighIntermediaryRepresentation.Statements.If(tested, then_branch, null, 0, "")
+            body.statements.append(test)
+        }
+        index = index + 1
+    }
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+    return made
+}
+
+func member_converted(json: Model.ClassModel, given: Model.Type, member: Model.Type): Compiler.Value? {
+    var conversion = conversion_of(json, member)
+    fallback conversion
+    context.need(conversion)
+    var from = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
+    var narrowing = 'present'
+    if values.is_held_in_a_box(member) {
+        narrowing = 'unbox'
+    }
+    var narrowed = HighIntermediaryRepresentation.Values.Conversion(member, narrowing, from, "")
+    var arguments = List<Compiler.Value>()
+    arguments.append(narrowed)
+    var json_type = json.type_of_an_instance()
+    var receiver = values.unused_receiver_of(json_type)
+    var answered = HighIntermediaryRepresentation.Values.Call(conversion, receiver, arguments, "", "")
+    var answer_type = conversion.answer
+    crash answer_type
+    if not answer_type.is_nullable {
+        return answered
+    }
+    return HighIntermediaryRepresentation.Values.Conversion(json_type, 'proven', answered, "")
 }
 
 # ../../../../spite_documentation/json.md#a-class-converts-from-a-json-value
