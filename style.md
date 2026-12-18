@@ -224,7 +224,7 @@ What the compiler fixes for you, and what it leaves as an error:
   becomes `Http.Request()`), so a class moved into a namespace moves every program that names it on its next build;
   and a
   type declared by one class named outside it (`Job` for `Player.Job`) is named through its class. A function an
-  operator calls, called by its name (`first.sum(4)`, `names.get_at(0)`, `negate()`), becomes the operator (`first +
+  operator calls, called by its name (`first.sum(4)`, `names.get_at(0)`, `get_negated()`), becomes the operator (`first +
   4`, `names[0]`, `-this`), through a `type` or a union too, and `shelf.set_at(0, 3)` on a line of its own becomes
   `shelf[0] = 3`. A getter or setter called by name, written or the compiler's own, becomes the read or the write
   (`get_turns()` becomes `turns`, `set_turns(3)` on a line of its own becomes `turns = 3`, `count.get_this()` becomes

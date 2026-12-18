@@ -624,7 +624,7 @@ function of its class.
   `a.remainder(b)`, numbers included, so `count + 1` is `count.sum(1)`;
 - `a == b` is `a.equals(b)` and `a != b` is `not a.equals(b)`; `a < b` and `a > b` are `a.less_than(b)` and
   `a.greater_than(b)`, and `a <= b` and `a >= b` are `not a.greater_than(b)` and `not a.less_than(b)`;
-- `-a` is `a.negate()` (a written number such as `-1` stays a number);
+- `-a` is `a.negated`, the read of `get_negated()` (a written number such as `-1` stays a number);
 - `a[x]` is `a.get_at(x)`, and `a[x] = v` is the statement `a.set_at(x, v)`;
 - an attribute whose class writes no setter or getter for it, and no `set_attribute` or `get_attribute` template,
   gets the two the compiler writes, `func set_age(value: Integer)` and `func get_age(): Integer`, after the class's own
@@ -659,7 +659,7 @@ func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
     if not first.less_than(step) {
         sizes.set_at(0, first.subtract(step))
     }
-    return first.negate().multiply(step)
+    return first.negated.multiply(step)
 }
 ```
 
