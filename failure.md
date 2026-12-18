@@ -459,8 +459,8 @@ compiler also understands the usual proofs for the library's collections, so mos
 - **An unproven read names how to prove it.** `names[0].upper_case` with nothing proving `names[0]` is
   `'names[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be
   called on it yet: narrow it first with 'crash names[0]', 'fallback names[0]' or 'if names[0] { }', or prove the
-  count first, 'crash names.count() > 0'`; a read by a counter names the loop bound instead (`... or read it where a
-  bound proves it, inside 'while index < names.count()'`), and a `Dictionary` or a class of your own names the
+  count first, 'crash names.count > 0'`; a read by a counter names the loop bound instead (`... or read it where a
+  bound proves it, inside 'while index < names.count'`), and a `Dictionary` or a class of your own names the
   three narrowing lines only.
 - **A class of your own is proven by what you write.** The compiler knows what `count` and `get_at` mean for the
   library's collections only, so `while index < shelf.count` proves nothing about `shelf[index]` when `Shelf`
@@ -729,7 +729,7 @@ func day_of(entity: Integer): Day {
 
 An `if` with no `else` whose block ends by leaving the function (a `return`, a bare `crash`, or a `switch` whose
 every case ends so) proves the opposite of its condition for the rest of the block, the way a `fallback` does. So `if not found { return -1 }`
-narrows `found`, `if not left or not right { return -1 }` narrows both, and `if index >= names.count() { return
+narrows `found`, `if not left or not right { return -1 }` narrows both, and `if index >= names.count { return
 "none" }` proves `names[index]`:
 
 ```gdscript title=leaving_if/leaving_if.spite entry

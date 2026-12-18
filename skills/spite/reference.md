@@ -302,7 +302,7 @@ func is_alive(): Boolean {
 - An attribute nothing reads is an error too (`the attribute 'world' is never read: remove it`). A private `_name` attribute is checked too. A member of a `type` nothing reads is never an error: like a public function, a `type` may be there for other packages. So is an attribute of a class that a `type` the class fits names, whether the program passes the class as that type or only asks `.satisfies_type(Named)`: removing it would change the answer.
   Its name written in `attributes["..."]` (`Tag.attributes["label"]`, `attributes["_open"]` in its own class) counts as a read, so it is kept.
   Assigning it is not reading it, and a read counts only for its own class: `tag.label` reads `Tag.label`, not
-  the entry's `label`, in a function nobody calls too, and the standard library's `x.item_count` reads no program class's `item_count`. In a generic class's function nobody calls, `first.label` reads `label` only of the classes that template can reach: the classes its copies are made for (`Shelf<Box>`), the classes its file names, and the classes those hold or answer. A public attribute of a folder the program `load`s is not checked, since
+  the entry's `label`, in a function nobody calls too, and the standard library's `x.filled_bytes` reads no program class's `filled_bytes`. In a generic class's function nobody calls, `first.label` reads `label` only of the classes that template can reach: the classes its copies are made for (`Shelf<Box>`), the classes its file names, and the classes those hold or answer. A public attribute of a folder the program `load`s is not checked, since
   code the program does not load may read it, except a singleton binding (`var world = World()`), which is an
   error unread anywhere: a class that needs the singleton binds it itself. A template over a `Attribute` counts only when it reads the value
   (`x.attributes[attribute].value`). An attribute kept as a marker that a walk inspects through `attribute.name` or
@@ -627,7 +627,7 @@ its read is the error everywhere.
   `List<member.class>` is declared in the plural too (`collect_members(member: ...)`). Over a list of a union, a name that
   is both a member class and an attribute every member has (`count_wheels`) is an error: rename one.
 - A `while` that only walks a list doing what one of these does (`var index = 0`, `while index <
-  items.count()`, `total = total + items[index].price`, `index = index + 1`) is rewritten to
+  items.count`, `total = total + items[index].price`, `index = index + 1`) is rewritten to
   `var total = items.sum_price()` for you (`fixed: this 'while' walked every element of 'items' only to add up
   'price'; wrote 'var total = items.sum_price()'`; the counter, the `0` or empty list it filled and a `return` it
   answers go with it; in a generic class or a walk it stays the error). The same goes for a `while` that only passes each element to one function of yours:
@@ -895,8 +895,8 @@ its read is the error everywhere.
   narrowed by the proof that every value it can hold is present`. A `T?` parameter and what the library answers are
   narrowed as usual.
 - Proving what is already proven is a mistake too: `fallback` on a value that cannot be null here (`so 'fallback' on it
-  proved nothing; removed the check`, any local that cannot be null, a copy included), and `crash list[index]` inside `while index < list.count()` (`'list[index]'
-  was already proven by the loop condition 'index < list.count()', so this 'crash' proved nothing; removed it`). The compiler deletes such a `crash` or `fallback` line, or
+  proved nothing; removed the check`, any local that cannot be null, a copy included), and `crash list[index]` inside `while index < list.count` (`'list[index]'
+  was already proven by the loop condition 'index < list.count', so this 'crash' proved nothing; removed it`). The compiler deletes such a `crash` or `fallback` line, or
   replaces such an `if` with the code it runs, and prints `fixed: ...`; in a `while` condition, or a side of an `and`/`or`, it stays an error. A `while` condition is a new proof when its body may change what it tests (`fallback root` then `while root and steps < 3 { walk(root) }` with a `walk` that may null `root` stands). A
   local nothing reads whose value is a literal or a name is deleted the same way.
 - A `Boolean?` is not a condition (`which would only test that it is there, not that it is true`): narrow it
@@ -920,7 +920,7 @@ its read is the error everywhere.
     `fixed:` line once the types are known); one comparing a decimal stays whole under `not` (`fallback not (scaled >
     limit)`), since NaN fails every comparison. An
     `if` with no `else` that ends in `return` proves the opposite of its condition after it: `if not found { return -1
-    }` narrows `found`, `if index >= names.count() { return "" }` proves `names[index]`;
+    }` narrows `found`, `if index >= names.count { return "" }` proves `names[index]`;
   - absence is a bug: `crash condition` halts with
     `spite: the program stopped at path:line in Class.function, site <id> (name=value, ...)`, the path named from
     the program's folder (`shop/orders/cart.spite`), a loaded package's folder or `spite_standard_library://`, never
@@ -1169,7 +1169,7 @@ its read is the error everywhere.
   `Tag(from: String)` compared with `"cost"`) the refusal names the fixes: `'"cost" == tag'`, or comparing its text
   (`var tag_text: String = tag`, then `tag_text == "cost"`). `a[x]` calls `get_at(x)`, which must answer a `T?` (`func get_at(index: Integer): Integer?`, `null` when
   nothing is there); a plain `T` is an error. A read through your own class is narrowed by what you write (`crash
-  shelf[0]`): a loop over `shelf.count()` proves nothing about it. The operator is the only way to call its function:
+  shelf[0]`): a loop over `shelf.count` proves nothing about it. The operator is the only way to call its function:
   `a.sum(b)` is an error saying `write 'a + b'`, and `person.get_age()` / `person.set_age(3)` say to write
   `person.age` / `person.age = 3`; inside the class a bare `set_turns(3)` or `_set_open(true)` is refused the same
   way, except in a constructor, in the other accessor of that attribute, or where a local named `turns` hides it. Only a function passed as a value (`run_callback(point.get_x)`) is written by name.
@@ -1520,8 +1520,8 @@ of one buffer are safe), `append_string(text)` (its UTF-8 bytes), `read_string_a
 `read_as_string(): String?`; `a == b` compares bytes, and a `Buffer` attribute becomes bytes
 by value (its count, then its bytes). Prove `_at` reads
 instead of narrowing each: `crash body + 13 <= bytes.count` proves every read inside those 13 bytes, a loop `while position + 15 <
-bytes.count()` stepping `position = position + 16` reads each record with no test, and `crash height * stride <=
-pixels.count()` proves `pixels[row * stride + column]` inside `while row < height` and `while column < stride`.
+bytes.count` stepping `position = position + 16` reads each record with no test, and `crash height * stride <=
+pixels.count` proves `pixels[row * stride + column]` inside `while row < height` and `while column < stride`.
 Memory a C library hands out (a mapped GPU buffer) is a `Buffer` over it, cast from a `DynamicLibrary.CMemory`
 (see Bindings below); otherwise a program never reads or writes bytes at an address: a `File`,
 a `Tcp.Connection` and a value's bytes are a `Buffer`.

@@ -1553,7 +1553,7 @@ func Viewer() {
     while running {
         var events = window.wait_for_events()
         var index = 0
-        while index < events.count() {
+        while index < events.count {
             var event = events[index]
             crash event
             if event.kind == 'close_asked' {

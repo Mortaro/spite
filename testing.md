@@ -18,7 +18,7 @@ func test_append_and_prepend_keep_order() {
 
 ## A number a test expects
 
-A number a test compares in its `crash` is the answer it expects, so it stands as written: `crash boxes.count() ==
+A number a test compares in its `crash` is the answer it expects, so it stands as written: `crash boxes.count ==
 1001` inside a `test` or `test_...` function needs no named attribute
 ([style.md](style.md#a-number-gets-a-name)). Only there: the same number elsewhere in the test (`var wanted =
 1001`), or the same `crash` in a function that is not a test, still asks for a name.

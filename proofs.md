@@ -279,7 +279,7 @@ See [Switch over values](control_flow.md#switch-over-values).
   `list[p + k - 1]`. A proof is undone as in [assigning undoes a proof](#assigning-undoes-a-proof).
 - **Buys**: a proven read is a `T`.
 - **Falls back**: an unproven read is a `T?`; where a `T` is needed it is refused: `'...' may be missing, since
-  every '[ ]' answers a 'T?' ...: ..., or prove the count first, 'crash list.count() > 2'`. A `Dictionary` read is
+  every '[ ]' answers a 'T?' ...: ..., or prove the count first, 'crash list.count > 2'`. A `Dictionary` read is
   proven only by checking that key.
 
 ```gdscript title=proven_read/proven_read.spite entry
