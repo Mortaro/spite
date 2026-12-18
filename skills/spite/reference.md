@@ -937,10 +937,11 @@ its read is the error everywhere.
     a key never set, not as a zero. An element or a key's value that is there and null is `flags[1] is null`, and a
     `Boolean?` there and `false` (a `crash` needs it there and `true`) shows its value: `flags[0]=false`. A
     `fallback` taken prints nothing as it fails; it shows up only in a crash's trace, unless the program is built with `--trace-fallbacks`, which prints each one as it fails.
-- Narrowing tests presence, never the value: `crash keys[index]` passes on an element holding `0.0`, and `if count`
-  runs on an `Integer?` holding `0`.
+- A condition on a `T?` is false for `null` and otherwise tests the value's cast (`0`, `0.0`, `""`, an empty
+  collection are false), and a passing one narrows. Presence alone is `value is T`: `crash keys[index] is Double` passes on
+  `0.0`, `if count is Integer` runs on `0`.
 - Reading a number from text answers a `T?`: `var read: Integer? = text` is an `Integer?`, `null` for `"forty two"`,
-  `"12abc"`, `""` or a number the type cannot hold, so narrow it (`crash count` where the text is yours, `if`/`fallback`
+  `"12abc"`, `""` or a number the type cannot hold, so narrow it (`crash count is Integer` where the text is yours, `if`/`fallback`
   where it came from outside). `var age: Integer = text` is an error; `var age: Integer? = text` reads it, and a literal is read while compiling
   (`var age: Integer = "42"`; `"forty two"` is a compile error).
 - Text is read as an enum value the same way: `var mood: Cat.Mood? = text`, `null` when no value is spelled that

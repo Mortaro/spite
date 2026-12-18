@@ -63,8 +63,8 @@ accepted or refused whatever the optimisation settings.
 - **Rule**: the condition must be exactly a name or a path: names, `.member` and `[index]` links with no call in
   them. `if value { }` narrows its block and its `else` nothing; `fallback value` and `crash value` narrow the rest of
   the block; `while value { }` narrows the body; a `switch` case `T:` narrows its case. One check narrows every link
-  of a path, never a sibling path. Narrowing tests presence, never the value: a `0`, `false` or `""` that is there is
-  present.
+  of a path, never a sibling path. A condition narrows when it passes, and it tests the value's cast (a `0`, `false` or `""` is
+  false); `value is T` narrows on presence alone.
 - **Buys**: member reads, calls and stores through the value are accepted, with no further test.
 - **Falls back**: reading through an unproven `T?` is refused: `this value may be null (it is a Monster?), so
   'name' cannot be read from it yet: narrow it first with 'if value { }', 'fallback value' or 'crash value'`. A

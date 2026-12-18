@@ -86,11 +86,12 @@ There is one rule, and every form below follows it.
 | `while value { }` | the loop ends; inside the body, `value` is a `T` |
 | `switch value { Monster: ... Null: ... }` | runs the `Null` case |
 
-**Narrowing tests presence, never the value.** A `0`, a `0.0`, a `false` or a `""` that is there is present:
-`crash keys[index]` passes on an element holding `0.0`, and `if count` on an `Integer?` holding `0` runs its
-block. A plain `Boolean` condition is the only test of a value, which is why a `Boolean?` cannot be one
-([below](#reading-with--answers-t)), with one exception: `fallback flag` and `crash flag` on a `Boolean?` mean the
-flag is true, so they pass only when the flag is there and not `false`, exactly as they do on a `Boolean`.
+**A condition tests the value; `is` tests presence alone** (D4940, D5010). A condition on a `T?` is false for
+`null` and otherwise asks the value's own cast ([control_flow.md](control_flow.md#a-condition-is-the-cast-to-boolean)),
+so `if count` on an `Integer?` holding `0` skips its block, and `crash keys[index]` stops on an element holding
+`0.0`. Either way, a condition that passes narrows. To ask only whether a value is there, whatever it holds, write
+`value is T`: `crash keys[index] is Double` passes on `0.0`, `if count is Integer` runs on `0`, and both narrow
+the same way. `fallback flag` and `crash flag` on a `Boolean?` pass only when the flag is there and `true`.
 
 `fallback value and other_condition` narrows too, and `other_condition` already sees the narrowed type. Each side of
 an `and` narrows on its own, for `fallback`, `crash` and `if` alike, since each is known true when the whole is:
