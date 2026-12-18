@@ -577,6 +577,7 @@ func reached_while_making(made: String): List<String> {
         return remembered
     }
     var reached = List<String>()
+    var expanded = List<String>()
     var starts = starts_of[made]
     if starts {
         add_the_new(reached, starts)
@@ -586,7 +587,7 @@ func reached_while_making(made: String): List<String> {
         var key = reached[index]
         var targets = reaches[key]
         if targets {
-            reach_the_targets(reached, targets)
+            reach_the_targets(reached, expanded, targets)
         }
         index = index + 1
     }
@@ -594,12 +595,15 @@ func reached_while_making(made: String): List<String> {
     return reached
 }
 
-func reach_the_targets(reached: List<String>, targets: List<String>) {
+func reach_the_targets(reached: List<String>, expanded: List<String>, targets: List<String>) {
     var index = 0
     while index < targets.count() {
         var target = targets[index]
-        var found = functions_a_target_names(target)
-        add_the_new(reached, found)
+        if not expanded.contains(target) {
+            expanded.append(target)
+            var found = functions_a_target_names(target)
+            add_the_new(reached, found)
+        }
         index = index + 1
     }
 }

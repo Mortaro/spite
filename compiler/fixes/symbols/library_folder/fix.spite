@@ -53,6 +53,11 @@ func move_it(found: Mapping.MisplacedLibraryFolder) {
 func add_the_load() {
     var tree = table.files[table.entry_path]
     crash tree
+    var inside = rule.load_of_the_folder_inside()
+    if inside {
+        take_the_load_beside(tree, inside)
+        return
+    }
     var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece("../spite", null)
     var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
     pieces.append(piece)
@@ -77,6 +82,33 @@ func add_the_load() {
     }
     var text = "added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded"
     var problem = Diagnostics.Problem(table.entry_path, line, text)
+    problem.is_fix = true
+    writer.found_later(tree, problem)
+}
+
+# ../../../../../spite_documentation/packages.md#the-spite-folder-beside-the-program
+func take_the_load_beside(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    inside: AbstractSyntaxTree.Shapes.Statements.LoadStatement,
+) {
+    if rule.settings_rule.loads_the_folder_beside(table) {
+        var constructor = rule.entry_constructor()
+        crash constructor and constructor.body
+        constructor.body.statements.remove(inside)
+        var removed = "removed 'load \"spite\"': the folder it loaded moved beside the program's folder, which 'load \"../spite\"' loads already"
+        var removed_problem = Diagnostics.Problem(table.entry_path, inside.line, removed)
+        removed_problem.is_fix = true
+        writer.found_later(tree, removed_problem)
+        return
+    }
+    var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece("../spite", null)
+    var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
+    pieces.append(piece)
+    var literal = AbstractSyntaxTree.Shapes.Expressions.TextLiteral(pieces)
+    literal.line = inside.line
+    inside.folder = literal
+    var text = "rewrote 'load \"spite\"' as 'load \"../spite\"': the folder it loaded moved beside the program's folder, where the standard library is reopened from"
+    var problem = Diagnostics.Problem(table.entry_path, inside.line, text)
     problem.is_fix = true
     writer.found_later(tree, problem)
 }
