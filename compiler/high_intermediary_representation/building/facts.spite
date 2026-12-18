@@ -6,6 +6,7 @@ var pending = List<String>()
 var studied_callees = Dictionary<String, List<String>>()
 var waits_callees = Dictionary<String, List<String>>()
 var waiting_keys = List<String>()
+var system_keys = List<String>()
 var written = Dictionary<String, List<String>>()
 var returned = Dictionary<String, List<String>>()
 var stored = Dictionary<String, List<String>>()
@@ -83,6 +84,28 @@ func waits_through(key: String, seen: List<String>): Boolean {
             return true
         }
         index = index + 1
+    }
+    return false
+}
+
+# ../../../PROOFS.md#whether-a-function-is-pure
+func calls_the_system(key: String): Boolean {
+    var asked = List<String>()
+    asked.append(key)
+    study(asked)
+    var seen = Dictionary<String, Boolean>()
+    var waiting = List<String>()
+    waiting.append(key)
+    while not waiting.is_empty() {
+        var next = waiting.remove_last()
+        crash next
+        if system_keys.contains(next) {
+            return true
+        }
+        if not seen.contains(next) {
+            seen[next] = true
+            add_the_callees(waiting, studied_callees[next])
+        }
     }
     return false
 }
@@ -949,7 +972,7 @@ func look(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Class.Membership: look(value.tested)
         HighIntermediaryRepresentation.Values.EnumFromText: look(value.text)
         HighIntermediaryRepresentation.Values.EnumText: look(value.number)
-        HighIntermediaryRepresentation.Values.ForeignCall: value.arguments.each(look_a_foreign_argument)
+        HighIntermediaryRepresentation.Values.ForeignCall: look_a_foreign_call(value)
         HighIntermediaryRepresentation.Values.Function.Value: look_a_taken_function(value)
         HighIntermediaryRepresentation.Values.Function.ValueCall: look_a_value_call(value)
         HighIntermediaryRepresentation.Values.MachineOperation: look_in_a_chain(value)
@@ -1052,6 +1075,14 @@ func look_a_conversion(conversion: HighIntermediaryRepresentation.Values.Convers
         return
     }
     look(conversion.converted)
+}
+
+# ../../../PROOFS.md#whether-a-function-is-pure
+func look_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
+    if not system_keys.contains(current_key) {
+        system_keys.append(current_key)
+    }
+    call.arguments.each(look_a_foreign_argument)
 }
 
 func look_a_foreign_argument(argument: Compiler.Value) {

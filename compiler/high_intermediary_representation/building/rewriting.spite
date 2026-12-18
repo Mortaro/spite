@@ -17,6 +17,29 @@ func respell(owner: Model.ClassModel, callee: AbstractSyntaxTree.Shapes.Expressi
     fixing.fixed_a_spelling(context, owner, callee)
 }
 
+# ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func read_a_called_attribute(
+    owner: Model.ClassModel,
+    callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+): Model.FunctionModel? {
+    var reads = Validators.HighIntermediaryRepresentation.CalledAttribute.Validator()
+    var answer = reads.check(context, owner, callee, call)
+    fallback answer.is_fixable() or answer.is_a_mistake()
+    context.tell(answer)
+    var fixing = Fixes.AfterBuilding.EveryFix()
+    fixing.fixed_a_called_attribute(context, owner, callee, call)
+    var names = Model.AccessorNames()
+    var read_name = reads.read_name_of(callee)
+    var getter_name = names.getter_of(read_name)
+    var getter = owner.function_named(getter_name)
+    if getter {
+        return getter
+    }
+    var automatic = AutomaticAccessors(context)
+    return automatic.accessor_named(owner, getter_name)
+}
+
 # ../../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
 func read_through(
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,

@@ -1207,6 +1207,33 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `every_writer_can_be_built`, `writes_its_object`) asks it.
 - **Checked by**: tests/class_walk, tests/run_time_kinds, tests/reflection_objects, tests/stateful_singleton_writes.
 
+### Whether a function is pure
+
+- **Status**: built.
+- **Rule**: a function is pure when it does not wait, writes neither its own object (nor anything it holds) nor a
+  singleton, and reaches no call of the system (a foreign function, a file, the clock); writing an object it makes
+  itself is not a write a caller sees. One that answers a new object of its own class (a copy) is not read as a value.
+- **Buys**: a function with no parameters that is pure is a computed attribute
+  ([below](#a-function-that-only-reads-is-a-computed-attribute)).
+- **How**: `building/purity.spite` asks the study (`building/facts.spite`): `waits`, `writes(function, "this")`,
+  `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call.
+
+### A function that only reads is a computed attribute
+
+- **Status**: built (D5007, D5008).
+- **Rule**: a function of the program's own files with no parameters that answers a value and is
+  [pure](#whether-a-function-is-pure) is a getter: the fix renames `name()` to `get_name()` (a verb to its value,
+  `negate` to `get_negated`) and writes every call as a read
+  ([functions_and_operators.md](../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute)).
+  It stays a function when a copy of it is impure or answers a copy of its object, when it is taken as a value or
+  wrapped, when a `type` lists it as a function, when its name is a conversion (`to_*`), an accessor, a tag, a local
+  or a parameter in its file, or an attribute or getter of its class, and when another class keeps a function or a
+  function attribute of that name.
+- **How**: the proof `computed_attributes` (release builds, after every other proof) groups the built copies by
+  declaration, asks `validators/high_intermediary_representation/computed_attribute` of each alone and then against
+  every class of the program, and hands each that passes to `fixes/after_building/computed_attribute`, which reads
+  the program's files as written (`building/computed_reads.spite`), markup included.
+
 ### What a function reads and writes
 
 - **Status**: built (spite_compiler#470).

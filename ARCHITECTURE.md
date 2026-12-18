@@ -146,6 +146,8 @@ clearing a function's facts once it has, so no fact outlives the round that prov
    frame).
 15. `reload_changed_classes`: in a reload compile (`--reload-at`), which of the program's files and classes changed
    since the running program's manifest; none answers `unchanged` before anything is lowered.
+16. `computed_attributes`: in a release build, a function of the program's files with no parameters that answers a
+   value and is pure is renamed to a getter and its calls written as reads (D5007); see `PROOFS.md`.
 The sites `recorded_sites` judges hold what the builder resolved where it recorded them (the names in scope with
 their narrowed types, the block and the statement's place in it); `PROOFS.md` lists them.
 

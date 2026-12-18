@@ -1,0 +1,193 @@
+var names = Model.AccessorNames()
+var library = Mapping.LibraryFile()
+var renamed_verbs = {
+    "negate": "negated"
+    "trim": "trimmed"
+    "truncate": "truncated"
+    "round": "rounded"
+}
+var kept_prefixes = ["get_", "set_", "_get_", "_set_", "to_", "_to_"]
+
+# ../../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func check_alone(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: List<Model.FunctionModel>,
+    reads: HighIntermediaryRepresentation.Building.ComputedReads,
+    purity: HighIntermediaryRepresentation.Building.Purity,
+): Validators.Answer {
+    var answer = Validators.Answer()
+    fallback not copies.is_empty()
+    var first = copies[0]
+    crash first
+    fallback reads_like_an_attribute(context, first, reads)
+    var index = 0
+    while index < copies.count() {
+        var copy = copies[index]
+        fallback only_reads(copy, reads, purity)
+        index = index + 1
+    }
+    var read_name = read_name_of(first.name)
+    answer.fix = "make '{first.name}()' the computed attribute '{read_name}'"
+    return answer
+}
+
+# ../../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func check(
+    copies: List<Model.FunctionModel>,
+    reads: HighIntermediaryRepresentation.Building.ComputedReads,
+    eligible: Dictionary<String, Boolean>,
+): Validators.Answer {
+    var answer = Validators.Answer()
+    fallback not copies.is_empty()
+    var first = copies[0]
+    crash first
+    var name = first.name
+    fallback names_one_attribute(reads, name, eligible)
+    var declared = reads.declarations_named(name)
+    var index = 0
+    while index < declared.count() {
+        var declaration = declared[index]
+        crash declaration
+        fallback is_eligible(declaration, eligible)
+        index = index + 1
+    }
+    var read_name = read_name_of(name)
+    answer.fix = "make '{name}()' the computed attribute '{read_name}'"
+    return answer
+}
+
+# ../../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func reads_like_an_attribute(
+    context: HighIntermediaryRepresentation.Building.Context,
+    function: Model.FunctionModel,
+    reads: HighIntermediaryRepresentation.Building.ComputedReads,
+): Boolean {
+    var declaration = function.declaration
+    fallback declaration and declaration.parameters.is_empty()
+    var answer = function.answer
+    fallback answer and answer.kind != 'nothing'
+    fallback not function.is_synthetic and not function.is_written_by_the_compiler
+    fallback not function.is_a_constructor() and not function.is_a_member_template()
+    var name = function.name
+    fallback is_a_value_name(name) and not only_answers_a_member(declaration)
+    var path = declaration.path
+    var table = context.resolver.state.symbols
+    fallback table.may_write_a_later_fix(path) and not library.holds(path)
+    fallback not reads.is_a_tag(name) and not reads.is_named_in(path, name) and not reads.is_named_in_a_text(name)
+    var owner = context.program.class_named(function.owner)
+    fallback owner and not owner.attribute_named(name)
+    var read_name = read_name_of(name)
+    var getter_name = names.getter_of(read_name)
+    fallback not owner.attribute_named(read_name) and not owner.function_named(getter_name)
+    fallback read_name == name or not owner.function_named(read_name)
+    return not is_a_function_member(context, name)
+}
+
+# ../../../../../spite_documentation/style.md#a-function-does-not-only-answer-a-member
+func only_answers_a_member(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    var body = declaration.body
+    fallback body and body.statements.count() == 1
+    var only = body.statements[0]
+    fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    var answered = only.value
+    if answered.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        answered = answered.callee
+    }
+    return answered.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+}
+
+func is_a_value_name(name: String): Boolean {
+    fallback not name.is_empty() and not name.contains("$") and name != "drop"
+    var first = name.slice(0, 1)
+    crash first
+    fallback first == first.lower_case()
+    var index = 0
+    while index < kept_prefixes.count() {
+        var prefix = kept_prefixes[index]
+        crash prefix
+        fallback not name.starts_with(prefix)
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func is_a_function_member(context: HighIntermediaryRepresentation.Building.Context, name: String): Boolean {
+    var shapes = context.program.shapes.values()
+    var index = 0
+    while index < shapes.count() {
+        var shape = shapes[index]
+        var member = shape.member_named(name)
+        if member and member.is_a_function_member {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func only_reads(
+    copy: Model.FunctionModel,
+    reads: HighIntermediaryRepresentation.Building.ComputedReads,
+    purity: HighIntermediaryRepresentation.Building.Purity,
+): Boolean {
+    var impurity = purity.impurity_of(copy)
+    fallback impurity.is_empty() and not purity.answers_a_copy_of_its_object(copy)
+    var key = copy.key()
+    return not reads.is_taken(key) and not reads.is_wrapped(key)
+}
+
+# ../../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func names_one_attribute(
+    reads: HighIntermediaryRepresentation.Building.ComputedReads,
+    name: String,
+    eligible: Dictionary<String, Boolean>,
+): Boolean {
+    fallback not reads.is_a_function_attribute(name)
+    var functions = reads.functions_named(name)
+    var index = 0
+    while index < functions.count() {
+        var function = functions[index]
+        var declaration = function.declaration
+        fallback declaration and is_eligible(declaration, eligible)
+        index = index + 1
+    }
+    return true
+}
+
+func is_eligible(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    eligible: Dictionary<String, Boolean>,
+): Boolean {
+    var place = place_of(declaration)
+    return eligible.contains(place)
+}
+
+# ../../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func place_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
+    return "{declaration.path}|{declaration.line}|{declaration.name}"
+}
+
+# ../../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func read_name_of(name: String): String {
+    var verb = name
+    var is_private = name.starts_with("_")
+    if is_private {
+        verb = names.public_part(name)
+    }
+    var renamed = renamed_verbs[verb]
+    if not renamed {
+        return name
+    }
+    if is_private {
+        return "_{renamed}"
+    }
+    return renamed
+}
+
+# ../../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func getter_name_of(name: String): String {
+    var read_name = read_name_of(name)
+    return names.getter_of(read_name)
+}
