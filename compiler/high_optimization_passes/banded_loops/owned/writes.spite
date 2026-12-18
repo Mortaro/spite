@@ -809,18 +809,41 @@ func origin_of_a_shape_call(current: Study, call: HighIntermediaryRepresentation
     var index = 0
     while index < fillers.count() {
         var filler = fillers[index]
-        var member = filled_member(filler, call.member.name)
-        if not member {
-            return given_up_origin(
-                "it calls `{call.member.name}` through a shape, and `{filler.name}` fills it with no function written in the program",
-            )
-        }
-        var no_bindings = Bindings()
-        var studied = study(member, receiver_origin, argument_origins, no_bindings)
-        answer = joined(answer, studied)
+        var filled = origin_of_a_filling(current, call, filler, receiver_origin, argument_origins)
+        answer = joined(answer, filled)
         index = index + 1
     }
     return answer
+}
+
+# ../../../../PROOFS.md#a-shape-is-a-call-to-each-class-that-fills-it
+func origin_of_a_filling(
+    current: Study,
+    call: HighIntermediaryRepresentation.Values.ShapeCall,
+    filler: Model.Type,
+    receiver_origin: Integer,
+    argument_origins: List<Integer>,
+): Integer {
+    var member = filled_member(filler, call.member.name)
+    if member {
+        var no_bindings = Bindings()
+        return study(member, receiver_origin, argument_origins, no_bindings)
+    }
+    var attribute = filled_attribute(filler, call.member.name)
+    if attribute and call.arguments.is_empty() {
+        crash call.receiver
+        var read = HighIntermediaryRepresentation.Values.AttributeRead(call.receiver, attribute)
+        return origin_of_an_attribute(current, read)
+    }
+    return given_up_origin(
+        "it calls `{call.member.name}` through a shape, and `{filler.name}` fills it with no function written in the program",
+    )
+}
+
+func filled_attribute(filler: Model.Type, name: String): Model.AttributeModel? {
+    var model = high.model.class_named(filler.name)
+    fallback model
+    return model.attribute_named(name)
 }
 
 func filled_member(filler: Model.Type, name: String): Model.FunctionModel? {

@@ -2830,7 +2830,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   A call through a shape is a call to each class that fills it, and a pass may turn an object it made into a shape
   ([a shape is a call to each class that fills it](#a-shape-is-a-call-to-each-class-that-fills-it)).
   Refused: a write into a singleton, a foreign call, a function value, a shape filled by a function the compiler
-  supplies or by an attribute, a wait or a handle, recursion, and a function the compiler supplies outside that list. A block
+  supplies, a wait or a handle, recursion, and a function the compiler supplies outside that list. A block
   that only ends the program (a `crash` and its report) is not studied: the pass may halt (D1747).
   A `contains` of a shared list stays a read: [a list used only as a set](#a-list-used-only-as-a-set) keeps no
   index for a list that code run at once searches, unless the pass made that list itself. In a loop over a list's
@@ -3035,13 +3035,14 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Status**: built for the band proof (spite_compiler#860 box 3, train nr6, D4882).
 - **Rule**: the program is whole, so every class that fills a shape is known (`ProgramModel.fillers_of`, the list the
   lowering dispatches over). A call through a shape is studied as a call of that member on each filling class, with
-  the receiver's and the arguments' origins, and its answer joins theirs; it is refused when no class fills the shape
-  or a class fills the member with an attribute or a function the compiler supplies. Turning an object the pass made
+  the receiver's and the arguments' origins, and its answer joins theirs; a class that fills the member with an
+  attribute is a read of that attribute on the receiver. It is refused when no class fills the shape, a class fills it
+  with a function the compiler supplies, or an attribute fills a member that is handed arguments. Turning an object the pass made
   into a shape keeps it the pass's own (`into_shape` of a fresh object is fresh); an object the pass did not make is
   refused when it becomes a shape, since its shape may reach what the bands share.
 - **Buys**: bands for passes whose objects hold a shape chosen when they are made, such as a `LoweredProgram`'s
   `header`, `rescue` and `check_pointing`, which the plan picks once (D4531) and the low passes read per function.
-- **Missing**: a shape member filled by an attribute; a shape value the pass did not make.
+- **Missing**: a shape value the pass did not make; a member a function the compiler supplies fills.
 - **Falls back**: the pass runs in order, and the optimization report names the shape member or the conversion.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_shape_call`,
   `origin_of_a_shaped_object`).
