@@ -102,7 +102,7 @@ func note_the_steps(
 ) {
     var shown_wanted = shown_name(wanted)
     var shown_holder = shown_name(holder)
-    var walks = "`closest({shown_wanted})` walks the parents of a `{shown_holder}`"
+    var walks = "`find_first_parent({shown_wanted})` walks the parents of a `{shown_holder}`"
     if verdict == 'missing' or verdict == 'root' {
         lookup.walk_reason = "{walks}: a `{shown_holder}` is placed with no `{shown_wanted}` above it"
         return
@@ -468,11 +468,11 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     fallback reads_a_node(call.receiver)
     var holder = holder_of_a_node(call.receiver)
     fallback call.function.declaration and is_the_node_class(call.function.owner)
-    if call.function.declaration.name == "remove" {
+    if call.function.declaration.name == "remove_from_parent" {
         note_a_removal(holder)
         return
     }
-    var places = call.function.declaration.name == "append" or call.function.declaration.name == "insert"
+    var places = call.function.declaration.name == "append_child" or call.function.declaration.name == "insert_child"
     if places and call.places_what_was_passed {
         note_a_brace(holder, call.may_drop_what_was_passed)
         return
@@ -486,7 +486,7 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         note_a_placement(call, holder, call.function.declaration.name)
         return
     }
-    fallback call.function.declaration.name == "closest"
+    fallback call.function.declaration.name == "find_first_parent"
     fallback call.function.answer and call.function.answer.kind == 'object'
     lookups.append(call)
     lookup_holders.append(holder)
@@ -702,7 +702,7 @@ func note_a_placement(call: HighIntermediaryRepresentation.Values.Call, holder: 
         return
     }
     fallback not placed.is_empty()
-    if function_name == "insert" and not may_leave.contains(placed) {
+    if function_name == "insert_child" and not may_leave.contains(placed) {
         may_leave.append(placed)
     }
     if not placements[placed] {
@@ -787,7 +787,7 @@ func is_the_node_class(key: String): Boolean {
     var model = program.class_named(key)
     fallback model
     var file_path = model.file.path.replace("\\", "/")
-    return library.holds(file_path) and file_path.ends_with("spite/node.spite")
+    return library.holds(file_path) and file_path.ends_with("spite/tree_node.spite")
 }
 
 func shown_name(key: String): String {

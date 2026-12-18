@@ -3756,7 +3756,7 @@ medians (820, 676, 684 ms and 2 497, 2 339, 2 457 ms) move with the load.
 ## Whether a function sleeps is worked out once
 
 [A wait in a frame](PROOFS.md#a-wait-in-a-frame-is-started) is started only in a loop that sleeps: its body calls
-`Program.sleep`, or calls on `this` a function of its class that sleeps (`frame_starts.spite`). Before (#668), every
+`Program.sleep`, or calls on `this` a function of its class that sleeps (`frame/starts.spite`). Before (#668), every
 loop gathered the body of every own function it reached again, and a loop that did not sleep was searched again for
 the loops inside it, so a build gathered loops times reachable bodies. Now:
 
@@ -3783,14 +3783,78 @@ compiler's 107.2 s (five runs each, alternating, on a loaded machine); its build
 
 ## A frame loop with nothing to start studies nothing
 
-Deciding whether a call in a frame loop is started needs what every function of the program writes and returns
-(`FrameStarts.study_every_function`, a whole-program study). A call can be started only when it is a statement of
-its own on an object of the program's own class held by the frame, takes nothing and answers nothing, so the
-compiler first gathers those calls of every sleeping loop without asking whether they wait (`may_start_a_call`), and
-studies the program only when there is one. A sleep loop that only waits for a file or polls, the compile server's
-loop of spite_compiler#737 at e56aab12, starts nothing and so costs nothing: `--check` of that source went from
-112 s to 53 s with the batch hr5 compiler (54 s without the loop). The decisions are the same, since a loop with no such call decides
-nothing.
+Deciding whether a piece of frame work is started needs what every function of the program writes and returns
+(`FrameStarts.study_every_function`, a whole-program study). `FrameReach` first walks only what the frame loops
+reach, with no study: it notes every call that could be a piece, every wait written in a function, and which
+functions wait in place once the pieces are started (`may_start_any`). The program is studied only when one piece
+would start. A sleep loop that only waits for a file or polls, the compile server's loop of spite_compiler#737 at
+e56aab12, starts nothing and so costs nothing: `--check` of that source went from 112 s to 53 s with the batch hr5
+compiler (54 s without the loop).
+
+## Any call the frame reaches that waits is started
+
+D4941 (spite_compiler#821). `FrameReach` walks the passes of every frame loop and every function they reach,
+through calls, shapes, constructors and function values. A call through a value reaches only the functions that
+can flow into it (`FunctionValueReach`, the flow the narrowing proof and the comparisons of function values use,
+built once per frame study and only when a value call is met: `Frame.ValueTargets`); a function value handed to a
+call counts as called there, so a call through a parameter is followed at each caller, with what that caller
+hands it, and not in the callee: `names.each(note)` reaches `note`, never every function of one parameter the
+program takes as a value. The frame loop's own pass, which has no caller to follow, takes its parameters' flow.
+A started call's frame keeps its arguments: `{key}$frame` counts each object or text it is handed, and the step
+lets them go when it ends (`Working.keep_the_arguments`), so a text the call statement made (`note("word {n}")`,
+or any constant in a development build) outlives the statement that made it, however late the step first runs.
+A **site** is a statement that calls a function answering nothing, on a class of the program (a singleton
+included), with any receiver and any arguments; a function of the frame loop's own class that sleeps, itself or
+through functions of that class, is the frame's pace and is no site (`FrameReach.settle_the_sleeps`: a sleep on
+another object, as in a piece that reads `waiter.read()`, does not make it the pace). The functions that **wait in place** are
+those that call a wait (`Program.sleep`, the blocking library calls, a join) or call such a function through anything
+but a site; a site is started when its function waits in place. So the innermost call around each wait is the
+piece: `Client.dial` starts `Dialer.dial`, which waits in `connect`, and `Dialer.dial` starts `Socket.listen`, which
+waits in its read, and `Client.dial` itself runs plainly. Waiting in place is settled once with every site that is
+not held cut: a site whose function waits only through other sites does not wait in place, and every path from it
+to a wait crosses a started site, so cutting only the started ones settles to the same functions.
+
+## A started call keeps the order of what follows it
+
+A site whose caller is not the frame loop's own code on another object is checked against what follows it
+(`FrameOrder`): the rest of its function, and the rest of every function of the same object that calls that
+function, up to the end of the frame's pass (a frame loop's next pass is not "what follows"). The piece's reach
+and what follows (with their reach) are summed as attributes read and written, named by their class
+(`Store.saved`), and whether they use files or the console. An attribute of `this` read or written in a constructor
+counts for neither, since the object is new. The same holds for an object the function makes into a local
+(`var room = Buffer(4096)`) until the local is read for anything but its attributes and its calls, assigned, or a
+loop starts (a loop's next pass may come after the local was handed on): its attributes, and what the functions
+called on it do to `this` (`room.append(byte)` writing `item_count`), count for neither, and so do the calls those
+functions make on `this`. A function that hands `this` on (as an argument, a value or an attribute's new value), or
+calls on `this` one that does, makes its object shared again: its effects, and those of the calls made on the
+object, then count (`FrameOrder.reached_from_an_access`). A crash's path (a block that ends in a stop) counts only the
+attributes it reads itself, the values its report shows: the text it builds is its own, and every call into
+`Spite.Fault` runs after `Spite.Fault.crashed` has claimed the crash gate, when no other thread runs on
+([the first crash stops every thread](#the-first-crash-stops-every-thread)). So a `crash` after a started call's
+answer is read, or one inside a library function the piece reaches, no longer holds it in place. The site waits in place when one side writes what the other reads or
+writes, or both use files or the console. The frame loop's own functions keep the rule from before D4941: what they do
+after a call on another object sees its changes once its waits end. A held site uncuts the paths through it, so a
+site that waited only through it now waits in place: the hazards are checked again, with the waits settled anew,
+until no site is held (`FrameStarts.hold_the_hazards`), and a site is never started before its hazards are checked.
+
+## A loop whose only wait is started keeps it
+
+A `while` that is neither a frame loop nor counted (its condition compares a counter below a bound and its last
+statement adds a whole number to that counter) must still wait in place after its sites start, or it would run
+again at once. `FrameReach.hold_what_a_loop_needs` holds every started site its pass reaches without crossing a
+started site when nothing else in the pass waits, and the waits are settled again until nothing changes.
+
+## A wait the frame reads the answer of becomes a piece
+
+A statement of synchronous frame work (reached from a frame loop's pass without crossing a started site) that waits
+in place, that is not a site (it reads what it waited for, its call answers something nobody reads, or it calls into
+the standard library), and that is not the frame's pace, starts a piece the compiler writes (`FrameRests`): the rest of
+its block, up to the first statement that is the frame's pace, moves into a new function of the same class
+(`name$waitsN`, placed as the function it came from, so a crash names that function and line), whose parameters
+are the names the moved statements read and do not declare, with the types they were declared with. The block
+calls it in their place, and the call is a site like any other. Nothing is moved when the statements return, change
+a name declared before them, or declare a name read after them; the moved statements go back when their site is
+not started.
 
 ## A wait that carries a value holds the frame
 
@@ -3827,11 +3891,11 @@ can. A build that inspects the running program (`--development`, `--hot-reload`,
 
 ## A lookup at one distance reads its parents
 
-`node.closest(Kind)` walks its parents and compares each one's class. Where the placement proof shows the answer is
+`node.find_first_parent(Kind)` walks its parents and compares each one's class. Where the placement proof shows the answer is
 there ([PROOFS.md](PROOFS.md#a-lookup-every-placement-proves-is-present)) and every tag placing the class, through each
 wrapper's brace too, puts the nearest `Kind` the same number of parents up, the walk is that many `_parent` reads and
 the `_owner` read of the last: `Gun` placed only in `<Stand>` inside `<Camera>` reads `node._parent._parent._owner`
-for `node.closest(Camera)`, with no loop, no class test and no call (spite_compiler#707 part 5, D3468, D3540).
+for `node.find_first_parent(Camera)`, with no loop, no class test and no call (spite_compiler#707 part 5, D3468, D3540).
 
 How: `proofs/placed_lookups` counts, for each proven lookup it judges, the distances at which the class asked for
 is first met above each placement (`steps_of`, remembered per class) and keeps the one distance on the call
@@ -3845,8 +3909,9 @@ taken out by hand, placed by a live block, or placed through a value typed by a 
 is read while the object is made, and in a build that swaps code (`--hot-reload`, `--repl`), where code added later
 may place an object by hand. Each such lookup in the program is listed under "Lookups that walk their parents" in
 `--optimization-report`, with which of these kept it. A live piece reading a lookup still listens to the node, so it
-runs again when the tree changes. Only `closest` is folded; `parents`, `children_of`, `find` and `find_first` walk
-as written. `Node` keeps no index (no lookup table by class or key), so there is no unused index to leave out; its
+runs again when the tree changes. Only `find_first_parent` is folded; `find_all_parents`, `find_direct_children`, `find_all_children` and
+`find_first_child` walk
+as written. `TreeNode` keeps no index (no lookup table by class or key), so there is no unused index to leave out; its
 `Observer` is left out when no live piece listens ([below](#an-observer-nothing-subscribes-to-is-never-told)).
 
 ## A setter's calls run once after a loop of writes

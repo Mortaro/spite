@@ -1,0 +1,67 @@
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+
+singleton
+
+var no_model = Model.ProgramModel()
+var no_program = HighIntermediaryRepresentation.HighProgram(no_model)
+var reach = HighIntermediaryRepresentation.FunctionValueReach(no_program)
+var no_functions = List<HighIntermediaryRepresentation.HighFunction>()
+var followed = no_functions
+var followed_model = no_model
+var parameters_of = Dictionary<String, List<String>>()
+var is_known = false
+var is_reach_built = false
+
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func follow(functions: List<HighIntermediaryRepresentation.HighFunction>, model: Model.ProgramModel) {
+    followed = functions
+    followed_model = model
+    parameters_of = Dictionary<String, List<String>>()
+    functions.each(note_the_parameters)
+    is_known = true
+    is_reach_built = false
+}
+
+# ../../../../OPTIMIZATIONS.md#a-frame-loop-with-nothing-to-start-studies-nothing
+func build_the_reach() {
+    fallback not is_reach_built
+    is_reach_built = true
+    var walked = HighIntermediaryRepresentation.HighProgram(followed_model)
+    followed.each(walked.built_functions.append)
+    reach = HighIntermediaryRepresentation.FunctionValueReach(walked)
+}
+
+func note_the_parameters(high: HighIntermediaryRepresentation.HighFunction) {
+    var names = List<String>()
+    var index = 0
+    while index < high.function.parameters.count() {
+        var parameter = high.function.parameters[index]
+        names.append(parameter.name)
+        index = index + 1
+    }
+    var key = high.function.key()
+    parameters_of[key] = names
+}
+
+func forget() {
+    reach = HighIntermediaryRepresentation.FunctionValueReach(no_program)
+    followed = no_functions
+    followed_model = no_model
+    parameters_of = Dictionary<String, List<String>>()
+    is_known = false
+    is_reach_built = false
+}
+
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func targets_of(value: Compiler.Value, function_key: String): List<String> {
+    build_the_reach()
+    return reach.reached_by(value, function_key)
+}
+
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func is_a_parameter_of(value: Compiler.Value, function_key: String): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    var names = parameters_of[function_key]
+    fallback names
+    return names.contains(value.name)
+}
