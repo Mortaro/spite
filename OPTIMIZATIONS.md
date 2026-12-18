@@ -2259,6 +2259,32 @@ keeps only `started_at_once()` when `blend` never waits, and `started_slowly` is
 applies: every `if` on a late answer, in every build. What a user can observe: the executable's size; the branch not
 taken must still compile (`tests/late_answer_branch_dropped`).
 
+## A test of a class nothing makes is false
+
+In a release build, once every function is built, the compiler knows every class the program makes (each
+construction, copy, literal and conversion asks for the class's defaults). A program class nothing makes has no
+object, so a test that a value is one is false: `value.class == LootRoll` and the class test of a `type` or union
+member are answered `false`, the branch they guard goes, and so does the rest of a block past a `crash` that now
+always halts. What only that code called is left out with it:
+
+```spite
+func checked_roll(piece: Piece): Integer {
+    crash piece.class == LootRoll    # nothing makes a LootRoll in this build: it always halts
+    return rolled_twice()            # dropped, and rolled_twice with it
+}
+```
+
+**When it applies:** in builds that are neither held nor swapped (a development or hot-reload build may make the
+class later), to a program class (not the standard library's, not a singleton) that no built code makes, tested by
+`.class ==` against the class or by the class test of a `type` or union member, when the value tested is a local,
+`this` or an attribute read of one (a call in it would run, so it stays). An `and` folds when its left side is
+false, or is true and its right side is false. It is made in the high pass `high_optimization_passes/answered_facts`
+(`unmade_classes.spite`), with the late answers.
+
+**What a program can observe:** the executable's size and its `.functions` map: the test was false at run time
+anyway, and a `crash` that halts still halts with the same report
+(`tests/a_test_of_a_class_nothing_makes_is_dropped`).
+
 ## A check of a narrowing the ranges prove is not made
 
 A number narrowed into a `T?` is `null` when it does not fit, so the library writes `crash`, `fallback` or `if` on
