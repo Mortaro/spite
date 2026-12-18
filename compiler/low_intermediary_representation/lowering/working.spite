@@ -600,9 +600,28 @@ func ticks(): Integer {
     return now
 }
 
+# ../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func keep_the_arguments(model: Model.FunctionModel) {
+    var counting = Counting(lowering.state)
+    var register = 1
+    var index = 0
+    while index < model.parameters.count() {
+        var parameter = model.parameters[index]
+        if lowering.is_a_pointer(parameter.parameter_type) {
+            counting.retain_counted(register, parameter.parameter_type)
+        }
+        register = register + 1
+        if lowering.travels_as_two_words(parameter.parameter_type) {
+            register = register + 1
+        }
+        index = index + 1
+    }
+}
+
 func frame_function(
     step: LowIntermediaryRepresentation.LowFunction,
     key: String,
+    model: Model.FunctionModel,
 ): LowIntermediaryRepresentation.LowFunction {
     lowering.start("{key}$frame")
     var count = step.parameter_count
@@ -621,6 +640,7 @@ func frame_function(
         lowering.emit(stored)
         parameter = parameter + 1
     }
+    keep_the_arguments(model)
     var address = lowering.new_register()
     var found = LowIntermediaryRepresentation.Instructions.FunctionAddress(address, "{key}$step")
     lowering.emit(found)

@@ -504,7 +504,7 @@ files, and a reading is added only for a file not yet read, so the steps end wit
 
 Only what a reading names is read (#694), unless `--check` asks for everything (#702). `read_the_program` and
 `read_the_packages` go through `read_or_note`: a file of the program's folder, of a folder it loads or of a package
-is read when `reads_every_file` (`--check`, or a session) or when it reopens a class declared outside its root; any
+is read when `reads_every_file` (`--check`, or a session without hot reload) or when it reopens a class declared outside its root; any
 other one is left unread, and when the entry's loads are judged its tokens are lexed for the mentions alone, so the
 judgement stays the one a reading would give. `follow_the_root` lexes a root's files and
 parses only the ones that write a `load`, and applies those loads. When a build leaves files unread, it does this for
@@ -521,7 +521,9 @@ A late read checks the unions of a generic class it brings in once the resolver'
 repeated unions and types (`late_repeats` picks the repeats a late file is in, `Fixes.Symbols.EveryFix.fixed_late`
 moves them) and the mapping
 rules that read files (`Validators.Mapping.EveryRule.check_the_late`). A session
-(`--repl`) still reads every program file, and `Types.check_a_class_member` reads them all, packages' too, before it
+without hot reload (`--repl --hot-reload=false`) still reads every program file, since its lines are compiled against
+the files as the program loaded them; a hot-reload build, a session included, reads as a release build does, and a
+save or a typed line that names an unread class reads it then (D4855, #926). `Types.check_a_class_member` reads them all, packages' too, before it
 names who declares an unknown name. `follow_the_root` parses a file that may hold a build condition (`if build.`, `if true`)
 as well, since judging one reads `Build` as it always did.
 
@@ -737,6 +739,10 @@ on Linux too, and `fs` is left to the C library (D4849). The start routine
 (`_start`, the entry) keeps the kernel's stack for the command line, gives the first thread its block (`gs`, set with
 `arch_prctl(ARCH_SET_GS)`: its identity at `0x48`, the thread slots from `0x1480`, where Windows keeps them) and
 leaves with what the entry answers.
+Before that it raises its own stack limit (`RLIMIT_STACK`, read with `getrlimit` and written with `setrlimit`) to the
+64 MiB a Windows build reserves for every thread and a Linux build maps for each thread it starts, never above the
+hard limit and never lowering a higher one: the first thread's stack grows to the limit as it is used, so a deep
+expression needs the same room on both systems, not the 8 MiB a shell usually gives (#918).
 A static build carries, on the library loaded as `"kernel"` (handle 1), `write`, `isatty`, `strlen`, `exit` and
 `_exit`, `c_thread_makers` (below), and every C library function the standard library's `linux` folder names that is one system call
 (`system_call_numbers`: `read`, `open`, `statx`, `getdents64`, `socket`, `poll`, `fork`, `execve`, `inotify_add_watch`,

@@ -3800,6 +3800,9 @@ built once per frame study and only when a value call is met: `Frame.ValueTarget
 call counts as called there, so a call through a parameter is followed at each caller, with what that caller
 hands it, and not in the callee: `names.each(note)` reaches `note`, never every function of one parameter the
 program takes as a value. The frame loop's own pass, which has no caller to follow, takes its parameters' flow.
+A started call's frame keeps its arguments: `{key}$frame` counts each object or text it is handed, and the step
+lets them go when it ends (`Working.keep_the_arguments`), so a text the call statement made (`note("word {n}")`,
+or any constant in a development build) outlives the statement that made it, however late the step first runs.
 A **site** is a statement that calls a function answering nothing, on a class of the program (a singleton
 included), with any receiver and any arguments; a function of the frame loop's own class that sleeps, itself or
 through functions of that class, is the frame's pace and is no site (`FrameReach.settle_the_sleeps`: a sleep on
@@ -3818,9 +3821,21 @@ A site whose caller is not the frame loop's own code on another object is checke
 function, up to the end of the frame's pass (a frame loop's next pass is not "what follows"). The piece's reach
 and what follows (with their reach) are summed as attributes read and written, named by their class
 (`Store.saved`), and whether they use files or the console. An attribute of `this` read or written in a constructor
-counts for neither, since the object is new. The site waits in place when one side writes what the other reads or
+counts for neither, since the object is new. The same holds for an object the function makes into a local
+(`var room = Buffer(4096)`) until the local is read for anything but its attributes and its calls, assigned, or a
+loop starts (a loop's next pass may come after the local was handed on): its attributes, and what the functions
+called on it do to `this` (`room.append(byte)` writing `item_count`), count for neither, and so do the calls those
+functions make on `this`. A function that hands `this` on (as an argument, a value or an attribute's new value), or
+calls on `this` one that does, makes its object shared again: its effects, and those of the calls made on the
+object, then count (`FrameOrder.reached_from_an_access`). A crash's path (a block that ends in a stop) counts only the
+attributes it reads itself, the values its report shows: the text it builds is its own, and every call into
+`Spite.Fault` runs after `Spite.Fault.crashed` has claimed the crash gate, when no other thread runs on
+([the first crash stops every thread](#the-first-crash-stops-every-thread)). So a `crash` after a started call's
+answer is read, or one inside a library function the piece reaches, no longer holds it in place. The site waits in place when one side writes what the other reads or
 writes, or both use files or the console. The frame loop's own functions keep the rule from before D4941: what they do
-after a call on another object sees its changes once its waits end.
+after a call on another object sees its changes once its waits end. A held site uncuts the paths through it, so a
+site that waited only through it now waits in place: the hazards are checked again, with the waits settled anew,
+until no site is held (`FrameStarts.hold_the_hazards`), and a site is never started before its hazards are checked.
 
 ## A loop whose only wait is started keeps it
 

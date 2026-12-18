@@ -1,0 +1,57 @@
+var state = StatementsState()
+
+func LoggedWrites(starting_state: StatementsState) {
+    state = starting_state
+}
+
+# ../../../PROOFS.md#an-assignment-lets-go-of-what-it-overwrites
+func log_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assign) {
+    var handed = HandedLists()
+    handed.note_a_list_given_to(state.context, assigned.name, assigned.value)
+    var statements = Statements(state)
+    statements.log_a_value(assigned.value, assigned.line)
+    var declared = state.context.scope.types[assigned.name]
+    if declared {
+        note_a_let_go(declared)
+        return
+    }
+    note_the_point()
+}
+
+# ../../../PROOFS.md#an-assignment-lets-go-of-what-it-overwrites
+func log_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    var handed = HandedLists()
+    handed.hand_on_a_list(state.context, written.value)
+    var at = state.context.logged_calls.count()
+    state.context.logged_writes[at] = written
+    var statements = Statements(state)
+    statements.log_a_value(written.object, written.line)
+    statements.log_a_value(written.value, written.line)
+    note_a_let_go(written.attribute.attribute_type)
+}
+
+# ../../../PROOFS.md#an-assignment-lets-go-of-what-it-overwrites
+func log_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
+    var at = state.context.logged_calls.count()
+    state.context.logged_writes[at] = written
+    var statements = Statements(state)
+    statements.log_a_value(written.object, written.line)
+    statements.log_a_value(written.value, written.line)
+    note_the_point()
+}
+
+func note_a_let_go(held: Model.Type) {
+    fallback may_hold_an_object(held)
+    note_the_point()
+}
+
+func note_the_point() {
+    var at = state.context.logged_calls.count() - 1
+    fallback at >= 0
+    state.context.let_go_points.append(at)
+}
+
+func may_hold_an_object(held: Model.Type): Boolean {
+    fallback held.kind != 'scalar' and held.kind != 'enumeration' and held.kind != 'nothing'
+    return held.kind != 'object' or held.name != "String"
+}

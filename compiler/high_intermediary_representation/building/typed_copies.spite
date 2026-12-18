@@ -378,7 +378,7 @@ func judge_a_member_assigned_through_its_type(
     owner: Model.ClassModel,
     name: String,
     attribute: Model.AttributeModel?,
-) {
+): Boolean {
     fallback context.current_function.typed_copy
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var declared = declared_type_in(context.current_function.typed_copy, written.name)
@@ -386,12 +386,31 @@ func judge_a_member_assigned_through_its_type(
     var shape = context.program.shape_keyed(declared.name)
     fallback shape
     var member = shape.member_named(name)
-    fallback member and member.is_a_function_member
+    fallback member
     var filler = owner.type_of_an_instance()
     var shown = context.shown(filler)
     var rule = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
-    var rule_answer = rule.check_an_assigned_member(context, shown, shape.name, name, attribute)
-    context.tell(rule_answer)
+    if member.is_a_function_member {
+        var rule_answer = rule.check_an_assigned_member(context, shown, shape.name, name, attribute)
+        context.tell(rule_answer)
+        return not rule_answer.mistakes.is_empty()
+    }
+    fallback member.is_an_attribute
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(name)
+    var setter_name = names.setter_of(name)
+    var getter = owner.function_named(getter_name)
+    var getter_answer = rule.check_a_write_beside_a_getter(
+        context,
+        shown,
+        shape.name,
+        name,
+        attribute,
+        getter,
+        setter_name,
+    )
+    context.tell(getter_answer)
+    return not getter_answer.mistakes.is_empty()
 }
 
 func declared_type_in(copy: Model.TypedCopy, name: String): Model.Type? {

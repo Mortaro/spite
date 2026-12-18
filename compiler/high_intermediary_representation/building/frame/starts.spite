@@ -81,7 +81,6 @@ func start_what_the_frames_reach() {
         summarise_the_returns()
     }
     hold_the_hazards(reach)
-    reach.decide_the_starts()
     undo_the_unstarted_pieces(rests, reach)
     report_and_start(reach, rests)
 }
@@ -142,14 +141,33 @@ func hold_the_hazards(reach: Reach) {
         index = index + 1
     }
     var order = Order(context.program, bodies, reach)
-    var site_index = 0
-    while site_index < reach.sites.count() {
-        var site = reach.sites[site_index]
-        if not site.is_dropped {
-            hold_a_hazard(site, reach, order, owner_reasons, any_reason)
+    var held_more = true
+    while held_more {
+        var held_before = held_count(reach)
+        var site_index = 0
+        while site_index < reach.sites.count() {
+            var site = reach.sites[site_index]
+            if not site.is_dropped and site.held.is_empty() {
+                hold_a_hazard(site, reach, order, owner_reasons, any_reason)
+            }
+            site_index = site_index + 1
         }
-        site_index = site_index + 1
+        reach.decide_the_starts()
+        held_more = held_count(reach) > held_before
     }
+}
+
+func held_count(reach: Reach): Integer {
+    var count = 0
+    var index = 0
+    while index < reach.sites.count() {
+        var site = reach.sites[index]
+        if not site.held.is_empty() {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    return count
 }
 
 func hold_a_hazard(

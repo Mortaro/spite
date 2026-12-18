@@ -15,6 +15,8 @@ var target_callee = ""
 var found = Accesses(program)
 var in_a_constructor = false
 var walked_key = ""
+var handing_keys = List<String>()
+var keeping_keys = List<String>()
 
 func Order(
     starting_program: Model.ProgramModel,
@@ -64,28 +66,124 @@ func rest_of(site: Site): Accesses {
         }
     }
     target_callee = ""
-    var rest = reached_from(direct.callees, direct.value_call_arities)
+    var rest = reached_from_an_access(direct)
     rest.add_effects(direct)
     return rest
 }
 
 func reached_from(roots: List<String>, counts: List<Integer>): Accesses {
+    var start = Accesses(program)
+    reach.append_all(roots, start.outer_callees)
+    var index = 0
+    while index < counts.count() {
+        var count = counts[index]
+        start.value_call_arities.append(count)
+        index = index + 1
+    }
+    return reached_from_an_access(start)
+}
+
+# ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+func reached_from_an_access(start: Accesses): Accesses {
     var joined = Accesses(program)
     var seen = Dictionary<String, Boolean>()
-    var pending = roots.copy()
-    reach.note_the_value_targets(counts, pending)
-    while not pending.is_empty() {
-        var key = pending.remove_last()
-        crash key
-        if not seen.contains(key) and bodies.contains(key) {
-            seen[key] = true
-            var summary = summary_of(key)
-            joined.add_effects(summary)
-            reach.append_all(summary.callees, pending)
-            reach.note_the_value_targets(summary.value_call_arities, pending)
+    var shared = List<String>()
+    var kept = List<String>()
+    queue_the_callees(start, false, joined, shared, kept)
+    while not shared.is_empty() or not kept.is_empty() {
+        if not kept.is_empty() {
+            var kept_key = kept.remove_last()
+            crash kept_key
+            visit_a_callee(kept_key, true, joined, seen, shared, kept)
+        } else {
+            var key = shared.remove_last()
+            crash key
+            visit_a_callee(key, false, joined, seen, shared, kept)
         }
     }
     return joined
+}
+
+func visit_a_callee(
+    key: String,
+    on_a_kept_object: Boolean,
+    joined: Accesses,
+    seen: Dictionary<String, Boolean>,
+    shared: List<String>,
+    kept: List<String>,
+) {
+    fallback bodies.contains(key)
+    var keeps_its_object = on_a_kept_object and not hands_on_its_object(key)
+    var shared_mark = "shared|{key}"
+    var mark = shared_mark
+    if keeps_its_object {
+        mark = "kept|{key}"
+    }
+    fallback not seen.contains(shared_mark) and not seen.contains(mark)
+    seen[mark] = true
+    var summary = summary_of(key)
+    joined.add_outer_effects(summary)
+    if not keeps_its_object {
+        joined.add_own_effects(summary)
+    }
+    queue_the_callees(summary, keeps_its_object, joined, shared, kept)
+}
+
+func queue_the_callees(
+    summary: Accesses,
+    keeps_its_object: Boolean,
+    joined: Accesses,
+    shared: List<String>,
+    kept: List<String>,
+) {
+    reach.append_all(summary.outer_callees, shared)
+    reach.note_the_value_targets(summary.value_call_arities, shared)
+    if keeps_its_object {
+        reach.append_all(summary.own_callees, kept)
+    } else {
+        reach.append_all(summary.own_callees, shared)
+    }
+    if hands_on_what_it_made(summary) {
+        joined.add_made_effects(summary)
+        reach.append_all(summary.made_callees, shared)
+    } else {
+        reach.append_all(summary.made_callees, kept)
+    }
+}
+
+func hands_on_what_it_made(summary: Accesses): Boolean {
+    var index = 0
+    while index < summary.made_callees.count() {
+        var key = summary.made_callees[index]
+        if hands_on_its_object(key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+func hands_on_its_object(key: String): Boolean {
+    if handing_keys.contains(key) {
+        return true
+    }
+    fallback not keeping_keys.contains(key)
+    fallback bodies.contains(key)
+    handing_keys.append(key)
+    var summary = summary_of(key)
+    var hands = summary.hands_on_this
+    var index = 0
+    while index < summary.own_callees.count() and not hands {
+        var callee = summary.own_callees[index]
+        hands = hands_on_its_object(callee)
+        index = index + 1
+    }
+    if not hands {
+        handing_keys.remove(key)
+        keeping_keys.append(key)
+    }
+    return hands
 }
 
 func summary_of(key: String): Accesses {
