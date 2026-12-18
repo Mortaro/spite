@@ -237,7 +237,9 @@ var program = Program()
 func read_slowly(path: String): String {
     var a_hundred_milliseconds = Duration(100, 'milliseconds')
     program.sleep(a_hundred_milliseconds)
-    var file = File(path)
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
     var read = file.read_as_string()
     crash read
     return read
