@@ -91,7 +91,9 @@ optimised build does, with the same words, and its program prints and answers th
   at the terminal, keeps the program running after its constructor until a line ends it (`Program().exit(0)`), as
   a tool or a person driving it needs (D4701).
 - `--hot-reload=false` keeps the build inspectable without swapping code or listening; `--repl` or `--repl-port` with
-  it still listen, without the watcher.
+  it still listen, without the watcher. It is the same plain translation: no optimisation pass, each value in its own
+  frame slot, so it builds as fast as a hot-reload build, even when the program looks functions up by name and so
+  keeps every one.
 
 `--release` makes the **optimised build**: every pass, tree shaking, nothing in slots, never a port and never a swap.
 It is what you ship, what a benchmark measures and what the compiler's own build uses. Given with `--development`,
