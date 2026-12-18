@@ -1,0 +1,55 @@
+var console = Console()
+var program = Program()
+
+var desk = AnswerDesk()
+var reader = ScoreReader()
+var frames = 0
+var answer = ""
+
+var _port = 47331
+
+func FrameWaitsForAnAnswer() {
+    crash desk.open(_port)
+    asked_in_the_frame()
+    asked_through_another_object()
+    desk.server.close()
+}
+
+func asked_in_the_frame() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    frames = 0
+    while answer.is_empty {
+        frames = frames + 1
+        if frames == 1 {
+            desk.serve_one()
+        }
+        if frames == 2 {
+            var client = Tcp.Client()
+            crash client.connect_locally(_port)
+            var line = client.read_line()
+            crash line
+            answer = line
+            client.close()
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print("the frame read the answer", answer)
+    console.print("frames kept stepping while it waited:", frames > 2)
+}
+
+func asked_through_another_object() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    frames = 0
+    while reader.score.is_empty {
+        frames = frames + 1
+        if frames == 1 {
+            desk.serve_one()
+        }
+        if frames == 2 {
+            reader.read_from(_port)
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print("another object read the answer", reader.score)
+    console.print("frames kept stepping while it waited:", frames > 2)
+}

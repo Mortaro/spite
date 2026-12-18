@@ -1,0 +1,126 @@
+var console = Console()
+
+func GeometryHelpers() {
+    flat_vectors()
+    space_vectors()
+    boxes()
+    rays()
+}
+
+func flat_vectors() {
+    var east = Vector2(1.0, 0.0)
+    var north = Vector2(0.0, 1.0)
+    var turn = east.cross(north)
+    var back_turn = north.cross(east)
+    var left = east.perpendicular()
+    console.print("cross", turn, back_turn, "perpendicular", left)
+    var quarter = Float.Pi() * 0.5
+    var turned = east.rotated(quarter)
+    var turned_x = near(turned.x)
+    var turned_y = near(turned.y)
+    console.print("rotated", turned_x, turned_y)
+    var point = Vector2(3.0, 4.0)
+    var start = Vector2(0.0, 0.0)
+    var end = Vector2(10.0, 0.0)
+    var on_segment = point.closest_point_on_segment(start, end)
+    var far = Vector2(14.0, 2.0)
+    var past_end = far.closest_point_on_segment(start, end)
+    console.print("segment", on_segment, past_end)
+}
+
+func space_vectors() {
+    var spread = Vector3(2.0, -5.0, 3.0)
+    var largest = spread.largest_component()
+    var smallest = spread.smallest_component()
+    var first = spread[0]
+    var second = spread[1]
+    var third = spread[2]
+    var outside = spread[3]
+    crash first and second and third
+    var is_outside_missing = true
+    if outside {
+        is_outside_missing = false
+    }
+    console.print("components", largest, smallest, first, second, third, is_outside_missing)
+    var point = Vector3(1.0, 5.0, 0.0)
+    var start = Vector3(0.0, 0.0, 0.0)
+    var end = Vector3(0.0, 0.0, 0.0)
+    var on_a_point = point.closest_point_on_segment(start, end)
+    var upward = Vector3(0.0, 10.0, 0.0)
+    var on_segment = point.closest_point_on_segment(start, upward)
+    console.print("segment", on_a_point, on_segment)
+}
+
+func boxes() {
+    var nothing = AxisAlignedBox.Empty()
+    var first = Vector3(1.0, 2.0, 3.0)
+    var grown = nothing.including(first)
+    console.print("empty grown", grown)
+    var points = List<Vector3<Float>>()
+    var corner = Vector3(1.0, 2.0, 3.0)
+    points.append(corner)
+    var other_corner = Vector3(-1.0, 4.0, 0.0)
+    points.append(other_corner)
+    var middle = Vector3(2.0, 0.0, 1.0)
+    points.append(middle)
+    var around: AxisAlignedBox? = points
+    crash around
+    console.print("around", around)
+    var no_points = List<Vector3<Float>>()
+    var around_nothing: AxisAlignedBox? = no_points
+    var has_none = true
+    if around_nothing {
+        has_none = false
+    }
+    console.print("around nothing", has_none)
+    var wider = around.expanded(0.5)
+    console.print("expanded", wider)
+    var outside = Vector3(5.0, 3.0, -2.0)
+    var closest = around.closest_point(outside)
+    var inside = Vector3(0.0, 1.0, 1.0)
+    var kept = around.closest_point(inside)
+    console.print("closest", closest, kept)
+}
+
+func rays() {
+    var low = Vector3(-1.0, -1.0, -1.0)
+    var high = Vector3(1.0, 1.0, 1.0)
+    var box = AxisAlignedBox(low, high)
+    var origin = Vector3(0.0, 0.0, 5.0)
+    var forward = Vector3(0.0, 0.0, -1.0)
+    var ray = Ray(origin, forward)
+    var box_hit = ray.hit_box(box)
+    crash box_hit
+    console.print("box", box_hit)
+    var centered = Vector3(0.0, 0.0, 0.0)
+    var sideways = Vector3(1.0, 0.0, 0.0)
+    var from_inside = Ray(centered, sideways)
+    var inside_hit = from_inside.hit_box(box)
+    crash inside_hit
+    console.print("box from inside", inside_hit)
+    var on_floor = Vector3(-3.0, -1.0, 0.0)
+    var along_floor = Ray(on_floor, sideways)
+    var floor_hit = along_floor.hit_box(box)
+    crash floor_hit
+    console.print("along the floor", floor_hit)
+    var sphere_center = Vector3(0.0, 0.0, -2.0)
+    var sphere_hit = ray.hit_sphere(sphere_center, 1.0)
+    crash sphere_hit
+    console.print("sphere", sphere_hit)
+    var inside_sphere = from_inside.hit_sphere(centered, 2.0)
+    crash inside_sphere
+    console.print("sphere from inside", inside_sphere)
+    var above = Vector3(0.0, 5.0, 5.0)
+    var passing = Ray(above, forward)
+    var sphere_missed = passing.hit_sphere(sphere_center, 1.0)
+    var missed = true
+    if sphere_missed {
+        missed = false
+    }
+    console.print("sphere missed", missed)
+}
+
+func near(value: Float): Float {
+    var scaled = value * 10000.0
+    return scaled.rounded / 10000.0
+}

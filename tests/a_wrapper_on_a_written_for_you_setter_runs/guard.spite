@@ -1,0 +1,20 @@
+singleton
+
+var guessed = 0
+
+func Guard() {
+    Seat.attributes.each(wrap_setter)
+}
+
+func wrap_setter(attribute: AttributeDeclaration) {
+    fallback Seat.functions["interest_{attribute.name}"]
+    var setter = Seat.functions["set_{attribute.name}"]
+    crash setter
+    setter.wrappers.append(guess)
+}
+
+func guess(wrapped: Function, call: Call<Seat>): wrapped.returns {
+    var name = wrapped.name
+    call.call()
+    guessed = guessed + name.length
+}
