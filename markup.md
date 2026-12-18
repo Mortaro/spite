@@ -402,6 +402,44 @@ changes the tree, so `if icon { <Box><Image texture={icon} /></Box> }` keeps the
 `key` is an ordinary attribute, so a class with tags in a live block that are keyed declares it.
 When two kept objects have the same `key`, the one the last run made first is taken first.
 
+### Branches that make the same tag become one
+
+An `if`, `else if` and `else` chain whose every branch is one tag of the same class, with the same props in the same
+order and the same children, differing only in the values of some props, makes a new object each time the branch
+changes, since each tag keeps only what it made. The fixer writes it as one tag whose differing props read computed
+attributes ([a call reads what its function reads](#a-call-reads-what-its-function-reads)), so the one object is kept
+and only the prop is written again:
+
+```gdscript
+if selected {
+    <Ui.Box position='absolute' background={_selected_fill} />
+} else {
+    <Ui.Box position='absolute' background={_rest_fill} />
+}
+```
+
+becomes `<Ui.Box position='absolute' background={box_background} />` and
+
+```gdscript
+func get_box_background(): Color {
+    if selected {
+        return _selected_fill
+    }
+    return _rest_fill
+}
+```
+
+with `fixed: the branches made the same 'Ui.Box', differing only in 'background'; wrote one tag whose 'background'
+reads 'box_background', computed by 'get_box_background': 'box_background' is only made up from the tag and the prop,
+so give it a name that says what it is`. The name is the tag's class and the prop; rename it to what it means. The
+getter's answer is the type the class declares for the prop, and one getter is written for each prop that differs.
+
+It is not written when a branch makes another tag, other props or other children, makes no tag (a chain without a
+last `else`), runs any other statement, gives a different `key`, or reads a local or a parameter the getter could not
+read, and when the chain sits inside another `if`, `while` or `switch`, or after a `fallback`, a `crash` or an `if`
+that returns, since the getter would not see what those narrowed. When the name is already taken (`box_background`, `get_box_background` or `set_box_background` is declared), it
+is an error naming the prop: rename what holds the name, or write the one tag yourself.
+
 ### What a run costs
 
 A tag takes its kept object from the end of the kept list, which the run reverses when it starts, so taking one back
@@ -662,6 +700,15 @@ too, and a `--hot-reload` build judges every prop as the release build does. Ins
 `width={146 * scale}`, the number still needs its name. The same holds outside markup: a number written as the whole
 value of an attribute, `sword.width = 146`, is named by the attribute, so the tag and the plain code it stands for are
 judged alike.
+
+## A prop that gives the default is removed
+
+A prop that sets an attribute to the constant its class already declares as the default says nothing, so the fixer
+removes it: with `Ui.Box`'s `var top = 0`, `<Ui.Box top={0} left={4} />` becomes `<Ui.Box left={4} />`, `fixed:
+'top={0}' gives 'top' the default 'Ui.Box' already has; removed it`. A constant is a number, a text without holes, an
+enum value, `true` (a bare prop) or `false`, written the same way on both sides. The prop stays when its value or the
+default is anything else (a computed default, a read, a call), when the class declares `set_top`, and when any of its
+functions writes `top` (the constructor could have given it another value before the prop runs).
 
 ## Text between tags
 

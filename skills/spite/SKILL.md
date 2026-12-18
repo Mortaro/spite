@@ -350,6 +350,11 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (`attack_speed={1.2}`, `width={146}`, `key={146}`: the prop names it, in a `--hot-reload` build too; `width={146 * scale}`
   still needs a name, and a private attribute read only as one prop's whole value is inlined into the brace for you, `fixed:`),
   and so does a number that is the whole value written to an attribute (`sword.width = 146`, `length = 321`): the attribute names it.
+- A tag prop that gives an attribute the constant its class already declares as the default (`top={0}` on a class
+  with `var top = 0`, no `set_top` and no function writing `top`) is removed for you, `fixed:`; leave it out.
+- Branches (`if`/`else if`/`else`) that each make the same tag, differing only in prop values, make a new object on
+  every change of branch: write one tag whose prop reads a computed attribute (`background={box_background}` with
+  `func get_box_background(): Color`). The fixer does it for you and names it from the tag and the prop; rename it.
 - Never write defensive code: a check on a value the compiler already proves is removed, and says so.
 - A local or attribute nothing reads is an error (or removed for you when making it does nothing); a function nobody
   calls and a `type` member nothing reads are not, since other code or packages may use them. Never add a read only
