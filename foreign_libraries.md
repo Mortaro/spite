@@ -282,6 +282,47 @@ func Pointer() {
 
 `PtInRect(const RECT *rectangle, POINT point)` takes the rectangle by address and the point by value.
 
+### A struct that holds pointers, text and structs
+
+A struct's attributes may hold more than numbers. The compiler lays each one out by the C rules of the system:
+every field at a multiple of its own width, and the struct padded to its widest field.
+
+| Attribute | C field | Width |
+|---|---|---|
+| a number | the number | its own |
+| another `type`, as `stamps: Stamps` | the struct itself, inline (`STAMPS stamps;`) | that struct's, at its widest field |
+| another `type` that may be `null`, as `name: UnicodeText?` | a pointer to it (`UNICODE_STRING *name;`), `NULL` for `null` | 8 |
+| `String` | `const char*`, UTF-8 ending in a zero | 8 |
+| `DynamicLibrary.CWideString` | `const wchar_t*`, UTF-16 ending in a zero (Windows) | 8 |
+| `Buffer`, a list of numbers | a pointer to its bytes | 8 |
+| `DynamicLibrary.CPointer`, `CInt`, `CLong` and the other number C classes | what the class stands for | the class's |
+
+Everything a field points to stays where it is for the length of the call. After the call, C's writes come back
+into the number fields, into the structs held inline, and into each struct a pointer field reached; text, buffers
+and lists are only read. A struct passed by value (`DynamicLibrary.CValue<T>`) still holds numbers only. A
+`Buffer` made from a `DynamicLibrary.CWideString`, `Buffer(from: text)`, holds its UTF-16 units and the ending zero,
+for a field C wants as raw wide text.
+
+```gdscript
+type UnicodeText {
+    length: UnsignedShort
+    room: UnsignedShort
+    text: DynamicLibrary.CWideString
+}
+
+type ObjectAttributes {
+    length: Integer
+    root: Long
+    name: UnicodeText?
+    attributes: Integer
+    security: Long
+    quality: Long
+}
+```
+
+`ObjectAttributes` is Windows' `OBJECT_ATTRIBUTES`, 48 bytes: `root` starts at 8 after four bytes of padding, and
+`name` points to a `UNICODE_STRING` whose `text` points to the wide text.
+
 ## Rooms
 
 C often writes into memory it is handed: a path, a file's bytes, text converted from one encoding to another. That
@@ -348,6 +389,11 @@ folder: `Windows.Kernel32`, `Windows.Ucrt` (the C runtime), `Windows.Ws2` (socke
 `Windows.Icu`, and for TLS `Windows.Secur32` (Schannel), `Windows.Crypt32` (certificates) and `Windows.Ncrypt` (keys) in `windows/`, and `Linux.Kernel`, the kernel's system calls, and for TLS `Linux.Ssl` and `Linux.Crypto` (OpenSSL), in `linux/`. Each function has a Spite name and Spite types, and every
 class of the standard library (`File`, `Clock`, `Console`, `Process`, `Fault`, `String`, ...) reaches the system only
 through them. They grow with what the library needs; they are not a copy of the whole system interface.
+A call through one whose library every Windows has (`kernel32.dll`, `user32.dll`, `bcrypt.dll`, `ws2_32.dll`,
+`ucrtbase.dll` and the like) costs what a C call costs: the optimised build binds it in the executable's import
+table, with nothing looked up when the program runs
+([how](https://github.com/Spite-Language/spite_compiler/blob/master/OPTIMIZATIONS.md#a-call-to-a-system-library-is-an-import)).
+A library a machine may lack (`icu.dll`, your own) keeps the lazy loading above.
 
 ```gdscript title=windows_namespace/windows_namespace.spite entry system=windows
 var console = Console()
