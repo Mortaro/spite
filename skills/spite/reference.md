@@ -1016,7 +1016,8 @@ its read is the error everywhere.
   the body says it). `func show_attribute(attribute: AttributeDeclaration, label:
   Label)` answers `show_text(label)` and `show_copies(label)`, reading the member as
   `label.attributes[attribute].value` (`label[attribute]` is `label.get_at(attribute)`, as every `[ ]` is; a member that is a function taking nothing is called); the class walked is the class of
-  the value the body reads it on. `func set_attribute(attribute: AttributeDeclaration, value: attribute.class) {
+  the value the body reads it on (read on several classes, the attributes they all have; read on a value held as a
+  `type` and on a class, each class filling the type gets a copy over its attributes the class has too). `func set_attribute(attribute: AttributeDeclaration, value: attribute.class) {
   attributes[attribute].value = value }` makes `person.age = 2` and `person.name = "x"` work. An exact function
   always wins. A parameter that is not a word of its name makes an ordinary function a walk calls, and a template
   whose only parameter is its word's (`show_function(function: FunctionDeclaration)`), handed to `each` over a

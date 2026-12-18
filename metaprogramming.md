@@ -269,6 +269,12 @@ with `value` typed by a `type`, a parameter or a value narrowed by `value.class.
 compiled once per class that reaches the type, each copy over that class's attributes, and the copy for the class
 the value holds runs. A class that reaches the type later in the program gets its copy too.
 
+A template does the same when its body reads the declaration on a value held as a type and on a value of a class:
+`apply_attributes(computed, value)`, with `func apply_attribute(attribute: AttributeDeclaration, computed: Computed,
+layer: Styling)` copying `layer.attributes[attribute].value` into `computed.attributes[attribute].value`, copies from a
+`Box` its `gap` and its `width` when `Computed` has both, even when `Styling` names only a function. Each class that fills
+`Styling` gets a copy over its attributes that `Computed` has too, and the copy for the class `value` holds runs.
+
 ```gdscript title=walk_over_a_type_value/button.spite
 var name = "button"
 var gap = 4
@@ -516,7 +522,10 @@ The rest of the rules for which class a body means are few:
   constructor, an own function's answer, or an element of a list so known.
 - Reads on parameters count before the others, so when a body reads a parameter `monster` and a local `rock`, the
   declaration (and `attribute.class`) is `Monster`'s. When it reads several classes, the template walks the
-  attributes they all have, in the first class's order; two classes with nothing in common is an error.
+  attributes they all have, in the first class's order; two classes with nothing in common is an error. When one
+  of them is a value held as a `type`, the walk is made for each class that fills the type, over that class's own
+  attributes the other classes have too, and the copy for the class the value holds runs
+  ([a walk over a value held as a type](#a-walk-over-a-value-held-as-a-type)); the type needs no attribute of its own.
 - A body that only hands the declaration to another function takes the class that function reads it on, and with no
   such function it is an error, even if the template has a parameter of a class: nothing is guessed from it.
 - A nullable parameter (`Monster?`) is walked as nothing: the template answers no name.
