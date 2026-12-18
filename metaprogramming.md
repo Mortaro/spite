@@ -274,6 +274,8 @@ A template does the same when its body reads the declaration on a value held as 
 layer: Styling)` copying `layer.attributes[attribute].value` into `computed.attributes[attribute].value`, copies from a
 `Box` its `gap` and its `width` when `Computed` has both, even when `Styling` names only a function. Each class that fills
 `Styling` gets a copy over its attributes that `Computed` has too, and the copy for the class `value` holds runs.
+When a class fills `Styling` and none of its attributes is one `Computed` has, the walk would walk nothing, and the
+compiler refuses it the way it refuses a walk over two classes with no attribute in common.
 
 ```gdscript title=walk_over_a_type_value/button.spite
 var name = "button"
