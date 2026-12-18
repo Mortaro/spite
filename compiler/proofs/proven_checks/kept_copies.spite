@@ -42,7 +42,8 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
         var reaches = not read.is_left_behind(index)
         var may_change = is_handed_what_holds_it(read, value) or writes.undoes(read, index)
         var is_a_call_there = is_shared and is_a_written_call(value)
-        if reaches and (may_change or is_a_call_there or may_assign_one_of(value, attributes)) {
+        var lets_go = read.lets_go_at(index) and let_go_may_assign_one_of(attributes)
+        if reaches and (may_change or is_a_call_there or lets_go or may_assign_one_of(value, attributes)) {
             return true
         }
         index = index + 1
@@ -85,9 +86,23 @@ func getter_may_change_under(read: HighIntermediaryRepresentation.NarrowedRead):
         crash value
         var written = writes.attribute_a_getter_reads(read, index, attributes)
         var reaches = not read.is_left_behind(index)
-        var may_change = is_handed_what_holds_it(read, value) or may_assign_one_of(value, attributes)
+        var lets_go = read.lets_go_at(index) and let_go_may_assign_one_of(attributes)
+        var may_change = is_handed_what_holds_it(read, value) or lets_go or may_assign_one_of(value, attributes)
         var is_a_call_there = is_shared and is_a_written_call(value)
         if reaches and (written or may_change or is_a_call_there) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../PROOFS.md#an-assignment-lets-go-of-what-it-overwrites
+func let_go_may_assign_one_of(attributes: List<Model.AttributeModel>): Boolean {
+    var index = 0
+    while index < attributes.count() {
+        var attribute = attributes[index]
+        if assignments.let_go_may_assign(attribute) {
             return true
         }
         index = index + 1

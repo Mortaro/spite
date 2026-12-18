@@ -316,6 +316,68 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/function_value_reach_flows_there, conformance/function_value_handed_to_a_function_that_calls_it,
   tests/value_call_reaches_functions_taken_later.
 
+### A drop whose objects stay where they are made runs only there
+
+- **Status**: built (spite_compiler#908), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: a class's `drop()` runs where its objects are let go. When every object of the class is made into a local
+  or a parameter of a function and never leaves it, the drop runs only inside that function, so it counts only in that
+  function's calls (and in what its callers reach through them), not as a `drop()` that may run at every call. An
+  object leaves when it is read as a value: stored, passed, returned, given to another local, tested, converted, taken
+  with a function, or called on, since a method is passed the object as `this` and none is proven not to keep it.
+  An object made anywhere but straight into a local leaves too, and a class's own code that reads `this` as a value
+  lets every object of it go. Reading and writing its attributes keeps it. A class stays program-wide when it is a
+  singleton or holds anything but numbers, enums, texts and singletons, since freeing it would let go of objects
+  made elsewhere, whose drops run there; when its drop reaches a function that makes its objects (a cycle through
+  drops); and when a function that makes them may run on another thread or in the middle of a call, reached from
+  started work (a started call, a `Parallel`, a filler's member started) or from a function handed to a
+  `ForeignCallback`, which C may call back from anywhere. A function value alone does not count: what it calls runs
+  on the caller's thread, where it is called, and the call reaches the functions that flow into it, their drops
+  included (the `--repl` session's `answer_a_line`, which `loop.start` takes, reaches every entry function this way). A proof inside a function
+  that makes such objects counts their drop at every call, as before.
+- **Buys**: a `--repl` build, which builds every function, proves what a plain build proves: a function nobody calls
+  that lets go of an object whose drop shrinks a list no longer undoes every proof of that list.
+- **Falls back**: the drop counts as one that may run at every call, the refusal of
+  [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change) naming "a call here, through
+  '<Class>.drop'". After a save, a class that no longer stays local builds the program again
+  ([HOT_RELOAD.md](HOT_RELOAD.md#a-drop-kept-local-is-asked-again-after-a-save)).
+- **Lives in**: `high_intermediary_representation/local_drops.spite` (`LocalDrops`), asked by `assignments.spite`
+  (`read_a_function`, `keep_the_local_drops_apart`, `note_the_drops_that_may_run`).
+- **Checked by**: tests/a_repl_build_builds_what_a_plain_build_builds, tests/a_drop_kept_local_keeps_a_proof,
+  conformance/a_drop_of_an_object_called_on_runs_anywhere, conformance/a_drop_that_lets_go_of_fields_runs_anywhere,
+  conformance/a_drop_in_a_cycle_through_drops_runs_anywhere, conformance/a_drop_made_by_a_foreign_callback_runs_anywhere,
+  tests/hot_reload_takes_back_a_proof_a_local_drop_gave.
+
+### An assignment lets go of what it overwrites
+
+- **Status**: built (spite_compiler#924), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: an assignment over a value that may hold an object (`x = null`, `x = other`, `this.x = ...`,
+  `holder.x = ...`, a write through a type) lets go of the object it overwrites, and when that was the last
+  reference, its `drop()` runs right there. So the assignment counts like a call that runs nothing but the drops that
+  may run in its function: a `drop()` that may run anywhere ("$drop") and the drops of the objects that function
+  makes and keeps ([A drop whose objects stay where they are made runs only there](#a-drop-whose-objects-stay-where-they-are-made-runs-only-there)).
+  A proof the drop may undo, a `[]` or count proof whose list it may shrink or a narrowing of an attribute it may
+  assign, is refused after the assignment as after a call, the refusal naming "the assignment, letting go of what it
+  overwrites, runs '<Class>.drop', which ...". The assignment is marked on the value it logs
+  (`Context.let_go_points`, `NarrowedRead.lets_go_at`), so it counts where the value is assigned, after that value
+  is worked out. An assignment of a number, an enum or a text lets go of nothing.
+  A block's end lets go of its locals too, but it needs no mark of its own: a proof made inside a block ends with the
+  block (only what is proven before the block outlives it, and two branches that both prove an index keep nothing
+  past their join), so the proof a read rests on was made before the block opened. Every local of the block then got
+  its object after the proof, either from a call, which counts, or as another reference to an object something
+  older still holds, which goes only by an assignment, which counts, or by a call. So by the block's end the read is
+  already refused, or the block's locals hold nothing whose drop can run there.
+- **Buys**: `shrinker = null` between `if registry.names.count() > 0` and `registry.names[0]`, where the
+  `Shrinker`'s drop clears the list, is refused at build time instead of halting at run time.
+- **Falls back**: the assignment counts every drop that may run in its function, the same set a call there counts,
+  whatever the overwritten value held.
+- **Lives in**: `high_intermediary_representation/building/logged_writes.spite` (`LoggedWrites`: `log_an_assignment`,
+  `log_an_attribute_write`, `log_a_shape_write`), asked by `building/statements.spite` (`log_the_calls_of`); the proofs ask
+  `Assignments.let_go_may_shrink` and `let_go_may_assign` in `proofs/narrowings_kept_across_calls/proof.spite` and
+  `proofs/proven_checks/kept_copies.spite`.
+- **Checked by**: conformance/an_assignment_lets_go_of_a_drop_that_shrinks_a_proven_list,
+  conformance/an_assignment_lets_go_of_a_drop_that_assigns_a_narrowed_attribute,
+  tests/a_block_end_cannot_break_a_proven_read.
+
 ### An accessor is called where its attribute is written and read
 
 - **Status**: built (batch hf1, spite_compiler#769, D4185, for the ones the compiler writes; batch bq1,
@@ -2945,17 +3007,27 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 ### A call that only changes a singleton waits for the join
 
 - **Status**: built for calls from bands (spite_compiler#441, D2210, D2211).
-- **Rule**: in a pass the band proof studies, a call is written down instead of made when its receiver is a
-  singleton made with no arguments, its function answers nothing and is not a constructor, and each of its
-  arguments (at most two) is a text written in the source, a whole number, a `Boolean` or an enum. The band
-  refuses every other use of a singleton, so nothing a band runs can read what such a call changes, and the
-  arguments need no count. A band chunk's calls are replayed in the order of the list's positions after the join,
-  so the singleton sees the calls in the order running in order makes them. A pass the number rule bands
-  (`pass_weights.spite`) calls no singleton but the fallback ring, through its `fallback`s, whose site texts are
-  written in the source. The band calls copies of the functions it reaches (`<key>$logged`), and only the copies
-  write the call down; every function a band can reach the call from is copied, reading the lowered calls, with a
-  call through a function value taken to reach every function made a value, whose value made in a copy names the
-  copy. Code outside bands is lowered as written.
+- **Rule**: in a pass the band proof studies, a call is written down instead of made when its receiver is a singleton
+  made with no arguments, its function answers nothing and is not a constructor, and each of its arguments (at most two)
+  is a text written in the source, a whole number, a `Boolean` or an enum, and everything the function writes, through
+  what it calls, is the singleton's own attributes or a list or dictionary of numbers, enums or texts that the singleton
+  alone holds: every write of that attribute makes a new one in the singleton's own functions, and every read of it
+  there calls a function on it that answers no object but a text (D4907). Such a function is studied as a pass on a
+  fresh object with those holdings fresh and the rest shared; a function that writes anything else is not written down,
+  so the band studies it in place. A call it makes on another singleton's function that answers nothing (the fallback
+  ring writing its trace line to the console, the text turned into the `Printable` it takes) runs when it is replayed,
+  and that singleton joins the ones the call may change, so a pass that reads it refuses and a call of the pass on it is
+  written down in the same order or refuses (D4913). A pass that reads an attribute of a singleton such a call may
+  change, by any path (an attribute, a local, a parameter, a list's item, an object holding it, or a function of the
+  singleton), refuses the band (D4906): the singletons a call may change are its own and every one its function and what
+  it calls name, and all of them when it calls through a shape or a function value. So nothing a band runs reads what
+  such a call changes, and the arguments need no count. A band chunk's calls are replayed in the order of the list's
+  positions after the join, so the singleton sees the calls in the order running in order makes them. A pass the number
+  rule bands (`pass_weights.spite`) calls no singleton but the fallback ring, through its `fallback`s, whose site texts
+  are written in the source. The band calls copies of the functions it reaches (`<key>$logged`), and only the copies
+  write the call down; every function a band can reach the call from is copied, reading the lowered calls, with a call
+  through a function value taken to reach every function made a value, whose value made in a copy names the copy. Code
+  outside bands is lowered as written.
 - **Buys**: [bands for passes that take fallbacks](OPTIMIZATIONS.md#a-call-that-only-changes-a-singleton-waits-for-the-join),
   and no lock for a singleton only bands reach this way: the walk of [which singletons another thread
   reaches](#which-singletons-another-thread-reaches) stops at such a function from a band, after every other start
@@ -2963,10 +3035,12 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Missing**: calls from overlapped work and `Parallel` (they keep the lock); arguments other than numbers and
   texts written in the source; a singleton split into one per group of attributes its callers use apart (D2210).
 - **Falls back**: the band refuses the pass, which runs in order.
-- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`),
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`,
+  `give_up_on_a_singleton_a_call_changes`), `owned/deferred_confinement.spite`,
   `banded_loops/pass.spite` (`keep_the_fallback_ring`), `high_intermediary_representation/waits.spite`
   (`reach_from_a_band`), the lowering (`band_copies.spite`, `deferred_writing.spite`).
-- **Checked by**: tests/band_fallbacks_replayed, tests/band_fallbacks_traced, tests/band_singleton_calls_replayed.
+- **Checked by**: tests/band_fallbacks_replayed, tests/band_fallbacks_traced, tests/band_singleton_calls_replayed,
+  tests/band_deferred_singleton_read_back_runs_in_order.
 
 ### A function that touches no changing state takes no lock
 
