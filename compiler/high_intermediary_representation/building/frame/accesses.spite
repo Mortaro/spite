@@ -103,7 +103,38 @@ func conflict_with(other: Accesses): String {
 
 func gather_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
+    if ends_in_a_stop(block) {
+        gather_a_crash_path(block)
+        return
+    }
     block.statements.each(gather_statement)
+}
+
+func ends_in_a_stop(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var last = block.statements.last()
+    fallback last
+    return last.class == HighIntermediaryRepresentation.Statements.Stop
+}
+
+# ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+func gather_a_crash_path(block: HighIntermediaryRepresentation.Statements.Block) {
+    var path = Accesses(program)
+    path.function_key = function_key
+    path.in_a_constructor = in_a_constructor
+    path.follows_its_parameters = follows_its_parameters
+    var index = 0
+    while index < block.statements.count() {
+        var statement = block.statements[index]
+        path.gather_statement(statement)
+        index = index + 1
+    }
+    var read_names = path.reads.keys()
+    read_names.each(note_a_read)
+    path.locals.each(note_a_local)
+}
+
+func note_a_local(name: String) {
+    locals.append(name)
 }
 
 func gather_statement(statement: Compiler.Statement) {
