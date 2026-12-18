@@ -53,6 +53,17 @@ func letter_for(grade: Integer): String {
 40 C
 ```
 
+### A condition is the cast to Boolean
+
+A value that is not a `Boolean` is a condition through its cast, `Boolean(from: value)`, the conversion every
+`if`, `while`, `fallback`, `crash`, `and`, `or` and `not` applies. The library writes the ones that can be false:
+empty text, an empty `List` or `Dictionary`, a number that is `0` and `null` (`Boolean(from: Null)`), so `if name`
+is false for `""` and `if count` for `0`. Any other class has no false value, so a `T?` of it is false only when it
+is null. A program gives a class of its own a false value by reopening `Boolean` in its own files
+(`spite/boolean.spite` holding `func Boolean(from: Inventory): Boolean`), and that reopening reaches only that
+program or package. The conversion only reads: one that waits, changes anything or reaches the system is an error.
+Presence alone, whatever the value, is [`value is Class`](#value-is-class).
+
 An `if` that only returns `null` from a function returning a `T?`, or only returns from one returning nothing, is
 a `fallback` spelled the long way, and the compiler rewrites it into that `fallback` with a `fixed:` line
 ([failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback)). In a function returning a number, a
@@ -675,6 +686,39 @@ func is_fish(creature: Creature): Boolean {
 
 A `_:` is refused anyway (above), but a switch shaped like this one never reaches that error: the fix removes the
 `_:` with the switch.
+
+## `value is Class`
+
+`value is Class` asks the same thing as `value.class == Class`, and it reads as a sentence: true when `value` holds
+a `Class`, false for another class or for `null`, and it narrows `value` the same way. Asked of a value's own type
+it asks only whether the value is there: `count is Integer`, on an `Integer?`, is true for `0` too, and `if count`
+is not (`0` is false, [Conditions](#a-condition-is-the-cast-to-boolean)). It is the one way to ask for presence in
+generic code, where `$value_type` may be a `Boolean` or a number:
+
+```gdscript title=is_doc/is_doc.spite entry
+var console = Console()
+
+func IsDoc() {
+    var scores = {"ana": 0, "bo": 3}
+    show(scores, "ana")
+    show(scores, "cy")
+}
+
+func show(scores: Dictionary<String, Integer>, name: String) {
+    var found = scores[name]
+    if found is Integer {
+        console.print(name, "has", found)
+    }
+    if not found {
+        console.print(name, "has no points")
+    }
+}
+```
+```output
+ana has 0
+ana has no points
+cy has no points
+```
 
 ## A value narrowed by a type it may fit
 
