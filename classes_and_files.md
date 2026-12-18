@@ -736,7 +736,8 @@ func Distances() {
 
 **A conversion** lives in the class it builds, so `String` knows nothing of `Meters`, `IpAddress` or `Color`. It
 always answers its class's `?`, and one written without it is a compile error: `Meters(from: String): Meters?` answers
-`null` for text that isn't a number, and the caller narrows it. A literal needs no narrowing: `var walked: Meters = "1200"` is read while compiling, and
+`null` for text that isn't a number, and the caller narrows it. A value's text, truth and bytes always exist, so
+`String(from: X)`, `Boolean(from: X)` and `Buffer(from: X)` may answer `String`, `Boolean` and `Buffer` plainly. A literal needs no narrowing: `var walked: Meters = "1200"` is read while compiling, and
 `var walked: Meters = "far"` is a compile error (`the literal "far" does not convert: 'Meters(from: String)' answers null
 for it`). Text held in a local, or with a hole in it, is read at run time. A conversion that does more than work out its
 answer (it prints, reads the system, changes a singleton) always runs at run time, literal or not, and stays a `T?`. A
