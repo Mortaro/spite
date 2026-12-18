@@ -3799,9 +3799,11 @@ can flow into it (`FunctionValueReach`, the flow the narrowing proof and the com
 built once per frame study and only when a value call is met: `Frame.ValueTargets`); a function value handed to a
 call counts as called there, so a call through a parameter is followed at each caller, with what that caller
 hands it, and not in the callee: `names.each(note)` reaches `note`, never every function of one parameter the
-program takes as a value. The frame loop's own pass, which has no caller to follow, takes its parameters' flow. A **site** is a statement that calls a function answering nothing, on a class of the
-program (a singleton included), with any receiver and any arguments; a function of the
-frame loop's own class that sleeps is the frame's pace and is no site. The functions that **wait in place** are
+program takes as a value. The frame loop's own pass, which has no caller to follow, takes its parameters' flow.
+A **site** is a statement that calls a function answering nothing, on a class of the program (a singleton
+included), with any receiver and any arguments; a function of the frame loop's own class that sleeps, itself or
+through functions of that class, is the frame's pace and is no site (`FrameReach.settle_the_sleeps`: a sleep on
+another object, as in a piece that reads `waiter.read()`, does not make it the pace). The functions that **wait in place** are
 those that call a wait (`Program.sleep`, the blocking library calls, a join) or call such a function through anything
 but a site; a site is started when its function waits in place. So the innermost call around each wait is the
 piece: `Client.dial` starts `Dialer.dial`, which waits in `connect`, and `Dialer.dial` starts `Socket.listen`, which

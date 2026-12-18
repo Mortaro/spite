@@ -470,11 +470,40 @@ func drop_the_paces() {
     }
 }
 
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
 func settle_the_sleeps() {
     sleeping = Dictionary<String, Boolean>()
-    var callers = callers_through(false)
+    var callers = own_callers()
     var pending = sleeps_here.keys()
     spread(pending, callers, sleeping)
+}
+
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func own_callers(): Dictionary<String, List<String>> {
+    var callers = Dictionary<String, List<String>>()
+    var index = 0
+    while index < reached.count() {
+        var key = reached[index]
+        var called = edges[key]
+        crash called
+        var edge = 0
+        while edge < called.count() {
+            var callee = called[edge]
+            if is_of_the_same_class(key, callee) {
+                add_a_caller(callers, callee, key)
+            }
+            edge = edge + 1
+        }
+        index = index + 1
+    }
+    return callers
+}
+
+func is_of_the_same_class(key: String, other: String): Boolean {
+    var high = bodies[key]
+    var other_high = bodies[other]
+    fallback high and other_high
+    return high.function.owner == other_high.function.owner
 }
 
 # ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
