@@ -24,14 +24,14 @@ func read_pages(root: String) {
 
 func read_folder(root: String, inside: String) {
     var where = root
-    if not inside.is_empty() {
+    if not inside.is_empty {
         where = "{root}/{inside}"
     }
     var folder = folder_at(where)
     var entries = folder.entries()
     crash entries
     var index = 0
-    while index < entries.count() {
+    while index < entries.count {
         var entry = entries[index]
         switch entry {
             Directory: read_child_folder(root, inside, entry.folder_name)
@@ -57,7 +57,7 @@ func read_child_file(root: String, inside: String, child: String) {
 }
 
 func joined_name(inside: String, child: String): String {
-    if inside.is_empty() {
+    if inside.is_empty {
         return child
     }
     return "{inside}/{child}"
@@ -67,16 +67,16 @@ func read_page(page: String, text: String) {
     _page = page
     _current = Dictionary<String, DocumentationProgram>()
     _last = null
-    _lines = text.lines()
+    _lines = text.lines
     _previous_end = -1
     _beside_names = List<String>()
     _beside_texts = List<String>()
     var index = 0
-    while index < _lines.count() {
+    while index < _lines.count {
         var line = _lines[index]
         var indent = indent_of(line)
-        var indent_length = indent.length()
-        var line_length = line.length()
+        var indent_length = indent.length
+        var line_length = line.length
         var rest = line.slice(indent_length, line_length)
         crash rest
         if rest.starts_with("```") {
@@ -90,7 +90,7 @@ func read_page(page: String, text: String) {
 func indent_of(line: String): String {
     var length = 0
     var is_space = true
-    while length < line.length() and is_space {
+    while length < line.length and is_space {
         var code = line.byte_at(length)
         is_space = code == 32 or code == 9
         if is_space {
@@ -103,22 +103,22 @@ func indent_of(line: String): String {
 }
 
 func read_block(opening: Integer, indent: String, rest: String): Integer {
-    var rest_length = rest.length()
+    var rest_length = rest.length
     var after = rest.slice(3, rest_length)
     crash after
-    var trimmed = after.trim()
+    var trimmed = after.trimmed
     var language = first_word(trimmed)
-    var language_length = language.length()
-    var trimmed_length = trimmed.length()
+    var language_length = language.length
+    var trimmed_length = trimmed.length
     var information_text = trimmed.slice(language_length, trimmed_length)
     crash information_text
-    var information = information_text.trim()
+    var information = information_text.trimmed
     var body = List<String>()
     var index = opening + 1
     var is_open = true
-    while index < _lines.count() and is_open {
+    while index < _lines.count and is_open {
         var line = _lines[index]
-        var closing = line.trim()
+        var closing = line.trimmed
         is_open = closing != "```"
         if is_open {
             var kept = without_indent(line, indent)
@@ -137,7 +137,7 @@ func read_block(opening: Integer, indent: String, rest: String): Integer {
 func first_word(text: String): String {
     var length = 0
     var is_word = true
-    while length < text.length() and is_word {
+    while length < text.length and is_word {
         var code = text.byte_at(length)
         is_word = code != 32 and code != 9
         if is_word {
@@ -151,8 +151,8 @@ func first_word(text: String): String {
 
 func without_indent(line: String, indent: String): String {
     fallback line.starts_with(indent)
-    var indent_length = indent.length()
-    var line_length = line.length()
+    var indent_length = indent.length
+    var line_length = line.length
     var kept = line.slice(indent_length, line_length)
     crash kept
     return kept
@@ -164,8 +164,8 @@ func follows_the_last_block(opening: Integer): Boolean {
     while index < opening {
         var line = _lines[index]
         crash line
-        var trimmed = line.trim()
-        fallback trimmed.is_empty()
+        var trimmed = line.trimmed
+        fallback trimmed.is_empty
         index = index + 1
     }
     return true
@@ -197,10 +197,10 @@ func take_spite_block(opening: Integer, information: String, text: String) {
     var title = ""
     var is_entry = false
     var index = 0
-    while index < words.count() {
+    while index < words.count {
         var word = words[index]
         if word.starts_with("title=") {
-            var word_length = word.length()
+            var word_length = word.length
             var named = word.slice(6, word_length)
             crash named
             title = named
@@ -209,12 +209,12 @@ func take_spite_block(opening: Integer, information: String, text: String) {
         }
         index = index + 1
     }
-    fallback not title.is_empty()
+    fallback not title.is_empty
     var parts = title.split("/")
     var folder = parts[0]
     crash folder
-    var folder_length = folder.length()
-    var title_length = title.length()
+    var folder_length = folder.length
+    var title_length = title.length
     var relative = title.slice(folder_length + 1, title_length)
     if not relative {
         relative = ""
@@ -239,7 +239,7 @@ func take_spite_block(opening: Integer, information: String, text: String) {
 # ../README.md#the-documentations-programs
 func take_the_beside_files(program: DocumentationProgram) {
     var index = 0
-    while index < _beside_names.count() {
+    while index < _beside_names.count {
         var relative = _beside_names[index]
         var text = _beside_texts[index]
         crash text
@@ -267,7 +267,7 @@ func program_for(folder: String, relative: String, opening: Integer): Documentat
 
 func note_a_clash(program: DocumentationProgram) {
     var index = 0
-    while index < programs.count() {
+    while index < programs.count {
         var other = programs[index]
         if other.name == program.name {
             var where = other.where()
@@ -280,7 +280,7 @@ func note_a_clash(program: DocumentationProgram) {
 
 func read_entry_words(program: DocumentationProgram, words: List<String>) {
     var index = 0
-    while index < words.count() {
+    while index < words.count {
         var word = words[index]
         if word == "error" {
             program.is_error = true
@@ -296,8 +296,8 @@ func read_entry_words(program: DocumentationProgram, words: List<String>) {
 }
 
 func settings_of(word: String, prefix: String): List<String> {
-    var prefix_length = prefix.length()
-    var word_length = word.length()
+    var prefix_length = prefix.length
+    var word_length = word.length
     var rest = word.slice(prefix_length, word_length)
     crash rest
     return rest.split(",")
@@ -306,7 +306,7 @@ func settings_of(word: String, prefix: String): List<String> {
 func flags_of(settings: List<String>): String {
     var flags = List<String>()
     var index = 0
-    while index < settings.count() {
+    while index < settings.count {
         var setting = settings[index]
         var pair = setting.split(":")
         var key = pair[0]
@@ -322,14 +322,14 @@ func flags_of(settings: List<String>): String {
 func variables_of(settings: List<String>): String {
     var variables = List<String>()
     var index = 0
-    while index < settings.count() {
+    while index < settings.count {
         var setting = settings[index]
         var pair = setting.split(":")
         var key = pair[0]
         crash key
         var value = value_of(setting, key)
         var underscored = key.replace("-", "_")
-        var variable = underscored.upper_case()
+        var variable = underscored.upper_case
         variables.append("{variable}={value}")
         index = index + 1
     }
@@ -337,8 +337,8 @@ func variables_of(settings: List<String>): String {
 }
 
 func value_of(setting: String, key: String): String {
-    var key_length = key.length()
-    var setting_length = setting.length()
+    var key_length = key.length
+    var setting_length = setting.length
     var value = setting.slice(key_length + 1, setting_length)
     fallback value
     return value
@@ -347,7 +347,7 @@ func value_of(setting: String, key: String): String {
 func names(): List<String> {
     var found = List<String>()
     var index = 0
-    while index < programs.count() {
+    while index < programs.count {
         var program = programs[index]
         found.append("docs/{program.name}")
         index = index + 1
@@ -364,14 +364,14 @@ func write_out() {
 func write_program(program: DocumentationProgram) {
     var outer = "{programs_folder}/{program.name}"
     var folder = outer
-    if not program.beside_names.is_empty() {
+    if not program.beside_names.is_empty {
         folder = "{outer}/{program.name}"
     }
     var expected = "{expected_folder}/{program.name}"
     make_folders(folder)
     make_folders(expected)
     var beside_index = 0
-    while beside_index < program.beside_names.count() {
+    while beside_index < program.beside_names.count {
         var beside_relative = program.beside_names[beside_index]
         var beside_text = program.beside_texts[beside_index]
         crash beside_text
@@ -379,7 +379,7 @@ func write_program(program: DocumentationProgram) {
         beside_index = beside_index + 1
     }
     var index = 0
-    while index < program.file_names.count() {
+    while index < program.file_names.count {
         var relative = program.file_names[index]
         var text = program.file_texts[index]
         crash text
@@ -412,7 +412,7 @@ func write_text(path: String, text: String) {
 }
 
 func last_slash(path: String): Integer {
-    var at = path.length() - 1
+    var at = path.length - 1
     while at > 0 and path.byte_at(at) != 47 {
         at = at - 1
     }
@@ -423,7 +423,7 @@ func make_folders(path: String) {
     var parts = path.split("/")
     var made = ""
     var index = 0
-    while index < parts.count() {
+    while index < parts.count {
         var part = parts[index]
         made = joined_name(made, part)
         var folder = folder_at(made)

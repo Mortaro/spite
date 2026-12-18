@@ -74,7 +74,7 @@ func keep_client(client: Tcp.Client) {
 }
 
 func last_client(): Tcp.Client {
-    var client = clients.last()
+    var client = clients.last
     crash client
     return client
 }
@@ -85,8 +85,8 @@ func read_head(client: Tcp.Client): List<String> {
     while not ended {
         var line = client.read_line()
         crash line
-        var trimmed = line.trim()
-        if trimmed.is_empty() {
+        var trimmed = line.trimmed
+        if trimmed.is_empty {
             ended = true
         } else {
             lines.append(trimmed)
@@ -97,10 +97,10 @@ func read_head(client: Tcp.Client): List<String> {
 
 func read_bytes(client: Tcp.Client, wanted: Integer): Buffer {
     var received = Buffer()
-    while received.count() < wanted and not client.closed {
+    while received.count < wanted and not client.closed {
         var more = client.read_as_buffer()
         if more {
-            var more_count = more.count()
+            var more_count = more.count
             received.append_buffer(more, 0, more_count)
         }
     }
@@ -110,7 +110,7 @@ func read_bytes(client: Tcp.Client, wanted: Integer): Buffer {
 func listing(bytes: Buffer): String {
     var parts = List<String>()
     var index = 0
-    while index < bytes.count() {
+    while index < bytes.count {
         var held = bytes[index]
         crash held
         var shown = held.to_string()
@@ -122,7 +122,7 @@ func listing(bytes: Buffer): String {
 
 func frame(first: Integer, payload: String): Buffer {
     var bytes = payload.to_buffer()
-    var size = bytes.count()
+    var size = bytes.count
     var made = Buffer()
     var opening: Byte? = first
     crash opening
@@ -153,11 +153,11 @@ func handshake() {
     var connection = sockets.accept(request)
     crash connection
     var head = read_head(client)
-    var count = head.count()
+    var count = head.count
     console.print("a request that asks to upgrade, in any case:", asks)
     console.print("the answer has", count, "lines")
     var index = 0
-    while index < head.count() {
+    while index < head.count {
         console.print(head[index])
         index = index + 1
     }
@@ -186,7 +186,7 @@ func refuse(label: String, request_text: String) {
     crash status
     var versions = List<String>()
     var index = 0
-    while index < head.count() {
+    while index < head.count {
         if head[index].starts_with("sec-websocket-version") {
             versions.append(head[index])
         }
@@ -232,7 +232,7 @@ func messages() {
     crash hello
     var text = hello.read_as_string()
     crash text
-    var shown_301 = hello.is_text()
+    var shown_301 = hello.is_text
     console.print("a masked text frame is the message", text, shown_301)
     crash connection.send_string("echo")
     var short = read_bytes(client, 6)
@@ -268,7 +268,7 @@ func messages() {
     var binary_bytes = binary.read_as_buffer()
     var binary_text = listing(binary_bytes)
     var shown_1 = binary.read_as_string()
-    var shown_302 = binary.is_text()
+    var shown_302 = binary.is_text
     console.print("a binary message is not text:", shown_302, binary_text, shown_1)
 }
 
@@ -345,7 +345,7 @@ func violate(label: String, bytes: Buffer) {
 func bytes_of(values: List<Integer>): Buffer {
     var made = Buffer()
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value: Byte? = values[index]
         crash value
         made.append(value)
@@ -375,7 +375,7 @@ func protocol_errors() {
     violate("a continuation with no message:", orphan)
     var started = frame(1, "start")
     var again = frame(_final_text, "again")
-    var again_size = again.count()
+    var again_size = again.count
     started.append_buffer(again, 0, again_size)
     violate("a new message before the last ended:", started)
 }

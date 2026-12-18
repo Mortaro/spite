@@ -59,7 +59,7 @@ func ask(method: String, path: String, headers: String, body: String): String {
     var client = Tcp.Client()
     crash client.connect(named, _server_port)
     var body_bytes = body.to_buffer()
-    var body_length = body_bytes.count()
+    var body_length = body_bytes.count
     var head = "{method} {path} HTTP/1.1\r\nhost: localhost\r\n{headers}content-length: {body_length}\r\n\r\n"
     var request_bytes = head.to_buffer()
     request_bytes.append_buffer(body_bytes, 0, body_length)
@@ -73,7 +73,7 @@ func ask(method: String, path: String, headers: String, body: String): String {
 func read_answer(client: Tcp.Client, path: String): String {
     var status_line = client.read_line()
     crash status_line
-    var status_length = status_line.length()
+    var status_length = status_line.length
     var status = status_line.slice(9, 12)
     crash status
     var reason = status_line.slice(13, status_length)
@@ -84,16 +84,16 @@ func read_answer(client: Tcp.Client, path: String): String {
     while not ended {
         var line = client.read_line()
         crash line
-        ended = line.is_empty()
+        ended = line.is_empty
         if not ended {
             var colon = line.index_of(":")
             crash colon
-            var line_length = line.length()
+            var line_length = line.length
             var name = line.slice(0, colon)
             crash name
             var raw_value = line.slice(colon + 1, line_length)
             crash raw_value
-            var value = raw_value.trim()
+            var value = raw_value.trimmed
             if name == "content-type" {
                 shown_kind = value
             } else if name == "content-length" {
@@ -104,10 +104,10 @@ func read_answer(client: Tcp.Client, path: String): String {
         }
     }
     var body_bytes = Buffer()
-    while body_bytes.count() < body_length {
+    while body_bytes.count < body_length {
         var more = client.read_as_buffer()
         crash more
-        var more_count = more.count()
+        var more_count = more.count
         body_bytes.append_buffer(more, 0, more_count)
     }
     var body = body_bytes.read_as_string()

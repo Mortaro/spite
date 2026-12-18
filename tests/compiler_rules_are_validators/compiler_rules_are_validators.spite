@@ -40,12 +40,12 @@ var deciding_fixer = [
     "}"
     ""
     "func holds_only_files_to_fix(table: Symbols.SymbolTable): Boolean \{"
-    "    return table.walks.is_empty()"
+    "    return table.walks.is_empty"
     "}"
 ]
 var stopping_validator = [
     "func check(file: AbstractSyntaxTree.Shapes.SourceFile) \{"
-    "    fallback file.declarations.is_empty()"
+    "    fallback file.declarations.is_empty"
     "    var problem = Diagnostics.Problem(file.path, 1, \"this file declares nothing\")"
     "    var failure = Diagnostics.Failure()"
     "    failure.stop(problem)"
@@ -89,7 +89,7 @@ func CompilerRulesAreValidators() {
 func refuse_the_stopping_sample() {
     var text = stopping_validator.join("\n")
     var problems = problems_of("validators/abstract_syntax_tree/sample/validator.spite", "validator.spite", text)
-    if problems.count() == _problems_of_the_stopping_validator {
+    if problems.count == _problems_of_the_stopping_validator {
         console.print("a rule that stops in place is refused: it answers, and the step or entry that called it tells")
         return
     }
@@ -108,9 +108,9 @@ func refuse_the_deciding_samples() {
     var validator_problems = problems_of(validator_path, "validator.spite", validator_text)
     var caller_problems = problems_of(caller_path, "sample.spite", caller_text)
     var fixer_problems = problems_of(fixer_path, "fix.spite", fixer_text)
-    var validator_is_refused = validator_problems.count() == _problems_of_the_deciding_validator
-    var caller_is_refused = caller_problems.count() == 1
-    if validator_is_refused and caller_is_refused and fixer_problems.count() == 2 {
+    var validator_is_refused = validator_problems.count == _problems_of_the_deciding_validator
+    var caller_is_refused = caller_problems.count == 1
+    if validator_is_refused and caller_is_refused and fixer_problems.count == 2 {
         console.print(
             "a rule handed a Boolean or words, doing IO or rewriting is refused, and so is a fixer that decides",
         )
@@ -130,7 +130,7 @@ func refuse_the_printer_samples() {
     var caller_path = "abstract_syntax_tree/printer.spite"
     var validator_problems = problems_of(validator_path, "validator.spite", validator_text)
     var caller_problems = problems_of(caller_path, "printer.spite", caller_text)
-    if validator_problems.count() == 2 and caller_problems.count() == 1 {
+    if validator_problems.count == 2 and caller_problems.count == 1 {
         console.print("a validator handed the kind of its mistake is refused, and so is its caller")
         return
     }
@@ -147,7 +147,7 @@ func read_a_folder(folder: Directory, relative: String) {
     var entries = folder.entries()
     crash entries
     var index = 0
-    while index < entries.count() {
+    while index < entries.count {
         var entry = entries[index]
         switch entry {
             Directory: read_a_subfolder(entry, relative)
@@ -174,7 +174,7 @@ func read_a_file(file: File, relative: String) {
 func judge(path: String, name: String, text: String) {
     var problems = problems_of(path, name, text)
     var index = 0
-    while index < problems.count() {
+    while index < problems.count {
         var problem = problems[index]
         broken = broken + 1
         console.print("{path} {problem}")
@@ -211,7 +211,7 @@ func problems_of(path: String, name: String, text: String): List<String> {
         note_the_kinds_handed_out(lines, problems)
     }
     var segments = path.split("/")
-    if path.starts_with("fixes/") and segments.count() > 2 {
+    if path.starts_with("fixes/") and segments.count > 2 {
         note_the_decisions(name, lines, problems)
     }
     if not is_a_rule and not path.starts_with("diagnostics/") {
@@ -222,7 +222,7 @@ func problems_of(path: String, name: String, text: String): List<String> {
 
 func defines_a_check(lines: List<String>): Boolean {
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("func check") {
             return true
@@ -234,7 +234,7 @@ func defines_a_check(lines: List<String>): Boolean {
 
 func note_the_refusals(lines: List<String>, problems: List<String>) {
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("func refuse") {
             var declared = declared_name(line)
@@ -257,10 +257,10 @@ func declared_name(line: String): String {
 
 func note_the_refusals_called(lines: List<String>, problems: List<String>) {
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if calls_outside_a_text(line, ".refuse") {
-            var called = line.trim()
+            var called = line.trimmed
             problems.append("calls a refusal outside validators/, so it decides what a rule should: '{called}'")
         }
         index = index + 1
@@ -269,10 +269,10 @@ func note_the_refusals_called(lines: List<String>, problems: List<String>) {
 
 func note_the_words_handed_to_stop(lines: List<String>, problems: List<String>) {
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if calls_outside_a_text(line, ".stop(") and not line.contains(".stop()") {
-            var called = line.trim()
+            var called = line.trimmed
             problems.append("hands its own words to a stop outside validators/: '{called}'")
         }
         index = index + 1
@@ -289,9 +289,9 @@ func calls_outside_a_text(line: String, called: String): Boolean {
 
 func note_the_errors_that_exit(lines: List<String>, problems: List<String>) {
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
-        var statement = line.trim()
+        var statement = line.trimmed
         if statement.starts_with("console.error(") and exits_soon_after(lines, index) {
             problems.append(
                 "prints an error and exits outside validators/ and diagnostics/: hand what it judges to a rule",
@@ -303,7 +303,7 @@ func note_the_errors_that_exit(lines: List<String>, problems: List<String>) {
 
 func exits_soon_after(lines: List<String>, error_index: Integer): Boolean {
     var index = error_index + 1
-    while index < lines.count() and index <= error_index + _lines_from_an_error_to_its_exit {
+    while index < lines.count and index <= error_index + _lines_from_an_error_to_its_exit {
         var line = lines[index]
         if line.contains(".exit(") and not line.contains("\"") {
             return true
@@ -315,7 +315,7 @@ func exits_soon_after(lines: List<String>, error_index: Integer): Boolean {
 
 func note_the_checks_that_test_nothing(lines: List<String>, problems: List<String>) {
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("func check") and refuses_untested(lines, index) {
             var declared = declared_name(line)
@@ -330,9 +330,9 @@ func note_the_checks_that_test_nothing(lines: List<String>, problems: List<Strin
 func refuses_untested(lines: List<String>, header_index: Integer): Boolean {
     var refuses = false
     var index = header_index + 1
-    while index < lines.count() and lines[index] != "}" {
+    while index < lines.count and lines[index] != "}" {
         var line = lines[index]
-        var statement = line.trim()
+        var statement = line.trimmed
         fallback not is_a_test(statement)
         if line.contains("stop") or line.contains("refuse") {
             refuses = true
@@ -351,7 +351,7 @@ func is_a_test(statement: String): Boolean {
 
 func note_the_faults_of_the_compiler(lines: List<String>, problems: List<String>) {
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.contains("fault of the compiler") {
             problems.append(
@@ -365,7 +365,7 @@ func note_the_faults_of_the_compiler(lines: List<String>, problems: List<String>
 # ../../../spite_compiler/AGENTS.md#rules
 func note_the_kinds_handed_in(lines: List<String>, problems: List<String>) {
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("enum Mistake") {
             problems.append("lists the kinds of mistake its callers pick from, so a caller decides and it only prints")
@@ -383,7 +383,7 @@ func note_the_kinds_handed_in(lines: List<String>, problems: List<String>) {
 
 func takes_a_mistake(lines: List<String>, header_index: Integer): Boolean {
     var index = header_index
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.contains("Mistake") or line.contains("mistake:") {
             return true
@@ -398,20 +398,20 @@ func takes_a_mistake(lines: List<String>, header_index: Integer): Boolean {
 func note_the_kinds_handed_out(lines: List<String>, problems: List<String>) {
     var rules = List<String>()
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
-        var statement = line.trim()
+        var statement = line.trimmed
         var bound = rule_bound_by(statement)
-        if not bound.is_empty() {
+        if not bound.is_empty {
             rules.append(bound)
         }
         var called = rule_called_by(statement, rules)
-        if not called.is_empty() and hands_a_kind(lines, index, called) {
+        if not called.is_empty and hands_a_kind(lines, index, called) {
             problems.append(
                 "names the kind of mistake for the rule '{called}': hand it what was written and let it decide",
             )
         }
-        if not called.is_empty() and hands_words(lines, index, called) {
+        if not called.is_empty and hands_words(lines, index, called) {
             problems.append("hands its own words to the rule '{called}': hand it what was written and let it word them")
         }
         index = index + 1
@@ -430,7 +430,7 @@ func rule_bound_by(statement: String): String {
 
 func rule_called_by(statement: String, rules: List<String>): String {
     var index = 0
-    while index < rules.count() {
+    while index < rules.count {
         var rule = rules[index]
         if statement.starts_with("{rule}.check") or statement.contains(" {rule}.check") {
             return rule
@@ -445,7 +445,7 @@ func hands_a_kind(lines: List<String>, call_index: Integer, rule: String): Boole
     crash line
     var at = line.index_of("{rule}.check")
     crash at
-    var length = line.length()
+    var length = line.length
     var arguments = line.slice(at, length)
     crash arguments
     if names_a_symbol(arguments) {
@@ -453,9 +453,9 @@ func hands_a_kind(lines: List<String>, call_index: Integer, rule: String): Boole
     }
     fallback arguments.ends_with("(")
     var index = call_index + 1
-    while index < lines.count() {
+    while index < lines.count {
         var following = lines[index]
-        var argument = following.trim()
+        var argument = following.trimmed
         fallback not argument.starts_with(")")
         if argument.starts_with("'") {
             return true
@@ -478,7 +478,7 @@ func hands_words(lines: List<String>, call_index: Integer, rule: String): Boolea
     crash line
     var at = line.index_of("{rule}.check")
     crash at
-    var length = line.length()
+    var length = line.length
     var arguments = line.slice(at, length)
     crash arguments
     if arguments.contains("\"") {
@@ -486,9 +486,9 @@ func hands_words(lines: List<String>, call_index: Integer, rule: String): Boolea
     }
     fallback arguments.ends_with("(")
     var index = call_index + 1
-    while index < lines.count() {
+    while index < lines.count {
         var following = lines[index]
-        var argument = following.trim()
+        var argument = following.trimmed
         fallback not argument.starts_with(")")
         if argument.starts_with("\"") {
             return true
@@ -501,7 +501,7 @@ func hands_words(lines: List<String>, call_index: Integer, rule: String): Boolea
 # ../../../spite_compiler/AGENTS.md#rules
 func note_the_booleans_handed_in(lines: List<String>, problems: List<String>) {
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("func check") and takes_a_boolean(lines, index) {
             var declared = declared_name(line)
@@ -515,7 +515,7 @@ func note_the_booleans_handed_in(lines: List<String>, problems: List<String>) {
 
 func takes_a_boolean(lines: List<String>, header_index: Integer): Boolean {
     var index = header_index
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.contains(": Boolean,") or line.contains(": Boolean)") {
             return true
@@ -529,10 +529,10 @@ func takes_a_boolean(lines: List<String>, header_index: Integer): Boolean {
 # ../../../spite_compiler/AGENTS.md#rules
 func note_the_system_calls(lines: List<String>, problems: List<String>) {
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if calls_the_system(line) {
-            var called = line.trim()
+            var called = line.trimmed
             problems.append("does IO in a validator: the step reads or writes and hands it what it found: '{called}'")
         }
         index = index + 1
@@ -541,7 +541,7 @@ func note_the_system_calls(lines: List<String>, problems: List<String>) {
 
 func calls_the_system(line: String): Boolean {
     var index = 0
-    while index < system_calls.count() {
+    while index < system_calls.count {
         var called = system_calls[index]
         if calls_outside_a_text(line, called) and starts_a_call(line, called) {
             return true
@@ -566,10 +566,10 @@ func starts_a_call(line: String, called: String): Boolean {
 # ../../../spite_compiler/ARCHITECTURE.md#validators
 func note_the_stops_in_place(lines: List<String>, problems: List<String>) {
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if stops_in_place(line) {
-            var written = line.trim()
+            var written = line.trimmed
             problems.append(
                 "stops in place: a rule answers a Validators.Answer, and the step or entry that called it tells it: '{written}'",
             )
@@ -580,7 +580,7 @@ func note_the_stops_in_place(lines: List<String>, problems: List<String>) {
 
 func stops_in_place(line: String): Boolean {
     var index = 0
-    while index < stops.count() {
+    while index < stops.count {
         var stop = stops[index]
         if calls_outside_a_text(line, stop) {
             return true
@@ -593,10 +593,10 @@ func stops_in_place(line: String): Boolean {
 # ../../../spite_compiler/AGENTS.md#rules
 func note_the_rewrites(lines: List<String>, problems: List<String>) {
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if rewrites_a_program(line) {
-            var written = line.trim()
+            var written = line.trimmed
             problems.append(
                 "rewrites in a validator: it answers that a fix can be done, and its fixer rewrites: '{written}'",
             )
@@ -607,7 +607,7 @@ func note_the_rewrites(lines: List<String>, problems: List<String>) {
 
 func rewrites_a_program(line: String): Boolean {
     var index = 0
-    while index < rewrites.count() {
+    while index < rewrites.count {
         var rewrite = rewrites[index]
         if calls_outside_a_text(line, rewrite) {
             return true
@@ -620,7 +620,7 @@ func rewrites_a_program(line: String): Boolean {
 # ../../../spite_compiler/AGENTS.md#rules
 func note_the_decisions(name: String, lines: List<String>, problems: List<String>) {
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("func ") and answers_a_boolean(lines, index) {
             var declared = declared_name(line)
@@ -640,7 +640,7 @@ func note_the_decisions(name: String, lines: List<String>, problems: List<String
 
 func answers_a_boolean(lines: List<String>, header_index: Integer): Boolean {
     var index = header_index
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.ends_with("\{") {
             return line.ends_with("): Boolean \{")
