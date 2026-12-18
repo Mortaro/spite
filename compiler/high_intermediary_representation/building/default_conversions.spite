@@ -10,8 +10,6 @@ func DefaultConversions(starting_context: Context, starting_values: Values) {
     values = starting_values
 }
 
-# The conversions the compiler writes when a class has none of its own: Buffer(from: value), Value(from: buffer),
-# Json(from: value) and Value(from: json), from the public attributes (D5011).
 # ../../../../spite_documentation/json.md#write-and-read-bytes
 func conversion_of(target: Model.ClassModel, source: Model.Type): Model.FunctionModel? {
     var given = source.present()
@@ -34,8 +32,6 @@ func conversion_of(target: Model.ClassModel, source: Model.Type): Model.Function
     return null
 }
 
-# The conversion a class declares from the source: one for it exactly, else one taking a 'type' or naming generic
-# arguments the source meets, copied for the source's class (D5015).
 # ../../../../spite_documentation/classes_and_files.md#a-conversion-taking-a-type
 func declared_conversion_of(target: Model.ClassModel, source: Model.Type): Model.FunctionModel? {
     var given = source.present()
@@ -64,7 +60,6 @@ func declared_conversion_of(target: Model.ClassModel, source: Model.Type): Model
     return typed.copy_for(found, arguments)
 }
 
-# Whether a conversion from the source is declared, copying nothing yet.
 func has_a_declared_conversion(target: Model.ClassModel, source: Model.Type): Boolean {
     var given = source.present()
     if target.conversion_from(given) {
@@ -85,7 +80,6 @@ func takes_what_it_meets(target: Model.ClassModel, function: Model.FunctionModel
     fallback function.declared and function.declared.is_a_conversion and function.answer
     fallback function.answer.name == target.key and function.parameters.count == 1
     var taken = function.parameters[0]
-    crash taken
     var typed = TypedCopies(context, values)
     fallback typed.is_open(taken.parameter_type)
     var copied = typed.copied_type(given, taken.parameter_type)
@@ -185,7 +179,6 @@ func written_into_json(json: Model.ClassModel, given: Model.Type): Model.Functio
     return made
 }
 
-# A union's JSON is its member's: each member is tested in turn and converted as itself (D5011, D5014).
 # ../../../../spite_documentation/json.md#a-class-converts-to-json
 func written_by_member(json: Model.ClassModel, given: Model.Type): Model.FunctionModel? {
     var fitting = Fitting(context, values)
@@ -223,7 +216,7 @@ func member_converted(json: Model.ClassModel, given: Model.Type, member: Model.T
     fallback conversion
     context.need(conversion)
     var from = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
-    var narrowing = 'present'
+    var narrowing: HighIntermediaryRepresentation.Values.Conversion.Kind = 'present'
     if values.is_held_in_a_box(member) {
         narrowing = 'unbox'
     }
@@ -233,9 +226,8 @@ func member_converted(json: Model.ClassModel, given: Model.Type, member: Model.T
     var json_type = json.type_of_an_instance()
     var receiver = values.unused_receiver_of(json_type)
     var answered = HighIntermediaryRepresentation.Values.Call(conversion, receiver, arguments, "", "")
-    var answer_type = conversion.answer
-    crash answer_type
-    if not answer_type.is_nullable {
+    crash conversion.answer
+    if not conversion.answer.is_nullable {
         return answered
     }
     return HighIntermediaryRepresentation.Values.Conversion(json_type, 'proven', answered, "")
@@ -268,8 +260,6 @@ func read_from_json(target: Model.ClassModel): Model.FunctionModel? {
     return made
 }
 
-# A class of the program, or of the library other than its collections and texts, is walked by its public
-# attributes; the walk's other kinds convert through the library's own conversions.
 func is_walked_by_its_attributes(given: Model.Type): Boolean {
     fallback given.kind == 'object' and context.has_a_class(given)
     var model = context.class_of(given)
@@ -295,7 +285,20 @@ func conversion_model(owner: Model.ClassModel, answered: Model.Type, given: Mode
     var parts = owner.key.split(".")
     var name = parts.last
     crash name is String
-    var made = Model.FunctionModel(name, owner.key, answered, null, declared, null, null, null, true, true, false, false)
+    var made = Model.FunctionModel(
+        name,
+        owner.key,
+        answered,
+        null,
+        declared,
+        null,
+        null,
+        null,
+        true,
+        true,
+        false,
+        false,
+    )
     var parameter = Model.ParameterModel("from", given, false)
     made.parameters.append(parameter)
     made.placed_at_line = 1

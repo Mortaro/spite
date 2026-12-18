@@ -25,7 +25,7 @@ func check_a_rewrite(
     name: String,
     refused: Validators.Answer,
 ): Validators.Answer {
-    fallback refused.is_a_mistake()
+    fallback refused.is_a_mistake
     if name == "set_at" {
         var statement = context.block_statements[context.block_index]
         fallback statement and statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
@@ -91,15 +91,14 @@ func refuse_an_operator_name(
     receiver_text: String,
     is_on_a_number: Boolean,
 ): Validators.Answer {
-    var path = context.path()
+    var path = context.path
     fallback not context.resolver.state.symbols.generated_texts[path]
     var written_count = call.arguments.count
     fallback function.name == name and function.parameters.count == written_count
     var operator = operator_written(name, written_count)
     fallback not operator.is_empty
-    var first_parameter = function.parameters.first
-    if first_parameter {
-        var parameter_kind = first_parameter.parameter_type.kind
+    if function.parameters.first {
+        var parameter_kind = function.parameters.first.parameter_type.kind
         fallback parameter_kind != 'function'
         fallback name != "equals" or parameter_kind == 'object' or is_on_a_number
     }
@@ -114,9 +113,8 @@ func refuse_an_operator_name(
     }
     var written = operator_call_written(name, operator, receiver_text, written_arguments)
     var text = "'{name}' is what '{operator}' calls: write '{written}'"
-    var first = written_arguments.first
-    if name == "equals" and first {
-        text = "{text}, or '{receiver_text} != {first}' for 'not {receiver_text}.equals({first})'"
+    if name == "equals" and written_arguments.first {
+        text = "{text}, or '{receiver_text} != {written_arguments.first}' for 'not {receiver_text}.equals({written_arguments.first})'"
     }
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     return rules.mistake(context, text)

@@ -24,7 +24,7 @@ func folded_build_read(target: Compiler.Value, name: String): Compiler.Value? {
 # ../../../../spite_documentation/programs.md#compile-time-settings-build
 func is_a_library_option(name: String): Boolean {
     var library = Mapping.LibraryFile()
-    var path = context.path()
+    var path = context.path
     fallback library.holds(path)
     var symbols = context.resolver.state.symbols
     var paths = symbols.files.keys
@@ -97,12 +97,11 @@ func build_default_of(written: Compiler.Expression?, field_type: Model.Type): Co
     var fitting = Fitting(context, values)
     if written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
         fallback field_type.name == "String" and written.pieces.count <= 1
-        var piece = written.pieces.first
-        if not piece {
+        if not written.pieces.first {
             return values.described_text("")
         }
-        fallback not piece.hole
-        return values.described_text(piece.text)
+        fallback not written.pieces.first.hole
+        return values.described_text(written.pieces.first.text)
     }
     if written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
         return build_literal_of(written, field_type)

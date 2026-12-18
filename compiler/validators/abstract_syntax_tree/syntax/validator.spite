@@ -61,15 +61,15 @@ func find_the_forms(path: String, namespace: String, tokens: List<AbstractSyntax
         if token.kind == 'keyword_function' {
             function_name = declared_name(next)
         } else if token.kind == 'keyword_fallback' and token.lexeme == "assert" {
-            var assert_words = assert_text()
+            var assert_words = assert_text
             keep_a_form(index, path, token.line, assert_words)
         } else if token.kind == 'keyword_this' and next.kind == 'dot' {
             check_a_this(path, namespace, function_name, tokens, index)
         } else if token.kind == 'keyword_load' and next.kind == 'open_parenthesis' {
-            var load_words = load_parentheses_text()
+            var load_words = load_parentheses_text
             keep_a_form(index, path, next.line, load_words)
         } else if token.kind == 'keyword_preload' and next.kind == 'open_parenthesis' {
-            var preload_words = preload_parentheses_text()
+            var preload_words = preload_parentheses_text
             keep_a_form(index, path, next.line, preload_words)
         } else if token.kind == 'name' and reserved_words.contains(token.lexeme) {
             var reserved_words_text = reserved_name_text(token.lexeme)
@@ -466,15 +466,15 @@ func doubles_the_mark(tokens: List<AbstractSyntaxTree.Tokens.Token>, at: Integer
     return same and mark.line == before.line and mark.column == before.column + 1
 }
 
-func assert_text(): String {
+func get_assert_text(): String {
     return "'assert' is now 'fallback': it returns what the function's answer type builds with no arguments when its condition fails, so write 'fallback' with the same condition"
 }
 
-func load_parentheses_text(): String {
+func get_load_parentheses_text(): String {
     return "'load' is a keyword, not a function: write it without parentheses, 'load \"level\"'"
 }
 
-func preload_parentheses_text(): String {
+func get_preload_parentheses_text(): String {
     return "'preload' is a keyword, not a function: write it without parentheses, 'preload \"textures\"'"
 }
 
@@ -491,12 +491,11 @@ func check_a_missing_colon(
     tokens: List<AbstractSyntaxTree.Tokens.Token>,
     unfit: List<AbstractSyntaxTree.Shapes.Unfit>,
 ): Validators.Answer {
-    var piece = unfit.first
-    fallback piece
-    fallback piece.place == 'case_colon' or piece.place == 'entry_colon'
-    fallback piece.at > 0
-    var found = tokens[piece.at]
-    var before = tokens[piece.at - 1]
+    fallback unfit.first
+    fallback unfit.first.place == 'case_colon' or unfit.first.place == 'entry_colon'
+    fallback unfit.first.at > 0
+    var found = tokens[unfit.first.at]
+    var before = tokens[unfit.first.at - 1]
     fallback found and before and found.line == before.line
     var ends = found.kind == 'close_brace' or found.kind == 'comma' or found.kind == 'end_of_file'
     fallback not ends

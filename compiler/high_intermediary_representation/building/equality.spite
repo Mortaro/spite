@@ -23,9 +23,8 @@ func is_given_equals(compared: Model.Type): Boolean {
 # ../../../../spite_documentation/functions_and_operators.md#every-class-has-equals
 func equals_of(model: Model.ClassModel): Model.FunctionModel {
     make_equals_of(model)
-    var made = model.declared_functions.last
-    crash made
-    return made
+    crash model.declared_functions.last
+    return model.declared_functions.last
 }
 
 # ../../../OPTIMIZATIONS.md#a-listed-equals-is-built-when-something-calls-it
@@ -102,9 +101,9 @@ func make_the_body(model: Model.ClassModel, made: Model.FunctionModel, own_type:
         finish_equals(made)
         return
     }
-    var guarded = reaches_itself(model)
+    var is_guarded = reaches_itself(model)
     var guard = guard_class()
-    if guarded {
+    if is_guarded {
         enter_the_guard(guard, own_type)
     }
     var answer = values.boolean_constant(true)
@@ -117,7 +116,7 @@ func make_the_body(model: Model.ClassModel, made: Model.FunctionModel, own_type:
         }
         index = index + 1
     }
-    if guarded {
+    if is_guarded {
         var kept = HighIntermediaryRepresentation.Statements.Declare("answer", boolean, answer, 0, "")
         statements.append(kept)
         leave_the_guard(guard)
@@ -268,8 +267,6 @@ func add_the_members(united: Model.Type, waiting: List<Model.Type>) {
     }
 }
 
-# An equals of a class that reaches itself, written or not, answers true for a comparison already under way between
-# the same two objects on this thread, so comparing two rings never loops (D5019).
 # ../../../../spite_documentation/functions_and_operators.md#every-class-has-equals
 func guarded(
     model: Model.ClassModel,
@@ -332,9 +329,8 @@ func unguarded_helper(
     crash taken
     var parameter = Model.ParameterModel(taken.name, own_type, false)
     made.parameters.append(parameter)
-    var declaration = function.declaration
-    if declaration {
-        made.stands_for_line = declaration.line
+    if function.declaration {
+        made.stands_for_line = function.declaration.line
     }
     model.declared_functions.append(made)
     var unguarded = HighIntermediaryRepresentation.HighFunction(made, body)

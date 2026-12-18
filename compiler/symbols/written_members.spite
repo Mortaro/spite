@@ -1,11 +1,5 @@
 var source = "compiler member"
 
-# The members every class has that it does not write itself are written into its tree as ordinary Spite, right
-# after the file is read and checked, so nothing later knows they were not written by hand (D5019).
-# ../../../spite_documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
-func WrittenMembers() {
-}
-
 # ../../../spite_documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
 func write_into(tree: AbstractSyntaxTree.Shapes.SourceFile) {
     remove_the_written(tree)
@@ -36,9 +30,6 @@ func write_into(tree: AbstractSyntaxTree.Shapes.SourceFile) {
     }
 }
 
-# A tree kept from an earlier build holds the members written then; they are written again from what it holds now.
-# A value class (one that writes set_this, a number, a Boolean or a Rune) and a singleton get no equals or copies: a
-# value compares and copies as itself, and a singleton is one object.
 func remove_the_written(tree: AbstractSyntaxTree.Shapes.SourceFile) {
     var index = 0
     while index < tree.declarations.count {
@@ -75,17 +66,13 @@ func write_the_accessors(
     }
 }
 
-# A function of that name, or a template the name fits, is the class's own: it writes none (a template that would
-# make a function its class already has is an error).
 # ../../../spite_documentation/metaprogramming.md
 func declares(written: List<Compiler.Declaration>, name: String): Boolean {
     var index = 0
     while index < written.count {
         var declaration = written[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-            if declaration.name == name or is_a_template_fitting(declaration, name) {
-                return true
-            }
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and (declaration.name == name or is_a_template_fitting(declaration, name)) {
+            return true
         }
         index = index + 1
     }
@@ -93,7 +80,10 @@ func declares(written: List<Compiler.Declaration>, name: String): Boolean {
 }
 
 # ../../../spite_documentation/metaprogramming.md
-func is_a_template_fitting(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
+func is_a_template_fitting(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    name: String,
+): Boolean {
     var words = declaration.name.split("_")
     var index = 0
     while index < declaration.parameters.count {
@@ -155,7 +145,6 @@ func fits_around(words: List<String>, place: Integer, name: String): Boolean {
     return name.starts_with(prefix) and name.ends_with(suffix) and name.length > fixed_length
 }
 
-# func get_age(): Integer { return attributes["age"].value }
 # ../../../spite_documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
 func getter_of(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
@@ -171,7 +160,6 @@ func getter_of(
     return member(tree, attribute, name, no_parameters, answer, body)
 }
 
-# func set_age(value: Integer) { attributes["age"].value = value }
 # ../../../spite_documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
 func setter_of(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
@@ -224,13 +212,10 @@ func body_of(
     return body
 }
 
-# The attribute's written type, or for one typed by its default a name standing for that type, which name
-# resolution reads as the attribute's (the way markup's setters take theirs).
 # ../../../spite_documentation/classes_and_files.md#an-attribute-takes-the-type-of-its-default
 func type_of(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Compiler.Type {
-    var declared = attribute.declared_type
-    if declared {
-        return declared
+    if attribute.declared_type {
+        return attribute.declared_type
     }
     var path = List<String>()
     path.append(attribute.name)
@@ -240,14 +225,12 @@ func type_of(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclarat
     return standing
 }
 
-# attributes["age"].value
 # ../../../spite_documentation/functions_and_operators.md#the-storage-behind-the-accessors
 func storage_of(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Compiler.Expression {
     var table = identifier("attributes", attribute.line)
     return storage_in(table, attribute)
 }
 
-# other.attributes["age"].value
 func storage_on(
     target: Compiler.Expression,
     attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
@@ -291,7 +274,6 @@ func holds_a_singleton_marker(written: List<Compiler.Declaration>): Boolean {
     return false
 }
 
-# The written members no attribute stands for stand at the class's first declaration.
 func first_line_of(written: List<Compiler.Declaration>): Integer {
     var index = 0
     while index < written.count {
@@ -307,8 +289,6 @@ func first_line_of(written: List<Compiler.Declaration>): Integer {
     return 1
 }
 
-# func equals(other: Point): Boolean { return attributes["x"].value == other.attributes["x"].value and ... }; a
-# collection compares what it holds, and a class with no attributes equals any other of its class.
 # ../../../spite_documentation/functions_and_operators.md#every-class-has-equals
 func equals_of(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
@@ -354,7 +334,6 @@ func compared(written: List<Compiler.Declaration>, line: Integer): Compiler.Expr
     return yes
 }
 
-# this === other or ...: an object equals itself, whatever its attributes answer.
 func the_same_or(answer: Compiler.Expression, line: Integer): Compiler.Expression {
     if answer.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
         return answer
@@ -379,8 +358,10 @@ func held_items_function(written: List<Compiler.Declaration>): String {
     return ""
 }
 
-# attributes["x"].value == other.attributes["x"].value
-func attribute_compared(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration, line: Integer): Compiler.Expression {
+func attribute_compared(
+    attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+    line: Integer,
+): Compiler.Expression {
     var mine = storage_of(attribute)
     var other = identifier("other", line)
     var theirs = storage_on(other, attribute)
@@ -398,8 +379,6 @@ func both(answer: Compiler.Expression?, equal: Compiler.Expression, line: Intege
     return equal
 }
 
-# func copy(): Point { return _copy_of_this() }: an object made without its constructor, holding what this one
-# holds, is something plain Spite cannot write, so the compiler's own helper makes it.
 # ../../../spite_documentation/functions_and_operators.md#functions-the-compiler-calls-by-name
 func copy_of(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
@@ -418,7 +397,11 @@ func copy_of(
     return member_at(tree, line, name, no_parameters, own_type, body)
 }
 
-func bare_call(name: String, arguments: List<Compiler.Expression>, line: Integer): AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+func bare_call(
+    name: String,
+    arguments: List<Compiler.Expression>,
+    line: Integer,
+): AbstractSyntaxTree.Shapes.Expressions.CallExpression {
     var callee = identifier(name, line)
     var no_generics = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     var call = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, no_generics, arguments)
@@ -426,18 +409,18 @@ func bare_call(name: String, arguments: List<Compiler.Expression>, line: Integer
     return call
 }
 
-# The class's own type as its file names it: 'Point', or 'Box<$item>' for a generic class.
 func own_type_of(tree: AbstractSyntaxTree.Shapes.SourceFile, written: List<Compiler.Declaration>): Compiler.Type {
     var path = List<String>()
-    path.append(tree.class_name())
+    var class_name = tree.class_name()
+    path.append(class_name)
     var arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     var index = 0
     while index < written.count {
         var declaration = written[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
-            var generic = named_type(declaration.name)
+            var generic_type = named_type(declaration.name)
             var argument = AbstractSyntaxTree.Shapes.Types.GenericArgument(false, "")
-            argument.of_type(generic)
+            argument.of_type(generic_type)
             arguments.append(argument)
         }
         index = index + 1

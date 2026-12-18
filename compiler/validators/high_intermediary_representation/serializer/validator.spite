@@ -41,7 +41,7 @@ func refuse(serializer: String, written: String, problem: String): Validators.An
         handles = "Json(from:) handles classes, lists, dictionaries, enums, numbers, Boolean, String, 'T?' and unions whose members all convert to Json"
     }
     var advice = "so keep what it sees to those, or give it a class of its own that holds only them"
-    var path = context.path()
+    var path = context.path
     var function_name = context.current_function.name
     var text = "{shown_walk} cannot {verb} '{written}': {problem}. {handles}, {advice}"
     var mistake = Diagnostics.Problem(path, context.line, text)
@@ -212,9 +212,8 @@ func unmade_problem(model: Model.ClassModel, path: String): String {
         named = "'{path}'"
     }
     var shown = plain_name(model.shown)
-    var conversion = model.read_conversion()
-    if format == "JSON" and conversion {
-        var source = conversion.parameters[0]
+    if format == "JSON" and model.read_conversion {
+        var source = model.read_conversion.parameters[0]
         crash source
         return problem_of(source.parameter_type, path)
     }
@@ -225,7 +224,6 @@ func unmade_problem(model: Model.ClassModel, path: String): String {
     return "{made}: give {shown} a constructor without parameters, or one that only stores each parameter in a public attribute"
 }
 
-# A class that writes its own Json(from: X), in a reopen of Json, is written by it.
 # ../../../../../spite_documentation/json.md#a-class-converts-to-json
 func answers_its_own_json(model: Model.ClassModel): Boolean {
     fallback format == "JSON" and not is_reading

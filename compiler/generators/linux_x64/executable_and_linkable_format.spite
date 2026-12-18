@@ -87,7 +87,7 @@ func lay_out_the_data() {
         offset = offset + name.length + 1
         index = index + 1
     }
-    if keeps_a_read_only_segment() {
+    if keeps_a_read_only_segment {
         read_only_start = aligned(offset, page_size)
         offset = laid_out_labels(read_only_start, true)
     }
@@ -95,7 +95,7 @@ func lay_out_the_data() {
 }
 
 # ../../../OPTIMIZATIONS.md#data-nothing-writes-costs-no-memory-until-read
-func keeps_a_read_only_segment(): Boolean {
+func get_keeps_a_read_only_segment(): Boolean {
     return not emitter.state.program.hot_reload
 }
 
@@ -107,7 +107,7 @@ func note_the_read_only_labels() {
         shared_labels.append(false)
         index = index + 1
     }
-    fallback keeps_a_read_only_segment()
+    fallback keeps_a_read_only_segment
     index = 0
     var constants = program.constant_labels.keys
     while index < constants.count {
@@ -330,14 +330,14 @@ func write_padded(section: Buffer, alignment: Integer) {
     }
 }
 
-func segment_count(): Integer {
+func get_segment_count(): Integer {
     if read_only_start > 0 {
         return 4
     }
     return 3
 }
 
-func section_count(): Integer {
+func get_section_count(): Integer {
     if read_only_start > 0 {
         return 5
     }
@@ -385,10 +385,10 @@ func write_the_headers() {
     dword(0)
     word(_file_header_size)
     word(_program_header_size)
-    var segments = segment_count()
+    var segments = segment_count
     word(segments)
     word(_section_header_size)
-    var sections = section_count()
+    var sections = section_count
     word(sections)
     word(sections - 1)
     var code_end = text_address + code.count

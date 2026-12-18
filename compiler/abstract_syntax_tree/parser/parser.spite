@@ -452,7 +452,7 @@ func type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
     var token = current()
     if token.kind != 'name' {
         keep_unfit('type_member')
-        return empty_type_member()
+        return empty_type_member
     }
     var name = advance()
     var parameters = List<AbstractSyntaxTree.Shapes.Declarations.Parameter>()
@@ -488,7 +488,7 @@ func member_parameter(): AbstractSyntaxTree.Shapes.Declarations.Parameter {
     return AbstractSyntaxTree.Shapes.Declarations.Parameter("", declared, false)
 }
 
-func empty_type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
+func get_empty_type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
     var no_result: Compiler.Type? = null
     return AbstractSyntaxTree.Shapes.Types.TypeMember("", no_parameters, no_result)
 }
@@ -1462,7 +1462,7 @@ func quiet_generic_argument(): AbstractSyntaxTree.Shapes.Types.GenericArgument? 
 }
 
 func quiet_generic_arguments_into(arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>) {
-    while not at_end() {
+    while not at_end {
         var argument = quiet_generic_argument()
         if argument {
             arguments.append(argument)
@@ -1695,7 +1695,7 @@ func named_type_after(): Compiler.Type {
 
 func read_asked_literals(asked: List<String>) {
     step()
-    while not check('close_parenthesis') and not at_end() {
+    while not check('close_parenthesis') and not at_end {
         var token = advance()
         var is_a_literal = token.kind == 'text_literal' or token.kind == 'integer_literal'
         if not is_a_literal {
@@ -1913,7 +1913,7 @@ func advance(): AbstractSyntaxTree.Tokens.Token {
 }
 
 func step() {
-    if not at_end() {
+    if not at_end {
         position = position + 1
     }
 }
@@ -1922,12 +1922,12 @@ func check(kind: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
     return current().kind == kind
 }
 
-func at_end(): Boolean {
+func get_at_end(): Boolean {
     return position >= tokens.count - 1
 }
 
 func finished(): Boolean {
-    return at_end()
+    return at_end
 }
 
 func keep_unfit(place: AbstractSyntaxTree.Shapes.Unfit.Place) {
@@ -1940,11 +1940,10 @@ func keep_unfit(place: AbstractSyntaxTree.Shapes.Unfit.Place) {
 
 # ../../../ARCHITECTURE.md#validators
 func read_on_after(start: Integer, inside_a_block: Boolean) {
-    var piece = unfit.last
-    crash piece
-    var resumed = safe_point_after(start, piece.at, inside_a_block)
-    piece.start = start
-    piece.resumed = resumed
+    crash unfit.last
+    var resumed = safe_point_after(start, unfit.last.at, inside_a_block)
+    unfit.last.start = start
+    unfit.last.resumed = resumed
     position = resumed
     lost = false
 }

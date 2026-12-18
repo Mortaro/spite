@@ -289,8 +289,7 @@ func note_a_use(instruction: Compiler.Instruction, block_index: Integer) {
         if register < total and registers.slot_of(register) == -1 {
             var users = use_blocks[register]
             crash users
-            var last = users.last
-            if not last or last != block_index {
+            if not users.last or users.last != block_index {
                 users.append(block_index)
             }
         }
@@ -598,8 +597,7 @@ func plain_step(instruction: Compiler.Instruction, target: Integer): Boolean {
 # ../../../../ARCHITECTURE.md#a-checked-operation-is-two-instructions
 func check_step(check: LowIntermediaryRepresentation.Instructions.Check): Boolean {
     fallback rewriting
-    var checked = kept.last
-    if checked and checked.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
+    if kept.last and kept.last.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
         kept.append(check)
     }
     return false
@@ -1650,11 +1648,10 @@ func decides_an_exit(block_index: Integer, places: List<Integer>): Boolean {
     var block = function.blocks[block_index]
     crash block
     fallback not block.instructions.is_empty
-    var last = block.instructions.last
-    crash last
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var leaves = is_outside(last.when_true, places) or is_outside(last.when_false, places)
-        return leaves and state.holds_a_number(last.condition)
+    crash block.instructions.last
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        var leaves = is_outside(block.instructions.last.when_true, places) or is_outside(block.instructions.last.when_false, places)
+        return leaves and state.holds_a_number(block.instructions.last.condition)
     }
     return false
 }

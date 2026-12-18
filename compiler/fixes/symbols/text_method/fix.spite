@@ -1,5 +1,6 @@
 var writer = Fixes()
 var replacements = Printers.Spite.Replacements()
+
 var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
 var members = List<String>()
@@ -7,8 +8,6 @@ var locals = List<String>()
 var privates = List<String>()
 var moved = List<String>()
 
-# A class's to_string() is its text written the old way: the text is String(from: X) on String (D5010, D5012),
-# so the compiler moves it into the program's reopen of String, the 'spite/string.spite' beside the program.
 # ../../../../../spite_documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
 func fixed(starting_table: Symbols.SymbolTable) {
     table = starting_table
@@ -117,6 +116,7 @@ func names_a_member(expression: Compiler.Expression): Boolean {
 
 func note_a_private(found: AbstractSyntaxTree.Walk.Found.Expression) {
     var expression = found.expression
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     fallback names_a_member(expression)
     if expression.name.starts_with("_") {
         privates.append(expression.name)
@@ -125,6 +125,7 @@ func note_a_private(found: AbstractSyntaxTree.Walk.Found.Expression) {
 
 func read_through_from(found: AbstractSyntaxTree.Walk.Found.Expression) {
     var expression = found.expression
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     fallback names_a_member(expression)
     var from = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("from")
     from.line = expression.line

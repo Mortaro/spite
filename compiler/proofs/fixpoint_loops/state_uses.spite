@@ -454,12 +454,11 @@ func condition_parts(fact: String): List<String> {
 
 func block_ends(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
     fallback block
-    var last = block.statements.last
-    fallback last
-    if last.class == HighIntermediaryRepresentation.Statements.If {
-        return block_ends(last.then_branch) and block_ends(last.else_branch)
+    fallback block.statements.last
+    if block.statements.last.class == HighIntermediaryRepresentation.Statements.If {
+        return block_ends(block.statements.last.then_branch) and block_ends(block.statements.last.else_branch)
     }
-    return last.class == HighIntermediaryRepresentation.Statements.Return or last.class == HighIntermediaryRepresentation.Statements.Stop
+    return block.statements.last.class == HighIntermediaryRepresentation.Statements.Return or block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
 }
 
 func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -676,9 +675,8 @@ func note_a_listing_guard(condition: Compiler.Value?) {
     fallback condition.class == HighIntermediaryRepresentation.Values.Negation
     fallback condition.negated
     fallback condition.negated.class == HighIntermediaryRepresentation.Values.Call and condition.negated.function.name == "contains"
-    var argument = condition.negated.arguments.first
-    fallback argument
-    note_a_listing(condition.negated, argument)
+    fallback condition.negated.arguments.first
+    note_a_listing(condition.negated, condition.negated.arguments.first)
 }
 
 func note_a_listing(call: HighIntermediaryRepresentation.Values.Call, argument: Compiler.Value) {
@@ -860,9 +858,8 @@ func note_a_sequential_guard(
 }
 
 func ends_every_way(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
-    var last = block.statements.last
-    fallback last
-    return last.class == HighIntermediaryRepresentation.Statements.Return or last.class == HighIntermediaryRepresentation.Statements.Stop
+    fallback block.statements.last
+    return block.statements.last.class == HighIntermediaryRepresentation.Statements.Return or block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
 }
 
 func opens_a_once_region(block: HighIntermediaryRepresentation.Statements.Block, from: Integer): Boolean {
@@ -1497,9 +1494,8 @@ func read_key_of_entry(entry: Compiler.Value, call: HighIntermediaryRepresentati
         crash key
         return key
     }
-    var argument = call.arguments.first
-    if argument {
-        return argument
+    if call.arguments.first {
+        return call.arguments.first
     }
     return call
 }

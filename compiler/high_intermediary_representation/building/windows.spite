@@ -59,17 +59,12 @@ func note_an_area(product: AbstractSyntaxTree.Shapes.Expressions.BinaryExpressio
     var rows = name_of(product.left)
     var stride = name_of(product.right)
     fallback not rows.is_empty and not stride.is_empty
-    var callee = WrittenReads().read_named(counted, "count")
-    if callee {
-        note_a_listed_area(rows, stride, callee)
-    }
+    var callee = Written.Reads().read_named(counted, "count")
+    fallback callee
+    note_a_listed_area(rows, stride, callee)
 }
 
-func note_a_listed_area(
-    rows: String,
-    stride: String,
-    callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
-) {
+func note_a_listed_area(rows: String, stride: String, callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
     crash callee.target
     context.area_rows.append(rows)
     context.area_strides.append(stride)
@@ -85,17 +80,12 @@ func note_a_window_of_a_sum(
     var base = name_of(sum.left)
     var width = name_of(sum.right)
     fallback not base.is_empty and not width.is_empty
-    var callee = WrittenReads().read_named(counted, "count")
-    if callee {
-        note_a_listed_window(base, width, callee)
-    }
+    var callee = Written.Reads().read_named(counted, "count")
+    fallback callee
+    note_a_listed_window(base, width, callee)
 }
 
-func note_a_listed_window(
-    base: String,
-    width: String,
-    callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
-) {
+func note_a_listed_window(base: String, width: String, callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
     crash callee.target
     context.window_bases.append(base)
     context.window_widths.append(width)

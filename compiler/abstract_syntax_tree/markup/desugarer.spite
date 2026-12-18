@@ -233,9 +233,8 @@ func move_the_assembly_of(declaration: Compiler.Declaration, class_name: String)
     var generated = live.generated
     var text = "func _live_assemble() \{\n    _live_shape = _live_shape_written\n}"
     var made = generated.parsed_declarations(text, generated.next_line)
-    var assembly = made.first
-    crash assembly
-    crash assembly.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and assembly.body
+    crash made.first
+    crash made.first.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and made.first.body
     var kept = List<Compiler.WrittenStatement>()
     var assembling_call = generated.parsed_expression("_live_assemble()", declaration.line)
     var calling = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(assembling_call)
@@ -250,13 +249,13 @@ func move_the_assembly_of(declaration: Compiler.Declaration, class_name: String)
         } else if live.is_setup(statement) {
             setup.append(statement)
         } else {
-            assembly.body.statements.append(statement)
+            made.first.body.statements.append(statement)
         }
         index = index + 1
     }
     kept.each(setup.append)
     declaration.body.statements = setup
-    generated.add_a_declaration(assembly)
+    generated.add_a_declaration(made.first)
 }
 
 func lower_a_block(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
@@ -385,7 +384,7 @@ func lower_a_case(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase) 
 
 # ../../../../spite_documentation/markup.md#a-live-block-among-the-children
 func lowers_a_live_block(statement: Compiler.WrittenStatement): Boolean {
-    fallback assembling_live() and live.depth == 0
+    fallback assembling_live and live.depth == 0
     fallback live.holds_tags(statement)
     fallback live.starts_a_block(statement)
     var index = live.current_region
@@ -395,7 +394,7 @@ func lowers_a_live_block(statement: Compiler.WrittenStatement): Boolean {
     return true
 }
 
-func assembling_live(): Boolean {
+func get_assembling_live(): Boolean {
     return in_an_assembly and live_region < 0 and not passing_lists.contains(owner_name)
 }
 
@@ -461,7 +460,7 @@ func finish_a_region(index: Integer, outer: List<Compiler.WrittenStatement>, lin
 
 # ../../../../spite_documentation/markup.md#a-brace-among-the-children
 func lowers_a_live_child(name: String, child: AbstractSyntaxTree.Shapes.Markup.Child): Boolean {
-    fallback assembling_live() and live.depth == 0
+    fallback assembling_live and live.depth == 0
     fallback child.expression and not passing_lists.contains(name)
     fallback live.starts_a_child(child.expression)
     var index = live.current_region
@@ -667,11 +666,10 @@ func parsed_statements(lines: List<String>, line: Integer): List<Compiler.Writte
     var made_tokens = lexer.tokens_of()
     var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
     var parsed = parser.parse_file()
-    var first = parsed.declarations.first
-    crash first
-    crash first.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
-    crash first.body
-    return first.body.statements
+    crash parsed.declarations.first
+    crash parsed.declarations.first.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    crash parsed.declarations.first.body
+    return parsed.declarations.first.body.statements
 }
 
 # ../../../../spite_documentation/markup.md#a-constructor-assembles-its-tags
@@ -785,9 +783,8 @@ func tag_name(base: String, line: Integer): String {
         return fresh_name(base, line)
     }
     var parent = ""
-    var last = tag_paths.last
-    if last {
-        parent = "{last}_"
+    if tag_paths.last {
+        parent = "{tag_paths.last}_"
     }
     var counted = "{parent}{base}"
     var earlier = tags_named[counted]
@@ -880,9 +877,8 @@ func built(element: AbstractSyntaxTree.Shapes.Markup.Element): String {
 
 # ../../../../spite_documentation/markup.md#a-reload-keeps-the-passed-children
 func holder_of_a_passed_tag(): String {
-    var top = maker_tag_depths.last
-    crash top
-    fallback tag_paths.count != top
+    crash maker_tag_depths.last
+    fallback tag_paths.count != maker_tag_depths.last
     var holder = tag_paths.last
     crash holder
     return holder
@@ -972,10 +968,9 @@ func take_from(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String, 
     statements.each(place)
     fallback key
     var written_key = value_of(key)
-    var copied_key = statements.first
-    crash copied_key
-    crash copied_key.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and copied_key.value
-    live.generated.carry_a_prop_number(written_key, copied_key.value)
+    crash statements.first
+    crash statements.first.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statements.first.value
+    live.generated.carry_a_prop_number(written_key, statements.first.value)
     statements.each(note_a_key_comparison)
     file.live_key_tags.append(element.tag)
 }
@@ -1135,7 +1130,7 @@ func hand_to_a_maker(element: AbstractSyntaxTree.Shapes.Markup.Element, name: St
         var first_child = child_run[0]
         crash first_child
         var child_place = place_of_a_child(element.children, first_child)
-        if run_filling.holds_text() {
+        if run_filling.holds_text {
             texts.append(child_run)
         } else if blocks.contains(child_place) {
             var kept_block = KeptBlock(name, element.tag, list_name, child_place)
@@ -1291,15 +1286,14 @@ func add_a_maker(
     var made_tokens = lexer.tokens_of()
     var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
     var parsed = parser.parse_file()
-    var made = parsed.declarations.first
-    crash made
-    crash made.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and made.body
-    made.source = "compiler children"
+    crash parsed.declarations.first
+    crash parsed.declarations.first.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and parsed.declarations.first.body
+    parsed.declarations.first.source = "compiler children"
     if drops_what_it_made {
-        made.source = "compiler children again"
+        parsed.declarations.first.source = "compiler children again"
     }
-    made.body.statements = body
-    makers.append(made)
+    parsed.declarations.first.body.statements = body
+    makers.append(parsed.declarations.first)
 }
 
 # ../../../../spite_documentation/markup.md#children-made-where-the-brace-is
@@ -1563,12 +1557,11 @@ func add_a_block_maker(
     var made_tokens = lexer.tokens_of()
     var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
     var parsed = parser.parse_file()
-    var made = parsed.declarations.first
-    crash made
-    crash made.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and made.body
-    made.source = "compiler set block"
-    made.body.statements = body
-    makers.append(made)
+    crash parsed.declarations.first
+    crash parsed.declarations.first.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and parsed.declarations.first.body
+    parsed.declarations.first.source = "compiler set block"
+    parsed.declarations.first.body.statements = body
+    makers.append(parsed.declarations.first)
 }
 
 # ../../../../spite_documentation/markup.md#children-made-where-the-brace-is
@@ -1620,7 +1613,7 @@ func add_a_run(
         return
     }
     var filling = Children(child_run)
-    if filling.holds_text() {
+    if filling.holds_text {
         var text = filling.text()
         assign(name, "content", text, first.line)
         return

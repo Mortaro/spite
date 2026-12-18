@@ -20,7 +20,6 @@ func check_alone(
     var answer = Validators.Answer()
     fallback not copies.is_empty
     var first = copies[0]
-    crash first
     fallback reads_like_an_attribute(context, first, reads)
     var index = 0
     while index < copies.count {
@@ -42,14 +41,12 @@ func check(
     var answer = Validators.Answer()
     fallback not copies.is_empty
     var first = copies[0]
-    crash first
     var name = first.name
     fallback names_one_attribute(reads, name, eligible)
     var declared = reads.declarations_named(name)
     var index = 0
     while index < declared.count {
         var declaration = declared[index]
-        crash declaration
         fallback is_eligible(declaration, eligible)
         index = index + 1
     }
@@ -66,8 +63,7 @@ func reads_like_an_attribute(
 ): Boolean {
     var declaration = function.declaration
     fallback declaration and declaration.parameters.is_empty
-    var answer = function.answer
-    fallback answer and answer.kind != 'nothing'
+    fallback function.answer and function.answer.kind != 'nothing'
     fallback not function.is_synthetic and not function.is_written_by_the_compiler
     fallback not function.is_a_constructor() and not function.is_a_member_template()
     var name = function.name
@@ -87,9 +83,8 @@ func reads_like_an_attribute(
 
 # ../../../../../spite_documentation/style.md#a-function-does-not-only-answer-a-member
 func only_answers_a_member(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
-    var body = declaration.body
-    fallback body and body.statements.count == 1
-    var only = body.statements[0]
+    fallback declaration.body and declaration.body.statements.count == 1
+    var only = declaration.body.statements[0]
     fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
     var answered = only.value
     if answered.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
@@ -106,7 +101,6 @@ func is_a_value_name(name: String): Boolean {
     var index = 0
     while index < kept_prefixes.count {
         var prefix = kept_prefixes[index]
-        crash prefix
         fallback not name.starts_with(prefix)
         index = index + 1
     }
@@ -151,8 +145,7 @@ func names_one_attribute(
     var index = 0
     while index < functions.count {
         var function = functions[index]
-        var declaration = function.declaration
-        fallback declaration and is_eligible(declaration, eligible)
+        fallback function.declaration and is_eligible(function.declaration, eligible)
         index = index + 1
     }
     return true

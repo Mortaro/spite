@@ -1,10 +1,10 @@
 var standard_library = Mapping.StandardLibrary()
-var wraps_functions = false
 var scalars = Model.Scalars()
 var fixes = Fixes()
 var gathering = Diagnostics.Gathering()
 var program = Program()
 
+var wraps_functions = false
 var load_reader = Mapping.LoadReader()
 var map = Mapping.FolderMap()
 var files = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
@@ -160,8 +160,6 @@ func read_one_class(class_file: Mapping.ClassFile) {
     readings.append(reading)
 }
 
-# A program that wraps a function may wrap an accessor, so its accessors are called, never read in place: a wrapper on
-# any of them then runs on every read and write (#941, #947).
 # ../../../spite_documentation/metaprogramming.md#function-wrappers
 func note_a_wrapping(class_file: Mapping.ClassFile, text: String) {
     fallback not wraps_functions
@@ -736,7 +734,7 @@ func loads_the_standard_library(written: String, loading_folder: String, path: S
     var rule = Validators.Mapping.LibraryLoad.Validator()
     var answer = rule.check(loaded, path, line)
     answer.tell()
-    return answer.is_fixable()
+    return answer.is_fixable
 }
 
 func library_load_of(written: String, loading_folder: String): Mapping.LoadedLibrary {
@@ -939,18 +937,17 @@ func folder_of(path: String): String {
 
 # ../../ARCHITECTURE.md#mentioned-classes-are-read-from-a-stack
 func take_a_reading_step() {
-    var reading = readings.last
-    crash reading
-    if reading.found_index < reading.found.count {
-        var class_file = reading.found[reading.found_index]
-        reading.found_index = reading.found_index + 1
+    crash readings.last
+    if readings.last.found_index < readings.last.found.count {
+        var class_file = readings.last.found[readings.last.found_index]
+        readings.last.found_index = readings.last.found_index + 1
         read_one_class(class_file)
-    } else if reading.found.count > 0 {
-        merge_the_class(reading.found)
-        reading.found = List<Mapping.ClassFile>()
-        reading.found_index = 0
-    } else if reading.index < reading.tokens.count {
-        read_the_token(reading)
+    } else if readings.last.found.count > 0 {
+        merge_the_class(readings.last.found)
+        readings.last.found = List<Mapping.ClassFile>()
+        readings.last.found_index = 0
+    } else if readings.last.index < readings.last.tokens.count {
+        read_the_token(readings.last)
     } else {
         crash readings.remove_last()
     }
@@ -1054,9 +1051,8 @@ func merge_the_class(written_files: List<Mapping.ClassFile>) {
     merged_declarations = List<Compiler.Declaration>()
     merged_places = Dictionary<String, Integer>()
     first_merging_path = ""
-    var first_file = class_files.first
-    if first_file {
-        first_merging_path = first_file.path
+    if class_files.first {
+        first_merging_path = class_files.first.path
     }
     var index = 0
     while index < class_files.count {
@@ -1076,9 +1072,8 @@ func merge_the_class(written_files: List<Mapping.ClassFile>) {
     var winner = class_files[last]
     var library = Mapping.LibraryFile()
     var library_files = class_files.filter(library.holds_the_class)
-    var last_library_file = library_files.last
-    if last_library_file and last_library_file.namespace != "Build" {
-        winner = last_library_file
+    if library_files.last and library_files.last.namespace != "Build" {
+        winner = library_files.last
     }
     if winner {
         var merged = AbstractSyntaxTree.Shapes.SourceFile(winner.path, winner.namespace)
@@ -1257,16 +1252,12 @@ func keep_the_declaration(declaration: Compiler.Declaration) {
     }
 }
 
-# A member the compiler wrote into one file of the class (D5019) never replaces one a file of it writes, whichever
-# file is read last, and one a file writes replaces it as if it were new.
 # ../../../spite_documentation/classes_and_files.md#reopening-a-class
 func keep_the_later(place: Integer, replaced: Compiler.Declaration, declaration: Compiler.Declaration) {
     var written = WrittenMembers()
     var replaces_a_written = written.is_a_written_member(replaced)
     var is_written = written.is_a_written_member(declaration)
-    if is_written and not replaces_a_written {
-        return
-    }
+    fallback not is_written or replaces_a_written
     merged_declarations[place] = declaration
     if replaces_a_written {
         note_an_added_function(declaration)
@@ -1276,32 +1267,15 @@ func keep_the_later(place: Integer, replaced: Compiler.Declaration, declaration:
 }
 
 func line_of(declaration: Compiler.Declaration): Integer {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
-        var attribute = declaration
-        return attribute.line
+    switch declaration {
+        AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration: return declaration.line
+        AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration: return declaration.line
+        AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration: return declaration.line
+        AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration: return declaration.line
+        AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration: return declaration.line
+        AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration: return declaration.line
+        AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration: return declaration.line
     }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        var function = declaration
-        return function.line
-    }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration {
-        var enumeration = declaration
-        return enumeration.line
-    }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration {
-        var shape = declaration
-        return shape.line
-    }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
-        var shape = declaration
-        return shape.line
-    }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
-        var value = declaration
-        return value.line
-    }
-    var marker = declaration
-    return marker.line
 }
 
 # ../../../spite_documentation/classes_and_files.md
@@ -1411,31 +1385,15 @@ func is_a_singleton_marker(declaration: Compiler.Declaration): Boolean {
 }
 
 func name_of(declaration: Compiler.Declaration): String {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
-        var attribute = declaration
-        return attribute.name
+    switch declaration {
+        AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration: return ""
+        AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration: return declaration.name
+        AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration: return declaration.name
+        AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration: return declaration.name
+        AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration: return declaration.name
+        AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration: return declaration.name
+        AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration: return declaration.declared_key()
     }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        var function = declaration
-        return function.declared_key()
-    }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration {
-        var enumeration = declaration
-        return enumeration.name
-    }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration {
-        var shape = declaration
-        return shape.name
-    }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
-        var shape = declaration
-        return shape.name
-    }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
-        var value = declaration
-        return value.name
-    }
-    return ""
 }
 
 func read_a_class(found: Mapping.ClassFile) {
@@ -1660,14 +1618,13 @@ func note_a_mention(written: String, from_namespace: String) {
 
 # ../../../spite_documentation/compiler.md#every-function-is-checked
 func check_the_late_reads(late_paths: List<String>) {
-    var root = map.roots.first
-    fallback root
+    fallback map.roots.first
     var library = Mapping.LibraryFile()
     var own = List<String>()
     var index = 0
     while index < late_paths.count {
         var path = late_paths[index]
-        var is_the_programs = is_inside_the_root(path, root.path) and not library.holds(path)
+        var is_the_programs = is_inside_the_root(path, map.roots.first.path) and not library.holds(path)
         if is_the_programs and not generated_texts.contains(path) and not typed_texts.contains(path) {
             own.append(path)
         }
@@ -1883,7 +1840,7 @@ func file_for(path: String): AbstractSyntaxTree.Shapes.SourceFile? {
     }
 }
 
-func read_paths(): List<String> {
+func get_read_paths(): List<String> {
     return paths_read
 }
 
