@@ -19,9 +19,8 @@ func fix_found(expression_found: AbstractSyntaxTree.Walk.Found.Expression) {
     fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and call.arguments.is_empty
     var callee = call.callee
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.name == "to_string"
-    var target = callee.target
-    crash target
-    var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece("", target)
+    crash callee.target
+    var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece("", callee.target)
     var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
     pieces.append(piece)
     var text = AbstractSyntaxTree.Shapes.Expressions.TextLiteral(pieces)
@@ -30,7 +29,7 @@ func fix_found(expression_found: AbstractSyntaxTree.Walk.Found.Expression) {
     replacements.add(call, text)
     var call_printer = Printers.Spite.ExpressionPrinter(call)
     var written = call_printer.text()
-    var target_printer = Printers.Spite.ExpressionPrinter(target)
+    var target_printer = Printers.Spite.ExpressionPrinter(callee.target)
     var shown = target_printer.text()
     var said = "'{written}' asks for its text the old way, and a value's text is String(from: value), which a hole applies; wrote '\"\{{shown}}\"'"
     var problem = Diagnostics.Problem(walked.file.path, expression_found.line, said)

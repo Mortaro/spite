@@ -168,9 +168,11 @@ func assign_a_member(
         setter = templates.member_template_of(owner, setter_name)
     }
     var writes_through_a_setter = is_outside or not attribute
-    if not writes_through_a_setter and setter and attribute {
+    if setter and attribute {
         var accessors = Accessors()
-        writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
+        if not writes_through_a_setter or not setter.is_synthetic {
+            writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
+        }
     }
     if writes_through_a_setter and setter {
         var set_printer = Printers.Spite.ExpressionPrinter(target)
@@ -429,11 +431,10 @@ func may_be_null(value: Compiler.Value): Boolean {
 # ../../../PROOFS.md#assigning-undoes-a-proof
 func note_an_undone_loop_check(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, path: String) {
     var site = CheckSite("undone in the loop", state.context)
-    var base = state.context.loop_bases.last
-    if base {
+    if state.context.loop_bases.last {
         var frame = state.context.scope.frame_of(path)
         site.has_a_loop = true
-        site.is_narrowed_outside = frame >= 0 and frame < base
+        site.is_narrowed_outside = frame >= 0 and frame < state.context.loop_bases.last
     }
     site.is_read_in_the_loop = state.context.loop_reads.contains(path)
     crash statement.target
@@ -444,10 +445,9 @@ func note_an_undone_loop_check(statement: AbstractSyntaxTree.Shapes.Statements.A
 
 # ../../../PROOFS.md#assigning-undoes-a-proof
 func note_an_undone_loop_proof(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, path: String) {
-    var base = state.context.loop_bases.last
-    fallback base
+    fallback state.context.loop_bases.last
     var frame = state.context.scope.frame_of(path)
-    fallback frame >= 0 and frame < base
+    fallback frame >= 0 and frame < state.context.loop_bases.last
     fallback state.context.loop_reads.contains(path)
     crash statement.target
     var printer = Printers.Spite.ExpressionPrinter(statement.target)

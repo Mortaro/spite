@@ -288,25 +288,22 @@ func named_function_of(
     with_index: Boolean,
 ): HighIntermediaryRepresentation.Values.Function.Value? {
     fallback call.arguments.count == 1
-    var passed = call.arguments.first
-    fallback passed and passed.class == HighIntermediaryRepresentation.Values.Function.Value
-    fallback passed.receiver
-    var function = passed.function
+    fallback call.arguments.first and call.arguments.first.class == HighIntermediaryRepresentation.Values.Function.Value
+    fallback call.arguments.first.receiver
+    var function = call.arguments.first.function
     fallback not function.is_a_constructor()
     var wanted = 1
     if with_index {
         wanted = 2
     }
     fallback function.parameters.count == wanted
-    var first = function.parameters.first
-    fallback first and not first.is_variadic
-    fallback first.parameter_type.is_the_same_as(element)
+    fallback function.parameters.first and not function.parameters.first.is_variadic
+    fallback function.parameters.first.parameter_type.is_the_same_as(element)
     if with_index {
-        var second = function.parameters.last
-        fallback second and not second.is_variadic
-        fallback second.parameter_type.is_the_same_as(integer)
+        fallback function.parameters.last and not function.parameters.last.is_variadic
+        fallback function.parameters.last.parameter_type.is_the_same_as(integer)
     }
-    return passed
+    return call.arguments.first
 }
 
 func answers_nothing(function: Model.FunctionModel): Boolean {

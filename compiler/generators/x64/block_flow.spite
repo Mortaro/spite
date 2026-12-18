@@ -52,9 +52,8 @@ func lay_out_a_path(start: Integer, placed: List<Boolean>) {
 func only_stops(block_index: Integer): Boolean {
     var block = state.function.blocks[block_index]
     crash block
-    var last = block.instructions.last
-    fallback last
-    return last.class == LowIntermediaryRepresentation.Instructions.Stop
+    fallback block.instructions.last
+    return block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Stop
 }
 
 func next_deferred(placed: List<Boolean>): Integer {
@@ -75,29 +74,28 @@ func preferred_next(block: Integer, placed: List<Boolean>): Integer {
     if following >= state.function.blocks.count {
         following = -1
     }
-    var last = found.instructions.last
-    if not last {
+    if not found.instructions.last {
         return following
     }
-    if last.class == LowIntermediaryRepresentation.Instructions.Jump {
-        return last.block
+    if found.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
+        return found.instructions.last.block
     }
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var true_stops = only_stops(last.when_true)
-        var false_stops = only_stops(last.when_false)
+    if found.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        var true_stops = only_stops(found.instructions.last.when_true)
+        var false_stops = only_stops(found.instructions.last.when_false)
         if true_stops and not false_stops {
-            return last.when_false
+            return found.instructions.last.when_false
         }
         if false_stops and not true_stops {
-            return last.when_true
+            return found.instructions.last.when_true
         }
-        if placed[last.when_true] != true {
-            state.deferred_blocks.append(last.when_false)
-            return last.when_true
+        if placed[found.instructions.last.when_true] != true {
+            state.deferred_blocks.append(found.instructions.last.when_false)
+            return found.instructions.last.when_true
         }
-        return last.when_false
+        return found.instructions.last.when_false
     }
-    if answers.ends_the_block(last) {
+    if answers.ends_the_block(found.instructions.last) {
         return -1
     }
     return following

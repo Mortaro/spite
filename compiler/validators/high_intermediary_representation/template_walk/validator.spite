@@ -54,14 +54,12 @@ func check(
     var body = statement.body.statements
     var count = body.count
     fallback count >= 2 and count <= 4
-    var step = body.last
-    crash step
-    fallback steps_the_counter(step)
-    var opening = body.first
-    crash opening
+    crash body.last
+    fallback steps_the_counter(body.last)
+    crash body.first
     element = "{listed}[{counter}]"
     var first_of_the_core = 0
-    var named_element = element_name(opening)
+    var named_element = element_name(body.first)
     if not named_element.is_empty {
         element = named_element
         first_of_the_core = 1
@@ -140,9 +138,8 @@ func check_a_range_walk(
     crash statement.body
     var body = statement.body.statements
     fallback body.count == 2 or body.count == 3
-    var step = body.last
-    crash step
-    fallback steps_the_counter(step)
+    crash body.last
+    fallback steps_the_counter(body.last)
     var core = body.first
     crash core
     walks_a_range = true
@@ -650,10 +647,9 @@ func check_a_test(
     crash test.then_branch
     var inside = test.then_branch.statements
     fallback inside.count == 1
-    var only = inside.first
-    crash only
+    crash inside.first
     var condition = printed(test.condition)
-    var action = printed_statement(only)
+    var action = printed_statement(inside.first)
     if condition.starts_with("not ") {
         check_a_negated_test(context, condition, action)
         return

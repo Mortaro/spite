@@ -1493,7 +1493,13 @@ func asks_its_own_type(tested: Compiler.Value, member: Model.Type): Boolean {
     fallback tested.value_type.is_nullable
     fallback member.kind == 'shape' or member.kind == 'union'
     var present = tested.value_type.present()
-    return present.is_the_same_as(member)
+    if present.is_the_same_as(member) {
+        return true
+    }
+    fallback present.kind == 'object' or present.kind == 'scalar'
+    fallback context.has_a_class(present)
+    var fitting = Fitting(context, values)
+    return fitting.satisfies(present, member)
 }
 
 func is_a_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
@@ -1597,9 +1603,8 @@ func note_an_answered_class_test(
     site.source = context.shown(member)
     var whole = Printers.Spite.ExpressionPrinter(binary)
     site.whole_test = whole.text()
-    var last_read = context.narrowed_reads.last
-    if last_read and last_read.shown == fact_path and last_read.watched_lists.is_empty {
-        site.kept_read = last_read
+    if context.narrowed_reads.last and context.narrowed_reads.last.shown == fact_path and context.narrowed_reads.last.watched_lists.is_empty {
+        site.kept_read = context.narrowed_reads.last
     }
     context.note_a_check_site(site)
 }

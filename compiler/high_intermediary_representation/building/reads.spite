@@ -350,9 +350,8 @@ func function_value(function: Model.FunctionModel): Compiler.Value {
     context.need(function)
     var parameter_types = function.parameters.map_parameter_types()
     var is_variadic = false
-    var last = function.parameters.last
-    if last {
-        is_variadic = last.is_variadic
+    if function.parameters.last {
+        is_variadic = function.parameters.last.is_variadic
     }
     var signature = Model.Signature(parameter_types, function.answer, is_variadic)
     var function_type = Model.Type('function', "Spite.Function")
@@ -471,11 +470,10 @@ func note_a_rechecked_read(value: Compiler.Value, path: String, narrowed_type: M
     var reads_before = context.narrowed_reads.count
     note_a_narrowed_read(value, path, narrowed_type)
     fallback context.narrowed_reads.count > reads_before
-    var read = context.narrowed_reads.last
-    crash read
-    read.is_a_new_check = true
+    crash context.narrowed_reads.last
+    context.narrowed_reads.last.is_a_new_check = true
     fallback context.rechecked_site
-    context.rechecked_site.kept_read = read
+    context.rechecked_site.kept_read = context.narrowed_reads.last
 }
 
 # ../../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
@@ -758,9 +756,11 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         getter = templates.member_template_of(owner, getter_name)
     }
     var reads_through_a_getter = is_outside or not attribute
-    if not reads_through_a_getter and getter and attribute {
+    if getter and attribute {
         var accessors = Accessors()
-        reads_through_a_getter = not accessors.reads_its_storage(getter, attribute)
+        if not reads_through_a_getter or not getter.is_synthetic {
+            reads_through_a_getter = not accessors.reads_its_storage(getter, attribute)
+        }
     }
     if reads_through_a_getter and getter {
         var getter_printer = Printers.Spite.ExpressionPrinter(member)
@@ -1744,14 +1744,13 @@ func is_the_name(written: Compiler.Expression?, name: String): Boolean {
 func union_member_name_of(union_type: Model.Type, name: String): String {
     var fitting = Fitting(context, values)
     var united = fitting.union_model_of(union_type)
-    var held = united.members.first
-    if not held {
+    if not united.members.first {
         return name
     }
-    if not context.has_a_class(held) {
+    if not context.has_a_class(united.members.first) {
         return name
     }
-    var model = context.class_of(held)
+    var model = context.class_of(united.members.first)
     if model.attribute_named(name) {
         return name
     }

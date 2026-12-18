@@ -938,18 +938,17 @@ func folder_of(path: String): String {
 
 # ../../ARCHITECTURE.md#mentioned-classes-are-read-from-a-stack
 func take_a_reading_step() {
-    var reading = readings.last
-    crash reading
-    if reading.found_index < reading.found.count {
-        var class_file = reading.found[reading.found_index]
-        reading.found_index = reading.found_index + 1
+    crash readings.last
+    if readings.last.found_index < readings.last.found.count {
+        var class_file = readings.last.found[readings.last.found_index]
+        readings.last.found_index = readings.last.found_index + 1
         read_one_class(class_file)
-    } else if reading.found.count > 0 {
-        merge_the_class(reading.found)
-        reading.found = List<Mapping.ClassFile>()
-        reading.found_index = 0
-    } else if reading.index < reading.tokens.count {
-        read_the_token(reading)
+    } else if readings.last.found.count > 0 {
+        merge_the_class(readings.last.found)
+        readings.last.found = List<Mapping.ClassFile>()
+        readings.last.found_index = 0
+    } else if readings.last.index < readings.last.tokens.count {
+        read_the_token(readings.last)
     } else {
         crash readings.remove_last()
     }
@@ -1053,9 +1052,8 @@ func merge_the_class(written_files: List<Mapping.ClassFile>) {
     merged_declarations = List<Compiler.Declaration>()
     merged_places = Dictionary<String, Integer>()
     first_merging_path = ""
-    var first_file = class_files.first
-    if first_file {
-        first_merging_path = first_file.path
+    if class_files.first {
+        first_merging_path = class_files.first.path
     }
     var index = 0
     while index < class_files.count {
@@ -1075,9 +1073,8 @@ func merge_the_class(written_files: List<Mapping.ClassFile>) {
     var winner = class_files[last]
     var library = Mapping.LibraryFile()
     var library_files = class_files.filter(library.holds_the_class)
-    var last_library_file = library_files.last
-    if last_library_file and last_library_file.namespace != "Build" {
-        winner = last_library_file
+    if library_files.last and library_files.last.namespace != "Build" {
+        winner = library_files.last
     }
     if winner {
         var merged = AbstractSyntaxTree.Shapes.SourceFile(winner.path, winner.namespace)
@@ -1622,14 +1619,13 @@ func note_a_mention(written: String, from_namespace: String) {
 
 # ../../../spite_documentation/compiler.md#every-function-is-checked
 func check_the_late_reads(late_paths: List<String>) {
-    var root = map.roots.first
-    fallback root
+    fallback map.roots.first
     var library = Mapping.LibraryFile()
     var own = List<String>()
     var index = 0
     while index < late_paths.count {
         var path = late_paths[index]
-        var is_the_programs = is_inside_the_root(path, root.path) and not library.holds(path)
+        var is_the_programs = is_inside_the_root(path, map.roots.first.path) and not library.holds(path)
         if is_the_programs and not generated_texts.contains(path) and not typed_texts.contains(path) {
             own.append(path)
         }

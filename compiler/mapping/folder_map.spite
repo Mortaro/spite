@@ -100,9 +100,8 @@ func beside_the_program(): BesideTheProgram {
     if beside {
         return beside
     }
-    var program_root = roots.first
-    crash program_root
-    var made = BesideTheProgram(program_root.path)
+    crash roots.first
+    var made = BesideTheProgram(roots.first.path)
     beside = made
     return made
 }
@@ -802,9 +801,8 @@ func map_file(folder: MappedFolder, file_name: String) {
 # ../../../spite_documentation/programs.md#run-time-settings-environment
 func note_a_root_settings_file(folder: MappedFolder, mapped: ClassFile, file_name: String) {
     fallback settings_classes.contains(mapped.simple_name)
-    var program_root = roots.first
-    fallback program_root
-    fallback program_root.path == folder.path and makes_a_class(folder)
+    fallback roots.first
+    fallback roots.first.path == folder.path and makes_a_class(folder)
     var found_beside = beside_the_program()
     var found = UnreadSettingsFile(mapped.path, file_name, mapped.namespace, mapped.simple_name, found_beside)
     root_settings_files.append(found)
@@ -948,13 +946,12 @@ func may_rename(path: String, written: String, right_entry: String): Boolean {
 }
 
 func is_the_programs_own(path: String): Boolean {
-    var program_root = roots.first
-    fallback program_root
-    fallback inside(path, program_root.path)
+    fallback roots.first
+    fallback inside(path, roots.first.path)
     var resolved_path = resolved(path)
     var library = LibraryFile()
     fallback not library.holds("/{resolved_path}/")
-    var root_prefix = "{resolved(program_root.path)}/"
+    var root_prefix = "{resolved(roots.first.path)}/"
     var inner_path = without_prefix(resolved_path, root_prefix)
     var forward = "/{inner_path}/"
     var is_kept_away = forward.contains("/.spite/") or forward.contains("/spite_standard_library/")
@@ -964,16 +961,15 @@ func is_the_programs_own(path: String): Boolean {
 # ../../../spite_documentation/packages.md#a-package-is-fixed-by-its-own-compile
 func is_past_the_root(path: String): Boolean {
     fallback not path.is_empty and not roots.is_empty
-    var program_root = roots.first
-    crash program_root
+    crash roots.first
     var library = LibraryFile()
     if library.holds(path) {
         return true
     }
-    if not inside(path, program_root.path) {
-        return not is_in_the_spite_folder_beside(path, program_root)
+    if not inside(path, roots.first.path) {
+        return not is_in_the_spite_folder_beside(path, roots.first)
     }
-    return is_in_a_loaded_folder_inside(path, program_root)
+    return is_in_a_loaded_folder_inside(path, roots.first)
 }
 
 # ../../../spite_documentation/packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
@@ -992,9 +988,8 @@ func is_in_the_programs_repository(path: String): Boolean {
 func programs_repository(): String {
     if not repository_looked_for {
         repository_looked_for = true
-        var program_root = roots.first
-        crash program_root
-        repository = repository_holding(program_root.path)
+        crash roots.first
+        repository = repository_holding(roots.first.path)
     }
     return repository
 }
@@ -1098,8 +1093,7 @@ func is_in_a_loaded_folder_inside(path: String, program_root: MappedFolder): Boo
 
 # ../../../spite_documentation/packages.md
 func may_reach_into(root: String, from_namespace: String): Boolean {
-    var program_root = roots.first
-    if not program_root or root != program_root.namespace {
+    if not roots.first or root != roots.first.namespace {
         return true
     }
     var library = standard_library.implied_namespace
@@ -1111,13 +1105,12 @@ func may_reach_into(root: String, from_namespace: String): Boolean {
 # ../../../spite_documentation/packages.md#a-package-is-fixed-by-its-own-compile
 func is_shared(path: String): Boolean {
     fallback not path.is_empty and not roots.is_empty
-    var program_root = roots.first
-    crash program_root
+    crash roots.first
     var library = LibraryFile()
-    if library.holds(path) or not inside(path, program_root.path) {
+    if library.holds(path) or not inside(path, roots.first.path) {
         return true
     }
-    return is_in_a_loaded_folder_inside(path, program_root)
+    return is_in_a_loaded_folder_inside(path, roots.first)
 }
 
 # ../../../spite_documentation/classes_and_files.md#a-misnamed-file-or-folder-is-renamed

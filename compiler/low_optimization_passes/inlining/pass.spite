@@ -201,19 +201,17 @@ func count_a_call(instruction: Compiler.Instruction) {
 }
 
 func only_halts(block: LowIntermediaryRepresentation.LowBlock): Boolean {
-    var last = block.instructions.last
-    if last and last.class == LowIntermediaryRepresentation.Instructions.Stop {
-        return not last.continues
+    if block.instructions.last and block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Stop {
+        return not block.instructions.last.continues
     }
     return false
 }
 
 func does_nothing(function: LowIntermediaryRepresentation.LowFunction): Boolean {
     fallback function.blocks.count == 1 and function.answer_decimal_size == 0
-    var block = function.blocks.first
-    crash block
-    fallback block.instructions.count == 1
-    var only = block.instructions[0]
+    crash function.blocks.first
+    fallback function.blocks.first.instructions.count == 1
+    var only = function.blocks.first.instructions[0]
     if only.class == LowIntermediaryRepresentation.Instructions.Return {
         return only.source < 0 and only.presence < 0 and not only.is_a_suspension
     }
@@ -396,16 +394,14 @@ func guarded_call(
 }
 
 func returning_side(callee: LowIntermediaryRepresentation.LowFunction): Integer {
-    var entry = callee.blocks.first
-    if not entry {
+    if not callee.blocks.first {
         return -1
     }
-    var last = entry.instructions.last
-    if not last {
+    if not callee.blocks.first.instructions.last {
         return -1
     }
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        return side_of(callee, entry, last)
+    if callee.blocks.first.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        return side_of(callee, callee.blocks.first, callee.blocks.first.instructions.last)
     }
     return -1
 }
@@ -612,18 +608,17 @@ func add_the_successors(
 ) {
     var block = function.blocks[block_index]
     crash block
-    var last = block.instructions.last
-    if last {
-        if last.class == LowIntermediaryRepresentation.Instructions.Jump {
-            waiting.append(last.block)
+    if block.instructions.last {
+        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
+            waiting.append(block.instructions.last.block)
             return
         }
-        if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-            waiting.append(last.when_true)
-            waiting.append(last.when_false)
+        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+            waiting.append(block.instructions.last.when_true)
+            waiting.append(block.instructions.last.when_false)
             return
         }
-        fallback not ends_with_an_exit(last)
+        fallback not ends_with_an_exit(block.instructions.last)
     }
     if block_index + 1 < function.blocks.count {
         waiting.append(block_index + 1)
@@ -863,22 +858,21 @@ func note_the_inlined_frames(
 }
 
 func ends_the_block(block: LowIntermediaryRepresentation.LowBlock): Boolean {
-    var last = block.instructions.last
-    crash last
-    if last.class == LowIntermediaryRepresentation.Instructions.Jump {
+    crash block.instructions.last
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
         return true
     }
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
         return true
     }
-    if last.class == LowIntermediaryRepresentation.Instructions.Return {
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Return {
         return true
     }
-    if last.class == LowIntermediaryRepresentation.Instructions.Exit {
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Exit {
         return true
     }
-    if last.class == LowIntermediaryRepresentation.Instructions.Stop {
-        return not last.continues
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Stop {
+        return not block.instructions.last.continues
     }
     return false
 }

@@ -150,9 +150,8 @@ func read_anything_else(code: Integer) {
 }
 
 func follows_a_dot(): Boolean {
-    var last = found.last
-    fallback last
-    return last.kind == 'dot'
+    fallback found.last
+    return found.last.kind == 'dot'
 }
 
 func read_name() {
@@ -474,10 +473,9 @@ func read_less() {
 func opens_markup(): Boolean {
     var next_code = code_after(1)
     fallback starts_a_name(next_code)
-    var before = found.last
-    fallback before
-    var kind = before.kind
-    var starts_a_statement = before.line < line
+    fallback found.last
+    var kind = found.last.kind
+    var starts_a_statement = found.last.line < line
     var follows_a_place = kind == 'keyword_return' or kind == 'equals' or kind == 'open_parenthesis' or kind == 'comma'
     var opens_a_case = kind == 'colon'
     return starts_a_statement or follows_a_place or opens_a_case
@@ -573,9 +571,8 @@ func starts_a_child_statement(): Boolean {
             index = index + 1
         }
     }
-    var before = found.last
-    crash before
-    var starts_its_line = crossed_a_line or before.line < line
+    crash found.last
+    var starts_its_line = crossed_a_line or found.last.line < line
     fallback starts_its_line
     return word_at(index, "if ") or word_at(index, "while ") or word_at(index, "switch ") or word_at(index, "var ")
 }
@@ -609,9 +606,8 @@ func read_a_child_statement() {
 
 func ends_a_child_statement(depth: Integer): Boolean {
     fallback depth == 0
-    var last = found.last
-    crash last
-    var on_a_new_line = last.line < line
+    crash found.last
+    var on_a_new_line = found.last.line < line
     return on_a_new_line and not word_at(position, "else")
 }
 
@@ -659,9 +655,8 @@ func markup_run(kind: AbstractSyntaxTree.Tokens.Token.Kind, count: Integer) {
 }
 
 func mark_the_last_token() {
-    var last = found.last
-    crash last
-    last.is_markup = true
+    crash found.last
+    found.last.is_markup = true
 }
 
 func ends_markup_text(): Boolean {

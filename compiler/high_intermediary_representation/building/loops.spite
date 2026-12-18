@@ -16,9 +16,8 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
     var base = state.context.scope.narrowed.count
     var outer_since = state.context.loop_condition_since
     var since = 0
-    var innermost = state.context.loop_bases.last
-    if innermost {
-        since = innermost
+    if state.context.loop_bases.last {
+        since = state.context.loop_bases.last
     }
     statements.note_a_proven_condition(statement.condition)
     state.context.loop_condition_since = since
@@ -410,12 +409,11 @@ func read_a_binary_bound(condition: AbstractSyntaxTree.Shapes.Expressions.Binary
         statements.read_a_bound_at_most(condition)
         return
     }
-    var left = condition.left
     var counts = condition.operator == 'equal_equal' or condition.operator == 'greater_or_equal'
     counts = counts or condition.operator == 'greater' or condition.operator == 'not_equal'
-    if counts and Written.Reads().reads_a_count(left) {
-        crash left
-        statements.read_a_count_fact(condition, left)
+    if counts and Written.Reads().reads_a_count(condition.left) {
+        crash condition.left
+        statements.read_a_count_fact(condition, condition.left)
         return
     }
     var counted = condition.right
@@ -454,10 +452,9 @@ func read_a_lowered_count(
     lowered: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
 ) {
     fallback lowered.operator == 'minus'
-    var counted = lowered.left
-    if Written.Reads().is_a_read(counted) {
-        crash counted
-        read_a_count(condition, counted)
+    if Written.Reads().is_a_read(lowered.left) {
+        crash lowered.left
+        read_a_count(condition, lowered.left)
     }
 }
 

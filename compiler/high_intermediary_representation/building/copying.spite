@@ -677,15 +677,12 @@ func copies_itself(declared: Model.FunctionModel?): Boolean {
 
 func only_calls_the_helper(declared: Model.FunctionModel): Boolean {
     fallback declared.declaration
-    var body = declared.declaration.body
-    fallback body and body.statements.count == 1
-    var only = body.statements[0]
+    fallback declared.declaration.body and declared.declaration.body.statements.count == 1
+    var only = declared.declaration.body.statements[0]
     fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
-    var answered = only.value
-    fallback answered and answered.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
-    var callee = answered.callee
-    fallback callee and callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    return callee.name == "_deep_copy_of_this"
+    fallback only.value and only.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback only.value.callee and only.value.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return only.value.callee.name == "_deep_copy_of_this"
 }
 
 func copy_through_the_table(model: Model.ClassModel, own_type: Model.Type, table_type: Model.Type) {
