@@ -489,7 +489,10 @@ func walked_declarations_over_a_type_value(
     var passing_arguments = Arguments(context, values)
     var shape = context.program.shape_keyed(shape_type.name)
     crash shape
-    fallback note_the_passed_parameters(template, holder, shape)
+    if not note_the_passed_parameters(template, holder, shape) {
+        refuse_a_walk_of_nothing(template)
+        return null
+    }
     var parameters = passed_parameters_of(template)
     fallback written.count() == parameters.count()
     var place = place_of_the_type(parameters, shape_type)
@@ -541,6 +544,33 @@ func note_the_passed_parameters(
         index = index + 1
     }
     return false
+}
+
+# ../../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
+func refuse_a_walk_of_nothing(template: Model.FunctionModel) {
+    crash template.declaration
+    var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = template.declaration
+    var first = template.narrowed_classes[0]
+    var second = template.narrowed_classes[1]
+    var parameter = declaration.parameters[template.template_index()]
+    var owner = context.program.class_named(template.owner)
+    crash first and second and parameter and owner
+    var types = context.resolver.types
+    var first_shown = types.shown_type(first)
+    var second_shown = types.shown_type(second)
+    var no_common = List<String>()
+    var rule = Validators.NameResolution.TemplateRange.Validator()
+    var rule_answer = rule.check_a_common_attribute(
+        no_common,
+        declaration.path,
+        declaration.line,
+        owner.shown,
+        declaration.name,
+        parameter.name,
+        first_shown,
+        second_shown,
+    )
+    context.tell(rule_answer)
 }
 
 # ../../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
