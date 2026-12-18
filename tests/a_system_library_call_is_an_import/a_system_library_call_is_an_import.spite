@@ -23,7 +23,7 @@ func ASystemLibraryCallIsAnImport() {
     make_the_folder(folder)
     write_a_file(
         "{folder}/system_import_program.spite",
-        "var console = Console()\nvar random = Cryptography.SecureRandom()\n\nvar _count = 16\n\nfunc SystemImportProgram() \{\n    var bytes = random.random_buffer(_count)\n    crash bytes\n    console.print(\"\{_count} random bytes: \{bytes.count() == _count}\")\n}\n",
+        "var console = Console()\nvar random = Cryptography.SecureRandom()\n\nvar _count = 16\n\nfunc SystemImportProgram() \{\n    var bytes = random.random_buffer(_count)\n    crash bytes is Buffer\n    console.print(\"\{_count} random bytes: \{bytes.filled_bytes == _count}\")\n}\n",
     )
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler
@@ -85,7 +85,7 @@ func imported_libraries(): List<String> {
     while name_address != 0 {
         var name_place = place_of(name_address)
         var name = text_at(name_place)
-        var lowered = name.lower_case()
+        var lowered = name.lower_case
         names.append(lowered)
         at = at + _descriptor_size
         name_address = integer_at(at + _descriptor_name_at)
@@ -96,7 +96,7 @@ func imported_libraries(): List<String> {
 func count_of(names: List<String>, wanted: String): Integer {
     var count = 0
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         if names[index] == wanted {
             count = count + 1
         }
