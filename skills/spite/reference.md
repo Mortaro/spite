@@ -230,7 +230,7 @@ func is_alive(): Boolean {
   order. A circle, or a default reading or writing its own attribute, is an error (`the default of '_first' reads
   '_second', whose default reads '_first': the defaults are given in the order their reads need, and these need each
   other in a circle, ...`, `writes` where it only writes). Reflection (`.attributes`, `.functions`) and what follows
-  it (JsonWriter keys, BinaryWriter/BinaryReader) follow the written order after the rewrite. A
+  it (the JSON and byte conversions) follow the written order after the rewrite. A
   name starting with `_` is private to its class, for reads and writes alike (`'_hidden' is private to 'Secret'`).
 - The function named like the class is the constructor. Do not write an empty one: a class without a constructor
   is made from its defaults, and `func Monster() { }` is an error (`has an empty constructor: delete it`).
@@ -259,7 +259,7 @@ func is_alive(): Boolean {
   `'Bundle.CounterButton(screen.id)' is constructed inside an argument of 'world.create_entity_from_bundle': a
   constructor call is never an argument, so make it first on a line of its own, 'var counter_button =
   Bundle.CounterButton(screen.id)', and pass 'counter_button'`. That goes for `Label(Font())` and
-  `buffers.set(List<String>())` too. A constructor read at once is fine (`JsonWriter<Order>().write(order)`). Passed
+  `buffers.set(List<String>())` too. A constructor read at once is fine (`Order().total`). Passed
   directly as an argument of a statement, the compiler makes it first itself, named for its class (`fixed:`), unless
   that name is taken in the function or the class; the error then names the first free name, `label_2`.
 - The two branches of an `if`/`else` never compute the same call (`'measure(2)' is computed in both branches`):
@@ -287,7 +287,7 @@ func is_alive(): Boolean {
   (`message` not `msg`, `index` not `idx`, `value` not `val`). An enum, union or type named in the wrong case (`enum job_kind`) is renamed `JobKind` in its file. A local or parameter with one right spelling is renamed in the file (`fixed: 'msg' abbreviated, ...; renamed it 'message'`, `myValue` to `my_value`); the rest are errors: `the variable 'n' is a single letter`,
   `'temp_file' abbreviates 'temp', which could mean 'temporary' or 'temperature': write the word you mean`. The language's own
   type names follow the rule: `Integer`, `Boolean`, never `Int`, `Bool`. File and folder names are snake_case too: one of the program's own with one right spelling is renamed on the disk with every `load` naming it (`fixed: the folder 'BadFolder' was not named in snake_case, ...; renamed it 'bad_folder'`, `ToolHelper.spite` to `tool_helper.spite`); capitals in a row are one word, so `HTTPHelper.spite` becomes `http_helper.spite` and `x_y_plot.spite` (class `XYPlot`) becomes `xy_plot.spite`, and `XYPlot` written names the class of `xy_plot.spite` (`XyPlot`); a taken new name (compared without case), a library or pinned file, or a `load` that only runs through the folder stays the error.
-- A function whose whole body answers a same-named member of an attribute a caller can reach is an error (`'get_name' only answers 'owner.name': remove it, and write 'token.owner.name' where it is called`), and so is a `get_` function reading another object's attribute under any name. An attribute private with no getter (`_connection`), a differently named question (`is_atomic`), a call passing anything but its own parameters, and the functions the language calls by name (`to_string`, `to_json` answering `title.to_string()`) are allowed.
+- A function whose whole body answers a same-named member of an attribute a caller can reach is an error (`'get_name' only answers 'owner.name': remove it, and write 'token.owner.name' where it is called`), and so is a `get_` function reading another object's attribute under any name. An attribute private with no getter (`_connection`), a differently named question (`is_atomic`), a call passing anything but its own parameters, and the functions the language calls by name (`equals`, `drop`) are allowed.
 - A local that is never read is an error (`'total' is never read: remove it`); one never assigned whose value is a
   literal or a name is removed by the compiler (`fixed: ... removed it`). Assigning is not reading, and no
   spelling silences it. A parameter the signature needs but the body ignores is named `_name` (`the parameter
@@ -323,7 +323,7 @@ func is_alive(): Boolean {
 - A number is plain digits with `_` between digits for reading (`1_000_000`, `0.000_01`); there is no exponent
   (`2.5e3` is rewritten to `2_500.0` with a `fixed:` line, a misplaced `_` dropped the same way).
 - `class`, `attributes`, `functions`, `instances` and `memory` never name an attribute or a function (nor a
-  `get_`/`set_` one): reflection gives every object those members, and `JsonReader` and every attribute walk read
+  `get_`/`set_` one): reflection gives every object those members, and the JSON and byte conversions and every attribute walk read
   through `value.attributes`. The error suggests the class's name in front (`table_attributes`). A local may use
   them.
 - No name is taken by a language beneath Spite: `short`, `default`, `register`, `static`, `unsigned`,
@@ -398,7 +398,10 @@ its read is the error everywhere.
   it while compiling. A value meeting another class is cast through that class's conversion, `func Color(from: String): Color?`
   declared in `Color`, wherever it meets it (argument, `return`, assignment): `var paint: Color? = text` calls
   it, and the cast answers what the conversion answers (a `T?` is narrowed before a plain `T`); a generic class's
-  conversion names its filled self (`func Wrapper(from: $held): Wrapper<$held>?`). A literal at that place
+  conversion names its filled self (`func Wrapper(from: $held): Wrapper<$held>?`). A conversion may take a `type`, or
+  name generic arguments that are `type`s (`func String(from: List<Printable?>)`), and then converts every value that
+  meets them, compiled per class; one written for the class exactly comes first, and a class meeting two `type`s that
+  each have one is an error naming both. A literal at that place
   (text with no hole, a number with its sign) is worked out while compiling in every build: `var paint: Color = "#ff8000"`
   needs no narrowing, one that answers `null` is a compile error (`the literal "x" does not convert: 'Color(from: String)'
   answers null for it`), a `T?` holding one is proven present so a check of it is refused, and a conversion that needs a
@@ -707,14 +710,13 @@ its read is the error everywhere.
   any; its constructor must take no arguments). One rule decides
   every fit (a value given, a member's type, a `generic` constraint, `satisfies_type`): if the
   contract matches it fits, numbers included (`Integer` fits `type Textual { to_string: Function<String> }`),
-  an enum fits a `type` asking only `to_string` and `to_json` (`to_json()` is its name in `"`), a union fits when each class does. To admit only some classes write
+  an enum fits a `type` asking only `to_string`, a union fits when each class does. To admit only some classes write
   a `union`, not a `type`. A member nothing in the program reads is never an error: the `type` may be there for other packages. An attribute member is also met by a getter with no parameters answering its type
   (`get_part(): Part` beside a private `_part` meets `part: Part`) unless the program writes the member through the
   `type` (refused, naming the setter it lacks); a function held in an attribute member is called through the `type`
   (`listener.on_ring(3)` after `fallback listener.on_ring`). A `T?` fits a `type` that asks only for
   `to_string()` (null answers it with `null`), a `T?` of a `type` included:
-  `console.print(attribute.value)` and a hole on any `T?` (`"{name}"` with a `String?`, a number, an enum, a class, a `union` or a `type`) show `null` when it holds none, and so does
-  `held.to_json()` written out, on a `T?` of a class, an enum or a `type` alike (a `T?` is `T` or `Null`, which answers all three, and a function every member of a union has is called on it directly); any other function of `T` (`text[0].unicode`) and any other `type` need it narrowed or proven present
+  `console.print(attribute.value)` and a hole on any `T?` (`"{name}"` with a `String?`, a number, an enum, a class, a `union` or a `type`) show `null` when it holds none (a `T?` is `T` or `Null`, and a function every member of a union has is called on it directly); any other function of `T` (`text[0].unicode`) and any other `type` need it narrowed or proven present
   first (`this value may be null (it is a Rock?), but a Singer is needed: ...`). A `type` with `?` takes any `T?`
   whose `T` fits, kept as it is (`var held: Component? = maybe_label()`, a `List<Component?>` item, a `render():
   Component?` answering a `Label?`). No value has a `to_debug()` (declaring or
@@ -839,7 +841,8 @@ its read is the error everywhere.
   writes the switch, naming the values left to choose for. An `else if` chain of three is the same.
   The subject runs once however many cases there are, whatever it holds (a call, a chain through a call, an index, a getter). A subject holding a call narrows nothing in its cases, since writing it again calls again: `var held = thing.pop().target`, then `switch held`.
 - A condition that is not a `Boolean` is the cast `Boolean(from: value)`: `""`, an empty list or dictionary, `0` and
-  `null` are false; any other class is false only when null. A program gives its class a false value by reopening
+  `null` are false (emptiness is `type Sized { is_empty: Boolean }` with `func Boolean(from: Sized)`, so a program's
+  own collection with `is_empty` is false when empty with nothing written); any other class is false only when null. A program gives its class a false value by reopening
   `Boolean` (`spite/boolean.spite`: `func Boolean(from: Inventory): Boolean`), and that cast may only read. So
   `if count` on an `Integer?` is false for `0`: ask presence alone with `count is Integer` (also `held is $item_type`
   in generic code). `x is T` is `x.class == T` written as a sentence, and narrows the same way.
@@ -1150,7 +1153,7 @@ its read is the error everywhere.
   `a.sum(b)` is an error saying `write 'a + b'`, and `person.get_age()` / `person.set_age(3)` say to write
   `person.age` / `person.age = 3`; inside the class a bare `set_turns(3)` or `_set_open(true)` is refused the same
   way, except in a constructor, in the other accessor of that attribute, or where a local named `turns` hides it. Only a function passed as a value (`run_callback(point.get_x)`) is written by name.
-  Functions the compiler calls have fixed shapes: `func drop()`, `func to_string(): String`, `func to_json(): String` (what `JsonWriter` writes), `func equals(other: ThisClass): Boolean`, `less_than`/`greater_than(other: ThisClass): Boolean`; another
+  Functions the compiler calls have fixed shapes: `func drop()`, `func equals(other: ThisClass): Boolean`, `less_than`/`greater_than(other: ThisClass): Boolean`; another
   signature is an error that writes the one it must have. A value's text is
   `String(from: X)` on `String`: every library one is written in `common/spite/string.spite` (numbers, `Boolean`,
   `Rune`, reflection classes, `Null`, which answers every null shown), each calling its class's private `_as_text()`;
@@ -1489,14 +1492,14 @@ no reading position: every read is `read_<number>_at(position): <number>?` and a
 `write_<number>_at(position, value)` (halts outside), `read_buffer_at(position, count): Buffer?`,
 `append_buffer(other, start, count)`, `write_buffer_at(position, other, start, count)` (halts outside; overlapping runs
 of one buffer are safe), `append_string(text)` (its UTF-8 bytes), `read_string_at(position, count): String?` and
-`read_as_string(): String?`; `a == b` compares bytes, and a `Buffer` attribute goes through `BinaryWriter` and
-`BinaryReader` by value (its count, then its bytes). Prove `_at` reads
+`read_as_string(): String?`; `a == b` compares bytes, and a `Buffer` attribute becomes bytes
+by value (its count, then its bytes). Prove `_at` reads
 instead of narrowing each: `crash body + 13 <= bytes.count` proves every read inside those 13 bytes, a loop `while position + 15 <
 bytes.count()` stepping `position = position + 16` reads each record with no test, and `crash height * stride <=
 pixels.count()` proves `pixels[row * stride + column]` inside `while row < height` and `while column < stride`.
 Memory a C library hands out (a mapped GPU buffer) is a `Buffer` over it, cast from a `DynamicLibrary.CMemory`
 (see Bindings below); otherwise a program never reads or writes bytes at an address: a `File`,
-a `Tcp.Connection` and a `BinaryReader` take and answer a `Buffer`.
+a `Tcp.Connection` and a value's bytes are a `Buffer`.
 **Bytes that may be text are one holder with two reads**: `read_as_string(): String?` (`null` when not UTF-8) and
 `read_as_buffer()`, on a `File`, a `Tcp.Connection`, a `WebSocket.Message`, a datagram, an HTTP body and a `Process`'s
 output, so nothing that carries bytes forces them through a `String`.
@@ -1549,26 +1552,28 @@ counts only when `f` writes that parameter; storing it, as in `kept.append(row.c
 write through what holds it later in the same function is); an engine writes `crash not update.arguments[1].is_mutated`
 to make a system that breaks its rule a compile error
 ([metaprogramming.md](https://github.com/Spite-Language/spite_documentation/blob/master/metaprogramming.md#asking-a-question-while-compiling)).
-`JsonWriter<T>()` made once, then `write(value): String`, writes JSON, and `JsonReader<T>()`, then
-`read(text): T?`, reads it (the class `Json` only holds `Json.Value`, below; `read` is `null` on text that is not one whole value, `{} x`
-or a missing brace) (`crash` it when bad text is a bug), for any class, list, dictionary, enum, number, `Boolean`, `String` or `T?`; `JsonWriter` writes each value by calling its `to_json()`, which every type answers (a class that declares none answers the object of its attributes, written by the compiler; one that declares `func to_json(): String` is written by it everywhere, a list element or an attribute included), so it also writes any union whose members all answer it, `Json.Value` included (`JsonWriter<Json.Value>()` writes back what `JsonReader<Json.Value>()` read), and an enum value's `to_json()` is its quoted name ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json));
-`read` skips unknown keys, keeps defaults for missing ones, reads a camelCase or PascalCase key (`buyPrice`,
-`BuyPrice`) into its snake_case attribute (`buy_price`) when no attribute has the key's exact name, so never
-rename attributes to match foreign JSON, and is `null` on a value of the wrong kind (`3.7` for an `Integer`
-too); an enum reads back only as one of its values' names. A read class needs a constructor without parameters
-(the reader fills it) or a conversion such as `func Version(from: String): Version?` (the reader converts what it
-reads, from whatever the conversion takes, text or a number; with several conversions, the first one declared); a class whose first conversion takes a `Json.Value` (`func Temperature(from: Json.Value): Temperature?`) is handed the whole JSON value, a union of `Json.Number` and `Json.Text` (`text`), `Json.Flag` (`is_true`), `Json.Array` (`items: List<Json.Value?>`) and `Json.Object` (`members: Dictionary<String, Json.Value?>`), JSON `null` being a `null` `Json.Value?`, and builds itself from it, which is how numbers, `String` and `Boolean` are read; `JsonReader<Json.Value>()` reads any JSON to walk with a `switch`
-([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value)); `BinaryReader` needs the constructor. A key that is not an attribute's name goes in the serializer's
-`keys`, a map keyed by the attribute: a literal
-(`writer.keys = {Order.attributes["buy_price"]: "price"}`) is folded into the code, a map made at run time (in a
-loop, from a function) is copied when set and turned into a table by the compiler, and a map that is mixed,
-changed, held or passed on is read as the program runs (never an error); a run-time map keying anything but a public attribute holding a value halts. Writing a `Float` or `Double` that is infinity or not-a-number
-through `JsonWriter` crashes naming the value and where it is held (`shown=inf, path=Order.prices["cup"]`; the writer walks lists and dictionaries itself for this, writing what their `to_json()` would), and a direct `to_json()` on the number crashes in it (`written=inf`): check the number first
-if `null` is wanted. **Between Spite programs, and for files a Spite program reads back, use bytes instead**:
-`BinaryWriter<T>()` with `write(value): Buffer` (a `T`, never a `T?`: narrow first) and
-`BinaryReader<T>()` with `read(bytes): T?`, `null` on bytes that are not exactly one `T`; many values are one
-value, a `List<T>` or a class holding them; both are made once and reused;
-a quarter of JSON's size and more than ten times faster, with no keys, so both ends must be built from the same
+`Json` is one class holding `value`, a union of `Double`, `String`, `Boolean`, `List<Json>` and
+`Dictionary<String, Json>` (`null` for JSON null); there are no serializer classes and no `to_json()`. Any value
+converts to one and back: `var json: Json = order` (the compiler writes `Json(from: X)` from the public attributes in
+declaration order, a list as an array, an enum as its name, every number as a `Double`, a union as the member it
+holds) and `var read: Order? = json` (made without arguments, each public attribute filled from the key with its name
+or its camelCase or PascalCase spelling, `buyPrice` into `buy_price`, so never rename attributes to match foreign
+JSON; unknown keys skipped, missing ones and ones that do not convert keep their defaults; `null` when the `Json` holds
+no object). `json.text` writes JSON text (`json.pretty_text` spread over lines) and `Json().parse(text)` reads it,
+`null` on text that is not one whole value (`{} x`, a missing brace): `crash` it when bad text is a bug. Lookups chain
+like JavaScript: `json["player"]["name"]` and `json[0]` answer a `Json`, never a `Json?`, whose `value` is `null` for a
+missing key, an index out of range or a lookup on the wrong kind, so narrow once at the end
+(`if json["player"]["name"].value is String`). `Boolean`, the numbers, `String`, `List<T>` and `Dictionary<String, T>`
+convert from a `Json` answering their `?`, so `var alive: Boolean? = json["player"]["alive"]` needs no `.value`
+(whole numbers take only a whole `Double`; a list or dictionary converts each element). A class with special needs
+writes `func Temperature(from: Json): Temperature?` in its own class, and `func Json(from: Circle): Json?` in the
+program's reopen of `Json` (`spite/json.spite` beside the program, `load "../spite"`), used wherever a `Circle` is
+written. Writing JSON text holding a `Float` or `Double` that is infinity or not-a-number crashes: check the number
+first if `null` is wanted ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md)).
+**Between Spite programs, and for files a Spite program reads back, use bytes instead**: `var bytes: Buffer = order`
+and `var read: Order? = bytes`, `null` on bytes that are not exactly one `Order`; many values are one
+value, a `List<T>` or a class holding them;
+a quarter of JSON's size and much faster, with no keys, so both ends must be built from the same
 classes. An enum crosses as its number (its `=` number, else its place from 0; 1 byte when every number is 0 to 255,
 2 when 0 to 65 535, else 4 signed; a number no value has fails the read), so a numbered enum's bytes survive values
 added or reordered; a `Class` crosses as its `.fingerprint` (8 bytes) and is read back as the class among
@@ -1577,18 +1582,16 @@ added or reordered; a `Class` crosses as its `.fingerprint` (8 bytes) and is rea
 attributes crosses as the attributes the `type` asks for, in its order, and reads back as the `type`'s own object
 (`.class` is the `type`); a `type` asking for a function is refused, and JSON refuses any `type`. An attribute
 holding another object crosses as a copy of it: naming an object the other end has is the program's (a number it
-gives the object). A class whose constructor takes arguments is read when the constructor only stores each parameter (numbers, text,
-enum values) in a public attribute of its own, one line each in parameter order, with no setter of the class's own
-(`Vector3<Float>` in a list, `Color`): it is made through that constructor with the values read, bytes unchanged; any
-other such class is refused by the reader ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md#values-that-cross-between-programs)).
-A socket's or a file's bytes are a `Buffer` already, read the same way. The pair is a typed serializer, the binary twin of the JSON one: whole values in, whole values out; single numbers at positions are the `Buffer`'s own reads. To catch two ends built from
-different classes, write `writer.schema()` (a `Long` the compiler works out from the classes, free to ask) once at
-the start of a file or connection and compare it with `reader.schema()` before reading. Attributes named `_...`
-and attributes holding a singleton are left out of both. A JSON key that is not an attribute's name comes from a map
-given to the serializer, keyed by the attribute (`{MeshRecord.attributes["minimum_level_of_detail"]: "min_lod"}`);
-a class never declares `json_key_<attribute>()`, which is an error; a writer given `keys` walks the class's attributes itself, so the class's own `to_json()` is not used by it. A function value anywhere in what they see, a `type` for JSON and a `type` asking for a function for bytes, a union for the readers and `BinaryWriter`, and for `JsonWriter` a union with a member that answers no `to_json()`, is a compile error at
-the line that makes the writer or reader (`JsonReader cannot read 'Owner': 'Owner.pet' is the union Pet, ...`, `... 'Holder.pets' is the union Pet, and its member Dog answers no to_json(): ...`):
-keep what they see to the kinds above ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md)).
+gives the object). A class whose constructor takes arguments is read from bytes when the constructor only stores each
+parameter (numbers, text, enum values) in a public attribute of its own, one line each in parameter order, with no
+setter of the class's own (`Vector3<Float>` in a list, `Color`): it is made through that constructor with the values
+read; any other such class is refused ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md#values-that-cross-between-programs)).
+A socket's or a file's bytes are a `Buffer` already, read the same way; single numbers at positions are the `Buffer`'s
+own reads. Splitting a stream into messages and checking both ends' classes match are the protocol's job. Attributes
+named `_...` and attributes holding a singleton are left out of both. A function value anywhere in what they convert,
+a `type` for JSON and a `type` asking for a function for bytes, and a union for reading either or for bytes, is a
+compile error at the line that converts, naming the attribute (`a conversion from Json cannot read 'Owner':
+'Owner.pet' is the union Pet, ...`).
 Measure with `clock.elapsed()` (`var clock = Clock()` beside the attributes, a singleton), the monotonic clock: a `Duration`; subtract two readings (`clock.elapsed() - started`). Every wait is a `Duration` too: `var frame_time = Duration(16, 'milliseconds')`, then `program.sleep(frame_time)`.
 To time one function, `var benchmark = Benchmark(work)` calls `work` (no arguments, passed by name) once between two
 readings: `benchmark.answer` is what it answered (a `Benchmark<Nothing>` for one that answers nothing) and

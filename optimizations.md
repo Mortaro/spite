@@ -170,19 +170,12 @@ func points_for(golds: Integer, silvers: Integer): Integer {
 any other mention of the local (a key in a variable, a write, `count`, passing it), to a dictionary held in an
 attribute, or in an inspectable build, which keeps the dictionary a reader can inspect.
 
-### A serializer's keys are folded into its code
-
-A `JsonWriter` or `JsonReader` given a `keys` map written out where it is set holds no lookup at run time: each
-attribute's copy of the write and read functions uses the text the map gives it, or the attribute's own name for one
-the map leaves out. Every map set on the same serializer class must be the same, set before the serializer is
-compiled and never changed through an index; otherwise the program does not compile.
-
 ### A function only a replaced call reached is not compiled
 
 When the compiler replaces a call (a [fused chain](#a-chain-of-filter_-steps-runs-as-one-loop), a loop
 [in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands), a folded dictionary), the function that call
 reached is not compiled if nothing else reaches it, and neither is what only it called. The executable carries only
-code the program can run. A constructor, `drop`, `to_string` and `to_debug` are always kept.
+code the program can run. A constructor and `drop` are always kept.
 
 ### Functions whose machine code is the same are one
 
@@ -972,7 +965,7 @@ A `String` key is hashed by its bytes eight at a time. A key that is not text (a
 enum, an object) is hashed from its bits by one multiply, with no text made for it; an object is hashed by its
 identity, and a `Float` or `Double` is hashed after `0.0` and `-0.0` become one key and every not-a-number becomes
 one key. What you can observe: the time, one allocation for the table once it holds a key, and `keys`, `values`
-and `to_debug()` answering in insertion order as always. A read written twice (`if counts[word] { total = total +
+and `console.debug` answering in insertion order as always. A read written twice (`if counts[word] { total = total +
 counts[word] }`) still looks the key up twice.
 
 ### A dictionary whose keys are only ever literals hashes their addresses
@@ -981,7 +974,7 @@ When every key any dictionary of one `Dictionary<String, V>` of the program is e
 (through names, parameters, attributes, list items and dictionary values, as for the comparison above), that
 dictionary type hashes a key by its address with one multiply and compares two keys by their addresses, instead
 of walking their bytes. One key from anywhere else (a join, a text read from a file) keeps the whole type hashing
-bytes. The order is the order the keys were first set, as always, so `keys`, `values`, `each` and `to_debug()`
+bytes. The order is the order the keys were first set, as always, so `keys`, `values`, `each` and `console.debug`
 answer the same. What you can observe: the time.
 
 ## Arithmetic and checks

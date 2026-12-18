@@ -53,9 +53,8 @@ code when a reload or a REPL line first reaches it.
 | `Instant`, `Duration`, `Date`, `Time`, `DateTime`, `Period`, `TimeZone`, `TimeZones` | exact time, the calendar, time zones as presentation, ISO 8601 text (read with `var read: Instant? = text` and the rest) | [time.md](time.md) |
 | `Environment`, `Build` | run-time and compile-time settings | [programs.md](programs.md) |
 | `Reload` | how many reloads a `--hot-reload` program has swapped in, and which classes they rebuilt | [repl.md](repl.md#knowing-what-a-reload-rebuilt) |
-| `JsonWriter<T>`, `JsonReader<T>` | any value to JSON text and back | [json.md](json.md) |
-| `Buffer` | bytes, and the numbers and text laid out in them, in either byte order, read at a position | [below](#bytes-are-a-buffer) |
-| `BinaryWriter<T>`, `BinaryReader<T>` | any value to compact bytes (a `Buffer`) and back, for Spite programs talking to each other and for files | [json.md](json.md#write-and-read-bytes) |
+| `Json` | a JSON value: any value converts to one and back, `json["key"]` looks up a field, `json.text` writes JSON text and `Json().parse(text)` reads it | [json.md](json.md) |
+| `Buffer` | bytes, and the numbers and text laid out in them, in either byte order, read at a position; any value converts to bytes and back, for Spite programs talking to each other and for files ([json.md](json.md#write-and-read-bytes)) | [below](#bytes-are-a-buffer) |
 | `Vector2`, `Vector3`, `Vector4`, `Matrix3`, `Matrix4`, `Quaternion`, `AxisAlignedBox`, `Plane`, `Frustum`, `Ray`, `Color`, `CubicBezier`, `Easing`, `Noise` | game maths: points, directions, transforms, rotations, culling and picking, colours in the web's formats, curves, easings and noise | [game_maths.md](game_maths.md) |
 | `Random`, `Random.Bag<T>` | a seeded generator for games (xoshiro256\*\*, the same sequence for a seed on every machine): numbers in a range, chances, positions, shuffled orders, directions and rotations, and a bag that draws each item once; not for secrets | [game_maths.md](game_maths.md#random-numbers) |
 | `IpAddress` | an IPv4 or IPv6 address, read from text, resolved from a host name, written back as text | [below](#ipaddress) |
@@ -1524,7 +1523,7 @@ Inside a state machine the compiler writes, `receive()`, `accept` and `connect` 
 ## Bytes are a `Buffer`
 
 Bytes a program reads or writes are a `Buffer`, whoever hands them over: a `File`, a `Tcp.Connection`, a `Udp.Datagram`, a
-`WebSocket.Message`, an HTTP body, a `Process`'s output, a `BinaryWriter`. A file format or a network message is
+`WebSocket.Message`, an HTTP body, a `Process`'s output, a value converted to bytes. A file format or a network message is
 numbers laid out in bytes, so a `Buffer` reads and writes those numbers, in the byte order the format uses, at the
 position the format puts them.
 
@@ -1634,8 +1633,8 @@ records: 2
 a read past the end is null: true
 ```
 
-A whole value (a class, a `type`, a list of them) is not read number by number: `BinaryReader<T>` reads it from a
-buffer and `BinaryWriter<T>` writes it into one, the way `JsonReader<T>` and `JsonWriter<T>` do with text
+A whole value (a class, a `type`, a list of them) is not read number by number: it converts to a buffer,
+`var bytes: Buffer = order`, and back, `var read: Order? = bytes`, the way it converts to and from a `Json`
 ([json.md](json.md#write-and-read-bytes)), and a `Buffer` attribute travels by value, as its byte count, then its
 bytes. Their format is Spite's own; a format someone else defined is read with the buffer's numbers, as above.
 

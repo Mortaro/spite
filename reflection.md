@@ -718,8 +718,8 @@ The full name is the one `.name_with_outer_classes` answers, so a class at a pro
 name (`SentAppearance.Look.Hair`), while a class of a folder the program loads does not (`Shared.Look.Hair` after
 `load "../shared"`): two programs that load one folder agree on its classes' fingerprints. Renaming a class or a
 function, or moving it to another folder, gives it a new fingerprint, and the language keeps no previous name, so
-saved data that names it by fingerprint is migrated like any other rename. `BinaryWriter` writes a `Class` value as
-its fingerprint and `BinaryReader` reads it back as the class of `Class.instances` that has it, so a `buff: Class`
+saved data that names it by fingerprint is migrated like any other rename. A `Class` value becomes bytes as
+its fingerprint and is read back as the class of `Class.instances` that has it, so a `buff: Class`
 attribute or a `List<Class>` of worn parts crosses with no code of the program's
 ([json.md](json.md#a-class-value-crosses-as-its-fingerprint)).
 
@@ -1137,7 +1137,7 @@ the right read.
 #### A function value is a `Spite.Function`
 
 A function value is an instance of `Function`, so it fits any `type` whose members `Function` has
-(`type Shown { to_debug: Function<String> }`) like any other object. Named where it is made
+(`type Shown { class: Class }`) like any other object. Named where it is made
 (`var held: Shown = shout`), it is the bound
 function above. Read from a place that only holds it at run time, such as an attribute
 `var on_press: Function<Nothing>? = null` walked through `fresh.attributes` with `fresh: Shown`, it is the
@@ -2182,7 +2182,7 @@ same way, but its `.functions` is empty, since making one would run the program 
 `class`, `attributes` and `functions` belong to reflection on every class, so a class
 cannot declare an attribute or a function of its own by those names, nor a `get_` or `set_` function that would be
 read as one. One named `attributes` would otherwise hide the real list from everything that walks a class:
-`JsonReader` would read every key as a key the class does not have. The error names what the member means and a
+a conversion from `Json` would read every key as a key the class does not have. The error names what the member means and a
 name to use instead:
 
 ```gdscript title=reflection_names/reflection_names.spite entry error
@@ -2196,7 +2196,7 @@ func ReflectionNames() {
 }
 ```
 ```diagnostic
-the attribute 'attributes' has a name reflection gives every object: 'value.attributes' lists its attributes, and JsonReader, JsonWriter and every attribute walk read through it, and one of its own would hide it. Name it something else, like 'reflection_names_attributes'
+the attribute 'attributes' has a name reflection gives every object: 'value.attributes' lists its attributes, and the JSON and byte conversions and every attribute walk read through it, and one of its own would hide it. Name it something else, like 'reflection_names_attributes'
 ```
 
 The same goes for an attribute named `class` or `functions`, and for `get_class`, `get_functions` and the `set_`

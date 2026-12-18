@@ -414,7 +414,7 @@ An attribute nothing reads is an error the same way, and goes from the file the 
 exception, since only its own class can read it. Writing an attribute is not reading it, so one that is only
 assigned is still unused. A read is anything that takes the attribute's value: its name in the class's own
 functions, `thing.world` from another class, `x.attributes[attribute].value` in a template or a walk (which is how the JSON
-and binary writers and `to_debug()` read), a name written in `attributes["..."]` (`Tag.attributes["label"]`, or
+and byte conversions and `console.debug` read), a name written in `attributes["..."]` (`Tag.attributes["label"]`, or
 `attributes["_open"]` in the class itself, which names that attribute in the code), and a union's members or a `type` a class is admitted to. A walk that only looks
 at `attribute.name` or `attribute.class` reads the attribute's description, not the attribute, so an attribute
 kept only as a marker for such a walk is an error, and so is one kept only for what its constructor starts
@@ -630,11 +630,9 @@ Four things are not an alias, and stay:
   Keep a thing to yourself by naming it `_connection`, and wrap what you choose to show.
 - **The name adds something**: `is_atomic` over `atomic_singletons.contains(key)` is a question with a name of its own.
 - **The call passes something else**: `rack.scale(size, 2)`, or the parameters in another order.
-- **The language calls it by name**: `to_string()`, `to_debug()` and `to_json()` are called by the language wherever
-  an object is used as text, shown for debugging or written by `JsonWriter`
+- **The language calls it by name**: `drop()`, `equals`, `less_than` and `greater_than` are called by the language
   ([functions_and_operators.md](functions_and_operators.md#functions-the-compiler-calls-by-name)), and no caller
-  writes them out, so `to_json()` answering `text.to_json()` in `Json.Text`, or a `to_string()` answering
-  `title.to_string()`, stays.
+  writes them out, so an `equals` answering `other.id == id` stays.
 
 "The whole body" is one statement: `return` of the member, or the call alone, with or without `return`; a `get_name`
 answers `name`, so `get_name` returning `owner.name` or `owner.get_name()` is the same alias. An attribute a caller
@@ -751,7 +749,7 @@ A constructor is a call whose last name starts with an upper-case letter, so thi
 another constructor's arguments (`Label(Font())`), a generic or dotted constructor (`List<String>()`,
 `Game.Player()`) and a collection made for a call (`buffers.set(List<String>())`), in every place an argument list
 appears: a `var`, an assignment, a call standing alone, a `return`, a `fallback` or `crash`, an `if`, `while` or
-`switch`, an attribute's default and a text's hole. An object made to be read at once is not an argument: `JsonWriter<Order>().write(order)` is
+`switch`, an attribute's default and a text's hole. An object made to be read at once is not an argument: `Order().total` is
 fine, and so is `var label = Label("new")` itself.
 
 **An `if` and its `else` do not repeat the same work.** When both branches compute the same call, it is

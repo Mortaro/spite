@@ -245,9 +245,8 @@ parameter's type ([casting](values_and_types.md#numeric-types-and-the-casting-ru
 the key `"7"`, and `scores["7"]` and `scores[7]` both find it. A key that cannot be cast is the ordinary mismatch
 error any argument gets. JSON writes a text key as it is, a whole-number
 key as the number in quotes and an enum key as its name; a `Float` key or an object key has no JSON form, and
-`JsonWriter` and `JsonReader` both refuse such a dictionary, and so does `BinaryWriter` for an object key, naming the key
-type. The key type is part of a dictionary's binary `schema()`, so a dictionary keyed by text and one keyed by numbers
-never share a schema.
+`Json(from:)` and the conversion from `Json` both refuse such a dictionary, and so does `Buffer(from:)` for an object
+key, naming the key type.
 
 The key and value types are what the program means, not how it is stored: the compiler keeps a dictionary however
 is fastest, as long as every lookup answers the same ([write it plainly](write_it_plainly.md#a-class-is-what-you-mean-not-how-it-is-stored)).

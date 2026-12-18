@@ -85,7 +85,7 @@ The program starts and the prompt appears at once. A line you type runs the next
 `program.sleep`, a file or socket read) or finishes a pass of one of its loops, so it sees the program between two
 steps, never halfway through one. Once the constructor has returned, a line runs as soon as you press Enter.
 
-- **An expression prints its value**: text as it is, anything else as `to_debug()` shows it (`3`, `null`,
+- **An expression prints its value**: text as it is, anything else as `console.debug` shows it (`3`, `null`,
   `Monster { name: "Goblin", health: 30 }`, `["a", "b"]`). A statement (an assignment, a call that answers
   nothing, an `if`, a `while`) prints only what it prints itself, and so does an expression whose text is empty.
 - **`program` is the running entry instance**, and its attributes and functions can also be named bare:
@@ -623,7 +623,7 @@ worked out while compiling, so the check folds away with the branch it guards.
   the running program never imported, gets it when it swaps in: the program looks the function up in its system
   library then (`LoadLibraryA` and `GetProcAddress` on Windows), and a program that never reloads pays nothing for
   it.
-- **What new code brings in is ended at exit too.** A save or a line that first prints an object with `to_debug`
+- **What new code brings in is ended at exit too.** A save or a line that first shows an object with `console.debug`
   brings in the table that guards it against cycles, and the program frees it when it ends like one it had from the
   start, so a `--debug-memory` run still balances. The end of a `--hot-reload` or REPL build calls one function
   that ends every such piece, and a reload swaps that function like any other; other builds end them in place.

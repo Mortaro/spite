@@ -889,7 +889,7 @@ plain value the default is its literal: `0`, `0.0`, `false` or `""`, which the e
 ### `null` is the one `Null`
 
 `null` is the literal for the one instance of `Null`, a library singleton (`spite_standard_library/common/spite/null.spite`)
-whose `to_string()`, `to_debug()` and `to_json()` answer `null`, what a printed null shows. A `T?` is a `T` or that `Null`, and
+whose text is `null`, what a printed null shows. A `T?` is a `T` or that `Null`, and
 nothing of it is in memory: a null is still a null pointer or a presence flag, and no object is made. `Null` is the
 case of a `switch` that a `T?` needs (`Null: return "none"`) and what `$value_type == Null` asks of a generic.
 
@@ -901,11 +901,8 @@ and narrows: as the condition of an `if` or a `while` it is rewritten, with a `f
 ### A function every member has is called on the union
 
 A `T?` is the union of `T` and `Null`, and a union whose every member has a function is called through it directly
-([unions](#unions)). `Null` has `to_string()`, `to_debug()` and `to_json()`, so on a `T?` whose class has them too
-they need no narrowing: `text[0].to_string()` is the character, or `null` past the end, and `name.to_debug()` on a
-`String?` is `"Ada"` or `null`. The same holds where `T` is a `type` or an enum, whose values answer them
-through their own: `shown.to_debug()` on a `Shown?` (`type Shown { to_debug: Function<String> }`) calls the held
-object's `to_debug()` or answers `null`, and `mood.to_json()` on a `Mood?` is `"happy"` or `null`. Any other function or attribute of `T` is not one `Null` has, so it still waits for the value to
+([unions](#unions)). `Null` has a text, so a `T?` whose class has one shows in a hole with no narrowing: `"{text[0]}"` is the character,
+or `null` past the end. The same holds where `T` is a `type` or an enum, whose values show through their own. Any other function or attribute of `T` is not one `Null` has, so it still waits for the value to
 be narrowed: `text[0].unicode` is refused, `'text[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a
 Rune?), so 'unicode' cannot be read from it yet`.
 
@@ -946,7 +943,7 @@ func AnythingNamed() {
 So a value is always used through what its place says, and the compiler optimises from that: a function taking a
 `type` is copied for each class that reaches it ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)),
 and a list of a `type` keeps each item's class beside it. Where a value is only shown or walked, the `type` names
-that: `type Shown { to_debug: Function<String> }` takes any object, since every class answers `to_debug()`,
+that: `type Shown { class: Class }` takes any object, since every value has a class,
 and says so. `Class.instances` lists the classes of the program.
 
 The language's own classes name what they hold the same way: nothing is filled by the compiler with types
@@ -1155,7 +1152,7 @@ number counted on from another would be a guess about the world outside. An enum
 order. A number that does not fit an `Integer` is an error. Inside the program the numbers change nothing: names,
 comparisons, `switch`, `Course.values` and reading from text work as for any enum, and `var number: Integer = role`
 gives the number (`99` for `'admin'`); a value crosses into C as its number
-([foreign_libraries.md](foreign_libraries.md#declaring-a-foreign-function)), and `BinaryWriter` writes it as its
+([foreign_libraries.md](foreign_libraries.md#declaring-a-foreign-function)), and it becomes bytes as its
 number, so saved and sent bytes keep their meaning when values are added or reordered
 ([json.md](json.md#an-enum-crosses-as-its-number)). A hot reload cannot change the
 number of a value the running program already has: that is an error naming the value and both numbers, and a restart
@@ -1519,9 +1516,8 @@ answers a `Leaf` fits, and so does a `render(): Card?` or a `render(): Leaf?`, s
 
 Number classes fit by the same rule as any class: `Integer` has `to_string`, so it fits a `type` asking only for
 `to_string: Function<String>`, and `var shown: Textual = 5`, a class whose `amount: Integer` meets a member
-`amount: Textual`, and `Integer.satisfies_type(Textual)` all agree. An enum value answers `to_string`, `to_debug` and
-`to_json` (its name, its name in `'` and its name in `"`), so it fits a `type` that asks for those and nothing else. A union fits when each of its classes does. A `T?` fits only a `type`
-`null` answers too, `to_string()` and `to_debug()`, unless what is wanted is itself a `?`: a `Component?` takes
+`amount: Textual`, and `Integer.satisfies_type(Textual)` all agree. An enum value answers `to_string` (its name), so it fits a `type` that asks for that and nothing else. A union fits when each of its classes does. A `T?` fits only a `type`
+`null` answers too, `to_string()`, unless what is wanted is itself a `?`: a `Component?` takes
 a `Label?` or a `Piece?` whose classes fit `Component`, wherever the value goes, and keeps its `null`. When only some classes
 should fit, the `type` was meant to be a union ([unions](#unions)); to keep a class out, ask for more in the `type`.
 

@@ -1084,7 +1084,7 @@ needs (a `count: Integer` is enough for either), the `type` itself, and another 
 members typed the same way (`Shelf<Stocked>` with a `Stocked` that lists `price` too; one without it is refused
 like a class, `it has no function 'price'`). Each member is compared by its type as well
 as its name, so a `weight` that answers a `String` does not fit a `type` that needs an `Integer`. A `T?` fits when its `T`
-does and the `type` asks only for what null answers too, `to_string()` and `to_debug()`, each giving `null`:
+does and the `type` asks only for what null answers too, `to_string()`, giving `null`:
 `Shelf<String?>` compiles, and a null item prints as `null`, as printing a null anywhere does. A `T?` is refused
 for a `type` that needs anything else (`it may be null, and null has no function 'label'`), and so is a function
 value. A constraint names a `type`
@@ -1485,7 +1485,7 @@ at compile time:
   ([reflection.md](reflection.md#known-only-at-run-time)): a class's `.call_declarations`, the constructions its
   source writes, are in a program only when something reads them
   ([reflection.md](reflection.md#the-calls-written-in-the-source)), and a generic class such as
-  [`JsonWriter` and the rest of json.md](json.md) exists only for the types a program uses it with.
+  the walks behind [JSON and bytes](json.md) exists only for the types a program converts.
 - A **wrapper** is compiled only for the functions the program reaches that it wraps, and the appends that add
   it write nothing ([Function wrappers](#function-wrappers)); a function's `.wrappers` list exists only where it is read.
 - A **generic class** exists only for the values a program gives it, and each of its functions is compiled for one

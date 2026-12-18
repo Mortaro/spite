@@ -1244,7 +1244,7 @@ interleave.
 A frame through a function the compiler writes names that function, inlined or not, at the declaration it stands
 for: an attribute's getter and setter at the attribute's line, a markup setter that runs the pieces reading its
 attribute at that attribute's line too, and a live piece (`_live_0`) at the brace or block it runs again. One that
-stands for no single declaration, such as `to_debug()`, `to_json()` or `_attribute_defaults`, which gives a class its
+stands for no single declaration, such as a compiler-written `Json(from:)` or `_attribute_defaults`, which gives a class its
 defaults, is named by its class's file and line 1, and a call inside it at the line it was written on when there is
 one, as a default's:
 

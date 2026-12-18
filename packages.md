@@ -523,7 +523,7 @@ standard library's own classes, and a class of your own belongs in a folder of y
 
 `Spite.Internal` is the one class of the standard library that a program may not name at all: it holds the
 machinery under the library (raw memory, threads, locks), and the library offers plain forms instead, such as
-`Buffer` and `BinaryReader` for bytes. The compiler's own classes, `Spite.Fault`, `Spite.Asserts`,
+`Buffer` and its conversions for bytes. The compiler's own classes, `Spite.Fault`, `Spite.Asserts`,
 `Spite.CopyTable`, `Spite.Prompt`, `Spite.PromptPath` and `Spite.Settings`, are refused the same way (the library's
 `spite/` folders hold `Spite.Fault`, `Spite.Asserts`, `Spite.CopyTable` and `Spite.Settings`, which no `spite/`
 folder of a program may reopen). Naming any of them

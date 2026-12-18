@@ -313,7 +313,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   caller must tell that from a real answer. `crash condition` halts on
   a developer mistake. Neither takes a message: the crash report shows the values, then a `spite.frame` per
   function on the stack, the ones the compiler writes included (an attribute's getter or setter at the attribute's
-  line, `to_json` or `_attribute_defaults` at its class's file and line 1).
+  line, a compiler-written `Json(from:)` or `_attribute_defaults` at its class's file and line 1).
   An `if` with no `else` that only returns what a `fallback` would is rewritten into that `fallback` (`fixed:`), its
   condition turned around: `<` becomes `>=` only between whole numbers (`fallback count >= 0 and count <= limit`), and a
   comparison of decimals stays under `not` (`fallback not (scaled > limit)`), since NaN fails every comparison.
@@ -447,11 +447,11 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   answers (`var texture = _source.with_layer("a").texture()`). A default that reads its own type through other
   attributes (`var a = b.next()` beside `var b = a.next()`) is an error naming the circle, and one answering nothing or
   only `null` needs `var base: Thing = ...`.
-- `JsonWriter<T>()` writes a value by calling its `to_json()`, which every type answers (a class without one answers
-  the object of its attributes; declare `func to_json(): String` to write it your way), so a union whose members all
-  answer it is written too, `Json.Value` included: `JsonWriter<Json.Value>()` writes back what `JsonReader<Json.Value>()`
-  read.
-- Between Spite programs and for saves, `BinaryWriter<T>()`/`BinaryReader<T>()` carry every value a message holds
+- JSON is the class `Json` (`value`: a union of `Double`, `String`, `Boolean`, `List<Json>`, `Dictionary<String, Json>`):
+  `var json: Json = order`, `var read: Order? = json`, `json.text`, `Json().parse(text)`, and chained lookups
+  `json["player"]["name"]` that answer a `Json` with a null value when missing. No `JsonWriter`, `JsonReader` or
+  `to_json()`; a class with special needs writes `Json(from: X)` in the program's reopen of `Json`.
+- Between Spite programs and for saves, `var bytes: Buffer = value` and `var read: T? = bytes` carry every value a message holds
   with no code of yours: an enum as its number (number an enum's values with `=` so saves survive reordering), `T?`,
   lists and dictionaries of them, a `Class` as its `.fingerprint` (read back from `Class.instances`, the program's own
   classes), and a value held through a `type` of attributes as those attributes (read back as the `type`'s object). Not

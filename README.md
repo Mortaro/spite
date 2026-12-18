@@ -122,8 +122,7 @@ with a link to the next.
     the console, the program, sockets, and the floor the library is built on.
 17. [collections.md](collections.md): `List` and `Dictionary` as library code, member templates, chains that
     run as one loop, templates of your own.
-18. [json.md](json.md): `JsonWriter`/`JsonReader` and `BinaryWriter`/`BinaryReader`: any value to JSON text or
-    compact bytes and back.
+18. [json.md](json.md): `Json` and `Buffer`: any value converts to JSON or compact bytes and back.
 19. [time.md](time.md): instants, durations, the calendar, time zones as presentation, and ISO 8601 text.
 20. [game_maths.md](game_maths.md): vectors, matrices and quaternions for games: `Vector3`, `Matrix4`,
     `Quaternion`, boxes, frustums and rays, column-major, Vulkan clip space, and what each operation costs.

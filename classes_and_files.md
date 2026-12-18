@@ -510,8 +510,9 @@ constructor leaves one of the library's attributes without a value, the error is
 program's file and names the library's declaration as its second place: `the attribute 'name' has no default, so
 the constructor gives it its value, but the attribute is declared at spite_standard_library://common/spite/volume.spite:3
 and the class is built by this constructor, where the constructor never gives it one`.
-`JsonReader` and `BinaryReader` make the object with its constructor without parameters before they fill it, and
-refuse a class whose constructor takes arguments, so they never leave such an attribute without a value either.
+The conversions the compiler writes from `Json` and from `Buffer` make the object with its constructor without
+parameters before they fill it, and refuse a class whose constructor takes arguments, so they never leave such an
+attribute without a value either.
 
 Inside its group (singletons, public, private), an attribute without a default written above one with a default
 is moved below it (a `fixed:` line), since a file is ordered: the singleton line, generic lines, enums, unions,
@@ -1072,9 +1073,10 @@ Likewise `class`, written bare inside any function, is the instance's own `Class
 
 ## Printing a class
 
-`console.print` writes each value's `to_string()`, so a class prints once it says how, and printing one that does
-not is a compile error naming `to_string`. `console.debug` needs nothing: every class has a `to_debug()` that shows
-its name and attributes ([standard_library.md](standard_library.md#console)).
+`console.print` writes each value's text, `String(from: X)`, so a class prints once the program's reopen of `String`
+says how, and printing one that has none is a compile error naming `String(from:)`
+([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)). `console.debug` needs nothing:
+it shows any value's class and public attributes by reflection ([standard_library.md](standard_library.md#console)).
 
 ```gdscript title=printing_a_class/lamp.spite
 var lit = false

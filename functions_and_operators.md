@@ -338,10 +338,10 @@ no type of every class, and a `type` or union with no members is refused. A func
 compiled once for each class that reaches it, so a number, a `Boolean` or an enum value passed to it arrives as
 itself; stored in a `List<Shown>` it keeps its class beside it, and `if shown.class == Health` narrows it back. A
 value of a union passed where a `type` is wanted brings the union's members into the shape, so a function the
-members share can be called on it. An enum value answers `to_string()` (its name) and `to_debug()`, which is all a
+members share can be called on it. An enum value answers `to_string()` (its name), which is all a
 shape can ask of it, and `.class` read through the shape names the value's real class (`Integer`, the enum). Where a
-value is only shown, walked or kept, the `type` says so: every class answers `to_debug()`, so
-`type Shown { to_debug: Function<String> }` takes any object, numbers included.
+value is only shown, walked or kept, the `type` says so: every value has a `class`, so
+`type Shown { class: Class }` takes any object, numbers included.
 
 A value reflection reads has a type the program names too: `Attribute<Value>.value` is a `Value`, which a
 function taking attributes names ([reflection.md](reflection.md#a-class-and-an-instance-of-it)). Calling `to_string()`
@@ -349,8 +349,8 @@ on a value typed by a `type`, or showing it in a hole, goes through the compiler
 ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)): every class that reaches
 it needs its own, and nothing stands in for a missing one.
 
-A `T?` fits a `type` unnarrowed only when null can answer everything the `type` asks, which is `to_string()` and
-`to_debug()`: both answer `null` for it. So `console.print(found.value)` and `console.debug(found.value)` with a
+A `T?` fits a `type` unnarrowed only when null can answer everything the `type` asks, which is `to_string()`:
+it answers `null` for it. So `console.print(found.value)` and `console.debug(found.value)` with a
 `found: Attribute<Console.Printable?>` show `null` when the attribute holds none, and so does a hole
 `"{found.value}"`, or one on a `T?` of a `type` that asks for `to_string()` (`var held: Shown? = null`, `"[{thing.held}]"` shows `[null]`), while `found.value.to_string()` needs it
 narrowed first. Any other `type` needs the value narrowed first, or proven present
@@ -1147,32 +1147,26 @@ signature is dictated from outside, and one of a function that replaces another 
 ## Functions the compiler calls by name
 
 Some functions are never called by the program's own code: the compiler calls them itself. `drop()` runs when the
-last reference to an object goes ([memory.md](memory.md)), `to_string()` wherever an object is used as text,
-`to_debug()` wherever it is shown for debugging, `to_json()` wherever `JsonWriter` writes it
-([json.md](json.md#every-type-answers-to_json)), and `equals`, `less_than` and `greater_than` for `==`, `<` and
-`>`. Each has a signature the compiler enforces, and declaring one with another is an error that writes the one
-it must have, since a `drop` with a parameter could never run, an `equals` with two would leave `==` comparing
-identity, and a `to_debug` answering a number would be shown as text; the parameter of `equals`, `less_than` and
-`greater_than` must be the class itself, because a comparison with another type is never the one the operator calls:
+last reference to an object goes ([memory.md](memory.md)), and `equals`, `less_than` and `greater_than` for `==`, `<`
+and `>`. Each has a signature the compiler enforces, and declaring one with another is an error that writes the one
+it must have, since a `drop` with a parameter could never run and an `equals` with two would leave `==` comparing
+identity; the parameter of `equals`, `less_than` and `greater_than` must be the class itself, because a comparison
+with another type is never the one the operator calls:
 
 | Function | Signature |
 |---|---|
 | `drop` | `func drop()` |
-| `to_string` | `func to_string(): String` |
 | `equals` | `func equals(other: Class): Boolean` |
-| `to_debug` | `func to_debug(): String` |
-| `to_json` | `func to_json(): String` |
 | `less_than` | `func less_than(other: Class): Boolean` (`<` and `>=`) |
 | `greater_than` | `func greater_than(other: Class): Boolean` (`>` and `<=`) |
 
-Every `to_string()` and `to_debug()` of the library is written in its class in
-[spite_standard_library](https://github.com/Spite-Language/spite_standard_library), as readable Spite: the numbers,
-`Boolean`, `String`, `Rune`, the reflection classes, `List` and `Dictionary` (`to_debug()` only), and `Null`
-(`common/spite/null.spite`). A part only the compiler can do is an intrinsic the written function calls, as
-`Integer.to_string()` calls `_append_whole` for the digits. A null shown anywhere, in a hole, by `console.debug`,
-through a `type` or as an attribute of an automatic `to_debug()`, is `Null`'s own `to_string()` or `to_debug()`.
-The compiler writes only what has no class to hold it: an enum value's name, and the automatic `to_debug()` of a class
-that declares none ([standard_library.md](standard_library.md#console)).
+A value's text is no function of its class but a conversion, `String(from: X)`
+([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)), and its JSON is `Json(from: X)`
+([json.md](json.md#a-class-converts-to-json)); `console.debug` shows any value by reflection
+([standard_library.md](standard_library.md#console)). The library's are written as readable Spite in
+[spite_standard_library](https://github.com/Spite-Language/spite_standard_library), and a part only the compiler can
+do is an intrinsic the written function calls, as `String(from: Integer)` calls `_append_whole` for the digits. The
+compiler writes only what has no class to hold it: an enum value's name.
 
 ```gdscript title=drop_with_parameter/handle.spite
 var open = true
