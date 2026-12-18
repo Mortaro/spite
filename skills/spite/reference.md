@@ -42,7 +42,8 @@ spite --player-count=2                  a field the program's spite/build.spite 
 ```
 
 **Iterate on the running program, not by rebuilding**. Start it once with a plain `spite` (the development build:
-hot reload, and lines on the first free port from 41000, printed and written to `.spite/build/<name>.repl_port`;
+hot reload, and lines on the first free port from 41000, held from the first try so programs started together never
+share one, printed and written to `.spite/build/<name>.repl_port`;
 D4690) and keep it running. It ends when its constructor returns, unless a client is connected then; `spite
 --repl-port=4000` stays up after the constructor until a line calls `Program().exit(0)`. The port belongs to that run:
 a run the program starts of its own executable (each test `Test` runs apart) goes on without it (on a given port
@@ -112,8 +113,9 @@ library's class is reopened only from a loaded folder named `spite`: the one bes
 (`repo/game/` the program, `repo/spite/string.spite`, `repo/spite/class.spite`, `repo/spite/build.spite`,
 `repo/spite/environment.spite`), which the entry loads with `load "../spite"`, and one inside a loaded folder
 (`patches/spite/` in a loaded `patches/`). A `spite/` inside the program's folder is a folder like any other: the
-compiler moves it to `../spite/` and adds the `load`, with `fixed:` lines, and refuses when `../spite/` already holds
-a file of that name, or when the program's folder is its repository's top (move the source down: `repo/game/game/`
+compiler moves it to `../spite/` and adds the `load` (or rewrites a `load "spite"` already there), with `fixed:` lines,
+and refuses when `../spite/` already holds a file of that name, when other programs sit beside the program's folder
+(the `spite/` there would reopen the library for them too), or when the program's folder is its repository's top (move the source down: `repo/game/game/`
 beside `repo/game/spite/`). Several programs in one folder share the `spite/` beside them; a package reopens the
 library from a `spite/` beside its own folder, which it loads. A call the library's class lacks while a root file is
 named like it says to move that file to `../spite/`. Every loaded folder is a root class
@@ -137,9 +139,10 @@ thing. A class that hides another class visible from a class around it (`Physics
 library's `Vector3` is fine, and hides it inside `Geometry`). A loaded root's folder named like another loaded root
 (`framework/projectile/` beside a loaded `projectile/`) reopens that root, so `Framework.Projectile.Spot` written
 anywhere is that hiding error, naming both folders and suggesting nothing: give the folder a name no root has. Three or more classes in one folder whose names start with the
-same whole word (`HighBlock`, `HighFunction`, `HighValue`) are an error: move them into the folder `high/` and name
-them `Block`, `Function`, `Value` (only the program's own classes count, so `spite/function.spite` reopening
-`Function` is fine). `load "folder"` inside a function loads another package (it takes literal text: a
+same whole word (`HighBlock`, `HighFunction`, `HighValue`) are moved by the compiler into the folder `high/` and named
+`Block`, `Function`, `Value` (only the program's own classes written in files count, so `spite/function.spite` reopening
+`Function` is fine, and folders never count: `network_client/`, `network_server/`, `network_shared/` side by side are
+fine, D5002). `load "folder"` inside a function loads another package (it takes literal text: a
 folder path relative to the file, never absolute, or `repository@commit/folder` for a pinned repository; only its last
 folder, the root and its class, must be snake_case); a file at the same dotted path
 reopens the class: same-named functions, attributes and enums replace (an enum declared again is its whole new
@@ -216,7 +219,8 @@ func is_alive(): Boolean {
   (`var console = Console()`), public variables, private variables (`_name`), each group with a default before
   those without one, the constructor, conversions, presets, public functions, then private functions (`a file holds
   declarations and nothing else` for a statement at file level). One blank line stands between two groups of
-  variables that both have some, none inside a group. A file in the wrong order is put back in order by the compiler
+  variables that both have some, none inside a group. A class of another system's library (`Windows.Kernel32` in a
+  Linux build) counts as that library makes it, so a file is grouped the same for every target. A file in the wrong order is put back in order by the compiler
   (`fixed: ... moved it up, since a file is ordered`), stable inside each group, comments moving with their function;
   a file the program loads from past its folder is grouped too when it is in the program's repository (the nearest
   folder at or above the program holding `.git`; a stale `.git` pointer counts as none), which also takes the fixes found after building (a needless check, a loop a member
@@ -834,6 +838,8 @@ its read is the error everywhere.
 - A call between a proof and a read undoes the proof when the called code (followed all the way down) may assign
   an attribute the proof reads or shrink a list it reads (`'items[0]' was proven before line 9, where 'trim(...)' may shrink what it reads, ...`; through other functions it names them, `'item_outer_height(...)', through 'Game.counted' and 'Game.trim', may shrink ...`, and so does a call that may assign, a function value by the attribute that holds it and where the program set it (`'pause(...)', through 'on_pause' (set to 'Program.close_stream' at program/program.spite:6) and 'Streams.close', may assign '_stream' again`; the function held in 'on_pause' when nothing in the program sets it), told once per call however many reads follow it, which is how a package's proof refused only beside some program points at that program's code); that holds however the call's answer is used, `fallback items.remove_first()` and `if trim() { }` included. Prove it again after such a call, or read what you need
   before it. A call that cannot change it keeps the proof, and so does a constructor's write through an attribute only its own default makes a new object (`var workshop = Workshop()`, then `workshop.hero = this`, a setter's write included). Calling a function value reaches only the functions that can flow into what it calls (the local, parameter, attribute, list or generic class like an observer's subscribers it was stored in, over the whole program), so a subscriber that cannot write what was proven keeps the proof; where the value cannot be followed it reaches every function taken as a value with its signature (every function value when none is taken with it); a function subscribed only to a `List` or `Dictionary` the compiler can follow (through attributes, public or not, locals, parameters and answers, never stored as an item of another collection, read through a `type` or converted, as a live piece's list is) is reached only by the changes made on that list, wherever in the program, never by an `append` on another list of the same type elsewhere; a function value handed to a function that never calls it (the `==` of two function values, an observer's `unsubscribe`) counts as nothing there; a function value handed to a function that only calls it counts as called where it is handed, whatever holds it, so one read from an attribute and handed so (`apply(this.listener)`) undoes a proof the listener may change and a read past it is refused (`'this.thing' was proven before line 12, where 'apply(...)', which reaches 'Clearer.clear', may assign 'thing' again, ...`); a call into C reaches only the functions handed to a `ForeignCallback` and what they reach.
+  A `drop()` that may run counts at every call, unless no object of its class ever leaves the functions that make it (made straight into a local, never stored, passed, returned, tested or called on, its class holding only numbers, enums, texts and singletons): then it counts only in those functions, so a function nobody calls that lets go of such an object undoes no proof elsewhere.
+  An assignment over an object (`shrinker = null`, `holder.x = other`) lets go of what it overwrites, so it counts like a call that runs those drops (`'registry.names[0]' was proven before line 17, where the assignment, letting go of what it overwrites, runs 'Game.Shrinker.drop', which may shrink what it reads, ...`): read first, or prove it again after the assignment.
   A call earlier in the same statement counts the same way (`var sum = clear_count(rack) + rack.item.number` is refused; read first, `rack.item.number + clear_count(rack)`, or hold it in a `var` before the call), and so does a getter that writes. A write or call in a `then` does not undo a proof for its `else`.
   A list proof also falls to a shrink through anything that may be the same list: a local (`var alias = items`, `alias.clear()`), a parameter, a call or write that gives the attribute a new list (`shelf.renew()`), and a count kept in a `var` before such a call (`var total = items.count()`, `trim()`, `while index < total` is refused). A list made in the function, or a `copy()`, counts only once it is stored or passed.
 - A `T?` number of any width is narrowed before arithmetic, a comparison, a store or a call: `total + pair` with a `Short?` `pair` is an error (`this value may be null (it is a Short?), but an Integer is needed: ...`), and so is `-pair`. A `Short?` widens into an `Integer?` keeping its null. Only `==` and `!=` need no narrowing.
@@ -1425,7 +1431,7 @@ its read is the error everywhere.
   `children` is an ordinary one (`children={parts}`). A missing parameter or an attribute naming none is an error at
   the tag naming the function and parameter.
 - Generated locals are `<tag in snake case>_<line>` (`view_3`), so crash reports and `locals` read like the code.
-  The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a fix found after building is written in a file holding tags too, except inside a function that holds tags (told as an error there); a loop a member template replaces, and the local it then only returns, is written even there, into the file as it is written, tags and all.
+  The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a fix found after building is written in a file holding tags too, inside a function that holds tags as well when its statement holds no tag (a statement holding a tag, and a guarding `if` that would move tags, keep the error); a loop a member template replaces, and the local it then only returns, is written even there, into the file as it is written, tags and all.
 - `children` (and any `set_children`) comes from the library a tag's class belongs to (the render library), never
   from Spite. Markup by ordinary calls still works.
 - A component is built from its constructor: there is no kept render, no retained tree and no fragment, and a
@@ -1531,7 +1537,8 @@ made and its own slot (checked held once when it runs); `list.each(f)`, `list.ma
 the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when `f` is named at the call (not a `var`
 holding a function), and `map` still answers in order; a pass may take `fallback`s and call a singleton's
 function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
-calls down and they run after the loop, in the list's order); bands take small chunks of the list in turn, so uneven
+calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
+order); bands take small chunks of the list in turn, so uneven
 passes balance across the threads; what it runs at once prints what running in order prints, and the first crash stops
 the program. Counts are atomic only in code a band or other work runs; the code around the bands counts plainly.
 There is no lock, atomic or thread-local class to name: keep per-thread data in locals and shared data
