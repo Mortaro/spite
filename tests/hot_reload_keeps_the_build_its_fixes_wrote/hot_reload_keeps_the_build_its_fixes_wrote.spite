@@ -2,59 +2,120 @@ var console = Console()
 var program = Program()
 var build = Build()
 
+var compiler = ""
+var library = ""
+var child = ""
+
 # ../../../spite_documentation/repl.md#how-it-works
 func HotReloadKeepsTheBuildItsFixesWrote() {
     var outside = "{build.program}/../kept_fixes"
-    var child = "{outside}/quick"
+    child = "{outside}/quick"
     make_a_folder(outside)
     make_a_folder(child)
     copy_a_text("quick.txt", "{child}/quick.spite")
-    copy_a_text("runs.txt", "{outside}/runs.ps1")
     var here = program.working_directory()
     crash here
-    var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
-    var library = "{here}/../spite_standard_library"
-    var script = "{outside}/runs.ps1".replace("/", "\\")
-    var folder = child.replace("/", "\\")
-    var arguments = [
-        "-NoProfile"
-        "-ExecutionPolicy"
-        "Bypass"
-        "-File"
-        script
-        "-compiler"
-        compiler
-        "-library"
-        library
-        "-folder"
-        folder
-    ]
-    var running = Process("powershell.exe", arguments)
+    var named = program.environment("SPITE_COMPILER")
+    crash named
+    compiler = named
+    library = "{here}/../spite_standard_library"
+    var built = "{child}/.spite/build"
+    remove_a_file("{built}/{executable_name()}")
+    remove_a_file("{built}/quick.build_key")
+    remove_a_file("{built}/quick.build_host")
+    remove_a_file("{built}/quick.build_kept")
+    run_once("first run")
+    var source = read_a_text("{child}/quick.spite")
+    var fixed = not source.contains(": Float")
+    console.print("the start wrote its fix: {fixed}")
+    run_once("second run")
+    run_once("third run")
+    stop_the_compile_server(built)
+}
+
+func executable_name(): String {
+    if build.target_operating_system == "windows" {
+        return "quick.exe"
+    }
+    return "quick"
+}
+
+func run_once(step: String) {
+    var arguments = ["--hot-reload", "--standard-library-path={library}"]
+    var running = Process(compiler, arguments)
+    var child_path: Path? = child
+    crash child_path
+    running.working_directory = child_path
+    running.with_errors = true
     var code = running.run()
     crash code
     var printed = running.read_output_as_string()
     crash printed
-    var lines = printed.split("\n")
-    lines.each(print_a_line)
+    var ran = printed.contains("quick runs")
+    var said = read_a_text("{child}/.spite/build/quick.build_kept").trim()
+    var forward = said.replace("\\", "/")
+    var hidden = with_folders_hidden(forward)
+    console.print("{step} printed: {ran}")
+    console.print("{step} kept: {hidden}")
 }
 
-func print_a_line(line: String) {
-    var trimmed = line.trim()
-    fallback not trimmed.is_empty()
-    console.print(trimmed)
+func with_folders_hidden(text: String): String {
+    var words = text.split(" ")
+    var hidden = words.map(with_its_folder_hidden)
+    return hidden.join(" ")
+}
+
+func with_its_folder_hidden(word: String): String {
+    if not is_absolute(word) {
+        return word
+    }
+    var parts = word.split("/")
+    var name = parts.last()
+    crash name
+    return "<folder>/{name}"
+}
+
+func is_absolute(word: String): Boolean {
+    if word.starts_with("/") {
+        return true
+    }
+    var drive = word.index_of(":/")
+    fallback drive
+    return drive == 1
+}
+
+func stop_the_compile_server(folder: String) {
+    var port_path: Path? = "{folder}/quick.compile_server"
+    crash port_path
+    var port_file = File(port_path)
+    fallback port_file.exists()
+    var told = port_file.read_as_string()
+    fallback told
+    var parts = told.trim().split(" ")
+    fallback parts.count() == 2
+    var id = parts[1]
+    write_a_text("{folder}/quick.compile_server_stop_{id}", id)
+    var port_text = parts[0]
+    var port: Integer? = port_text
+    fallback port
+    var socket = Tcp.Client()
+    if socket.connect_locally(port) and socket.write_line("stop") {
+        socket.close()
+    }
 }
 
 func copy_a_text(name: String, to: String) {
-    var from_path: Path? = "{build.program}/{name}"
-    crash from_path
-    var from_file = File(from_path)
-    var text = from_file.read_as_string()
+    var text = read_a_text("{build.program}/{name}")
+    write_a_text(to, text)
+}
+
+func read_a_text(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
     crash text
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
-    crash to_file.write_string(text)
+    return text
 }
 
 func make_a_folder(path: String) {
@@ -63,4 +124,19 @@ func make_a_folder(path: String) {
     var folder = Directory(folder_path)
     fallback not folder.exists()
     crash folder.create()
+}
+
+func write_a_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func remove_a_file(path: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    crash file.remove()
 }
