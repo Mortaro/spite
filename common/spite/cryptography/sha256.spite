@@ -140,7 +140,7 @@ func _digest(source: Buffer, source_length: Integer): Buffer {
     var index = 0
     while index < 8 {
         var initial = _initial_state[index]
-        crash initial
+        crash initial is UnsignedInteger
         state.write_unsigned_integer_little_endian_at(index * 4, initial)
         index = index + 1
     }
@@ -153,7 +153,7 @@ func _digest(source: Buffer, source_length: Integer): Buffer {
     var copied = 0
     while copied < rest {
         var held = source[offset + copied]
-        crash held
+        crash held is Byte
         tail[copied] = held
         copied = copied + 1
     }
@@ -181,7 +181,7 @@ func _digest(source: Buffer, source_length: Integer): Buffer {
 
 func _state_word(room: Buffer, at: Integer): UnsignedInteger {
     var held = room.read_unsigned_integer_little_endian_at(at)
-    crash held
+    crash held is UnsignedInteger
     return held
 }
 
@@ -189,7 +189,7 @@ func _compress(state: Buffer, source: Buffer, source_at: Integer, schedule: Buff
     var index = 0
     while index < 16 {
         var word = source.read_unsigned_integer_big_endian_at(source_at + index * 4)
-        crash word
+        crash word is UnsignedInteger
         schedule.write_unsigned_integer_little_endian_at(index * 4, word)
         index = index + 1
     }
@@ -222,7 +222,7 @@ func _compress(state: Buffer, source: Buffer, source_at: Integer, schedule: Buff
         var others = inverted.bits_and(working_g)
         var choice = chosen.bits_exclusive_or(others)
         var constant = _round_constants[round]
-        crash constant
+        crash constant is UnsignedInteger
         var scheduled = _state_word(schedule, round * 4)
         var first_sum = working_h.wrapping_sum(big_e)
         first_sum = first_sum.wrapping_sum(choice)

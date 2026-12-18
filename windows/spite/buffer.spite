@@ -5,7 +5,7 @@ func _read_wide_string_at(at: Integer, characters: Integer): String? {
         return ""
     }
     var wide = read_buffer_at(at, characters * 2)
-    fallback wide and wide.filled_bytes == characters * 2
+    fallback wide is Buffer and wide.filled_bytes == characters * 2
     var only_valid = 128
     return _utf8_of_wide(_utf8_code_page, only_valid, wide, characters)
 }
@@ -15,8 +15,8 @@ func _wide_characters_before_zero(at: Integer, most: Integer): Integer {
     while found < most {
         var low = this[at + found * 2]
         var high = this[at + found * 2 + 1]
-        crash low
-        crash high
+        crash low is Byte
+        crash high is Byte
         if low == 0 and high == 0 {
             return found
         }

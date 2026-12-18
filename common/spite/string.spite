@@ -484,20 +484,20 @@ func split(separator: String): List<String> {
     var found = _found_at(separator, 0)
     while found >= 0 {
         var piece = slice(start, found)
-        crash piece
+        crash piece is String
         pieces.append(piece)
         start = found + separator._length
         found = _found_at(separator, start)
     }
     var rest = slice(start, _length)
-    crash rest
+    crash rest is String
     pieces.append(rest)
     return pieces
 }
 
 func _as_text(): String {
     var sliced = slice(0, _length)
-    crash sliced
+    crash sliced is String
     return sliced
 }
 
@@ -510,14 +510,14 @@ func _quoted(): String {
         var escape = _debug_escape_of(code)
         if not escape.is_empty {
             var kept = slice(start, index)
-            crash kept
+            crash kept is String
             quoted = "{quoted}{kept}{escape}"
             start = index + 1
         }
         index = index + 1
     }
     var rest = slice(start, _length)
-    crash rest
+    crash rest is String
     return "\"{quoted}{rest}\""
 }
 
@@ -602,7 +602,7 @@ func get_lines(): List<String> {
         if piece.ends_with("\r") {
             var piece_length = piece.length
             var kept = piece.slice(0, piece_length - 1)
-            crash kept
+            crash kept is String
             pieces[index] = kept
         }
         index = index + 1
@@ -620,7 +620,7 @@ func get_trimmed(): String {
         end = end - 1
     }
     var sliced = slice(start, end)
-    crash sliced
+    crash sliced is String
     return sliced
 }
 
@@ -692,7 +692,7 @@ func _bytes(): Buffer {
 
 func _append_code(code: Integer) {
     var written: Byte? = code
-    crash written
+    crash written is Byte
     _append_byte(written)
     _length = _length + 1
 }
@@ -883,7 +883,7 @@ func _characters(): List<String> {
     var index = 0
     while index < _length {
         var character = slice(index, index + 1)
-        crash character
+        crash character is String
         characters.append(character)
         index = index + 1
     }
@@ -1188,7 +1188,7 @@ func _shifted_case(first: Integer, last: Integer, shift: Integer): String {
         var code: Integer = _byte_at(index)
         if code >= first and code <= last {
             var turned: Byte? = code + shift
-            crash turned
+            crash turned is Byte
             shifted._set_byte_at(index, turned)
         }
         index = index + 1
@@ -1217,7 +1217,7 @@ func _words(): List<String> {
         if separates or _starts_a_word_at(index) {
             if start < index {
                 var word = slice(start, index)
-                crash word
+                crash word is String
                 words.append(word)
             }
             start = index
@@ -1229,7 +1229,7 @@ func _words(): List<String> {
     }
     if start < _length {
         var last = slice(start, _length)
-        crash last
+        crash last is String
         words.append(last)
     }
     return words
@@ -1263,9 +1263,9 @@ func _inflected(to_plural: Boolean): String {
     var own_length = length
     var start = _last_word_start()
     var head = slice(0, start)
-    crash head
+    crash head is String
     var word = slice(start, own_length)
-    crash word
+    crash word is String
     var lower = word.lower_case
     var changed = lower
     if to_plural {
@@ -1304,11 +1304,11 @@ func _cased_like(original: String, changed: String): String {
     var first = original.byte_at(0)
     if first >= 65 and first <= 90 {
         var first_letter = changed.slice(0, 1)
-        crash first_letter
+        crash first_letter is String
         var head = first_letter.upper_case
         var changed_length = changed.length
         var rest = changed.slice(1, changed_length)
-        crash rest
+        crash rest is String
         return head + rest
     }
     return changed
@@ -1328,7 +1328,7 @@ func _irregular(word: String, to_plural: Boolean): String {
 func _irregular_plural(word: String): String {
     var table = irregulars
     var plural = table[word]
-    if plural {
+    if plural is String {
         return plural
     }
     var plurals = table.values
@@ -1349,7 +1349,7 @@ func _irregular_singular(word: String): String {
     while index < plurals.count {
         if plurals[index] == word {
             var singular = singulars[index]
-            crash singular
+            crash singular is String
             return singular
         }
         index = index + 1
@@ -1360,7 +1360,7 @@ func _irregular_singular(word: String): String {
 func _cut(word: String, count: Integer): String {
     var kept = word.length - count
     var sliced = word.slice(0, kept)
-    crash sliced
+    crash sliced is String
     return sliced
 }
 
@@ -1669,7 +1669,7 @@ func _decimal_bits(significand_bits: Integer, exponent_bits: Integer): Long {
     var one = List<Long>()
     var denominator = _big_multiply_add(one, 1, 1)
     var power: Integer? = decimal_exponent
-    crash power
+    crash power is Integer
     if power > 0 {
         numerator = _big_times_power_of_ten(numerator, power)
     } else {
@@ -1677,7 +1677,7 @@ func _decimal_bits(significand_bits: Integer, exponent_bits: Integer): Long {
     }
     var bias = all_ones / 2
     var bias_integer: Integer? = bias
-    crash bias_integer
+    crash bias_integer is Integer
     var lowest = 2 - bias_integer - significand_bits
     var numerator_length = _big_bit_length(numerator)
     var denominator_length = _big_bit_length(denominator)
@@ -1780,7 +1780,7 @@ func _decimal_exponent_reading_digits(digits: List<Integer>): Long {
     var trailing_zero = true
     while trailing_zero and not digits.is_empty {
         var last = digits.last
-        crash last
+        crash last is Integer
         trailing_zero = last == 0
         if trailing_zero {
             var kept = digits.count - 1
@@ -1889,7 +1889,7 @@ func _big_halved(number: List<Long>): List<Long> {
     var index = number.count - 1
     while index >= 0 {
         var limb = number[index]
-        crash limb
+        crash limb is Long
         var value = carry * limb_base + limb
         made[index] = value / 2
         carry = value % 2
@@ -1903,7 +1903,7 @@ func _big_trim(number: List<Long>) {
     var trimming = true
     while trimming and not number.is_empty {
         var last = number.last
-        crash last
+        crash last is Long
         trimming = last == 0
         if trimming {
             var kept = number.count - 1
@@ -1923,7 +1923,7 @@ func _big_compare(first: List<Long>, second: List<Long>): Integer {
     while index >= 0 {
         var first_limb = first[index]
         var second_limb = second[index]
-        crash first_limb and second_limb
+        crash first_limb is Long and second_limb is Long
         if first_limb > second_limb {
             return 1
         }
@@ -1964,7 +1964,7 @@ func _big_subtract(first: List<Long>, second: List<Long>): List<Long> {
 
 func _big_bit_length(number: List<Long>): Integer {
     var top = number.last
-    fallback top
+    fallback top is Long
     var bit_count = number.count * 32 - 32
     var left = top
     while left > 0 {

@@ -619,7 +619,7 @@ func _truncated(value: Double): Double {
         return value
     }
     var whole: Long? = value
-    crash whole
+    crash whole is Long
     var truncated: Double = whole
     return _with_sign_of(truncated, value)
 }
@@ -1382,9 +1382,9 @@ func _shortest_text(value: Double, significand_limit: Long, lowest_exponent: Lon
         var candidate_exponent = digits_exponent + candidate.length - precision
         if precision < candidate.length {
             var cut: Integer? = precision
-            crash cut
+            crash cut is Integer
             var sliced_candidate = candidate.slice(0, cut)
-            crash sliced_candidate
+            crash sliced_candidate is String
             candidate = sliced_candidate
         }
         candidate = _without_trailing_zeros(candidate)
@@ -1443,7 +1443,7 @@ func _exact_digits(multiplier: Long, exponent: Long): String {
     var limb_index = limbs.count - 1
     while limb_index >= 0 {
         var limb = limbs[limb_index]
-        crash limb
+        crash limb is Long
         var divisor: Long = 100000000
         while divisor > 0 {
             var digit = limb / divisor % 10
@@ -1504,14 +1504,14 @@ func _rounded_digits(digits: String, count: Long): String {
     var index: Long = 0
     while index < count {
         var place: Integer? = index
-        crash place
+        crash place is Integer
         var code = digits.byte_at(place)
         codes.append(code)
         index = index + 1
     }
     if _rounds_up(digits, count) {
         var position: Integer? = count
-        crash position
+        crash position is Integer
         while _code_in(codes, position) == 57 {
             codes[position] = 48
             position = position - 1
@@ -1522,7 +1522,7 @@ func _rounded_digits(digits: String, count: Long): String {
     var rounded = ""
     var start = 1
     var first = codes[0]
-    crash first
+    crash first is Integer
     if first != 48 {
         start = 0
     }
@@ -1538,13 +1538,13 @@ func _rounded_digits(digits: String, count: Long): String {
 
 func _code_in(codes: List<Integer>, position: Integer): Integer {
     var code = codes[position]
-    crash code
+    crash code is Integer
     return code
 }
 
 func _rounds_up(digits: String, count: Long): Boolean {
     var place: Integer? = count
-    crash place
+    crash place is Integer
     var next = digits.byte_at(place)
     if next != 53 {
         return next > 53
@@ -1566,7 +1566,7 @@ func _without_trailing_zeros(digits: String): String {
         end = end - 1
     }
     var sliced = digits.slice(0, end)
-    crash sliced
+    crash sliced is String
     return sliced
 }
 
@@ -1626,19 +1626,19 @@ func _fixed_text(digits: String, exponent: Long): String {
     }
     var point: Integer = exponent + 1
     var whole = digits.slice(0, point)
-    crash whole
+    crash whole is String
     var fraction = digits.slice(point, length)
-    crash fraction
+    crash fraction is String
     return "{whole}.{fraction}"
 }
 
 func _scientific_text(digits: String, exponent: Long): String {
     var mantissa = digits.slice(0, 1)
-    crash mantissa
+    crash mantissa is String
     if digits.length > 1 {
         var length = digits.length
         var rest = digits.slice(1, length)
-        crash rest
+        crash rest is String
         mantissa = "{mantissa}.{rest}"
     }
     var sign = "+"

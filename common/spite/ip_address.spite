@@ -175,7 +175,7 @@ func _unmap() {
     if mapped {
         var high = _parts[6]
         var low = _parts[7]
-        crash high and low
+        crash high is Integer and low is Integer
         var first = high.shifted_right(8)
         var second = high.bits_and(_low_byte_mask)
         var third = low.shifted_right(8)
@@ -357,18 +357,18 @@ func _system_address(port: Integer, as_ipv6: Boolean): Buffer {
     }
     var family = _system_family(as_ipv6)
     var narrow_family: UnsignedShort? = family
-    crash narrow_family
+    crash narrow_family is UnsignedShort
     address.write_unsigned_short_little_endian_at(0, narrow_family)
     var narrow_port: UnsignedShort? = port
-    crash narrow_port
+    crash narrow_port is UnsignedShort
     address.write_unsigned_short_big_endian_at(2, narrow_port)
     if not as_ipv6 {
         index = 0
         while index < 4 {
             var byte = _parts[index]
-            crash byte
+            crash byte is Integer
             var narrow_byte: Byte? = byte
-            crash narrow_byte
+            crash narrow_byte is Byte
             address[4 + index] = narrow_byte
             index = index + 1
         }
@@ -380,9 +380,9 @@ func _system_address(port: Integer, as_ipv6: Boolean): Buffer {
         index = 0
         while index < 4 {
             var byte = _parts[index]
-            crash byte
+            crash byte is Integer
             var narrow_byte: Byte? = byte
-            crash narrow_byte
+            crash narrow_byte is Byte
             address[20 + index] = narrow_byte
             index = index + 1
         }
@@ -391,9 +391,9 @@ func _system_address(port: Integer, as_ipv6: Boolean): Buffer {
     index = 0
     while index < 8 {
         var group = _parts[index]
-        crash group
+        crash group is Integer
         var narrow_group: UnsignedShort? = group
-        crash narrow_group
+        crash narrow_group is UnsignedShort
         address.write_unsigned_short_big_endian_at(8 + index * 2, narrow_group)
         index = index + 1
     }
@@ -403,14 +403,14 @@ func _system_address(port: Integer, as_ipv6: Boolean): Buffer {
 
 func _read_system_address(address: Buffer): Boolean {
     var read_family = address.read_unsigned_short_little_endian_at(0)
-    crash read_family
+    crash read_family is UnsignedShort
     var family: Integer? = read_family
     if family == _ipv4_family() {
         var bytes = List<Integer>()
         var index = 0
         while index < 4 {
             var byte = address[4 + index]
-            crash byte
+            crash byte is Byte
             var value: Integer = byte
             bytes.append(value)
             index = index + 1
@@ -424,13 +424,13 @@ func _read_system_address(address: Buffer): Boolean {
     var index = 0
     while index < 8 {
         var group = address.read_unsigned_short_big_endian_at(8 + index * 2)
-        crash group
+        crash group is UnsignedShort
         var value: Integer = group
         groups.append(value)
         index = index + 1
     }
     var scope = address.read_integer_little_endian_at(24)
-    crash scope
+    crash scope is Integer
     _parts = groups
     _scope = scope
     _unmap()
@@ -439,6 +439,6 @@ func _read_system_address(address: Buffer): Boolean {
 
 func _system_port(address: Buffer): Integer {
     var port = address.read_unsigned_short_big_endian_at(2)
-    crash port
+    crash port is UnsignedShort
     return port
 }

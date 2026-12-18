@@ -11,10 +11,10 @@ var _remote_port = 0
 
 func read_line(): String? {
     var newline = pending.index_of("\n")
-    if not newline and not closed {
+    if not newline is Integer and not closed {
         _use_blocking_calls()
         var room = Buffer(4096)
-        while not newline and not closed {
+        while not newline is Integer and not closed {
             var received = _receive_into(room, 4096)
             if received > 0 {
                 room._take_written(received)
@@ -26,7 +26,7 @@ func read_line(): String? {
             }
         }
     }
-    fallback newline
+    fallback newline is Integer
     var line = _take_line(newline)
     var bytes: Buffer = line
     return bytes.read_as_string()
@@ -66,7 +66,7 @@ func write_line(text: String): Boolean {
     var written = 0
     while written < line_length and not closed {
         var rest = line.slice(written, line_length)
-        crash rest
+        crash rest is String
         var sent = _send_string(rest)
         if sent > 0 {
             written = written + sent
@@ -217,15 +217,15 @@ func _read_exactly(count: Integer): Buffer? {
 
 func _take_line(newline: Integer): String {
     var line = pending.slice(0, newline)
-    crash line
+    crash line is String
     var pending_length = pending.length
     var sliced_pending = pending.slice(newline + 1, pending_length)
-    crash sliced_pending
+    crash sliced_pending is String
     pending = sliced_pending
     if line.ends_with("\r") {
         var line_length = line.length
         var sliced = line.slice(0, line_length - 1)
-        crash sliced
+        crash sliced is String
         return sliced
     }
     return line
