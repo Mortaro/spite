@@ -1,0 +1,188 @@
+var writer = Fixes()
+var replacements = Printers.Spite.Replacements()
+var no_folders = Mapping.FolderMap()
+var table = Symbols.SymbolTable(no_folders)
+var members = List<String>()
+var locals = List<String>()
+var privates = List<String>()
+var moved = List<String>()
+
+# A class's to_string() is its text written the old way: the text is String(from: X) on String (D5010, D5012),
+# so the compiler moves it into the program's reopen of String, the 'spite/string.spite' beside the program.
+# ../../../../../spite_documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func fixed(starting_table: Symbols.SymbolTable) {
+    table = starting_table
+    moved = List<String>()
+    var paths = table.files.keys
+    paths.each(fix_a_file)
+    fallback not moved.is_empty
+    write_the_reopen()
+}
+
+func fix_a_file(path: String) {
+    fallback not table.is_never_rewritten(path) and table.may_fix_later(path)
+    var tree = table.files[path]
+    fallback tree and not is_generic(tree)
+    var place = text_method_place(tree)
+    fallback place >= 0
+    var declaration = tree.declarations[place]
+    crash declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    note_the_members(tree)
+    var holder = AbstractSyntaxTree.Shapes.SourceFile(tree.path, tree.namespace)
+    holder.declarations.append(declaration)
+    var walk = AbstractSyntaxTree.Walk(holder)
+    locals = List<String>()
+    privates = List<String>()
+    walk.statements.each(note_a_local)
+    walk.expressions.each(note_a_private)
+    var class_path = class_path_of(tree)
+    if not privates.is_empty {
+        refuse(tree, declaration, class_path)
+        return
+    }
+    walk.expressions.each(read_through_from)
+    var printed = writer.shown_alone(tree, declaration)
+    var opening = "func to_string(): String \{"
+    var at = printed.index_of(opening)
+    crash at is Integer
+    var head = printed.slice(0, at)
+    var rest = printed.slice(at + opening.length, printed.length)
+    crash head is String and rest is String
+    moved.append("{head}func String(from: {class_path}): String \{{rest}")
+    tree.remove_declaration_at(place)
+    var text = "'{class_path}.to_string()' is its text written the old way, and a value's text is String(from: {class_path}) on String: moved it into '../spite/string.spite'"
+    var problem = Diagnostics.Problem(path, declaration.line, text)
+    problem.is_fix = true
+    writer.found_later(tree, problem)
+}
+
+func is_generic(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func text_method_place(tree: AbstractSyntaxTree.Shapes.SourceFile): Integer {
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and is_a_text_method(declaration) {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func is_a_text_method(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    fallback function.name == "to_string" and function.parameters.is_empty and function.body
+    var result = function.result
+    fallback result.class == AbstractSyntaxTree.Shapes.Types.NamedType
+    return result.path.join(".") == "String"
+}
+
+func note_the_members(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    members = List<String>()
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+            members.append(declaration.name)
+        }
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+            members.append(declaration.name)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_local(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        locals.append(statement.name)
+    }
+}
+
+func names_a_member(expression: Compiler.Expression): Boolean {
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback not locals.contains(expression.name)
+    return expression.name == "this" or members.contains(expression.name)
+}
+
+func note_a_private(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var expression = found.expression
+    fallback names_a_member(expression)
+    if expression.name.starts_with("_") {
+        privates.append(expression.name)
+    }
+}
+
+func read_through_from(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var expression = found.expression
+    fallback names_a_member(expression)
+    var from = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("from")
+    from.line = expression.line
+    from.column = expression.column
+    if expression.name == "this" {
+        replacements.add(expression, from)
+        return
+    }
+    var read = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(from, expression.name)
+    read.line = expression.line
+    read.column = expression.column
+    replacements.add(expression, read)
+}
+
+func class_path_of(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var name = tree.class_name()
+    if tree.namespace.is_empty {
+        return name
+    }
+    return "{tree.namespace}.{name}"
+}
+
+func refuse(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    class_path: String,
+) {
+    var first = privates[0]
+    crash first is String
+    var text = "'{class_path}.to_string()' is its text written the old way, and a value's text is String(from: {class_path}) on String, which reads the class from outside; it reads '{first}', which is private: give it a getter, and the compiler moves the text"
+    var problem = Diagnostics.Problem(tree.path, declaration.line, text)
+    var problems = List<Diagnostics.Problem>()
+    problems.append(problem)
+    writer.tell(problems)
+}
+
+# ../../../../../spite_documentation/packages.md#the-spite-folder-beside-the-program
+func write_the_reopen() {
+    var forward = table.entry_path.replace("\\", "/")
+    var segments = forward.split("/")
+    crash segments.remove_last()
+    crash segments.remove_last()
+    var root = segments.join("/")
+    var path = "{root}/spite/string.spite"
+    var place: Path? = path
+    crash place
+    var file = File(place)
+    var text = ""
+    if file.exists() {
+        var held = file.read_as_string()
+        crash held is String
+        text = "{held.trimmed}\n\n"
+    } else {
+        var making = Fixes.Move(path, path, false)
+        making.make_the_folder_of(path)
+    }
+    var joined = moved.join("\n")
+    writer.save(path, "{text}{joined}")
+    var library_folder = Fixes.Symbols.LibraryFolder.Fix()
+    library_folder.load_the_folder_beside(table)
+}
