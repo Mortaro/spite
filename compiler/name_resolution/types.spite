@@ -121,6 +121,12 @@ func type_of_a_named(written: AbstractSyntaxTree.Shapes.Types.NamedType): Model.
     if not written.asked.is_empty {
         return asked_type_of(written)
     }
+    if written.names_an_attributes_type {
+        var held = attributes_type_of(written)
+        if held {
+            return held
+        }
+    }
     var outer_named = written_named
     written_named = written
     var found = type_of_a_path(written.path, written.arguments)
@@ -129,6 +135,15 @@ func type_of_a_named(written: AbstractSyntaxTree.Shapes.Types.NamedType): Model.
         return found.nullable()
     }
     return found
+}
+
+# A setter or getter written for an attribute typed by its default names the attribute for its type (D5019).
+# ../../../spite_documentation/classes_and_files.md#an-attribute-takes-the-type-of-its-default
+func attributes_type_of(written: AbstractSyntaxTree.Shapes.Types.NamedType): Model.Type? {
+    var name = written.path.first
+    crash name
+    var defaults = DefaultTypes(state)
+    return defaults.attribute_type_in(state.context, name)
 }
 
 func type_of_a_name(name: String): Model.Type {

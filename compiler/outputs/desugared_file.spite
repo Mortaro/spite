@@ -1,5 +1,4 @@
 var program_model = Model.ProgramModel()
-var accessor_names = Model.AccessorNames()
 var storage_name = "attributes"
 var model: Model.ClassModel
 
@@ -18,7 +17,6 @@ func desugared(written: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTre
         made.declarations.append(copied)
         index = index + 1
     }
-    add_the_accessors(written, made)
     return made
 }
 
@@ -28,6 +26,7 @@ func desugared_declaration(declaration: Compiler.Declaration): Compiler.Declarat
         if function.body {
             desugar_the_block(function.body)
         }
+        type_the_standing_names(function)
         return function
     }
     if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
@@ -303,79 +302,26 @@ func call_of(
     return call
 }
 
+# An accessor written for an attribute typed by its default names the attribute for its type; it is shown typed.
 # ../../../spite_documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
-func add_the_accessors(written: AbstractSyntaxTree.Shapes.SourceFile, made: AbstractSyntaxTree.Shapes.SourceFile) {
-    var instance = model.type_of_an_instance()
-    fallback instance.kind == 'object' and model.key != "String"
+func type_the_standing_names(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     var index = 0
-    while index < written.declarations.count {
-        var declaration = written.declarations[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
-            add_the_accessors_of(declaration, made)
-        }
+    while index < function.parameters.count {
+        var parameter = function.parameters[index]
+        type_a_standing_name(parameter.declared_type)
         index = index + 1
     }
+    type_a_standing_name(function.result)
 }
 
-# ../../../spite_documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
-func add_the_accessors_of(
-    attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
-    made: AbstractSyntaxTree.Shapes.SourceFile,
-) {
-    var shown_type = type_text_of(attribute)
-    fallback not shown_type.is_empty
-    var setter_name = accessor_names.setter_of(attribute.name)
-    var getter_name = accessor_names.getter_of(attribute.name)
-    var lines = List<String>()
-    if not is_written(setter_name, "set_attribute") {
-        lines.append("func {setter_name}(value: {shown_type}) \{")
-        lines.append("    {storage_name}[\"{attribute.name}\"].value = value")
-        lines.append("}")
-        lines.append("")
-    }
-    if not is_written(getter_name, "get_attribute") {
-        lines.append("func {getter_name}(): {shown_type} \{")
-        lines.append("    return {storage_name}[\"{attribute.name}\"].value")
-        lines.append("}")
-        lines.append("")
-    }
-    fallback not lines.is_empty
-    var text = lines.join("\n")
-    var lexer = AbstractSyntaxTree.Lexer(text, attribute.line)
-    var tokens = lexer.tokens_of()
-    var parser = AbstractSyntaxTree.Parser(made.path, made.namespace, tokens)
-    var parsed = parser.parse_file()
-    var index = 0
-    while index < parsed.declarations.count {
-        var accessor = parsed.declarations[index]
-        if accessor.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-            accessor.path = attribute.path
-            made.declarations.append(accessor)
-        }
-        index = index + 1
-    }
-}
-
-# ../../../spite_documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
-func is_written(accessor_name: String, template_name: String): Boolean {
-    var exact = model.function_named(accessor_name)
-    if exact {
-        return true
-    }
-    var template = model.function_named(template_name)
-    if template {
-        return true
-    }
-    return false
-}
-
-func type_text_of(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): String {
-    if attribute.declared_type {
-        var types = Printers.Spite.TypePrinter(attribute.declared_type)
-        return types.text()
-    }
-    var held = model.attribute_named(attribute.name)
+func type_a_standing_name(written: Compiler.Type?) {
+    fallback written
+    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.names_an_attributes_type
+    var name = written.path.first
+    crash name
+    var held = model.attribute_named(name)
     fallback held
     var printer = Printers.InstantiatedClass.Printer(model, program_model, model.shown)
-    return printer.type_text(held.attribute_type)
+    written.path = [printer.type_text(held.attribute_type)]
+    written.names_an_attributes_type = false
 }

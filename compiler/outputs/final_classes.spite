@@ -67,6 +67,7 @@ func type_the_setters_of(model: Model.ClassModel) {
 }
 
 func type_a_setter(model: Model.ClassModel, declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    type_a_getter(model, declaration)
     var parameter = declaration.parameters.first
     fallback parameter and declaration.parameters.count == 1
     var written = parameter.declared_type
@@ -77,6 +78,21 @@ func type_a_setter(model: Model.ClassModel, declaration: AbstractSyntaxTree.Shap
     fallback taken
     var printer = Printers.InstantiatedClass.Printer(model, program_model, model.shown)
     var shown = printer.type_text(taken.parameter_type)
+    written.path = [shown]
+    written.names_an_attributes_type = false
+}
+
+# ../../../spite_documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
+func type_a_getter(model: Model.ClassModel, declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    var written = declaration.result
+    fallback written
+    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.names_an_attributes_type
+    var function = model.function_named(declaration.name)
+    fallback function
+    var answer = function.answer
+    fallback answer
+    var printer = Printers.InstantiatedClass.Printer(model, program_model, model.shown)
+    var shown = printer.type_text(answer)
     written.path = [shown]
     written.names_an_attributes_type = false
 }
