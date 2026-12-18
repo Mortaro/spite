@@ -227,7 +227,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `Mods.Package.Monster`, it is the hiding error naming both, so a folder meant as a class of its own takes a name no
   loaded root has), and so does a
   loaded folder named like the root itself (`load "patches/physics_3_d"` after `load "physics_3_d"` reopens
-  `Physics3D`'s classes). The last load wins: where several loads declare one member, the one loaded last stays, with no
+  `Physics3D`'s classes); a repository keeping its classes in a folder named like it (`slop/slop/`) is reopened by
+  mirroring that folder (`patches/slop/slop/texture.spite`), and a file one folder off is moved there for you, `fixed:`. The last load wins: where several loads declare one member, the one loaded last stays, with no
   error, two versions or pinned commits of one package included; members it does not declare stay. A folder matches in
   either order (loaded first it still reopens, and loses where both declare a name), and `load "fixes/game"` reopens
   the program's own classes, its entry class too. Nesting is naming only (no outer object, no shared attributes). Inside a class,
