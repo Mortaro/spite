@@ -1,5 +1,6 @@
 var names = Names()
 var folder = ""
+var parent = ""
 var entries = List<String>()
 var is_outside_the_repository = false
 var program_folder: String
@@ -12,7 +13,7 @@ func BesideTheProgram(starting_program_folder: String) {
     var forward = program_folder.replace("\\", "/")
     var segments = forward.split("/")
     crash segments.remove_last()
-    var parent = segments.join("/")
+    parent = segments.join("/")
     is_outside_the_repository = parent.is_empty or parent.ends_with(":") or holds_a_repository(program_folder)
     folder = "{parent}/spite"
     read_the_entries()
@@ -53,6 +54,34 @@ func holds(entry: String): Boolean {
         index = index + 1
     }
     return false
+}
+
+# ../../../spite_documentation/packages.md#the-spite-folder-beside-the-program
+func other_programs(): List<String> {
+    var found = List<String>()
+    fallback not is_outside_the_repository
+    var parent_path: Path? = parent
+    crash parent_path
+    var directory = Directory(parent_path)
+    var entries_of_the_parent = directory.entries()
+    fallback entries_of_the_parent
+    var folder_names = entries_of_the_parent.filter_directories().map_folder_names()
+    var index = 0
+    while index < folder_names.count {
+        var folder_name = folder_names[index]
+        if folder_name != program_name and is_a_program("{parent}/{folder_name}", folder_name) {
+            found.append(folder_name)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func is_a_program(path: String, name: String): Boolean {
+    var entry_path: Path? = "{path}/{name}.spite"
+    crash entry_path
+    var entry = File(entry_path)
+    return entry.exists()
 }
 
 func path_of(entry: String): String {

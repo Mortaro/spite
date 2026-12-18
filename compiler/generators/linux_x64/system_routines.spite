@@ -86,6 +86,7 @@ var _store_decimal_register = "7F"
 var _load_decimal_register = "6F"
 var _keeping = "51 52 56 57 41 50 41 51 41 52 41 53"
 var _giving_back = "41 5B 41 5A 41 59 41 58 5F 5E 5A 59 C3"
+var _first_thread_stack_limit = "B8 00 00 00 04"
 var _map_anonymous_pages_of_a_block = "31 FF BE {_thread_block_size} BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05"
 var _map_anonymous_pages = "31 FF BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05"
 var _is_a_failed_call = "48 3D 00 F0 FF FF"
@@ -105,6 +106,7 @@ func emit_the_start(entry: String): Integer {
     code("31 ED")
     at_label("48 89 25", start_stack_label)
     code("48 83 E4 F0")
+    raise_the_first_threads_stack_limit()
     code(
         "31 FF BE {_thread_block_size} BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05",
     )
@@ -121,6 +123,14 @@ func emit_the_start(entry: String): Integer {
     land(no_register)
     write_and_leave("the program could not make its first thread's block")
     return start
+}
+
+# ../../../ARCHITECTURE.md#the-linux-target
+func raise_the_first_threads_stack_limit() {
+    code("48 83 EC 10 BF 03 00 00 00 48 89 E6 B8 61 00 00 00 0F 05")
+    code(_first_thread_stack_limit)
+    code("48 3B 44 24 08 48 0F 47 44 24 08 48 3B 04 24 48 0F 42 04 24 48 89 04 24")
+    code("BF 03 00 00 00 48 89 E6 B8 A0 00 00 00 0F 05 48 83 C4 10")
 }
 
 func emit_the_routines() {

@@ -62,14 +62,7 @@ func point_source(): String {
     lines.append("    reloader.start(working_folder, compiler, arguments, watched_folders)")
     var chooses_the_port = has_a_console and port == "0"
     if chooses_the_port {
-        lines.append("    var port = chosen_port()")
-        lines.append("    if port > 0 \{")
-        lines.append("        var said = Console()")
-        lines.append(
-            "        said.error(\"spite: repl listening on 127.0.0.1:\{port} (pick one with --repl-port=N); send it a line with spite --connect --command=\\\"...\\\" in this folder\")",
-        )
-        lines.append("    }")
-        lines.append("    loop.start(session.answer_a_line, {reads_the_console}, port)")
+        lines.append("    loop.start_on_a_free_port(session.answer_a_line, {reads_the_console})")
     } else if has_a_console {
         lines.append("    loop.start(session.answer_a_line, {reads_the_console}, {port})")
     }
@@ -99,45 +92,10 @@ func point_source(): String {
     }
     lines.append("}")
     add_the_start_from_the_build()
-    if chooses_the_port {
-        add_the_chosen_port()
-    }
     if context.build_flags["target_operating_system"] != "linux" {
         add_the_first_call()
     }
     return lines.join("\n")
-}
-
-# ../../../../../spite_documentation/repl.md#remote---repl-port
-func add_the_chosen_port() {
-    lines.append("")
-    lines.append("func chosen_port(): Integer \{")
-    add_the_port_file()
-    lines.append("    var written = reloader.text_of(path)")
-    lines.append("    var trimmed = written.trimmed")
-    lines.append("    var left_port: Integer? = trimmed")
-    lines.append("    var probe = Tcp.Server()")
-    lines.append("    if left_port \{")
-    lines.append("        if not probe.listen_locally(left_port) \{")
-    lines.append("            return 0")
-    lines.append("        }")
-    lines.append("        probe.close()")
-    lines.append("        return left_port")
-    lines.append("    }")
-    lines.append("    var candidate = 41000")
-    lines.append("    while candidate < 43000 \{")
-    lines.append("        if probe.listen_locally(candidate) \{")
-    lines.append("            probe.close()")
-    lines.append("            return candidate")
-    lines.append("        }")
-    lines.append("        candidate = candidate + 1")
-    lines.append("    }")
-    lines.append("    var said = Console()")
-    lines.append(
-        "    said.error(\"spite: no port from 41000 to 42999 is free on 127.0.0.1, so this run takes no lines: pick one with --repl-port=N\")",
-    )
-    lines.append("    return 0")
-    lines.append("}")
 }
 
 # ../../../../../spite_documentation/repl.md#remote---repl-port

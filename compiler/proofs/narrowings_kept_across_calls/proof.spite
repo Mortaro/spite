@@ -6,6 +6,8 @@ var assignments = HighIntermediaryRepresentation.Assignments(high)
 var rule = Validators.HighIntermediaryRepresentation.KeptNarrowing.Validator()
 var writes = HighIntermediaryRepresentation.Writes()
 var told = List<String>()
+var is_a_let_go_there = false
+var let_go_text = ""
 
 func check(starting: HighIntermediaryRepresentation.HighProgram) {
     high = starting
@@ -71,8 +73,8 @@ func check_what_reaches_a_getter(
     var attribute_index = 0
     while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
-        if assignments.value_may_assign(value, attribute) {
-            var called = called_in(value)
+        if may_assign_there(read, index, value, attribute) {
+            var called = called_there(value)
             var rule_answer = rule.check_a_getter_change(read, called, attribute.name, index)
             rule_answer.tell()
         }
@@ -106,6 +108,8 @@ func check_what_reaches_a_list(
 ) {
     if assignments.value_may_shrink(value, read.watched_lists) {
         report_a_shrink(read, index)
+    } else if read.lets_go_at(index) and assignments.let_go_may_shrink(read.watched_lists) {
+        report_a_let_go_shrink(read, index)
     }
     if read.writes and writes.renews_a_list(read, index) {
         var rule_answer = rule.check_a_shrinking_write(read, index)
@@ -114,8 +118,8 @@ func check_what_reaches_a_list(
     var attribute_index = 0
     while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
-        if assignments.value_may_assign(value, attribute) {
-            var called = called_in(value)
+        if may_assign_there(read, index, value, attribute) {
+            var called = called_there(value)
             var rule_answer = rule.check_a_shrink(read, called, index)
             rule_answer.tell()
         }
@@ -127,6 +131,42 @@ func report_a_shrink(read: HighIntermediaryRepresentation.NarrowedRead, index: I
     var called = assignments.shrink_shown(read.watched_lists)
     var rule_answer = rule.check_a_shrink(read, called, index)
     rule_answer.tell()
+}
+
+# ../../../PROOFS.md#an-assignment-lets-go-of-what-it-overwrites
+func report_a_let_go_shrink(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer) {
+    var shown = assignments.let_go_shown(read.watched_lists)
+    var called = "the assignment, letting go of what it overwrites, runs {shown}, which"
+    var rule_answer = rule.check_a_shrink(read, called, index)
+    rule_answer.tell()
+}
+
+# ../../../PROOFS.md#an-assignment-lets-go-of-what-it-overwrites
+func may_assign_there(
+    read: HighIntermediaryRepresentation.NarrowedRead,
+    index: Integer,
+    value: Compiler.Value,
+    attribute: Model.AttributeModel,
+): Boolean {
+    is_a_let_go_there = false
+    if assignments.value_may_assign(value, attribute) {
+        return true
+    }
+    fallback read.lets_go_at(index)
+    is_a_let_go_there = assignments.let_go_may_assign(attribute)
+    fallback is_a_let_go_there
+    var attribute_key = assignments.attribute_key_of(attribute)
+    var written_keys = [attribute_key, "?.{attribute.name}"]
+    var shown = assignments.let_go_shown(written_keys)
+    let_go_text = "the assignment, letting go of what it overwrites, runs {shown}, which"
+    return true
+}
+
+func called_there(value: Compiler.Value): String {
+    if is_a_let_go_there {
+        return let_go_text
+    }
+    return called_in(value)
 }
 
 func check_what_reaches(
@@ -141,7 +181,7 @@ func check_what_reaches(
     var attribute_index = 0
     while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
-        if assignments.value_may_assign(value, attribute) {
+        if may_assign_there(read, index, value, attribute) {
             report(read, index, value, attribute)
         }
         attribute_index = attribute_index + 1
@@ -165,9 +205,9 @@ func report(
     var key = "{read.path}|{read.function_key}|{read.shown}|{call_line}|{attribute.name}"
     fallback not told.contains(key)
     told.append(key)
-    var called = called_in(value)
+    var called = called_there(value)
     var writer = assignments.writer_reached(attribute)
-    if not writer.is_empty and not is_the_call(value, writer) {
+    if not is_a_let_go_there and not writer.is_empty and not is_the_call(value, writer) {
         var chain = assignments.chain_to_the_writer(attribute)
         if chain.is_empty {
             called = "{called}, which reaches '{writer}',"

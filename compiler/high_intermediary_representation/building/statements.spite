@@ -212,11 +212,12 @@ func add(statement: Compiler.Statement) {
 
 # ../../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
 func log_the_calls_of(statement: Compiler.Statement) {
+    var written = LoggedWrites(state)
     switch statement {
         HighIntermediaryRepresentation.Statements.Declare: log_a_declaration(statement)
-        HighIntermediaryRepresentation.Statements.Assign: log_an_assignment(statement)
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: log_an_attribute_write(statement)
-        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: log_a_shape_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign: written.log_an_assignment(statement)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: written.log_an_attribute_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: written.log_a_shape_write(statement)
         HighIntermediaryRepresentation.Statements.Evaluate: log_an_evaluation(statement)
         HighIntermediaryRepresentation.Statements.Return: log_a_value(statement.value, statement.line)
         HighIntermediaryRepresentation.Statements.Stop: log_a_value(statement.then, statement.line)
@@ -230,28 +231,6 @@ func log_a_declaration(declared: HighIntermediaryRepresentation.Statements.Decla
     var handed = HandedLists()
     handed.note_a_list_given_to(state.context, declared.name, declared.value)
     log_a_value(declared.value, declared.line)
-}
-
-func log_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assign) {
-    var handed = HandedLists()
-    handed.note_a_list_given_to(state.context, assigned.name, assigned.value)
-    log_a_value(assigned.value, assigned.line)
-}
-
-func log_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
-    var handed = HandedLists()
-    handed.hand_on_a_list(state.context, written.value)
-    var at = state.context.logged_calls.count
-    state.context.logged_writes[at] = written
-    log_a_value(written.object, written.line)
-    log_a_value(written.value, written.line)
-}
-
-func log_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
-    var at = state.context.logged_calls.count
-    state.context.logged_writes[at] = written
-    log_a_value(written.object, written.line)
-    log_a_value(written.value, written.line)
 }
 
 func log_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {

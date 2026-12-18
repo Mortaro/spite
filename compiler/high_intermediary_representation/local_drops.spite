@@ -1,0 +1,343 @@
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+
+var classes = List<String>()
+var drop_by_class = Dictionary<String, String>()
+var made_by = Dictionary<String, List<String>>()
+var escaped_by = Dictionary<String, List<String>>()
+var started_by = Dictionary<String, List<String>>()
+var program_model = Model.ProgramModel()
+var walked_owner = ""
+var walked_made = List<String>()
+var walked_escapes = List<String>()
+var walked_starts = List<String>()
+var walked_locals = Dictionary<String, List<String>>()
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func read(model: Model.ProgramModel, functions: List<HighFunction>) {
+    program_model = model
+    functions.each(walk_a_function)
+    classes = decided()
+}
+
+# ../../HOT_RELOAD.md#a-drop-kept-local-is-asked-again-after-a-save
+func read_again(functions: List<HighFunction>): List<String> {
+    functions.each(walk_a_function)
+    var now = decided()
+    var gone = List<String>()
+    var kept = List<String>()
+    var index = 0
+    while index < classes.count {
+        var class_key = classes[index]
+        if now.contains(class_key) {
+            kept.append(class_key)
+        } else {
+            gone.append(class_key)
+        }
+        index = index + 1
+    }
+    classes = kept
+    return gone
+}
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func drops_made_by(function_key: String): List<String> {
+    var found = List<String>()
+    var made = made_by[function_key]
+    if not made {
+        return found
+    }
+    var index = 0
+    while index < made.count {
+        var class_key = made[index]
+        if classes.contains(class_key) {
+            var drop_key = drop_of(class_key)
+            found.append(drop_key)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func drop_keys(): List<String> {
+    return classes.map(drop_of)
+}
+
+func drop_of(class_key: String): String {
+    var drop_key = drop_by_class[class_key]
+    crash drop_key
+    return drop_key
+}
+
+func makers_of(class_key: String): List<String> {
+    var found = List<String>()
+    var keys = made_by.keys
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var made = made_by[key]
+        crash made
+        if made.contains(class_key) {
+            found.append(key)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func started_work(): List<String> {
+    var found = List<String>()
+    var keys = started_by.keys
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var started = started_by[key]
+        crash started
+        started.each(found.append)
+        index = index + 1
+    }
+    return found
+}
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func let_go_everywhere(class_key: String) {
+    var place = classes.index_of(class_key)
+    fallback place
+    classes.remove_at(place)
+}
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func decided(): List<String> {
+    var escaping = List<String>()
+    var keys = escaped_by.keys
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var escaped = escaped_by[key]
+        crash escaped
+        escaped.each(escaping.append)
+        index = index + 1
+    }
+    var found = List<String>()
+    var candidates = drop_by_class.keys
+    var candidate_index = 0
+    while candidate_index < candidates.count {
+        var class_key = candidates[candidate_index]
+        var makers = makers_of(class_key)
+        var stays = not escaping.contains(class_key) and not makers.is_empty
+        if stays and holds_nothing_that_drops(class_key) {
+            found.append(class_key)
+        }
+        candidate_index = candidate_index + 1
+    }
+    return found
+}
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func holds_nothing_that_drops(class_key: String): Boolean {
+    var model = program_model.class_named(class_key)
+    fallback model
+    fallback not model.is_singleton
+    return model.declared_attributes.all(holds_a_plain_value)
+}
+
+func holds_a_plain_value(attribute: Model.AttributeModel): Boolean {
+    var held = attribute.attribute_type
+    if held.kind == 'scalar' or held.kind == 'enumeration' {
+        return true
+    }
+    fallback held.kind == 'object'
+    if held.name == "String" {
+        return true
+    }
+    var model = program_model.class_named(held.name)
+    fallback model
+    return model.is_singleton
+}
+
+func walk_a_function(function: HighFunction) {
+    var key = function.function.key()
+    walked_owner = function.function.owner
+    walked_made = List<String>()
+    walked_escapes = List<String>()
+    walked_starts = List<String>()
+    walked_locals = Dictionary<String, List<String>>()
+    if function.function.name == "drop" {
+        drop_by_class[walked_owner] = key
+    }
+    walk_a_block(function.body)
+    made_by[key] = walked_made
+    escaped_by[key] = walked_escapes
+    started_by[key] = walked_starts
+}
+
+func walk_a_block(block: Statements.Block?) {
+    fallback block
+    block.statements.each(walk_a_statement)
+}
+
+func walk_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        Statements.Declare: walk_a_kept_value(statement.name, statement.value)
+        Statements.Assign: walk_a_kept_value(statement.name, statement.value)
+        Statements.Assign.Attribute: walk_a_write_through(statement.object, statement.value)
+        Statements.Assign.ThroughShape: walk_a_write_through(statement.object, statement.value)
+        Statements.Evaluate: walk_a_value(statement.value)
+        Statements.Return: walk_a_value(statement.value)
+        Statements.If: walk_an_if(statement)
+        Statements.While: walk_a_loop(statement)
+        Statements.Stop: walk_a_stop(statement)
+        Statements.Block: walk_a_block(statement)
+    }
+}
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func walk_a_kept_value(name: String, value: Compiler.Value?) {
+    fallback value
+    if value.class == Values.MakeObject {
+        var class_key = value.value_type.name
+        note_once(walked_made, class_key)
+        if not walked_locals.contains(name) {
+            var fresh = List<String>()
+            walked_locals[name] = fresh
+        }
+        var held = walked_locals[name]
+        crash held
+        note_once(held, class_key)
+        value.arguments.each(walk_a_value)
+        return
+    }
+    walk_a_value(value)
+}
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func walk_a_write_through(object: Compiler.Value?, value: Compiler.Value?) {
+    walk_a_held_object(object)
+    walk_a_value(value)
+}
+
+func walk_an_if(branch: Statements.If) {
+    walk_a_value(branch.condition)
+    walk_a_block(branch.then_branch)
+    walk_a_block(branch.else_branch)
+}
+
+func walk_a_loop(loop: Statements.While) {
+    walk_a_value(loop.condition)
+    walk_a_block(loop.body)
+}
+
+func walk_a_stop(stop: Statements.Stop) {
+    stop.shown.each(walk_a_value)
+    walk_a_value(stop.then)
+}
+
+func walk_both(first: Compiler.Value?, second: Compiler.Value?) {
+    walk_a_value(first)
+    walk_a_value(second)
+}
+
+func walk_a_value(value: Compiler.Value?) {
+    fallback value
+    switch value {
+        Values.Call: walk_a_call(value)
+        Values.Conversion: walk_a_conversion(value)
+        Values.AttributeRead: walk_a_held_object(value.object)
+        Values.Class.OfValue: walk_a_value(value.described)
+        Values.Class.Membership: walk_a_value(value.tested)
+        Values.EnumFromText: walk_a_value(value.text)
+        Values.EnumText: walk_a_value(value.number)
+        Values.ForeignCall: value.arguments.each(walk_a_value)
+        Values.Function.Value: walk_a_value(value.receiver)
+        Values.Function.ValueCall: walk_a_value_call(value)
+        Values.MachineOperation: walk_both(value.left, value.right)
+        Values.MakeObject: walk_a_loose_making(value)
+        Values.Negation: walk_a_value(value.negated)
+        Values.NumberRoom: walk_both(value.made, value.number)
+        Values.PresenceTest: walk_a_value(value.tested)
+        Values.ShapeCall: walk_a_shape_call(value)
+        Values.WholeNumber: return
+        Values.DecimalNumber: return
+        Values.TextConstant: return
+        Values.NullConstant: return
+        Values.LocalRead: note_a_local_use(value.name)
+        Values.ThisRead: note_once(walked_escapes, walked_owner)
+        Values.Class.Object: return
+        Values.Function.Fact: return
+    }
+}
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func walk_a_held_object(object: Compiler.Value?) {
+    fallback object
+    fallback object.class != Values.LocalRead and object.class != Values.ThisRead
+    walk_a_value(object)
+}
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func walk_a_call(call: Values.Call) {
+    walk_a_value(call.receiver)
+    call.arguments.each(walk_a_value)
+}
+
+func walk_a_value_call(call: Values.Function.ValueCall) {
+    walk_a_value(call.called)
+    call.arguments.each(walk_a_value)
+}
+
+func walk_a_shape_call(call: Values.ShapeCall) {
+    walk_a_value(call.receiver)
+    call.arguments.each(walk_a_value)
+}
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func walk_a_conversion(conversion: Values.Conversion) {
+    if conversion.kind == 'into_handle' and conversion.converted {
+        note_a_start(conversion.converted)
+    }
+    walk_a_value(conversion.converted)
+}
+
+func note_a_start(work: Compiler.Value) {
+    if work.class == Values.Call {
+        var key = work.function.key()
+        note_once(walked_starts, key)
+    }
+    if work.class == Values.ShapeCall {
+        note_a_shape_start(work)
+    }
+}
+
+func note_a_shape_start(work: Values.ShapeCall) {
+    var fillers = program_model.fillers_of(work.shape.key)
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        note_once(walked_starts, "{filler.name}.{work.member.name}")
+        index = index + 1
+    }
+}
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func walk_a_loose_making(made: Values.MakeObject) {
+    var class_key = made.value_type.name
+    note_once(walked_made, class_key)
+    note_once(walked_escapes, class_key)
+    made.arguments.each(walk_a_value)
+}
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func note_a_local_use(name: String) {
+    var held = walked_locals[name]
+    fallback held
+    held.each(note_an_escape)
+}
+
+func note_an_escape(class_key: String) {
+    note_once(walked_escapes, class_key)
+}
+
+func note_once(found: List<String>, key: String) {
+    if not found.contains(key) {
+        found.append(key)
+    }
+}
