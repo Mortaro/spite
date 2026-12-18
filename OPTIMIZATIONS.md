@@ -1216,6 +1216,23 @@ The next mode is the class's own: a never-seen class whose every link leads back
 into a spine as it goes (no list at all), and a class holding a `List` of its own kind could keep its children in the
 list block itself; neither is written yet.
 
+### A shape holds only the classes that fill it
+
+In the graph of which class holds which, a link of a `type` holds the classes that fill it (`ProgramModel.fillers_of`,
+the closed set the lowering dispatches a call through that `type` over), as a union's link holds its members
+(`DeepLinks.add_the_fillers`, D4884). Before, it held anything, so every class holding a `type` the plan picks (a
+diagnostics telling, a progress showing, a lowered program's header) joined one component with every class, and all
+of them were freed onto a pending list.
+
+**When it applies:** to every link of a `type` with at least one filler, none of them a `type`.
+
+**When it does not apply:** a `type` nothing fills yet, or one filled by a `type`, still holds anything.
+
+**What a program can observe:** nothing: the same `drop()`s in the same order. A class whose links reach no class of
+its own component frees in the stack of one free, with no heap block for the pending list. A hot reload that adds a
+class filling a `type` keeps the frees written before it; only a structure made deep through the new class then takes a
+frame per level.
+
 ## A cycle is freed by a count that knows it
 
 A cycle the compiler proves no simpler way (a back reference, a pair cleared where its names go, a parent that cannot

@@ -228,6 +228,7 @@ func classes_of(of_type: Model.Type): List<String> {
 func add_the_classes_of(of_type: Model.Type, reached: List<String>) {
     fallback of_type.kind != 'scalar' and of_type.kind != 'enumeration' and of_type.kind != 'nothing'
     fallback of_type.kind != 'union' or not add_the_members(of_type, reached)
+    fallback of_type.kind != 'shape' or not add_the_fillers(of_type, reached)
     var named = of_type.kind == 'object' and not of_type.is_a_walked_name
     if named and layout.class_ids.contains(of_type.name) {
         add_once(of_type.name, reached)
@@ -254,6 +255,24 @@ func add_the_members(of_type: Model.Type, reached: List<String>): Boolean {
         index = index + 1
     }
     return true
+}
+
+# ../../../OPTIMIZATIONS.md#a-shape-holds-only-the-classes-that-fill-it
+func add_the_fillers(of_type: Model.Type, reached: List<String>): Boolean {
+    var fillers = high.model.shape_fillers[of_type.name]
+    fallback fillers and not fillers.is_empty()
+    fallback not fillers.any(is_a_shape)
+    var index = 0
+    while index < fillers.count() {
+        var filler = fillers[index]
+        add_the_classes_of(filler, reached)
+        index = index + 1
+    }
+    return true
+}
+
+func is_a_shape(filler: Model.Type): Boolean {
+    return filler.kind == 'shape'
 }
 
 func add_once(key: String, reached: List<String>) {
