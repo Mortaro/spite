@@ -4,8 +4,22 @@ func check(
 ): Validators.Answer {
     fallback callee.name.starts_with("remove_where")
     var chain = callee.target
+    if chain.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return check_a_read(context, callee, chain)
+    }
     fallback chain.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     return check_a_step(context, callee, chain)
+}
+
+# ../../../../../spite_documentation/collections.md#removing-many-at-once
+func check_a_read(
+    context: HighIntermediaryRepresentation.Building.Context,
+    callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+    read: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+): Validators.Answer {
+    var copies = ["keys", "values", "reversed"]
+    fallback copies.contains(read.name)
+    return refuse(context, callee, read)
 }
 
 func check_a_step(
@@ -15,10 +29,18 @@ func check_a_step(
 ): Validators.Answer {
     var step = chain.callee
     fallback step.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    var copies = ["copy", "deep_copy", "keys", "values", "reversed"]
+    var copies = ["copy", "deep_copy"]
     var name = step.name
     var makes_a_new_one = name.starts_with("filter") or name.starts_with("map") or name.starts_with("sort")
     fallback makes_a_new_one or copies.contains(name)
+    return refuse(context, callee, chain)
+}
+
+func refuse(
+    context: HighIntermediaryRepresentation.Building.Context,
+    callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+    chain: Compiler.Expression,
+): Validators.Answer {
     var printer = Printers.Spite.ExpressionPrinter(chain)
     var shown = printer.text()
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()

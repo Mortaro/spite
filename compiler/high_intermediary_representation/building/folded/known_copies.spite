@@ -446,9 +446,26 @@ func stays_past(
             fallback not calls_the_name(expression, name)
             reads = reads + reads_in_a_call(expression, name, known, passed)
         }
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+            reads = reads + read_as_a_member(expression, name)
+        }
         index = index + 1
     }
     return known.kind != 'list' or reads >= mentions
+}
+
+# ../../../../PROOFS.md#a-walk-over-known-classes-is-decided-while-compiling
+func read_as_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, name: String): Integer {
+    var target = member.target
+    var reads = ["count", "is_empty", "first", "last"]
+    var names_it = false
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        names_it = target.name == name
+    }
+    if names_it and reads.contains(member.name) {
+        return 1
+    }
+    return 0
 }
 
 func calls_the_name(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Boolean {

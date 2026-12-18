@@ -61,20 +61,30 @@ func folded_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Co
 }
 
 # ../../../../../spite_documentation/reflection.md#a-walk-reads-only-what-its-filter-keeps
-func narrowed_first(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Compiler.Value? {
-    var callee = call.callee
-    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    fallback callee.name == "first" and names_a_class_list(callee.target)
+func narrowed_first(written: Compiler.Expression): Compiler.Value? {
+    var callee = WrittenReads().read_named(written, "first")
+    fallback callee and names_a_class_list(callee.target)
     var narrowed = NarrowedReads(context, values, this)
-    return narrowed.first_item(call)
+    return narrowed.first_item(callee)
 }
 
 # ../../../../../spite_documentation/reflection.md#known-while-compiling
-func folded_end_of_a_list(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Compiler.Value? {
-    var callee = call.callee
-    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    fallback call.arguments.is_empty() and call.generic_arguments.is_empty()
-    fallback callee.name == "first" or callee.name == "last"
+func folded_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
+    fallback member.name == "first" or member.name == "last"
+    var first = narrowed_first(member)
+    if first {
+        return first
+    }
+    return folded_end_of_a_list(member)
+}
+
+# ../../../../../spite_documentation/reflection.md#known-while-compiling
+func folded_end_of_a_list(written: Compiler.Expression): Compiler.Value? {
+    var callee = WrittenReads().read_named(written, "first")
+    if not callee {
+        callee = WrittenReads().read_named(written, "last")
+    }
+    fallback callee
     var listed = known_reflection_list(callee.target)
     fallback listed
     var item = listed.items.first()
@@ -378,6 +388,11 @@ func known_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var listed_name = known_listed_name(member)
     if listed_name {
         return listed_name
+    }
+    var no_arguments = List<Compiler.Expression>()
+    var reads_a_count = name == "count" or name == "is_empty" or name == "length"
+    if reads_a_count {
+        return known_answer_of(member, no_arguments)
     }
     var is_asked = name == "name" or name == "name_with_outer_classes" or name == "nested_classes"
     var lists_members = name == "functions" or name == "attributes"

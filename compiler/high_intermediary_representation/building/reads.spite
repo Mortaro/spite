@@ -611,6 +611,17 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     if described_member {
         return described_member
     }
+    var folded_end = values.known_constants().folded_read(member)
+    if folded_end {
+        return folded_end
+    }
+    if member.name == "count" {
+        var counting = Questions(context, values)
+        var folded_count = counting.folded_function_count(member.target)
+        if folded_count {
+            return folded_count
+        }
+    }
     var known_walks = KnownWalks(context, values)
     var known_name = known_walks.known_name_of(member)
     if known_name {
@@ -672,6 +683,12 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var folded_setting = setting_reads.folded_build_read(target, member.name)
     if folded_setting {
         return folded_setting
+    }
+    var questions = Questions(context, values)
+    var no_written = List<Compiler.Expression>()
+    var cased = questions.folded_casing(target, member.name, no_written)
+    if cased {
+        return cased
     }
     if target.value_type.kind == 'function' {
         return function_value_member(member, target)

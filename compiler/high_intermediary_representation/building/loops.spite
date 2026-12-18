@@ -413,13 +413,15 @@ func read_a_binary_bound(condition: AbstractSyntaxTree.Shapes.Expressions.Binary
     var left = condition.left
     var counts = condition.operator == 'equal_equal' or condition.operator == 'greater_or_equal'
     counts = counts or condition.operator == 'greater' or condition.operator == 'not_equal'
-    if counts and left.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+    if counts and WrittenReads().is_a_read(left) {
+        crash left
         statements.read_a_count_fact(condition, left)
         return
     }
     var counted = condition.right
     fallback condition.operator == 'less'
-    if counted.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+    if WrittenReads().is_a_read(counted) {
+        crash counted
         read_a_count(condition, counted)
     }
     if counted.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
@@ -453,7 +455,8 @@ func read_a_lowered_count(
 ) {
     fallback lowered.operator == 'minus'
     var counted = lowered.left
-    if counted.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+    if WrittenReads().is_a_read(counted) {
+        crash counted
         read_a_count(condition, counted)
     }
 }
@@ -541,22 +544,20 @@ func holds_maybes(listing: Model.ClassModel): Boolean {
 
 func read_a_count(
     condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    counted: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    counted: Compiler.Expression,
 ) {
-    var callee = counted.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        read_a_counted_list(condition, counted, callee)
+    var callee = WrittenReads().read_named(counted, "count")
+    if callee {
+        read_a_counted_list(condition, callee)
     }
 }
 
 func read_a_counted_list(
     condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    counted: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
     var collections = Collections(state.values.context, state.values)
     var statements = Statements(state)
-    fallback counted.arguments.is_empty() and callee.name == "count"
     fallback not statements.holds_a_call(callee.target)
     var index_name = ""
     var reach = 0

@@ -948,7 +948,8 @@ func note_a_terminal_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatem
 }
 
 func note_a_counted_list(name: String, written: Compiler.Expression?) {
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+    if WrittenReads().is_a_read(written) {
+        crash written
         note_a_count_call(name, written)
     }
     if written.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
@@ -964,7 +965,8 @@ func note_a_lowered_count(name: String, lowered: AbstractSyntaxTree.Shapes.Expre
     var takes_a_literal = right.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
     fallback lowered.operator == 'minus' and takes_a_literal
     var counted = lowered.left
-    if counted.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+    if WrittenReads().is_a_read(counted) {
+        crash counted
         note_a_count_call(name, counted)
     }
 }
@@ -986,19 +988,14 @@ func note_a_literal_list(name: String, literal: AbstractSyntaxTree.Shapes.Expres
     }
 }
 
-func note_a_count_call(name: String, counted: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
-    var callee = counted.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        note_a_count_member(name, counted, callee)
+func note_a_count_call(name: String, counted: Compiler.Expression) {
+    var callee = WrittenReads().read_named(counted, "count")
+    if callee {
+        note_a_count_member(name, callee)
     }
 }
 
-func note_a_count_member(
-    name: String,
-    counted: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
-    callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
-) {
-    fallback counted.arguments.is_empty() and callee.name == "count"
+func note_a_count_member(name: String, callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
     crash callee.target
     state.context.counted_lists[name] = callee.target
     state.context.counted_starts[name] = state.context.logged_calls.count()
@@ -1400,7 +1397,8 @@ func read_a_negated_fact(condition: Compiler.Expression?) {
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
         read_a_negated_binary(condition)
     }
-    if condition.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+    if WrittenReads().is_a_read(condition) {
+        crash condition
         read_an_empty_question(condition)
     }
 }
@@ -1449,7 +1447,8 @@ func read_a_negated_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
     }
     fallback binary.operator == 'greater_or_equal'
     var counted = binary.right
-    if counted.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+    if WrittenReads().is_a_read(counted) {
+        crash counted
         loops.read_a_count(binary, counted)
     }
 }
@@ -1777,7 +1776,8 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     var counted = binary.left
     var counts = binary.operator == 'equal_equal' or binary.operator == 'greater_or_equal' or binary.operator == 'greater'
     counts = counts or binary.operator == 'not_equal'
-    if counts and counted.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+    if counts and WrittenReads().is_a_read(counted) {
+        crash counted
         read_a_count_fact(binary, counted)
         return
     }
@@ -1816,25 +1816,22 @@ func class_tested_expression(written: Compiler.Expression?): Compiler.Expression
 func read_a_not_empty(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression) {
     fallback unary.operator == 'not'
     var asked = unary.operand
-    if asked.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+    if WrittenReads().is_a_read(asked) {
+        crash asked
         read_an_empty_question(asked)
     }
 }
 
-func read_an_empty_question(asked: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
-    var callee = asked.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        read_an_empty_member(asked, callee)
+func read_an_empty_question(asked: Compiler.Expression) {
+    var callee = WrittenReads().read_named(asked, "is_empty")
+    if callee {
+        read_an_empty_member(callee)
     }
 }
 
-func read_an_empty_member(
-    asked: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
-    callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
-) {
+func read_an_empty_member(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
     var collections = Collections(state.values.context, state.values)
     var loops = Loops(state)
-    fallback asked.arguments.is_empty() and callee.name == "is_empty"
     fallback not holds_a_call(callee.target)
     var listed = state.values.value_of(callee.target, null)
     fallback state.context.has_a_class(listed.value_type) and not listed.value_type.is_nullable
@@ -1854,22 +1851,21 @@ func read_an_empty_member(
 
 func read_a_count_fact(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    counted: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    counted: Compiler.Expression,
 ) {
-    var callee = counted.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+    var callee = WrittenReads().read_named(counted, "count")
+    if callee {
         read_a_counted_member(binary, counted, callee)
     }
 }
 
 func read_a_counted_member(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    counted: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    counted: Compiler.Expression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
     var collections = Collections(state.values.context, state.values)
     var loops = Loops(state)
-    fallback counted.arguments.is_empty() and callee.name == "count"
     fallback not holds_a_call(callee.target)
     var known = count_limit_of(binary.right)
     if known < 0 {
@@ -1918,7 +1914,7 @@ func count_limit_of(limit: Compiler.Expression?): Integer {
 
 func read_a_turned_bound(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    counted: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    counted: Compiler.Expression,
 ) {
     var loops = Loops(state)
     fallback binary.operator == 'greater'
