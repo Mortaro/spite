@@ -48,7 +48,7 @@ func fix_in_a_function(function: AbstractSyntaxTree.Shapes.Declarations.Function
     var index = 0
     while index < function.body.statements.count() {
         var statement = function.body.statements[index]
-        fallback not narrows_what_follows(statement)
+        fallback not rule.narrows_what_follows(statement)
         var made = one_tag_for(statement)
         if made {
             function.body.statements[index] = made
@@ -57,25 +57,6 @@ func fix_in_a_function(function: AbstractSyntaxTree.Shapes.Declarations.Function
         }
         index = index + 1
     }
-}
-
-# ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
-func narrows_what_follows(statement: Compiler.WrittenStatement): Boolean {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
-        return true
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement {
-        return true
-    }
-    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
-    return ends_with_a_return(statement.then_branch) or ends_with_a_return(statement.else_branch)
-}
-
-func ends_with_a_return(branch: AbstractSyntaxTree.Shapes.Statements.Block?): Boolean {
-    fallback branch
-    var last = branch.statements.last()
-    fallback last
-    return last.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
 }
 
 func fix_in_an_element(statement: Compiler.WrittenStatement) {
