@@ -1,5 +1,7 @@
 # ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
 
+var value_targets = ValueTargets()
+
 var program = Model.ProgramModel()
 var reads = Dictionary<String, Boolean>()
 var writes = Dictionary<String, Boolean>()
@@ -18,6 +20,8 @@ var sleeps = false
 var in_a_constructor = false
 var waiting_keys = List<String>()
 var sleep_key = ""
+var function_key = ""
+var follows_its_parameters = false
 
 func Accesses(starting_program: Model.ProgramModel) {
     program = starting_program
@@ -179,7 +183,21 @@ func gather_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
 }
 
 func gather_present(value: Compiler.Value) {
+    note_a_handed_function(value)
     gather(value)
+}
+
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func note_a_handed_function(handed: Compiler.Value) {
+    fallback handed.value_type.kind == 'function'
+    if handed.class == HighIntermediaryRepresentation.Values.Function.Value {
+        var key = handed.function.key()
+        note_a_callee(key)
+        return
+    }
+    fallback value_targets.is_known
+    var targets = value_targets.targets_of(handed, function_key)
+    targets.each(note_a_callee)
 }
 
 func gather(value: Compiler.Value?) {
@@ -316,10 +334,22 @@ func gather_a_taken_function(taken_function: HighIntermediaryRepresentation.Valu
 }
 
 func gather_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
-    var arity = call.arguments.count()
-    value_call_arities.append(arity)
+    note_what_a_value_calls(call)
     gather(call.called)
     call.arguments.each(gather_present)
+}
+
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func note_what_a_value_calls(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
+    crash call.called
+    if not value_targets.is_known {
+        var arity = call.arguments.count()
+        value_call_arities.append(arity)
+        return
+    }
+    fallback follows_its_parameters or not value_targets.is_a_parameter_of(call.called, function_key)
+    var targets = value_targets.targets_of(call.called, function_key)
+    targets.each(note_a_callee)
 }
 
 func gather_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {

@@ -14,6 +14,7 @@ var target: HighIntermediaryRepresentation.Statements.Evaluate? = null
 var target_callee = ""
 var found = Accesses(program)
 var in_a_constructor = false
+var walked_key = ""
 
 func Order(
     starting_program: Model.ProgramModel,
@@ -95,6 +96,7 @@ func summary_of(key: String): Accesses {
     var high = bodies[key]
     crash high
     var made = Accesses(program)
+    made.function_key = key
     made.in_a_constructor = high.function.is_a_constructor()
     made.gather_block(high.body)
     summaries[key] = made
@@ -153,12 +155,14 @@ func walk_function(key: String) {
     var high = bodies[key]
     fallback high
     in_a_constructor = high.function.is_a_constructor()
+    walked_key = key
     var nothing_after = Accesses(program)
     walk_block(high.body, nothing_after)
 }
 
 func summary_of_a_statement(statement: Compiler.Statement): Accesses {
     var made = Accesses(program)
+    made.function_key = walked_key
     made.in_a_constructor = in_a_constructor
     made.gather_statement(statement)
     return made
@@ -166,6 +170,7 @@ func summary_of_a_statement(statement: Compiler.Statement): Accesses {
 
 func summary_of_a_value(value: Compiler.Value?): Accesses {
     var made = Accesses(program)
+    made.function_key = walked_key
     made.in_a_constructor = in_a_constructor
     made.gather(value)
     return made

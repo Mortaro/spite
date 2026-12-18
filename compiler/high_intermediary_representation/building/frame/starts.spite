@@ -1,3 +1,5 @@
+var value_targets = ValueTargets()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -48,6 +50,13 @@ func start_the_calls() {
     built.each(note_a_body)
     built.each(find_frame_loops)
     fallback not owners.is_empty()
+    value_targets.follow(built, context.program)
+    start_what_the_frames_reach()
+    value_targets.forget()
+}
+
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func start_what_the_frames_reach() {
     var frame_keys = the_frame_keys()
     var first = Reach(context.program, bodies, loop_bodies, loop_holders, owners, frame_keys)
     first.find_the_sites()
@@ -55,6 +64,9 @@ func start_the_calls() {
     var rests = Rests(context.program, bodies, built, first)
     rests.make_the_pieces()
     fallback may_start or not rests.made.is_empty()
+    if not rests.made.is_empty() {
+        value_targets.follow(built, context.program)
+    }
     var reach = Reach(context.program, bodies, loop_bodies, loop_holders, owners, frame_keys)
     reach.find_the_sites()
     if not reach.may_start_any() {

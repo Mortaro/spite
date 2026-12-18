@@ -25,6 +25,8 @@ var anything = "*"
 var bodies = Dictionary<String, HighFunction>()
 var skipping_ends = false
 var waits_write = true
+var waits_reach_the_work = false
+var started_work = List<String>()
 var skips_fresh_objects = false
 var makes_a_fresh_object = false
 var fresh_locals = List<String>()
@@ -66,6 +68,7 @@ func read_the_program(high: HighProgram) {
     callbacks = List<String>()
     bodies = Dictionary<String, HighFunction>()
     reads_of = Dictionary<String, List<Model.AttributeModel>>()
+    started_work = List<String>()
     untold_observers = high.observers_nothing_subscribes_to()
     if skips_fresh_objects {
         reach = FunctionValueReach(high)
@@ -78,6 +81,7 @@ func read_the_program(high: HighProgram) {
     add_a_node("$value", taken_as_values)
     add_a_node("$drop", drops)
     add_a_node("$foreign", callbacks)
+    add_a_node("$work", started_work)
     var no_calls = List<String>()
     var everything = List<String>()
     everything.append(anything)
@@ -286,6 +290,7 @@ func may_assign(called_keys: List<String>, attribute: Model.AttributeModel): Boo
 func read_for_narrowings(high: HighProgram) {
     pieces_read_now = PiecesReadNow(high)
     waits_write = high.makes_work
+    waits_reach_the_work = true
     skips_fresh_objects = true
     keeps_the_reads = true
     read_the_program(high)
@@ -918,7 +923,7 @@ func read_both(first: Compiler.Value?, second: Compiler.Value?) {
 func read_a_call(call: Values.Call) {
     var key = call.function.key()
     if waits_write and waiting.contains(key) {
-        current_writes.append(anything)
+        note_a_wait()
     }
     var name = call.function.name
     if name == "_write_value" and writes_past_the_end(call) {
@@ -1161,6 +1166,9 @@ func step_shown_in_a_chain(key: String): String {
     if key == "$value" {
         return "a function value"
     }
+    if key == "$work" {
+        return "work the compiler started, which runs while this waits"
+    }
     fallback not key.starts_with("$")
     var body = bodies[key]
     if body {
@@ -1196,6 +1204,9 @@ func joined_with_and(names: List<String>): String {
 func call_shown(key: String): String {
     if key.starts_with("$value") or reached_through_values.contains(key) {
         return "a call through a function value"
+    }
+    if key == "$work" {
+        return "work the compiler started"
     }
     if key.starts_with("$") {
         return "a call here"
@@ -1268,7 +1279,32 @@ func read_a_conversion(conversion: Values.Conversion) {
     if conversion.kind == 'join' {
         current_writes.append(anything)
     }
+    var calls_before = current_calls.count()
     read_a_value(conversion.converted)
+    if conversion.kind == 'into_handle' {
+        note_the_started(calls_before)
+    }
+}
+
+# ../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
+func note_a_wait() {
+    if waits_reach_the_work {
+        current_calls.append("$work")
+        return
+    }
+    current_writes.append(anything)
+}
+
+# ../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
+func note_the_started(calls_before: Integer) {
+    var index = calls_before
+    while index < current_calls.count() {
+        var started = current_calls[index]
+        if not started_work.contains(started) {
+            started_work.append(started)
+        }
+        index = index + 1
+    }
 }
 
 func read_an_attribute(read: Values.AttributeRead) {
@@ -1495,6 +1531,10 @@ func writes_none_of(key: String, class_keys: List<String>, names: List<String>):
 
 func writes_none_in(key: String, class_keys: List<String>, names: List<String>, pending: List<String>): Boolean {
     fallback key != "$value" and key != "$foreign" and key != "$unknown"
+    if key == "$work" {
+        started_work.each(pending.append)
+        return true
+    }
     var found = bodies[key]
     if not found {
         return true

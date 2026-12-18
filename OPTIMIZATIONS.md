@@ -3794,8 +3794,12 @@ compiler (54 s without the loop).
 ## Any call the frame reaches that waits is started
 
 D4941 (spite_compiler#821). `FrameReach` walks the passes of every frame loop and every function they reach,
-through calls, shapes, constructors and function values (a call through a value reaches every function taken as a
-value with as many parameters). A **site** is a statement that calls a function answering nothing, on a class of the
+through calls, shapes, constructors and function values. A call through a value reaches only the functions that
+can flow into it (`FunctionValueReach`, the flow the narrowing proof and the comparisons of function values use,
+built once per frame study and only when a value call is met: `Frame.ValueTargets`); a function value handed to a
+call counts as called there, so a call through a parameter is followed at each caller, with what that caller
+hands it, and not in the callee: `names.each(note)` reaches `note`, never every function of one parameter the
+program takes as a value. The frame loop's own pass, which has no caller to follow, takes its parameters' flow. A **site** is a statement that calls a function answering nothing, on a class of the
 program (a singleton included), with any receiver and any arguments; a function of the
 frame loop's own class that sleeps is the frame's pace and is no site. The functions that **wait in place** are
 those that call a wait (`Program.sleep`, the blocking library calls, a join) or call such a function through anything
