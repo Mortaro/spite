@@ -1,6 +1,7 @@
 var file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var lines = List<String>()
 var splits_nested_choices = false
+var prints_written_members = false
 
 func Printer(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
     file = starting_file
@@ -61,7 +62,7 @@ func declaration_order(): List<Integer> {
         while index < file.declarations.count {
             var declaration = file.declarations[index]
             var declared_rank = file.rank_of(declaration, class_name)
-            if declared_rank == rank {
+            if declared_rank == rank and is_printed(declaration) {
                 order.append(index)
             }
             index = index + 1
@@ -69,6 +70,16 @@ func declaration_order(): List<Integer> {
         rank = rank + 1
     }
     return order
+}
+
+# The members the compiler wrote into a class (D5019) are never written into its file: a fix prints the file
+# without them, and only the final classes show them.
+func is_printed(declaration: Compiler.Declaration): Boolean {
+    if prints_written_members {
+        return true
+    }
+    var written = Symbols.WrittenMembers()
+    return not written.is_a_written_member(declaration)
 }
 
 func needs_a_blank_line(place: Integer, before_place: Integer): Boolean {

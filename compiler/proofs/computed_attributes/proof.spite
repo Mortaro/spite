@@ -27,7 +27,16 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     var facts = HighIntermediaryRepresentation.Building.Facts(context.program, high.built_functions, no_exclusions)
     var purity = HighIntermediaryRepresentation.Building.Purity(facts)
     var every_copy = List<Model.FunctionModel>()
-    copies.each(every_copy.add_all)
+    var copied_index = 0
+    while copied_index < copies.count {
+        var copied = copies[copied_index]
+        var function_index = 0
+        while function_index < copied.count {
+            every_copy.append(copied[function_index])
+            function_index = function_index + 1
+        }
+        copied_index = copied_index + 1
+    }
     purity.study(every_copy)
     var eligible = Dictionary<String, Boolean>()
     var eligible_copies = List<List<Model.FunctionModel>>()
@@ -57,6 +66,8 @@ func note_a_copy(high: HighIntermediaryRepresentation.HighFunction) {
     var function = high.function
     var declaration = function.declaration
     fallback declaration and declaration.parameters.is_empty and function.answer
+    var written = Symbols.WrittenMembers()
+    fallback not written.is_a_written_member(declaration)
     var place = rule.place_of(declaration)
     if places.contains(place) {
         var known_index = places[place]

@@ -164,7 +164,16 @@ func keep_a_function(function: Model.FunctionModel) {
     var is_its_own = binding.member.is_empty and not function.is_a_walk_copy()
     var is_kept = is_declared and is_plain and is_its_own and bound_pattern.function.is_empty
     fallback is_kept and function.has_a_body() and takes_only_values(function)
+    fallback not is_written_for_the_class(function)
     context.need(function)
+}
+
+# A member the compiler wrote into the class (D5019) is built when the program reaches it, and never checked unreached:
+# it holds nothing the programmer wrote, and checking it in every build would only cost time.
+func is_written_for_the_class(function: Model.FunctionModel): Boolean {
+    fallback function.declaration
+    var written = Symbols.WrittenMembers()
+    return written.is_a_written_member(function.declaration)
 }
 
 func takes_only_values(function: Model.FunctionModel): Boolean {
@@ -857,6 +866,11 @@ func build_function(function: Model.FunctionModel) {
         context.resolver.reading.bind_a_type(function.bound_type_name, function.bound_type)
     }
     var body = statements.function_body_of(declaration.body)
+    if function.name == "equals" and function.parameters.count == 1 {
+        var equality_values = Building.Values(context)
+        var equality = Building.Equality(context, equality_values)
+        body = equality.guarded(owner, function, body)
+    }
     context.resolver.reading.unbind_member()
     var undecided = Building.UndecidedTests(context)
     undecided.close_the_guards()

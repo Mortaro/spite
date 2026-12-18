@@ -622,6 +622,28 @@ func write(path: String, tree: AbstractSyntaxTree.Shapes.SourceFile, text: Strin
 }
 
 func check_it_reads_back(path: String, tree: AbstractSyntaxTree.Shapes.SourceFile, text: String) {
+    var every_declaration = tree.declarations
+    tree.declarations = written_by_hand(every_declaration)
+    check_the_text_reads_back(path, tree, text)
+    tree.declarations = every_declaration
+}
+
+# The members the compiler wrote into the class (D5019) are not printed, so the text is checked against the rest.
+func written_by_hand(declarations: List<Compiler.Declaration>): List<Compiler.Declaration> {
+    var written = Symbols.WrittenMembers()
+    var kept = List<Compiler.Declaration>()
+    var index = 0
+    while index < declarations.count {
+        var declaration = declarations[index]
+        if not written.is_a_written_member(declaration) {
+            kept.append(declaration)
+        }
+        index = index + 1
+    }
+    return kept
+}
+
+func check_the_text_reads_back(path: String, tree: AbstractSyntaxTree.Shapes.SourceFile, text: String) {
     var reading = AbstractSyntaxTree.TextReading(path, tree.namespace)
     var reread = reading.tree_of(text)
     reread.take_the_singleton_marks(tree)

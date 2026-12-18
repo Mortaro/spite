@@ -11,13 +11,31 @@ func Copying(starting_context: Context, starting_values: Values) {
     values = starting_values
 }
 
+# The helper a written copy() or deep_copy() calls: making an object without its constructor and, for a deep copy
+# of a graph, the table of the copies already made are what plain Spite cannot write (D5019).
+# ../../../../spite_documentation/functions_and_operators.md#functions-the-compiler-calls-by-name
+func helper_named(model: Model.ClassModel, name: String): Model.FunctionModel? {
+    var is_shallow = name == "_copy_of_this"
+    var is_deep = name == "_deep_copy_of_this"
+    fallback is_shallow or is_deep
+    var made = model.function_named(name)
+    if made {
+        return made
+    }
+    return copy_of(model, is_deep)
+}
+
 func copy_of(model: Model.ClassModel, is_deep: Boolean): Model.FunctionModel {
-    var name = "copy"
+    var name = "_copy_of_this"
     if is_deep {
-        name = "deep_copy"
+        name = "_deep_copy_of_this"
     }
     if model.key == "String" {
-        return text_copy_of(model, name)
+        var text_name = "copy"
+        if is_deep {
+            text_name = "deep_copy"
+        }
+        return text_copy_of(model, text_name)
     }
     if is_deep and uses_a_table(model) {
         return table_copy_of(model)
@@ -435,7 +453,7 @@ func items_use_a_table(model: Model.ClassModel): Boolean {
 }
 
 func table_copy_of(model: Model.ClassModel): Model.FunctionModel {
-    return copy_through_one_table(model, "deep_copy")
+    return copy_through_one_table(model, "_deep_copy_of_this")
 }
 
 func copy_through_one_table(model: Model.ClassModel, name: String): Model.FunctionModel {
@@ -653,11 +671,24 @@ func copy_itself_once(own_type: Model.Type, table_type: Model.Type) {
     statements.append(answered)
 }
 
+# A deep_copy() a class writes copies itself; the one whose body only calls the compiler's helper does not.
 func copies_itself(declared: Model.FunctionModel?): Boolean {
-    if declared {
-        return not declared.is_synthetic
-    }
-    return false
+    fallback declared
+    fallback not declared.is_synthetic
+    return not only_calls_the_helper(declared)
+}
+
+func only_calls_the_helper(declared: Model.FunctionModel): Boolean {
+    fallback declared.declaration
+    var body = declared.declaration.body
+    fallback body and body.statements.count == 1
+    var only = body.statements[0]
+    fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    var answered = only.value
+    fallback answered and answered.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var callee = answered.callee
+    fallback callee and callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return callee.name == "_deep_copy_of_this"
 }
 
 func copy_through_the_table(model: Model.ClassModel, own_type: Model.Type, table_type: Model.Type) {

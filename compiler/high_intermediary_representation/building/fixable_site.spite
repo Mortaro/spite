@@ -14,7 +14,14 @@ func is_written_once(context: Context): Boolean {
     var is_generic = not context.current_class.bound_types.is_empty
     var is_a_type_copy = not function.bound_type_name.is_empty
     var is_a_copy = function.is_a_walk_copy() or function.typed_copy or is_a_type_copy
-    return not is_a_walk and not is_generic and not is_a_copy
+    return not is_a_walk and not is_generic and not is_a_copy and not is_written_for_the_class(function)
+}
+
+# A member the compiler wrote into the class (D5019) has no text in its file to fix.
+func is_written_for_the_class(function: Model.FunctionModel): Boolean {
+    fallback function.declaration
+    var written = Symbols.WrittenMembers()
+    return written.is_a_written_member(function.declaration)
 }
 
 # ../../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
