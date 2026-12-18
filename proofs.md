@@ -136,7 +136,8 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
   (`var workshop = Workshop()`, then `workshop.hero = this` in the constructor): that object is made by the same
   construction, after anything the caller proved. The same holds when that write runs through a setter, or any
   call on that object: what it writes to its own object is new, while what else it calls still counts. An attribute given a value anywhere else still counts; a
-  wait writes nothing in a program in which the compiler starts no waiting work, and anything in one where it does; a call
+  wait writes nothing in a program in which the compiler starts no waiting work, and in one where it does, only
+  what that started work writes, since it is all that can run while the call waits; a call
   through a function value reaches only the functions that can flow into what it calls: the local, parameter,
   attribute, list or generic class (an observer's `List<Function<V, Nothing>>`) it was stored in, followed
   over the whole program, and nothing when no function ever flows there; where the compiler cannot follow the value,
@@ -719,8 +720,10 @@ The rules are on [Concurrency](concurrency.md) and in
 ### A wait in a frame is started
 
 - **Proves**: waits in a loop overlap.
-- **Rule**: in a loop that sleeps, a call with no arguments and no answer that can wait is started as a
-  state machine of its own, unless either side writes back a value read before a wait.
+- **Rule**: in the work a loop that sleeps reaches, the nearest call around each wait that answers nothing (or the
+  rest of the block, when the frame uses the wait's answer) is started as a state machine of its own, unless either
+  side writes back a value read before a wait, what follows it would see the difference, or the loop around it
+  would no longer wait.
 - **Falls back**: it waits where it is written. See
   [a wait in a frame](concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame).
 

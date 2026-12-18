@@ -294,7 +294,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `wrapped` is the wrapped function bound to the call's object (`wrapped.instance`, `wrapped.name`, `wrapped.declaration`),
   `call.arguments["amount"]` reads or replaces an argument, `call.call()` (or `wrapped(arguments)`) runs the next wrapper
   or the body, and not calling on skips the call. A branch `if wrapped.returns == Nothing` that runs `call.call()` and returns
-  serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
+  serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. A setter the compiler writes is wrapped like a written one (`Seat.functions["set_gold"]`), running on every write but a default. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
   nothing more. [metaprogramming.md](https://github.com/Spite-Language/spite_documentation/blob/master/metaprogramming.md#function-wrappers)
 - No exceptions and no error values. Absence is a `T?` the caller must narrow (`if`, `fallback`, `crash`, `switch`).
   `null` only goes where a `T?` is wanted: given to any type without `?` (assigned, passed, appended, answered or
@@ -372,14 +372,14 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   on its own line at a constructor's top level attaches the list's entries to `this`, in order, as inside a tag. A tag names a class as
   code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
-  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment. A class that declares `var node = Node(this)` (no tree type written: the compiler gives every
-  such node the type `Spite.Tree.Placed`; a library names its own, `Node<Slop.Component>(this)`) places its tags
-  through `node` instead (`holder.node.append(child)`, no `parent`/`children`), and `node.closest(Kind)`,
-  `find(Kind)` and the other lookups take a class or a `type` and answer the objects as asked for; where every tag
-  placing the class has `Kind` above it, `closest(Kind)` is proven present, and where that `Kind` is always the same
+  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment. A class that declares `var node = TreeNode(this)` (no tree type written: the compiler gives every
+  such node the type `Spite.Tree.Placed`; a library names its own, `TreeNode<Slop.Component>(this)`) places its tags
+  through `node` instead (`holder.node.append_child(child)`, no `parent`/`children`), and `node.find_first_parent(Kind)`,
+  `find_all_children(Kind)` and the other lookups take a class or a `type` and answer the objects as asked for; where every tag
+  placing the class has `Kind` above it, `find_first_parent(Kind)` is proven present, and where that `Kind` is always the same
   number of parents up it reads that many parents, no walk. In such a tree a wrapper writes `{children}` where its
   written children go (nothing declared, no `set_children`): they are made right there, so their `parent` is the
-  brace's tag and `closest(Camera)` is proven through it; props keep the writer's scope and re-run on every set made,
+  brace's tag and `find_first_parent(Camera)` is proven through it; props keep the writer's scope and re-run on every set made,
   and a loop counter or other block local they read is kept per tag (its type read from its declaration). A live
   `if`/`while` among them matches its tags by `key` or position in each set, like any live block, and a `var`
   written among them before it is a local it reads. While a brace or live block runs, a tag it makes, even in a
@@ -430,8 +430,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   beside a literal that already says it is removed with a `fixed:` line, `var scale: Float = 1` becoming
   `var scale = 1.0`; `Long`, `Double`, `T?`, a `type` or a union stay), and leave out the `<...>` literal arguments
   decide: `Vector3(1.2, 1.3, 1.8)`, not `Vector3<Float>(...)` (rewritten the same way); `List<Integer>()` and a
-  construction with a non-literal argument keep theirs. Neither is fixed in a generic class, a walk's copy or a file
-  with markup.
+  construction with a non-literal argument keep theirs. A type written beside such a construction goes too:
+  `var spot: Vector3<Float> = Vector3(1.0, 2.0, 3.0)` becomes `var spot = Vector3(1.0, 2.0, 3.0)` (`T?`, a `type`,
+  a union, a parent class or a non-literal argument keep it). None is fixed in a generic class, a walk's copy or a
+  file with markup.
 - An attribute's type may be left out when the compiler reads it from the default's signatures, as a local's: a literal,
   a list or dictionary literal (a literal is the library's type whatever the class is named), a constructor (a generic
   one's `<...>` read from its arguments, `var still = Vector3(0.0, 0.0, 0.0)`), a class's function (`var full = Thing.Full()` is what `Full` answers),

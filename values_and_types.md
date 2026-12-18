@@ -323,10 +323,10 @@ any class reaches an attribute through `set_x` and `get_x`, and `set_this` check
 (`crash value >= _smallest_value and value <= _largest_value`, with `-128` and `127` named in `Tiny`), and the
 compiler reads the width and the sign from that range. Reading and writing `this` are the compiler's own, so
 `count.get_this()` is rewritten to `count`, and `count.set_this(4)` on a line of its own to `count = 4`, each with a
-`fixed:` line; a `set_this` whose receiver is not a name or a member path stays an error. `Number`, the
-operators a number answers, is only asked about (`kind.satisfies_type(Number)`,
-[reflection.md](reflection.md#whether-a-class-satisfies-a-type)): no value is typed `Number`, and a class written
-over numbers is generic ([below](#a-number-library-declares-the-type-it-needs)).
+`fixed:` line; a `set_this` whose receiver is not a name or a member path stays an error. `Number` is the
+`type` every number class is, declared by the `Spite` root class in `common/spite/spite.spite`: a value, a
+parameter or a generic is typed `Number` like by any `type`, and `kind.satisfies_type(Number)` asks it
+([below](#a-number-library-declares-the-type-it-needs)).
 A reopening file:
 
 ```gdscript title=spite/integer.spite
@@ -457,8 +457,10 @@ func BitwiseBasics() {
 ### Maths functions
 
 The maths a game or a renderer needs are functions of the number classes too, spelled out in full: on a `Float`
-or a `Double`, `square_root()`, `sine()`, `cosine()`, `tangent()`, `arc_sine()`, `arc_cosine()`,
-`arc_tangent()`, `rise.arc_tangent_over(run)` (the angle of the point `(run, rise)`, in the right quadrant),
+or a `Double`, `square_root()`, `arc_sine()`, `arc_cosine()`,
+`arc_tangent()`, `rise.arc_tangent_over(run)` (the angle of the point `(run, rise)`, in the right quadrant; on a
+`Float` the four arcs answer a `Radians`), `sine()`, `cosine()` and `tangent()` on a `Double` and on an angle, a
+`Radians` or a `Degrees`, never on a `Float` ([game_maths.md](game_maths.md#angles)),
 `power(exponent)`, `exponential()`, `logarithm()` (natural), `logarithm_base_2()`, `logarithm_base_10()`,
 `floor()`, `ceiling()`, `round()` (half away from zero), `truncate()`, `absolute()`, `minimum(other)`,
 `maximum(other)`, `clamp(low, high)`, `is_finite()`, `is_infinite()` and `is_not_a_number()`. The whole numbers
@@ -531,15 +533,18 @@ its default where it is read, so it compiles to the number itself, and it bounds
 
 ### A number library declares the type it needs
 
-No value or constraint is typed `Number`. A class written over numbers is generic, and declares, as a `type` of its own,
-the functions its codegen value must have, listing only the operators and functions it uses
-([shapes](#inline-types-and-duck-typing)). The operators `+`, `-`, `*`, `/` and `%` are the functions `sum`,
-`subtract`, `multiply`, `divide` and `remainder`, and `<` and `>` (with `<=` and `>=`) are `less_than` and
-`greater_than`; the type's own name in them means any class that fits it, so an `Integer` adding an `Integer` and
-answering one fits. Every number class, `Tiny` to `Double`, has these functions, so it fits such a type the way any class
-fits a type, by having its members ([what fits a type](#what-fits-a-type)), and so does a program's own number
-class that has them, and `Boolean` fits none of them. The class is compiled once per number class it
-is given, so the values stay plain machine numbers and nothing is boxed. `$value_type.satisfies_type(Number)` asks,
+`Number` is the `type` of what every number class answers: the operators `+`, `-`, `*`, `/` and `%`, which are the
+functions `sum`, `subtract`, `multiply`, `divide` and `remainder`, `<` and `>` (with `<=` and `>=`), which are
+`less_than` and `greater_than`, `equals`, and `minimum`, `maximum` and `absolute`. The type's own name in them means
+any class that fits it, so an `Integer` adding an `Integer` and answering one fits. Every number class, `Tiny` to
+`Double`, has these functions, so it fits `Number` the way any class fits a type, by having its members
+([what fits a type](#what-fits-a-type)), and so does a program's own number class that has them, and `Boolean` and
+`String` do not. A class written over numbers is generic over `Number` (`generic $number_type: Number`), as the
+library's vectors are ([game_maths.md](game_maths.md)), or declares a `type` of its own listing only what it uses
+([shapes](#inline-types-and-duck-typing)); a function taking a `Number` is copied per number class it is given
+([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
+The class is compiled once per number class it is given, so the values stay plain machine numbers and nothing is
+boxed. `$value_type.satisfies_type(Number)` asks,
 while compiling, whether a type answers a number's operators, which is how a walk over types tells numbers apart
 ([metaprogramming.md](metaprogramming.md#asking-what-a-generic-was-given)):
 
@@ -632,8 +637,28 @@ The same holds for the `<...>` of a construction whose literal arguments already
 `Vector3<Float>(1.2, 1.3, 1.8)` becomes `Vector3(1.2, 1.3, 1.8)`, an argument, a `return` or a default alike, while
 `List<Integer>()` and `Dictionary<String, Long>()` keep theirs, since nothing in their arguments says them, and so
 does a construction with an argument that is not a literal
-([metaprogramming.md](metaprogramming.md#generics-and-codegen-values-)). Neither fix is written where it cannot be:
+([metaprogramming.md](metaprogramming.md#generics-and-codegen-values-)). A type written beside such a construction
+says it twice the same way and goes: `var spot: Vector3<Float> = Vector3(1.0, 2.0, 3.0)` becomes
+`var spot = Vector3(1.0, 2.0, 3.0)`, on an attribute or a local, and `var mixed: Vector3<Float> = Vector3(1, 2.5, 0)`
+becomes `var mixed = Vector3(1.0, 2.5, 0.0)`, its whole numbers getting their point
+([below](#a-decimal-is-written-with-its-point)). It stays where it says more: `T?`, a `type`, a union, a parent
+class, another codegen value than the arguments give, or an argument that is not a literal
+(`var moved: Vector3<Float> = Vector3(start, 2.0, 3.0)`). None of these fixes is written where it cannot be:
 inside a generic class, in a walk's copy, in a file holding markup, or in the standard library seen from a program.
+
+### A decimal is written with its point
+
+A whole-number literal never stands for a decimal. Wherever a literal is a `Float` or a `Double`, an argument, a
+variable, a `return`, an operand beside a decimal, a range bound, it is written with its point, and a whole number
+written there is rewritten with a `fixed:` line: `speed * 2` with a `Float` `speed` becomes `speed * 2.0`,
+`half_of(4)` for a `Float` parameter becomes `half_of(4.0)`, and `Vector3(1, 2.5, 0)`, a `Vector3<Float>` since one
+of its parts is a decimal ([metaprogramming.md](metaprogramming.md#generics-and-codegen-values-)), becomes
+`Vector3(1.0, 2.5, 0.0)` ("the number 1 stands for a Float here, and a decimal is always written with its point;
+wrote 1.0"). Source keeps no whole number in a decimal's place, so a reader never wonders which it is. Code written
+once for several number classes, a generic class, a copy per class or a walk's copy per attribute (`value * 2`
+over a `health` and a `speed`, [reflection.md](reflection.md#whether-a-class-satisfies-a-type)), keeps its whole numbers, since there the
+same `0` is an `Integer` in one copy and a `Float` in another; where the rewrite cannot be written (the standard
+library seen from a program) it is an error asking for the point.
 
 ## `String`
 

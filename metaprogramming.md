@@ -388,7 +388,7 @@ compiling and kept in the executable only when read while running.
 Whether a class can stand in for a type is a question that takes an argument, the type's name:
 `attribute.class.satisfies_type(Number)` in a walk is `true` in the copies for numbers and `false` in the others, so
 a walker branches on numbers with no test left at run time. It takes a `type`, a union, a class or
-`Number`, the compiler's own type of the operators a number answers, which every number class and a program's own
+`Number`, the root class's type of the operators a number answers, which every number class and a program's own
 number class satisfy ([reflection.md](reflection.md#whether-a-class-satisfies-a-type)):
 
 ```gdscript
@@ -921,7 +921,11 @@ The `generic` lines come first in the file, after a `singleton` line if there is
 value per line: `generic $left_type, $right_type` is an error asking for two lines, and so is a `generics` list, a
 `generic` line inside a function, and `func Pair<$left_type>(...)`. The values may be left out when every one of
 them can be read from the constructor's arguments: a parameter typed `$name`, `$name?` (a `T` or a `T?` argument both
-give `T`), `List<$name>`, `Dictionary<$key_type, $value_type>`, or a `Function<...>` that mentions it. A `null`
+give `T`), `List<$name>`, `Dictionary<$key_type, $value_type>`, or a `Function<...>` that mentions it. When several
+arguments give a value, the first one gives it, unless a later one is a decimal and the first is not: then the decimal
+wins (a `Double` over a `Float`), so `Vector3(1, 2.5, 0)` is a `Vector3<Float>`, and the whole numbers in it are
+rewritten with their point, `Vector3(1.0, 2.5, 0.0)` ([values_and_types.md](values_and_types.md#a-decimal-is-written-with-its-point)).
+A `null`
 argument says nothing, and when a value is still unknown the error asks for all of them between `<` and `>`.
 
 Calls are positional, so reordering the `generic` lines changes what every call means. When the types given have
@@ -1382,10 +1386,14 @@ func FunctionWrappersDoc() {
 ```
 ```output
 before open for 7
+before set_opened for 7
 after open answered 2
-2 after 1 call
+2 after 2 call
 open is wrapped by logged
 ```
+
+`opened = opened + amount` runs `set_opened`, the setter the compiler writes for the attribute, so the logbook
+sees that call too, inside `open`.
 
 ### Adding a wrapper
 
@@ -1436,7 +1444,10 @@ that adds a wrapper may walk the declarations it wraps while it is being made; l
 ([reflection.md](reflection.md#spitefunctiondeclaration)).
 
 A wrapper nothing wraps is never compiled, and a function with no wrappers is compiled exactly as before. A
-constructor is not one of a class's `.functions`, so it is never wrapped.
+constructor is not one of a class's `.functions`, so it is never wrapped. A setter the compiler writes
+([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)) is wrapped like
+a written one: `Seat.functions["set_gold"].wrappers.append(guess)` runs `guess` on every write of `gold`, `seat.gold = 7`
+and a bare `gold = 7` alike, while a default still sets the storage without it.
 
 The mistakes are compile errors at the append:
 

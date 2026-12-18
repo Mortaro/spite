@@ -399,6 +399,9 @@ is compiled once for each type a call hands it: `shown(cat)` with `func shown(na
 Each copy is checked as if it were written for that type, so a body that does not fit a copy is a compile error at
 the line in the body, naming the copy and the call that made it. Copies whose machine code comes out the same are
 one function in the executable ([optimizations.md](optimizations.md#functions-whose-machine-code-is-the-same-are-one)).
+A parameter that is a function answering a `union` or a `type` is copied the same way for a function whose answer fits
+it, taking the same parameters: `places.sort_by(distance_of)` with `func distance_of(place: Place): Float` calls a copy of
+`sort_by(measure: Function<Place, Number>)` whose `measure` answers a `Float`.
 
 ```spite
 type Stocked {
@@ -640,7 +643,7 @@ object, not two equal ones, and `a !== b` is its opposite, the way `!=` is the o
   since they are never the same object: `'===' asks whether two names hold the very same object, and a 'Crate' is
   never the same object as a 'Box'`;
 - on a value typed by a `type` beside a class that has the `type`'s members (a class without them is never the
-  same object: `lamp.node.parent === holder.node`, a `Spite.Tree.Placed` beside a `Node`, is the error above), on a
+  same object: `lamp.node.parent === holder.node`, a `Spite.Tree.Placed` beside a `TreeNode`, is the error above), on a
   function value (the same function on the very same instance), and on a value of a union whose every member is a
   class, beside any value it may hold: `part === wanted` with a `Part` from a `List<Part>`, `held === apple` with a `Fruit`, with no
   `if part.class == Label` first;

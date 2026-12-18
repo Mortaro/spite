@@ -143,7 +143,7 @@ var console = Console()
 func DictionaryLiterals() {
     var plurals = {"cactus": "cacti", "foot": "feet"}
     var squares = {1: 1, 2: 4, 3: 9}
-    var weights: Dictionary<String, Float> = {"feather": 0.01, "anvil": 50}
+    var weights: Dictionary<String, Float> = {"feather": 0.01, "anvil": 50.0}
     crash plurals["cactus"]
     crash squares[3]
     crash weights["anvil"]
@@ -860,8 +860,8 @@ classes are no different: `keys.filter(counts.contains)` asks the dictionary `co
 `each`, `filter`, `any`, `all`, `count`, `find`, `map`, `sort_by` and `sum_by` each take such a function, which takes
 the element as its only argument: `filter`, `any`, `all`, `count` and `find` want one returning `Boolean` (`find`
 answers the first element it is true for, or `null`), `sum_by` one returning a number (the total is of that
-number's own class: a function answering `Float` adds up a `Float`, one answering `Long` a `Long`), `sort_by` one returning a
-number or text, and `map` one returning anything: `names.map(shout)` answers a `List<String>` of what `shout`
+number's own class: a function answering `Float` adds up a `Float`, one answering `Long` a `Long`), `sort_by` one returning any
+number (the keys are of that number's own class, so `Float` distances sort as `Float`s), and `map` one returning anything: `names.map(shout)` answers a `List<String>` of what `shout`
 answers for each name, in order, and a function answering `Integer?` makes a `List<Integer?>`. `each_with_index` and
 `map_with_index` hand the function the element's index too, from 0, as a second argument:
 `names.each_with_index(show)` calls `show(name, index)`. A member of the element is still collected with
@@ -872,7 +872,8 @@ have no members of their own for a template to name). On a long list the compile
 through its values; for the other forms ask for the values first, as in `team.values().any(is_short)`. A function that
 answers the wrong type is an error naming the form: `any`, `all`, `count` and `find` want `Boolean`, `sum_by` a
 number (`'sum_by(shout)': 'shout' is a String, but 'sum_by' needs it to return a number`, and one answering an
-`Integer?` is told to narrow it in a function of its own), `sort_by` a number or text. `remove_where(f)` is for a `List` only; a `Dictionary` has no `remove_where`, since
+`Integer?` is told to narrow it in a function of its own), `sort_by` a number (`'sort_by(is_short)': 'is_short' is a
+Boolean, but 'sort_by' needs it to return Spite.Number`). `remove_where(f)` is for a `List` only; a `Dictionary` has no `remove_where`, since
 its templates work on a copy of its values: walk `keys()` and call `remove_at(key)` for each key to remove.
 
 ```gdscript title=passed_function/greeter.spite
@@ -1053,14 +1054,22 @@ func ListSum() {
 
 ## A range of numbers
 
-`Range(from, to, step)` is the whole numbers from `from`, `step` apart, up to and including `to` when the walk lands
+`Range(from, to, step)` is the numbers from `from`, `step` apart, up to and including `to` when the walk lands
 on it: `Range(1, 3, 1)` is 1, 2 and 3, `Range(0, 10, 5)` is 0, 5 and 10, and `Range(3, 1, -1)` is 3, 2 and 1. A
+range is generic over [`Number`](values_and_types.md#a-number-library-declares-the-type-it-needs), so it holds any
+number class: `Range(0.0, 2.0, 0.5)` is a `Range<Float>` of 0, 0.5, 1, 1.5 and 2, `Range<Long>(10, 0, -5)` walks
+`Long`s, and its forms take and answer that class (`first()` is a `Float?`, `each` hands a `Float`), while `count()`
+stays an `Integer`. The class comes from the bounds: a range with a decimal bound is a `Range<Float>` (a `Double`
+bound makes it a `Range<Double>`), and one with only whole numbers a `Range<Integer>`, or the class of its first
+bound; a whole-number bound of a decimal range is rewritten with its point, `1..2.5` becoming `1.0..2.5`
+([values_and_types.md](values_and_types.md#a-decimal-is-written-with-its-point)). A
 range that cannot reach `to` in its step's direction is empty, so `Range(0, -1, 1)`, the indices of an empty list,
 walks nothing. A step of 0 never reaches its end: written as a number it is an error
 (`'Range(1, 3, 0)' has a step of 0, so it would never reach its end: give a step that walks toward it, 1 upward or
 -1 downward`), and computed it halts the program at the constructor, naming the value.
 
-`from..to` is `Range(from, to, 1)`, both ends included: `1..3` is 1, 2 and 3, and `0..count - 1` is the indices of
+`from..to` is `Range(from, to, 1)`, both ends included: `1..3` is 1, 2 and 3 (a `Range<Integer>`), `1.0..2.5` is 1 and
+2 (a `Range<Float>`), and `0..count - 1` is the indices of
 `count` elements, since `..` binds looser than arithmetic (and tighter than a comparison). A `Range(from, to, 1)`
 written out is rewritten to `from..to` with a `fixed:` line; any other step keeps the constructor. A range holds
 only `from`, `to` and `step`, never a list, and has the forms of a `List` that make sense on numbers: `each`, `map`,
