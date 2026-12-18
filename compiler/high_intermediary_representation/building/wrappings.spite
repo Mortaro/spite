@@ -117,6 +117,16 @@ func wrap_again_if_built(wrapped: Model.FunctionModel) {
         }
         index = index + 1
     }
+    var automatic = AutomaticAccessors(context)
+    fallback automatic.is_a_written_setter(wrapped)
+    var synthetic_index = 0
+    while synthetic_index < context.synthetic_functions.count() {
+        var synthetic = context.synthetic_functions[synthetic_index]
+        if synthetic.function === wrapped {
+            synthetic.body = outer_body(wrapped)
+        }
+        synthetic_index = synthetic_index + 1
+    }
 }
 
 func wraps(function: Model.FunctionModel): Boolean {
@@ -232,6 +242,11 @@ func unwrapped_body_of(wrapped: Model.FunctionModel): Model.FunctionModel {
     made.typed_copy = wrapped.typed_copy
     owner.declared_functions.append(made)
     context.unwrapped_bodies[key] = made
+    var automatic = AutomaticAccessors(context)
+    if automatic.is_a_written_setter(wrapped) {
+        made.is_synthetic = true
+        automatic.add_a_storing_body(wrapped, made)
+    }
     return made
 }
 

@@ -1,0 +1,795 @@
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+
+var program = Model.ProgramModel()
+var library = Mapping.LibraryFile()
+var sites = List<Site>()
+var reached = List<String>()
+var is_reached = Dictionary<String, Boolean>()
+var edges = Dictionary<String, List<String>>()
+var edge_sites = Dictionary<String, List<Integer>>()
+var arities = Dictionary<String, List<Integer>>()
+var waits_here = Dictionary<String, Boolean>()
+var sleeps_here = Dictionary<String, Boolean>()
+var taken = List<String>()
+var taken_arities = List<Integer>()
+var is_taken_gathered = false
+var root_edges = List<String>()
+var root_edge_sites = List<Integer>()
+var root_arities = List<Integer>()
+var loop_edges = List<List<String>>()
+var loop_edge_sites = List<List<Integer>>()
+var loop_arities = List<List<Integer>>()
+var loop_waits = List<Boolean>()
+var loop_sites = List<List<Integer>>()
+var open_loops = List<Integer>()
+var current_edges = List<String>()
+var current_edge_sites = List<Integer>()
+var current_arities = List<Integer>()
+var current_key = ""
+var current_owner = ""
+var current_path = ""
+var current_waits = false
+var current_sleeps = false
+var in_a_frame_loop = false
+var in_a_frame_function = false
+var collects = false
+var waiting = Dictionary<String, Boolean>()
+var sleeping = Dictionary<String, Boolean>()
+var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+var loop_bodies: List<HighIntermediaryRepresentation.Statements.Block>
+var loop_holders: List<String>
+var frame_owners: List<String>
+var frame_keys: Dictionary<String, Boolean>
+
+func Reach(
+    starting_program: Model.ProgramModel,
+    starting_bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+    starting_loop_bodies: List<HighIntermediaryRepresentation.Statements.Block>,
+    starting_loop_holders: List<String>,
+    starting_frame_owners: List<String>,
+    starting_frame_keys: Dictionary<String, Boolean>,
+) {
+    program = starting_program
+    bodies = starting_bodies
+    loop_bodies = starting_loop_bodies
+    loop_holders = starting_loop_holders
+    frame_owners = starting_frame_owners
+    frame_keys = starting_frame_keys
+}
+
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func find_the_sites() {
+    var index = 0
+    while index < loop_bodies.count() {
+        var body = loop_bodies[index]
+        var holder = loop_holders[index]
+        crash holder
+        walk_a_frame_loop(holder, body)
+        index = index + 1
+    }
+    var pending = List<String>()
+    append_all(root_edges, pending)
+    note_the_value_targets(root_arities, pending)
+    while not pending.is_empty() {
+        var key = pending.remove_last()
+        crash key
+        if not is_reached.contains(key) and bodies.contains(key) {
+            is_reached[key] = true
+            reached.append(key)
+            walk_a_function(key)
+            var called = edges[key]
+            crash called
+            append_all(called, pending)
+            var counts = arities[key]
+            crash counts
+            note_the_value_targets(counts, pending)
+        }
+    }
+    drop_the_paces()
+}
+
+func append_all(added: List<String>, into: List<String>) {
+    var index = 0
+    while index < added.count() {
+        var key = added[index]
+        into.append(key)
+        index = index + 1
+    }
+}
+
+func note_the_value_targets(counts: List<Integer>, into: List<String>) {
+    fallback not counts.is_empty()
+    gather_the_taken()
+    var index = 0
+    while index < counts.count() {
+        var count = counts[index]
+        crash count
+        add_the_targets(count, into)
+        index = index + 1
+    }
+}
+
+func add_the_targets(count: Integer, into: List<String>) {
+    var index = 0
+    while index < taken.count() {
+        var key = taken[index]
+        if taken_arities[index] == count {
+            into.append(key)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func gather_the_taken() {
+    fallback not is_taken_gathered
+    is_taken_gathered = true
+    var found = Accesses(program)
+    var keys = bodies.keys()
+    var index = 0
+    while index < keys.count() {
+        var key = keys[index]
+        var high = bodies[key]
+        crash high
+        found.gather_block(high.body)
+        index = index + 1
+    }
+    var taken_index = 0
+    while taken_index < found.taken.count() {
+        var taken_key = found.taken[taken_index]
+        var taken_high = bodies[taken_key]
+        if taken_high {
+            taken.append(taken_key)
+            var arity = taken_high.function.parameters.count()
+            taken_arities.append(arity)
+        }
+        taken_index = taken_index + 1
+    }
+}
+
+func walk_a_frame_loop(holder: String, body: HighIntermediaryRepresentation.Statements.Block) {
+    var high = bodies[holder]
+    crash high
+    start_walking(high)
+    current_edges = root_edges
+    current_edge_sites = root_edge_sites
+    current_arities = root_arities
+    in_a_frame_loop = true
+    walk_block(body)
+    in_a_frame_loop = false
+}
+
+func walk_a_function(key: String) {
+    var high = bodies[key]
+    crash high
+    start_walking(high)
+    current_edges = List<String>()
+    current_edge_sites = List<Integer>()
+    current_arities = List<Integer>()
+    walk_block(high.body)
+    edges[key] = current_edges
+    edge_sites[key] = current_edge_sites
+    arities[key] = current_arities
+    if current_waits {
+        waits_here[key] = true
+    }
+    if current_sleeps {
+        sleeps_here[key] = true
+    }
+}
+
+func start_walking(high: HighIntermediaryRepresentation.HighFunction) {
+    current_key = high.function.key()
+    current_owner = high.function.owner
+    current_waits = false
+    current_sleeps = false
+    in_a_frame_loop = false
+    in_a_frame_function = frame_keys.contains(current_key)
+    open_loops = List<Integer>()
+    collects = false
+    current_path = ""
+    var owner = program.class_named(current_owner)
+    fallback owner
+    current_path = owner.file.path
+    collects = not library.holds(owner.file.path)
+}
+
+func walk_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(walk_statement)
+}
+
+func walk_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Evaluate: walk_an_evaluation(statement)
+        HighIntermediaryRepresentation.Statements.If: walk_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: walk_a_while(statement)
+        HighIntermediaryRepresentation.Statements.Block: walk_block(statement)
+        HighIntermediaryRepresentation.Statements.Declare: note_a_statement(statement)
+        HighIntermediaryRepresentation.Statements.Assign: note_a_statement(statement)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: note_a_statement(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: note_a_statement(statement)
+        HighIntermediaryRepresentation.Statements.Return: note_a_statement(statement)
+        HighIntermediaryRepresentation.Statements.Stop: note_a_statement(statement)
+    }
+}
+
+func note_a_statement(statement: Compiler.Statement) {
+    var found = Accesses(program)
+    found.function_key = current_key
+    found.follows_its_parameters = in_a_frame_loop
+    found.gather_statement(statement)
+    note_the_found(found)
+}
+
+func note_a_value(value: Compiler.Value?) {
+    var found = Accesses(program)
+    found.function_key = current_key
+    found.follows_its_parameters = in_a_frame_loop
+    found.gather(value)
+    note_the_found(found)
+}
+
+func note_a_present(value: Compiler.Value) {
+    note_a_value(value)
+}
+
+func note_the_found(found: Accesses) {
+    var index = 0
+    while index < found.callees.count() {
+        var key = found.callees[index]
+        note_an_edge(key, -1)
+        index = index + 1
+    }
+    found.value_call_arities.each(note_an_arity)
+    if found.waits {
+        note_a_wait()
+    }
+    if found.sleeps {
+        current_sleeps = true
+    }
+}
+
+func note_an_edge(key: String, site: Integer) {
+    current_edges.append(key)
+    current_edge_sites.append(site)
+    var index = 0
+    while index < open_loops.count() {
+        var loop = open_loops[index]
+        crash loop
+        var into = loop_edges[loop]
+        var into_sites = loop_edge_sites[loop]
+        crash into and into_sites
+        into.append(key)
+        into_sites.append(site)
+        index = index + 1
+    }
+}
+
+func note_an_arity(count: Integer) {
+    current_arities.append(count)
+    var index = 0
+    while index < open_loops.count() {
+        var loop = open_loops[index]
+        crash loop
+        var into = loop_arities[loop]
+        crash into
+        into.append(count)
+        index = index + 1
+    }
+}
+
+func note_a_wait() {
+    current_waits = true
+    var index = 0
+    while index < open_loops.count() {
+        var loop = open_loops[index]
+        crash loop
+        loop_waits[loop] = true
+        index = index + 1
+    }
+}
+
+# ../../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        note_a_value(current.condition)
+        walk_block(current.then_branch)
+        link = current.else_if()
+        if not link {
+            walk_block(current.else_branch)
+        }
+    }
+}
+
+func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    if is_a_frame_loop(loop.body) {
+        var was_collecting = collects
+        collects = false
+        note_a_value(loop.condition)
+        walk_block(loop.body)
+        collects = was_collecting
+        return
+    }
+    if is_counted(loop) {
+        note_a_value(loop.condition)
+        walk_block(loop.body)
+        return
+    }
+    var number = loop_waits.count()
+    var list = List<String>()
+    loop_edges.append(list)
+    var edge_sites = List<Integer>()
+    loop_edge_sites.append(edge_sites)
+    var arities = List<Integer>()
+    loop_arities.append(arities)
+    loop_waits.append(false)
+    var sites_of_the_loop = List<Integer>()
+    loop_sites.append(sites_of_the_loop)
+    open_loops.append(number)
+    note_a_value(loop.condition)
+    walk_block(loop.body)
+    var closed = open_loops.remove_last()
+    crash closed
+}
+
+func is_a_frame_loop(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var index = 0
+    while index < loop_bodies.count() {
+        var frame_body = loop_bodies[index]
+        if frame_body === body {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../OPTIMIZATIONS.md#a-loop-whose-only-wait-is-started-keeps-it
+func is_counted(loop: HighIntermediaryRepresentation.Statements.While): Boolean {
+    var condition = loop.condition
+    fallback condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    var is_below = condition.operator == 'less' or condition.operator == 'less_or_equal'
+    fallback is_below
+    var counter = condition.left
+    fallback counter.class == HighIntermediaryRepresentation.Values.LocalRead
+    var statements = loop.body.statements
+    fallback not statements.is_empty()
+    var last_index = statements.count() - 1
+    var last = statements[last_index]
+    fallback last.class == HighIntermediaryRepresentation.Statements.Assign
+    fallback last.name == counter.name
+    var stepped = last.value
+    fallback stepped.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback stepped.operator == 'add'
+    var read = stepped.left
+    var step = stepped.right
+    fallback read.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback step.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return read.name == counter.name
+}
+
+func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
+    if collects and is_a_site(evaluated) {
+        add_a_site(evaluated)
+        return
+    }
+    note_a_value(evaluated.value)
+}
+
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func is_a_site(evaluated: HighIntermediaryRepresentation.Statements.Evaluate): Boolean {
+    fallback not evaluated.waited
+    var value = evaluated.value
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return is_a_site_call(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        return is_a_site_shape_call(value)
+    }
+    return false
+}
+
+func is_a_site_call(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var is_plain = call.value_type.is_nothing() and not call.function.is_a_constructor()
+    fallback is_plain and call.function.has_a_body()
+    fallback call.receiver
+    return is_a_started_class(call.receiver.value_type)
+}
+
+func is_a_site_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall): Boolean {
+    fallback call.value_type.is_nothing()
+    var fillers = program.fillers_of(call.shape.key)
+    fallback not fillers.is_empty()
+    return fillers.all(is_a_started_class)
+}
+
+func is_a_started_class(of_type: Model.Type): Boolean {
+    fallback of_type.kind == 'object'
+    var model = program.class_named(of_type.name)
+    fallback model
+    return not library.holds(model.file.path)
+}
+
+func add_a_site(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
+    var number = sites.count()
+    var site = Site(evaluated, current_key, current_path)
+    var is_own = false
+    var value = evaluated.value
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        crash value.receiver
+        is_own = value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+        var key = value.function.key()
+        site.callees.append(key)
+        note_a_value(value.receiver)
+        value.arguments.each(note_a_present)
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        var fillers = program.fillers_of(value.shape.key)
+        var index = 0
+        while index < fillers.count() {
+            var filler = fillers[index]
+            site.callees.append("{filler.name}.{value.member.name}")
+            index = index + 1
+        }
+        note_a_value(value.receiver)
+        value.arguments.each(note_a_present)
+    }
+    var is_framed = in_a_frame_loop or in_a_frame_function
+    site.keeps_what_follows = is_own or not is_framed
+    site.is_an_own_call_of_a_frame = is_own and frame_owners.contains(current_owner)
+    sites.append(site)
+    var callee_index = 0
+    while callee_index < site.callees.count() {
+        var callee = site.callees[callee_index]
+        note_an_edge(callee, number)
+        callee_index = callee_index + 1
+    }
+    var loop_index = 0
+    while loop_index < open_loops.count() {
+        var loop = open_loops[loop_index]
+        crash loop
+        var into = loop_sites[loop]
+        crash into
+        into.append(number)
+        loop_index = loop_index + 1
+    }
+}
+
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func drop_the_paces() {
+    settle_the_sleeps()
+    var index = 0
+    while index < sites.count() {
+        var site = sites[index]
+        if site.is_an_own_call_of_a_frame and reaches_any(site.callees, sleeping) {
+            site.is_dropped = true
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func settle_the_sleeps() {
+    sleeping = Dictionary<String, Boolean>()
+    var callers = own_callers()
+    var pending = sleeps_here.keys()
+    spread(pending, callers, sleeping)
+}
+
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func own_callers(): Dictionary<String, List<String>> {
+    var callers = Dictionary<String, List<String>>()
+    var index = 0
+    while index < reached.count() {
+        var key = reached[index]
+        var called = edges[key]
+        crash called
+        var edge = 0
+        while edge < called.count() {
+            var callee = called[edge]
+            if is_of_the_same_class(key, callee) {
+                add_a_caller(callers, callee, key)
+            }
+            edge = edge + 1
+        }
+        index = index + 1
+    }
+    return callers
+}
+
+func is_of_the_same_class(key: String, other: String): Boolean {
+    var high = bodies[key]
+    var other_high = bodies[other]
+    fallback high and other_high
+    return high.function.owner == other_high.function.owner
+}
+
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func settle_the_waits() {
+    waiting = Dictionary<String, Boolean>()
+    var callers = callers_through(true)
+    var pending = waits_here.keys()
+    spread(pending, callers, waiting)
+}
+
+func spread(pending: List<String>, callers: Dictionary<String, List<String>>, into: Dictionary<String, Boolean>) {
+    var first = 0
+    while first < pending.count() {
+        var marked = pending[first]
+        into[marked] = true
+        first = first + 1
+    }
+    while not pending.is_empty() {
+        var key = pending.remove_last()
+        crash key
+        var calling = callers[key]
+        if calling {
+            var index = 0
+            while index < calling.count() {
+                var caller = calling[index]
+                if not into.contains(caller) {
+                    into[caller] = true
+                    pending.append(caller)
+                }
+                index = index + 1
+            }
+        }
+    }
+}
+
+func callers_through(cuts_the_sites: Boolean): Dictionary<String, List<String>> {
+    var callers = Dictionary<String, List<String>>()
+    var index = 0
+    while index < reached.count() {
+        var key = reached[index]
+        var called = edges[key]
+        var called_sites = edge_sites[key]
+        crash called and called_sites
+        var edge = 0
+        while edge < called.count() {
+            var callee = called[edge]
+            var site = called_sites[edge]
+            crash site
+            if not cuts_the_sites or not is_cut(site) {
+                add_a_caller(callers, callee, key)
+            }
+            edge = edge + 1
+        }
+        var counts = arities[key]
+        crash counts
+        var targets = List<String>()
+        note_the_value_targets(counts, targets)
+        var target_index = 0
+        while target_index < targets.count() {
+            var target = targets[target_index]
+            add_a_caller(callers, target, key)
+            target_index = target_index + 1
+        }
+        index = index + 1
+    }
+    return callers
+}
+
+func add_a_caller(callers: Dictionary<String, List<String>>, callee: String, caller: String) {
+    if not callers.contains(callee) {
+        callers[callee] = List<String>()
+    }
+    var calling = callers[callee]
+    crash calling
+    calling.append(caller)
+}
+
+func is_cut(site: Integer): Boolean {
+    fallback site >= 0
+    var found = sites[site]
+    crash found
+    return not found.is_dropped and found.held.is_empty()
+}
+
+func waits_in_place(site: Site): Boolean {
+    return reaches_any(site.callees, waiting)
+}
+
+func reaches_any(keys: List<String>, marked: Dictionary<String, Boolean>): Boolean {
+    var index = 0
+    while index < keys.count() {
+        var key = keys[index]
+        if marked.contains(key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../OPTIMIZATIONS.md#any-call-the-frame-reaches-that-waits-is-started
+func decide_the_starts() {
+    var changed = true
+    while changed {
+        settle_the_waits()
+        mark_the_started()
+        changed = hold_what_a_loop_needs()
+    }
+}
+
+func mark_the_started() {
+    var index = 0
+    while index < sites.count() {
+        var site = sites[index]
+        site.is_started = is_cut(index) and waits_in_place(site)
+        index = index + 1
+    }
+}
+
+func may_start_any(): Boolean {
+    settle_the_waits()
+    mark_the_started()
+    return sites.any_is_started()
+}
+
+# ../../../../OPTIMIZATIONS.md#a-loop-whose-only-wait-is-started-keeps-it
+func hold_what_a_loop_needs(): Boolean {
+    var changed = false
+    var loop = 0
+    while loop < loop_waits.count() {
+        var is_paced = loop_waits[loop] == true
+        if not is_paced and holds_for_a_loop(loop) {
+            changed = true
+        }
+        loop = loop + 1
+    }
+    return changed
+}
+
+func holds_for_a_loop(loop: Integer): Boolean {
+    var called = loop_edges[loop]
+    var called_sites = loop_edge_sites[loop]
+    var counts = loop_arities[loop]
+    var lexical = loop_sites[loop]
+    crash called and called_sites and counts and lexical
+    var synchronous = List<String>()
+    var started_here = List<Integer>()
+    var edge = 0
+    while edge < called.count() {
+        var callee = called[edge]
+        var site = called_sites[edge]
+        crash site
+        if site >= 0 and is_a_started_site(site) {
+            if not started_here.contains(site) {
+                started_here.append(site)
+            }
+        } else {
+            synchronous.append(callee)
+        }
+        edge = edge + 1
+    }
+    note_the_value_targets(counts, synchronous)
+    fallback not started_here.is_empty() or reaches_a_start(synchronous)
+    fallback not reaches_any(synchronous, waiting)
+    var reached_sites = started_sites_reached_from(synchronous)
+    append_the_numbers(reached_sites, started_here)
+    var index = 0
+    while index < started_here.count() {
+        var number = started_here[index]
+        crash number
+        var site = sites[number]
+        crash site
+        site.hold("the loop around it would no longer wait for anything, and would run again at once")
+        index = index + 1
+    }
+    return not started_here.is_empty()
+}
+
+func append_the_numbers(added: List<Integer>, into: List<Integer>) {
+    var index = 0
+    while index < added.count() {
+        var number = added[index]
+        crash number
+        if not into.contains(number) {
+            into.append(number)
+        }
+        index = index + 1
+    }
+}
+
+func is_a_started_site(number: Integer): Boolean {
+    var site = sites[number]
+    crash site
+    return site.is_started
+}
+
+func reaches_a_start(roots: List<String>): Boolean {
+    var found = started_sites_reached_from(roots)
+    return not found.is_empty()
+}
+
+func started_sites_reached_from(roots: List<String>): List<Integer> {
+    var found = List<Integer>()
+    var seen = Dictionary<String, Boolean>()
+    var pending = roots.copy()
+    while not pending.is_empty() {
+        var key = pending.remove_last()
+        crash key
+        if not seen.contains(key) and is_reached.contains(key) {
+            seen[key] = true
+            follow_the_synchronous(key, pending, found)
+        }
+    }
+    return found
+}
+
+func follow_the_synchronous(key: String, pending: List<String>, found: List<Integer>) {
+    var called = edges[key]
+    var called_sites = edge_sites[key]
+    var counts = arities[key]
+    crash called and called_sites and counts
+    var edge = 0
+    while edge < called.count() {
+        var callee = called[edge]
+        var site = called_sites[edge]
+        crash site
+        if site >= 0 and is_a_started_site(site) {
+            if not found.contains(site) {
+                found.append(site)
+            }
+        } else {
+            pending.append(callee)
+        }
+        edge = edge + 1
+    }
+    note_the_value_targets(counts, pending)
+}
+
+func site_number_of(evaluated: HighIntermediaryRepresentation.Statements.Evaluate): Integer {
+    var index = 0
+    while index < sites.count() {
+        var site = sites[index]
+        if site.evaluate === evaluated {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+# ../../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
+func synchronous_keys(): List<String> {
+    var kept = List<String>()
+    var seen = Dictionary<String, Boolean>()
+    var pending = List<String>()
+    var no_sites = List<Integer>()
+    add_the_synchronous(root_edges, root_edge_sites, pending, no_sites)
+    note_the_value_targets(root_arities, pending)
+    while not pending.is_empty() {
+        var key = pending.remove_last()
+        crash key
+        if not seen.contains(key) and is_reached.contains(key) {
+            seen[key] = true
+            kept.append(key)
+            follow_the_synchronous(key, pending, no_sites)
+        }
+    }
+    return kept
+}
+
+func add_the_synchronous(
+    called: List<String>,
+    called_sites: List<Integer>,
+    pending: List<String>,
+    found: List<Integer>,
+) {
+    var edge = 0
+    while edge < called.count() {
+        var callee = called[edge]
+        var site = called_sites[edge]
+        crash site
+        if site >= 0 and is_a_started_site(site) {
+            found.append(site)
+        } else {
+            pending.append(callee)
+        }
+        edge = edge + 1
+    }
+}

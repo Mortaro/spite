@@ -144,7 +144,7 @@ func mapped_call(
 # ../../../../spite_documentation/collections.md#a-range-of-numbers
 func walked_element_of(owner: Model.ClassModel): Model.Type? {
     if owner.file.namespace == "Range" {
-        return context.scalar_type("Integer")
+        return owner.bound_types["$number_type"]
     }
     return owner.bound_types["$element_type"]
 }
@@ -287,6 +287,7 @@ func range_map_for(
     range.declared_functions.append(made)
     context.need(reaching)
     var integer = context.scalar_type("Integer")
+    var number = from.attribute_type
     var own_type = range.type_of_an_instance()
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var making = collections.made_list(list_type)
@@ -295,12 +296,12 @@ func range_map_for(
     var mapped_read = HighIntermediaryRepresentation.Values.LocalRead(list_type, "mapped")
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var first = HighIntermediaryRepresentation.Values.AttributeRead(own, from)
-    var value_declared = HighIntermediaryRepresentation.Statements.Declare("value", integer, first, 0, "")
+    var value_declared = HighIntermediaryRepresentation.Statements.Declare("value", number, first, 0, "")
     body.statements.append(value_declared)
     var start = HighIntermediaryRepresentation.Values.WholeNumber(integer, 0, false)
     var index_declared = HighIntermediaryRepresentation.Statements.Declare("index", integer, start, 0, "")
     body.statements.append(index_declared)
-    var value_read = HighIntermediaryRepresentation.Values.LocalRead(integer, "value")
+    var value_read = HighIntermediaryRepresentation.Values.LocalRead(number, "value")
     var index_read = HighIntermediaryRepresentation.Values.LocalRead(integer, "index")
     var reached_at = List<Compiler.Value>()
     reached_at.append(value_read)
@@ -321,7 +322,7 @@ func range_map_for(
     loop_body.statements.append(append_evaluated)
     var stepper = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var stride = HighIntermediaryRepresentation.Values.AttributeRead(stepper, step)
-    var walked = HighIntermediaryRepresentation.Values.MachineOperation(integer, 'add', value_read, stride, null)
+    var walked = HighIntermediaryRepresentation.Values.MachineOperation(number, 'add', value_read, stride, null)
     var value_assigned = HighIntermediaryRepresentation.Statements.Assign("value", walked, 0)
     loop_body.statements.append(value_assigned)
     var one = HighIntermediaryRepresentation.Values.WholeNumber(integer, 1, false)

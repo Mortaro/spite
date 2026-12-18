@@ -1,0 +1,381 @@
+# ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+
+var program = Model.ProgramModel()
+var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var no_loops = List<HighIntermediaryRepresentation.Statements.Block>()
+var no_holders = List<String>()
+var no_owners = List<String>()
+var no_keys = Dictionary<String, Boolean>()
+var reach = Reach(program, bodies, no_loops, no_holders, no_owners, no_keys)
+var summaries = Dictionary<String, Accesses>()
+var own_callers = Dictionary<String, List<String>>()
+var has_own_callers = false
+var target: HighIntermediaryRepresentation.Statements.Evaluate? = null
+var target_callee = ""
+var found = Accesses(program)
+var in_a_constructor = false
+var walked_key = ""
+var handing_keys = List<String>()
+var keeping_keys = List<String>()
+
+func Order(
+    starting_program: Model.ProgramModel,
+    starting_bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+    starting_reach: Reach,
+) {
+    program = starting_program
+    bodies = starting_bodies
+    reach = starting_reach
+}
+
+# ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+func reason_for(site: Site): String {
+    var no_arities = List<Integer>()
+    var work = reached_from(site.callees, no_arities)
+    var rest = rest_of(site)
+    var conflict = work.conflict_with(rest)
+    fallback not conflict.is_empty()
+    return "what runs after it before its wait ends touches {conflict}, which it touches too"
+}
+
+func rest_of(site: Site): Accesses {
+    var direct = Accesses(program)
+    found = direct
+    target = site.evaluate
+    target_callee = ""
+    walk_function(site.holder)
+    target = null
+    var visited = List<String>()
+    visited.append(site.holder)
+    var pending = List<String>()
+    pending.append(site.holder)
+    while not pending.is_empty() {
+        var key = pending.remove_last()
+        crash key
+        var callers = own_callers_of(key)
+        var index = 0
+        while index < callers.count() {
+            var caller = callers[index]
+            if not visited.contains(caller) {
+                visited.append(caller)
+                target_callee = key
+                walk_function(caller)
+                pending.append(caller)
+            }
+            index = index + 1
+        }
+    }
+    target_callee = ""
+    var rest = reached_from_an_access(direct)
+    rest.add_effects(direct)
+    return rest
+}
+
+func reached_from(roots: List<String>, counts: List<Integer>): Accesses {
+    var start = Accesses(program)
+    reach.append_all(roots, start.outer_callees)
+    var index = 0
+    while index < counts.count() {
+        var count = counts[index]
+        start.value_call_arities.append(count)
+        index = index + 1
+    }
+    return reached_from_an_access(start)
+}
+
+# ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+func reached_from_an_access(start: Accesses): Accesses {
+    var joined = Accesses(program)
+    var seen = Dictionary<String, Boolean>()
+    var shared = List<String>()
+    var kept = List<String>()
+    queue_the_callees(start, false, joined, shared, kept)
+    while not shared.is_empty() or not kept.is_empty() {
+        if not kept.is_empty() {
+            var kept_key = kept.remove_last()
+            crash kept_key
+            visit_a_callee(kept_key, true, joined, seen, shared, kept)
+        } else {
+            var key = shared.remove_last()
+            crash key
+            visit_a_callee(key, false, joined, seen, shared, kept)
+        }
+    }
+    return joined
+}
+
+func visit_a_callee(
+    key: String,
+    on_a_kept_object: Boolean,
+    joined: Accesses,
+    seen: Dictionary<String, Boolean>,
+    shared: List<String>,
+    kept: List<String>,
+) {
+    fallback bodies.contains(key)
+    var keeps_its_object = on_a_kept_object and not hands_on_its_object(key)
+    var shared_mark = "shared|{key}"
+    var mark = shared_mark
+    if keeps_its_object {
+        mark = "kept|{key}"
+    }
+    fallback not seen.contains(shared_mark) and not seen.contains(mark)
+    seen[mark] = true
+    var summary = summary_of(key)
+    joined.add_outer_effects(summary)
+    if not keeps_its_object {
+        joined.add_own_effects(summary)
+    }
+    queue_the_callees(summary, keeps_its_object, joined, shared, kept)
+}
+
+func queue_the_callees(
+    summary: Accesses,
+    keeps_its_object: Boolean,
+    joined: Accesses,
+    shared: List<String>,
+    kept: List<String>,
+) {
+    reach.append_all(summary.outer_callees, shared)
+    reach.note_the_value_targets(summary.value_call_arities, shared)
+    if keeps_its_object {
+        reach.append_all(summary.own_callees, kept)
+    } else {
+        reach.append_all(summary.own_callees, shared)
+    }
+    if hands_on_what_it_made(summary) {
+        joined.add_made_effects(summary)
+        reach.append_all(summary.made_callees, shared)
+    } else {
+        reach.append_all(summary.made_callees, kept)
+    }
+}
+
+func hands_on_what_it_made(summary: Accesses): Boolean {
+    var index = 0
+    while index < summary.made_callees.count() {
+        var key = summary.made_callees[index]
+        if hands_on_its_object(key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+func hands_on_its_object(key: String): Boolean {
+    if handing_keys.contains(key) {
+        return true
+    }
+    fallback not keeping_keys.contains(key)
+    fallback bodies.contains(key)
+    handing_keys.append(key)
+    var summary = summary_of(key)
+    var hands = summary.hands_on_this
+    var index = 0
+    while index < summary.own_callees.count() and not hands {
+        var callee = summary.own_callees[index]
+        hands = hands_on_its_object(callee)
+        index = index + 1
+    }
+    if not hands {
+        handing_keys.remove(key)
+        keeping_keys.append(key)
+    }
+    return hands
+}
+
+func summary_of(key: String): Accesses {
+    var known = summaries[key]
+    if known {
+        return known
+    }
+    var high = bodies[key]
+    crash high
+    var made = Accesses(program)
+    made.function_key = key
+    made.in_a_constructor = high.function.is_a_constructor()
+    made.gather_block(high.body)
+    summaries[key] = made
+    return made
+}
+
+func own_callers_of(key: String): List<String> {
+    note_the_own_callers()
+    var callers = own_callers[key]
+    if callers {
+        return callers
+    }
+    return List<String>()
+}
+
+func note_the_own_callers() {
+    fallback not has_own_callers
+    has_own_callers = true
+    var keys = reach.reached.copy()
+    var index = 0
+    while index < reach.loop_holders.count() {
+        var holder = reach.loop_holders[index]
+        if not keys.contains(holder) {
+            keys.append(holder)
+        }
+        index = index + 1
+    }
+    var key_index = 0
+    while key_index < keys.count() {
+        var key = keys[key_index]
+        if bodies.contains(key) {
+            note_the_own_callees(key)
+        }
+        key_index = key_index + 1
+    }
+}
+
+func note_the_own_callees(key: String) {
+    var summary = summary_of(key)
+    var index = 0
+    while index < summary.own_callees.count() {
+        var callee = summary.own_callees[index]
+        if not own_callers.contains(callee) {
+            own_callers[callee] = List<String>()
+        }
+        var callers = own_callers[callee]
+        crash callers
+        if not callers.contains(key) {
+            callers.append(key)
+        }
+        index = index + 1
+    }
+}
+
+func walk_function(key: String) {
+    var high = bodies[key]
+    fallback high
+    in_a_constructor = high.function.is_a_constructor()
+    walked_key = key
+    var nothing_after = Accesses(program)
+    walk_block(high.body, nothing_after)
+}
+
+func summary_of_a_statement(statement: Compiler.Statement): Accesses {
+    var made = Accesses(program)
+    made.function_key = walked_key
+    made.in_a_constructor = in_a_constructor
+    made.gather_statement(statement)
+    return made
+}
+
+func summary_of_a_value(value: Compiler.Value?): Accesses {
+    var made = Accesses(program)
+    made.function_key = walked_key
+    made.in_a_constructor = in_a_constructor
+    made.gather(value)
+    return made
+}
+
+func walk_block(block: HighIntermediaryRepresentation.Statements.Block?, after: Accesses) {
+    fallback block
+    var count = block.statements.count()
+    var suffixes = List<Accesses>()
+    suffixes.append(after)
+    var index = count - 1
+    while index >= 0 {
+        var statement = block.statements[index]
+        crash statement
+        var summary = summary_of_a_statement(statement)
+        var last = suffixes.count() - 1
+        var later = suffixes[last]
+        crash later
+        summary.add(later)
+        suffixes.append(summary)
+        index = index - 1
+    }
+    var position = 0
+    while position < count {
+        var current = block.statements[position]
+        var following = suffixes[count - 1 - position]
+        crash following
+        walk_statement(current, following)
+        position = position + 1
+    }
+}
+
+func walk_statement(statement: Compiler.Statement, after: Accesses) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Evaluate: walk_an_evaluation(statement, after)
+        HighIntermediaryRepresentation.Statements.If: walk_an_if(statement, after)
+        HighIntermediaryRepresentation.Statements.While: walk_a_while(statement, after)
+        HighIntermediaryRepresentation.Statements.Block: walk_block(statement, after)
+        HighIntermediaryRepresentation.Statements.Declare: walk_a_value(statement, statement.value, after)
+        HighIntermediaryRepresentation.Statements.Assign: walk_a_value(statement, statement.value, after)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: walk_a_value(statement, statement.value, after)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: walk_a_value(statement, statement.value, after)
+        HighIntermediaryRepresentation.Statements.Return: walk_a_value(statement, statement.value, after)
+        HighIntermediaryRepresentation.Statements.Stop: walk_a_value(statement, null, after)
+    }
+}
+
+func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate, after: Accesses) {
+    if target and evaluated === target {
+        found.add(after)
+        return
+    }
+    walk_a_value(evaluated, evaluated.value, after)
+}
+
+# ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+func walk_a_value(statement: Compiler.Statement, value: Compiler.Value?, after: Accesses) {
+    fallback not target_callee.is_empty()
+    var summary = summary_of_a_statement(statement)
+    fallback summary.own_callees.contains(target_callee)
+    if not is_the_own_call(value) {
+        found.add(summary)
+    }
+    found.add(after)
+}
+
+func is_the_own_call(value: Compiler.Value?): Boolean {
+    fallback value
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback value.receiver
+    var key = value.function.key()
+    return value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead and key == target_callee
+}
+
+# ../../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If, after: Accesses) {
+    var whole = summary_of_a_statement(branch)
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        note_a_condition(current.condition, whole, after)
+        walk_block(current.then_branch, after)
+        link = current.else_if()
+        if not link {
+            walk_block(current.else_branch, after)
+        }
+    }
+}
+
+func note_a_condition(condition: Compiler.Value?, whole: Accesses, after: Accesses) {
+    fallback not target_callee.is_empty()
+    var summary = summary_of_a_value(condition)
+    fallback summary.own_callees.contains(target_callee)
+    found.add(whole)
+    found.add(after)
+}
+
+func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While, after: Accesses) {
+    var whole = summary_of_a_statement(loop)
+    note_a_condition(loop.condition, whole, after)
+    if reach.is_a_frame_loop(loop.body) {
+        var pass_end = Accesses(program)
+        walk_block(loop.body, pass_end)
+        return
+    }
+    var again = Accesses(program)
+    again.add(whole)
+    again.add(after)
+    walk_block(loop.body, again)
+}

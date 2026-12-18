@@ -414,6 +414,7 @@ func bound_by_the_arguments(
     name: String,
     argument_types: List<Model.Type>,
 ): Model.Type? {
+    var bound: Model.Type? = null
     var index = 0
     while index < constructor.parameters.count() {
         var parameter = constructor.parameters[index]
@@ -422,12 +423,35 @@ func bound_by_the_arguments(
         if given {
             var found = bound_inside_a_known(written, name, given)
             if found {
-                return found
+                bound = wider_of(bound, found)
             }
         }
         index = index + 1
     }
-    return null
+    return bound
+}
+
+# ../../../spite_documentation/collections.md#a-range-of-numbers
+func wider_of(bound: Model.Type?, found: Model.Type): Model.Type {
+    if not bound {
+        return found
+    }
+    if decimal_rank(found) > decimal_rank(bound) {
+        return found
+    }
+    return bound
+}
+
+# ../../../spite_documentation/collections.md#a-range-of-numbers
+func decimal_rank(taken: Model.Type): Integer {
+    fallback taken.kind == 'scalar' and not taken.is_nullable
+    if taken.name == "Double" {
+        return 2
+    }
+    if taken.name == "Float" {
+        return 1
+    }
+    return 0
 }
 
 func bound_inside_a_known(written: Compiler.Type?, name: String, given: Model.Type): Model.Type? {
