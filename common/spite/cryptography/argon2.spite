@@ -187,7 +187,7 @@ var _fifteenth_word_offset = 112
 func hash(password: String): String? {
     var salt = random.random_buffer(16)
     fallback salt
-    var secret = password.to_buffer()
+    var secret: Buffer = password
     var tag = derive(secret, salt, 3, 65536, 1, 32)
     return _encoded(salt, tag, 3, 65536, 1)
 }
@@ -223,7 +223,7 @@ func verify(password: String, encoded: String): Boolean? {
     var expected = _unpadded(tag_field)
     fallback salt and expected
     fallback expected.count >= 4 and salt.count >= 8
-    var secret = password.to_buffer()
+    var secret: Buffer = password
     var nothing = Buffer(0)
     var tag_length = expected.count
     var tag = _derived(variant, secret, salt, nothing, nothing, time_cost, memory_cost, lanes, tag_length)

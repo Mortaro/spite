@@ -239,11 +239,11 @@ func _fake_program(): Long {
     bytes.write_integer_little_endian_at(52, _header_sizes)
     bytes.write_integer_little_endian_at(56, _program_header_count)
     var headers_size = _program_header_size * _program_header_count
-    var linker_path = _linker_path.to_buffer()
+    var linker_path: Buffer = _linker_path
     var linker_path_count = linker_path.count
     bytes.write_buffer_at(_interpreter_at, linker_path, 0, linker_path_count)
     var c_library_at = _interpreter_at + linker_path_count + 1
-    var c_library_name = _c_library_name.to_buffer()
+    var c_library_name: Buffer = _c_library_name
     var c_library_count = c_library_name.count
     bytes.write_buffer_at(c_library_at, c_library_name, 0, c_library_count)
     var strings_size = c_library_at + c_library_count + 1 - _strings_at
@@ -293,7 +293,7 @@ func _fake_stack(image: Long, linker_bias: Long, auxiliary: Buffer, environment:
     fallback stack > 0
     var strings_at = stack + size - strings_size
     var strings = _bytes_at(strings_at, strings_size)
-    var program_name = "spite".to_buffer()
+    var program_name: Buffer = "spite"
     var program_name_count = program_name.count
     strings.write_buffer_at(0, program_name, 0, program_name_count)
     strings.write_buffer_at(_program_name_room, environment, 0, environment_count)
@@ -610,7 +610,7 @@ func _symbol_value(bytes: Buffer, wanted: String): Long {
     }
     var names_offset = bytes.read_integer_little_endian_at(sections_at + names_section * section_size + 24)
     crash names_offset
-    var wanted_bytes = wanted.to_buffer()
+    var wanted_bytes: Buffer = wanted
     var wanted_count = wanted_bytes.count
     index = 1
     while index < symbol_count {
