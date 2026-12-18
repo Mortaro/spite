@@ -1,0 +1,113 @@
+var messages = Windows.WindowMessages()
+var kernel32 = Windows.Kernel32()
+var native_window: Long = 0
+var native_instance: Long = 0
+var _is_open = false
+var _is_pointer_locked = false
+var _title = ""
+var _right_at = 8
+var _bottom_at = 12
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#window
+func Window(title: String, width: Integer, height: Integer) {
+    _title = title
+    native_window = messages.open(title, width, height)
+    var no_name: Long = 0
+    native_instance = kernel32.module_handle(no_name)
+    _is_open = true
+}
+
+func get_is_open(): Boolean {
+    return _is_open
+}
+
+func get_is_pointer_locked(): Boolean {
+    return _is_pointer_locked
+}
+
+func get_title(): String {
+    return _title
+}
+
+func set_title(title: String) {
+    _title = title
+    fallback _is_open
+    messages.retitle(native_window, title)
+}
+
+func get_width(): Integer {
+    fallback _is_open
+    var inner = messages.client_size(native_window)
+    var right = inner.read_integer_little_endian_at(_right_at)
+    crash right
+    return right
+}
+
+func get_height(): Integer {
+    fallback _is_open
+    var inner = messages.client_size(native_window)
+    var bottom = inner.read_integer_little_endian_at(_bottom_at)
+    crash bottom
+    return bottom
+}
+
+func get_scale(): Float {
+    fallback _is_open
+    return messages.scale_of(native_window)
+}
+
+func show() {
+    fallback _is_open
+    messages.show(native_window)
+}
+
+func minimize() {
+    fallback _is_open
+    messages.minimize(native_window)
+}
+
+func resize(width: Integer, height: Integer) {
+    fallback _is_open
+    messages.resize(native_window, width, height)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#window-events
+func events(): List<Window.Event> {
+    fallback _is_open
+    messages.pump()
+    return messages.taken(native_window)
+}
+
+func wait_for_events(): List<Window.Event> {
+    fallback _is_open
+    messages.pump()
+    while not messages.has_events(native_window) {
+        messages.wait()
+        messages.pump()
+    }
+    return messages.taken(native_window)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#pointer-lock
+func lock_pointer() {
+    fallback _is_open
+    messages.lock_pointer(native_window)
+    _is_pointer_locked = true
+}
+
+func unlock_pointer() {
+    fallback _is_open
+    messages.unlock_pointer(native_window)
+    _is_pointer_locked = false
+}
+
+func close() {
+    fallback _is_open
+    _is_open = false
+    _is_pointer_locked = false
+    messages.close(native_window)
+}
+
+func drop() {
+    close()
+}
