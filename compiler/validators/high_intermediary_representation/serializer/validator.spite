@@ -37,7 +37,7 @@ func refuse(serializer: String, written: String, problem: String): Validators.An
         handles = "the bytes hold classes, lists, dictionaries, enums, numbers, Boolean, String, 'T?', Class values and types of attributes"
     }
     if serializer == "JsonWriter" {
-        handles = "JsonWriter handles classes, lists, dictionaries, enums, numbers, Boolean, String, 'T?' and unions whose members all answer to_json()"
+        handles = "Json(from:) handles classes, lists, dictionaries, enums, numbers, Boolean, String, 'T?' and unions whose members all convert to Json"
     }
     var advice = "so keep what it sees to those, or give it a class of its own that holds only them"
     var path = context.path()
@@ -59,6 +59,12 @@ func shown_walk_of(serializer: String): String {
     }
     if serializer == "BinaryReader" {
         return "a conversion from Buffer"
+    }
+    if serializer == "JsonWriter" {
+        return "Json(from:)"
+    }
+    if serializer == "JsonReader" {
+        return "a conversion from Json"
     }
     return serializer
 }
@@ -136,7 +142,7 @@ func union_problem(named: String, shown: String, united: Model.Type): String {
     return "{named} is the union {shown}, and the bytes do not say which member a value is"
 }
 
-# ../../../../../spite_documentation/json.md#every-type-answers-to_json
+# ../../../../../spite_documentation/json.md#a-class-converts-to-json
 func unanswered_member_problem(named: String, shown: String, united: Model.Type): String {
     var members = members_of(united)
     var index = 0
@@ -146,7 +152,7 @@ func unanswered_member_problem(named: String, shown: String, united: Model.Type)
         var member_name = plain_name(member_shown)
         var problem = problem_of(member, "")
         if not problem.is_empty {
-            return "{named} is the union {shown}, and its member {member_name} answers no to_json(): {problem}"
+            return "{named} is the union {shown}, and its member {member_name} does not convert to Json: {problem}"
         }
         index = index + 1
     }
@@ -219,10 +225,15 @@ func unmade_problem(model: Model.ClassModel, path: String): String {
     return "{made}: give {shown} a constructor without parameters, or one that only stores each parameter in a public attribute"
 }
 
-# ../../../../../spite_documentation/json.md#every-type-answers-to_json
+# A class that writes its own Json(from: X), in a reopen of Json, is written by it.
+# ../../../../../spite_documentation/json.md#a-class-converts-to-json
 func answers_its_own_json(model: Model.ClassModel): Boolean {
     fallback format == "JSON" and not is_reading
-    fallback model.function_named("to_json")
+    var json = context.program.class_named("Json")
+    fallback json
+    var own_type = model.type_of_an_instance()
+    var written = json.conversion_from(own_type)
+    fallback written and written.declared
     return true
 }
 

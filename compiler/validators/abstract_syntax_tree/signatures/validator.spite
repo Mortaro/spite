@@ -44,12 +44,9 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
         gathered.mistakes.append(problem)
     }
     if function.name == "to_json" {
-        check_exact(
-            function,
-            "",
-            "String",
-            "is called by JsonWriter wherever the object is written, so it is declared exactly 'func to_json(): String'",
-        )
+        var json_text = "no class declares 'to_json()': a value's JSON is the cast 'Json(from: {class_name})', written by the compiler from the public attributes, and a class that needs its own writes it in a reopen of Json, the 'spite/json.spite' beside the program"
+        var json_problem = Diagnostics.Problem(walk.file.path, function.line, json_text)
+        gathered.mistakes.append(json_problem)
     }
     if function.name == "less_than" {
         check_a_comparison(function, "'<' and '>='")

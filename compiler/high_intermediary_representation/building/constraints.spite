@@ -106,7 +106,7 @@ func unwritable_reason(written: Model.Type, path: String, is_binary: Boolean, se
     return attributes_reason(model, is_binary, seen)
 }
 
-# ../../../../spite_documentation/json.md#every-type-answers-to_json
+# ../../../../spite_documentation/json.md#a-class-converts-to-json
 func unanswered_member_reason(united: Model.Type, path: String, union_name: String, seen: List<String>): String {
     var calls = Calls(values.context, values)
     var fitting = Fitting(values.context, values)
@@ -118,17 +118,21 @@ func unanswered_member_reason(united: Model.Type, path: String, union_name: Stri
         var member_name = calls.plain_name_of(member_shown)
         var reason = unwritable_reason(member, member_name, false, seen)
         if not reason.is_empty {
-            return "'{path}' is the union {union_name}, and its member {member_name} answers no to_json(): {reason}"
+            return "'{path}' is the union {union_name}, and its member {member_name} does not convert to Json: {reason}"
         }
         index = index + 1
     }
     return ""
 }
 
-# ../../../../spite_documentation/json.md#every-type-answers-to_json
+# ../../../../spite_documentation/json.md#a-class-converts-to-json
 func answers_its_own_json(model: Model.ClassModel, is_binary: Boolean): Boolean {
     fallback not is_binary and not is_reading
-    fallback model.function_named("to_json")
+    var json = context.program.class_named("Json")
+    fallback json
+    var own_type = model.type_of_an_instance()
+    var written = json.conversion_from(own_type)
+    fallback written and written.declared
     return true
 }
 

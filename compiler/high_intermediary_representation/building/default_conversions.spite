@@ -10,8 +10,8 @@ func DefaultConversions(starting_context: Context, starting_values: Values) {
     values = starting_values
 }
 
-# The conversions the compiler writes when a class has none of its own: Buffer(from: value) and
-# Value(from: buffer), from the public attributes (D5011).
+# The conversions the compiler writes when a class has none of its own: Buffer(from: value), Value(from: buffer),
+# Json(from: value) and Value(from: json), from the public attributes (D5011).
 # ../../../../spite_documentation/json.md#write-and-read-bytes
 func conversion_of(target: Model.ClassModel, source: Model.Type): Model.FunctionModel? {
     var given = source.present()
@@ -24,6 +24,12 @@ func conversion_of(target: Model.ClassModel, source: Model.Type): Model.Function
     }
     if is_the_buffer(given) {
         return read_from_bytes(target)
+    }
+    if target.key == "Json" {
+        return written_into_json(target, given)
+    }
+    if is_the_json(given) {
+        return read_from_json(target)
     }
     return null
 }
@@ -146,6 +152,70 @@ func read_from_bytes(target: Model.ClassModel): Model.FunctionModel? {
     var read = calls.method_call(reader, "read", arguments)
     answer_with(made, read)
     return made
+}
+
+func is_the_json(given: Model.Type): Boolean {
+    return given.kind == 'object' and given.name == "Json"
+}
+
+# ../../../../spite_documentation/json.md#a-class-converts-to-json
+func written_into_json(json: Model.ClassModel, given: Model.Type): Model.FunctionModel? {
+    fallback not is_the_json(given)
+    fallback is_serialized(given, "JsonWriter")
+    var json_type = json.type_of_an_instance()
+    var made = conversion_model(json, json_type, given)
+    var walked = List<Model.Type>()
+    walked.append(given)
+    var writer_type = context.resolver.monomorphiser.generic_instance_of("JsonWriter", walked)
+    var collections = Collections(context, values)
+    var writer = collections.made_list(writer_type)
+    var from = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
+    var arguments = List<Compiler.Value>()
+    arguments.append(from)
+    var calls = Calls(context, values)
+    var walk = "write"
+    if is_walked_by_its_attributes(given) {
+        walk = "object_json"
+    }
+    var written = calls.method_call(writer, walk, arguments)
+    answer_with(made, written)
+    return made
+}
+
+# ../../../../spite_documentation/json.md#a-class-converts-from-a-json-value
+func read_from_json(target: Model.ClassModel): Model.FunctionModel? {
+    var read_type = target.type_of_an_instance()
+    fallback target.key != "Buffer" and is_serialized(read_type, "JsonReader")
+    var json = context.program.class_named("Json")
+    fallback json
+    var json_type = json.type_of_an_instance()
+    var answered = read_type.nullable()
+    var made = conversion_model(target, answered, json_type)
+    var walked = List<Model.Type>()
+    walked.append(read_type)
+    var reader_type = context.resolver.monomorphiser.generic_instance_of("JsonReader", walked)
+    var collections = Collections(context, values)
+    var reader = collections.made_list(reader_type)
+    var from = HighIntermediaryRepresentation.Values.LocalRead(json_type, "from")
+    var arguments = List<Compiler.Value>()
+    arguments.append(from)
+    var calls = Calls(context, values)
+    var walk = "read"
+    if is_walked_by_its_attributes(read_type) {
+        walk = "object_of"
+    }
+    var read = calls.method_call(reader, walk, arguments)
+    answer_with(made, read)
+    return made
+}
+
+# A class of the program, or of the library other than its collections and texts, is walked by its public
+# attributes; the walk's other kinds convert through the library's own conversions.
+func is_walked_by_its_attributes(given: Model.Type): Boolean {
+    fallback given.kind == 'object' and context.has_a_class(given)
+    var model = context.class_of(given)
+    var kept = ["List", "Dictionary", "String", "Json", "Buffer"]
+    return not kept.contains(model.file.namespace)
 }
 
 func is_serialized(walked: Model.Type, walk: String): Boolean {
