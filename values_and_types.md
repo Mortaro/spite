@@ -302,21 +302,21 @@ total 6
 meets a `T?` of the number: `var age: Integer? = "42"`. It answers `null` when the text is not a number that fits
 the type, since a `0` there would read as a real zero. Text that is not a literal, put into a plain `Integer`, is an error that
 names the `?` to write; a literal is read while compiling (`var age: Integer = "42"`), and one that is no number is a
-compile error, and there is no `to_integer()` to call. A number becomes text with its own
-`to_string()` ([below](#numbers-are-classes)), and wherever text is wanted the number is made text by itself.
-The same goes for anything with a `to_string()`: a `Boolean`, an enum value (its name), a class read as a value (its
-name) and an object of any class that declares `func to_string(): String`. Where a `String` is wanted (an
+compile error, and there is no `to_integer()` to call. A number becomes text through its cast to `String`,
+`String(from: count)` ([below](#a-hole-shows-a-value-through-stringfrom)), and wherever text is wanted the number is made text by itself.
+The same goes for anything with a `String(from:)`: a `Boolean`, an enum value (its name), a class read as a value (its
+name) and an object of any class a program gives a text in its reopen of `String`. Where a `String` is wanted (an
 assignment, a `var name: String = value`, an argument, a `return`, the key of a `Dictionary<String, Value>`), such a
 value is made text through it: `label.text = clicks` stores `"42"`, and `show(badge)` with `func show(text: String)`
-passes `badge.to_string()`. A class with no `to_string()` is an error there: `a Pet cannot be used where a String is
+passes the text of `badge`. A class with no `String(from:)` is an error there: `a Pet cannot be used where a String is
 needed`.
 
 ### Numbers are classes
 
 `Integer`, `Long`, `Float`, `Double`, `Boolean` and the rest are classes in `common/` (`common/spite/integer.spite`,
 `common/spite/double.spite`, ...), the way `String` is. Their functions are called on a value like any class's,
-and inside one of them `this` is the number itself. Turning a number into text is `to_string()`, written in Spite in
-`common/spite/long.spite` and `common/spite/double.spite`, and it is what a text hole (`"count {count}"`) calls. A program reopens a number
+and inside one of them `this` is the number itself. Turning a number into text is its `String(from:)`, written in Spite in
+`common/spite/string.spite`, and it is what a text hole (`"count {count}"`) applies. A program reopens a number
 class the way it reopens any class of the library ([packages.md](packages.md#monkey-patching-mods)), with a file named after it in the `spite/` folder beside it.
 How wide a number is comes from its class too: each one reaches its own value through `set_this` and `get_this`, as
 any class reaches an attribute through `set_x` and `get_x`, and `set_this` checks the range it holds
@@ -341,7 +341,7 @@ func NumberMethods() {
     load "../spite"
     var count = 21
     var doubled = count.doubled()
-    var count_text = count.to_string()
+    var count_text: String = count
     console.print(doubled, count_text)
     var third: Double = 1.0 / 3.0
     var bits = third.bits
@@ -668,8 +668,8 @@ than joined to it with `+`: `"hello {name}"`, where `{ }` holds one value of any
 joining written text with `+` is an error naming the form above. `==`/`!=`/`<`/`>` compare by content.
 
 One character of it is a `Rune`, not a shorter text: `text[index]` answers the `Rune?` that starts at byte `index`,
-`rune.unicode` is its Unicode number (`"é"` is 233), `Rune(233)` makes one, and `rune.to_string()` is the character as
-text, which is also how a rune prints and how it is placed in text
+`rune.unicode` is its Unicode number (`"é"` is 233), `Rune(233)` makes one, and its text, `String(from: rune)`, is the character
+(`var character: String = rune`), which is also how a rune prints and how it is placed in text
 ([standard_library.md](standard_library.md#rune)).
 
 ### Text escapes
@@ -699,7 +699,7 @@ directly, 'label = clicks'`.
 
 What it writes depends on where the text stands: the value itself where the place converts it (assigned,
 declared, returned, passed, a dictionary key, joined to text beside a `+`; a written type stays, `var shown: String =
-clicks`), and `clicks.to_string()` anywhere else. A call in the hole stays the error where it would become an
+clicks`); anywhere else, name the text first with `var clicks_text: String = clicks`. A call in the hole stays the error where it would become an
 argument, since a call is never inside another, and the error says to compute it first into a named `var`:
 
 ```gdscript title=lone_hole_error/lone_hole_error.spite entry error
@@ -926,18 +926,18 @@ and narrows: as the condition of an `if` or a `while` it is rewritten, with a `f
 ### A function every member has is called on the union
 
 A `T?` is the union of `T` and `Null`, and a union whose every member has a function is called through it directly
-([unions](#unions)). `Null` has a text, so a `T?` whose class has one shows in a hole with no narrowing: `"{text[0]}"` is the character,
+([unions](#unions)). `Null` has a text, so a `T?` whose class has one shows in a hole with no narrowing: `"first {text[0]}"` shows the character,
 or `null` past the end. The same holds where `T` is a `type` or an enum, whose values show through their own. Any other function or attribute of `T` is not one `Null` has, so it still waits for the value to
 be narrowed: `text[0].unicode` is refused, `'text[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a
 Rune?), so 'unicode' cannot be read from it yet`.
 
-```gdscript title=nullable_to_string/nullable_to_string.spite entry
+```gdscript title=nullable_rune_text/nullable_rune_text.spite entry
 var console = Console()
 
-func NullableToString() {
+func NullableRuneText() {
     var text = "spite"
-    var first = text[0].to_string()
-    var beyond = text[9].to_string()
+    var first = text[0]
+    var beyond = text[9]
     console.print("{first} {beyond}")
 }
 ```
@@ -1063,7 +1063,7 @@ class, 'Game.Player.Job'`. Enums, unions, types and number classes take no `<>`:
 An enum is a closed list of values, and `'knight'` is an **enum value literal**: a value the enum does not list
 is a compile error naming the ones it does, and `'orange'` where no enum is expected (`var choice = 'orange'`, with
 nothing to check it against) is an error too, even when exactly one enum has that value: write it where the enum
-is expected. `value.to_string()` is its name, `var number: Integer = value` its number, and `Part.values` lists the
+is expected. Its text, `var name: String = value`, is its name, `var number: Integer = value` its number, and `Part.values` lists the
 values; `var part: Bird.Part? = "tail"` and `var part: Bird.Part? = 7` read one from a name or a number through the
 enum's conversions, below. A reload
 (`--hot-reload`) of a file that declares an enum replaces the enum whole, so a value added last to the list is there for the
@@ -1539,10 +1539,10 @@ that fits it, never only the class being checked: in `type Component { render: F
 answers a `Leaf` fits, and so does a `render(): Card?` or a `render(): Leaf?`, since `Card` and `Leaf` fit
 `Component`. A `type` naming itself is settled: a class already being checked against it counts as fitting.
 
-Number classes fit by the same rule as any class: `Integer` has `to_string`, so it fits a `type` asking only for
-`to_string: Function<String>`, and `var shown: Textual = 5`, a class whose `amount: Integer` meets a member
-`amount: Textual`, and `Integer.satisfies_type(Textual)` all agree. An enum value answers `to_string` (its name), so it fits a `type` that asks for that and nothing else. A union fits when each of its classes does. A `T?` fits only a `type`
-`null` answers too, `to_string()`, unless what is wanted is itself a `?`: a `Component?` takes
+Number classes fit by the same rule as any class: `Integer` has the getter `absolute`, so it fits a `type` asking only for
+`absolute: Integer`, and `var shown: Measured = 5`, a class whose `amount: Integer` meets a member
+`amount: Measured`, and `Integer.satisfies_type(Measured)` all agree. An enum value has a text, its name through `String(from:)`, so it fits `Printable`. A union fits when each of its classes does. A `T?` fits only a `type`
+`null` answers too, `Printable` (`String(from: Null)` is `null`), unless what is wanted is itself a `?`: a `Component?` takes
 a `Label?` or a `Piece?` whose classes fit `Component`, wherever the value goes, and keeps its `null`. When only some classes
 should fit, the `type` was meant to be a union ([unions](#unions)); to keep a class out, ask for more in the `type`.
 

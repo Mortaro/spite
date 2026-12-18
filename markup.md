@@ -310,7 +310,7 @@ func name_at(index: Integer): String {
 `board.chosen = 1` runs the piece, and so does `board.items[1].name = "lid"` while `chosen` is 1, since `found` held
 that item when the piece last ran; a write of another item's `name`, or of any other attribute, runs nothing. A local
 whose value is `var held = hero.belonging_at(slot)` follows the object `belonging_at` answered. A member of what a call answers when that answer is a
-number, a text or a `Boolean` (`points_left().to_string()`, `maximum_grade().maximum(1)`) reads nothing more than
+number, a text or a `Boolean` (`points_left().absolute`, `maximum_grade().maximum(1)`) reads nothing more than
 the call. A local the function makes itself (`var parts = List<String>()`, `var shown = Item()`) is its own, as the
 piece's other locals are. A chain through a followed local is followed link by link (`actor.position.x` listens to
 `actor` for `position`, and to the object `position` holds). A link whose class the compiler cannot read is
@@ -668,7 +668,7 @@ judged alike.
 A body of text and no tag, `<Text>Face</Text>`, is one `String` child: the text is one text literal with its
 `{holes}` in it, and the tag's children are that one text, `text_4.children = ["Face"]`. Its spaces and line breaks
 are each one space and it is trimmed at both ends, so `<Label>{count} items</Label>` assigns `["{count} items"]`, and
-each hole follows the rules of any hole: it shows through its `to_string`, and a value with none is refused at its
+each hole follows the rules of any hole: it shows through its `String(from:)`, and a value with none is refused at its
 line. A body of `{expressions}` alone, with no text beside them, is one `String` child too when every hole is
 text, a number or a `Boolean` (`<Ui.Text>{name}</Ui.Text>`, `<Ui.Text>{first}{last}</Ui.Text>`), live and under hot
 reload alike; a hole holding a piece of the tree, or a value the compiler cannot tell is text there, keeps the rule

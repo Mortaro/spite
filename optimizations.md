@@ -848,9 +848,9 @@ own. What you can observe: one allocation for the whole join.
 ### A number joined into text is written in place
 
 Inside a join, an `Integer` or a `Long` piece is written as digits straight into the text being joined: the compiler
-counts the digits before the text is made, so no text is made for the number. The digits are the ones `to_string()`
-writes. It does not apply to a number that is the whole text (`"{index}"`) or a program that replaces
-`Integer.to_string()`.
+counts the digits before the text is made, so no text is made for the number. The digits are the ones its text,
+`String(from:)`, writes. It does not apply to a number that is the whole text (`var shown: String = index`) or a program that replaces
+`String(from: Integer)`.
 
 ### Text appended to itself grows in place
 
@@ -938,7 +938,7 @@ The library's text and bytes functions (`slice`, `sum`, `replace`, `split`, `tri
 `Buffer.append_buffer` and the rest) copy runs of bytes as one block copy, not a call per byte: the library writes
 the plain loop that reads and writes a byte per pass, and the compiler makes it one copy. `equals`,
 `starts_with`, `contains`, `index_of`, `split` and `replace` compare eight bytes at a time and look for a match only
-where the first byte matches. A number's `to_string()` counts its digits, makes room once and writes them from the
+where the first byte matches. A number's text, `String(from:)`, counts its digits, makes room once and writes them from the
 last.
 
 ### A number read from bytes is one load
@@ -950,7 +950,7 @@ bounds and answers `null` outside them.
 ### A number's own value is its register
 
 A number is read through the bytes of its room, and the room is made only when its bytes are needed. A read of the
-number's own width at offset 0 is the number itself: no `Buffer` is made, so `index.to_string()`, `var read: Long? = count`
+number's own width at offset 0 is the number itself: no `Buffer` is made, so `var shown: String = index`, `var read: Long? = count`
 and every other function of the numbers cost no allocation. `to_buffer()`, and a read at another offset or width,
 still copies the bytes into a `Buffer`.
 

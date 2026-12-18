@@ -338,22 +338,22 @@ no type of every class, and a `type` or union with no members is refused. A func
 compiled once for each class that reaches it, so a number, a `Boolean` or an enum value passed to it arrives as
 itself; stored in a `List<Shown>` it keeps its class beside it, and `if shown.class == Health` narrows it back. A
 value of a union passed where a `type` is wanted brings the union's members into the shape, so a function the
-members share can be called on it. An enum value answers `to_string()` (its name), which is all a
-shape can ask of it, and `.class` read through the shape names the value's real class (`Integer`, the enum). Where a
+members share can be called on it. An enum value's text is its name (`String(from:)`), which makes it
+`Printable`, and `.class` read through the shape names the value's real class (`Integer`, the enum). Where a
 value is only shown, walked or kept, the `type` says so: every value has a `class`, so
 `type Shown { class: Class }` takes any object, numbers included.
 
 A value reflection reads has a type the program names too: `Attribute<Value>.value` is a `Value`, which a
-function taking attributes names ([reflection.md](reflection.md#a-class-and-an-instance-of-it)). Calling `to_string()`
-on a value typed by a `type`, or showing it in a hole, goes through the compiler's `type Printable`
+function taking attributes names ([reflection.md](reflection.md#a-class-and-an-instance-of-it)). Making text of a
+value typed by a `type`, in a hole, `console.print` or a `String` place, goes through the compiler's `type Printable`
 ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)): every class that reaches
-it needs its own, and nothing stands in for a missing one.
+it needs its own `String(from:)`, and nothing stands in for a missing one.
 
-A `T?` fits a `type` unnarrowed only when null can answer everything the `type` asks, which is `to_string()`:
-it answers `null` for it. So `console.print(found.value)` and `console.debug(found.value)` with a
+A `T?` fits a `type` unnarrowed only when null can answer everything the `type` asks, as it does a text:
+`String(from: Null)` is `null`. So `console.print(found.value)` and `console.debug(found.value)` with a
 `found: Attribute<Console.Printable?>` show `null` when the attribute holds none, and so does a hole
-`"{found.value}"`, or one on a `T?` of a `type` that asks for `to_string()` (`var held: Shown? = null`, `"[{thing.held}]"` shows `[null]`), while `found.value.to_string()` needs it
-narrowed first. Any other `type` needs the value narrowed first, or proven present
+`"[{found.value}]"`, or one on a `T?` of a `type` (`var held: Shown? = null`, `"[{thing.held}]"` shows `[null]`), since
+a hole asks only for the text. Where a `type` that asks for more is wanted, the value is narrowed first, or proven present
 ([proofs.md](proofs.md#a-value-proven-present-is-a-t)): `var singer: Singer = maybe_rock` with a `Rock?` is "this value may be null (it is a
 Rock?), but a Singer is needed: narrow it first with 'if value { }', 'fallback value' or 'crash value'".
 
@@ -491,9 +491,9 @@ be used where a Price is needed: a value is cast to the class a place wants thro
 Price declares no 'Price(from: String)'`. A text is no exception: `rune == "/"` casts `"/"` through
 `Rune(from: String)` ([Rune](standard_library.md#rune)). Where the right side cannot be cast to the left but the left
 casts to the right, the refusal names the fixes, swapping the sides or comparing the text written out: `tag == "cost"`
-with a `Tag` that has a `to_string()` and no `Tag(from: String)` is `this value is a String, which cannot be cast to a
-Tag, since Tag declares no 'Tag(from: String)': swap the sides ('"cost" == tag'), or compare its text
-('tag.to_string() == "cost"')`, and `"cost" == tag` casts `tag` to text through its `to_string()`.
+with a `Tag` that has a `String(from: Tag)` and no `Tag(from: String)` is `this value is a String, which cannot be cast to a
+Tag, since Tag declares no 'Tag(from: String)': swap the sides ('"cost" == tag')`, or compare its text
+(`var tag_text: String = tag`, then `tag_text == "cost"`), and `"cost" == tag` casts `tag` to text through its `String(from:)`.
 Number arithmetic is done in the left side's type, so a wider right side is an error that says to write the wider
 operand first ([Wider arithmetic goes wider operand first](values_and_types.md#wider-arithmetic-goes-wider-operand-first));
 a comparison is a call on its left side like any other operator ([below](#a-comparison-is-a-call-on-its-left-side)).

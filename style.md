@@ -217,7 +217,8 @@ What the compiler fixes for you, and what it leaves as an error:
   `LocalDate`, `LocalTime` and `LocalDateTime`, becomes `Integer`, `UnsignedInteger`, `Boolean`, `Date`, `Time` and
   `DateTime`, unless the program declares a class of that name. A maths function called by its abbreviation on a
   number becomes its spelled-out name (`value.sqrt()` becomes `value.square_root`, `abs` becomes `absolute`), text's
-  `upper()` and `lower()` become `upper_case` and `lower_case`, and a number's `text()` becomes `to_string()`.
+  `upper()` and `lower()` become `upper_case` and `lower_case`, and `count.to_string()`, the old way of asking for a
+  value's text, becomes the hole `"{count}"`, which the text rule below then places.
   An enum value literal where text is wanted, `greet('world')`, becomes the text `"world"`.
 - **Names with one meaning.** An unknown type with exactly one class it can mean is written as that class, in a
   declaration and in a call (`Server.Component.Eye()` becomes `Component.Eye()`), and so is a bare name that is the
@@ -241,7 +242,7 @@ What the compiler fixes for you, and what it leaves as an error:
   `"hello {name}"`), an `if` holding only another `if` with no `else` becomes one `if` joined with `and`, and a local
   declared only to be returned on the next line is returned itself. A text of one value and nothing else, `"{count}"`,
   becomes the value where the place converts it (assigned, declared, returned, passed, a key, joined to text: `var
-  shown: String = count`) and `count.to_string()` anywhere else; a call in the hole stays the error where it would
+  shown: String = count`); anywhere else, name the text first (`var count_text: String = count`). A call in the hole stays the error where it would
   become an argument or a key, since a call is never inside another. A constructor passed as an argument is made first on
   a line of its own, named for its class (`screen.add(CounterButton(3))` becomes `var counter_button =
   CounterButton(3)` and `screen.add(counter_button)`), unless that name is taken in the function or the class, the
@@ -801,8 +802,7 @@ func ComputedReceiverError() {
 '(first + second).maximum(...)' calls a function on a value computed in place: name it first ('var named = first + second') and call 'named.maximum(...)', since only a name calls a function
 ```
 
-Write `var total = first + second`, then `total.maximum(5)`. The same holds for `(not done).to_string()` and
-`(-offset).absolute`. A negative number written out (`(-2.5).floor`) is a literal, not a computation, and may be
+Write `var total = first + second`, then `total.maximum(5)`. The same holds for `(-offset).absolute`. A negative number written out (`(-2.5).floor`) is a literal, not a computation, and may be
 called on, and so may a text with holes, an index (`names[0].length`) and a member path. Reading an attribute of a
 computed value, `(first + second).x`, is not a call, and is allowed.
 

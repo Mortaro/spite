@@ -392,8 +392,8 @@ its read is the error everywhere.
   `\n`, `\t`, `\r`, `\\`, `\"` and `\{` for a literal brace, in any order: `"\\\{"` is a backslash and a brace; a
   text inside a hole keeps its own escapes and holes). One character is a `Rune`: `text[index]` is the `Rune?` starting
   at byte `index` (`null` out of range or inside a character), `rune.unicode` its Unicode number (`"é"` is 233),
-  `Rune(233)` makes one (halting outside Unicode or on a surrogate), `rune.to_string()` its text, which is how it
-  prints and sits in `"{rune}"`; `==` compares runes, and a text compared with a rune casts through `Rune(from: String)` (one character;
+  `Rune(233)` makes one (halting outside Unicode or on a surrogate), `String(from: rune)` its text
+  (`var character: String = rune`), which is how it prints and sits in `"[{rune}]"`; `==` compares runes, and a text compared with a rune casts through `Rune(from: String)` (one character;
   other text halts), so a one-character test is `letter == "/"` (also when `letter` is a `Rune?`).
 - A `String` is immutable (D4090): no function writes into a text, every member answers a new one. A text is an
   object, so `second = first` names the same one, and `second = "{second}A"` gives `second` a new text, `first`
@@ -418,11 +418,11 @@ its read is the error everywhere.
   called by name (`Color("#ff8000")`, `Integer(text)` and `Float(count)` are errors: write the value where the class is
   wanted), and a class with no such conversion is an error naming it (`IpAddress declares no
   'IpAddress(from: Point)'`). A class is built three ways: its constructor, a conversion (`func X(from: Y): X?`, always its class's `?`: `: X` is an error, `the conversion 'X' answers 'X', but a conversion always answers its class's '?'`; one with no `null` path needs no narrowing; `String`, `Boolean` and `Buffer` conversions may answer plainly, since a value's text, truth and bytes always exist) and a
-  preset (`func Pi(): Float`, called `Float.Pi()`: one `return` of literals, `null` included, other presets or a constructor call on them; folded while compiling only when that constructor reads nothing, so `Random.Unpredictable()`, `return Random(null)`, seeds from `Cryptography.SecureRandom` at each call). Anything with a `to_string()` (numbers, `Boolean`, enums, a class that declares one) casts to text wherever a
+  preset (`func Pi(): Float`, called `Float.Pi()`: one `return` of literals, `null` included, other presets or a constructor call on them; folded while compiling only when that constructor reads nothing, so `Random.Unpredictable()`, `return Random(null)`, seeds from `Cryptography.SecureRandom` at each call). Anything with a `String(from: X)` (numbers, `Boolean`, enums, a class the program gives one in its reopen of `String`) casts to text wherever a
   `String` is wanted: `label.text = clicks`, `show(clicks)`, `return clicks`, `names[badge]` on a `Dictionary<String, V>` (a whole number given as its key is cast to its text: `scores[7]` is
   `scores["7"]`). So a
-  text of one hole and nothing else, `"{clicks}"`, is rewritten to the direct form (`fixed:`); elsewhere it becomes
-  `clicks.to_string()`. Arithmetic is done in the left side's type, so write the wider operand first: `total * count` with a `Long`
+  text of one hole and nothing else, `"{clicks}"`, is rewritten to the direct form (`fixed:`); elsewhere name the text first,
+  `var clicks_text: String = clicks`. Arithmetic is done in the left side's type, so write the wider operand first: `total * count` with a `Long`
   `total`, never `count * total`, which is an error (so is an `Integer` plus a `Float`); a literal on the right that
   fits is fine. A constant that overflows `Integer` (`65536 * 65536`) is an error: write the number. A comparison is
   a call on its left side (`==`/`!=` `equals`, `<`/`>` `less_than`/`greater_than`), so the right side goes into the
@@ -723,14 +723,14 @@ its read is the error everywhere.
   a class instead, `var point: Point = { x: 1, y: 2 }` makes a `Point` and sets each field, through its setter if
   any; its constructor must take no arguments). One rule decides
   every fit (a value given, a member's type, a `generic` constraint, `satisfies_type`): if the
-  contract matches it fits, numbers included (`Integer` fits `type Textual { to_string: Function<String> }`),
-  an enum fits a `type` asking only `to_string`, a union fits when each class does. To admit only some classes write
+  contract matches it fits, numbers included (`Integer` fits `type Measured { absolute: Integer }` through its getter),
+  an enum value fits `Printable` (its text is its name), a union fits when each class does. To admit only some classes write
   a `union`, not a `type`. A member nothing in the program reads is never an error: the `type` may be there for other packages. An attribute member is also met by a getter with no parameters answering its type
   (`get_part(): Part` beside a private `_part` meets `part: Part`) unless the program writes the member through the
   `type` (refused, naming the setter it lacks); a function held in an attribute member is called through the `type`
   (`listener.on_ring(3)` after `fallback listener.on_ring`). A `T?` fits a `type` that asks only for
-  `to_string()` (null answers it with `null`), a `T?` of a `type` included:
-  `console.print(attribute.value)` and a hole on any `T?` (`"{name}"` with a `String?`, a number, an enum, a class, a `union` or a `type`) show `null` when it holds none (a `T?` is `T` or `Null`, and a function every member of a union has is called on it directly); any other function of `T` (`text[0].unicode`) and any other `type` need it narrowed or proven present
+  a text, as `Printable` does (`String(from: Null)` is `null`), a `T?` of a `type` included:
+  `console.print(attribute.value)` and a hole on any `T?` (`"[{name}]"` with a `String?`, a number, an enum, a class, a `union` or a `type`) show `null` when it holds none (a `T?` is `T` or `Null`, and a function every member of a union has is called on it directly); any other function of `T` (`text[0].unicode`) and any other `type` need it narrowed or proven present
   first (`this value may be null (it is a Rock?), but a Singer is needed: ...`). A `type` with `?` takes any `T?`
   whose `T` fits, kept as it is (`var held: Component? = maybe_label()`, a `List<Component?>` item, a `render():
   Component?` answering a `Label?`). No value has a `to_debug()` (declaring or
@@ -756,8 +756,8 @@ its read is the error everywhere.
   `Attribute<Value>` is a `Value`, and what would answer a value of no nameable type is refused (an instance's
   attributes listed as a value, arguments of a `Call` of a run-time declaration; `part()` of a run-time class
   answers a `Console.Shown`). Printing or a
-  hole on a value of a `type` goes through the compiler's `type Printable { to_string: Function<String> }`: a
-  null one shows `null`, and a class without `to_string` is refused (`'Crate' does not fit type 'Printable': it has
+  hole on a value of a `type` goes through the compiler's `Printable`, which a class fits when `String(from:)` exists for
+  it: a null one shows `null`, and a class without one is refused (`'Crate' does not fit type 'Printable': it has
   no function 'to_string'`).
 - A function of your program whose parameter is a `union`, a `type` or a generic holding one is
   compiled once per argument type each call hands it (a `Cat` for `named: Named`, a `List<Health>` for
@@ -1161,9 +1161,9 @@ its read is the error everywhere.
   `a.is_same_instance(b)` written is rewritten to `a === b` for you (`fixed: 'a.is_same_instance(b)' is what '===' calls; wrote 'a === b'`). `a == b` is `a.equals(b)`: the right side casts to what `equals` takes (the class itself when it has no
   `equals`) like any argument, so `price == "10"` needs `func Price(from: String): Price?` and without it is the error
   `a String cannot be used where a Price is needed: ... Price declares no 'Price(from: String)'`, never a silent
-  `false`; a text is no exception. Where only the swapped form casts (a `Tag` with `to_string()` and no
-  `Tag(from: String)` compared with `"cost"`) the refusal names the fixes: `'"cost" == tag'`, or
-  `'tag.to_string() == "cost"'`. `a[x]` calls `get_at(x)`, which must answer a `T?` (`func get_at(index: Integer): Integer?`, `null` when
+  `false`; a text is no exception. Where only the swapped form casts (a `Tag` with a `String(from: Tag)` and no
+  `Tag(from: String)` compared with `"cost"`) the refusal names the fixes: `'"cost" == tag'`, or comparing its text
+  (`var tag_text: String = tag`, then `tag_text == "cost"`). `a[x]` calls `get_at(x)`, which must answer a `T?` (`func get_at(index: Integer): Integer?`, `null` when
   nothing is there); a plain `T` is an error. A read through your own class is narrowed by what you write (`crash
   shelf[0]`): a loop over `shelf.count()` proves nothing about it. The operator is the only way to call its function:
   `a.sum(b)` is an error saying `write 'a + b'`, and `person.get_age()` / `person.set_age(3)` say to write
@@ -1173,7 +1173,7 @@ its read is the error everywhere.
   signature is an error that writes the one it must have. A value's text is
   `String(from: X)` on `String`: every library one is written in `common/spite/string.spite` (numbers, `Boolean`,
   `Rune`, reflection classes, `Null`, which answers every null shown), each calling its class's private `_as_text()`;
-  a program gives its class a text in its reopen of `String` (`spite/string.spite`; a class's own `to_string()` is moved there, `fixed:`, unless it reads a private member). No class has a `to_debug()`, and
+  a program gives its class a text in its reopen of `String` (`spite/string.spite`; a class's own `to_string()`, the old way, is moved there, `fixed:`, unless it reads a private member). No class has a `to_debug()`, and
   the compiler writes none: `console.debug` is library code over reflection.
 - Codegen values: `generic $key_type` and `generic $value_type`, one per line at the top of `pair.spite`, and
   `Pair<String, Integer>("a", 1)` supplies them in that order; a codegen value is a type, never a literal
@@ -1185,9 +1185,9 @@ its read is the error everywhere.
   with one is an error (`'Phase' is not a generic class, so it takes no type in '<>': write 'Phase' alone`), and the compiler removes the `<...>` for you (`fixed:`), after a codegen value in a generic class too. The entry
   class is never generic (`'Game' is the entry class and declares 'generic $item_type'`): put what needs `generic`
   lines in a class the entry class makes. A function never has codegen values of its own (`func pick<$value_type>(...)` is an error): a
-  function that takes any object takes a `type` of what it uses (`type Shown { class: Class }`). `if $value_type == Integer { }` is decided at compile time. `generic $item_type: Printable` (with the class's own `type Printable`) accepts
-  only classes that fit that `type` (a function value never fits; a `T?` fits when its `T` does and the `type` needs
-  only `to_string()`, which null answers as `null`, so `Shelf<String?>` prints a null item as `null`); any other is an error where the class is
+  function that takes any object takes a `type` of what it uses (`type Shown { class: Class }`). `if $value_type == Integer { }` is decided at compile time. `generic $item_type: Console.Printable` accepts
+  only classes that fit that `type`, here those with a `String(from:)` (a function value never fits; a `T?` fits when its `T` does and the `type` needs
+  only a text, which null has as `null`, so `Shelf<String?>` prints a null item as `null`); any other is an error where the class is
   named, not inside the generic. An enum, a `union` or a `type` is named outside its class through that class
   (`Player.Job`, `Shelter.Pet`, `generic $item_type: Console.Printable`), never bare outside the declaring class and
   the classes nested in it. An enum of a folder's class (`game/game.spite` in a folder `game/` inside the program) is
@@ -1220,14 +1220,14 @@ its read is the error everywhere.
   `value.attributes[...]`, an `Attribute<Value>` reached by a written name, a declaration or a walk, never listed as a value
   (`.name`, `.class`, `.value` typed by what the attribute holds; `attribute.value = given`,
   which is `set_value(given)`, writes the instance's field even when the object is only held through a `type`, by the assignment
-  rules it desugars to, judged at that line with the assignment's words (a class with its own `to_string()` and an
+  rules it desugars to, judged at that line with the assignment's words (a class with a `String(from:)` and an
   enum into a `String` field too; the value read from an attribute keeps its class but not its range, so a decimal or a wider number into a
   plain whole-number field is refused, even a written `2.5` or `3`, and into a `T?` field it is `null` when it does
   not fit; a value that may be null into a field that is not nullable is refused unless the field is a number, where
   null is 0; a conversion answering `T?` into a plain `T` field is refused); a class reaching `given` that no
   conversion of the attribute's class takes (the one `.attributes["name"]` names, or the walked one) is a compile error at that line, and the program stops at run time only on a pairing the compiler
   cannot see (a write reaching several attributes given what one takes and another does not, or a `null` into one
-  that is neither nullable nor a number; a program built with a prompt or hot reload); a value written into an attribute read only at run time joins the classes the compiler fills there, so printing it needs `to_string` only of the classes written there), `value.functions` (`.name`, `.declaration` with its `.arguments` and `.returns`, `call_function()` for
+  that is neither nullable nor a number; a program built with a prompt or hot reload); a value written into an attribute read only at run time joins the classes the compiler fills there, so printing it needs `String(from:)` only for the classes written there), `value.functions` (`.name`, `.declaration` with its `.arguments` and `.returns`, `call_function()` for
   functions that take nothing, a returned value dropped; on one that takes arguments it halts), a function named without calling it (`shouter.shout`, a
   `Function<String, String>` bound to `shouter`, called as `change(text)`; a nullable one held in an attribute is narrowed through its path like any value: `fallback button.on_press` then `button.on_press()`), and
   `Class.instances` (every class of the program and the packages it loads, from beside its folder too, not the standard library's; a generic class as each copy its code writes with named classes, `Custom<Glow>` reached or not and `Custom<$T>` inside another copy, with `.name` `Custom<Glow>` (its key: `instances["Custom<Glow>"]`; the generic `Custom` is no key, `instances["Custom"]` is `null`, and `var held: Class = Custom` is refused as taking its classes), `.name_with_outer_classes` with the outer classes too and `.generics` its classes, and made at run time like any class (`found()`); not an inferred copy nor one a walk makes), keyed by name (`Nothing.members` is empty). `class`, bare inside a class's function, is the class
@@ -1346,7 +1346,7 @@ its read is the error everywhere.
   (`var found = items[index]`, `var held = hero.belonging_at(slot)`), is followed by the object it holds on each run,
   so writing that object's attributes runs the piece, and nothing else does (a list it holds is followed through
   what gave it); a member of a
-  call answering a number, text or `Boolean` (`points_left().to_string()`) reads only the call. A read the compiler
+  call answering a number, text or `Boolean` (`points_left().absolute`) reads only the call. A read the compiler
   cannot follow (a member of a call answering an object, a call through a function value) makes the piece run on
   every write of the component and prints a note with its place, which does not stop the build. A live piece is read at the lines it
   was written on, so an error inside a `{expression}` or a live `while` names the line written and the constructor (`(in Shelf.Shelf)`), never a generated `_live_` name. A `{list}` on its own
@@ -1455,8 +1455,8 @@ its read is the error everywhere.
 
 ## Built in classes
 
-`Console()` (`print`, `error`, `debug`, `read_line(): String?`, and `write(stream, end, ...values)` under `print` and `error`: `console.write('output', "", "name? ")` is a prompt with no line break, a `Console.Stream` being `'output'` or `'error'`; `is_a_terminal(stream)`; a value with a look is `Console.Styled(value, look)`, a `Console.Look` with `color`/`background` (`Color?`), `bold` and `underline`, shown in color only on a terminal and plain in its `to_string()`, in files and in pipes, an inner `Styled` changing only what it sets; each value printed is its `to_string()`, so
-a class prints once it declares `func to_string(): String`, and `debug` shows any value's state, a class as
+`Console()` (`print`, `error`, `debug`, `read_line(): String?`, and `write(stream, end, ...values)` under `print` and `error`: `console.write('output', "", "name? ")` is a prompt with no line break, a `Console.Stream` being `'output'` or `'error'`; `is_a_terminal(stream)`; a value with a look is `Console.Styled(value, look)`, a `Console.Look` with `color`/`background` (`Color?`), `bold` and `underline`, shown in color only on a terminal and plain in its text, in files and in pipes, an inner `Styled` changing only what it sets; each value printed is its text, `String(from: X)`, so
+a class prints once the program's `spite/string.spite` declares `func String(from: Game.Monster): String`, and `debug` shows any value's state, a class as
 `Name { attribute: value }`, through reflection), `File(path)` (a path is a `Path`, and text casts into it wherever one is wanted: a literal needs nothing, `File("data.txt")`, and `File("")` is a compile error; computed text is a `Path?` narrowed first, `var level: Path? = "{folder}/forest.txt"`, `crash level`, `File(level)`, since empty text and text holding a zero byte are not paths; `Directory`, `File` and `Process.working_directory` take one, and `path.name`, `extension`, `parent`, `is_rooted` and `joined(other)` ask it (a `parent` or `joined` path is handed to the system as its tidied text, so `Directory(path.parent)` opens the parent; the parent of a path ending in `..` climbs once more: `..` gives `../..`; a path of any length works, past Windows' 260 characters too, handed over there in the long `\\?\` form, except as a process's working directory); `GitPath` is a pinned place in a repository, kept apart so it cannot reach `File`: `var engine: GitPath = "github.com/example/engine@a3f2c91/core"`, with `repository`, `commit`, `folder` (empty for none), `is_local`, `is_remote`, `is_a_url`, and `null` for a commit that is not 7 to 40 lowercase hexadecimal digits, no repository, or a folder outside it; `file_name`, `read_as_string(): String?`, `write_string(text)`,
 `append_string(text)`, `byte_count()`, `last_written()`, `exists`, `remove`, `move_to(path)`: renames or moves, `false` when something is already there; bytes are a `Buffer`: `read_as_buffer(): Buffer?` (the whole file; read or mapped is the compiler's choice), `read_buffer_at(position, count): Buffer?` for a file too big for one buffer, `write_buffer(buffer)`, `append_buffer(buffer): Long?` where they start), `is_executable` (read and set: on Linux `true` adds execute where read is allowed, like `chmod +x`, `false` removes it; on Windows always `false`), `Directory(path)` (`path`, `folder_name`, `entries(): List<Directory.Entry>?` (`null` when the folder cannot be opened; each entry a `Directory` or a `File`, switched on;
 one kind is `entries.filter_files()` or `filter_directories()`, never a helper of its own), `exists`, `create`, `remove()` (an empty folder, or a link to one as a link), `remove_all()` (everything inside, then the folder; a link inside is
@@ -1471,7 +1471,7 @@ with `\n` alone on every system, Windows' console and redirected output included
 An address is an `IpAddress` (IPv4 or IPv6 only, the port a number beside it): `var read: IpAddress = "::1"` (a literal address is read while compiling)
 reads one from text or resolves a host name (`var read: IpAddress? = "example.com"`, its first address, IPv4 first, keeping
 the name for HTTP's `host`; `null` when neither), `"example.com".resolve_ip_addresses(): List<IpAddress>` gives every
-address (IPv4 first), `to_string()` writes it as RFC 5952 does, `==` compares; no constructor and no network call
+address (IPv4 first), its text (`String(from:)`) is written as RFC 5952 does, `==` compares; no constructor and no network call
 takes text, so a program writes the literal (`var read: IpAddress = "127.0.0.1"`) or narrows a read `IpAddress?` and passes the `IpAddress`.
 Text has no `to_integer()` or `to_float()`, and there is no `to_ip_address()`: each is a conversion,
 `var count: Integer? = text`, `var address: IpAddress? = text`. `split("")` splits text into characters, and
@@ -1494,7 +1494,7 @@ clients whose handshake held; `Tls.Client()` has `connect(address, port)` (check
 the `IpAddress` was read from, or the address itself), `connect_locally(port)` (checks `localhost`),
 `trust(certificate)` for a self-signed one, and `refusal: String`, why the last connect answered `false`; then both
 talk exactly as TCP does. A certificate is `Tls.Certificate()` then `make_self_signed("localhost"): Boolean`, or read
-from PEM, `var read: Tls.Certificate? = text` (certificates and a PKCS#8 `PRIVATE KEY`); `to_string()` writes the
+from PEM, `var read: Tls.Certificate? = text` (certificates and a PKCS#8 `PRIVATE KEY`); its text (`String(from:)`) is the
 certificate alone. A handshake needs both ends at once, so one program serving itself starts both from a frame loop.
 **Bytes are a `Buffer`**, never a `List<Byte>`: the type is a compile error written or made (a literal of `Byte`
 items, except `var bytes = [a, b]`, which is rewritten to `Buffer()` and appends, a call answering one such as `map_<plural>` over a `Byte` attribute or `keys` of a `Dictionary<Byte, ...>`,
@@ -1631,7 +1631,7 @@ reads a local reading: `var zones = TimeZones()`, `zones.find("America/New_York"
 `zones.fixed_offset(duration)` (`TimeZone(identifier, offset)` makes only fixed offsets), then `instant.to_date_time_in(zone)`, `instant.to_string_in(zone)` and
 `local.to_instant_in(zone, 'compatible')` (or `'earlier'`/`'later'`, always written); `zone.identifier` is its
 IANA identifier. Text reads ISO 8601 through each type's conversion (`var read: Instant? = "2024-03-10T07:00:00Z"`,
-`Date?`, `Duration?`, ...) and `to_string()` writes it. `Date(2023, 2, 29)` halts, so read outside text
+`Date?`, `Duration?`, ...) and its text, `String(from:)`, writes it. `Date(2023, 2, 29)` halts, so read outside text
 with `var read: Date? = text`, which answers `null`, as a leap second and a bracketed zone that disagrees with the offset
 do ([time.md](https://github.com/Spite-Language/spite_documentation/blob/master/time.md)).
 `DynamicLibrary()` is a plain class: `load_file(path)` opens a native library and answers whether it opened (`LoadLibrary`/`dlopen`), `file_name` and `handle` say what is open, `drop()` closes it, and `exports` is a `List<DynamicLibrary.Export>` (`name`, `address`) read from the file's export table on first read (on Linux the shared object's defined symbols, empty for `"kernel"`; one that needs `libc.so.6` is opened through the system's own dynamic linker, its calls running at once on every thread and free to call back into Spite), searched with `exports.find_by_name(...)`. A wrapper's constructor loads the file and writes each function it calls into `declarations`, a `Dictionary<String, DynamicLibrary.FunctionDeclaration>`: `c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", DynamicLibrary.CString)], DynamicLibrary.CSize)`, the key the Spite name, then the C name or an `Export`, C's arguments in order (`DynamicLibrary.Argument(name, class)`) and its answer. An entry is a description, never callable: `var call = DynamicLibrary.Call(c_runtime.declarations["length_of"])`, `call.arguments["text"] = text` (cast to the declared class when filled, taken as for a `Call`), `return call.call()`. The compiler follows the declarations written into `declarations` while compiling, types `call.arguments` by them and makes each call one direct call through the address looked up at that call's first run (a missing function halts there, naming it and the file); one name written with two declarations is a compile error, and an entry written only on some paths (in an `if`, a loop, or outside the constructor) is read into a variable and guarded before `DynamicLibrary.Call` takes it. A declaration naming an `Export` (from `exports`, or `DynamicLibrary.Export(name, address)` for an address C hands out) calls through that address. C's types are the C classes, each made by a cast with no `null` path and cast back: `CString`, `CWideString` (Windows), `CBool` (4 bytes), `CInt`, `CLong` (32 bits on Windows, 64 on Linux), `CSize`, `CPointer`, back into `String`, `Boolean`, `Integer`, `Long`; a plain number, `String`, `Buffer`, a list of numbers or a number-only `type` (by address, `null` as `NULL`; by value as `DynamicLibrary.CValue<T>`, in a register when 1, 2, 4 or 8 bytes, else through a copy's address, and an answer declared `CValue<T>` is a new `T`) still crosses as before; a C enum is a Spite enum with every value numbered, an unlisted answer halting at the call. Memory C writes into is a room, `DynamicLibrary.CBuffer(size)` (set `count` to what C wrote, then cast into `Buffer` or `String`) or `DynamicLibrary.CWideBuffer(size)` (Windows), with the retry for a short room written in Spite. `c_runtime.strlen(...)` by its C name is a compile error whose words write the declaration. The standard library declares its system calls in public singletons, one per library, in each system's folder: `Windows.Kernel32`, `Windows.Ucrt`, `Windows.Ws2`, `Windows.Bcrypt`, `Windows.Icu`, `Windows.Secur32`, `Windows.Crypt32`, `Windows.Ncrypt`, `Linux.Kernel`, `Linux.Ssl` and `Linux.Crypto`, each with Spite-named functions (`Windows.Kernel32().move_file(from, to, 0)`); every library class reaches the system through them, and a program naming `Windows.` builds only for Windows. The standard library's
@@ -1775,10 +1775,10 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `print(value)` | `this class has no function 'print'` | `var console = Console()` beside the attributes, then `console.print(value)` |
 | `Console().print(value)`, `Build().program` | `'Console' is a singleton: bind it once beside the attributes` | `var console = Console()`, `var build = Build()`, then `console.print(value)`, `build.program` |
 | `Report(text)` as a statement, to "do" something | `'Report(text)' makes a 'Report' and drops it` | a function (`report(text)`) on the class that needs it |
-| `toString()`, `__str__`, `Display` | (nothing calls it) | `func to_string(): String` in the class, which `console.print` and text holes call |
+| `toString()`, `__str__`, `Display` | (nothing calls it) | `func String(from: Game.Monster): String` in the program's `spite/string.spite`, which `console.print`, text holes and `String` places apply |
 | `console.log(object)`, `dbg!`, `__repr__`, `{:?}` | | `console.debug(value)`: library code over reflection; a class's text is its `String(from:)` |
 | `"hello " + name` | `text written down is not joined with '+'` | `"hello {name}"`; two values still join with `+` |
-| `label.text = "{clicks}"`, to turn a value into text | fixed for you (`fixed: '"{clicks}"' was a text of one value and nothing else; assigned the value directly, 'label.text = clicks'`); a call in the hole that would become an argument stays the error, saying to compute it first into a named `var` | `label.text = clicks`: a value casts to text where text is wanted; `clicks.to_string()` elsewhere |
+| `label.text = "{clicks}"`, to turn a value into text | fixed for you (`fixed: '"{clicks}"' was a text of one value and nothing else; assigned the value directly, 'label.text = clicks'`); a call in the hole that would become an argument stays the error, saying to compute it first into a named `var` | `label.text = clicks`: a value casts to text where text is wanted; `var clicks_text: String = clicks` elsewhere |
 | `"hello ${name}"` | *silent*: prints `hello $` and the name | `"hello {name}"` |
 | `'hello'` for text | `'hello' in single quotes is an enum value literal, and text is wanted here: text is always written in double quotes` | `"hello"`: single quotes are enum values only |
 | `flags.bits_and(mask)` with a wider `mask` | `'flags.bits_and(mask)' works in a Byte, since a bitwise function takes its receiver's type` | widen the receiver first: `var wide: Long = flags` |
@@ -1797,7 +1797,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `new Date()`, `DateTime.Now`, `datetime.now()` | | `clock.now()`, an `Instant`; shown through a zone from `TimeZones()`, never stored as a local reading |
 | `timestamp + 86400000` for tomorrow | *silent*: wrong across a daylight-saving change | `instant.to_date_time_in(zone) + Period(1, 'days')`, then `tomorrow.to_instant_in(zone, 'compatible')` |
 | `text.append_code(code)` | `'append_code' is private to 'String', as '_append_code': a name starting with '_' is used only inside its own class, and a text never changes once made: build a new one, as 'text = "{text}{Rune(code)}"'` | `text = "{text}{Rune(code)}"` (never rewritten, even with the number written out: the old call wrote through every name holding the text) |
-| `text[0].unicode` | `'text[0]' may be missing, since every '[ ]' answers a 'T?'` | `crash text[0]` first (`text[0].to_string()` needs none: `null` answers it too): `text[index]` is the `Rune` of the character at that byte, `null` out of range or inside one |
+| `text[0].unicode` | `'text[0]' may be missing, since every '[ ]' answers a 'T?'` | `crash text[0]` first (its text needs none, `"[{text[0]}]"`: `null` has a text too): `text[index]` is the `Rune` of the character at that byte, `null` out of range or inside one |
 | `// comment`, `/* comment */` | `Spite has no '//': a comment is one line starting with '#' and holding a link to a heading` (`'/* */'` the same) | nothing, or `# docs/page.md#section` on its own line outside a function |
 | `;` at the end of a line | fixed for you (removed, with a `fixed:` line) | nothing |
 | `var memory = Memory()`, an allocator | `unknown type 'Memory'` | nothing: the compiler places memory; a container of your own is written over a `List` or a `Buffer` ([memory.md](https://github.com/Spite-Language/spite_documentation/blob/master/memory.md)) |

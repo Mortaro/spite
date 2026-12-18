@@ -379,7 +379,7 @@ known up to when they were written, on every system: a future law change is not 
 
 ## Text
 
-Time text is ISO 8601 as RFC 3339 and RFC 9557 profile it. Writing is every type's `to_string()`; reading is
+Time text is ISO 8601 as RFC 3339 and RFC 9557 profile it. Writing is every type's text, `String(from:)`; reading is
 each type's conversion from text, as `Integer`'s and `Color`'s are, each answering `null` for text that is not
 exactly that type:
 

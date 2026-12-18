@@ -325,8 +325,8 @@ and `hsla()` with commas or spaces and an alpha after a `/`, and the 148 CSS col
 `null` for text that names no colour, so `crash` it when the text is your own and a mistake would be a bug.
 The text is trimmed and read without regard to case, so `" Tomato "` and `"#FF6347"` are colours, and anything
 else (a wrong count of digits or numbers, a letter where a number goes, a missing `)`) is `null`.
-`named_hex(name)` answers a CSS name's `#rrggbb`, or `""` for a name it does not know. `to_string()` is
-`to_hexadecimal_string()`, which adds two digits for alpha when alpha is below 1 (`#33669940`).
+`named_hex(name)` answers a CSS name's `#rrggbb`, or `""` for a name it does not know. A colour's text,
+`String(from: Color)`, is `to_hexadecimal_string()`, which adds two digits for alpha when alpha is below 1 (`#33669940`).
 A colour writes itself back as `to_hexadecimal_string()`, `to_rgb_string()` and `to_hsl_string()`, and
 `to_linear()` and `to_standard_rgb()` convert between the sRGB a picker or a texture holds and the linear light a
 shader adds up, leaving alpha alone. `luminance()` is the brightness the eye sees, `0.2126 * red + 0.7152 * green +

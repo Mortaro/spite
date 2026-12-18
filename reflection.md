@@ -133,7 +133,7 @@ bound to troll: alive
 
 A function taking attributes says which it takes: `heal` takes a `Attribute<Integer>`, so the walk
 calls it for `health` alone and `+ 5` is ordinary arithmetic; `show` takes a `Attribute<Console.Printable>`, so
-it is called for every attribute whose class has a `to_string()`. The walk compiles a copy for each attribute, and
+it is called for every attribute whose class has a text, `String(from:)`. The walk compiles a copy for each attribute, and
 in each `.value` has that attribute's own class, as a function taking a `type` is compiled for each class that
 reaches it: the body must make sense for each of them. The value type is a class, a union or a `type`, and a nullable
 attribute is walked only by a nullable one (`Attribute<Console.Printable?>`). A bare `Attribute` says nothing of its value and is refused, and a
@@ -168,7 +168,7 @@ The walked attribute is an object of the class its parameter declares, `Attribut
 `Attribute` in a walk over an instance), and not text. Its members are read while compiling, so
 `attribute.name` costs nothing; used whole it is that class's object, the same as `Monster.attributes["health"]`
 (or `troll.attributes["health"]`, a walked private attribute included): a hole or a `String` parameter shows its
-`to_string()`, its name, a local copy keeps its class, `.attributes` and `.functions` list the reflection object's
+text, its name, a local copy keeps its class, `.attributes` and `.functions` list the reflection object's
 own, it can be kept in a list, `==` with text compares its name, and `[0]`, `+` or `<` on it, or a `String` function, is the
 error that class's object gives. A template's attribute parameter is the same object, for the class the template
 walks (`describe_attribute` in `Tag` called as `tag.describe_cost()` sees `Tag.attributes["cost"]`), and so is a walked
@@ -779,8 +779,8 @@ answers ([collections.md](collections.md#passing-a-function-for-each-element)). 
 is stored, so `$value_type.is_number` is an error naming `$value_type.satisfies_type(Number)`.
 
 The rule is the one the compiler checks every fit with ([values_and_types.md](values_and_types.md#what-fits-a-type)),
-numbers included: `Integer.satisfies_type(Textual)` is `true`, as `var shown: Textual = 5` compiles, and an enum
-satisfies a `type` that asks only for `to_string`.
+numbers included: with `type Measured { absolute: Integer }`, `Integer.satisfies_type(Measured)` is `true`, as
+`var shown: Measured = 5` compiles, and an enum satisfies `Console.Printable`, since its text is its name.
 
 The answer is decided while compiling, so it costs nothing at run time: asked of a class named in the code, `$T`
 (also `$T.element_type`, and a `T?` or an enum it is bound to), or a walk's `attribute.class`, it is a `true` or a `false`, and an `if` on it keeps only the branch taken. That is how a
@@ -841,10 +841,6 @@ var name = "rex"
 ```
 ```gdscript title=union_fits/rock.spite
 var weight = 3
-
-func to_string(): String {
-    return "rock {weight}"
-}
 ```
 ```gdscript title=union_fits/union_fits.spite entry
 union Pet {
@@ -1529,7 +1525,7 @@ render_each takes 1
 writes one `describe` for each function of `Runner` the test can keep. It first compiles `walks_each` once for each
 function, where `function.name` is that function's name, and where that copy answers a constant `false` (`reset` does
 not end with `_each`), `describe` is never compiled for that function, so it may do what only the kept functions'
-arguments can: `reset` could take an argument of a class with no `to_string`. A test whose answer is known only
+arguments can: `reset` could take an argument of a class with no `String(from:)`. A test whose answer is known only
 when the program runs keeps a `describe` for every function. `filter_name_ends_with("_each")` keeps the same functions: a
 member template chains through a function of the member, and nothing in it is special to reflection
 ([collections.md](collections.md)). A name is selected, never built from text known only while running: `[]` takes a name written in the code, and

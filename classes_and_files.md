@@ -1079,6 +1079,11 @@ says how, and printing one that has none is a compile error naming `String(from:
 ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)). `console.debug` needs nothing:
 it shows any value's class and public attributes by reflection ([standard_library.md](standard_library.md#console)).
 
+```gdscript title=spite/string.spite
+func String(from: PrintingAClass.Lamp): String {
+    return "the {from.room} lamp"
+}
+```
 ```gdscript title=printing_a_class/lamp.spite
 var lit = false
 var room: String
@@ -1086,15 +1091,12 @@ var room: String
 func Lamp(starting_room: String) {
     room = starting_room
 }
-
-func to_string(): String {
-    return "the {room} lamp"
-}
 ```
 ```gdscript title=printing_a_class/printing_a_class.spite entry
 var console = Console()
 
 func PrintingAClass() {
+    load "../spite"
     var lamp = Lamp("hall")
     console.print(lamp)
     console.debug(lamp)

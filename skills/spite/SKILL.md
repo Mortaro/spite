@@ -471,7 +471,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   you use: every value has its class, so `type Shown { class: Class }` (what `console.debug` takes) takes any object,
   numbers too, and a component is a `Component`. `Class.instances` lists the program's classes. The language's own
   classes name what they hold too (no type only the compiler fills): `Attribute<Value>.value` is a `Value`, and a
-  hole or `to_string()` on a value of a `type` needs each class reaching it to have its own (`'Crate' does not fit type
+  hole or any text of a value of a `type` needs each class reaching it to have its own `String(from:)` (`'Crate' does not fit type
   'Printable': it has no function 'to_string'`); one holding none shows `null`. `troll.attributes[declaration]` is troll's `Attribute<...>`
   everywhere, in a walk or a template too: read and write the field through `.value`
   (`copy.attributes[attribute].value = price.attributes[attribute].value`); any other declaration as the key, in a
@@ -491,7 +491,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   of `Byte` items, except `var bytes = [a, b]`, rewritten to `Buffer()` and appends, a call answering one such as `map_<plural>` over a `Byte` attribute, a generic class of yours bound
   to `Byte` that keeps a list of it).
 - One character of a text is a `Rune`, not a `String`: `text[index]` answers a `Rune?` (byte index; `null` inside a
-  character), `rune.unicode` is its number, `Rune(233)` makes one, and `rune.to_string()` is its text. `letter == "/"`
+  character), `rune.unicode` is its number, `Rune(233)` makes one, and its text is `var character: String = rune`. `letter == "/"`
   compares runes: `==` becomes `equals`, and `"/"` casts through `Rune(from: String)` (one character; other text halts).
 - A `String` is immutable: no function writes into it, each answers a new text. Build text by assigning the name a new
   one: `text = "{text}{piece}"`, `text = text + piece`, one character from its number `text = "{text}{Rune(code)}"`
@@ -501,8 +501,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (a rewrite would change what another name holding the text sees).
 - `a == b` and `a != b` are `a.equals(b)`: `b` casts to what `equals` takes (the class itself without an `equals`),
   so comparing a `Price` with `"cost"` is a compile error naming `Price(from: String)` unless that cast exists; a text is
-  no exception. With a `to_string()` and no such cast it is refused naming the fixes: `"cost" == price` or
-  `price.to_string() == "cost"`. Never expect a comparison across types to be `false`.
+  no exception. With a `String(from: Price)` and no such cast it is refused naming the fixes: `"cost" == price`, or
+  comparing its text (`var price_text: String = price`, then `price_text == "cost"`). Never expect a comparison across types to be `false`.
 - Every class has `equals`: one without its own compares every attribute with that attribute's `==` (private ones
   too, back references such as `parent` included; cycles never loop), so two `Point(1, 2)` are equal, a deep copy
   equals its original, and `list.contains(item)` finds an equal item. A value typed by a `type` or a union

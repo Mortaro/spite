@@ -1139,7 +1139,7 @@ name, a path, a `[ ]` read, the answer of a call (and inside a call its receiver
 parameters and locals in scope, in the order they were declared, then the attributes of the object it runs on, leaving
 out a name the condition already mentioned. A report shows at most 12 values unless the condition alone has more.
 Whole numbers, decimals, `Boolean`s, enums and text are shown, and an object only when it is a part of the condition,
-as its `to_string()` (`settings=saves/settings.txt`). A `T?` that is empty is `name is null`, and text is cut to its
+as its text, `String(from:)` (`settings=saves/settings.txt`). A `T?` that is empty is `name is null`, and text is cut to its
 first 80 bytes, back to a whole character, followed by its full length: `...(92 bytes)`. The position says which
 expression a value is, so the report never repeats the source text.
 

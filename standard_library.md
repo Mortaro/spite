@@ -196,7 +196,7 @@ There is no `to_integer()` or `to_float()`: text becomes a number by its convers
 One character is a `Rune`: `text[index]` answers the one that starts at byte `index`, and `rune.unicode` is its
 Unicode number, which is what a font or a parser looks a character up by. `Rune(233)` makes one, and a number outside
 Unicode (below 0, past `1114111`) or a surrogate (`55296` to `57343`, which UTF-8 never holds) halts, since it is no
-character. `rune.to_string()` is its character as text, so printing a rune or placing it in text, `"{rune}"`, writes the
+character. Its text, `String(from: rune)`, is its character (`var character: String = rune`), so printing a rune or placing it in text, `"[{rune}]"`, writes the
 character; `==` compares the numbers. A text becomes a rune through `Rune(from: String)`, the cast every comparison
 and argument gets: a text of one character is that character's rune, and any other text (empty, or several
 characters) halts, like a cast that cannot fit. So a test of one character is written `letter == "/"` (it compares
@@ -213,7 +213,7 @@ func RuneMembers() {
     while index < word.length {
         var rune = word[index]
         crash rune
-        var character = rune.to_string()
+        var character: String = rune
         var width = character.length
         console.print(index, character, rune.unicode)
         index = index + width
@@ -386,7 +386,7 @@ separator goes, so `"./a/b/../c/"` is `a/c`, and a path that starts at the root 
 | `joined(other)` | `Path` | `other` inside this one; a rooted `other` is itself |
 | `is_on_a_volume` | `Boolean` | written `name://...`: a file of a volume, not of the disk, in every program (a program that preloads nothing reads none) ([programs.md](programs.md#preloaded-files)) |
 | `written` | `String` | the text as it was given, untidied; for a `parent` or a `joined` path, its tidied text (a bare drive as its root, `C:/`), so `Directory(path.parent)` opens the parent |
-| `==`, `to_string()` | | two paths are equal when their tidied text is |
+| `==`, text (`String(from:)`) | | two paths are equal when their tidied text is |
 
 `File`, `Directory`, `move_to`, `Environment.load_from_file` and `Process`'s `working_directory` all take a `Path`
 (`FileSystemWatcher`'s `watch_for_changes` takes the `Directory` or `File` made from one). They hand the system the path as it was
@@ -407,7 +407,7 @@ literal text, never a `GitPath` value.
 | `is_remote`, `is_a_url` | `Boolean` | it is fetched: a URL, or a first piece with a dot, as a host has; a URL opens with its protocol |
 | `has_a_repository`, `has_a_commit`, `stays_inside` | `Boolean` | the three things the conversion asks |
 | `read(text)` | | takes the pieces of `text` with nothing asked, for a program that says which piece is wrong |
-| `to_string()` | `String` | the text it was read from |
+| text (`String(from:)`) | `String` | the text it was read from |
 
 ### Long paths
 
@@ -425,7 +425,7 @@ long, so a `Process` started there fails to run.
 | Member | Result | Notes |
 |---|---|---|
 | `path` | `String` | |
-| `to_string()` | `String` | the path, so a `File` prints as its path and a crash on one names it ([failure.md](failure.md#what-a-crash-reports)) |
+| text (`String(from:)`) | `String` | the path, so a `File` prints as its path and a crash on one names it ([failure.md](failure.md#what-a-crash-reports)) |
 | `file_name` | `String` | the last piece of the path: `File("levels/forest.txt").file_name` is `forest.txt` |
 | `read_as_string()` | `String?` | `null` when the file cannot be read, or its bytes are not UTF-8 |
 | `write_string(text)` / `append_string(text)` | `Boolean` | replaces the content / adds to its end |
@@ -833,7 +833,7 @@ meanwhile ([which calls wait](#read-and-write-a-file)).
 
 | Member | Does |
 |---|---|
-| `print(...values)` | each value's `to_string()`, separated by a space, then a line break |
+| `print(...values)` | each value's text (`String(from:)`), separated by a space, then a line break |
 | `error(...values)` | like `print`, to the error stream |
 | `write(stream, end, ...values)` | the one writer under both: the values as `print` joins them, then `end`, to `'output'` or `'error'` (a `Console.Stream`); `console.write('output', "", "name? ")` writes a prompt with no line break |
 | `is_a_terminal(stream)` | whether that stream reaches a terminal rather than a file or a pipe |
@@ -855,12 +855,16 @@ A printed line is the one write that answers nothing: if the system refuses it (
 went away), the line is lost, since the place a failure would be reported is the output that just failed.
 
 `print`, `write` and `error` are ordinary functions of `Console`, taking
-`...values: List<Printable>`, where `Printable` is a `type` that requires `to_string: Function<String>`. Every number,
-`Boolean`, `String`, enum value and `Class` answers it, and a class of yours
-prints once it declares `to_string()`. Passing one that does not is a compile error naming `to_string`; a `List`
-or `Dictionary` has none either, so `console.print(ages)` is "'Dictionary<String, Integer>' does not fit type
-'Printable': it has no function 'to_string'": show it with `debug` or `join` it first.
+`...values: List<Printable>`, where a value is `Printable` when its class has a text, `String(from:)`. Every number,
+`Boolean`, `String`, enum value and `Class` has one, and so does a `List` or `Dictionary` of such values; a class of yours
+prints once the program's reopen of `String` gives it one ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)).
+Passing one that has none is a compile error naming `String(from:)`.
 
+```gdscript title=spite/string.spite
+func String(from: PrintableDoc.Ticket): String {
+    return "{from.code} for {from.seats}"
+}
+```
 ```gdscript title=printable_doc/ticket.spite
 enum Stage {
     'boarding'
@@ -873,15 +877,12 @@ func Ticket(starting_code: String, starting_seats: Integer) {
     code = starting_code
     seats = starting_seats
 }
-
-func to_string(): String {
-    return "{code} for {seats}"
-}
 ```
 ```gdscript title=printable_doc/printable_doc.spite entry
 var console = Console()
 
 func PrintableDoc() {
+    load "../spite"
     var ticket = Ticket("A12", 3)
     var boarding: Ticket.Stage = 'boarding'
     console.print("next:", ticket, boarding, true, 2.5, ticket.class)
@@ -940,7 +941,7 @@ A value can carry a look: `Console.Styled(value, look)` is `Printable`, and `Con
 codes (24-bit color) before the piece and a reset after it; a `Styled` holding another `Styled` keeps the outer look and
 changes only what the inner one sets, and the outer look comes back after the inner piece. Off a terminal (a file, a
 pipe, a test's expected output) nothing but the text is written, decided for each stream by `is_a_terminal`, and a
-`Styled`'s `to_string()` is always its plain text, so `"{styled}"` and a file never hold codes. On Windows the first look
+`Styled`'s text, `String(from:)`, is always its plain text, so a hole and a file never hold codes. On Windows the first look
 written to a terminal turns the console's escape-code processing on.
 
 ```gdscript title=console_looks_doc/console_looks_doc.spite entry
@@ -1110,7 +1111,7 @@ localhost resolves first to 127.0.0.1
 | `"host".resolve_ip_addresses(): List<IpAddress>` | asks the system for every address a host name (or an address written as text) names, the IPv4 ones first; empty when it names none. It waits in place |
 | `is_ipv4: Boolean`, `is_ipv6: Boolean` | which kind it is |
 | `==`, `!=` | the same address or not (its `equals(other)`) |
-| `to_string(): String` | the address as RFC 5952 writes it: lowercase, the longest run of zero groups as `::`, an IPv6 zone after a `%` |
+| `var text: String = address` | its text, `String(from:)`: the address as RFC 5952 writes it: lowercase, the longest run of zero groups as `::`, an IPv6 zone after a `%` |
 | `IpAddress()` | `0.0.0.0` |
 
 An IPv4 address inside `::ffff:` is that IPv4 address, so a datagram a dual-stack server receives from `127.0.0.1`
@@ -1303,7 +1304,7 @@ tells the peer the session ended before it closes the connection.
 | `Tls.Certificate()` | empty: no certificate and no key (a server holding it does not listen) |
 | `make_self_signed(host_name): Boolean` | replaces what it holds with a new private key and a certificate for that name signed with it (RSA 2048, SHA-256, valid for a year), for tests and development; `false` when the system cannot make one |
 | `var read: Tls.Certificate? = text` | reads PEM text: the `CERTIFICATE` blocks (the server's own first, then its chain) and, for a server, its `PRIVATE KEY` (PKCS#8, as `openssl` and Let's Encrypt write it); `null` when there is no certificate, the text is broken, or the system refuses the key |
-| `to_string(): String` | the certificate as PEM, never the key, so a client can be handed it to `trust` |
+| `var text: String = certificate` | its text, `String(from:)`: the certificate as PEM, never the key, so a client can be handed it to `trust` |
 
 **The check is the system's.** A client trusts what the operating system trusts (on Windows the machine's and the
 user's root authorities, on Linux OpenSSL's default authorities, the system's `/etc/ssl/certs`) plus what it was told

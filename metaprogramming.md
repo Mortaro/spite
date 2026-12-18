@@ -167,7 +167,7 @@ class is; a `Type` held in a variable walks its `.attributes` when the program r
 
 ```gdscript title=walk_a_type/walk_a_type.spite entry
 type Shown {
-    to_string: Function<String>
+    label: Function<String>
     count: Integer
 }
 
@@ -185,12 +185,12 @@ func show(declared: AttributeDeclaration) {
 }
 ```
 ```output
-to_string String
+label String
 count Integer
 Shown 2
 ```
 
-A member that is a function is described by what it answers (`to_string` by `String`), as a template over a type's
+A member that is a function is described by what it answers (`label` by `String`), as a template over a type's
 members sees it.
 
 ### A walker of another object
@@ -1006,14 +1006,16 @@ a codegen value is a type, and 'true' is a value
 
 A `generic` line may name a `type` after a colon. The class accepts only types that fit it, and a class that does
 not is an error where it is named, saying which function or attribute is missing, rather than an error deep inside the
-generic's body, the first time some function happens to call what the class lacks.
+generic's body, the first time some function happens to call what the class lacks. Here the shelf takes any class
+with a text, `Console.Printable`, which a class fits once `String(from:)` exists for it:
 
-```gdscript title=generic_constraint/shelf.spite
-generic $item_type: Printable
-
-type Printable {
-    to_string: Function<String>
+```gdscript title=spite/string.spite
+func String(from: GenericConstraint.Book): String {
+    return "'{from.title}'"
 }
+```
+```gdscript title=generic_constraint/shelf.spite
+generic $item_type: Console.Printable
 
 var items = List<$item_type>()
 
@@ -1024,7 +1026,7 @@ func add(item: $item_type) {
 func describe(): String {
     var first = items.first
     crash first
-    return first.to_string()
+    return first
 }
 ```
 ```gdscript title=generic_constraint/book.spite
@@ -1033,15 +1035,12 @@ var title: String
 func Book(new_title: String) {
     title = new_title
 }
-
-func to_string(): String {
-    return "'{title}'"
-}
 ```
 ```gdscript title=generic_constraint/generic_constraint.spite entry
 var console = Console()
 
 func GenericConstraint() {
+    load "../spite"
     var books = Shelf<Book>()
     var book = Book("Dune")
     books.add(book)
@@ -1088,7 +1087,7 @@ needs (a `count: Integer` is enough for either), the `type` itself, and another 
 members typed the same way (`Shelf<Stocked>` with a `Stocked` that lists `price` too; one without it is refused
 like a class, `it has no function 'price'`). Each member is compared by its type as well
 as its name, so a `weight` that answers a `String` does not fit a `type` that needs an `Integer`. A `T?` fits when its `T`
-does and the `type` asks only for what null answers too, `to_string()`, giving `null`:
+does and the `type` asks only for what null answers too, a text, as `Console.Printable` does (`String(from: Null)` is `null`):
 `Shelf<String?>` compiles, and a null item prints as `null`, as printing a null anywhere does. A `T?` is refused
 for a `type` that needs anything else (`it may be null, and null has no function 'label'`), and so is a function
 value. A constraint names a `type`

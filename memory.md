@@ -1164,7 +1164,7 @@ way.
 The widths are the ones the language has: `Tiny` and `Byte` are one byte, `Short` and `UnsignedShort` two, `Integer`
 and `UnsignedInteger` four, `Long` and `UnsignedLong` eight, and `Float` four and `Double` eight. The numbers answer
 their maths as well: `absolute`, `minimum`, `maximum`, `sum`, `subtract`, `multiply`, `divide` and `remainder`, and
-`to_string`.
+each has its text through `String(from:)`.
 
 ### The string
 
@@ -1189,7 +1189,7 @@ A string reaches its room only through a few private functions of its own: `_byt
 `_append_part`, `_append_bytes` and `_appended_to` copy bytes in and out. Every other function of the string, and the
 dictionary's hashing and comparing of texts, goes through them, so how a text is held changes only there
 (spite_compiler#394). The bytes of a character are added with the private `_append_code`, which only
-`Rune.to_string()` and the compiler's own code call, and the text of another string is added with `sum`, which is the
+a `Rune`'s text (`String(from: Rune)`) and the compiler's own code call, and the text of another string is added with `sum`, which is the
 way two strings are put together: no public function writes into a text, each answers a new one (spite_compiler#757).
 
 A string compares itself with another through the characters, one at a time, and answers `equals`, `less_than` and
