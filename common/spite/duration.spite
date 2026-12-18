@@ -20,7 +20,7 @@ func Duration(amount: Long, unit: Unit) {
 }
 
 func Duration(from: String): Duration? {
-    return from._as_duration()
+    return _read_from(from)
 }
 
 func total(unit: Unit): Long {
@@ -189,4 +189,63 @@ func _seconds_per_unit(unit: Unit): Long {
         return 60
     }
     return 1
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/time.md#instants-and-durations
+func _read_from(text: String): Duration? {
+    var index = 0
+    var negative = false
+    if text.length > 0 and text._is_sign_at(0) {
+        negative = text.byte_at(0) == 45
+        index = 1
+    }
+    fallback text._code_at(index) == 80 and text._code_at(index + 1) == 84
+    index = index + 2
+    fallback index < text.length
+    var seconds: Long = 0
+    var nanoseconds = 0
+    var order = 0
+    while index < text.length {
+        fallback order < 3
+        var number_end = text._digits_end(index)
+        var digit_count = number_end - index
+        fallback digit_count >= 1 and digit_count <= 15
+        var number_text = text.slice(index, number_end)
+        crash number_text
+        var number: Long? = number_text
+        fallback number
+        var unit_at = number_end
+        var fraction_part = 0
+        var has_fraction = false
+        if text._code_at(unit_at) == 46 or text._code_at(unit_at) == 44 {
+            var fraction_end = text._digits_end(unit_at + 1)
+            var read_fraction = text._fraction_between(unit_at, fraction_end)
+            fallback read_fraction
+            fraction_part = read_fraction
+            has_fraction = true
+            unit_at = fraction_end
+        }
+        var unit = text._code_at(unit_at)
+        if unit == 72 and order < 1 and not has_fraction {
+            seconds = seconds + number * _seconds_per_hour
+            order = 1
+        } else if unit == 77 and order < 2 and not has_fraction {
+            seconds = seconds + number * 60
+            order = 2
+        } else if unit == 83 {
+            seconds = seconds + number
+            nanoseconds = fraction_part
+            order = 3
+        } else {
+            return null
+        }
+        index = unit_at + 1
+    }
+    var whole_duration = Duration(seconds, 'seconds')
+    var part_duration = Duration(nanoseconds, 'nanoseconds')
+    var duration = whole_duration + part_duration
+    if negative {
+        return -duration
+    }
+    return duration
 }

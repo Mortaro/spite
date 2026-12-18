@@ -78,14 +78,8 @@ var _lowercase_z_code = 122
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
 func String(from: Json): String? {
     var held = from.value
-    switch held {
-        Double: return null
-        String: return held
-        Boolean: return null
-        List<Json>: return null
-        Dictionary<String, Json>: return null
-        Null: return null
-    }
+    fallback held.class == String
+    return held
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#values-in-text
@@ -947,129 +941,6 @@ func _as_instant(): Instant? {
         position = close + 1
     }
     return instant
-}
-
-func _as_duration(): Duration? {
-    var index = 0
-    var negative = false
-    if _length > 0 and _is_sign_at(0) {
-        negative = byte_at(0) == 45
-        index = 1
-    }
-    fallback _code_at(index) == 80 and _code_at(index + 1) == 84
-    index = index + 2
-    fallback index < _length
-    var seconds: Long = 0
-    var nanoseconds = 0
-    var order = 0
-    while index < _length {
-        fallback order < 3
-        var number_end = _digits_end(index)
-        var digit_count = number_end - index
-        fallback digit_count >= 1 and digit_count <= 15
-        var number_text = slice(index, number_end)
-        crash number_text
-        var number: Long? = number_text
-        fallback number
-        var unit_at = number_end
-        var fraction = 0
-        var has_fraction = false
-        if _code_at(unit_at) == 46 or _code_at(unit_at) == 44 {
-            var fraction_end = _digits_end(unit_at + 1)
-            var read_fraction = _fraction_between(unit_at, fraction_end)
-            fallback read_fraction
-            fraction = read_fraction
-            has_fraction = true
-            unit_at = fraction_end
-        }
-        var unit = _code_at(unit_at)
-        if unit == 72 and order < 1 and not has_fraction {
-            seconds = seconds + number * _seconds_per_hour
-            order = 1
-        } else if unit == 77 and order < 2 and not has_fraction {
-            seconds = seconds + number * 60
-            order = 2
-        } else if unit == 83 {
-            seconds = seconds + number
-            nanoseconds = fraction
-            order = 3
-        } else {
-            return null
-        }
-        index = unit_at + 1
-    }
-    var whole = Duration(seconds, 'seconds')
-    var part = Duration(nanoseconds, 'nanoseconds')
-    var duration = whole + part
-    if negative {
-        return -duration
-    }
-    return duration
-}
-
-func _as_period(): Period? {
-    var index = 0
-    var negative = false
-    if _length > 0 and _is_sign_at(0) {
-        negative = byte_at(0) == 45
-        index = 1
-    }
-    fallback _code_at(index) == 80
-    index = index + 1
-    fallback index < _length
-    var years = 0
-    var months = 0
-    var days: Long = 0
-    var order = 0
-    while index < _length {
-        var component_negative = false
-        if _is_sign_at(index) {
-            component_negative = byte_at(index) == 45
-            index = index + 1
-        }
-        var number_end = _digits_end(index)
-        var digit_count = number_end - index
-        fallback digit_count >= 1 and digit_count <= 10
-        var number_text = slice(index, number_end)
-        crash number_text
-        var number: Long? = number_text
-        fallback number and number <= _largest_integer
-        var signed = number
-        if component_negative {
-            signed = -number
-        }
-        var unit = _code_at(number_end)
-        if unit == 89 and order < 1 {
-            var narrow_signed: Integer? = signed
-            crash narrow_signed
-            years = narrow_signed
-            order = 1
-        } else if unit == 77 and order < 2 {
-            var narrow_signed: Integer? = signed
-            crash narrow_signed
-            months = narrow_signed
-            order = 2
-        } else if unit == 87 and order < 3 {
-            days = signed * 7
-            order = 3
-        } else if unit == 68 and order < 4 {
-            days = days + signed
-            order = 4
-        } else {
-            return null
-        }
-        index = number_end + 1
-    }
-    fallback days <= _largest_integer and days >= -_largest_integer
-    var days_count: Integer = days
-    var whole_years = Period(years, 'years')
-    var whole_months = Period(months, 'months')
-    var whole_days = Period(days_count, 'days')
-    var period = whole_years + whole_months + whole_days
-    if negative {
-        return -period
-    }
-    return period
 }
 
 func _code_at(index: Integer): Integer {

@@ -52,32 +52,18 @@ func get_at(place: Json.Place): Json {
 
 func _field(key: String): Json {
     var held = value
-    switch held {
-        Dictionary<String, Json>: return _found(held[key])
-        List<Json>: return Json()
-        Double: return Json()
-        String: return Json()
-        Boolean: return Json()
-        Null: return Json()
-    }
+    fallback held.class == Dictionary<String, Json>
+    return _found(held[key])
 }
 
 func _item(index: Integer): Json {
     var held = value
-    switch held {
-        List<Json>: return _item_of(held, index)
-        Dictionary<String, Json>: return Json()
-        Double: return Json()
-        String: return Json()
-        Boolean: return Json()
-        Null: return Json()
-    }
+    fallback held.class == List<Json>
+    return _item_of(held, index)
 }
 
 func _item_of(items: List<Json>, index: Integer): Json {
-    if index < 0 or index >= items.count {
-        return Json()
-    }
+    fallback index >= 0 and index < items.count
     return items[index]
 }
 
