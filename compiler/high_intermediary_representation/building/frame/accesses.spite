@@ -5,8 +5,17 @@ var value_targets = ValueTargets()
 var program = Model.ProgramModel()
 var reads = Dictionary<String, Boolean>()
 var writes = Dictionary<String, Boolean>()
+var own_reads = Dictionary<String, Boolean>()
+var own_writes = Dictionary<String, Boolean>()
+var outer_reads = Dictionary<String, Boolean>()
+var outer_writes = Dictionary<String, Boolean>()
+var made_reads = Dictionary<String, Boolean>()
+var made_writes = Dictionary<String, Boolean>()
 var callees = List<String>()
 var own_callees = List<String>()
+var made_callees = List<String>()
+var outer_callees = List<String>()
+var hands_on_this = false
 var value_call_arities = List<Integer>()
 var taken = List<String>()
 var uses_files = false
@@ -42,6 +51,52 @@ func add(other: Accesses) {
     uses_files = uses_files or other.uses_files
     uses_the_console = uses_the_console or other.uses_the_console
     waits = waits or other.waits
+    join_names(other.own_reads, own_reads)
+    join_names(other.own_writes, own_writes)
+    join_names(other.outer_reads, outer_reads)
+    join_names(other.outer_writes, outer_writes)
+    join_names(other.made_reads, made_reads)
+    join_names(other.made_writes, made_writes)
+    join_keys(other.made_callees, made_callees)
+    join_keys(other.outer_callees, outer_callees)
+    hands_on_this = hands_on_this or other.hands_on_this
+}
+
+func join_names(from: Dictionary<String, Boolean>, into: Dictionary<String, Boolean>) {
+    var names = from.keys()
+    var index = 0
+    while index < names.count() {
+        var name = names[index]
+        into[name] = true
+        index = index + 1
+    }
+}
+
+func join_keys(from: List<String>, into: List<String>) {
+    var index = 0
+    while index < from.count() {
+        var key = from[index]
+        into.append(key)
+        index = index + 1
+    }
+}
+
+# ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+func add_outer_effects(other: Accesses) {
+    join_names(other.outer_reads, reads)
+    join_names(other.outer_writes, writes)
+    uses_files = uses_files or other.uses_files
+    uses_the_console = uses_the_console or other.uses_the_console
+}
+
+func add_own_effects(other: Accesses) {
+    join_names(other.own_reads, reads)
+    join_names(other.own_writes, writes)
+}
+
+func add_made_effects(other: Accesses) {
+    join_names(other.made_reads, reads)
+    join_names(other.made_writes, writes)
 }
 
 func add_effects(other: Accesses) {
@@ -131,6 +186,9 @@ func gather_a_crash_path(block: HighIntermediaryRepresentation.Statements.Block)
     }
     var read_names = path.reads.keys()
     read_names.each(note_a_read)
+    join_names(path.own_reads, own_reads)
+    join_names(path.outer_reads, outer_reads)
+    join_names(path.made_reads, made_reads)
     path.locals.each(note_a_local)
 }
 
@@ -178,9 +236,16 @@ func gather_a_return(returned: HighIntermediaryRepresentation.Statements.Return)
 }
 
 func gather_an_attribute_write(write: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
-    if not is_its_own_fresh_object(write.object) {
-        var name = "{write.attribute.owner}.{write.attribute.name}"
+    var name = "{write.attribute.owner}.{write.attribute.name}"
+    if is_a_made_local(write.object) {
+        made_writes[name] = true
+    } else if not is_its_own_fresh_object(write.object) {
         writes[name] = true
+        if is_this(write.object) {
+            own_writes[name] = true
+        } else {
+            outer_writes[name] = true
+        }
     }
     gather_an_object(write.object)
     gather(write.value)
@@ -193,6 +258,7 @@ func gather_a_shape_write(write: HighIntermediaryRepresentation.Statements.Assig
         var filler = fillers[index]
         var name = "{filler.name}.{write.member}"
         writes[name] = true
+        outer_writes[name] = true
         index = index + 1
     }
     gather(write.object)
@@ -229,12 +295,12 @@ func note_a_handed_function(handed: Compiler.Value) {
     fallback handed.value_type.kind == 'function'
     if handed.class == HighIntermediaryRepresentation.Values.Function.Value {
         var key = handed.function.key()
-        note_a_callee(key)
+        note_an_outer_callee(key)
         return
     }
     fallback value_targets.is_known
     var targets = value_targets.targets_of(handed, function_key)
-    targets.each(note_a_callee)
+    targets.each(note_an_outer_callee)
 }
 
 func gather(value: Compiler.Value?) {
@@ -261,7 +327,7 @@ func gather(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.DecimalNumber: return
         HighIntermediaryRepresentation.Values.TextConstant: return
         HighIntermediaryRepresentation.Values.NullConstant: return
-        HighIntermediaryRepresentation.Values.ThisRead: return
+        HighIntermediaryRepresentation.Values.ThisRead: note_this_handed_on()
         HighIntermediaryRepresentation.Values.Class.Object: return
         HighIntermediaryRepresentation.Values.Function.Fact: return
     }
@@ -310,11 +376,43 @@ func gather_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     if call.function.has_a_body() {
         callees.append(key)
     }
-    if call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.ThisRead {
-        own_callees.append(key)
-    }
-    gather(call.receiver)
+    note_a_receiver_call(call.receiver, key)
     call.arguments.each(gather_present)
+}
+
+# ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
+func note_a_receiver_call(receiver: Compiler.Value?, key: String) {
+    if is_this(receiver) {
+        own_callees.append(key)
+        return
+    }
+    if is_a_made_local(receiver) {
+        made_callees.append(key)
+        gather_an_object(receiver)
+        return
+    }
+    outer_callees.append(key)
+    gather(receiver)
+}
+
+func note_an_outer_callee(key: String) {
+    callees.append(key)
+    outer_callees.append(key)
+}
+
+func note_this_handed_on() {
+    hands_on_this = true
+}
+
+func is_this(object: Compiler.Value?): Boolean {
+    fallback object
+    return object.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+func is_a_made_local(object: Compiler.Value?): Boolean {
+    fallback object
+    fallback object.class == HighIntermediaryRepresentation.Values.LocalRead
+    return fresh_locals.contains(object.name)
 }
 
 # ../../../../OPTIMIZATIONS.md#the-first-crash-stops-every-thread
@@ -344,6 +442,7 @@ func gather_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) 
         var filler = fillers[index]
         var key = "{filler.name}.{call.member.name}"
         callees.append(key)
+        outer_callees.append(key)
         index = index + 1
     }
     gather(call.receiver)
@@ -351,24 +450,28 @@ func gather_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) 
 }
 
 func gather_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead) {
-    if not is_its_own_fresh_object(read.object) {
-        var name = "{read.attribute.owner}.{read.attribute.name}"
+    var name = "{read.attribute.owner}.{read.attribute.name}"
+    if is_a_made_local(read.object) {
+        made_reads[name] = true
+    } else if not is_its_own_fresh_object(read.object) {
         reads[name] = true
+        if is_this(read.object) {
+            own_reads[name] = true
+        } else {
+            outer_reads[name] = true
+        }
     }
     gather_an_object(read.object)
 }
 
 # ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
 func is_its_own_fresh_object(object: Compiler.Value?): Boolean {
-    fallback object
-    if object.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return fresh_locals.contains(object.name)
-    }
     fallback in_a_constructor
-    return object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return is_this(object)
 }
 
 func gather_an_object(object: Compiler.Value?) {
+    fallback not is_this(object)
     if object.class == HighIntermediaryRepresentation.Values.LocalRead {
         locals.append(object.name)
         return
@@ -418,7 +521,7 @@ func note_what_a_value_calls(call: HighIntermediaryRepresentation.Values.Functio
     }
     fallback follows_its_parameters or not value_targets.is_a_parameter_of(call.called, function_key)
     var targets = value_targets.targets_of(call.called, function_key)
-    targets.each(note_a_callee)
+    targets.each(note_an_outer_callee)
 }
 
 func gather_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
@@ -426,4 +529,5 @@ func gather_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     fallback made.constructor
     var key = made.constructor.key()
     callees.append(key)
+    made_callees.append(key)
 }
