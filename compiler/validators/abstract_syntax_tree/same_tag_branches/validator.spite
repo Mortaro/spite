@@ -1,0 +1,332 @@
+var no_folders = Mapping.FolderMap()
+var symbols = Symbols.SymbolTable(no_folders)
+var inference = NameResolution.Inference()
+var file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var elements = List<AbstractSyntaxTree.Shapes.Markup.Element>()
+var conditions = List<Compiler.Expression>()
+var differing = List<String>()
+var names = List<String>()
+var type_texts = List<String>()
+var known_names = List<String>()
+var read = List<String>()
+var reads_only_the_class = true
+
+# ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
+func check(
+    chain: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+    starting_file: AbstractSyntaxTree.Shapes.SourceFile,
+    starting_symbols: Symbols.SymbolTable,
+    taken: List<String>,
+    class_name: String,
+    function_name: String,
+): Validators.Answer {
+    var answer = Validators.Answer()
+    file = starting_file
+    symbols = starting_symbols
+    elements = List<AbstractSyntaxTree.Shapes.Markup.Element>()
+    conditions = List<Compiler.Expression>()
+    differing = List<String>()
+    names = List<String>()
+    type_texts = List<String>()
+    fallback gathers_one_tag_per_branch(chain)
+    fallback elements.count() > 1
+    fallback has_one_shape()
+    find_the_differing()
+    fallback not differing.is_empty() and not differing.contains("key")
+    fallback reads_only_what_a_function_of_the_class_reads()
+    fallback finds_the_types()
+    var first = elements[0]
+    var tag_segment = first.last_segment()
+    var tag_word = tag_segment.snake_case()
+    var index = 0
+    while index < differing.count() {
+        var prop = differing[index]
+        var name = "{tag_word}_{prop}"
+        if taken.contains(name) or taken.contains("get_{name}") or taken.contains("set_{name}") {
+            var text = "the branches make the same '{first.tag}', differing only in props, but the attribute '{name}' that would compute '{prop}' is already taken: rename it, or write one tag whose '{prop}' reads a computed attribute"
+            var problem = Diagnostics.Problem(file.path, chain.line, text)
+            problem.class_name = class_name
+            problem.function_name = function_name
+            answer.mistakes.append(problem)
+            return answer
+        }
+        names.append(name)
+        index = index + 1
+    }
+    answer.fix = "write one '{first.tag}' whose differing props read computed attributes"
+    return answer
+}
+
+# ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
+func gathers_one_tag_per_branch(chain: AbstractSyntaxTree.Shapes.Statements.IfStatement): Boolean {
+    var current: AbstractSyntaxTree.Shapes.Statements.IfStatement? = chain
+    while current {
+        var condition = current.condition
+        fallback condition
+        fallback takes_one_tag(current.then_branch)
+        conditions.append(condition)
+        var else_branch = current.else_branch
+        fallback else_branch
+        current = current.else_if()
+        if not current {
+            fallback takes_one_tag(else_branch)
+        }
+    }
+    return true
+}
+
+func takes_one_tag(branch: AbstractSyntaxTree.Shapes.Statements.Block?): Boolean {
+    fallback branch
+    fallback branch.statements.count() == 1
+    var only = branch.statements[0]
+    fallback only.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
+    fallback only.markup
+    fallback not only.markup.calls_a_function()
+    elements.append(only.markup)
+    return true
+}
+
+func has_one_shape(): Boolean {
+    var first = elements[0]
+    crash first
+    var first_children = children_text(first)
+    var index = 1
+    while index < elements.count() {
+        var other = elements[index]
+        fallback other.tag == first.tag
+        fallback other.written_attributes.count() == first.written_attributes.count()
+        fallback same_prop_names(first, other)
+        fallback children_text(other) == first_children
+        index = index + 1
+    }
+    return true
+}
+
+func same_prop_names(
+    first: AbstractSyntaxTree.Shapes.Markup.Element,
+    other: AbstractSyntaxTree.Shapes.Markup.Element,
+): Boolean {
+    var index = 0
+    while index < first.written_attributes.count() {
+        var mine = first.written_attributes[index]
+        var theirs = other.written_attributes[index]
+        crash mine and theirs
+        fallback mine.name == theirs.name
+        index = index + 1
+    }
+    return true
+}
+
+func children_text(element: AbstractSyntaxTree.Shapes.Markup.Element): String {
+    var bare = AbstractSyntaxTree.Shapes.Markup.Element(element.tag)
+    bare.children = element.children
+    var printer = Printers.Spite.MarkupPrinter()
+    printer.add_element("", bare)
+    return printer.lines.join("\n")
+}
+
+func find_the_differing() {
+    var first = elements[0]
+    crash first
+    var place = 0
+    while place < first.written_attributes.count() {
+        var prop = first.written_attributes[place]
+        var shown = prop_text(prop)
+        var index = 1
+        var differs = false
+        while index < elements.count() {
+            var other = elements[index]
+            var theirs = other.written_attributes[place]
+            crash theirs
+            if prop_text(theirs) != shown {
+                differs = true
+            }
+            index = index + 1
+        }
+        if differs {
+            differing.append(prop.name)
+        }
+        place = place + 1
+    }
+}
+
+func prop_text(prop: AbstractSyntaxTree.Shapes.Markup.Attribute): String {
+    var printer = Printers.Spite.MarkupPrinter()
+    return printer.attribute_text(prop)
+}
+
+# ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
+func value_of(element: AbstractSyntaxTree.Shapes.Markup.Element, prop: String): Compiler.Expression? {
+    var written = element.written_attributes.find_by_name(prop)
+    crash written
+    return written.value
+}
+
+func reads_only_what_a_function_of_the_class_reads(): Boolean {
+    known_names = List<String>()
+    file.declarations.each(know_a_declaration)
+    read = List<String>()
+    reads_only_the_class = true
+    conditions.each(read_a_present)
+    var index = 0
+    while index < elements.count() {
+        var element = elements[index]
+        var place = 0
+        while place < differing.count() {
+            var prop = differing[place]
+            var value = value_of(element, prop)
+            read_names(value)
+            place = place + 1
+        }
+        index = index + 1
+    }
+    fallback reads_only_the_class
+    return read.all(is_known)
+}
+
+func know_a_declaration(declaration: Compiler.Declaration) {
+    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+        known_names.append(declaration.name)
+    }
+    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+        known_names.append(declaration.name)
+        if declaration.name.starts_with("get_") {
+            var length = declaration.name.length()
+            var computed = declaration.name.slice(4, length)
+            crash computed
+            known_names.append(computed)
+        }
+    }
+}
+
+func is_known(name: String): Boolean {
+    if known_names.contains(name) or name == "this" {
+        return true
+    }
+    var initial = name.slice(0, 1)
+    crash initial
+    return not name.is_empty() and initial != initial.lower_case()
+}
+
+func read_a_present(expression: Compiler.Expression) {
+    read_names(expression)
+}
+
+func read_names(expression: Compiler.Expression?) {
+    fallback expression
+    switch expression {
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: read.append(expression.name)
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: read_a_call(expression)
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: read_a_binary(expression)
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: read_names(expression.operand)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: read_names(expression.target)
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: read_an_index(expression)
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: expression.pieces.each(read_a_piece)
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: reads_only_the_class = false
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: reads_only_the_class = false
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: reads_only_the_class = false
+    }
+}
+
+func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    read_names(call.callee)
+    call.arguments.each(read_a_present)
+}
+
+func read_a_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    read_names(binary.left)
+    read_names(binary.right)
+}
+
+func read_an_index(indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression) {
+    read_names(indexed.target)
+    read_names(indexed.index)
+}
+
+func read_a_piece(piece: AbstractSyntaxTree.Shapes.Expressions.TextPiece) {
+    read_names(piece.hole)
+}
+
+# ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
+func finds_the_types(): Boolean {
+    var first = elements[0]
+    crash first
+    var class_files = symbols.class_files_of(first.tag, file.namespace)
+    fallback not class_files.is_empty()
+    var index = 0
+    while index < differing.count() {
+        var prop = differing[index]
+        var shown = type_text_of(class_files, prop)
+        fallback not shown.is_empty()
+        type_texts.append(shown)
+        index = index + 1
+    }
+    return true
+}
+
+func type_text_of(class_files: List<Mapping.ClassFile>, prop: String): String {
+    var index = 0
+    while index < class_files.count() {
+        var class_file = class_files[index]
+        var shown = type_text_in(class_file, prop)
+        if not shown.is_empty() {
+            return shown
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func type_text_in(class_file: Mapping.ClassFile, prop: String): String {
+    var tree = symbols.files[class_file.path]
+    if not tree {
+        tree = symbols.tree_to_ask_about(class_file)
+    }
+    fallback tree
+    var index = 0
+    while index < tree.declarations.count() {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == prop {
+            var written = written_type_of(declaration)
+            fallback written
+            fallback reads_alike(written, class_file.namespace)
+            var printer = Printers.Spite.TypePrinter(written)
+            return printer.text()
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func written_type_of(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Compiler.Type? {
+    if attribute.declared_type {
+        return attribute.declared_type
+    }
+    fallback attribute.value
+    var constructed = inference.written_type_of(attribute.value)
+    if constructed {
+        return constructed
+    }
+    var literal = inference.literal_type_of(attribute.value)
+    fallback not literal.is_empty()
+    var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var path = [literal]
+    return AbstractSyntaxTree.Shapes.Types.NamedType(path, no_arguments)
+}
+
+# ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
+func reads_alike(written: Compiler.Type, namespace: String): Boolean {
+    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType
+    var name = written.path.join(".")
+    var there = symbols.class_files_of(name, namespace)
+    var here = symbols.class_files_of(name, file.namespace)
+    if there.is_empty() and here.is_empty() {
+        return true
+    }
+    fallback there.count() == here.count() and not there.is_empty()
+    var first_there = there[0]
+    var first_here = here[0]
+    crash first_here
+    return first_there.path == first_here.path
+}
