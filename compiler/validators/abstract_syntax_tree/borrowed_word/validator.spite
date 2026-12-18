@@ -70,7 +70,7 @@ func check(
     crash token
     var word = token.lexeme
     var message = messages[word]
-    fallback message
+    fallback message is String
     var previous: AbstractSyntaxTree.Tokens.Token? = null
     if index > 0 {
         previous = tokens[index - 1]
@@ -92,6 +92,10 @@ func code_after(
     var next = tokens[index + 1]
     crash next
     var shares_the_line = next.line == token.line and next.kind != 'end_of_file'
+    var joins_a_value = next.kind == 'is' or next.kind == 'and' or next.kind == 'or'
+    if shares_the_line and joins_a_value {
+        return line_break
+    }
     if shares_the_line {
         return first_code_of(next)
     }
@@ -247,7 +251,7 @@ func check_a_word(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer)
     crash next
     var written = written_for[token.lexeme]
     fallback token.kind == 'name'
-    fallback written
+    fallback written is String
     var previous: AbstractSyntaxTree.Tokens.Token? = null
     if index > 0 {
         previous = tokens[index - 1]
