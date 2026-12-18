@@ -199,7 +199,16 @@ func specialised_for_a_constant(
     var copy_key = walked_copy_key(function, described_model.key, "", attribute_name)
     var made = owner.function_copied_for(copy_key)
     if not made {
-        made = specialised_for_an_attribute(function, owner, place, copy_key, described_model, attribute)
+        var specialised_name = specialised_name_for(owner, function, described_model.key, attribute.name)
+        made = specialised_for_an_attribute(
+            function,
+            owner,
+            place,
+            copy_key,
+            described_model,
+            attribute,
+            specialised_name,
+        )
     }
     crash made
     var passed = List<Compiler.Expression>()
@@ -341,6 +350,7 @@ func specialised_for_an_attribute(
     copy_key: String,
     described_model: Model.ClassModel,
     attribute: Model.AttributeModel,
+    specialised_name: String,
 ): Model.FunctionModel {
     var attribute_place = attribute_place_of(described_model, attribute.name)
     var bound = Model.TemplateBinding(
@@ -355,7 +365,6 @@ func specialised_for_an_attribute(
         null,
     )
     bound.member_owner = described_model.key
-    var specialised_name = specialised_name_for(owner, function, described_model.key, attribute.name)
     var made = context.resolver.reading.specialized(
         function.declaration,
         function.owner,
@@ -383,7 +392,10 @@ func declaration_copy_for(
         return known
     }
     var place = template.template_index()
-    return specialised_for_an_attribute(template, holder, place, copy_key, filler, attribute)
+    var word = values.walked_word(template)
+    var walked_name = replaced_word(template.name, word, attribute.name)
+    var specialised_name = holder.unused_function_name(walked_name)
+    return specialised_for_an_attribute(template, holder, place, copy_key, filler, attribute, specialised_name)
 }
 
 func attribute_place_of(model: Model.ClassModel, name: String): Integer {
