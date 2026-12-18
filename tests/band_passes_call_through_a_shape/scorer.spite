@@ -1,0 +1,34 @@
+var weighing: BandPassesCallThroughAShape.Weighing = Doubled()
+
+func score_all(items: List<Item>) {
+    var index = 0
+    while index < items.count() {
+        var item = items[index]
+        if item.number % 3 != 0 {
+            score(item)
+        }
+        index = index + 1
+    }
+}
+
+func score(item: Item) {
+    var counter = Counter(item.number)
+    var totals = Dictionary<String, Integer>()
+    var round = 0
+    while round < 40 {
+        var stepped = item.number + round
+        var rounded = counter.rounding.weight(stepped)
+        var weighed = weighing.weight(round)
+        var key = "k{round % 5}"
+        var before = 0
+        var known = totals[key]
+        if known {
+            before = known
+        }
+        totals[key] = before + rounded + weighed
+        round = round + 1
+    }
+    var first = totals["k1"]
+    crash first
+    item.score = first
+}
