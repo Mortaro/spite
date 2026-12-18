@@ -139,6 +139,10 @@ func index_text(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): S
 
 # ../../../ARCHITECTURE.md#an-operator-chain-is-walked-in-a-loop
 func binary_text(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, outer: Integer): String {
+    var asked = binary.left
+    if binary.is_a_type_test and asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return type_test_text(asked, binary, outer)
+    }
     var links = [binary]
     var outers = [outer]
     var lowest = binary
@@ -175,11 +179,27 @@ func binary_text(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     return "{opened}{written}"
 }
 
+# ../../../spite_documentation/control_flow.md#value-is-class
+func type_test_text(
+    asked: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    outer: Integer,
+): String {
+    var own = rank_of('is')
+    var value = expression_text(asked.target, own + 1)
+    var kind = expression_text(binary.right, own + 1)
+    if own < outer {
+        return "({value} is {kind})"
+    }
+    return "{value} is {kind}"
+}
+
 func left_link_of(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
 ): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
     var left = binary.left
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback not left.is_a_type_test
     return left
 }
 
@@ -262,6 +282,7 @@ func rank_of(operator: AbstractSyntaxTree.Tokens.Token.Kind): Integer {
         'equal_equal': return 4
         'not_equal': return 4
         'equal_equal_equal': return 4
+        'is': return 4
         'not_equal_equal': return 4
         'less': return 4
         'greater': return 4
@@ -303,6 +324,7 @@ func operator_text(operator: AbstractSyntaxTree.Tokens.Token.Kind): String {
         'equal_equal': return "=="
         'not_equal': return "!="
         'equal_equal_equal': return "==="
+        'is': return "is"
         'not_equal_equal': return "!=="
         'less': return "<"
         'greater': return ">"

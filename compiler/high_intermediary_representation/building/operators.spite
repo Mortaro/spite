@@ -1122,6 +1122,7 @@ func is_a_comparison(operator: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
         'equal_equal': return true
         'not_equal': return true
         'equal_equal_equal': return true
+        'is': return true
         'not_equal_equal': return true
         'less': return true
         'greater': return true
@@ -1188,6 +1189,7 @@ func turned_around(operator: AbstractSyntaxTree.Tokens.Token.Kind): AbstractSynt
         'equal_equal': return operator
         'not_equal': return operator
         'equal_equal_equal': return operator
+        'is': return operator
         'not_equal_equal': return operator
         'and': crash
         'or': crash
@@ -1254,6 +1256,7 @@ func operator_of(
         'equal_equal': return 'equal'
         'not_equal': return 'not_equal'
         'equal_equal_equal': return 'equal'
+        'is': return 'equal'
         'not_equal_equal': return 'not_equal'
         'less': return 'less'
         'less_or_equal': return 'less_or_equal'
@@ -2020,6 +2023,15 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
         var boolean = context.boolean()
         return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', there, flag, null)
     }
+    var cast = boolean_cast_of(present_type)
+    if value.value_type.is_nullable and cast {
+        var held_value = held_once(value)
+        var held_there = HighIntermediaryRepresentation.Values.PresenceTest(held_value)
+        var present_value = HighIntermediaryRepresentation.Values.Conversion(present_type, 'present', held_value, "")
+        var cast_value = cast_to_a_boolean(cast, present_value)
+        var both = context.boolean()
+        return HighIntermediaryRepresentation.Values.MachineOperation(both, 'and', held_there, cast_value, null)
+    }
     if value.value_type.is_nullable {
         return HighIntermediaryRepresentation.Values.PresenceTest(value)
     }
@@ -2033,10 +2045,36 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
         var boolean = context.boolean()
         return HighIntermediaryRepresentation.Values.WholeNumber(boolean, 1, false)
     }
+    if cast {
+        return cast_to_a_boolean(cast, value)
+    }
     var condition_rule = Validators.HighIntermediaryRepresentation.NotACondition.Validator()
     var condition_rule_answer = condition_rule.check(context, value.value_type)
     context.tell(condition_rule_answer)
     return value
+}
+
+# ../../../../spite_documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func boolean_cast_of(present_type: Model.Type): Model.FunctionModel? {
+    fallback present_type.kind == 'object' or present_type.kind == 'scalar'
+    fallback not context.is_boolean(present_type)
+    var boolean = context.boolean()
+    fallback context.has_a_class(boolean)
+    var boolean_class = context.class_of(boolean)
+    var cast = boolean_class.conversion_from(present_type)
+    fallback cast and cast.answer
+    fallback not cast.answer.is_nullable
+    return cast
+}
+
+# ../../../../spite_documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func cast_to_a_boolean(cast: Model.FunctionModel, value: Compiler.Value): Compiler.Value {
+    var boolean = context.boolean()
+    context.need(cast)
+    var receiver = values.unused_receiver_of(boolean)
+    var given = List<Compiler.Value>()
+    given.append(value)
+    return HighIntermediaryRepresentation.Values.Call(cast, receiver, given, "", "")
 }
 
 func proven_check_of(conversion: HighIntermediaryRepresentation.Values.Conversion): Compiler.Value? {

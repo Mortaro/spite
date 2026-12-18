@@ -227,6 +227,7 @@ func declaration(): Compiler.Declaration {
         'equal_equal': return not_a_declaration()
         'not_equal': return not_a_declaration()
         'equal_equal_equal': return not_a_declaration()
+        'is': return not_a_declaration()
         'not_equal_equal': return not_a_declaration()
         'less': return not_a_declaration()
         'greater': return not_a_declaration()
@@ -686,6 +687,7 @@ func statement(): Compiler.WrittenStatement {
         'equal_equal': return simple_statement(start.line)
         'not_equal': return simple_statement(start.line)
         'equal_equal_equal': return simple_statement(start.line)
+        'is': return simple_statement(start.line)
         'not_equal_equal': return simple_statement(start.line)
         'less': return simple_statement(start.line)
         'greater': return simple_statement(start.line)
@@ -1067,9 +1069,25 @@ func comparison_expression(): Compiler.Expression {
             step()
             var right = range_expression()
             value = binary_of(value, operator, right)
+            if operator == 'is' {
+                value = type_test_of(value)
+            }
         }
     }
     return value
+}
+
+# ../../../../spite_documentation/control_flow.md#value-is-class
+func type_test_of(written: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression {
+    crash written.left and written.right
+    var asked = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(written.left, "class")
+    asked.line = written.line
+    asked.column = written.column
+    var made = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(asked, 'equal_equal', written.right)
+    made.line = written.line
+    made.column = written.column
+    made.is_a_type_test = true
+    return made
 }
 
 func comparison_operator(): AbstractSyntaxTree.Tokens.Token.Kind {
@@ -1082,6 +1100,7 @@ func comparison_operator(): AbstractSyntaxTree.Tokens.Token.Kind {
         'equal_equal': return kind
         'not_equal': return kind
         'equal_equal_equal': return kind
+        'is': return kind
         'not_equal_equal': return kind
         'less': return kind
         'greater': return kind
@@ -1259,6 +1278,7 @@ func after_primary(before: Compiler.Expression): Compiler.Expression? {
         'equal_equal': return null
         'not_equal': return null
         'equal_equal_equal': return null
+        'is': return null
         'not_equal_equal': return null
         'greater': return null
         'less_or_equal': return null
@@ -1509,6 +1529,7 @@ func primary_expression(): Compiler.Expression {
         'equal_equal': return unfit_value()
         'not_equal': return unfit_value()
         'equal_equal_equal': return unfit_value()
+        'is': return unfit_value()
         'not_equal_equal': return unfit_value()
         'less': return misplaced_markup()
         'greater': return unfit_value()
