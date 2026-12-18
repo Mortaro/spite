@@ -975,7 +975,15 @@ func assigned_attribute_of(given: Model.Type, assigned: String): Model.Attribute
 # ../../../PROOFS.md#a-value-fits-a-type
 func is_a_written_member(member: Model.FunctionModel): Boolean {
     fallback not member.name.starts_with("_") and not values.is_a_copy_name(member.name)
-    return member.name != "to_debug"
+    return member.name != "to_debug" and not is_met_by_every_value(member)
+}
+
+# Every value has its class, so a 'type' naming 'class: Class' is met by every value (D5013).
+# ../../../../spite_documentation/standard_library.md#console
+func is_met_by_every_value(member: Model.FunctionModel): Boolean {
+    fallback member.name == "class" and member.is_an_attribute
+    fallback member.answer
+    return member.answer.name == "Spite.Class" or member.answer.name == "Class"
 }
 
 func judge_an_attribute_type(

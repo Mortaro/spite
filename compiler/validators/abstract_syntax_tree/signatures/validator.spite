@@ -39,12 +39,9 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
         )
     }
     if function.name == "to_debug" {
-        check_exact(
-            function,
-            "",
-            "String",
-            "is called by the compiler wherever the object is shown for debugging, so it is declared exactly 'func to_debug(): String'",
-        )
+        var text = "no class declares 'to_debug()': 'console.debug(value)' shows any value from its class and public attributes, and 'String(from: {class_name})' is its text"
+        var problem = Diagnostics.Problem(walk.file.path, function.line, text)
+        gathered.mistakes.append(problem)
     }
     if function.name == "to_json" {
         check_exact(
