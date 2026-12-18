@@ -1,0 +1,66 @@
+# ../../../spite_documentation/foreign_libraries.md#a-struct-that-holds-pointers-text-and-structs
+
+type UnicodeText {
+    length: UnsignedShort
+    room: UnsignedShort
+    text: DynamicLibrary.CWideString
+}
+
+type ObjectAttributes {
+    length: Integer
+    root: Long
+    name: UnicodeText?
+    flags: Integer
+    security: Long
+    quality: Long
+}
+
+type Stamps {
+    created: Long
+    accessed: Long
+    written: Long
+    changed: Long
+}
+
+type BasicInformation {
+    stamps: Stamps
+    flags: Integer
+}
+
+var console = Console()
+
+var system = DynamicLibrary()
+
+var _folder_attribute = 16
+
+func AStructHoldsWideTextAndStructs() {
+    var opened = system.load_file("ntdll.dll")
+    crash opened
+    system.declarations["query_attributes"] = DynamicLibrary.FunctionDeclaration(
+        "NtQueryAttributesFile",
+        [DynamicLibrary.Argument("object", ObjectAttributes), DynamicLibrary.Argument("information", BasicInformation)],
+        DynamicLibrary.CInt,
+    )
+    console.print("the object attributes are", ObjectAttributes.size, "bytes")
+    var windows_folder = SystemName("\\??\\C:\\Windows")
+    var found: ObjectAttributes = Opening(windows_folder)
+    var information: BasicInformation = Information()
+    var status = query_attributes(found, information)
+    var folder_bit = information.flags.bits_and(_folder_attribute)
+    var is_a_folder = folder_bit == _folder_attribute
+    console.print("the system finds the Windows folder:", status == 0)
+    console.print("it is a folder:", is_a_folder)
+    console.print("it was written:", information.stamps.written > 0)
+    var missing_folder = SystemName("\\??\\C:\\no folder is called this")
+    var missing: ObjectAttributes = Opening(missing_folder)
+    var untouched: BasicInformation = Information()
+    var missing_status = query_attributes(missing, untouched)
+    console.print("a missing folder is refused:", missing_status != 0)
+}
+
+func query_attributes(object: ObjectAttributes, information: BasicInformation): Integer {
+    var call = DynamicLibrary.Call(system.declarations["query_attributes"])
+    call.arguments["object"] = object
+    call.arguments["information"] = information
+    return call.call()
+}
