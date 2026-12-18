@@ -21,6 +21,8 @@ func Builder(starting_program: Model.ProgramModel, resolver: NameResolution.Reso
     statements = Building.Statements(statements_state)
     program = HighProgram(starting_program)
     context.built_so_far = program.built_functions
+    var bridges = Building.TextBridges(context)
+    bridges.bridge_every_class()
 }
 
 func build(): HighProgram {
@@ -732,6 +734,11 @@ func build_a_waiting_function(function: Model.FunctionModel) {
 # ../../OPTIMIZATIONS.md#a-listed-equals-is-built-when-something-calls-it
 func build_a_listed_body(function: Model.FunctionModel) {
     var key = function.key()
+    if context.unbuilt_texts[key] {
+        var bridges = Building.TextBridges(context)
+        bridges.build_a_listed_body(function)
+        return
+    }
     fallback context.unbuilt_equals[key]
     var values = Building.Values(context)
     var equality = Building.Equality(context, values)

@@ -392,11 +392,16 @@ func cast_text_of(value: Compiler.Value, wanted: Model.Type): Compiler.Value? {
     if given.kind == 'enumeration' {
         return values.enum_text(value)
     }
+    var no_arguments = List<Compiler.Value>()
+    if given.kind == 'shape' {
+        var shape = context.program.shape_keyed(given.name)
+        fallback shape and shape.member_named("to_string")
+        return calls.shape_method_call(value, "to_string", no_arguments)
+    }
     var has_text = given.kind == 'scalar' or given.kind == 'object'
     fallback has_text
     var model = context.class_of(given)
     fallback model.function_named("to_string")
-    var no_arguments = List<Compiler.Value>()
     return calls.method_call(value, "to_string", no_arguments)
 }
 
