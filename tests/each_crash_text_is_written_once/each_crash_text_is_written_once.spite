@@ -10,8 +10,8 @@ func EachCrashTextIsWrittenOnce() {
     total = after_the_third(total)
     total = after_the_fourth(total)
     console.print(total > 0)
-    var copies = copies_in_the_read_only_data(path, "'value + step' does not fit in an Integer")
-    console.print("copies of the overflow words in the read-only data:", copies)
+    var copies = copies_in_the_executable(path)
+    console.print("copies of the overflow words in the executable:", copies)
 }
 
 func grown(value: Integer, step: Integer): Integer {
@@ -37,36 +37,16 @@ func after_the_fourth(start: Integer): Integer {
     return grown(kept, 4)
 }
 
-func copies_in_the_read_only_data(path: String, needle: String): Integer {
+func copies_in_the_executable(path: String): Integer {
     var written_path: Path? = path
     crash written_path
     var image = File(written_path).read_as_buffer()
     crash image
-    var header = image.read_integer_little_endian_at(60)
-    crash header
-    var section_count = image.read_short_little_endian_at(header + 6)
-    crash section_count
-    var optional_size = image.read_short_little_endian_at(header + 20)
-    crash optional_size
-    var section = header + 24 + optional_size
+    var words_joined_while_running = ["'value + step'", "does", "not", "fit", "in", "an", "Integer"]
+    var needle = words_joined_while_running.join(" ")
     var wanted = needle.to_buffer()
-    var copies = 0
-    var index = 0
-    while index < section_count {
-        var name = image.read_string_at(section, 6)
-        crash name
-        if name == ".rdata" {
-            var size = image.read_integer_little_endian_at(section + 16)
-            var raw_start = image.read_integer_little_endian_at(section + 20)
-            crash size
-            crash raw_start
-            var found = copies_between(image, raw_start, raw_start + size, wanted)
-            copies = copies + found
-        }
-        section = section + 40
-        index = index + 1
-    }
-    return copies
+    var end = image.count()
+    return copies_between(image, 0, end, wanted)
 }
 
 func copies_between(image: Buffer, start: Integer, end: Integer, wanted: Buffer): Integer {
