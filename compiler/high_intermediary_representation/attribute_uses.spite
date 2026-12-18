@@ -371,18 +371,46 @@ func look_a_foreign_call(call: Values.ForeignCall) {
     call.arguments.each(write_a_passed_struct)
 }
 
+# ../../../spite_documentation/foreign_libraries.md#a-struct-that-holds-pointers-text-and-structs
 func write_a_passed_struct(argument: Compiler.Value) {
     fallback argument.value_type.kind == 'shape'
-    var shape = context.program.shape_keyed(argument.value_type.name)
+    var waiting = List<String>()
+    waiting.append(argument.value_type.name)
+    var done = 0
+    while done < waiting.count() {
+        var shape_key = waiting[done]
+        write_a_struct(shape_key, waiting)
+        done = done + 1
+    }
+}
+
+func write_a_struct(shape_key: String, waiting: List<String>) {
+    var shape = context.program.shape_keyed(shape_key)
     crash shape
     var index = 0
     while index < shape.members.count() {
         var member = shape.members[index]
         if member.is_an_attribute {
             note_the_fillers(shape.key, member.name, true)
+            note_a_held_field(member, waiting)
         }
         index = index + 1
     }
+}
+
+func note_a_held_field(member: Model.FunctionModel, waiting: List<String>) {
+    crash member.answer
+    if member.answer.kind == 'shape' and not waiting.contains(member.answer.name) {
+        waiting.append(member.answer.name)
+        return
+    }
+    fallback member.answer.kind == 'object' and member.answer.name.starts_with("DynamicLibrary.")
+    var model = context.program.class_named(member.answer.name)
+    fallback model
+    var held = model.held_by_c()
+    fallback held
+    var key = key_of(held)
+    add(read_keys, key)
 }
 
 func look_a_value_call(call: Values.Function.ValueCall) {

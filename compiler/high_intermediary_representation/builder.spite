@@ -50,7 +50,9 @@ func build(): HighProgram {
         if is_quiet and not found_something {
             fill_the_reflection()
             add_the_reloader()
-            start_the_frame_calls()
+            if context.waiting.is_empty() and context.unfilled.is_empty() {
+                start_the_frame_calls()
+            }
         }
         var is_unfilled = not context.unfilled.is_empty() and not found_something
         var has_more = not context.waiting.is_empty() or is_unfilled or not context.late_askers.is_empty()
@@ -277,7 +279,7 @@ func add_the_reloader() {
 func start_the_frame_calls() {
     fallback not frames_started
     frames_started = true
-    var starts = Building.Frame.Starts(context, program.built_functions)
+    var starts = Building.Frame.Starts(context, program.built_functions, program.entry)
     starts.start_the_calls()
     program.frame_hold_paths = starts.held_paths
     program.frame_hold_lines = starts.held_lines

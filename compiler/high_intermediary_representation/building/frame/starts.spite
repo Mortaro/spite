@@ -39,11 +39,19 @@ var held_paths = List<String>()
 var held_lines = List<Integer>()
 var changes = ["insert", "set_at", "remove_at", "remove", "swap", "truncate", "remove_swapping"]
 var ignores_the_waits = false
+var studied = List<HighIntermediaryRepresentation.HighFunction>()
+var unreached = List<String>()
 var built: List<HighIntermediaryRepresentation.HighFunction>
+var entry: Model.FunctionModel?
 
-func Starts(starting_context: Context, starting_built: List<HighIntermediaryRepresentation.HighFunction>) {
+func Starts(
+    starting_context: Context,
+    starting_built: List<HighIntermediaryRepresentation.HighFunction>,
+    starting_entry: Model.FunctionModel?,
+) {
     context = starting_context
     built = starting_built
+    entry = starting_entry
 }
 
 func start_the_calls() {
@@ -73,6 +81,7 @@ func start_what_the_frames_reach() {
         undo_every_piece(rests)
         return
     }
+    leave_out_what_cannot_run()
     study_every_function()
     summarise_the_returns()
     parameter_writes_grew = true
@@ -243,14 +252,31 @@ func note_a_body(high: HighIntermediaryRepresentation.HighFunction) {
     bodies[key] = high
 }
 
-func study_every_function() {
-    facts = Facts(context.program, built, no_exclusions)
-    var keys = List<String>()
+# ../../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func leave_out_what_cannot_run() {
+    var reach = HighOptimizationPasses.PassedConstants.Pass()
+    var reached = reach.reached_keys(context, built, entry)
     var index = 0
     while index < built.count() {
         var high = built[index]
         var key = high.function.key()
-        bodies[key] = high
+        if reached.contains(key) {
+            var decided = reach.decided_copy(high)
+            studied.append(decided)
+        } else {
+            unreached.append(key)
+        }
+        index = index + 1
+    }
+}
+
+func study_every_function() {
+    facts = Facts(context.program, studied, unreached)
+    var keys = List<String>()
+    var index = 0
+    while index < studied.count() {
+        var high = studied[index]
+        var key = high.function.key()
         keys.append(key)
         index = index + 1
     }

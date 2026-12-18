@@ -1,0 +1,198 @@
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+
+var opening = Opening()
+var parameters = Dictionary<String, List<ValueSet>>()
+var answers = Dictionary<String, ValueSet>()
+var attribute_sets = Dictionary<String, ValueSet>()
+var readers = Dictionary<String, List<String>>()
+var bodies = Dictionary<String, Boolean>()
+var walked_key = ""
+var walked_is_open = true
+var walked_parameters = Dictionary<String, Integer>()
+var assigned_names = Dictionary<String, Boolean>()
+var lowered_attribute_names = [
+    "_buffer"
+    "_capacity"
+    "_is_foreign"
+    "_length"
+    "_values"
+    "item_count"
+    "address"
+    "context"
+    "_function"
+    "_cell"
+]
+var roots = Roots()
+
+func HeldValues(starting_opening: Opening) {
+    opening = starting_opening
+}
+
+func note_a_body(key: String) {
+    bodies[key] = true
+}
+
+func is_open(function: Model.FunctionModel): Boolean {
+    var key = function.key()
+    if opening.open_functions.contains(key) or opening.shape_members.contains(function.name) {
+        return true
+    }
+    return function.is_a_constructor() or roots.is_called_by_its_name(function)
+}
+
+func parameters_of(function: Model.FunctionModel): List<ValueSet> {
+    var key = function.key()
+    var found = parameters[key]
+    if found {
+        return found
+    }
+    var made = List<ValueSet>()
+    var open = is_open(function)
+    var index = 0
+    while index < function.parameters.count() {
+        var set = ValueSet()
+        if open {
+            set.make_any()
+        }
+        made.append(set)
+        index = index + 1
+    }
+    parameters[key] = made
+    return made
+}
+
+func answer_of(key: String): ValueSet {
+    var found = answers[key]
+    if found {
+        return found
+    }
+    var made = ValueSet()
+    answers[key] = made
+    return made
+}
+
+func attribute_key(attribute: Model.AttributeModel): String {
+    return "{attribute.owner}.{attribute.name}"
+}
+
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func is_an_open_attribute(attribute: Model.AttributeModel): Boolean {
+    var owner = attribute.owner
+    if lowered_attribute_names.contains(attribute.name) or opening.open_attribute_names.contains(attribute.name) {
+        return true
+    }
+    if opening.open_classes.contains(owner) or owner == "String" or owner == "Buffer" or owner == "ForeignCallback" {
+        return true
+    }
+    return roots.is_machinery(owner)
+}
+
+func attribute_set(attribute: Model.AttributeModel): ValueSet {
+    var key = attribute_key(attribute)
+    var found = attribute_sets[key]
+    if found {
+        return found
+    }
+    var made = ValueSet()
+    if is_an_open_attribute(attribute) {
+        made.make_any()
+    }
+    attribute_sets[key] = made
+    return made
+}
+
+func note_a_reader(attribute: Model.AttributeModel) {
+    var key = attribute_key(attribute)
+    var found = readers[key]
+    if found {
+        if not found.contains(walked_key) {
+            found.append(walked_key)
+        }
+        return
+    }
+    var first = List<String>()
+    first.append(walked_key)
+    readers[key] = first
+}
+
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func start_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    var function = built.function
+    walked_key = function.key()
+    walked_is_open = is_open(function)
+    walked_parameters = Dictionary<String, Integer>()
+    assigned_names = Dictionary<String, Boolean>()
+    note_the_assigned(built.body)
+    var index = 0
+    while index < function.parameters.count() {
+        var parameter = function.parameters[index]
+        if not assigned_names.contains(parameter.name) {
+            walked_parameters[parameter.name] = index
+        }
+        index = index + 1
+    }
+}
+
+func note_the_assigned(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(note_an_assignment)
+}
+
+func note_an_assignment(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        assigned_names[statement.name] = true
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        note_the_assigned_in_an_if(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        note_the_assigned(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        note_the_assigned(statement)
+    }
+}
+
+# ../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+func note_the_assigned_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        note_the_assigned(current.then_branch)
+        link = current.else_if()
+        if not link {
+            note_the_assigned(current.else_branch)
+        }
+    }
+}
+
+func local_set(name: String): ValueSet {
+    var set = ValueSet()
+    var position = walked_parameters[name]
+    if walked_is_open or not position {
+        set.make_any()
+        return set
+    }
+    var function_sets = parameters[walked_key]
+    if not function_sets {
+        set.make_any()
+        return set
+    }
+    var found = function_sets[position]
+    crash found
+    return found.copied()
+}
+
+func read_attribute_set(attribute: Model.AttributeModel): ValueSet {
+    note_a_reader(attribute)
+    var found = attribute_set(attribute)
+    return found.copied()
+}
+
+func answer_set(function: Model.FunctionModel): ValueSet {
+    var key = function.key()
+    if not bodies.contains(key) {
+        var unknown = ValueSet()
+        unknown.make_any()
+        return unknown
+    }
+    var found = answer_of(key)
+    return found.copied()
+}
