@@ -1,0 +1,30 @@
+var console = Console()
+
+var server = Tcp.Server()
+
+var _port = 47337
+
+func ALinuxServerListensOnBothIpVersions() {
+    var loopback: IpAddress = "127.0.0.1"
+    var ipv6_loopback: IpAddress = "::1"
+    crash server.listen_everywhere(_port)
+    talk(ipv6_loopback)
+    talk(loopback)
+    server.close()
+}
+
+func talk(address: IpAddress) {
+    var client = Tcp.Client()
+    crash client.connect(address, _port)
+    var peer = server.accept()
+    crash peer
+    var seen = peer.remote_address
+    var seen_port = peer.remote_port
+    var from_its_own_port = seen_port > 0 and seen_port != _port
+    var asked = client.remote_address
+    var asked_port = client.remote_port
+    console.print("the server sees {seen}, from a port of its own: {from_its_own_port}")
+    console.print("the client sees {asked} port {asked_port}")
+    client.close()
+    peer.close()
+}

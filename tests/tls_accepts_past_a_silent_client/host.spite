@@ -1,0 +1,34 @@
+var server = Tls.Server()
+var done = false
+var heard = List<String>()
+
+var _port = 47505
+
+func listen(certificate: Tls.Certificate): Boolean {
+    server.certificate = certificate
+    return server.listen_locally(_port)
+}
+
+func serve() {
+    var silent = server.accept()
+    crash silent
+    var garbled = server.accept()
+    crash garbled
+    var peer = server.accept()
+    crash peer
+    var line = peer.read_line()
+    crash line
+    crash peer.write_line("hello {line}")
+    var still_open = not silent.closed
+    heard.append("the server heard '{line}' while the silent client still holds its connection: {still_open}")
+    var garbled_line = garbled.read_line()
+    var shown = "a line"
+    if not garbled_line {
+        shown = "null"
+    }
+    heard.append("the garbled client's connection reads {shown} and is closed: {garbled.closed}")
+    peer.close()
+    silent.close()
+    server.close()
+    done = true
+}
