@@ -17,7 +17,7 @@ func literal_value(
     expected: Model.Type?,
 ): Compiler.Value {
     switch literal.kind {
-        'integer_literal': return whole_number_value(literal.text, expected)
+        'integer_literal': return placed_whole_number_value(literal, expected)
         'decimal_literal': return placed_decimal_value(literal, expected)
         'keyword_true': return boolean_value(1)
         'keyword_false': return boolean_value(0)
@@ -76,6 +76,34 @@ func literal_value(
         'keyword_generic': return values.unbuilt()
         'keyword_singleton': return values.unbuilt()
     }
+}
+
+# ../../../../spite_documentation/values_and_types.md#a-decimal-is-written-with-its-point
+func placed_whole_number_value(
+    literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression,
+    expected: Model.Type?,
+): Compiler.Value {
+    var value = whole_number_value(literal.text, expected)
+    var stands_for_a_decimal = value.class == HighIntermediaryRepresentation.Values.DecimalNumber
+    var path = context.path()
+    if not stands_for_a_decimal {
+        if context.current_function.is_a_walk_copy() {
+            context.decimal_places.append("kept|{path}:{literal.line}:{literal.column}:")
+        }
+        return value
+    }
+    if not is_written_for_one_class() {
+        return value
+    }
+    var built_type = value.value_type
+    context.decimal_places.append("whole|{path}:{literal.line}:{literal.column}:{built_type.name}")
+    return value
+}
+
+# ../../../../spite_documentation/values_and_types.md#a-decimal-is-written-with-its-point
+func is_written_for_one_class(): Boolean {
+    fallback not context.current_function.typed_copy
+    return context.current_class.bound_types.is_empty()
 }
 
 func whole_number_value(written: String, expected: Model.Type?): Compiler.Value {

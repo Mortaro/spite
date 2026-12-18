@@ -107,6 +107,17 @@ func spread_over(
 }
 
 # ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+func is_copied_for_its_answer(given: Model.Type, parameter: Model.ParameterModel): Boolean {
+    fallback typed_names.contains(parameter.name)
+    var typed = TypedCopies(context, values)
+    var copied = typed.copied_function_type(given, parameter.parameter_type)
+    if copied {
+        return true
+    }
+    return false
+}
+
 func fitted_or_kept(given: Compiler.Value, parameter: Model.ParameterModel): Compiler.Value {
     var fitting = Fitting(context, values)
     var typed = TypedCopies(context, values)
@@ -141,6 +152,7 @@ func arguments_for(
     var argument_count_answer = argument_count.check_a_call(context, shown, parameters, written)
     context.tell(argument_count_answer)
     var passed_function = Validators.HighIntermediaryRepresentation.PassedFunction.Validator()
+    var fitting = Fitting(context, values)
     var index = 0
     var call_line = context.line
     while index < fixed_count {
@@ -157,6 +169,7 @@ func arguments_for(
             argument,
             given_type,
             wanted_type,
+            fitting,
         )
         context.tell(passed_function_answer)
         passed_function_answer = passed_function.check_a_passed_value(
@@ -168,8 +181,18 @@ func arguments_for(
             owner,
         )
         context.tell(passed_function_answer)
-        passed_function_answer = passed_function.check(context, shown, argument, given_type, wanted_type, owner, values)
-        context.tell(passed_function_answer)
+        if not is_copied_for_its_answer(given_type, parameter) {
+            passed_function_answer = passed_function.check(
+                context,
+                shown,
+                argument,
+                given_type,
+                wanted_type,
+                owner,
+                values,
+            )
+            context.tell(passed_function_answer)
+        }
         var value = fitted_or_kept(given, parameter)
         var folded_keys = Folded.Keys(context, values)
         folded_keys.check_a_passed_map(value, shown)

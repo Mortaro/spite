@@ -394,6 +394,9 @@ func known_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     if reads_a_count {
         return known_answer_of(member, no_arguments)
     }
+    if name == "owner_class" {
+        return known_listed_owner(member)
+    }
     var is_asked = name == "name" or name == "name_with_outer_classes" or name == "nested_classes"
     var lists_members = name == "functions" or name == "attributes"
     fallback is_asked or name == "outer_class" or name == "fingerprint" or lists_members
@@ -432,9 +435,26 @@ func known_listed_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpre
     return reflected('text', function_name)
 }
 
+# ../../../../../spite_documentation/reflection.md#known-while-compiling
+func known_listed_owner(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
+    var target = member.target
+    fallback member.name == "owner_class" and target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var walk_copy = context.current_function.walk_copy_or_empty()
+    var described = walk_copy.known_reflections[target.name]
+    fallback described
+    var parts = described.split("|")
+    fallback parts.count() == 2
+    var owner_key = parts[0]
+    fallback context.program.class_named(owner_key)
+    return reflected('class', owner_key)
+}
+
 func known_described(target: Compiler.Expression?): Model.KnownValue? {
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return known_described_by_a_name(target)
+    }
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and target.name == "owner_class" {
+        return known_listed_owner(target)
     }
     if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         return known_object_named_by(target)

@@ -108,7 +108,26 @@ func shown_type(of_type: Model.Type): String {
     if model {
         return model.shown
     }
+    var shape = state.program.shape_keyed(of_type.name)
+    if shape {
+        return shown_shape(shape)
+    }
     return of_type.name
+}
+
+func shown_shape(shape: Model.ShapeModel): String {
+    var tail = ".{shape.name}"
+    var owner: Model.ClassModel? = null
+    if shape.key.ends_with(tail) {
+        var owner_length = shape.key.length() - tail.length()
+        var owner_key = shape.key.slice(0, owner_length)
+        crash owner_key
+        owner = state.program.class_named(owner_key)
+    }
+    if owner {
+        return "{owner.shown}{tail}"
+    }
+    return shape.key
 }
 
 func type_of(written: Compiler.Type): Model.Type {
@@ -211,13 +230,6 @@ func type_of_a_path(path: List<String>, arguments: List<AbstractSyntaxTree.Shape
     if not found and scalars.of(written) {
         check_no_arguments(written, arguments, named_here)
         return Model.Type('scalar', written)
-    }
-    var number = Model.NumberType()
-    var library = Mapping.LibraryFile()
-    var is_in_the_library = library.holds(state.context.file.path)
-    if not found and written == number.key and is_in_the_library {
-        check_no_arguments(written, arguments, named_here)
-        return number.made_in(state.program)
     }
     unknown_answer = unknown.check_a_class_known_while_compiling(written, found, path, this, here)
     unknown_answer.tell()
