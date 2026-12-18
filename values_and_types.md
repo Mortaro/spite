@@ -1279,8 +1279,48 @@ codegen value bound to a type and code no copy builds alike, or refused where no
 `return`, an assignment and an argument alike: `Monster` fits `Enemy`, and `null` fits the `?`. It fits a plain
 `Enemy` only once narrowed.
 
-A union holds objects whose class a `switch` can test, so `String`, a number class and `Boolean` are refused as
-members: make a class of your own that keeps the value in an attribute. A class written with its codegen values
+A union may hold any class, `String`, a number class and `Boolean` included: the compiler keeps a number, a
+`Boolean` or an enum value held in a union with its class, so `switch`, `is` and narrowing tell `Integer` from
+`Double` and read the value back as it was (`union Field { Double String Boolean }`, then `if field is String`).
+
+```gdscript title=union_values/union_values.spite entry
+union Field {
+    Double
+    String
+    Boolean
+}
+
+var console = Console()
+
+func UnionValues() {
+    var fields = List<Field>()
+    fields.append(2.5)
+    fields.append("north")
+    fields.append(true)
+    var index = 0
+    while index < fields.count {
+        var field = fields[index]
+        switch field {
+            Double: console.print("a number", field + 1.0)
+            String: console.print("a text", field.length)
+            Boolean: console.print("a flag", not field)
+        }
+        index = index + 1
+    }
+    var first = fields[1]
+    if first is String {
+        console.print(first.upper_case())
+    }
+}
+```
+```output
+a number 3.5
+a text 5
+a flag false
+NORTH
+```
+
+A class written with its codegen values
 (`Bunda<Cu>`, `List<Integer>`) is no generic left open but a class of its own, made with those values, so it is a member
 like any other: a `switch` names it with its values, tells two copies of one generic apart, narrows the value to
 that copy, and wants a case for each.

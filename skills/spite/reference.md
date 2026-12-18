@@ -689,8 +689,8 @@ its read is the error everywhere.
 - A `type` or a `union` makes no object: `Tag("favourite")` is an error (`'Tag' is a type, so it makes no object: ...`). Make an object of a class that fits it.
 - `union Enemy { Player Monster }`, written one member per line: `switch enemy { Player: ... Monster: { ... } }`
   must cover every member and narrows `enemy` inside each case; a function or attribute every member has can be
-  used on the union directly. Every member is a class of objects: `String`, a number or `Boolean` is
-  refused as a member, so wrap it in a class of your own that keeps it in an attribute. A class written with its
+  used on the union directly. Any class is a member, `String`, a number and `Boolean` included: the
+  compiler keeps the class with the value, so `switch`, `is` and narrowing work on them as on objects. A class written with its
   codegen values (`Bunda<Cu>`, `List<Integer>`) is a class of its own and a member like any other: `switch` cases name
   it with its values (`Bunda<Cu>: ...`), tell `Bunda<Cu>` from `Bunda<Glow>`, narrow to that copy and need a case
   each. A `type` is never a member
