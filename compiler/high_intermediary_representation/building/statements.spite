@@ -1418,7 +1418,7 @@ func read_a_negated_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
     var left = binary.left
     if WrittenReads().reads_a_count(left) {
         crash left
-        read_a_negated_count(binary, left)
+        loops.read_a_negated_count(binary, left)
         return
     }
     if binary.operator == 'greater' {
@@ -1455,76 +1455,6 @@ func read_a_sum_at_most(sum: AbstractSyntaxTree.Shapes.Expressions.BinaryExpress
         turned = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(index, 'less', counted)
     }
     loops.read_a_binary_bound(turned)
-}
-
-func read_a_negated_count(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    counted: Compiler.Expression,
-) {
-    var opposite: AbstractSyntaxTree.Tokens.Token.Kind = 'equal_equal'
-    switch binary.operator {
-        'not_equal': opposite = 'equal_equal'
-        'less': opposite = 'greater_or_equal'
-        'less_or_equal': opposite = 'greater'
-        'equal_equal': opposite = 'not_equal'
-        'end_of_file': return
-        'equal_equal_equal': return
-        'is': return
-        'not_equal_equal': return
-        'name': return
-        'class_name': return
-        'generic_name': return
-        'integer_literal': return
-        'decimal_literal': return
-        'text_literal': return
-        'symbol_literal': return
-        'open_brace': return
-        'close_brace': return
-        'open_parenthesis': return
-        'close_parenthesis': return
-        'open_bracket': return
-        'close_bracket': return
-        'comma': return
-        'dot': return
-        'dots': return
-        'dot_dot': return
-        'colon': return
-        'question': return
-        'equals': return
-        'plus': return
-        'minus': return
-        'star': return
-        'slash': return
-        'percent': return
-        'greater': return
-        'greater_or_equal': return
-        'and': return
-        'or': return
-        'not': return
-        'keyword_function': return
-        'keyword_variable': return
-        'keyword_enum': return
-        'keyword_union': return
-        'keyword_type': return
-        'keyword_return': return
-        'keyword_if': return
-        'keyword_else': return
-        'keyword_while': return
-        'keyword_switch': return
-        'keyword_fallback': return
-        'keyword_crash': return
-        'keyword_load': return
-        'keyword_preload': return
-        'keyword_this': return
-        'keyword_null': return
-        'keyword_true': return
-        'keyword_false': return
-        'keyword_generic': return
-        'keyword_singleton': return
-    }
-    crash binary.right
-    var negated = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(counted, opposite, binary.right)
-    read_a_count_fact(negated, counted)
 }
 
 func build_inner_block(statement: AbstractSyntaxTree.Shapes.Statements.Block) {
