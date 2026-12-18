@@ -46,7 +46,7 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
         var declared_copies = copies[index]
         crash declaration and declared_copies
         var alone = rule.check_alone(context, declared_copies, reads, purity)
-        if alone.is_fixable {
+        if alone.is_fixable() {
             var place = rule.place_of(declaration)
             eligible[place] = true
             eligible_copies.append(declared_copies)
@@ -56,6 +56,7 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     index = 0
     while index < eligible_copies.count {
         var fixed_copies = eligible_copies[index]
+        crash fixed_copies
         fixing.fixed_a_computed_attribute(context, fixed_copies, reads, eligible)
         index = index + 1
     }
@@ -63,10 +64,11 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
 
 func note_a_copy(high: HighIntermediaryRepresentation.HighFunction) {
     var function = high.function
-    fallback function.declaration and function.declaration.parameters.is_empty and function.answer
+    var declaration = function.declaration
+    fallback declaration and declaration.parameters.is_empty and function.answer
     var written = Symbols.WrittenMembers()
-    fallback not written.is_a_written_member(function.declaration)
-    var place = rule.place_of(function.declaration)
+    fallback not written.is_a_written_member(declaration)
+    var place = rule.place_of(declaration)
     if places.contains(place) {
         var known_index = places[place]
         crash known_index
@@ -76,7 +78,7 @@ func note_a_copy(high: HighIntermediaryRepresentation.HighFunction) {
         return
     }
     places[place] = declarations.count
-    declarations.append(function.declaration)
+    declarations.append(declaration)
     var made = List<Model.FunctionModel>()
     made.append(function)
     copies.append(made)

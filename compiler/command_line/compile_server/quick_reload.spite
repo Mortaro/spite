@@ -313,7 +313,7 @@ func answered(address: String): List<String> {
         checks.forget_what_was_found()
         var fresh = fresh_model()
         changed_paths.each(note_the_digest_now)
-        if not fresh or gathering.has_found_something {
+        if not fresh or gathering.has_found_something() {
             return full("the changed files do not compile")
         }
         if not pairs_the_changed_classes(fresh) {
@@ -335,7 +335,7 @@ func answered(address: String): List<String> {
     literals.prove_the_new(high.context, literal_count)
     gathering.goes_on = false
     var built = clock.now()
-    if gathering.has_found_something {
+    if gathering.has_found_something() {
         if the_typed_line_was_refused() {
             return refusal_of_the_typed_line()
         }
@@ -491,16 +491,18 @@ func note_a_dispatcher(built: HighIntermediaryRepresentation.HighFunction) {
 func the_typed_line_was_refused(): Boolean {
     fallback takes_the_line
     var found = gathering.problems.filter(checks.is_a_refusal)
-    fallback found.first
-    return not found.first.typed_line.is_empty
+    var first = found.first
+    fallback first
+    return not first.typed_line.is_empty
 }
 
 # ../../../HOT_RELOAD.md#a-mistake-in-a-typed-line-is-answered-by-the-server
 func refusal_of_the_typed_line(): List<String> {
     var found = gathering.problems.filter(checks.is_a_refusal)
-    crash found.first
+    var first = found.first
+    crash first
     var only = List<Diagnostics.Problem>()
-    only.append(found.first)
+    only.append(first)
     var text = checks.listed_and_forgotten(only)
     var told = List<String>()
     told.append("stopped 1")
@@ -1295,7 +1297,7 @@ func keeps_the_program_facts(
         old_waits.started = started_before
         old_waits.touching = touching_before
         waits = HighIntermediaryRepresentation.Waits(high)
-        if waits.locks_any {
+        if waits.locks_any() {
             waits.find_the_shared_loops(high, assignments)
         }
     }
@@ -1504,10 +1506,10 @@ func parsed_a_text(
     var parsing = AbstractSyntaxTree(path, kept_tree.namespace, text)
     var tree = file_reading.tree_of(parsing, false)
     var desugaring = Symbols.Desugaring(symbols)
-    if not gathering.has_found_something {
+    if not gathering.has_found_something() {
         desugaring.run(parsing, tree)
     }
-    if not gathering.has_found_something {
+    if not gathering.has_found_something() {
         var links = Symbols.LinkedFiles(tree)
         var rules = Validators.AbstractSyntaxTree.EveryRule()
         var class_name = owner.file.class_name()
@@ -1516,7 +1518,7 @@ func parsed_a_text(
         take_a_fresh_walk(symbols, walk, class_name)
     }
     gathering.goes_on = false
-    fallback not gathering.has_found_something
+    fallback not gathering.has_found_something()
     var members = Symbols.WrittenMembers()
     members.write_into(tree)
     return tree

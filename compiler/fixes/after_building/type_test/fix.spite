@@ -56,7 +56,7 @@ func fixed_a_binary(
         return binary
     }
     var known = rule.check_a_known_class_compared(context, binary, values)
-    if known.is_fixable {
+    if known.is_fixable() {
         var known_tree = sites.tree_of_known_code(context)
         crash known_tree
         return rewritten_in(context, known_tree, binary)
@@ -73,7 +73,7 @@ func fixed_a_binary(
     var type_arguments = values.type_arguments_of(binary.right)
     var member = context.resolver.types.class_type_in(path, type_arguments, context.current_class, context.line)
     var answer = rule.check_a_type_compared(context, binary, member, values)
-    if not answer.is_fixable {
+    if not answer.is_fixable() {
         return binary
     }
     var tree = sites.tree_of_known_code(context)
@@ -118,7 +118,7 @@ func rewritten_in(
     }
     var made_printer = Printers.Spite.ExpressionPrinter(made)
     var turned = made_printer.text()
-    var path = context.path
+    var path = context.path()
     var problem = Diagnostics.Problem(
         path,
         context.line,

@@ -200,11 +200,13 @@ func give_up(reason: String) {
 }
 
 func studied_place(): String {
-    fallback studying_names.last
-    if studying_the_programs.last and studying_the_programs.last != studying_names.last {
-        return " (in `{studying_names.last}`, reached from `{studying_the_programs.last}`)"
+    var last = studying_names.last
+    fallback last
+    var programs = studying_the_programs.last
+    if programs and programs != last {
+        return " (in `{last}`, reached from `{programs}`)"
     }
-    return " (in `{studying_names.last}`)"
+    return " (in `{last}`)"
 }
 
 func shown_name(function: Model.FunctionModel): String {
@@ -220,7 +222,7 @@ func is_the_programs_own(function: Model.FunctionModel): Boolean {
     return not library.holds(owner.file.path)
 }
 
-func get_why_refused(): String {
+func why_refused(): String {
     return refusal
 }
 
@@ -391,8 +393,9 @@ func supplied(
     }
     write_through(this_origin, receiver, function.owner)
     if name == "_write_value" {
-        crash argument_origins.last
-        store(items_key, argument_origins.last)
+        var value_origin = argument_origins.last
+        crash value_origin
+        store(items_key, value_origin)
     }
     return 0
 }
@@ -466,8 +469,9 @@ func note_a_local(current: Study, name: String, origin: Integer) {
 }
 
 func ends_the_program(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
-    if block.statements.last and block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop {
-        return not block.statements.last.then
+    var last = block.statements.last
+    if last and last.class == HighIntermediaryRepresentation.Statements.Stop {
+        return not last.then
     }
     return false
 }
@@ -543,8 +547,9 @@ func is_the_slot_write(current: Study, call: HighIntermediaryRepresentation.Valu
     var is_its_own = places.is_the_same(call.receiver, current.slot)
     var is_its_answer = places.is_the_same(call.receiver, answer_slot)
     fallback is_its_own or is_its_answer
-    fallback call.arguments.first and call.arguments.first.class == HighIntermediaryRepresentation.Values.LocalRead
-    return call.arguments.first.name == current.index_name
+    var position = call.arguments.first
+    fallback position and position.class == HighIntermediaryRepresentation.Values.LocalRead
+    return position.name == current.index_name
 }
 
 # ../../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop

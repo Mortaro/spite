@@ -120,8 +120,9 @@ func band_a_walk(
     passed_walks.keep_the_needed()
     var placed = passed_walks.before.copy()
     placed.append(banded)
-    crash placed.first
-    block.statements[index] = placed.first
+    var first = placed.first
+    crash first
+    block.statements[index] = first
     var offset = 1
     while offset < placed.count {
         var moved = placed[offset]
@@ -180,10 +181,11 @@ func banded_loop(
     var count = body.statements.count
     fallback count >= 3
     var first = body.statements.first
-    fallback first and body.statements.last
+    var last = body.statements.last
+    fallback first and last
     var item_name = item_read_by(first, loop.condition.right.receiver, index_name)
     fallback not item_name.is_empty
-    fallback steps(body.statements.last, index_name)
+    fallback steps(last, index_name)
     var names = DeclaredNames()
     names.read_block(body)
     var middle = middle_of(body)
@@ -200,7 +202,7 @@ func banded_loop(
     var proof = Owned.Writes(program, built_by_key)
     proof.answer_slot = answer_slot
     if not proof.proves_a_loop(element.name, middle, item_name, index_name, loop.condition.right.receiver) {
-        var reason = proof.why_refused
+        var reason = proof.why_refused()
         note_in_order(loop, list_class, reason)
         return null
     }

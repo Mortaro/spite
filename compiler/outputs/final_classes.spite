@@ -74,24 +74,27 @@ func type_a_setter(model: Model.ClassModel, declaration: AbstractSyntaxTree.Shap
     fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.names_an_attributes_type
     var function = model.function_named(declaration.name)
     fallback function
-    fallback function.parameters.first
+    var taken = function.parameters.first
+    fallback taken
     var printer = Printers.InstantiatedClass.Printer(model, program_model, model.shown)
-    var shown = printer.type_text(function.parameters.first.parameter_type)
+    var shown = printer.type_text(taken.parameter_type)
     written.path = [shown]
     written.names_an_attributes_type = false
 }
 
 # ../../../spite_documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
 func type_a_getter(model: Model.ClassModel, declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    fallback declaration.result
-    fallback declaration.result.class == AbstractSyntaxTree.Shapes.Types.NamedType and declaration.result.names_an_attributes_type
+    var written = declaration.result
+    fallback written
+    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.names_an_attributes_type
     var function = model.function_named(declaration.name)
     fallback function
-    fallback function.answer
+    var answer = function.answer
+    fallback answer
     var printer = Printers.InstantiatedClass.Printer(model, program_model, model.shown)
-    var shown = printer.type_text(function.answer)
-    declaration.result.path = [shown]
-    declaration.result.names_an_attributes_type = false
+    var shown = printer.type_text(answer)
+    written.path = [shown]
+    written.names_an_attributes_type = false
 }
 
 # ../../../spite_documentation/compiler.md#inspect-merged-classes
@@ -352,8 +355,9 @@ func path_of(key: String): String {
 
 # ../../../spite_documentation/compiler.md#inspect-merged-classes
 func place_in_the_program(key: String): String {
-    fallback symbols.map.roots.first
-    var root_folder = symbols.map.resolved(symbols.map.roots.first.path)
+    var root = symbols.map.roots.first
+    fallback root
+    var root_folder = symbols.map.resolved(root.path)
     var files = symbols.map.class_files_of(key)
     var index = 0
     while index < files.count {

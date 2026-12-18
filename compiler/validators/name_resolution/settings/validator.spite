@@ -3,7 +3,7 @@ var literal_kinds = ["Boolean", "Integer", "String"]
 func check(folder: String, build: Model.ClassModel?, environment: Model.ClassModel?): Validators.Answer {
     if build {
         var build_answer = check_the_build(folder, build)
-        if build_answer.is_a_mistake {
+        if build_answer.is_a_mistake() {
             return build_answer
         }
     }
@@ -26,7 +26,7 @@ func check_the_build(folder: String, build: Model.ClassModel): Validators.Answer
         "target_operating_system",
         "'Build.target_operating_system' cannot be declared by a program: the standard library for the target system is loaded before the program, so the target is given to the compiler, --target-operating-system=linux (or windows, or mac), and is the system doing the compiling otherwise",
     )
-    if target_answer.is_a_mistake {
+    if target_answer.is_a_mistake() {
         return target_answer
     }
     var system_answer = check_a_supplied_field(
@@ -34,7 +34,7 @@ func check_the_build(folder: String, build: Model.ClassModel): Validators.Answer
         "operating_system",
         "'Build.operating_system' cannot be declared by a program: it is the system doing the compiling, which the compiler supplies. To write the program for another system, give --target-operating-system=linux (or windows, or mac)",
     )
-    if system_answer.is_a_mistake {
+    if system_answer.is_a_mistake() {
         return system_answer
     }
     return check_a_supplied_field(
@@ -74,10 +74,11 @@ func is_a_plain_literal(value: Compiler.Expression?): Boolean {
 
 func is_a_plain_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Boolean {
     fallback text.pieces.count <= 1
-    if not text.pieces.first {
+    var piece = text.pieces.first
+    if not piece {
         return true
     }
-    return not text.pieces.first.hole
+    return not piece.hole
 }
 
 # ../../../../../spite_documentation/packages.md#a-package-declares-its-own-build-fields
@@ -93,7 +94,7 @@ func check_the_environment(folder: String, environment: Model.ClassModel, build:
         var attribute = environment.declared_attributes[index]
         if not attribute.name.starts_with("_") {
             var setting_answer = check_a_setting(folder, attribute, build)
-            if setting_answer.is_a_mistake {
+            if setting_answer.is_a_mistake() {
                 return setting_answer
             }
         }

@@ -24,7 +24,7 @@ func check(
     result_line = 0
     next_line = 0
     var library = Mapping.LibraryFile()
-    var path = context.path
+    var path = context.path()
     fallback not library.holds(path)
     fallback not context.resolver.state.symbols.generated_texts[path]
     fallback context.block_index > 0
@@ -54,12 +54,14 @@ func check(
     var body = statement.body.statements
     var count = body.count
     fallback count >= 2 and count <= 4
-    crash body.last
-    fallback steps_the_counter(body.last)
-    crash body.first
+    var step = body.last
+    crash step
+    fallback steps_the_counter(step)
+    var opening = body.first
+    crash opening
     element = "{listed}[{counter}]"
     var first_of_the_core = 0
-    var named_element = element_name(body.first)
+    var named_element = element_name(opening)
     if not named_element.is_empty {
         element = named_element
         first_of_the_core = 1
@@ -138,8 +140,9 @@ func check_a_range_walk(
     crash statement.body
     var body = statement.body.statements
     fallback body.count == 2 or body.count == 3
-    crash body.last
-    fallback steps_the_counter(body.last)
+    var step = body.last
+    crash step
+    fallback steps_the_counter(step)
     var core = body.first
     crash core
     walks_a_range = true
@@ -572,7 +575,7 @@ func passed_function_type(
 ): Model.Type? {
     var function = context.current_class.function_named(name)
     if function {
-        fallback function.parameters.count == taken and function.template_index < 0
+        fallback function.parameters.count == taken and function.template_index() < 0
         var last_parameter = function.parameters[taken - 1]
         crash last_parameter
         fallback not last_parameter.is_variadic
@@ -647,9 +650,10 @@ func check_a_test(
     crash test.then_branch
     var inside = test.then_branch.statements
     fallback inside.count == 1
-    crash inside.first
+    var only = inside.first
+    crash only
     var condition = printed(test.condition)
-    var action = printed_statement(inside.first)
+    var action = printed_statement(only)
     if condition.starts_with("not ") {
         check_a_negated_test(context, condition, action)
         return
@@ -987,7 +991,7 @@ func check_a_rewrite(
     context: HighIntermediaryRepresentation.Building.Context,
     refused: Validators.Answer,
 ): Validators.Answer {
-    fallback refused.is_a_mistake and not rewrite.is_empty
+    fallback refused.is_a_mistake() and not rewrite.is_empty
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
     var tree = sites.tree_as_written(context)
     fallback tree

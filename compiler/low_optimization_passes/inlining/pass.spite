@@ -108,7 +108,7 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
     var largest = largest_callee
     if calls_on {
         largest = largest_plain_calling_callee
-        if not function.has_a_written_place and calls_others_on {
+        if not function.has_a_written_place() and calls_others_on {
             largest = largest_written_calling_callee
         }
     }
@@ -123,13 +123,13 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
         largest = largest_calling_callee
         wanting_a_made_argument.append(function.key)
     }
-    var written = function.has_a_written_place
+    var written = function.has_a_written_place()
     if written and not makes_on and count > largest and count <= largest_looping_callee {
         largest = largest_looping_callee
         wanting_a_made_argument_in_a_loop.append(function.key)
     }
     fallback copyable and (not is_late or not has_a_loop(function))
-    fallback function.has_a_written_place or not addresses_on or not calls_others_on
+    fallback function.has_a_written_place() or not addresses_on or not calls_others_on
     fallback count <= largest and not widened_on or looped
     if looped {
         wanting_a_loop[function.key] = true
@@ -142,7 +142,7 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
 
 # ../../../OPTIMIZATIONS.md#a-function-called-in-a-loop-is-inlined-into-it
 func fits_a_loop(function: LowIntermediaryRepresentation.LowFunction, count: Integer): Boolean {
-    fallback function.has_a_written_place or not calls_on
+    fallback function.has_a_written_place() or not calls_on
     fallback not has_a_loop(function)
     if count <= largest_looped_callee {
         return true
@@ -201,17 +201,19 @@ func count_a_call(instruction: Compiler.Instruction) {
 }
 
 func only_halts(block: LowIntermediaryRepresentation.LowBlock): Boolean {
-    if block.instructions.last and block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Stop {
-        return not block.instructions.last.continues
+    var last = block.instructions.last
+    if last and last.class == LowIntermediaryRepresentation.Instructions.Stop {
+        return not last.continues
     }
     return false
 }
 
 func does_nothing(function: LowIntermediaryRepresentation.LowFunction): Boolean {
     fallback function.blocks.count == 1 and function.answer_decimal_size == 0
-    crash function.blocks.first
-    fallback function.blocks.first.instructions.count == 1
-    var only = function.blocks.first.instructions[0]
+    var block = function.blocks.first
+    crash block
+    fallback block.instructions.count == 1
+    var only = block.instructions[0]
     if only.class == LowIntermediaryRepresentation.Instructions.Return {
         return only.source < 0 and only.presence < 0 and not only.is_a_suspension
     }
@@ -305,7 +307,7 @@ func calls_a_function(): Boolean {
 }
 
 func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
-    fallback not function.is_resumable and function.has_a_written_place
+    fallback not function.is_resumable and function.has_a_written_place()
     var inlined = 0
     var block_index = 0
     while block_index < function.blocks.count and inlined < most_inlined {
@@ -383,7 +385,7 @@ func guarded_call(
     fallback not inlinable.contains(instruction.function) and instruction.function != function.key
     var callee = every_function[instruction.function]
     fallback callee
-    fallback callee.has_a_written_place
+    fallback callee.has_a_written_place()
     fallback not callee.is_resumable and callee.parameter_count == instruction.arguments.count
     fallback callee.answer_decimal_size == 0 and callee.parameter_decimal_sizes.is_empty
     var side = returning_side(callee)
@@ -394,14 +396,16 @@ func guarded_call(
 }
 
 func returning_side(callee: LowIntermediaryRepresentation.LowFunction): Integer {
-    if not callee.blocks.first {
+    var entry = callee.blocks.first
+    if not entry {
         return -1
     }
-    if not callee.blocks.first.instructions.last {
+    var last = entry.instructions.last
+    if not last {
         return -1
     }
-    if callee.blocks.first.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        return side_of(callee, callee.blocks.first, callee.blocks.first.instructions.last)
+    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        return side_of(callee, entry, last)
     }
     return -1
 }
@@ -608,17 +612,18 @@ func add_the_successors(
 ) {
     var block = function.blocks[block_index]
     crash block
-    if block.instructions.last {
-        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
-            waiting.append(block.instructions.last.block)
+    var last = block.instructions.last
+    if last {
+        if last.class == LowIntermediaryRepresentation.Instructions.Jump {
+            waiting.append(last.block)
             return
         }
-        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
-            waiting.append(block.instructions.last.when_true)
-            waiting.append(block.instructions.last.when_false)
+        if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+            waiting.append(last.when_true)
+            waiting.append(last.when_false)
             return
         }
-        fallback not ends_with_an_exit(block.instructions.last)
+        fallback not ends_with_an_exit(last)
     }
     if block_index + 1 < function.blocks.count {
         waiting.append(block_index + 1)
@@ -858,21 +863,22 @@ func note_the_inlined_frames(
 }
 
 func ends_the_block(block: LowIntermediaryRepresentation.LowBlock): Boolean {
-    crash block.instructions.last
-    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
+    var last = block.instructions.last
+    crash last
+    if last.class == LowIntermediaryRepresentation.Instructions.Jump {
         return true
     }
-    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
         return true
     }
-    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Return {
+    if last.class == LowIntermediaryRepresentation.Instructions.Return {
         return true
     }
-    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Exit {
+    if last.class == LowIntermediaryRepresentation.Instructions.Exit {
         return true
     }
-    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Stop {
-        return not block.instructions.last.continues
+    if last.class == LowIntermediaryRepresentation.Instructions.Stop {
+        return not last.continues
     }
     return false
 }

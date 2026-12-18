@@ -21,8 +21,9 @@ func answer(
         return as_answered(call, receiver)
     }
     if meanings.hands_on_the_argument(name) {
-        fallback arguments.first
-        return as_answered(call, arguments.first)
+        var argument = arguments.first
+        fallback argument
+        return as_answered(call, argument)
     }
     var loaded = meanings.load_of(call)
     if loaded {
@@ -90,10 +91,11 @@ func worked(
         right = 0
     }
     if operand == 'argument' {
-        if not arguments.first or arguments.first.kind != 'number' {
+        var argument = arguments.first
+        if not argument or argument.kind != 'number' {
             return nothing()
         }
-        right = arguments.first.number
+        right = argument.number
     }
     var result = numbers.unchecked(operation, receiver.number, right)
     if not result {
@@ -104,9 +106,10 @@ func worked(
 }
 
 func position_of(arguments: List<Value>): Integer? {
-    fallback arguments.first and arguments.first.kind == 'number'
-    fallback arguments.first.number >= 0 and arguments.first.number <= _largest_position
-    return arguments.first.number
+    var first = arguments.first
+    fallback first and first.kind == 'number'
+    fallback first.number >= 0 and first.number <= _largest_position
+    return first.number
 }
 
 func storage_of(receiver: Value): Bytes? {

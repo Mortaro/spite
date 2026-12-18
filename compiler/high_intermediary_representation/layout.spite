@@ -550,8 +550,9 @@ func share_a_member(shared: String) {
     var shape_key = parts.join("|")
     var attributes = filling_attributes(shape_key, member)
     fallback not attributes.is_empty
-    crash attributes.first
-    var width = width_in_bytes(attributes.first.attribute_type)
+    var first = attributes.first
+    crash first
+    var width = width_in_bytes(first.attribute_type)
     var offset = common_offset(attributes, width)
     fallback offset >= 0
     var index = 0
@@ -589,10 +590,11 @@ func filling_attributes(shape_key: String, member: String): List<Model.Attribute
 }
 
 func is_like_the_first(found: List<Model.AttributeModel>, attribute: Model.AttributeModel): Boolean {
-    if not found.first {
+    var first = found.first
+    if not first {
         return true
     }
-    return found.first.attribute_type.is_the_same_as(attribute.attribute_type)
+    return first.attribute_type.is_the_same_as(attribute.attribute_type)
 }
 
 func shareable_attribute(filler: Model.Type, member: String): Model.AttributeModel? {
@@ -802,11 +804,11 @@ func is_back(attribute: Model.AttributeModel): Boolean {
     return back_attributes.contains("{attribute.owner}.{attribute.name}")
 }
 
-func get_has_back_references(): Boolean {
+func has_back_references(): Boolean {
     return not back_attributes.is_empty
 }
 
-func get_holds_anything_back(): Boolean {
+func holds_anything_back(): Boolean {
     return not back_held.is_empty
 }
 

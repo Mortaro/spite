@@ -23,7 +23,7 @@ func check(
     while index < written_flags.count {
         var written = written_flags[index]
         var written_answer = check_a_written_flag(written, seen)
-        if written_answer.is_a_mistake {
+        if written_answer.is_a_mistake() {
             return written_answer
         }
         seen.append(written)
@@ -38,7 +38,7 @@ func check(
         var is_supplied = name == "program" and not written_flags.contains("program")
         if not is_supplied {
             var flag_answer = check_one(name, value, bare_flags, build)
-            if flag_answer.is_a_mistake {
+            if flag_answer.is_a_mistake() {
                 return flag_answer
             }
         }
@@ -54,19 +54,19 @@ func check_the_build_settings(flags: Dictionary<String, String>): Validators.Ans
         return mistake_of_both()
     }
     var release_answer = check_the_release(flags)
-    if release_answer.is_a_mistake {
+    if release_answer.is_a_mistake() {
         return release_answer
     }
     var reload_answer = check_the_reload_build(flags)
-    if reload_answer.is_a_mistake {
+    if reload_answer.is_a_mistake() {
         return reload_answer
     }
     var target_answer = check_the_target(flags)
-    if target_answer.is_a_mistake {
+    if target_answer.is_a_mistake() {
         return target_answer
     }
     var desugar_answer = check_the_desugaring(flags)
-    if desugar_answer.is_a_mistake {
+    if desugar_answer.is_a_mistake() {
         return desugar_answer
     }
     var port = flags["repl_port"]
@@ -141,11 +141,11 @@ func mistake_of_both(): Validators.Answer {
 
 func check_a_written_flag(written: String, seen: List<String>): Validators.Answer {
     var separator_answer = check_separator(written)
-    if separator_answer.is_a_mistake {
+    if separator_answer.is_a_mistake() {
         return separator_answer
     }
     var spelling_answer = check_spelling(written)
-    if spelling_answer.is_a_mistake {
+    if spelling_answer.is_a_mistake() {
         return spelling_answer
     }
     return check_once(written, seen)
@@ -160,7 +160,7 @@ func check_separator(written: String): Validators.Answer {
 
 func check_the_outputs(flags: Dictionary<String, String>): Validators.Answer {
     var reload_answer = check_the_reload(flags)
-    if reload_answer.is_a_mistake {
+    if reload_answer.is_a_mistake() {
         return reload_answer
     }
     fallback flags["check"] == "true"
@@ -233,7 +233,7 @@ func check_one(name: String, value: String, bare_flags: List<String>, build: Mod
         return unknown_mistake(name, flag, build)
     }
     var value_answer = check_the_value(attribute, flag, value, bare_flags)
-    if value_answer.is_a_mistake {
+    if value_answer.is_a_mistake() {
         return value_answer
     }
     if name == "repl_port" {

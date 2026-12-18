@@ -18,8 +18,9 @@ func find_the_loop_heads(function: LowIntermediaryRepresentation.LowFunction) {
         var block_index = state.allocation.state.layout[position]
         var block = function.blocks[block_index]
         crash block
-        if block.instructions.last {
-            note_a_back_edge(block.instructions.last, position)
+        var last = block.instructions.last
+        if last {
+            note_a_back_edge(last, position)
         }
         position = position + 1
     }
@@ -85,9 +86,10 @@ func rotates_into(head: Integer): Boolean {
     crash block
     var count = block.instructions.count
     fallback count >= 1 and count <= 4
-    crash block.instructions.last
-    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        return tests_and_leaves(head, block.instructions.last, block)
+    var last = block.instructions.last
+    crash last
+    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        return tests_and_leaves(head, last, block)
     }
     return false
 }
@@ -124,9 +126,10 @@ func follows_a_rotating_head(
     crash head
     var count = head.instructions.count
     fallback count >= 1 and count <= 4
-    crash head.instructions.last
-    if head.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var enters = head.instructions.last.when_true == block_index or head.instructions.last.when_false == block_index
+    var last = head.instructions.last
+    crash last
+    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        var enters = last.when_true == block_index or last.when_false == block_index
         return enters and tests_freely(head)
     }
     return false

@@ -147,8 +147,9 @@ func declare(name: String, declared_type: Model.Type): String {
     }
     used_names.append(internal_name)
     types[internal_name] = declared_type
-    crash names.last
-    names.last[name] = internal_name
+    var innermost = names.last
+    crash innermost
+    innermost[name] = internal_name
     return internal_name
 }
 
@@ -214,8 +215,9 @@ func names_it(name: String, internal_name: String): Boolean {
 }
 
 func hidden_by(name: String): String {
-    crash names.last
-    var found = names.last[name]
+    var innermost = names.last
+    crash innermost
+    var found = innermost[name]
     if found {
         return found
     }
@@ -245,12 +247,15 @@ func type_of(internal_name: String): Model.Type? {
 }
 
 func narrow(path: String, narrowed_type: Model.Type) {
-    crash narrowed.last
-    narrowed.last[path] = narrowed_type
-    crash stamps.last
-    stamps.last[path] = stamp
-    crash checks.last
-    checks.last.remove_at(path)
+    var innermost = narrowed.last
+    crash innermost
+    innermost[path] = narrowed_type
+    var innermost_stamps = stamps.last
+    crash innermost_stamps
+    innermost_stamps[path] = stamp
+    var innermost_checks = checks.last
+    crash innermost_checks
+    innermost_checks.remove_at(path)
 }
 
 # ../../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
@@ -269,13 +274,15 @@ func stamp_from_the_counts(paths: List<String>, starts: List<Integer>) {
 }
 
 func stamp_from(path: String, start: Integer) {
-    crash stamps.last
-    stamps.last[path] = start
+    var innermost_stamps = stamps.last
+    crash innermost_stamps
+    innermost_stamps[path] = start
 }
 
 func note_the_check(path: String, check: String) {
-    crash checks.last
-    checks.last[path] = check
+    var innermost = checks.last
+    crash innermost
+    innermost[path] = check
 }
 
 func check_of(path: String): String? {

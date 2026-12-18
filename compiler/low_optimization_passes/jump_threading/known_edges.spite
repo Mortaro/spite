@@ -77,17 +77,18 @@ func note_the_readers(block_index: Integer) {
 func thread_the_block(block_index: Integer): Boolean {
     var block = function.blocks[block_index]
     crash block
-    fallback block.instructions.last
-    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
-        var onward = decided(block_index, block.instructions.last.block, -1, 0)
-        if retargets(block_index, false, block.instructions.last.block, onward) {
-            block.instructions.last.block = onward
+    var last = block.instructions.last
+    fallback last
+    if last.class == LowIntermediaryRepresentation.Instructions.Jump {
+        var onward = decided(block_index, last.block, -1, 0)
+        if retargets(block_index, false, last.block, onward) {
+            last.block = onward
             return true
         }
         return false
     }
-    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        return thread_a_branch(block_index, block.instructions.last)
+    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        return thread_a_branch(block_index, last)
     }
     return false
 }
@@ -141,9 +142,10 @@ func decided(from_block: Integer, target: Integer, condition: Integer, condition
         follow(instruction)
         index = index + 1
     }
-    crash block.instructions.last
-    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        return chosen_side(block.instructions.last, target)
+    var last = block.instructions.last
+    crash last
+    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        return chosen_side(last, target)
     }
     return -1
 }
@@ -167,8 +169,9 @@ func chosen_side(branch: LowIntermediaryRepresentation.Instructions.Branch, targ
 func is_a_decision(target: Integer): Boolean {
     var block = function.blocks[target]
     crash block
-    fallback block.instructions.last
-    fallback block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    var last = block.instructions.last
+    fallback last
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
     var last_index = block.instructions.count - 1
     var index = 0
     while index < last_index {

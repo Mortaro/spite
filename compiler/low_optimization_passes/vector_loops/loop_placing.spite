@@ -131,16 +131,17 @@ func place_the_loop() {
 func redirect(from_block: Integer, to_block: Integer) {
     var block = state.function.blocks[from_block]
     crash block
-    crash block.instructions.last
-    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump and block.instructions.last.block == state.header {
-        block.instructions.last.block = to_block
+    var last = block.instructions.last
+    crash last
+    if last.class == LowIntermediaryRepresentation.Instructions.Jump and last.block == state.header {
+        last.block = to_block
     }
-    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        if block.instructions.last.when_true == state.header {
-            block.instructions.last.when_true = to_block
+    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        if last.when_true == state.header {
+            last.when_true = to_block
         }
-        if block.instructions.last.when_false == state.header {
-            block.instructions.last.when_false = to_block
+        if last.when_false == state.header {
+            last.when_false = to_block
         }
     }
 }

@@ -1,9 +1,8 @@
 # ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
 
-var writer = Fixes()
-
 var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
+var writer = Fixes()
 var library = Mapping.LibraryFile()
 var trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var calls = Dictionary<String, List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>>()
@@ -21,7 +20,12 @@ var reading_path = ""
 func ComputedReads(starting_table: Symbols.SymbolTable) {
     table = starting_table
     var paths = table.files.keys
-    paths.each(read_a_file)
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        read_a_file(path)
+        index = index + 1
+    }
 }
 
 # ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
@@ -37,8 +41,9 @@ func read_the_program(context: Context, built: List<HighIntermediaryRepresentati
     index = 0
     while index < built.count {
         var high = built[index]
-        if high.function.wrapping {
-            var wrapped_key = high.function.wrapping.wrapped.key()
+        var wrapping = high.function.wrapping
+        if wrapping {
+            var wrapped_key = wrapping.wrapped.key()
             wrapped_keys[wrapped_key] = true
         }
         index = index + 1
@@ -152,6 +157,7 @@ func note_a_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpres
 func note_a_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral) {
     fallback text.pieces.count == 1
     var only = text.pieces[0]
+    crash only
     fallback not only.hole
     named_texts[only.text] = true
 }
@@ -193,8 +199,9 @@ func note_a_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
 }
 
 func read_the_markup_of(statement: AbstractSyntaxTree.Shapes.Statements.ExpressionStatement) {
-    fallback statement.markup
-    read_an_element(statement.markup)
+    var element = statement.markup
+    fallback element
+    read_an_element(element)
 }
 
 # ../../../../spite_documentation/markup.md#a-lowercase-tag-calls-a-function

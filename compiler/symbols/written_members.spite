@@ -71,8 +71,10 @@ func declares(written: List<Compiler.Declaration>, name: String): Boolean {
     var index = 0
     while index < written.count {
         var declaration = written[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and (declaration.name == name or is_a_template_fitting(declaration, name)) {
-            return true
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+            if declaration.name == name or is_a_template_fitting(declaration, name) {
+                return true
+            }
         }
         index = index + 1
     }
@@ -80,10 +82,7 @@ func declares(written: List<Compiler.Declaration>, name: String): Boolean {
 }
 
 # ../../../spite_documentation/metaprogramming.md
-func is_a_template_fitting(
-    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
-    name: String,
-): Boolean {
+func is_a_template_fitting(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
     var words = declaration.name.split("_")
     var index = 0
     while index < declaration.parameters.count {
@@ -214,8 +213,9 @@ func body_of(
 
 # ../../../spite_documentation/classes_and_files.md#an-attribute-takes-the-type-of-its-default
 func type_of(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Compiler.Type {
-    if attribute.declared_type {
-        return attribute.declared_type
+    var declared = attribute.declared_type
+    if declared {
+        return declared
     }
     var path = List<String>()
     path.append(attribute.name)
@@ -358,10 +358,7 @@ func held_items_function(written: List<Compiler.Declaration>): String {
     return ""
 }
 
-func attribute_compared(
-    attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
-    line: Integer,
-): Compiler.Expression {
+func attribute_compared(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration, line: Integer): Compiler.Expression {
     var mine = storage_of(attribute)
     var other = identifier("other", line)
     var theirs = storage_on(other, attribute)
@@ -397,11 +394,7 @@ func copy_of(
     return member_at(tree, line, name, no_parameters, own_type, body)
 }
 
-func bare_call(
-    name: String,
-    arguments: List<Compiler.Expression>,
-    line: Integer,
-): AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+func bare_call(name: String, arguments: List<Compiler.Expression>, line: Integer): AbstractSyntaxTree.Shapes.Expressions.CallExpression {
     var callee = identifier(name, line)
     var no_generics = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     var call = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, no_generics, arguments)

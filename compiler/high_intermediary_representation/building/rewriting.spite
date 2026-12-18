@@ -12,7 +12,7 @@ func Rewriting(starting_context: Context) {
 func respell(owner: Model.ClassModel, callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
     var spellings = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
     var spelling_answer = spellings.check_a_spelling(context, owner, callee)
-    fallback spelling_answer.is_fixable
+    fallback spelling_answer.is_fixable()
     var fixing = Fixes.AfterBuilding.EveryFix()
     fixing.fixed_a_spelling(context, owner, callee)
 }
@@ -29,7 +29,7 @@ func read_a_called_attribute(
         fallback reads.is_read_by_the_compiler(owner, name, call)
     } else {
         var answer = reads.check(context, owner, name, receiver, call)
-        fallback answer.is_fixable or answer.is_a_mistake
+        fallback answer.is_fixable() or answer.is_a_mistake()
         context.tell(answer)
         var fixing = Fixes.AfterBuilding.EveryFix()
         fixing.fixed_a_called_attribute(context, owner, name, receiver, call)
@@ -52,7 +52,7 @@ func read_through(
 
 # ../../../../spite_documentation/standard_library.md#bytes-are-a-buffer
 func rewrite_a_byte_list(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, refused: Validators.Answer) {
-    fallback refused.is_a_mistake
+    fallback refused.is_a_mistake()
     var fixing = Fixes.AfterBuilding.EveryFix()
     fixing.fixed_a_byte_list(context, literal, refused)
 }
@@ -66,7 +66,7 @@ func rewrite_a_conversion(
 ) {
     var conversions = Validators.HighIntermediaryRepresentation.ConversionByName.Validator()
     var rewrite = conversions.check_a_rewrite(context, made_type, expected, refused)
-    if not rewrite.is_fixable {
+    if not rewrite.is_fixable() {
         context.tell(refused)
         return
     }
@@ -83,7 +83,7 @@ func rewrite_an_accessor_call(
 ) {
     var accessors = Validators.HighIntermediaryRepresentation.AccessorCall.Validator()
     var rewrite = accessors.check_a_rewrite(context, call, name, refused)
-    if not rewrite.is_fixable {
+    if not rewrite.is_fixable() {
         context.tell(refused)
         return
     }
@@ -95,7 +95,7 @@ func rewrite_an_accessor_call(
 func rewrite_a_singular(name: String, written: String, plural: String, refused: Validators.Answer) {
     var members = Validators.HighIntermediaryRepresentation.TemplateMember.Validator()
     var rewrite = members.check_a_template_rewrite(context, name, refused)
-    if not rewrite.is_fixable {
+    if not rewrite.is_fixable() {
         context.tell(refused)
         return
     }
@@ -107,7 +107,7 @@ func rewrite_a_singular(name: String, written: String, plural: String, refused: 
 func rewrite_a_caller_function(name: String, written: String, refused: Validators.Answer) {
     var members = Validators.HighIntermediaryRepresentation.TemplateMember.Validator()
     var rewrite = members.check_a_template_rewrite(context, name, refused)
-    if not rewrite.is_fixable {
+    if not rewrite.is_fixable() {
         context.tell(refused)
         return
     }
@@ -124,7 +124,7 @@ func rewrite_a_preset_read(
 ) {
     var presets = Validators.HighIntermediaryRepresentation.CalledConstant.Validator()
     var rewrite = presets.check_a_rewrite(context, member, refused)
-    if not rewrite.is_fixable {
+    if not rewrite.is_fixable() {
         context.tell(refused)
         return
     }
@@ -142,7 +142,7 @@ func rewrite_a_number_preset(
     var preset = numbers.preset_spelled(context, class_path, callee.name)
     var presets = Validators.HighIntermediaryRepresentation.CalledConstant.Validator()
     var rewrite = presets.check_a_rewrite(context, callee, refused)
-    if preset.is_empty or not rewrite.is_fixable {
+    if preset.is_empty or not rewrite.is_fixable() {
         context.tell(refused)
         return callee.name
     }
@@ -160,7 +160,7 @@ func memory_read_or_unbuilt(
 ): Compiler.Value {
     var names = Validators.HighIntermediaryRepresentation.UnknownName.Validator()
     var rewrite = names.check_a_memory_rewrite(context, identifier.name, refused)
-    if not rewrite.is_fixable {
+    if not rewrite.is_fixable() {
         context.tell(refused)
         return values.unbuilt()
     }
@@ -178,7 +178,7 @@ func rewrite_a_named_attribute(
 ) {
     var accessors = Validators.HighIntermediaryRepresentation.AccessorCall.Validator()
     var rewrite = accessors.check_a_named_rewrite(context, call, callee, refused)
-    if not rewrite.is_fixable {
+    if not rewrite.is_fixable() {
         context.tell(refused)
         return
     }
@@ -216,7 +216,7 @@ func rewrite_an_operator_call(
 ) {
     var operator_call = Validators.HighIntermediaryRepresentation.OperatorCall.Validator()
     var operator_rewrite = operator_call.check_a_rewrite(context, call, name, refused)
-    if not operator_rewrite.is_fixable {
+    if not operator_rewrite.is_fixable() {
         context.tell(refused)
         return
     }

@@ -168,11 +168,12 @@ func find_the_path(start: Integer) {
             return
         }
         var block = state.function.blocks[current]
-        if not block.instructions.last {
+        var last = block.instructions.last
+        if not last {
             state.failed = true
             return
         }
-        current = next_on_the_path(block.instructions.last)
+        current = next_on_the_path(last)
     }
     if state.path.is_empty {
         state.failed = true
@@ -200,9 +201,10 @@ func next_on_the_path(last: Compiler.Instruction): Integer {
 func is_a_stop_block(block_index: Integer): Boolean {
     var block = state.function.blocks[block_index]
     crash block
+    var last = block.instructions.last
     var coming = predecessors_of(block_index)
-    if block.instructions.last and block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Stop {
-        return not block.instructions.last.continues and coming.count == 1
+    if last and last.class == LowIntermediaryRepresentation.Instructions.Stop {
+        return not last.continues and coming.count == 1
     }
     return false
 }

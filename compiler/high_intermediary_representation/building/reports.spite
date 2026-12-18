@@ -659,8 +659,9 @@ func index_type_of(target: Compiler.Value): Model.Type? {
     var model = state.context.class_of(target.value_type)
     var reading = model.function_named("get_at")
     fallback reading
-    fallback reading.parameters.first
-    return reading.parameters.first.parameter_type
+    var first = reading.parameters.first
+    fallback first
+    return first.parameter_type
 }
 
 func append_a_missing_item(read: AbstractSyntaxTree.Shapes.Expressions.IndexExpression, printed: String) {
@@ -961,7 +962,7 @@ func show_a_present_conjunct(conjunct: Compiler.Expression) {
 
 # ../../../ARCHITECTURE.md#what-the-compiler-writes-itself
 func show_the_values_in_scope(mentioned: List<String>) {
-    var path = state.context.path
+    var path = state.context.path()
     var forward = path.replace("\\", "/")
     var machinery = Symbols.MachineryNames()
     var library = Mapping.LibraryFile()
@@ -991,7 +992,7 @@ func show_the_scope(mentioned: List<String>) {
 
 func show_the_attributes(mentioned: List<String>, names: List<String>) {
     var library = Mapping.LibraryFile()
-    var path = state.context.path
+    var path = state.context.path()
     var in_the_library = library.holds(path)
     var attributes = state.context.current_class.declared_attributes
     var attribute_index = 0

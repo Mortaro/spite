@@ -246,7 +246,7 @@ func was_built(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): 
 }
 
 func place_of_a_comparison(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): String {
-    var written = path
+    var written = path()
     return "{written}:{binary.line}:{binary.column}"
 }
 
@@ -324,9 +324,10 @@ func leave_the_other_branch() {
 }
 
 # ../../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
-func get_innermost_loop_start(): Integer {
-    if loop_log_starts.last {
-        return loop_log_starts.last
+func innermost_loop_start(): Integer {
+    var start = loop_log_starts.last
+    if start {
+        return start
     }
     return 0
 }
@@ -427,7 +428,7 @@ func need(function: Model.FunctionModel) {
 # ../../../ARCHITECTURE.md#a-failure-stops-its-own-check
 func class_of(of_type: Model.Type): Model.ClassModel {
     var found = program.class_named(of_type.name)
-    if not found and gathering.goes_on and gathering.has_found_something {
+    if not found and gathering.goes_on and gathering.has_found_something() {
         return current_class
     }
     crash found
@@ -492,7 +493,7 @@ func class_written_for_the_walked(): String {
     fallback not current_function.bound_parameter().is_empty
     crash current_function.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = current_function.declaration
-    var binding = current_function.binding_or_empty
+    var binding = current_function.binding_or_empty()
     var parameter = declaration.parameters[binding.template_index]
     crash parameter
     return resolver.types.range_of(parameter.declared_type)
@@ -526,12 +527,12 @@ func function_shown(of_type: Model.Type): String {
 }
 
 # ../../../PROOFS.md#a-condition-known-while-compiling-is-an-error
-func get_builds_one_of_many_copies(): Boolean {
+func builds_one_of_many_copies(): Boolean {
     var is_generic = not current_class.bound_types.is_empty
-    return current_function.is_walked or current_function.is_made_for_what_it_is_handed or is_generic
+    return current_function.is_walked() or current_function.is_made_for_what_it_is_handed() or is_generic
 }
 
-func get_path(): String {
+func path(): String {
     if current_function.declaration {
         return path_of(current_function.declaration)
     }
@@ -540,7 +541,7 @@ func get_path(): String {
 
 # ../../../../spite_documentation/compiler.md#a-library-file-is-named-the-same-on-every-machine
 func shown_path(): String {
-    var written = path
+    var written = path()
     return shown_paths.shown(written)
 }
 

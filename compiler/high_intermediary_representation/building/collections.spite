@@ -259,10 +259,11 @@ func written_key_text(key: Compiler.Expression?): String {
 }
 
 func dictionary_type_by_its_keys(literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral): Model.Type? {
-    fallback literal.pairs.first
+    var first = literal.pairs.first
+    fallback first
     var names_fields = true
-    if literal.pairs.first.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral {
-        names_fields = literal.pairs.first.key.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    if first.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral {
+        names_fields = first.key.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     }
     fallback not names_fields
     var inference = NameResolution.Inference()
@@ -605,7 +606,7 @@ func foreign_call_of(
         var raw = fitting.fitted(made, crossed_answer)
         return crossing.answered_into(c_class, raw)
     }
-    if not declared_answer or declared_answer.name == answer.name or answer.is_nothing {
+    if not declared_answer or declared_answer.name == answer.name or answer.is_nothing() {
         return made
     }
     if declared_answer.name == "Boolean" and not declared_answer.is_nullable {
@@ -633,9 +634,9 @@ func listed_enum_answer(made: Compiler.Value, declared_answer: Model.Type, symbo
     var there = HighIntermediaryRepresentation.Values.PresenceTest(numbered)
     var missing = HighIntermediaryRepresentation.Values.Negation(there)
     var function = context.current_function
-    var file_path = context.path
+    var file_path = context.path()
     var shown = context.shown(declared_answer)
-    var message = "spite: '{symbol}' answered a number '{shown}' does not list, at {file_path}:{context.line} in {function.shown_owner}.{function.name}"
+    var message = "spite: '{symbol}' answered a number '{shown}' does not list, at {file_path}:{context.line} in {function.shown_owner()}.{function.name}"
     var stopped = HighIntermediaryRepresentation.Statements.Stop(message, context.line)
     var failed = HighIntermediaryRepresentation.Statements.Block(0)
     failed.statements.append(stopped)
@@ -1028,7 +1029,7 @@ func note_an_item_read(value: Compiler.Value, path: String) {
     var shrunk = ShrunkLists()
     fallback shrunk.holds_items(value.function.owner)
     var library = Mapping.LibraryFile()
-    var file_path = context.path
+    var file_path = context.path()
     fallback not library.holds(file_path)
     fallback not context.resolver.state.symbols.generated_texts[file_path]
     var start = context.scope.stamp_of(path)
@@ -1095,8 +1096,8 @@ func checked_item(read: Compiler.Value, path: String): Compiler.Value {
     var there = HighIntermediaryRepresentation.Values.PresenceTest(local)
     var missing = HighIntermediaryRepresentation.Values.Negation(there)
     var function = context.current_function
-    var file_path = context.path
-    var message = "spite: '{path}' is past the end of its list, at {file_path}:{context.line} in {function.shown_owner}.{function.name}"
+    var file_path = context.path()
+    var message = "spite: '{path}' is past the end of its list, at {file_path}:{context.line} in {function.shown_owner()}.{function.name}"
     var stopped = HighIntermediaryRepresentation.Statements.Stop(message, context.line)
     var failed = HighIntermediaryRepresentation.Statements.Block(0)
     failed.statements.append(stopped)

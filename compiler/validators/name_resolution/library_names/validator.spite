@@ -6,7 +6,7 @@ func check(symbols: Symbols.SymbolTable): Validators.Answer {
     var index = 0
     while index < waits.count {
         var wait_answer = check_a_name(symbols, waits[index], library_names.waiting_lists)
-        if wait_answer.is_a_mistake {
+        if wait_answer.is_a_mistake() {
             return wait_answer
         }
         index = index + 1
@@ -18,7 +18,7 @@ func check(symbols: Symbols.SymbolTable): Validators.Answer {
         var relying = library_names.relied_on[name]
         crash relying
         var relied_answer = check_a_name(symbols, name, relying)
-        if relied_answer.is_a_mistake {
+        if relied_answer.is_a_mistake() {
             return relied_answer
         }
         index = index + 1
@@ -43,8 +43,9 @@ func check_a_name(symbols: Symbols.SymbolTable, name: String, relying: String): 
         declared = declared or declares(text, member)
         index = index + 1
     }
-    if class_files.last and not declared {
-        return missing_member_mistake(class_files.last.path, owner, member, relying)
+    var last = class_files.last
+    if last and not declared {
+        return missing_member_mistake(last.path, owner, member, relying)
     }
     return Validators.Answer()
 }

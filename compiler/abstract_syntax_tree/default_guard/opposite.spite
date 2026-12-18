@@ -16,12 +16,13 @@ func shortened(condition: Compiler.Expression): Compiler.Expression {
 }
 
 func shortened_comparison(compared: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression {
+    var left = compared.left
     var asks_for_text = is_empty_text(compared.right)
-    if asks_for_text and compared.left and compared.operator == 'not_equal' {
-        return compared.left
+    if asks_for_text and left and compared.operator == 'not_equal' {
+        return left
     }
-    if asks_for_text and compared.left and compared.operator == 'equal_equal' {
-        return AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', compared.left)
+    if asks_for_text and left and compared.operator == 'equal_equal' {
+        return AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', left)
     }
     return compared
 }
@@ -33,6 +34,7 @@ func is_empty_text(written: Compiler.Expression?): Boolean {
     }
     fallback written.pieces.count == 1
     var only = written.pieces[0]
+    crash only
     return only.text.is_empty and not only.hole
 }
 

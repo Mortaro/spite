@@ -15,7 +15,7 @@ func fixed_an_attribute(
     var tree = state.symbols.files[path]
     var answer = rule.check(declaration.declared_type, declared, declaration.value, tree)
     var as_written = Symbols.FixesAsWritten(state.symbols)
-    fallback answer.is_fixable and as_written.may_fix_in(path, declaration)
+    fallback answer.is_fixable() and as_written.may_fix_in(path, declaration)
     crash tree
     var said = rewritten(declaration.name, declared, declaration.value)
     declaration.declared_type = null
@@ -37,11 +37,11 @@ func fixed_a_local(
         tree = null
     }
     var answer = rule.check(statement.declared_type, declared, statement.value, tree)
-    fallback answer.is_fixable
+    fallback answer.is_fixable()
     crash tree
     var said = rewritten(statement.name, declared, statement.value)
     statement.declared_type = null
-    var path = context.path
+    var path = context.path()
     var problem = Diagnostics.Problem(path, statement.line, said)
     problem.class_name = naming.plain_class_name(context.current_class.shown)
     problem.function_name = naming.shown_function_name(context.current_function)
@@ -59,7 +59,7 @@ func fixed_the_generic_arguments(
     var tree = sites.tree_of(context)
     var count = call.generic_arguments.count
     var answer = rule.check_the_generic_arguments(count, made, inferred, tree)
-    fallback answer.is_fixable
+    fallback answer.is_fixable()
     crash tree
     var before_printer = Printers.Spite.ExpressionPrinter(call.callee)
     var shown = before_printer.text()
@@ -78,7 +78,7 @@ func fixed_the_generic_arguments(
     var shown_given = given.join(", ")
     call.generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     var shown_made = context.shown(made)
-    var path = context.path
+    var path = context.path()
     var problem = Diagnostics.Problem(
         path,
         context.line,

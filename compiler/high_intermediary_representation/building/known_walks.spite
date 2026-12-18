@@ -86,7 +86,7 @@ func class_named_by(written: Compiler.Expression?): String {
 
 # ../../../../spite_documentation/reflection.md#known-while-compiling
 func walked_class_key(): String {
-    var binding = context.current_function.binding_or_empty
+    var binding = context.current_function.binding_or_empty()
     crash binding.member_type
     return binding.member_type.name
 }
@@ -111,7 +111,7 @@ func unrolled_by(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     if is_a_template {
         walker = plain_walker(named, named.name, null)
     }
-    fallback walker.parameters.count == 1 and walker.template_index < 0
+    fallback walker.parameters.count == 1 and walker.template_index() < 0
     var parameter = walker.parameters[0]
     var walked_type = parameter.parameter_type
     fallback walked_type.kind == 'object' and not walked_type.is_nullable
@@ -140,7 +140,7 @@ func unrolled_by(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 
 # ../../../../spite_documentation/reflection.md#spitefunctiondeclaration
 func is_a_walking_template(function: Model.FunctionModel): Boolean {
-    fallback function.is_a_member_template() and function.template_index == 0 and function.declaration
+    fallback function.is_a_member_template() and function.template_index() == 0 and function.declaration
     return function.declaration.parameters.count == 1
 }
 
@@ -183,7 +183,7 @@ func known_list_filter(listed: Compiler.Expression?, walker: Model.FunctionModel
     fallback filter_name
     var filter = context.current_class.function_named(filter_name)
     fallback filter and filter.declaration
-    fallback filter.parameters.count == 1 and filter.template_index < 0
+    fallback filter.parameters.count == 1 and filter.template_index() < 0
     return filter
 }
 
@@ -403,7 +403,7 @@ func arguments_owner_of(listed: AbstractSyntaxTree.Shapes.Expressions.MemberExpr
 func walker_needs_it(walker_name: String, passed_walkers: List<String>): Boolean {
     var walker = context.current_class.function_named(walker_name)
     fallback walker
-    fallback walker.parameters.count == 1 and walker.template_index < 0
+    fallback walker.parameters.count == 1 and walker.template_index() < 0
     return needs_a_known(walker, passed_walkers)
 }
 
@@ -447,9 +447,9 @@ func walk_each(
     )
     var printer = Printers.Spite.ExpressionPrinter(callee)
     var shown = printer.text()
-    var path = context.path
+    var path = context.path()
     var function = context.current_function
-    var message = "spite: '{shown}' holds an item the compiler did not list for it, at {path}:{context.line} in {function.shown_owner}.{function.name}"
+    var message = "spite: '{shown}' holds an item the compiler did not list for it, at {path}:{context.line} in {function.shown_owner()}.{function.name}"
     var stopped = HighIntermediaryRepresentation.Statements.Stop(message, context.line)
     var failed = HighIntermediaryRepresentation.Statements.Block(0)
     failed.statements.append(stopped)
@@ -581,7 +581,7 @@ func call_with_a_known(
     var calls = Calls(values.context, values)
     fallback function.declared
     var place = function.declared.reflected_answer_index
-    fallback place >= 0 and function.template_index < 0 and place < call.arguments.count
+    fallback place >= 0 and function.template_index() < 0 and place < call.arguments.count
     var passed = call.arguments[place]
     var described: String? = null
     if passed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {

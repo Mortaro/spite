@@ -13,12 +13,13 @@ func check(
 ): Validators.Answer {
     answers_for_nothing = false
     var library = Mapping.LibraryFile()
-    var path = context.path
+    var path = context.path()
     fallback not library.is_written_by_the_compiler(path)
     fallback statement.cases.count >= 3
-    crash statement.cases.last
-    fallback is_the_rest(statement.cases.last.value)
-    rest_line = statement.cases.last.line
+    var last = statement.cases.last
+    crash last
+    fallback is_the_rest(last.value)
+    rest_line = last.line
     var whole = context.shown(subject_type)
     var described = HighIntermediaryRepresentation.Building.DescribedNames()
     shown = described.simple_name_of(whole)
@@ -65,7 +66,7 @@ func check_a_rewrite(
     context: HighIntermediaryRepresentation.Building.Context,
     refused: Validators.Answer,
 ): Validators.Answer {
-    fallback refused.is_a_mistake and answers_for_nothing
+    fallback refused.is_a_mistake() and answers_for_nothing
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
     fallback sites.tree_of(context)
     fallback not sites.is_fixed_already(context, rest_line)

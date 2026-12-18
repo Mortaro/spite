@@ -555,7 +555,7 @@ func singular_candidates(written: String, is_plural: Boolean): List<String> {
 func template_takes_a_plural(template: Model.FunctionModel): Boolean {
     crash template.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = template.declaration
-    var parameter = declaration.parameters[template.template_index]
+    var parameter = declaration.parameters[template.template_index()]
     crash parameter
     var words = template.name.split("_")
     return not words.contains(parameter.name)
@@ -564,7 +564,7 @@ func template_takes_a_plural(template: Model.FunctionModel): Boolean {
 func walked_word(template: Model.FunctionModel): String {
     crash template.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = template.declaration
-    var parameter = declaration.parameters[template.template_index]
+    var parameter = declaration.parameters[template.template_index()]
     crash parameter
     return parameter.name
 }
@@ -815,7 +815,7 @@ func owner_of_a_template(template: Model.FunctionModel, owner: Model.ClassModel,
     }
     var found = argument_owner()
     var rule = Validators.NameResolution.TemplateRange.Validator()
-    var function_name = context.current_function.written_name
+    var function_name = context.current_function.written_name()
     var rule_answer = rule.check_an_argument_owner(
         found,
         context.current_class.file.path,
@@ -834,8 +834,8 @@ func argument_owner(): Model.Type? {
         var into: Model.FunctionModel = spread_into
         return parameters_of_a_call(into, current)
     }
-    var binding = current.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = current.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var is_bound = not bound_pattern.pattern.is_empty and not bound_pattern.class_key.is_empty
     if is_bound {
         return Model.Type('parameters', "{bound_pattern.class_key}|{bound_pattern.pattern}")
@@ -844,8 +844,8 @@ func argument_owner(): Model.Type? {
 }
 
 func parameters_of_a_call(into: Model.FunctionModel, current: Model.FunctionModel): Model.Type {
-    var binding = current.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = current.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var is_the_pattern = into.name == bound_pattern.function and not bound_pattern.pattern.is_empty
     if is_the_pattern {
         return Model.Type('parameters', "{into.owner}|{bound_pattern.pattern}")

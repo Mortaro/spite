@@ -33,7 +33,7 @@ func named_or_described(
     if expected and identifier.is_a_class_name and takes_the_reflection(expected, "Spite.Class") {
         return types_as_values.class_named_as_a_value(identifier)
     }
-    if expected and identifier.is_a_class_name and expected.is_the_declared_answer {
+    if expected and identifier.is_a_class_name and expected.is_the_declared_answer() {
         return types_as_values.answer_named_as_a_value(identifier, expected)
     }
     return name_value(identifier)
@@ -201,7 +201,7 @@ func own_getter_of(name: String): Model.FunctionModel? {
     var own_storage = Validators.HighIntermediaryRepresentation.OwnStorage.Validator()
     var own_storage_answer = own_storage.check(context, name)
     context.tell(own_storage_answer)
-    fallback not own_storage_answer.is_a_mistake
+    fallback not own_storage_answer.is_a_mistake()
     var names = Model.AccessorNames()
     var getter_name = names.getter_of(name)
     var getter = context.current_class.function_named(getter_name)
@@ -248,15 +248,15 @@ func walked_member_text(walking: Model.FunctionModel): Compiler.Value {
     var literals = Literals(context, values)
     literals.need_text_constants()
     var value_type = context.resolver.types.walked_name_type()
-    var binding = walking.binding_or_empty
+    var binding = walking.binding_or_empty()
     return HighIntermediaryRepresentation.Values.TextConstant(binding.member, value_type, false)
 }
 
 # ../../../../spite_documentation/reflection.md#a-class-and-an-instance-of-it
 func walked_reflection_object(walking: Model.FunctionModel): Compiler.Value? {
     var walk_copy = walking.walk_copy_or_empty()
-    var binding = walking.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = walking.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var written = context.class_written_for_the_walked()
     if written == "Spite.Attribute" and walk_copy.walked_object {
         return walked_attribute_object(walking)
@@ -278,8 +278,8 @@ func walked_reflection_object(walking: Model.FunctionModel): Compiler.Value? {
 # ../../../../spite_documentation/metaprogramming.md#templates-when-the-name-says-what-it-is-given
 func shape_member_declaration(walking: Model.FunctionModel): Compiler.Value? {
     var reflection = Reflection(context, values)
-    var binding = walking.binding_or_empty
-    var shape_key = walking.walked_shape
+    var binding = walking.binding_or_empty()
+    var shape_key = walking.walked_shape()
     fallback not shape_key.is_empty
     var shape = context.program.shape_keyed(shape_key)
     crash shape
@@ -313,7 +313,7 @@ func class_declaring_a_shape_member(shape: Model.ShapeModel, member: Model.Funct
 func walked_attribute_object(walking: Model.FunctionModel): Compiler.Value {
     var reflection = Reflection(context, values)
     var walk_copy = walking.walk_copy_or_empty()
-    var binding = walking.binding_or_empty
+    var binding = walking.binding_or_empty()
     crash walk_copy.walked_object
     var object = walked_object_read(walking)
     var model = context.class_of(walk_copy.walked_object)
@@ -350,8 +350,9 @@ func function_value(function: Model.FunctionModel): Compiler.Value {
     context.need(function)
     var parameter_types = function.parameters.map_parameter_types()
     var is_variadic = false
-    if function.parameters.last {
-        is_variadic = function.parameters.last.is_variadic
+    var last = function.parameters.last
+    if last {
+        is_variadic = last.is_variadic
     }
     var signature = Model.Signature(parameter_types, function.answer, is_variadic)
     var function_type = Model.Type('function', "Spite.Function")
@@ -379,7 +380,7 @@ func scalar_attribute(number: Compiler.Value, attribute: Model.AttributeModel): 
     var number_attribute = Validators.HighIntermediaryRepresentation.NumberAttribute.Validator()
     var number_attribute_answer = number_attribute.check(context, number.value_type, attribute)
     context.tell(number_attribute_answer)
-    if number_attribute_answer.is_a_mistake {
+    if number_attribute_answer.is_a_mistake() {
         return values.unbuilt()
     }
     return number_room(number, attribute)
@@ -470,10 +471,11 @@ func note_a_rechecked_read(value: Compiler.Value, path: String, narrowed_type: M
     var reads_before = context.narrowed_reads.count
     note_a_narrowed_read(value, path, narrowed_type)
     fallback context.narrowed_reads.count > reads_before
-    crash context.narrowed_reads.last
-    context.narrowed_reads.last.is_a_new_check = true
+    var read = context.narrowed_reads.last
+    crash read
+    read.is_a_new_check = true
     fallback context.rechecked_site
-    context.rechecked_site.kept_read = context.narrowed_reads.last
+    context.rechecked_site.kept_read = read
 }
 
 # ../../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
@@ -520,10 +522,10 @@ func read_since_its_check(
     read.proven_in_frame = context.scope.frame_of(path)
     read.end = context.logged_calls.count
     read.loop_end = read.end
-    read.loop_start = context.innermost_loop_start
+    read.loop_start = context.innermost_loop_start()
     read.narrowed_type = narrowed_type
     read.line = context.line
-    read.path = context.path
+    read.path = context.path()
     var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
     read.owner = every_rule.plain_class_name(context.current_class.shown)
     read.function_name = every_rule.shown_function_name(context.current_function)
@@ -580,8 +582,8 @@ func copy_read_of(internal_name: String, attribute: Model.AttributeModel): HighI
     read.proven_in_frame = frame
     read.end = context.logged_calls.count
     read.loop_end = read.end
-    read.loop_start = context.innermost_loop_start
-    read.path = context.path
+    read.loop_start = context.innermost_loop_start()
+    read.path = context.path()
     read.copy_line = line
     read.path_value = context.scope.copied_values[internal_name]
     return read
@@ -842,8 +844,8 @@ func described_through_the_declaration(
     asked: String,
     function: Model.FunctionModel,
 ): Compiler.Value? {
-    var binding = function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var walk_copy = function.walk_copy_or_empty()
     fallback declared.name == "declaration" and walk_copy.walked_object and not bound_pattern.binds_a_function_declaration
     var target = declared.target
@@ -862,8 +864,8 @@ func described_by_the_parameter(
     asked: String,
     function: Model.FunctionModel,
 ): Compiler.Value? {
-    var binding = function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var walk_copy = function.walk_copy_or_empty()
     fallback target.name == function.bound_parameter()
     if bound_pattern.binds_a_function_declaration {
@@ -893,7 +895,7 @@ func described_by_the_parameter(
 func walked_declaration(function: Model.FunctionModel): Compiler.Value? {
     var walk_copy = function.walk_copy_or_empty()
     fallback walk_copy.walked_object
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     return member_declaration(walk_copy.walked_object.name, "attributes", binding.member)
 }
 
@@ -901,7 +903,7 @@ func read_through_the_declaration(function: Model.FunctionModel, asked: String):
     var calls = Calls(context, values)
     var class_key = function.walked_class()
     fallback not class_key.is_empty
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var listing = "attributes"
     if binding.member_is_a_function {
         listing = "functions"
@@ -932,8 +934,8 @@ func member_declaration(class_key: String, listing: String, name: String): Compi
 }
 
 func described_function_declaration(asked: String, function: Model.FunctionModel): Compiler.Value? {
-    var binding = function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var integer = context.scalar_type("Integer")
     if asked == "name" {
         return values.described_text(bound_pattern.function)
@@ -960,8 +962,8 @@ func is_read_through_a_declaration(asked: String): Boolean {
 
 func function_read_through_its_declaration(function: Model.FunctionModel, asked: String): Compiler.Value? {
     var calls = Calls(context, values)
-    var binding = function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     fallback not bound_pattern.class_key.is_empty and not bound_pattern.function.starts_with("_")
     fallback bound_pattern.class_key != context.program.entry
     var declaration = member_declaration(bound_pattern.class_key, "functions", bound_pattern.function)
@@ -971,7 +973,7 @@ func function_read_through_its_declaration(function: Model.FunctionModel, asked:
 
 func walked_value(function: Model.FunctionModel): Compiler.Value? {
     var literals = Literals(context, values)
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var walk_copy = function.walk_copy_or_empty()
     if binding.member_type and not walk_copy.walked_object and binding.member_type.kind == 'enumeration' {
         return literals.enum_value(binding.member, binding.member_type)
@@ -996,7 +998,7 @@ func walked_value(function: Model.FunctionModel): Compiler.Value? {
 
 # ../../../../spite_documentation/reflection.md#a-class-and-an-instance-of-it
 func walked_field(function: Model.FunctionModel): Compiler.Value? {
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var walk_copy = function.walk_copy_or_empty()
     fallback walk_copy.walked_object
     var object = walked_object_read(function)
@@ -1016,7 +1018,7 @@ func walked_object_read(function: Model.FunctionModel): Compiler.Value {
 
 func bound_singleton_question(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
     var function = context.current_function
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     fallback member.name == "is_singleton" and binding.member_type
     var asked = member.target
     var names_the_class = false
@@ -1043,7 +1045,7 @@ func names_the_walked_attribute(described: Compiler.Expression?, function: Model
 }
 
 func bound_class_object(function: Model.FunctionModel): Compiler.Value {
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     crash binding.member_type
     var reflection = Reflection(context, values)
     if binding.member_type.is_nullable {
@@ -1318,7 +1320,7 @@ func bound_member_read(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpress
 # ../../../../spite_documentation/reflection.md#an-instance-indexed-by-a-declaration
 func indexes_the_bound_member(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Boolean {
     var function = context.current_function
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     fallback binding.member_type
     var key = index.index
     var names_the_member = false
@@ -1400,7 +1402,7 @@ func bound_attribute_object(index: AbstractSyntaxTree.Shapes.Expressions.IndexEx
     var reflection = Reflection(context, values)
     fallback indexes_the_bound_member(index)
     var function = context.current_function
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var listed = index.target
     var item = literals.this_value()
     var instance = ""
@@ -1452,7 +1454,7 @@ func bound_attribute_read(
 func bound_member_of(item: Compiler.Value, function: Model.FunctionModel): Compiler.Value {
     var calls = Calls(context, values)
     var read = bound_member_value(item, function)
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     if not binding.chained_function.is_empty {
         read = calls.chained_call(read, function)
     }
@@ -1469,7 +1471,7 @@ func bound_member_of(item: Compiler.Value, function: Model.FunctionModel): Compi
 }
 
 func bound_member_value(item: Compiler.Value, function: Model.FunctionModel): Compiler.Value {
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var calls = Calls(context, values)
     if item.value_type.kind == 'handle' {
         return handle_member(item, binding.member)
@@ -1729,13 +1731,14 @@ func is_the_name(written: Compiler.Expression?, name: String): Boolean {
 func union_member_name_of(union_type: Model.Type, name: String): String {
     var fitting = Fitting(context, values)
     var united = fitting.union_model_of(union_type)
-    if not united.members.first {
+    var held = united.members.first
+    if not held {
         return name
     }
-    if not context.has_a_class(united.members.first) {
+    if not context.has_a_class(held) {
         return name
     }
-    var model = context.class_of(united.members.first)
+    var model = context.class_of(held)
     if model.attribute_named(name) {
         return name
     }

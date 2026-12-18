@@ -80,6 +80,7 @@ func takes_what_it_meets(target: Model.ClassModel, function: Model.FunctionModel
     fallback function.declared and function.declared.is_a_conversion and function.answer
     fallback function.answer.name == target.key and function.parameters.count == 1
     var taken = function.parameters[0]
+    crash taken
     var typed = TypedCopies(context, values)
     fallback typed.is_open(taken.parameter_type)
     var copied = typed.copied_type(given, taken.parameter_type)
@@ -226,8 +227,9 @@ func member_converted(json: Model.ClassModel, given: Model.Type, member: Model.T
     var json_type = json.type_of_an_instance()
     var receiver = values.unused_receiver_of(json_type)
     var answered = HighIntermediaryRepresentation.Values.Call(conversion, receiver, arguments, "", "")
-    crash conversion.answer
-    if not conversion.answer.is_nullable {
+    var answer_type = conversion.answer
+    crash answer_type
+    if not answer_type.is_nullable {
         return answered
     }
     return HighIntermediaryRepresentation.Values.Conversion(json_type, 'proven', answered, "")
@@ -285,20 +287,7 @@ func conversion_model(owner: Model.ClassModel, answered: Model.Type, given: Mode
     var parts = owner.key.split(".")
     var name = parts.last
     crash name is String
-    var made = Model.FunctionModel(
-        name,
-        owner.key,
-        answered,
-        null,
-        declared,
-        null,
-        null,
-        null,
-        true,
-        true,
-        false,
-        false,
-    )
+    var made = Model.FunctionModel(name, owner.key, answered, null, declared, null, null, null, true, true, false, false)
     var parameter = Model.ParameterModel("from", given, false)
     made.parameters.append(parameter)
     made.placed_at_line = 1

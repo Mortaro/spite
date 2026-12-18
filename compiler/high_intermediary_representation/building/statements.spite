@@ -86,7 +86,7 @@ func open_the_statements(written: List<Compiler.WrittenStatement>): OpenedStatem
 
 func is_the_programs_code(): Boolean {
     var library = Mapping.LibraryFile()
-    var path = state.context.path
+    var path = state.context.path()
     return not library.holds(path)
 }
 
@@ -259,12 +259,13 @@ func log_a_value(value: Compiler.Value?, line: Integer) {
 
 # ../../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
 func note_what_the_next_pass_starts_proven(reads_start: Integer) {
-    crash state.context.loop_bases.last
+    var base = state.context.loop_bases.last
+    crash base
     var index = reads_start
     while index < state.context.narrowed_reads.count {
         var read = state.context.narrowed_reads[index]
         var frame = state.context.scope.frame_of(read.shown)
-        var is_proven_again_in_the_body = read.proven_in_frame < state.context.loop_bases.last and frame >= state.context.loop_bases.last
+        var is_proven_again_in_the_body = read.proven_in_frame < base and frame >= base
         if is_proven_again_in_the_body {
             read.next_pass_start = state.context.scope.stamp_of(read.shown)
         }
@@ -424,7 +425,7 @@ func note_a_lone_hole(statement: AbstractSyntaxTree.Shapes.Statements.VariableSt
     fallback written.pieces.count == 1
     var only = written.pieces[0]
     fallback only.text.is_empty and only.hole
-    var path = state.context.path
+    var path = state.context.path()
     var key = "{path}:{statement.line}:{statement.name}"
     if state.context.hole_is_text {
         state.context.text_holes.append(key)
@@ -562,8 +563,9 @@ func is_a_bare_path(written: Compiler.Expression?): Boolean {
 func last_line_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration?): Integer {
     crash declaration
     crash declaration.body
-    crash declaration.body.statements.last
-    return declaration.body.statements.last.line
+    var last = declaration.body.statements.last
+    crash last
+    return last.line
 }
 
 func note_a_maybe_boolean(condition: Compiler.Expression?, linked: Compiler.Expression?) {
@@ -632,8 +634,9 @@ func note_a_proven_read_check(condition: Compiler.Expression?, keyword: String) 
         site.check = state.context.scope.check_of(written)
         site.keyword = keyword
         var since = 0
-        if state.context.loop_bases.last {
-            since = state.context.loop_bases.last
+        var innermost = state.context.loop_bases.last
+        if innermost {
+            since = innermost
         }
         var called_since = state.context.scope.stamp_of(written) < state.context.logged_calls.count
         var is_a_loop_proof = false
@@ -707,8 +710,9 @@ func note_a_proven_condition(condition: Compiler.Expression?) {
     state.context.rechecked_path = fact_path
     state.context.rechecked_site = null
     var since = 0
-    if state.context.loop_bases.last {
-        since = state.context.loop_bases.last
+    var innermost = state.context.loop_bases.last
+    if innermost {
+        since = innermost
     }
     if state.context.loop_condition_since >= 0 {
         since = state.context.loop_condition_since
@@ -735,8 +739,9 @@ func note_a_repeated_check(condition: Compiler.Expression?, line: Integer) {
     var function = state.context.current_function
     var depth = state.context.scope.narrowed.count
     var opening_line = 0
-    if state.context.block_statements.first {
-        opening_line = state.context.block_statements.first.line
+    var opening = state.context.block_statements.first
+    if opening {
+        opening_line = opening.line
     }
     var statement_total = state.context.block_statements.count
     var block = "{function.owner}.{function.name}|{depth}|{statement_total}|{opening_line}"
@@ -800,8 +805,9 @@ func note_a_proven_nonzero(condition: AbstractSyntaxTree.Shapes.Expressions.Bina
 
 func proof_inside_the_loop(path: String): String? {
     var since = 0
-    if state.context.loop_bases.last {
-        since = state.context.loop_bases.last
+    var innermost = state.context.loop_bases.last
+    if innermost {
+        since = innermost
     }
     fallback state.context.scope.frame_of(path) >= since
     return state.context.scope.check_of(path)
@@ -813,9 +819,9 @@ func note_a_check_that_always_holds(condition: Compiler.Value, keyword: String, 
     if condition.class == HighIntermediaryRepresentation.Values.WholeNumber {
         holds = condition.number != 0
     }
-    var is_a_copy = state.context.builds_one_of_many_copies
+    var is_a_copy = state.context.builds_one_of_many_copies()
     fallback holds and not is_a_copy
-    var path = state.context.path
+    var path = state.context.path()
     var library = Mapping.LibraryFile()
     fallback not library.is_written_by_the_compiler(path) and not library.holds(path)
     crash written
@@ -841,10 +847,10 @@ func note_a_decided_condition(
     var holds = decided.number != 0
     var is_a_check = keyword == "fallback" or keyword == "crash"
     fallback not is_a_check or not holds
-    var is_a_copy = state.context.builds_one_of_many_copies
+    var is_a_copy = state.context.builds_one_of_many_copies()
     var reads_a_setting = state.context.folded_build_reads > build_reads_before
     fallback not is_a_copy and not reads_a_setting
-    var path = state.context.path
+    var path = state.context.path()
     var library = Mapping.LibraryFile()
     fallback not library.is_written_by_the_compiler(path)
     crash written
@@ -921,7 +927,7 @@ func note_a_terminal_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatem
 }
 
 func note_a_counted_list(name: String, written: Compiler.Expression?) {
-    if Written.Reads().is_a_read(written) {
+    if WrittenReads().is_a_read(written) {
         crash written
         note_a_count_call(name, written)
     }
@@ -937,9 +943,10 @@ func note_a_lowered_count(name: String, lowered: AbstractSyntaxTree.Shapes.Expre
     var right = lowered.right
     var takes_a_literal = right.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
     fallback lowered.operator == 'minus' and takes_a_literal
-    if Written.Reads().is_a_read(lowered.left) {
-        crash lowered.left
-        note_a_count_call(name, lowered.left)
+    var counted = lowered.left
+    if WrittenReads().is_a_read(counted) {
+        crash counted
+        note_a_count_call(name, counted)
     }
 }
 
@@ -961,9 +968,10 @@ func note_a_literal_list(name: String, literal: AbstractSyntaxTree.Shapes.Expres
 }
 
 func note_a_count_call(name: String, counted: Compiler.Expression) {
-    var callee = Written.Reads().read_named(counted, "count")
-    fallback callee
-    note_a_count_member(name, callee)
+    var callee = WrittenReads().read_named(counted, "count")
+    if callee {
+        note_a_count_member(name, callee)
+    }
 }
 
 func note_a_count_member(name: String, callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
@@ -1130,7 +1138,7 @@ func forget_after_an_own_call(called: String) {
     var function = state.context.current_class.function_named(called)
     fallback function
     fallback function.declaration
-    var reader = Written.Attributes()
+    var reader = WrittenAttributes()
     var names = reader.of(function.declaration)
     var index = 0
     while index < names.count {
@@ -1247,7 +1255,7 @@ func built_up_to_its_else_if(
 
 # ../../../PROOFS.md#a-value-proven-present-is-a-t
 func note_a_check_of_a_proven_value(written: Compiler.Expression?, condition: Compiler.Value, keyword: String) {
-    var is_a_copy = state.context.builds_one_of_many_copies
+    var is_a_copy = state.context.builds_one_of_many_copies()
     fallback not is_a_copy
     var tested_written = written
     var tested_condition = condition
@@ -1307,7 +1315,7 @@ func note_a_plain_local(
     local_type: Model.Type,
 ) {
     fallback not local_type.is_nullable
-    var is_a_copy = state.context.builds_one_of_many_copies
+    var is_a_copy = state.context.builds_one_of_many_copies()
     var written = statement.value
     var is_made = false
     if written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
@@ -1368,7 +1376,7 @@ func read_a_negated_fact(condition: Compiler.Expression?) {
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
         read_a_negated_binary(condition)
     }
-    if Written.Reads().is_a_read(condition) {
+    if WrittenReads().is_a_read(condition) {
         crash condition
         read_an_empty_question(condition)
     }
@@ -1407,9 +1415,10 @@ func read_a_negated_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
         state.context.scope.leave()
         return
     }
-    if Written.Reads().reads_a_count(binary.left) {
-        crash binary.left
-        loops.read_a_negated_count(binary, binary.left)
+    var left = binary.left
+    if WrittenReads().reads_a_count(left) {
+        crash left
+        loops.read_a_negated_count(binary, left)
         return
     }
     if binary.operator == 'greater' {
@@ -1417,9 +1426,10 @@ func read_a_negated_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
         return
     }
     fallback binary.operator == 'greater_or_equal'
-    if Written.Reads().is_a_read(binary.right) {
-        crash binary.right
-        loops.read_a_count(binary, binary.right)
+    var counted = binary.right
+    if WrittenReads().is_a_read(counted) {
+        crash counted
+        loops.read_a_count(binary, counted)
     }
 }
 
@@ -1462,7 +1472,7 @@ func build_fallback(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStat
     var parts = List<Compiler.Expression>()
     crashes.gather_the_parts(statement.condition, parts)
     var symbols = state.context.resolver.state.symbols
-    var path = state.context.path
+    var path = state.context.path()
     if parts.count < 2 or symbols.is_library_path(path) {
         var whole_holds = build_a_guard(statement, true)
         fallback whole_holds
@@ -1550,7 +1560,7 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
 # ../../../PROOFS.md#a-walk-over-known-classes-is-decided-while-compiling
 func leaves_a_walk_copy(condition: Compiler.Value): Boolean {
     var crashes = Crashes(state)
-    fallback state.context.current_function.is_a_walk_copy
+    fallback state.context.current_function.is_a_walk_copy()
     return crashes.is_decided_false(condition)
 }
 
@@ -1572,7 +1582,7 @@ func runs_a_call(written: Compiler.Expression?): Boolean {
     if holds_a_call(written) {
         return true
     }
-    var getters = Written.Getters()
+    var getters = WrittenGetters()
     return getters.reads_a_getter(state.context, written)
 }
 
@@ -1674,11 +1684,12 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         read_a_bound_at_most(binary)
         return
     }
+    var counted = binary.left
     var counts = binary.operator == 'equal_equal' or binary.operator == 'greater_or_equal' or binary.operator == 'greater'
     counts = counts or binary.operator == 'not_equal'
-    if counts and Written.Reads().reads_a_count(binary.left) {
-        crash binary.left
-        read_a_count_fact(binary, binary.left)
+    if counts and WrittenReads().reads_a_count(counted) {
+        crash counted
+        read_a_count_fact(binary, counted)
         return
     }
     fallback binary.operator == 'equal_equal'
@@ -1715,16 +1726,18 @@ func class_tested_expression(written: Compiler.Expression?): Compiler.Expression
 
 func read_a_not_empty(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression) {
     fallback unary.operator == 'not'
-    if Written.Reads().is_a_read(unary.operand) {
-        crash unary.operand
-        read_an_empty_question(unary.operand)
+    var asked = unary.operand
+    if WrittenReads().is_a_read(asked) {
+        crash asked
+        read_an_empty_question(asked)
     }
 }
 
 func read_an_empty_question(asked: Compiler.Expression) {
-    var callee = Written.Reads().read_named(asked, "is_empty")
-    fallback callee
-    read_an_empty_member(callee)
+    var callee = WrittenReads().read_named(asked, "is_empty")
+    if callee {
+        read_an_empty_member(callee)
+    }
 }
 
 func read_an_empty_member(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
@@ -1747,10 +1760,14 @@ func read_an_empty_member(callee: AbstractSyntaxTree.Shapes.Expressions.MemberEx
     state.facts_types.append(present)
 }
 
-func read_a_count_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, counted: Compiler.Expression) {
-    var callee = Written.Reads().read_named(counted, "count")
-    fallback callee
-    read_a_counted_member(binary, counted, callee)
+func read_a_count_fact(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    counted: Compiler.Expression,
+) {
+    var callee = WrittenReads().read_named(counted, "count")
+    if callee {
+        read_a_counted_member(binary, counted, callee)
+    }
 }
 
 func read_a_counted_member(
@@ -1806,7 +1823,10 @@ func count_limit_of(limit: Compiler.Expression?): Integer {
     return -1
 }
 
-func read_a_turned_bound(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, counted: Compiler.Expression) {
+func read_a_turned_bound(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    counted: Compiler.Expression,
+) {
     var loops = Loops(state)
     fallback binary.operator == 'greater'
     crash binary.right

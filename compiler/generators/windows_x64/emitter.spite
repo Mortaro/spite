@@ -57,11 +57,11 @@ func emitted(): Buffer {
     state.span_keys.append("_stop_and_small_blocks")
     state.span_starts.append(0)
     var rescues = CrashRescues(state)
-    if rescues.rescues {
+    if rescues.rescues() {
         rescues.emit_the_crash_rescue()
     }
     runtime_routines.emit_the_stop_routine()
-    if rescues.rescues {
+    if rescues.rescues() {
         rescues.emit_the_rescued_call()
         rescues.emit_the_rescued_check_point()
     }
@@ -246,9 +246,10 @@ func emit_block(function: LowIntermediaryRepresentation.LowFunction, block_index
     state.instruction_position = 0
     state.skipped_position = -1
     block.instructions.each(emit_instruction)
+    var last = block.instructions.last
     var ends = false
-    if block.instructions.last {
-        ends = state.allocation.answers.ends_the_block(block.instructions.last)
+    if last {
+        ends = state.allocation.answers.ends_the_block(last)
     }
     var following = block_index + 1
     if not ends and following < function.blocks.count {

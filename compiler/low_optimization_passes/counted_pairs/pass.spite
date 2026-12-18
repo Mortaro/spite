@@ -17,7 +17,7 @@ func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
 
 # ../../../OPTIMIZATIONS.md#every-loop-after-lowering-settles-with-no-round-limit
 func transformed(): LowIntermediaryRepresentation.LowFunction {
-    if function.is_resumable or not retains_anything {
+    if function.is_resumable or not retains_anything() {
         return function
     }
     find_the_entries()
@@ -35,7 +35,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     return function
 }
 
-func get_retains_anything(): Boolean {
+func retains_anything(): Boolean {
     var block_index = 0
     while block_index < function.blocks.count {
         var block = function.blocks[block_index]
@@ -117,17 +117,18 @@ func successors_of(block_index: Integer): List<Integer> {
     var found = List<Integer>()
     var block = function.blocks[block_index]
     crash block
-    if block.instructions.last {
-        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
-            found.append(block.instructions.last.block)
+    var last = block.instructions.last
+    if last {
+        if last.class == LowIntermediaryRepresentation.Instructions.Jump {
+            found.append(last.block)
             return found
         }
-        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
-            found.append(block.instructions.last.when_true)
-            found.append(block.instructions.last.when_false)
+        if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+            found.append(last.when_true)
+            found.append(last.when_false)
             return found
         }
-        if ends_the_block(block.instructions.last) {
+        if ends_the_block(last) {
             return found
         }
     }
@@ -183,11 +184,12 @@ func only_halts(block_index: Integer): Boolean {
     var block = function.blocks[block_index]
     crash block
     fallback is_quiet(block_index)
-    fallback block.instructions.last
-    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Stop {
-        return not block.instructions.last.continues
+    var last = block.instructions.last
+    fallback last
+    if last.class == LowIntermediaryRepresentation.Instructions.Stop {
+        return not last.continues
     }
-    return block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Exit
+    return last.class == LowIntermediaryRepresentation.Instructions.Exit
 }
 
 func is_quiet(block_index: Integer): Boolean {
