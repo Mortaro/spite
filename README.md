@@ -30,7 +30,7 @@ func Battle() {
     var monsters = [Monster("slime", 12), Monster("ghost", 0), Monster("troll", 30)]
     var standing = monsters.filter_alive().sum_health()
     console.print("health still standing:", standing)
-    var troll = monsters.last()
+    var troll = monsters.last
     crash troll
     show_name(troll)
     show_health(troll)
@@ -50,7 +50,7 @@ Nobody wrote `filter_alive` or `sum_health`. `List` has templates, `filter_<memb
 compiler writes the two this program calls for `Monster`, then fuses the chain into one loop with no list in between.
 `show_name` and `show_health` are the same idea turned on your own code: `show_attribute` takes a
 `AttributeDeclaration`, so naming an attribute in its place makes the compiler write a typed function for it,
-one for `name` and one for `health`. `monsters.last()` may find nothing, so it is a `Monster?`, and `crash troll`
+one for `name` and one for `health`. `monsters.last` may find nothing, so it is a `Monster?`, and `crash troll`
 says an empty list here is a bug: after it, `troll` is a `Monster`. Nothing is looked up while the program runs, and
 whatever it does not call is not in the executable ([collections.md](collections.md),
 [metaprogramming.md](metaprogramming.md)).

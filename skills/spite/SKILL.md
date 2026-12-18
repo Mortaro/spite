@@ -290,7 +290,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   error), and a function reading every attribute whatever it holds takes `AttributeDeclaration`. A bare
   `Attribute` is refused, and so is listing an instance's attributes as a value (`var attributes =
   held.attributes`, `.values()`, `.keys()`, a run-time name): walk them, and take names from the class
-  (`Monster.attributes.keys()`). `.value = x` writes through the attribute's own class only; `.instance` (the walked object) exists only in a
+  (`Monster.attributes.keys`). `.value = x` writes through the attribute's own class only; `.instance` (the walked object) exists only in a
   walk. `Call` of a declaration known only while running fills no arguments, and `part()` of a class known only
   while running answers a `Console.Debuggable`.
 - A function declaration carries a list of wrappers that run around every call of it. A package adds one while
@@ -352,7 +352,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - A comparison is a call on its left side (`a == b` is `a.equals(b)`, `a < b` is `a.less_than(b)`), so the right side goes into the left's type like any argument: write the wider number on the left, `total > count` with a `Long` `total`, `color_type == buffer[0]` with an `Integer` `color_type` (a `Byte?`; a missing byte equals no number). The other order is swapped by the compiler with a `fixed:` line when the swapped form fits, and refused naming both fixes (narrow by hand on its own line, or swap the sides) where it cannot rewrite the line. Where neither order fits (an `UnsignedInteger` or `UnsignedLong` beside a signed number) it is the assignment's error: narrow one side first. Arithmetic also wants the wider operand first.
 - A number put into a narrower one is `null` when it does not fit: `var small: Tiny? = count`, then narrow `small`; `var small: Tiny = count` compiles only where the compiler proves it fits: inside `if count >= smallest and count <= largest { }`, or past `fallback held and held <= largest` for a `T?` local `held`. A decimal into a whole number or a `Double` into a `Float` is written only on its own line, `var whole: Integer? = reading`, or `var whole: Integer = reading` where a condition that holds bounds it on both sides (`if reading >= smallest and reading <= largest { }`); `if reading > largest or reading < smallest { return 0 }` does not bound a decimal, since `nan` fails every comparison and gets past it.
 - A whole number of three or more digits (not a power of ten or two) is named by a private attribute
-  (`var _days_in_400_years = 146097`), except the answer a test compares in its `crash`: `crash boxes.count() == 1001`
+  (`var _days_in_400_years = 146097`), except the answer a test compares in its `crash`: `crash boxes.count == 1001`
   inside a `test_...` function stands as written, and so does a number that is a tag attribute's whole value
   (`attack_speed={1.2}`, `width={146}`, `key={146}`: the prop names it, in a `--hot-reload` build too; `width={146 * scale}`
   still needs a name, and a private attribute read only as one prop's whole value is inlined into the brace for you, `fixed:`),
@@ -479,7 +479,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `List<Health>` compiles while the body only does what a `List<Health>` can, and `items.append(sword)` in it is
   `a Sword cannot be used where a Health is needed: ..., in its copy for (List<Health>) that the call at line 3 in
   Armory.Armory makes`. A list is never cast: a value whose class is known only while running reaches the function as written. Constructors are copied too, and a variadic parameter whose values are all of one class.
-- `list.sum()` adds the members with their own `+` (numbers, text, any class with `sum(other)`) and answers a `T?`,
+- `list.sum` adds the members with their own `+` (numbers, text, any class with `sum(other)`) and answers a `T?`,
   `null` when empty; `list.sum_by(measure)` adds what a function answers for each, in the number class it answers (`Float`, `Long`, `Integer`, ...).
 - Bytes are a `Buffer` (`Buffer()`, `append(byte)`), never a list: `List<Byte>` is an error, written or made (a literal
   of `Byte` items, except `var bytes = [a, b]`, rewritten to `Buffer()` and appends, a call answering one such as `map_<plural>` over a `Byte` attribute, a generic class of yours bound

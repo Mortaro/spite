@@ -216,7 +216,7 @@ reads as `null`.
 ## Time zones
 
 `TimeZones()` is the database. `find(identifier)` answers the zone with an IANA identifier such as
-`"America/New_York"`, or `null` when the database has none by that identifier; `utc()` is UTC;
+`"America/New_York"`, or `null` when the database has none by that identifier; `utc` is UTC;
 `fixed_offset(offset)` is a zone that is
 always the same distance from UTC; `system()` is the zone the machine is set to, for showing times to the person
 at it, or `null` when the system cannot name or open it. Nothing uses it unless it is asked for by name, so a program never depends on the machine's zone by
@@ -335,7 +335,7 @@ func TimeOffsets() {
     var launch = Instant(launch_since_1970)
     var india_offset = Duration(_india_offset_minutes, 'minutes')
     var india = zones.fixed_offset(india_offset)
-    var universal = zones.utc()
+    var universal = zones.utc
     var india_text = launch.to_string_in(india)
     var universal_text = launch.to_string_in(universal)
     console.print(india.identifier, india_text, universal.identifier, universal_text)

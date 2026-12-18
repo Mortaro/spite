@@ -38,9 +38,9 @@ starting a statement of its own: `[Root].each(registry.register)` below another 
 | `remove_where(test)` / `remove_where_<member>()` | | removes every element the test is true for, in one pass, keeping the rest in order ([below](#removing-many-at-once)) |
 | `truncate(count)` | | keeps the first `count` elements and releases the rest; nothing happens when `count` is out of range |
 | `swap(first, second)` | | exchanges two elements; nothing happens when either is out of range |
-| `remove_first()` / `remove_last()` | `T?` | removes and returns it; `null` when empty, like `first()` |
-| `first()` / `last()` | `T?` | `null` when empty, like `[]`: narrow it, `crash first` or `if first { }` |
-| `count()` / `is_empty()` | `Integer` / `Boolean` | `count()` is only ever the list's size |
+| `remove_first()` / `remove_last()` | `T?` | removes and returns it; `null` when empty, like `first` |
+| `first` / `last` | `T?` | `null` when empty, like `[]`: narrow it, `crash first` or `if first { }` |
+| `count` / `is_empty` | `Integer` / `Boolean` | `count` is only ever the list's size |
 | `contains(value)` | `Boolean` | whether an element `==` `value`; on a list of a class, by the class's `equals` |
 | `index_of(value)` | `Integer?` | the place of the first element equal to `value`, or `null` when none is; compared like `contains` |
 | `clear()` / `reverse()` | | in place; `clear()` keeps the room the list had |
@@ -87,9 +87,9 @@ entry down, as `remove_at` does on a list.
 | `dictionary[key]` | `Value?` | `null` when the key is absent; it calls `get_at(key)`, which is only called through `[]` |
 | `contains(key)` | `Boolean` | |
 | `remove_at(key)` | | nothing happens when the key is absent |
-| `count()` / `is_empty()` | `Integer` / `Boolean` | |
+| `count` / `is_empty` | `Integer` / `Boolean` | |
 | `clear()` | | removes every entry |
-| `keys()` / `values()` | `List<Key>` / `List<Value>` | a fresh list, in insertion order |
+| `keys` / `values` | `List<Key>` / `List<Value>` | a fresh list, in insertion order |
 | `copy()` / `deep_copy()` | `Dictionary<Key, Value>` | `deep_copy()` copies the values and keeps the same keys, so an object key stays that one object |
 
 `Dictionary` always names both types, in a written type and in `Dictionary<Key, Value>()` alike: `Dictionary<String>`
@@ -103,7 +103,7 @@ func DictionaryTasks() {
     inventory["sword"] = 1
     inventory["potion"] = 4
     inventory["potion"] = 6
-    var inventory_count = inventory.count()
+    var inventory_count = inventory.count
     console.print("count", inventory_count)
     var has_shield = inventory.contains("shield")
     console.print("has shield", has_shield)
@@ -111,9 +111,9 @@ func DictionaryTasks() {
     console.print("potions", inventory["potion"])
     console.print("shields", inventory["shield"] == 0)
     var total = 0
-    var values = inventory.values()
+    var values = inventory.values
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         total = total + values[index]
         index = index + 1
     }
@@ -174,7 +174,7 @@ value types are, so a function taking a `Dictionary<String, Integer>` refuses a 
 The key type is what you look up by, and the dictionary finds a key the way that type means it:
 
 - **numbers** by their value: `Dictionary<Integer, String>` stores and hashes the number itself, never text made
-  from it, and `keys()` answers the numbers. A fraction is found by its value too, so `0.0` and `-0.0` are one key,
+  from it, and `keys` answers the numbers. A fraction is found by its value too, so `0.0` and `-0.0` are one key,
   and so is every `not_a_number`; every whole-number class (`Tiny`, `Byte`, `Short`, `UnsignedShort`, `Integer`,
   `UnsignedInteger`, `Long`, `UnsignedLong`) is a key by value too;
 - **text** by its bytes, and a `Boolean` by whether it is `true`;
@@ -195,7 +195,7 @@ func NumberKeysTasks() {
     names.remove_at(11)
     crash names[7]
     console.print("seven", names[7])
-    var ids = names.keys()
+    var ids = names.keys
     crash ids[0]
     var first_id = ids[0] + 100
     var joined_ids = ids.join(",")
@@ -487,7 +487,7 @@ func BulkRemovalDoc() {
     moving.remove_where_stopped()
     var kept = 0
     var row = 0
-    while row < velocities.count() {
+    while row < velocities.count {
         crash entities[row]
         var owner = entities[row]
         if not is_despawned(owner) {
@@ -500,8 +500,8 @@ func BulkRemovalDoc() {
     entities.remove_where(is_despawned)
     var joined = numbers.join(", ")
     var across = velocities.sum_across()
-    var rows = entities.count()
-    var moving_count = moving.count()
+    var rows = entities.count
+    var moving_count = moving.count
     console.print(joined, moving_count, across, rows)
 }
 
@@ -510,7 +510,7 @@ func is_odd(number: Integer): Boolean {
 }
 
 func is_despawned(entity: Integer): Boolean {
-    crash entity < despawned.count()
+    crash entity < despawned.count
     return despawned[entity]
 }
 ```
@@ -552,7 +552,7 @@ names a program calls. Text has members too: `names.map_upper_cases()` collects 
 | `remove_where_<member>()` | nothing: removes the elements where it is true, keeping the rest in order | take nothing, return `Boolean` |
 
 A member that does not fit is a compile error naming the member, what it is, and what the template needs.
-`count_` on a number is one of them, and names `sum_` instead: `count()` is only ever a collection's size.
+`count_` on a number is one of them, and names `sum_` instead: `count` is only ever a collection's size.
 `each_` on an attribute is another: reading a value only to discard it does nothing. `map_` on a test is a third:
 a `Boolean` member is a question about each element, never a value to collect, so `monsters.map_is_alive()` names
 `filter_is_alive()`, `count_is_alive()`, `any_is_alive()` and `all_is_alive()` instead.
@@ -662,7 +662,7 @@ func ListQuery() {
     items.append(shield)
     var potion = Item("potion", 10, true)
     items.append(potion)
-    var in_stock_count = items.filter_in_stock().count()
+    var in_stock_count = items.filter_in_stock().count
     console.print("in stock count", in_stock_count)
     var in_stock_price = items.filter_in_stock().sum_price()
     console.print("in stock price total", in_stock_price)
@@ -672,7 +672,7 @@ func ListQuery() {
     }
     var by_price = items.sort_by_price()
     var index = 0
-    while index < by_price.count() {
+    while index < by_price.count {
         console.print(by_price[index].name, by_price[index].price)
         index = index + 1
     }
@@ -689,7 +689,7 @@ sword 50
 
 `filter_<member>()` and `sort_by_<member>()` return a new list holding the same elements, each one referenced
 once more and not copied. A `Dictionary` answers every template but `remove_where_` and `find_index_by_` through its values: `inventory.sum_price()` is
-`inventory.values().sum_price()`.
+`inventory.values.sum_price()`.
 
 ```gdscript title=template_mistake/repository.spite
 var stars = 0
@@ -708,7 +708,7 @@ but 'count_' needs it to return Boolean (to add up a numeric member use 'sum_sta
 ```
 
 **A `while` that only does what a template does becomes the template**: a
-counter walking a list from `0` to its `count()`, doing nothing with each element but what one template does
+counter walking a list from `0` to its `count`, doing nothing with each element but what one template does
 with one of its members, or what `each`, `filter`, `count`, `sum_by`, `find`, `any` or `all` does with a
 function passed the element, on a list of anything, numbers and text included. Loops that need the index, pass
 more than the element, stop early for another reason, or walk state keep their `while`. A function that needs more than the element
@@ -731,7 +731,7 @@ func TemplateLoopError() {
     var items = [Item(3), Item(5)]
     var total = 0
     var index = 0
-    while index < items.count() {
+    while index < items.count {
         total = total + items[index].price
         index = index + 1
     }
@@ -824,7 +824,7 @@ func PostStages() {
     var drafts = posts.count_draft()
     var anything_archived = posts.any_archived()
     posts.remove_where_archived()
-    var left = posts.count()
+    var left = posts.count
     console.print(shown, drafts, anything_archived, left)
 }
 ```
@@ -869,11 +869,11 @@ answers for each name, in order, and a function answering `Integer?` makes a `Li
 have no members of their own for a template to name). On a long list the compiler may run `each`, `map` and their
 `_with_index` forms across the thread pool when it proves the calls independent; `map` still answers in order
 ([concurrency.md](concurrency.md#each-and-map-given-a-function-run-in-bands)). A `Dictionary` takes `each`, `filter` and `sum_by` directly,
-through its values; for the other forms ask for the values first, as in `team.values().any(is_short)`. A function that
+through its values; for the other forms ask for the values first, as in `team.values.any(is_short)`. A function that
 answers the wrong type is an error naming the form: `any`, `all`, `count` and `find` want `Boolean`, `sum_by` a
 number (`'sum_by(shout)': 'shout' is a String, but 'sum_by' needs it to return a number`, and one answering an
 `Integer?` is told to narrow it in a function of its own), `sort_by` a number or text. `remove_where(f)` is for a `List` only; a `Dictionary` has no `remove_where`, since
-its templates work on a copy of its values: walk `keys()` and call `remove_at(key)` for each key to remove.
+its templates work on a copy of its values: walk `keys` and call `remove_at(key)` for each key to remove.
 
 ```gdscript title=passed_function/greeter.spite
 var console = Console()
@@ -906,15 +906,15 @@ func say_hello(name: String) {
 }
 
 func is_short(name: String): Boolean {
-    return name.length() < 6
+    return name.length < 6
 }
 
 func is_long(name: String): Boolean {
-    return name.length() > 6
+    return name.length > 6
 }
 
 func doubled_length(name: String): Integer {
-    return name.length() * 2
+    return name.length * 2
 }
 ```
 ```output
@@ -945,7 +945,7 @@ func MappedNames() {
 }
 
 func shout(name: String): String {
-    return name.upper_case()
+    return name.upper_case
 }
 
 func placed_name(name: String, place: Integer): String {
@@ -1026,9 +1026,9 @@ func double_of(weight: Float): Float {
 
 ### Sum adds the members up
 
-`sum()` adds a list's members with their own `+`, so it works on a list of any class that has one: numbers, text,
+`sum` adds a list's members with their own `+`, so it works on a list of any class that has one: numbers, text,
 or a class of yours with `func sum(other: Step): Step`. It answers the element's type, or `null` for an empty list,
-so `var total = counts.sum()` is followed by `crash total` where the list cannot be empty. A list of a class without
+so `var total = counts.sum` is followed by `crash total` where the list cannot be empty. A list of a class without
 `+` is an error naming its missing `sum(other)`. `sum_by(measure)` adds what a function answers for each member
 instead, in the class that function answers, `0` for an empty list (above).
 
@@ -1037,13 +1037,13 @@ var console = Console()
 
 func ListSum() {
     var counts = [3, 4, 5]
-    var total = counts.sum()
+    var total = counts.sum
     crash total
     var words = ["ab", "cd"]
-    var joined = words.sum()
+    var joined = words.sum
     crash joined
     var empty = List<Integer>()
-    var nothing = empty.sum()
+    var nothing = empty.sum
     console.print(total, joined, nothing)
 }
 ```
@@ -1065,7 +1065,7 @@ walks nothing. A step of 0 never reaches its end: written as a number it is an e
 written out is rewritten to `from..to` with a `fixed:` line; any other step keeps the constructor. A range holds
 only `from`, `to` and `step`, never a list, and has the forms of a `List` that make sense on numbers: `each`, `map`,
 `filter`, `count` (with or without a test), `sum`, `any`, `all`, `find`, `contains`, `first`, `last`, `is_empty`,
-`reversed()` (the same numbers the other way) and `to_list()`, plus `each_with_index` and `map_with_index`, whose
+`reversed` (the same numbers the other way) and `to_list()`, plus `each_with_index` and `map_with_index`, whose
 index is the place in the walk, from 0. `each` and `map` walk the numbers themselves, with no list made first (only
 `map`'s answer is a list), and run across the thread pool like a list's when the compiler proves the calls
 independent.
@@ -1080,12 +1080,12 @@ func Ranges() {
     console.print(joined)
     var count = 4
     var indices = 0..count - 1
-    var total = indices.sum()
+    var total = indices.sum
     var downward = Range(10, 0, -5)
     var listed = downward.to_list()
     var joined_down = listed.join(" ")
     var empty = 0..-1
-    var empty_count = empty.count()
+    var empty_count = empty.count
     console.print(total, joined_down, empty_count)
 }
 
@@ -1195,8 +1195,8 @@ calls, as the program's own code would. A private member (`_name`) of the elemen
 in any build.
 
 A `Dictionary`'s templates are written the same way, in `common/spite/dictionary.spite`: their parameter is
-`member: AttributeDeclaration`, read on a `$value_type`, and each walks a copy of the values, `var listed = values()`,
-so `inventory.sum_price()` is `inventory.values().sum_price()` and a member that changes the dictionary while the
+`member: AttributeDeclaration`, read on a `$value_type`, and each walks a copy of the values, `var listed = values`,
+so `inventory.sum_price()` is `inventory.values.sum_price()` and a member that changes the dictionary while the
 template runs changes nothing the walk sees. There is no `remove_where_` among them, since removing from that copy
 would remove nothing.
 
@@ -1209,7 +1209,7 @@ more template, exactly like the library's:
 
 ```gdscript title=spite/list.spite
 func average_member(member: AttributeDeclaration): Float? {
-    var item_count = count()
+    var item_count = count
     fallback item_count != 0
     var total = 0.0
     var index = 0

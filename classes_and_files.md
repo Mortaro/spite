@@ -1,7 +1,7 @@
 # Classes and files
 
 Every `.spite` file is exactly one class, named by PascalCasing the file name: `person.spite` is `Person`,
-`repository_list.spite` is `RepositoryList`. The compiler spells it with `String`'s own `pascal_case()`
+`repository_list.spite` is `RepositoryList`. The compiler spells it with `String`'s own `pascal_case`
 ([standard_library.md](standard_library.md#snake-camel-and-pascal-case)), so a file and its class follow the one
 casing rule a program uses. This cannot be changed: there is no `class` keyword and no way to
 put two classes in one file. Every other file of the program is another class, and a folder is a class too, the one whose own
@@ -48,7 +48,7 @@ names it, says so, and compiles again:
     BadFolder: fixed: the folder 'BadFolder' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'bad_folder'
     game.spite:5: fixed: 'load "Engine-Plugin"' named the folder 'Engine-Plugin', which is renamed 'engine_plugin'; changed it to 'load "engine_plugin"' (in Game.Game)
 
-The right spelling is the name's `snake_case()` ([standard_library.md](standard_library.md#snake-camel-and-pascal-case)),
+The right spelling is the name's `snake_case` ([standard_library.md](standard_library.md#snake-camel-and-pascal-case)),
 its words in lowercase, joined by one `_`: `ToolHelper`, `toolHelper`, `tool-helper`,
 `tool helper`, `tool.helper`, `tool__helper` and `tool_helper_` are all `tool_helper`. A class name needs nothing,
 since `ToolHelper` names `tool_helper.spite` either way, and only the last folder of a `load` is read as a root, so
@@ -80,15 +80,15 @@ The program's own folder, the one being compiled, is never renamed.
 `XYPlot` is the words `xy` and `plot`, and `HTTPHelper` is `http` and `helper`: capitals in a row are one word, and
 the capital in front of a lowercase letter starts the next. So the file of `XYPlot` is `xy_plot.spite`, and writing
 `XYPlot` or `XyPlot` names the class of `xy_plot.spite`, which the compiler calls `XyPlot`, its file's name in
-`pascal_case()`. The rule is the library's `snake_case()`, which anyone can call
-([standard_library.md](standard_library.md#snake-camel-and-pascal-case)): `"XYPlot".snake_case()` is `"xy_plot"`.
+`pascal_case`. The rule is the library's `snake_case`, which anyone can call
+([standard_library.md](standard_library.md#snake-camel-and-pascal-case)): `"XYPlot".snake_case` is `"xy_plot"`.
 
 ```gdscript title=capitals_in_a_row/capitals_in_a_row.spite entry
 var console = Console()
 
 func CapitalsInARow() {
     var name = "XYPlot"
-    var words = name.snake_case()
+    var words = name.snake_case
     console.print(words)
 }
 ```
@@ -327,7 +327,7 @@ func NamedThroughItsClass() {
     var pet: Shelter.Pet = cat
     shelter.take(pet)
     var name = named(pet)
-    var taken = shelter.taken.count()
+    var taken = shelter.taken.count
     console.print(name, taken)
 }
 
@@ -405,9 +405,9 @@ func TeamRoster() {
     members.append(first_member)
     var second_member = Member()
     members.append(second_member)
-    var members_count = members.count()
+    var members_count = members.count
     console.print("count", members_count)
-    crash members.count() == 2
+    crash members.count == 2
     console.print("first name", members[0].name, "level", members[0].level)
 }
 ```
@@ -855,8 +855,8 @@ func Radio() {
     news.messages.append("storm tonight")
     music.messages.append("song")
     news_again.messages.append("roads closed")
-    var news_count = news.messages.count()
-    var music_count = music.messages.count()
+    var news_count = news.messages.count
+    var music_count = music.messages.count
     var music_number = music.number
     console.print(news == news_again, news == music, news_count, music_count, music_number)
 }
@@ -900,8 +900,8 @@ var words = Column<String>()
 func GenericSingleton() {
     numbers.values.append(1)
     again.values.append(2)
-    var number_count = again.values.count()
-    var word_count = words.values.count()
+    var number_count = again.values.count
+    var word_count = words.values.count
     console.print(numbers == again, number_count, word_count)
 }
 ```

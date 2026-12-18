@@ -173,7 +173,7 @@ counting, adding up or finding a member of each element) becomes that template, 
 (`this 'while' walked every element of 'items' only to add up 'price'; wrote 'var total = items.sum_price()'`); in a
 generic class or a walk, which are never rewritten, it is the error naming the template.
 The compiler only recognises the plain shape: `var index = 0` right before the loop, the condition
-`index < items.count()`, a last statement `index = index + 1`, and one statement in between that reads
+`index < items.count`, a last statement `index = index + 1`, and one statement in between that reads
 `items[index]` (directly, or through one `var item = items[index]` first). The index may be read nowhere else in the
 loop, and not after it. The one statement is a call of a member of the element (`item.restock()`), an `append` of the
 element or of a member to a list you declared just before, an `if` on a member or on a function that does the same
@@ -201,7 +201,7 @@ numbers or text is caught the same way. To call one of your own functions with e
 ([Passing a function for each element](collections.md#passing-a-function-for-each-element)).
 
 When you do need to walk a list by hand (because the body needs more than one call, you walk two lists, or stop
-early), index it. The loop's condition `index < names.count()` proves `names[index]` inside the body, so the read needs no
+early), index it. The loop's condition `index < names.count` proves `names[index]` inside the body, so the read needs no
 narrowing:
 
 ```gdscript title=while_basics/while_basics.spite entry
@@ -210,7 +210,7 @@ var console = Console()
 func WhileBasics() {
     var names = ["alpha", "beta", "gamma"]
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var number = index + 1
         console.print("{number}. {name}")
@@ -236,7 +236,7 @@ var console = Console()
 func EarlyExit() {
     var words = ["alpha", "beta", "stop", "gamma"]
     var index = 0
-    while index < words.count() and words[index] != "stop" {
+    while index < words.count and words[index] != "stop" {
         console.print(words[index])
         index = index + 1
     }
@@ -535,7 +535,7 @@ generic $item_type
 var items = List<$item_type>()
 
 func held_count(): Integer {
-    return items.count()
+    return items.count
 }
 ```
 ```gdscript title=generic_class_test_doc/generic_class_test_doc.spite entry
@@ -553,7 +553,7 @@ func GenericClassTestDoc() {
     var holds_numbers = counted.class == Storage<Integer>
     console.print(holds_words, holds_numbers)
     if counted.class == Storage<String> {
-        var first = counted.items.first()
+        var first = counted.items.first
         crash first
         console.print(first)
     }
@@ -586,7 +586,7 @@ generic $wanted_type
 func first(items: List<CodegenClassTestDoc.Shown>): $wanted_type? {
     var index = 0
     var found: $wanted_type? = null
-    while index < items.count() {
+    while index < items.count {
         var item = items[index]
         if item.class == $wanted_type {
             found = item
@@ -736,7 +736,7 @@ func TypeTestDoc() {
     components.append(glow)
     components.append(plain)
     var index = 0
-    while index < components.count() {
+    while index < components.count {
         var component = components[index]
         var key = key_of(component)
         var shown = shown_of(component)
@@ -882,7 +882,7 @@ func ReturnedLocalNarrowing() {
 }
 
 func rounded(scaled: Float): Integer {
-    var whole: Integer = scaled.round()
+    var whole: Integer = scaled.rounded
     return whole
 }
 ```
@@ -890,7 +890,7 @@ func rounded(scaled: Float): Integer {
 this value is a Float, which may not fit in an Integer: write 'var converted: Integer? = value' on its own line
 ```
 
-Write `var whole: Integer? = scaled.round()`, then `crash whole` (or another way to narrow it), then `return whole`.
+Write `var whole: Integer? = scaled.rounded`, then `crash whole` (or another way to narrow it), then `return whole`.
 
 ---
 

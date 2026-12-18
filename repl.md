@@ -6,7 +6,7 @@ learn, because every line is ordinary code: to see what a class holds you ask re
 `console.print`, and to make an object you make one.
 
 ```text
-spite> monsters.count()
+spite> monsters.count
 2
 spite> player_name = "Aria"
 spite> player_name
@@ -61,7 +61,7 @@ func ReplProgram() {
     var orc = Monster("Orc", 50)
     monsters.append(orc)
     console.print("player", player_name, "age", player_age)
-    var monsters_count = monsters.count()
+    var monsters_count = monsters.count
     console.print("monster count", monsters_count)
 }
 ```
@@ -106,7 +106,7 @@ steps, never halfway through one. Once the constructor has returned, a line runs
 spite> func healthy(): Integer {
 ...>     var total = 0
 ...>     var index = 0
-...>     while index < monsters.count() {
+...>     while index < monsters.count {
 ...>         var monster = monsters[index]
 ...>         total = total + monster.health
 ...>         index = index + 1
@@ -126,8 +126,8 @@ spite> healthy()
   writes around your line are its own code and are not checked:
 
 ```text
-spite> console.print(monsters.count())
-console.print(monsters.count()): error: 'monsters.count()' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name
+spite> console.print(monsters.count)
+console.print(monsters.count): error: 'monsters.count' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name
 ```
 
 - **A line that does not compile** prints the compiler's error, and nothing changes: the session and the program
@@ -145,7 +145,7 @@ Questions about the program itself are lines of Spite too, answered by reflectio
 ([reflection.md](reflection.md)):
 
 ```text
-spite> Monster.attributes.count()
+spite> Monster.attributes.count
 2
 ```
 
@@ -180,7 +180,7 @@ check point where the line ran, with what the line changed before it crashed:
 spite> third()
 spite: the program stopped at shop/shop.spite:12 in Shop.third, site 2b3c125e (item is null)
 the line crashed, and the program goes on
-spite> names.count()
+spite> names.count
 1
 ```
 
@@ -290,7 +290,7 @@ In a build with `--hot-reload`, a line first swaps in every saved file the watch
 saves a file and then sends a line runs it against the new code:
 
 ```text
-$ spite --connect=4000 --command="monsters.count()"
+$ spite --connect=4000 --command="monsters.count"
 {"ok":true,"value":"2","type":"Integer"}
 
 $ spite --connect=4000 --command="player_name = \"Aria\""
@@ -307,7 +307,7 @@ line end) is fixed by the compile the server runs, never by a second server. A l
 at all (it is not listening after ten minutes) answers `{"ok":false,"error":"the compile server did not answer, so the
 line was not compiled: send it again once the server listens"}`; a line is never left without an answer. For
 an AI driving this: send one line per `spite --connect --command="..."` call (in the program's folder), read the JSON back, and branch on
-`"ok"`. Ask reflection first (`Monster.attributes.count()`) to see what is there.
+`"ok"`. Ask reflection first (`Monster.attributes.count`) to see what is there.
 
 ## Live reload: `--hot-reload`
 

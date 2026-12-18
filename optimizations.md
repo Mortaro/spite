@@ -167,7 +167,7 @@ func points_for(golds: Integer, silvers: Integer): Integer {
 ```
 
 `points_for` makes no dictionary and hashes nothing. It does not apply to a key or a value that is not a literal, to
-any other mention of the local (a key in a variable, a write, `count()`, passing it), to a dictionary held in an
+any other mention of the local (a key in a variable, a write, `count`, passing it), to a dictionary held in an
 attribute, or in an inspectable build, which keeps the dictionary a reader can inspect.
 
 ### A serializer's keys are folded into its code
@@ -280,7 +280,7 @@ names[at] = held
 ```spite
 func step() {
     var index = 0
-    while index < particles.count() {
+    while index < particles.count {
         var particle = particles[index]
         particle.left = particle.left + particle.speed
         particles[index] = particle
@@ -468,7 +468,7 @@ func largest_remainder(round: Integer): Integer {
     var weights = [4, 3, 2, 1]
     var biggest = 0
     var index = 0
-    while index < remainders.count() {
+    while index < remainders.count {
         crash weights[index]
         var weighted = remainders[index] * weights[index]
         if weighted > biggest {
@@ -480,7 +480,7 @@ func largest_remainder(round: Integer): Integer {
 }
 ```
 
-It applies to a literal of numbers of at most 4096 bytes, never assigned again, whose every use is `count()` or
+It applies to a literal of numbers of at most 4096 bytes, never assigned again, whose every use is `count` or
 `list[index]`. A list passed to a call, answered, kept in an attribute, appended to or held by a function that
 waits is made as before, and so is a list of objects or texts. An index outside the list still stops the program with
 the same report.
@@ -513,14 +513,14 @@ order and loads no pointer.
 
 The compiler reads the whole program and holds a list this way when the element class has no `drop()`, is not held by
 a back reference, holds only numbers, `Boolean`s, enums or objects it holds inside it, and every use of the list is
-`append` of a freshly made object, `count()`, a read for an attribute or a call of the class, or a template over its
+`append` of a freshly made object, `count`, a read for an attribute or a call of the class, or a template over its
 attributes.
 
 ```spite
 func sum_points(): Long {
     var total: Long = 0
     var position = 0
-    while position < points.count() {
+    while position < points.count {
         var point = points[position]
         total = total + point.across + point.down
         position = position + 1
@@ -810,7 +810,7 @@ searches have read 16 times as many items as it holds (and it holds at least 16)
 the same time however long the list is, and a list searched only a few times never pays for an index. `if not seen.contains(name) {
 seen.append(name) }` is the plain way to write a set: write it, not a `Dictionary` kept beside the list.
 
-The items stay in their order, so `list[index]`, `count()` and `each` read them as before, and an item appended
+The items stay in their order, so `list[index]`, `count` and `each` read them as before, and an item appended
 twice is found at its first place. The compiler follows the list through names, parameters, answers, attributes
 and the lists and dictionaries that hold it, and keeps no index when any of them writes it otherwise (`list[index]
 = `, `insert`, `prepend`, `remove_*`, `clear`, `reverse`, `swap`, `truncate`), hands it to a foreign function, a
@@ -833,7 +833,7 @@ What you can notice is time and memory: the index is a `Dictionary` the list hol
 
 A `List` that the program only appends to, takes from the front with `remove_first`, counts (`count`, `is_empty`),
 peeks at (`first`, `list[index]`) and clears keeps where its first item is instead of moving every later item down
-at each `remove_first`, so `while not waiting.is_empty() { var next = waiting.remove_first() ... }` takes the same
+at each `remove_first`, so `while not waiting.is_empty { var next = waiting.remove_first() ... }` takes the same
 time per item however long the queue is. Write the queue that way: no index of your own beside the list. The room
 in front is given back once the queue empties, or once it is at least half the list. Any other use of the list
 anywhere (`each`, `join`, `list[index] =`, `insert`, `remove_last`, handing it to a function value, holding it in
@@ -924,7 +924,7 @@ values of a dictionary, so a site recorded in a list and compared with the next 
 var seen = List<String>()
 
 func noted(site: String): Boolean {
-    var last = seen.last()
+    var last = seen.last
     if last == site {
         return false
     }
@@ -971,7 +971,7 @@ table moves each slot by the bits it keeps, so no key is hashed again, and an em
 A `String` key is hashed by its bytes eight at a time. A key that is not text (a whole number, a `Boolean`, an
 enum, an object) is hashed from its bits by one multiply, with no text made for it; an object is hashed by its
 identity, and a `Float` or `Double` is hashed after `0.0` and `-0.0` become one key and every not-a-number becomes
-one key. What you can observe: the time, one allocation for the table once it holds a key, and `keys()`, `values()`
+one key. What you can observe: the time, one allocation for the table once it holds a key, and `keys`, `values`
 and `to_debug()` answering in insertion order as always. A read written twice (`if counts[word] { total = total +
 counts[word] }`) still looks the key up twice.
 
@@ -981,7 +981,7 @@ When every key any dictionary of one `Dictionary<String, V>` of the program is e
 (through names, parameters, attributes, list items and dictionary values, as for the comparison above), that
 dictionary type hashes a key by its address with one multiply and compares two keys by their addresses, instead
 of walking their bytes. One key from anywhere else (a join, a text read from a file) keeps the whole type hashing
-bytes. The order is the order the keys were first set, as always, so `keys()`, `values()`, `each` and `to_debug()`
+bytes. The order is the order the keys were first set, as always, so `keys`, `values`, `each` and `to_debug()`
 answer the same. What you can observe: the time.
 
 ## Arithmetic and checks
@@ -997,7 +997,7 @@ one machine instruction. The proof is a range for each operand
 
 - a literal is its own range; a local or parameter of a whole-number type of at most four bytes has its type's range
   until a `var` or an assignment gives it its value's; a `Long` has no range until one is given to it;
-- `count()` of a list or a dictionary, and `length()` of a `String`, run from 0 to 2147483647;
+- `count` of a list or a dictionary, and `length` of a `String`, run from 0 to 2147483647;
   `%`, `/`, `minimum`, `maximum`, `clamp`, `to_long` and `to_integer` are bound by their operands;
 - a comparison narrows the local it compares inside a `while` or an `if` whose condition says so, on each side of an
   `and`, after a `fallback` or a `crash` of it, and after an `if` that leaves;
@@ -1011,7 +1011,7 @@ one machine instruction. The proof is a range for each operand
 func total(values: List<Integer>): Long {
     var sum: Long = 0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         sum = sum + values[index]
         index = index + 1
     }
@@ -1065,10 +1065,10 @@ product by 1, and a sum, difference, or, exclusive or or shift by 0, are the oth
 
 ### A proven read tests only its bounds
 
-`values[index]` where a bound proves the read (`while index < values.count()`) is written in place for a list whose
+`values[index]` where a bound proves the read (`while index < values.count`) is written in place for a list whose
 items are not nullable: one unsigned comparison of the index with the list's length, which halts the same way when
-the index is below 0 or the list changed, and one load of the item. `count()` of a list, and
-`length()` of a `String`, is one load. A list of `T?` items, of unions or of function values still calls `get_at`,
+the index is below 0 or the list changed, and one load of the item. `count` of a list, and
+`length` of a `String`, is one load. A list of `T?` items, of unions or of function values still calls `get_at`,
 and so does a list whose `get_at` or `count` a program replaces by reopening the class. What you can observe:
 nothing but time; the message of a read outside its list is the same.
 
@@ -1084,7 +1084,7 @@ index once.
 func add_up(values: List<Float>): Float {
     var total = 0.0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         total = total + values[index]
         index = index + 1
     }
@@ -1108,7 +1108,7 @@ func shares(amounts: List<Integer>, parts: Integer): Long {
     crash parts > 0
     var total: Long = 0
     var index = 0
-    while index < amounts.count() {
+    while index < amounts.count {
         var amount = amounts[index]
         total = total + amount / parts + amount % parts
         index = index + 1
@@ -1171,11 +1171,11 @@ compiler has proven cannot overflow is one instruction.
 
 ### The maths functions are Spite code
 
-`sine()`, `cosine()`, `tangent()`, the arc functions, `power`, `exponential`, the logarithms, `floor`, `ceiling`,
+`sine`, `cosine`, `tangent`, the arc functions, `power`, `exponential`, the logarithms, `floor`, `ceiling`,
 `truncate`, `round` and `remainder` on `Float` and `Double` are Spite code in the standard library, the same on every
 system, so a Windows and a Linux build answer the same bits; `%` on decimals calls `remainder`, the exact remainder.
 They are ordinary calls: the compiler inlines them where it pays and works them out while compiling when their
-operands are known. `square_root()` is one instruction. No executable imports the C runtime for its maths.
+operands are known. `square_root` is one instruction. No executable imports the C runtime for its maths.
 
 ## Functions and loops
 
@@ -1324,7 +1324,7 @@ func register(step: Step) {
 func run(number: Integer): Integer {
     var current = number
     var index = 0
-    while index < steps.count() {
+    while index < steps.count {
         var step = steps[index]
         current = step.applied(current)
         index = index + 1
@@ -1369,7 +1369,7 @@ early on a value only the run knows is still unrolled, each copy keeping that te
 func match_into(entity: Integer, found: List<Integer>): Boolean {
     var index = 0
     var all = true
-    while all and index < headers.count() {
+    while all and index < headers.count {
         crash headers[index]
         var place = entity % headers[index]
         found[index] = place
@@ -1427,7 +1427,7 @@ remain.
 ```spite
 func scale_list(from: List<Float>, into: List<Float>, offset: Float) {
     var index = 0
-    while index < from.count() {
+    while index < from.count {
         into[index] = from[index] * 1.5 + offset
         index = index + 1
     }
@@ -1537,7 +1537,7 @@ one reported may be another than the first in the list's order. Not in an inspec
 ```spite
 func reshape(shapes: List<Shape>) {
     var index = 0
-    while index < shapes.count() {
+    while index < shapes.count {
         var shape = shapes[index]
         var worker = Worker(shape)
         shapes[index] = worker.transformed()
@@ -1546,7 +1546,7 @@ func reshape(shapes: List<Shape>) {
 }
 ```
 
-A `while` that steps a counter by one to a list's `count()`, takes the item at that position first and steps the
+A `while` that steps a counter by one to a list's `count`, takes the item at that position first and steps the
 counter last runs in bands when every pass writes only its item, what it reaches through the item, and what it made,
 and writes back only its own slot. It may read anything no pass writes, and call functions through function values it
 passes down (`seen.each(note)`); a pass that takes a `fallback` runs in order. The body moves into a function of its own that each band runs
@@ -1594,7 +1594,7 @@ What you can observe: the time and the same output.
 
 ```spite
 func settle() {
-    var corner = corners.first()
+    var corner = corners.first
     fallback corner
     journal.note("settled")
     total = total + corner.weight
@@ -1676,7 +1676,7 @@ several times does not run its conversions one after another.
 func scaled_sum(values: List<Float>, shift: Float): Float {
     var total = 0.0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         total = total + (values[index] + shift) * 1.5 + 0.25
         index = index + 1
     }
@@ -1724,18 +1724,18 @@ answered the same way.
 
 ```spite
 func label(count: Integer): String {
-    var plural = "cactus".pluralize()
+    var plural = "cactus".plural
     return "{count} {plural}"
 }
 
 func turn(point: Point) {
-    var turned_across = point.across * 0.5.cosine() - point.down * 0.5.sine()
+    var turned_across = point.across * 0.5.cosine - point.down * 0.5.sine
     point.across = turned_across
 }
 ```
 
-`"cactus".pluralize()` is the text `cacti` made in three allocations, with none of the inflection tables built or
-searched; `0.5.cosine()` and `0.5.sine()` are constants.
+`"cactus".plural` is the text `cacti` made in three allocations, with none of the inflection tables built or
+searched; `0.5.cosine` and `0.5.sine` are constants.
 
 It does not apply when the call, or anything it calls, reads or writes a singleton or any memory the block did not
 make, calls the system or a library, starts or joins a thread, waits, would halt, or runs past a budget of
@@ -1765,7 +1765,7 @@ func Checkout() {
 func price(amount: Integer): Integer {
     var total = amount
     var index = 0
-    while index < steps.count() {
+    while index < steps.count {
         if steps[index] == 'discount' {
             total = total - total / 10
         }

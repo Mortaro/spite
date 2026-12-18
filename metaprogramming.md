@@ -39,7 +39,7 @@ func WalksAndTemplates() {
     monsters.append(ghost)
     var living = monsters.filter_alive()
     var total = living.sum_health()
-    var living_count = living.count()
+    var living_count = living.count
     console.print("alive", living_count, "with", total, "health")
 }
 
@@ -94,7 +94,7 @@ result is typed by its reflection parameter answers a different class in each co
 var total = 0
 
 func update_each(amount: Integer, label: String) {
-    total = total + amount + label.length()
+    total = total + amount + label.length
 }
 
 func render_each(scale: Float) {
@@ -176,7 +176,7 @@ var console = Console()
 func WalkAType() {
     Shown.attributes.each(show)
     var kind: Type = Shown
-    var count = kind.attributes.count()
+    var count = kind.attributes.count
     console.print(kind.name, count)
 }
 
@@ -378,7 +378,7 @@ own class and into others ([reflection.md](reflection.md#what-a-function-reads-a
 var update = Movement.functions["update_each"]
 fallback update
 var written = update.writes.map_names()
-var read_count = update.reads.count()
+var read_count = update.reads.count
 ```
 
 Who calls whom is two lists of declarations too, direct calls only: `update.calls` the functions its code calls,
@@ -583,7 +583,7 @@ func get_attribute(attribute: AttributeDeclaration): attribute.class {
 }
 
 func set_name(new_name: String) {
-    attributes["name"].value = new_name.upper_case()
+    attributes["name"].value = new_name.upper_case
 }
 ```
 ```gdscript title=own_accessors/own_accessors.spite entry
@@ -689,7 +689,7 @@ happened to have; a name that fits nothing (`run_rendr_each`) is an error that l
 copy, `phase.name` is the function's name (`update_each`), `phase.hole` the text that took the place of `phase`
 (`update`), and `phase.index` its place; `phase.argument_count()` stays. Used whole, `phase` is the function's
 declaration, `Mover.functions["update_each"]`: a copy or a list keeps it, a hole shows its name, and
-`phase.upper_case()` is the error `a Spite.FunctionDeclaration has no attribute or function 'upper_case'`. The class can also come from a pattern
+`phase.upper_case` is the error `a Spite.FunctionDeclaration has no attribute or function 'upper_case'`. The class can also come from a pattern
 written as text on a class value: `$system_type.argument_count("<phase>_each")`. No call decides the pattern, whichever
 comes first in the body, so a template always walks the functions its name describes. Another name with `phase` in it,
 in the template or in a function it is passed to, is filled with the hole: in the copy made for `update_all`,
@@ -813,7 +813,7 @@ back. Every other template keeps the member singular, because its name asks a qu
 | `sum_<member>` | singular | "the sum of health": `sum_health()` |
 | `find_by_<member>`, `sort_by_<member>` | singular | "find by name", "sort by health" |
 
-The plural comes from `String.pluralize()`, the rules every English plural follows plus a table of irregular and
+The plural comes from `String.plural`, the rules every English plural follows plus a table of irregular and
 uncountable words a program can add to by reopening `String`: `map_names` is
 `name`, `map_people` is `person`, and `map_health` is `health`, its own plural. A question is never collected:
 `monsters.map_is_alive()` is an error pointing at `filter_is_alive()`, `count_is_alive()`, `any_is_alive()` and
@@ -828,7 +828,7 @@ The plural is never guessed. A collecting template written in the singular is an
 answers every 'name', so it is written in the plural: 'map_names'`), and so is a plural `pluralize()` would not
 spell (`map_persons` for `person` names `map_people`) and a template of your own that answers
 `List<member.class>` declared in the singular (`collect_member` names `collect_members`), and two members whose names share one plural,
-`person` and `people`, are an error asking you to rename one. When `pluralize()` gets a word wrong, add the word to
+`person` and `people`, are an error asking you to rename one. When `plural` gets a word wrong, add the word to
 the program's own `irregulars` or `uncountables` ([standard_library.md](standard_library.md#plural-and-singular)),
 or rename the member.
 
@@ -977,7 +977,7 @@ var console = Console()
 
 func CodegenCountError() {
     var pairs = List<String, Integer>()
-    var pairs_count = pairs.count()
+    var pairs_count = pairs.count
     console.print(pairs_count)
 }
 ```
@@ -990,7 +990,7 @@ var console = Console()
 
 func CodegenLiteralError() {
     var flags = List<true>()
-    var flags_count = flags.count()
+    var flags_count = flags.count
     console.print(flags_count)
 }
 ```
@@ -1018,7 +1018,7 @@ func add(item: $item_type) {
 }
 
 func describe(): String {
-    var first = items.first()
+    var first = items.first
     crash first
     return first.to_string()
 }
@@ -1057,7 +1057,7 @@ var console = Console()
 
 func GenericConstraintError() {
     var sounds = Chorus<Rock>()
-    var count = sounds.singers.count()
+    var count = sounds.singers.count
     console.print(count)
 }
 ```
@@ -1080,7 +1080,7 @@ var weight = 3
 The constraint is optional and names a `type`: one the class declares itself, or another class's named through that
 class (`generic $item_type: Console.Printable`), as anywhere else. What fits is what the `type` would accept anywhere: a class with
 the functions and attributes listed, `String`, a number, an enum, a `List` or `Dictionary` that has what the `type`
-needs (a `count(): Integer` is enough for either), the `type` itself, and another `type` that has each of its
+needs (a `count: Integer` is enough for either), the `type` itself, and another `type` that has each of its
 members typed the same way (`Shelf<Stocked>` with a `Stocked` that lists `price` too; one without it is refused
 like a class, `it has no function 'price'`). Each member is compared by its type as well
 as its name, so a `weight` that answers a `String` does not fit a `type` that needs an `Integer`. A `T?` fits when its `T`
@@ -1120,7 +1120,7 @@ asks the union's question: `$value_type.satisfies_type(Named)` is true when ever
 because the branch it rules out would not compile.
 
 What the branch ruled out is not compiled at all, and neither is what only it reaches. Below, `Field<Integer>`
-compiles `write` without the `List` branch, never compiles `write_list`, and so never checks its `.count()`
+compiles `write` without the `List` branch, never compiles `write_list`, and so never checks its `.count`
 against an `Integer`; the statements after a taken branch that returns are left out the same way. (A class
 that is not generic still compiles and checks every function in every build, so a mistake in one nobody calls is
 reported: [compiler.md](compiler.md#every-function-is-checked).) One
@@ -1270,7 +1270,7 @@ var inline = $component_type.is_fixed_size
 
 func describe(): String {
     var kept = List<$component_type>()
-    var kept_count = kept.count()
+    var kept_count = kept.count
     if $component_type.is_fixed_size {
         return "fixed size, {kept_count} so far"
     }

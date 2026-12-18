@@ -265,8 +265,8 @@ singleton
 var position = List<Position>()
 var velocity = List<Velocity>()
 
-func size(): Integer {
-    return position.count()
+func get_size(): Integer {
+    return position.count
 }
 ```
 ```gdscript title=walked_row_doc/runner.spite
@@ -276,7 +276,7 @@ var columns = Columns()
 
 func run(mover: Mover) {
     var index = 0
-    while index < columns.size() {
+    while index < columns.size {
         var row = $row_type()
         fill_attributes(row, index)
         mover.update_each(row)
@@ -368,10 +368,10 @@ var dense_of = List<Integer>()
 var values = List<$component_type>()
 
 func insert(entity: Integer, value: $component_type) {
-    while dense_of.count() <= entity {
+    while dense_of.count <= entity {
         dense_of.append(-1)
     }
-    dense_of[entity] = values.count()
+    dense_of[entity] = values.count
     values.append(value)
 }
 
@@ -450,8 +450,8 @@ func SparseRowDoc() {
     trails.insert(1, second_trail)
     runner.run(mover, 2)
     runner.run(mover, 2)
-    var first_steps = first_trail.lefts.count()
-    var second_steps = second_trail.lefts.count()
+    var first_steps = first_trail.lefts.count
+    var second_steps = second_trail.lefts.count
     console.print(first_trail.owner, first_trail.last, first_steps)
     console.print(second_trail.owner, second_trail.last, second_steps)
 }
@@ -625,7 +625,7 @@ var keeper = Keeper()
 
 func DropKeepsACopy() {
     make_and_let_go("first")
-    var kept_count = keeper.kept.count()
+    var kept_count = keeper.kept.count
     console.print("kept", kept_count)
 }
 
@@ -761,7 +761,7 @@ func BackReferenceFamily() {
 func visit() {
     var parent = Parent("ada")
     parent.adopt("grace")
-    var child = parent.children.first()
+    var child = parent.children.first
     crash child
     crash child.parent
     console.print(child.name, "belongs to", child.parent.name)
@@ -883,7 +883,7 @@ its parent is freed, so the compiler frees such a family only when it proves tha
 the parent makes each child with `Child(name, this)` and keeps it only in its own list, and every function of the
 program uses a child only while the parent it was read from is still held by `this`, a parameter, or a local of the
 function's outer block that is never assigned again. Within that, a child can be kept in a local, read, called,
-compared, narrowed, handed to your own functions, and the list read by index, `first()`, `last()`, `remove_first()`,
+compared, narrowed, handed to your own functions, and the list read by index, `first`, `last`, `remove_first()`,
 `remove_last()`, walked by `each` and the like with a function that takes a child, searched, counted or cleared. When
 the last holder of the parent goes, its `drop()` runs, then each child's, in the list's order.
 
@@ -1169,7 +1169,7 @@ much room it needs, and it keeps the count of the characters it holds:
 var _buffer = Buffer(16)
 var _length = 0
 
-func length(): Integer {
+func get_length(): Integer {
     return _length
 }
 

@@ -163,7 +163,7 @@ func get_children(): List<Component> {
 }
 
 func set_children(value: List<Component>) {
-    var frame = _children.first()
+    var frame = _children.first
     fallback frame.class == Frame
     frame.children = value
 }
@@ -258,7 +258,7 @@ object's class was already resolved, the compiler resolves that class again with
 
 ### A list a brace reads
 
-A `List` or `Dictionary` the brace reads (`items.count()`, `items[0]`, `prices["tea"]`) is followed through its own
+A `List` or `Dictionary` the brace reads (`items.count`, `items[0]`, `prices["tea"]`) is followed through its own
 `subscribe`: every change of the list runs the piece again, and assigning another list moves the subscription to it,
 the same way as another object above.
 This holds wherever the component's file is read, a class only a test class makes (`Test(Tests)`) included.
@@ -288,7 +288,7 @@ object's attributes it reads, and when the piece runs again it stops listening t
 locals hold this time. A local holding a list or dictionary is followed through what gave it its value, as the
 piece reads that line too: `var drawn = panel_layers()` runs the piece again when what `panel_layers` reads is
 written. The same holds for a list given among the children a tag is passed, since the block is made again with
-its line, and for a block after that line reading it (`while index < drawn.count()`). So the piece runs again when one of those
+its line, and for a block after that line reading it (`while index < drawn.count`). So the piece runs again when one of those
 objects is written, and for no other write:
 
 ```gdscript
@@ -543,13 +543,13 @@ child shown only sometimes is an `if`, and a child per entry is a `while`:
 ```gdscript
 func Inventory() {
     <Panel title="Inventory">
-        var used = items.count()
+        var used = items.count
         <Note content="{used} of {capacity}" />
         if has_choice {
             <Note content="chosen" />
         }
         var index = 0
-        while index < items.count() {
+        while index < items.count {
             var item = items[index]
             <Note content={item.name} />
             index = index + 1
@@ -977,14 +977,14 @@ func MatchedAmongPassed() {
     var kept = after[0]
     var still = after[2]
     crash kept and still
-    var total = after.count()
+    var total = after.count
     console.print(kept === lit, kept.intensity, still === second, total)
     shown = false
     size = 1
     var fewer = node.find(Bloom)
     var first = fewer[0]
     crash first
-    var left = fewer.count()
+    var left = fewer.count
     console.print(first.key, left)
 }
 ```
@@ -1052,7 +1052,7 @@ func LocalAmongPassed() {
     var blooms = node.find(Bloom)
     var last = blooms[2]
     crash last
-    var count = blooms.count()
+    var count = blooms.count
     console.print(count, last.intensity)
 }
 ```
@@ -1103,7 +1103,7 @@ var node = Node(this)
 func Shelf() {
     <Lamp />
     var lamps = node.find(Lamp)
-    var shown = lamps.count()
+    var shown = lamps.count
     <Label count={shown} />
 }
 

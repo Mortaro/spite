@@ -208,15 +208,15 @@ What the compiler fixes for you, and what it leaves as an error:
   `generic` line inside a function, or a function's `<$a, $b>` list, becomes `generic` lines at the top of the file.
   A bit operator between two plain operands that make the whole value of a `var`, an assignment or a `return`
   becomes its function (`value << 3` becomes `value.shifted_left(3)`, `**` `power`, `&` `bits_and`, `|`
-  `bits_or`, `^` `bits_exclusive_or`, `~flags` `flags.bits_inverted()`), and so does `a ? b : c` with plain `b`
+  `bits_or`, `^` `bits_exclusive_or`, `~flags` `flags.bits_inverted`), and so does `a ? b : c` with plain `b`
   and `c` there, written as an `if` (`var cold = wait > 10 ? "long" : "short"` becomes `var cold = "short"` and an
   `if` setting `"long"`); anywhere else they stay errors. A compound assignment to anything but a plain name or path (`items[next()] += 1`) stays the error, since
   writing it out would make the call twice.
 - **Old and abbreviated spellings.** A class written the way it used to be spelled, `Int`, `UnsignedInt`, `Bool`,
   `LocalDate`, `LocalTime` and `LocalDateTime`, becomes `Integer`, `UnsignedInteger`, `Boolean`, `Date`, `Time` and
   `DateTime`, unless the program declares a class of that name. A maths function called by its abbreviation on a
-  number becomes its spelled-out name (`value.sqrt()` becomes `value.square_root()`, `abs` becomes `absolute`), text's
-  `upper()` and `lower()` become `upper_case()` and `lower_case()`, and a number's `text()` becomes `to_string()`.
+  number becomes its spelled-out name (`value.sqrt()` becomes `value.square_root`, `abs` becomes `absolute`), text's
+  `upper()` and `lower()` become `upper_case` and `lower_case`, and a number's `text()` becomes `to_string()`.
   An enum value literal where text is wanted, `greet('world')`, becomes the text `"world"`.
 - **Names with one meaning.** An unknown type with exactly one class it can mean is written as that class, in a
   declaration and in a call (`Server.Component.Eye()` becomes `Component.Eye()`), and so is a bare name that is the
@@ -321,7 +321,7 @@ spelling (an abbreviation of several meanings, a single letter) stays an error, 
   the standard library is allowed and is the program's own (`game/color.spite` is `Game.Color`, nearer than the
   library's `Spite.Color`).
 - **Names say what they do.** The standard library follows the same rule: `append` and `prepend` rather than
-  `add`, `upper_case()` rather than `upper()`, `remove_last()` rather than `pop()`.
+  `add`, `upper_case` rather than `upper()`, `remove_last()` rather than `pop()`.
 
 ```gdscript title=lint_error/lint_error.spite entry
 var console = Console()
@@ -384,7 +384,7 @@ var console = Console()
 
 func UnusedError() {
     var greeting = "hello"
-    var forgotten = greeting.length()
+    var forgotten = greeting.length
     console.print(greeting)
 }
 ```
@@ -402,7 +402,7 @@ var console = Console()
 
 func WrittenNotRead() {
     var total = 1
-    total = "hello".length()
+    total = "hello".length
     console.print("hello")
 }
 ```
@@ -471,7 +471,7 @@ would change the answer. Every build compiles and checks it, so its `other.name`
 called one does. Only a body the compiler does not build (in a generic class, or one that
 takes a function, a shape or a member a walk hands it) counts its `x.name` for every class with a `name`, and so does one in a function a codegen
 or `Build` test cuts a branch from. A call there, `x.name()`, is a call and not a read: it counts only for an
-attribute holding a function, so an uncalled `names.count()` never hides an unread `count`. A standard library function nobody calls reads nothing of yours, so `other.red` in
+attribute holding a function, so an uncalled `names.count` never hides an unread `count`. A standard library function nobody calls reads nothing of yours, so `other.red` in
 `Color.equals` never hides an unread `red` of your class. A few attributes are never checked, because the compiler reads them itself: a number
 class's or `String`'s storage, and `Build` and `Environment` settings.
 
@@ -574,7 +574,7 @@ A decimal written digit for digit as a preset of the class it is built as has on
 preset (`3.1415927` where a `Float` is built becomes `Float.Pi()`, which is that very number); a rounded one, or one
 that is a preset only of the other class, stays the error, since the preset would change the value.
 An attribute's default is where the number may stand, and so is the body of a preset, and so is a test's
-expectation: a number compared inside a `crash` in a `test` or `test_...` function (`crash boxes.count() == 1001`,
+expectation: a number compared inside a `crash` in a `test` or `test_...` function (`crash boxes.count == 1001`,
 [testing.md](testing.md#a-number-a-test-expects)). The name costs nothing: an
 attribute nothing writes is read as its default where it is read, a constant as the number was
 ([values_and_types.md](values_and_types.md#named-numbers)).
@@ -684,8 +684,8 @@ func CallArgumentFixed() {
     var tokens = List<Token>()
     var token = Token(first_word)
     tokens.append(token)
-    var word_count = source.split(" ").count()
-    var first_token = tokens.first()
+    var word_count = source.split(" ").count
+    var first_token = tokens.first
     crash first_token
     console.print("{word_count} words, first token {first_token.text}")
 }
@@ -695,8 +695,8 @@ spite
 3 words, first token spite
 ```
 
-A method called on a call's result (`source.split(" ").count()`) and the holes of a text
-(`"{names.count()} names"`) are not arguments, and neither is a call in an `if` or `while` condition, a `return` or an
+A method called on a call's result (`source.split(" ").count`) and the holes of a text
+(`"{names.count} names"`) are not arguments, and neither is a call in an `if` or `while` condition, a `return` or an
 assignment. Anything inside an argument counts: `counts.append(count_words(text) + 1)` and
 `print(names[index_of(name)])` each put a call in an argument. A call in a hole that is itself an argument of another
 call (`"{shout(count_words(text))} words"`) is an error. A method called on a call's result and then passed on is an
@@ -709,8 +709,8 @@ name, however short the line. This has one fix, so the compiler makes it for you
 func ConstructorArgument() {
     var labels = List<Label>()
     labels.append(Label("new"))
-    var count = labels.count()
-    var first = labels.first()
+    var count = labels.count
+    var first = labels.first
     crash first
     console.print(first.text, count)
 }
@@ -738,7 +738,7 @@ func ConstructorArgumentError() {
     var label = "old"
     var labels = List<Label>()
     labels.append(Label("new"))
-    var first = labels.first()
+    var first = labels.first
     crash first
     console.print(label, first.text)
 }
@@ -772,7 +772,7 @@ func RepeatedBranchError() {
     var shout = true
     if shout {
         var word = source.slice(0, 3)
-        console.print(word.upper_case())
+        console.print(word.upper_case)
     } else {
         var word = source.slice(0, 3)
         console.print(word)
@@ -802,8 +802,8 @@ func ComputedReceiverError() {
 ```
 
 Write `var total = first + second`, then `total.maximum(5)`. The same holds for `(not done).to_string()` and
-`(-offset).absolute()`. A negative number written out (`(-2.5).floor()`) is a literal, not a computation, and may be
-called on, and so may a text with holes, an index (`names[0].length()`) and a member path. Reading an attribute of a
+`(-offset).absolute`. A negative number written out (`(-2.5).floor`) is a literal, not a computation, and may be
+called on, and so may a text with holes, an index (`names[0].length`) and a member path. Reading an attribute of a
 computed value, `(first + second).x`, is not a call, and is allowed.
 
 ## The short form is the only form
@@ -814,7 +814,7 @@ choice the long way is an error that names it. Each has its own page:
 
 | Written | Becomes | Page |
 |---|---|---|
-| `if not ready { return }`, `if names.is_empty() { return null }` | `fallback ready`, `fallback not names.is_empty()` | [failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback) |
+| `if not ready { return }`, `if names.is_empty { return null }` | `fallback ready`, `fallback not names.is_empty` | [failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback) |
 | a last `if value { ... }` with no `else` | `fallback value` | [failure.md](failure.md#the-last-if-of-a-function) |
 | `var watcher = tracker` then `fallback watcher` | `fallback tracker` | [failure.md](failure.md#narrowing-a-path) |
 | `fallback tracker` on a value that cannot be null | nothing: it is removed | [failure.md](failure.md#narrowing-a-path) |

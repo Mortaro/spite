@@ -55,7 +55,7 @@ func JsonBasics() {
     var reader = JsonReader<Order>()
     var read = reader.read(text)
     crash read
-    var first_item = read.items.first()
+    var first_item = read.items.first
     crash first_item
     console.print(read.customer, read.status, first_item.name, first_item.count)
 }
@@ -111,7 +111,7 @@ func Version(starting_major: Integer, starting_minor: Integer) {
 
 func Version(from: String): Version? {
     var parts = from.split(".")
-    fallback parts.count() == 2
+    fallback parts.count == 2
     var major_text = parts[0]
     var minor_text = parts[1]
     var read_major: Integer? = major_text
@@ -192,7 +192,7 @@ func JsonValue() {
     var document = any_reader.read("[1, \"two\"]")
     crash document
     if document.class == Json.Array {
-        var count = document.items.count()
+        var count = document.items.count
         console.print("an array of", count)
     }
 }
@@ -249,12 +249,12 @@ func BinaryBasics() {
     order.items.append(tea)
     var writer = BinaryWriter<Order>()
     var bytes = writer.write(order)
-    var size = bytes.count()
+    var size = bytes.count
     console.print("bytes:", size)
     var reader = BinaryReader<Order>()
     var read = reader.read(bytes)
     crash read
-    var first_item = read.items.first()
+    var first_item = read.items.first
     crash first_item
     console.print(read.customer, read.status, first_item.name, first_item.count)
 }
@@ -323,7 +323,7 @@ func BinaryStream() {
     played.turn = 12
     var writer = BinaryWriter<Turn>()
     var bytes = writer.write(played)
-    var size = bytes.count()
+    var size = bytes.count
     console.print("bytes:", size)
     var reader = BinaryReader<Turn>()
     var read = reader.read(bytes)
@@ -372,7 +372,7 @@ func EnumCrossesAsItsNumber() {
     var course: Course = 'far_west'
     var writer = BinaryWriter<Course>()
     var bytes = writer.write(course)
-    var size = bytes.count()
+    var size = bytes.count
     var low = bytes[0]
     var high = bytes[1]
     console.print("bytes:", size, low, high)
@@ -410,7 +410,7 @@ func ClassCrossesAsItsFingerprint() {
     var worn: List<Class> = [Look.Hair, Look.Boots]
     var writer = BinaryWriter<List<Class>>()
     var bytes = writer.write(worn)
-    var size = bytes.count()
+    var size = bytes.count
     console.print("bytes:", size)
     var reader = BinaryReader<List<Class>>()
     var read = reader.read(bytes)
@@ -456,7 +456,7 @@ func TypeCrossesAsItsAttributes() {
     var loadout: Loadout = hero
     var writer = BinaryWriter<Loadout>()
     var bytes = writer.write(loadout)
-    var size = bytes.count()
+    var size = bytes.count
     console.print("bytes:", size)
     var reader = BinaryReader<Loadout>()
     var read = reader.read(bytes)
@@ -492,12 +492,12 @@ func VectorsInAList() {
     path.append(end)
     var writer = BinaryWriter<List<Vector3<Float>>>()
     var bytes = writer.write(path)
-    var size = bytes.count()
+    var size = bytes.count
     console.print("bytes:", size)
     var reader = BinaryReader<List<Vector3<Float>>>()
     var read = reader.read(bytes)
     crash read
-    var last = read.last()
+    var last = read.last
     crash last
     console.print(last.x, last.y, last.z)
 }
@@ -732,7 +732,7 @@ func JsonInput() {
     var partial_reader = JsonReader<Reading>()
     var partial = partial_reader.read("\{ \"name\": \"probe\", \"vendor\": \{ \"id\": [1, 2] } }")
     crash partial
-    var tag_count = partial.tags.count()
+    var tag_count = partial.tags.count
     console.print(partial.name, partial.level, tag_count)
     var mistyped_reader = JsonReader<Reading>()
     var mistyped = mistyped_reader.read("\{\"level\": \"high\"}")
@@ -760,7 +760,7 @@ unclosed object
 
 Other systems write `buyPrice` or `BuyPrice`
 where Spite writes `buy_price`, so a key that names no attribute as written is matched against each attribute's
-name spelled in camelCase and in PascalCase, `attribute.name.camel_case()` and `attribute.name.pascal_case()`
+name spelled in camelCase and in PascalCase, `attribute.name.camel_case` and `attribute.name.pascal_case`
 ([standard_library.md](standard_library.md#snake-camel-and-pascal-case)). The name is known in each copy of the walk,
 so the spellings are constants the compiler works out, and snake_case input
 reads exactly as fast as before and a camelCase key costs only the second, shorter look; `JsonWriter` still writes
@@ -813,9 +813,9 @@ it came from afterwards changes nothing:
 
 ```gdscript
 var keys = Dictionary<AttributeDeclaration, String>()
-var declarations = MeshRecord.attributes.values()
+var declarations = MeshRecord.attributes.values
 var index = 0
-while index < declarations.count() {
+while index < declarations.count {
     var described = declarations[index]
     keys[described] = "{described.name}_key"
     index = index + 1
@@ -929,7 +929,7 @@ func write_attribute(attribute: AttributeDeclaration, shown: $value_type) {
     var attribute_text = attribute_json.write(shown.attributes[attribute].value)
     var given = keys[attribute]
     var key = "\"{name}\""
-    if given and not keys.is_empty() {
+    if given and not keys.is_empty {
         key = given.to_json()
     }
     var member = "{key}:{attribute_text}"

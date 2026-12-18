@@ -93,7 +93,7 @@ when the loop ends, in order.
 ```gdscript
 func reshape(shapes: List<Shape>) {
     var index = 0
-    while index < shapes.count() {
+    while index < shapes.count {
         var shape = shapes[index]
         var worker = Worker(shape)
         shapes[index] = worker.transformed()
@@ -102,7 +102,7 @@ func reshape(shapes: List<Shape>) {
 }
 ```
 
-A `while` that steps a counter by one to a list's `count()`, takes the item at that position first and steps the
+A `while` that steps a counter by one to a list's `count`, takes the item at that position first and steps the
 counter last runs in bands too, when every pass writes only its item, what the item alone reaches (its lists, the
 objects in them) and what the pass made (the `Worker` and its scratch lists), and writes back only its own slot.
 Whether two items share something a pass writes is known only when the loop runs, so the loop first checks that
@@ -204,7 +204,7 @@ func FrameWaits() {
     var one_millisecond = Duration(1, 'milliseconds')
     var file = File(".spite/documentation_report.txt")
     crash file.write_string("sales are up")
-    while report.text.is_empty() {
+    while report.text.is_empty {
         frames = frames + 1
         if frames == 1 {
             report.fetch()

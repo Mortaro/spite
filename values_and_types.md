@@ -19,7 +19,7 @@ assignment, a function argument (toward the parameter type), and `return` (towar
 | `Double` | `double` (64-bit) |
 
 The names are written in full, as every name is: `Int` or `UnsignedInt` is rewritten to its full spelling
-(`fixed: 'Int' is spelled 'Integer'; renamed it`), unless the program declares a class of that name. `count()`, `length()` and `index_of()` always answer an `Integer`, whatever they
+(`fixed: 'Int' is spelled 'Integer'; renamed it`), unless the program declares a class of that name. `count`, `length` and `index_of()` always answer an `Integer`, whatever they
 count.
 
 A number is written in plain digits, and `_` may separate them for reading: `1_000_000` is a million and
@@ -95,7 +95,7 @@ hold, a counter under its loop's bound, a remainder, a clamp, and a total that a
 
 Which checks stay is not a guess: build with `--optimization-report=.spite/reports/name.md` and the report lists every
 operation that `keeps its overflow check` with the range it saw for each side. What the compiler knows about a
-number: an attribute, a list item or a call's answer can be anything its type holds; `count()` and `length()` run
+number: an attribute, a list item or a call's answer can be anything its type holds; `count` and `length` run
 from 0 to the type's top; dividing by a constant divides the range, and dividing by a name gives a result no larger in
 size than the dividend; `minimum` and `maximum` with a written number bound the answer; `shifted_right` by a written count bounds an unsigned
 number, or one never negative, by the bits it keeps (`wide.shifted_right(32)` of an `UnsignedLong` fits an
@@ -126,7 +126,7 @@ func WrappingByName() {
     var hash: UnsignedLong = _hash_offset_basis
     var text = "spite"
     var index = 0
-    while index < text.length() {
+    while index < text.length {
         var code: UnsignedLong? = text.byte_at(index)
         crash code
         var mixed = hash.bits_exclusive_or(code)
@@ -344,7 +344,7 @@ func NumberMethods() {
     var count_text = count.to_string()
     console.print(doubled, count_text)
     var third: Double = 1.0 / 3.0
-    var bits = third.bits()
+    var bits = third.bits
     console.print(third, bits)
 }
 ```
@@ -414,20 +414,20 @@ or `Boolean`) answers them as functions, each compiled to the one C operation an
 | `shifted_left(count)` | the bits moved `count` places up, zeros coming in |
 | `shifted_right(count)` | moved down: a signed type copies its sign bit in (arithmetic), an unsigned type zeros (logical) |
 | `bits_and(other)`, `bits_or(other)`, `bits_exclusive_or(other)` | the bits set in both, in either, in exactly one |
-| `bits_inverted()` | every bit flipped |
-| `set_bit_count()`, `leading_zero_count()`, `trailing_zero_count()` | how many bits are set, and how many zeros stand above the highest set bit and below the lowest, as an `Integer` (the width, for 0) |
+| `bits_inverted` | every bit flipped |
+| `set_bit_count()`, `leading_zero_count`, `trailing_zero_count` | how many bits are set, and how many zeros stand above the highest set bit and below the lowest, as an `Integer` (the width, for 0) |
 
 Each answers the receiver's type, and `other` may not be wider than it, as in arithmetic: `flags.bits_and(mask)`
 with a `Byte` `flags` and a `Long` `mask` is a compile error naming the fix (store `flags` in a `Long` first), in a
 program and in the standard library alike, while a literal that fits the receiver is not wider. No shift is undefined: a count of the width or more moves every bit out, and a negative count halts the
 program. Calling one on a `Float` or a `Double` is an error, since they are not whole numbers; cast to a
-whole number first. `bits_as_unsigned()` on a signed whole number and `bits_as_signed()` on an unsigned one keep
+whole number first. `bits_as_unsigned` on a signed whole number and `bits_as_signed` on an unsigned one keep
 the bits and read them with the other sign, so a signed `-1` is `4294967295` as an `UnsignedInteger`, where storing
 an `Integer` in an `UnsignedInteger` is a compile error unless the compiler proves it fits (a change of sign is a
 narrowing like any other: `var converted: UnsignedInteger? = value` is `null` for `-1`; only an unsigned value stored
 in a wider signed type needs nothing, since it always fits). A decimal's bits are read the same way:
-`Float.bits()` answers an `UnsignedInteger` and `Double.bits()` a `Long`, and `UnsignedInteger.bits_as_float()`,
-`Long.bits_as_double()` and `UnsignedLong.bits_as_double()` turn them back, with nothing converted. These are what
+`Float.bits` answers an `UnsignedInteger` and `Double.bits` a `Long`, and `UnsignedInteger.bits_as_float`,
+`Long.bits_as_double` and `UnsignedLong.bits_as_double` turn them back, with nothing converted. These are what
 hashes and binary formats use; each is written in place, touches no memory and allocates nothing.
 
 ```gdscript title=bitwise_basics/bitwise_basics.spite entry
@@ -443,7 +443,7 @@ func BitwiseBasics() {
     console.print("{packed} {packed.shifted_right(4)} {packed.bits_and(15)}")
     var negative = -16
     var small: Byte = _upper_four_bits_set
-    console.print("{negative.shifted_right(2)} {small.shifted_right(2)} {small.bits_inverted()}")
+    console.print("{negative.shifted_right(2)} {small.shifted_right(2)} {small.bits_inverted}")
     console.print("{flags.shifted_left(32)} {negative.shifted_right(40)} {small.set_bit_count()}")
 }
 ```
@@ -457,16 +457,16 @@ func BitwiseBasics() {
 ### Maths functions
 
 The maths a game or a renderer needs are functions of the number classes too, spelled out in full: on a `Float`
-or a `Double`, `square_root()`, `sine()`, `cosine()`, `tangent()`, `arc_sine()`, `arc_cosine()`,
-`arc_tangent()`, `rise.arc_tangent_over(run)` (the angle of the point `(run, rise)`, in the right quadrant),
-`power(exponent)`, `exponential()`, `logarithm()` (natural), `logarithm_base_2()`, `logarithm_base_10()`,
-`floor()`, `ceiling()`, `round()` (half away from zero), `truncate()`, `absolute()`, `minimum(other)`,
-`maximum(other)`, `clamp(low, high)`, `is_finite()`, `is_infinite()` and `is_not_a_number()`. The whole numbers
-have `absolute()`, `minimum(other)`, `maximum(other)` and `clamp(low, high)`. Each answers the receiver's type
-(the three questions a `Boolean`), with the other operands cast to it like any argument. `square_root()` is the
+or a `Double`, `square_root`, `sine`, `cosine`, `tangent`, `arc_sine`, `arc_cosine`,
+`arc_tangent`, `rise.arc_tangent_over(run)` (the angle of the point `(run, rise)`, in the right quadrant),
+`power(exponent)`, `exponential`, `logarithm` (natural), `logarithm_base_2`, `logarithm_base_10`,
+`floor`, `ceiling`, `rounded` (half away from zero), `truncated`, `absolute`, `minimum(other)`,
+`maximum(other)`, `clamp(low, high)`, `is_finite`, `is_infinite` and `is_not_a_number`. The whole numbers
+have `absolute`, `minimum(other)`, `maximum(other)` and `clamp(low, high)`. Each answers the receiver's type
+(the three questions a `Boolean`), with the other operands cast to it like any argument. `square_root` is the
 processor's own instruction; the others are Spite code in the standard library, written once for every system, so
 a program answers the same bits on Windows and on Linux. Each is within one unit in the last place of the exact
-answer over its whole range, huge arguments of `sine()` included (the algorithms are those of fdlibm, by Sun
+answer over its whole range, huge arguments of `sine` included (the algorithms are those of fdlibm, by Sun
 Microsystems, freely distributable: argument reduction, then a polynomial). A `Float` function works on the value
 widened to a `Double` and rounds the answer back, and `remainder(other)`, which `%` calls on a decimal, is exact.
 
@@ -479,7 +479,7 @@ called on the class, with its PascalCase name: `angle.pi` and `Float.pi()` are e
 (`fixed: a special value of a class is a preset, named in PascalCase and called on the class, so 'angle.pi' is
 'Float.Pi()'; wrote it`), while a function of a value called on the class, `Float.square_root()`, is an error.
 Another language's short name called on a number is renamed to the Spite one: `angle.sqrt()` becomes
-`angle.square_root()` (`fixed: Float has no function 'sqrt': Spite spells it 'square_root', since no name is
+`angle.square_root` (`fixed: Float has no function 'sqrt': Spite spells it 'square_root', since no name is
 abbreviated; renamed it`).
 
 ```gdscript title=maths_basics/maths_basics.spite entry
@@ -487,16 +487,16 @@ var console = Console()
 
 func MathsBasics() {
     var side: Double = 2.0
-    var diagonal = side.square_root()
+    var diagonal = side.square_root
     console.print("{diagonal} {Float.Pi()} {Double.Pi()}")
     var speed = 7.5
     var capped = speed.clamp(0.0, 5.0)
-    var ahead = speed.round()
+    var ahead = speed.rounded
     var behind = -2.5
-    console.print("{capped} {ahead} {behind.round()} {behind.floor()} {behind.absolute()}")
+    console.print("{capped} {ahead} {behind.rounded} {behind.floor} {behind.absolute}")
     var negative = -1.0
-    var root = negative.square_root()
-    console.print("{root} {root.is_not_a_number()} {Integer.Largest()}")
+    var root = negative.square_root
+    console.print("{root} {root.is_not_a_number} {Integer.Largest()}")
 }
 ```
 ```output
@@ -554,7 +554,7 @@ func largest(values: List<$number_type>): $number_type {
     crash values[0]
     var best = values[0]
     var index = 1
-    while index < values.count() {
+    while index < values.count {
         if values[index] > best {
             best = values[index]
         }
@@ -566,11 +566,11 @@ func largest(values: List<$number_type>): $number_type {
 func mean(values: List<$number_type>): Double {
     var total: Double = 0.0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         total = total + values[index]
         index = index + 1
     }
-    return total / values.count()
+    return total / values.count
 }
 ```
 ```gdscript title=number_type_doc/describe.spite
@@ -745,14 +745,14 @@ func StringBasics() {
     var subject = "Spite"
     var greeting = "Hello, {subject}"
     console.print(greeting)
-    var greeting_length = greeting.length()
+    var greeting_length = greeting.length
     console.print("length", greeting_length)
-    var upper_case_greeting = greeting.upper_case()
+    var upper_case_greeting = greeting.upper_case
     console.print("upper", upper_case_greeting)
     var mentions_spite = greeting.contains("Spite")
     console.print("contains", mentions_spite)
     var parts = greeting.split(", ")
-    var parts_count = parts.count()
+    var parts_count = parts.count
     console.print("parts count", parts_count)
     var joined_parts = parts.join(" - ")
     console.print("joined", joined_parts)
@@ -949,10 +949,10 @@ A `var` may be written again in the same scope, and the new one may hold another
 ```gdscript
 var content = file.read_as_string()        # a String?
 fallback content
-var content = content.trim()               # a String
+var content = content.trimmed               # a String
 ```
 
-The new value is worked out first, so `content.trim()` reads the old `content`; then the old value is let go
+The new value is worked out first, so `content.trimmed` reads the old `content`; then the old value is let go
 (running its `drop()` if nothing else holds it); only then does the name mean the new value. A `var` in an inner block may
 shadow a local, a parameter or an attribute of the same name for the length of that block; it may never shadow
 a function it can see. A shadowed name that was never read is removed by the compiler and reported as `fixed:`.
@@ -1037,7 +1037,7 @@ var console = Console()
 func EnumFromText() {
     var names = ["dessert", "brunch"]
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var course: Course? = name
         if course {
@@ -1293,7 +1293,7 @@ func show(value: Butt) {
 }
 
 func show_numbers(numbers: List<Integer>) {
-    var count = numbers.count()
+    var count = numbers.count
     console.print("numbers", count)
 }
 ```

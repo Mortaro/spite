@@ -14,7 +14,7 @@ every open question about the language, is judged against this one.
 What that already means in practice:
 
 - A value that may be missing is a `T?`, and nothing reads it until it is [narrowed](#narrowing); a `[]` read
-  and `first()` answer a `T?` instead of a made-up element ([below](#reading-with--answers-t)).
+  and `first` answer a `T?` instead of a made-up element ([below](#reading-with--answers-t)).
 - A check that stops proving something (after an assignment, or a call that may change what it read) has to be
   made again ([a call may undo a proof](#a-call-may-undo-a-proof)).
 - A `fallback` stops a function and returns what its answer type builds with no arguments: nothing, `null`, an
@@ -345,9 +345,9 @@ func ShadowingDoc() {
 
 func read_first_line(text: String?): String? {
     fallback text
-    var text = text.trim()
-    var lines = text.lines()
-    return lines.first()
+    var text = text.trimmed
+    var lines = text.lines
+    return lines.first
 }
 ```
 ```output
@@ -425,23 +425,23 @@ compile error that names the operator ("'get_at' is what '[]' calls: write 'name
 as a path and narrowed like one. The
 compiler also understands the usual proofs for the library's collections, so most reads need nothing extra:
 
-- **A proven count proves the indices below it**: after `crash names.count() == 3`, or `>= 3`, or `> 2`,
-  `names[0]` to `names[2]` are plain values, and `crash not names.is_empty()` proves `names[0]`. So are
+- **A proven count proves the indices below it**: after `crash names.count == 3`, or `>= 3`, or `> 2`,
+  `names[0]` to `names[2]` are plain values, and `crash not names.is_empty` proves `names[0]`. So are
   `sizes[0]` to `sizes[2]` after `var sizes = [3, 5, 8]`: a list literal proves the indices of its items until
   the list or its name changes. A `Dictionary`'s count proves no key, since its keys need not be `0`, `1`, `2`.
-- **A bound proves its index**: `while index < names.count()` proves `names[index]` in the loop body, and
-  `while index < lines.count() and lines[index] != "end"` needs nothing more.
-- **A bound past the index proves the reads below it**: `while at + 2 < spans.count()` proves `spans[at]`,
+- **A bound proves its index**: `while index < names.count` proves `names[index]` in the loop body, and
+  `while index < lines.count and lines[index] != "end"` needs nothing more.
+- **A bound past the index proves the reads below it**: `while at + 2 < spans.count` proves `spans[at]`,
   `spans[at + 1]` and `spans[at + 2]`, so a loop over records of three reads them with nothing written. The bound
-  is the loop's own condition: `while at < spans.count()` proves only `spans[at]`. Mind what the stronger bound
+  is the loop's own condition: `while at < spans.count` proves only `spans[at]`. Mind what the stronger bound
   changes: a last record that is not whole is now skipped without a word, where `crash spans[at + 2]` would have
-  halted on it. When the list must hold whole records, say so first: `crash spans.count() % 3 == 0`.
-- **Two lists read by one counter**: `while index < names.count() and index < ages.count()` proves both reads, but
+  halted on it. When the list must hold whole records, say so first: `crash spans.count % 3 == 0`.
+- **Two lists read by one counter**: `while index < names.count and index < ages.count` proves both reads, but
   it stops at the shorter list without a word. When the two must be as long as each other, keep the one bound and
   write `crash ages[index]` in the body, which halts on the first missing age instead.
-- **A count kept in a name proves too**: after `var count = values.count()`, `while index < count` proves
+- **A count kept in a name proves too**: after `var count = values.count`, `while index < count` proves
   `values[index]`, until `values` shrinks or `count` is assigned (a shrink inside the loop is then an error, as
-  for any proof the loop reads). A count worked out some other way (`count() / 8`, a width times a height) proves
+  for any proof the loop reads). A count worked out some other way (`count / 8`, a width times a height) proves
   nothing.
 - **Inside a loop, a read may be proven again**: `crash names[index - 1]` inside a loop is accepted even when a
   line before the loop already proved that read, since the loop changes what the index means from one pass to the
@@ -451,18 +451,18 @@ compiler also understands the usual proofs for the library's collections, so mos
 - **Changing the list or the index undoes it**: after `index = index + 1` or `names.clear()`, or a call that
   may do either ([above](#a-call-may-undo-a-proof)), the read must be proven again.
 - **Checking a proven read again is removed**: the compiler deletes the check, and its `fixed:` line names what
-  already proved it (`'names[1]' was already proven by 'names.count() == 2', so this 'fallback' proved nothing; removed it`).
+  already proved it (`'names[1]' was already proven by 'names.count == 2', so this 'fallback' proved nothing; removed it`).
 - A `Boolean?` cannot be a condition: `if flags[index]` would test that the element is there, not that it is true.
   Prove it is there first, or compare it: `flags[index] == true`. Only `fallback flags[index]` and `crash flags[index]`
   take one, and they pass when the element is there and `true`.
-- **An unproven read names how to prove it.** `names[0].upper_case()` with nothing proving `names[0]` is
+- **An unproven read names how to prove it.** `names[0].upper_case` with nothing proving `names[0]` is
   `'names[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be
   called on it yet: narrow it first with 'crash names[0]', 'fallback names[0]' or 'if names[0] { }', or prove the
   count first, 'crash names.count() > 0'`; a read by a counter names the loop bound instead (`... or read it where a
   bound proves it, inside 'while index < names.count()'`), and a `Dictionary` or a class of your own names the
   three narrowing lines only.
-- **A class of your own is proven by what you write.** The compiler knows what `count()` and `get_at` mean for the
-  library's collections only, so `while index < shelf.count()` proves nothing about `shelf[index]` when `Shelf`
+- **A class of your own is proven by what you write.** The compiler knows what `count` and `get_at` mean for the
+  library's collections only, so `while index < shelf.count` proves nothing about `shelf[index]` when `Shelf`
   is yours: narrow the read with `crash`, `fallback` or `if`.
 
 A proven
@@ -474,12 +474,12 @@ var console = Console()
 
 func IndexReadsDoc() {
     var names = ["ada", "bo", "cy"]
-    crash names.count() == 3
-    var first = names[0].upper_case()
+    crash names.count == 3
+    var first = names[0].upper_case
     console.print(first, names[2])
     var index = 0
-    while index < names.count() {
-        var name_length = names[index].length()
+    while index < names.count {
+        var name_length = names[index].length
         console.print(names[index], name_length)
         index = index + 1
     }
@@ -623,8 +623,8 @@ func AssertGuard() {
     report(7)
     var short = short_names(3)
     var nothing_short = short_names(0)
-    var short_count = short.count()
-    var nothing_count = nothing_short.count()
+    var short_count = short.count
+    var nothing_count = nothing_short.count
     console.print(short_count, nothing_count)
 }
 
@@ -635,7 +635,7 @@ func report(index: Integer) {
 }
 
 func name_at(index: Integer): String? {
-    fallback index >= 0 and index < names.count()
+    fallback index >= 0 and index < names.count
     return names[index]
 }
 
@@ -645,7 +645,7 @@ func short_names(longest: Integer): List<String> {
 }
 
 func is_short(name: String): Boolean {
-    return name.length() < 3
+    return name.length < 3
 }
 ```
 ```output
@@ -679,17 +679,17 @@ func FallbackAnswers() {
 }
 
 func first_name(name: String): String {
-    fallback not name.is_empty()
+    fallback not name.is_empty
     var words = name.split(" ")
-    var first = words.first()
+    var first = words.first
     crash first
     return first
 }
 
 func word_count(text: String): Integer {
-    fallback not text.is_empty()
+    fallback not text.is_empty
     var words = text.split(" ")
-    return words.count()
+    return words.count
 }
 ```
 ```output
@@ -716,12 +716,12 @@ func FallbackEnumError() {
 }
 
 func day_of(entity: Integer): Day {
-    fallback entity < rows.count()
+    fallback entity < rows.count
     return 'tuesday'
 }
 ```
 ```diagnostic
-'fallback' returns what the answer type builds with no arguments, and a Day has none (an enum is never built, so it has no value to fall back to): make the result 'Day?' so the fallback returns null, or write 'crash entity < rows.count()' if this is a developer mistake
+'fallback' returns what the answer type builds with no arguments, and a Day has none (an enum is never built, so it has no value to fall back to): make the result 'Day?' so the fallback returns null, or write 'crash entity < rows.count' if this is a developer mistake
 ```
 
 ### An `if` that leaves proves the rest
@@ -839,17 +839,17 @@ func DefaultGuardError() {
 }
 
 func first_name(): String? {
-    if names.is_empty() {
+    if names.is_empty {
         return null
     }
-    return names.first()
+    return names.first
 }
 ```
 ```output
 false
 ```
 ```diagnostic
-fixed: this 'if' only returned 'null', which is what 'fallback' returns when its condition fails; wrote 'fallback not names.is_empty()' in its place
+fixed: this 'if' only returned 'null', which is what 'fallback' returns when its condition fails; wrote 'fallback not names.is_empty' in its place
 ```
 
 The same rewrite applies when the guard returns an object made with no arguments (`return Mark()`) and when the `if` sits
@@ -869,16 +869,16 @@ func DefaultGuardFixed() {
 }
 
 func first_name(): String? {
-    fallback not names.is_empty()
-    return names.first()
+    fallback not names.is_empty
+    return names.first
 }
 ```
 ```output
 false
 ```
 
-The fix turns the condition around for you and never changes what the program does: `if count == 0 or name.is_empty()`
-becomes `fallback count != 0 and not name.is_empty()`. An order (`<`, `<=`, `>`, `>=`) is turned around only
+The fix turns the condition around for you and never changes what the program does: `if count == 0 or name.is_empty`
+becomes `fallback count != 0 and not name.is_empty`. An order (`<`, `<=`, `>`, `>=`) is turned around only
 where both its sides are whole numbers: `if count < 0 or count > limit` on whole numbers becomes
 `fallback count >= 0 and count <= limit`. A decimal's order is not total, since NaN fails every comparison:
 `not (scaled > limit)` holds for NaN and `scaled <= limit` does not, so a condition comparing a decimal stays whole
@@ -899,13 +899,13 @@ var console = Console()
 var text = ""
 
 func DefaultAnswer() {
-    var bytes = size()
+    var bytes = size
     console.print(bytes)
 }
 
-func size(): Integer {
-    fallback not text.is_empty()
-    return text.length() + 1
+func get_size(): Integer {
+    fallback not text.is_empty
+    return text.length + 1
 }
 ```
 ```output
@@ -947,7 +947,7 @@ func TerminalIfFixed() {
 
 func try_get_name(): String? {
     var names = ["Aria"]
-    return names.first()
+    return names.first
 }
 
 func announce() {
@@ -1006,7 +1006,7 @@ func CrashGuard() {
 
 func full_name_length(key: String): Integer {
     crash names[key]
-    return names[key].length()
+    return names[key].length
 }
 
 func describe(value: Integer): String {
@@ -1041,7 +1041,7 @@ is on purpose:
 
 To test that the flag is there and nothing else, compare it with both values: a comparison takes a `Boolean?` as it
 is, and a flag is there exactly when it is one of them. Act on each value with `if flag == true` and
-`if flag == false`, the rest being `null`. Only the slot of a list is `crash index < flags.count()`.
+`if flag == false`, the rest being `null`. Only the slot of a list is `crash index < flags.count`.
 
 ```gdscript
 func is_on(flags: List<Boolean?>, index: Integer): Boolean {
@@ -1081,7 +1081,7 @@ var names = ["Ada", "Grace"]
 
 func DroppedAnswerError() {
     names.contains("Ada")
-    console.print(names.count())
+    console.print(names.count)
 }
 ```
 ```diagnostic
@@ -1095,7 +1095,7 @@ fallback file.write_string(text)     # a lost write ends this function; the prog
 crash  file.write_string(text)     # a lost write is a bug: halt here, with the report
 ```
 
-An answer that is not a `Boolean` or a `T?` is kept, passed, returned or compared: `var score_count = scores.count()` is a
+An answer that is not a `Boolean` or a `T?` is kept, passed, returned or compared: `var score_count = scores.count` is a
 name that must then be read. A function that answers nothing is untouched, and a constructor is covered by
 its own rule (a made object is kept and used). The rule holds for your functions as much as the library's, and for
 a function value you call, and for a foreign function's [declaration](foreign_libraries.md#declaring-a-foreign-function):
@@ -1145,7 +1145,7 @@ the condition is never run twice: its answer is kept for the check and for the r
 skipped never ran, so it is left out:
 
 ```
-spite: the program stopped at crash_compound/crash_compound.spite:21 in CrashCompound.finish, site 8ee741b6 (record is null, cooked.count()=1, never_cooked_id=cake, name=cake)
+spite: the program stopped at crash_compound/crash_compound.spite:21 in CrashCompound.finish, site 8ee741b6 (record is null, cooked.count=1, never_cooked_id=cake, name=cake)
 spite.frame	crash_compound/crash_compound.spite:21	CrashCompound	finish
 spite.frame	crash_compound/crash_compound.spite:10	CrashCompound	CrashCompound
 ```

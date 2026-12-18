@@ -5,7 +5,12 @@ every class a program can name (`String`, `List`, `Integer`, `File`) is a file t
 `--final-classes` prints each one as the program uses it. Its values are reference counted like every other
 object ([memory.md](memory.md)). When an operation cannot succeed it says so in its type rather than crashing:
 an index or a key that is not there reads as `T?`, a file that cannot be read answers `null`, and text that does
-not parse as a number answers `null`.
+not parse as a number answers `null`. What a value only reads from itself is a computed attribute, read with no
+parentheses: `names.count`, `names.is_empty`, `names.first`, `text.length`, `text.trimmed`, `number.absolute`,
+`vector.normalized`, `matrix.inverse`, `prices.keys`. A function is a call: it changes something (`names.append(x)`),
+reads the system or the clock (`file.read_as_string()`, `clock.now()`), answers a new object to change (`copy()`,
+`deep_copy()`), converts (`to_*`), or takes arguments
+([functions_and_operators.md](functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute)).
 
 `common` holds what every operating system shares; `windows`, `linux` and `mac`
 reopen the classes each system does differently, and a program loads the one it is compiled for
@@ -32,7 +37,7 @@ code when a reload or a REPL line first reaches it.
 | Class | What it is | Page |
 |---|---|---|
 | `String` | immutable text | [below](#string) |
-| `Integer`, `Long`, `Float`, `Double`, `Boolean`, ... | numbers, as classes, with their maths (`square_root()`, `sine()`, `Float.Pi()`, ...) | [values_and_types.md](values_and_types.md#numbers-are-classes), [maths](values_and_types.md#maths-functions) |
+| `Integer`, `Long`, `Float`, `Double`, `Boolean`, ... | numbers, as classes, with their maths (`square_root`, `sine`, `Float.Pi()`, ...) | [values_and_types.md](values_and_types.md#numbers-are-classes), [maths](values_and_types.md#maths-functions) |
 | `Nothing` | the language's one empty union, declared in the library's `Spite` class: it holds no value (what a function that answers nothing returns) | [values_and_types.md](values_and_types.md#nothing) |
 | `List<T>`, `Dictionary<Key, Value>` | containers, and the member templates | [collections.md](collections.md) |
 | `Observer<Value>`, `ListChange<T>`, `DictionaryChange<Key, Value>` | telling readers that something changed, and what a list or a dictionary changed | [collections.md](collections.md#observer-tells-who-subscribed) |
@@ -141,21 +146,21 @@ var console = Console()
 
 func StringMembers() {
     var line = "  ada, grace, linus  "
-    var names = line.trim().split(", ")
-    var first = names.first()
+    var names = line.trimmed.split(", ")
+    var first = names.first
     crash first
-    var shouted = first.upper_case()
+    var shouted = first.upper_case
     var count: Integer = "3"
     var missing = line.index_of("barbara")
-    var first_length = first.length()
+    var first_length = first.length
     var tail = first.slice(1, first_length)
     crash tail
     var second = first[1]
     crash second
     console.print(shouted, count, missing, tail, second)
-    var file_lines = "one\ntwo".lines()
-    var line_count = file_lines.count()
-    var renamed = line.replace("ada", "Ada").trim()
+    var file_lines = "one\ntwo".lines
+    var line_count = file_lines.count
+    var renamed = line.replace("ada", "Ada").trimmed
     console.print(line_count, renamed)
 }
 ```
@@ -166,18 +171,18 @@ ADA 3 null da d
 
 | Member | Result | Notes |
 |---|---|---|
-| `length()`, `is_empty()` | `Integer`, `Boolean` | the length counts bytes of UTF-8 |
+| `length`, `is_empty` | `Integer`, `Boolean` | the length counts bytes of UTF-8 |
 | `slice(start, end)` | `String?` | the bytes from `start` up to `end`; `start == end` is `""`; `null` for a `start` below 0 or after `end`, or an `end` past the length |
 | `text[index]` | `Rune?` | the whole character that starts at byte `index` ([below](#rune)); `null` below 0, past the end, or inside a character of several bytes |
 | `byte_at(index)` | `Integer` | the byte itself; below 0 or past the end halts, naming the index and the length |
 | `contains(text)`, `starts_with(text)`, `ends_with(text)` | `Boolean` | |
 | `index_of(text)` | `Integer?` | the byte where `text` first starts; `null` when it is absent |
 | `replace(from, to)` | `String` | replaces every occurrence |
-| `trim()`, `upper_case()`, `lower_case()` | `String` | |
+| `trimmed`, `upper_case`, `lower_case` | `String` | |
 | `split(separator)` | `List<String>` | an empty separator, `split("")`, gives one text per character |
-| `lines()` | `List<String>` | the text split at each line break |
-| `pluralize()`, `singularize()` | `String` | the English plural or singular of the last word ([below](#plural-and-singular)) |
-| `snake_case()`, `camel_case()`, `pascal_case()` | `String` | the text's words joined as `total_count`, `totalCount` or `TotalCount` ([below](#snake-camel-and-pascal-case)) |
+| `lines` | `List<String>` | the text split at each line break |
+| `plural`, `singular` | `String` | the English plural or singular of the last word ([below](#plural-and-singular)) |
+| `snake_case`, `camel_case`, `pascal_case` | `String` | the text's words joined as `total_count`, `totalCount` or `TotalCount` ([below](#snake-camel-and-pascal-case)) |
 | `to_string()`, `to_debug()` | `String` | the text itself; the text quoted, with `"`, `\` and a line break escaped |
 | `to_buffer()` | `Buffer` | the text's UTF-8 bytes ([Bytes are a Buffer](#bytes-are-a-buffer)) |
 
@@ -203,11 +208,11 @@ var _e_acute = 233
 func RuneMembers() {
     var word = "café"
     var index = 0
-    while index < word.length() {
+    while index < word.length {
         var rune = word[index]
         crash rune
         var character = rune.to_string()
-        var width = character.length()
+        var width = character.length
         console.print(index, character, rune.unicode)
         index = index + width
     }
@@ -227,8 +232,8 @@ func RuneMembers() {
 
 ### Plural and singular
 
-`pluralize()` and `singularize()` inflect English the usual way, so a name and its collection
-read as a pair: `"active_quest".pluralize()` is `"active_quests"` and `"map_names".singularize()` is `"map_name"`.
+`plural` and `singular` inflect English the usual way, so a name and its collection
+read as a pair: `"active_quest".plural` is `"active_quests"` and `"map_names".singular` is `"map_name"`.
 Only the last word changes: the text after the last `_` or space, or from the last capital that follows a lower-case
 letter (`"ActiveQuest"` is `"ActiveQuests"`). The word is inflected in lower case and handed back in the case it came
 in: `"Person"` is `"People"` and `"ACTIVE_QUEST"` is `"ACTIVE_QUESTS"`. A whole last word that is **uncountable**
@@ -240,13 +245,13 @@ otherwise the first ending rule that matches applies (`box` and `boxes`, `enemy`
 `knife` and `knives`, `analysis` and `analyses`, `medium` and `media`, `index` and `indices`, `matrix` and `matrices`,
 `vertex` and `vertices`, `mouse` and `mice`, `ox` and `oxen`, `octopus` and `octopi`, `quiz` and `quizzes`, `status`
 and `statuses`), and a word no rule names takes or loses an `s`. A word already in the number asked for is left
-alone (`"quests".pluralize()` is `"quests"`), and `""` answers `""`.
+alone (`"quests".plural` is `"quests"`), and `""` answers `""`.
 
 The two tables are attributes of `String` itself: `irregulars`, a dictionary from each singular to its plural, and
 `uncountables`, a list. A program adds a word by reopening `String` ([classes_and_files.md](classes_and_files.md#a-class-name-means-one-class)):
 a file `string.spite` in the `spite` folder beside the program, loaded with `load "../spite"`, that declares `irregulars` or `uncountables` replaces that list whole, so it
 restates the library's words it keeps. The compiler reads the same table where it inflects the name of a member
-(`map_sheaves()`, [metaprogramming.md](metaprogramming.md)), and a call on a literal, `"cactus".pluralize()`, is
+(`map_sheaves()`, [metaprogramming.md](metaprogramming.md)), and a call on a literal, `"cactus".plural`, is
 worked out while compiling.
 
 ```gdscript title=spite/string.spite
@@ -257,11 +262,11 @@ var console = Console()
 
 func InflectionWords() {
     load "../spite"
-    var sheaf = "sheaf".pluralize()
-    var back = "sheaves".singularize()
-    var people = "person".pluralize()
-    var quests = "ActiveQuest".pluralize()
-    var foot = "foot".pluralize()
+    var sheaf = "sheaf".plural
+    var back = "sheaves".singular
+    var people = "person".plural
+    var quests = "ActiveQuest".plural
+    var foot = "foot".plural
     console.print(sheaf, back, people, quests, foot)
 }
 ```
@@ -274,8 +279,8 @@ brings the library's word back.
 
 ### Snake, camel and pascal case
 
-`snake_case()`, `camel_case()` and `pascal_case()` spell a text's words another way: `"total_count".camel_case()` is `"totalCount"`, `"total_count".pascal_case()` is `"TotalCount"`, and
-`"TotalCount".snake_case()` and `"totalCount".snake_case()` are both `"total_count"`. The three cut the text into
+`snake_case`, `camel_case` and `pascal_case` spell a text's words another way: `"total_count".camel_case` is `"totalCount"`, `"total_count".pascal_case` is `"TotalCount"`, and
+`"TotalCount".snake_case` and `"totalCount".snake_case` are both `"total_count"`. The three cut the text into
 words by one rule:
 
 - `_`, `-`, `.` and a space end a word and are dropped, so a leading, trailing or doubled `_` is gone: `"_kit"` is
@@ -286,19 +291,19 @@ words by one rule:
 - A digit belongs to the word it is in and never starts one: `"vector_2d"` is `Vector2d` in PascalCase and `"2kit"`
   stays `2kit`.
 
-`snake_case()` lowers every word and joins them with `_`. `pascal_case()` raises the first letter of each word and
-lowers the rest; `camel_case()` does the same but lowers the whole first word: `"HTTPHelper"` is `HttpHelper` and
+`snake_case` lowers every word and joins them with `_`. `pascal_case` raises the first letter of each word and
+lowers the rest; `camel_case` does the same but lowers the whole first word: `"HTTPHelper"` is `HttpHelper` and
 `httpHelper`. Only `A` to `Z` change case, so `"café_au_lait"` is `CaféAuLait`. A text with no word (`""`, `"__"`)
-answers `""`. Since an acronym is lowered, the forms do not always come back: `"a_b_c".pascal_case()` is `ABC`, and
-`"ABC".snake_case()` is `abc`.
+answers `""`. Since an acronym is lowered, the forms do not always come back: `"a_b_c".pascal_case` is `ABC`, and
+`"ABC".snake_case` is `abc`.
 
 On a text known while compiling, such as an attribute's name in a walk, the call is worked out while compiling and
-is the text itself, so in each copy of this walk `attribute.name.pascal_case()` costs what the literal `"BuyPrice"`
+is the text itself, so in each copy of this walk `attribute.name.pascal_case` costs what the literal `"BuyPrice"`
 costs ([reflection.md](reflection.md#spiteattribute)):
 
 ```spite
 func describe(attribute: Attribute<Console.Printable>) {
-    var label = attribute.name.pascal_case()
+    var label = attribute.name.pascal_case
     console.print("{label}: {attribute.value}")
 }
 ```
@@ -306,39 +311,39 @@ func describe(attribute: Attribute<Console.Printable>) {
 ## Maths
 
 The maths of a game or a renderer are members of the number classes, spelled out in full
-([values_and_types.md](values_and_types.md#maths-functions) teaches them): `square_root()`, `sine()`, `arc_tangent_over(run)`,
-`power(exponent)`, `logarithm()`, `ceiling()`, `absolute()`, `minimum(other)`, `is_not_a_number()`. Another language's short
-name called on a number is renamed to the Spite one with a `fixed:` line: `side.sqrt()` becomes `side.square_root()`
+([values_and_types.md](values_and_types.md#maths-functions) teaches them): `square_root`, `sine`, `arc_tangent_over(run)`,
+`power(exponent)`, `logarithm`, `ceiling`, `absolute`, `minimum(other)`, `is_not_a_number`. Another language's short
+name called on a number is renamed to the Spite one with a `fixed:` line: `side.sqrt()` becomes `side.square_root`
 ("Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated; renamed it"), and so are `sin`, `cos`, `tan`, `asin`, `acos`, `atan`,
 `atan2`, `pow`, `exp`, `log`, `ln`, `log2`, `log10`, `ceil`, `trunc`, `fabs`, `min`, `max`, `isnan`, `isinf` and
 `isfinite`. There is no `fused_multiply_add`: the compiler assumes no fused multiply-add instruction of the machine
 it builds for, so it would be a slow exact routine, a cost a reader would not expect from one multiply and add.
 
-Floats keep infinity and not-a-number, so every edge answers the IEEE 754 value (`(-1.0).square_root()` is
+Floats keep infinity and not-a-number, so every edge answers the IEEE 754 value (`(-1.0).square_root` is
 not-a-number) and nothing halts. Not-a-number is never dropped on the way: `minimum`, `maximum` and `clamp` answer it
 when an operand is it, where C's `fmin` would answer the other operand as if nothing were wrong. The whole numbers have
-`absolute()`, `minimum`, `maximum` and `clamp` too, and the smallest signed value has no positive counterpart, so its
-`absolute()` halts as its negation does, naming the class: "'zero - value' does not fit in an Integer (0 - -2147483648)".
+`absolute`, `minimum`, `maximum` and `clamp` too, and the smallest signed value has no positive counterpart, so its
+`absolute` halts as its negation does, naming the class: "'zero - value' does not fit in an Integer (0 - -2147483648)".
 
 What each one answers at its edges, on a `Float` or a `Double`:
 
 | Member | At the edges |
 |---|---|
-| `square_root()` | not-a-number below zero; `-0` for `-0` |
-| `arc_sine()`, `arc_cosine()` | not-a-number outside -1 to 1 |
-| `arc_tangent()` | between -pi/2 and pi/2 |
+| `square_root` | not-a-number below zero; `-0` for `-0` |
+| `arc_sine`, `arc_cosine` | not-a-number outside -1 to 1 |
+| `arc_tangent` | between -pi/2 and pi/2 |
 | `rise.arc_tangent_over(run)` | the angle of the point `(run, rise)`, between -pi and pi, in the right quadrant; `0` for `(0, 0)` |
-| `exponential()` | infinity once it overflows |
-| `logarithm()`, `logarithm_base_2()`, `logarithm_base_10()` | minus infinity at `0`, not-a-number below it |
-| `floor()`, `ceiling()`, `truncate()` | a whole value, still a `Float` or `Double`: for `-2.5`, `-3`, `-2` and `-2` |
-| `round()` | half away from zero: `2.5` is `3`, `-2.5` is `-3` |
+| `exponential` | infinity once it overflows |
+| `logarithm`, `logarithm_base_2`, `logarithm_base_10` | minus infinity at `0`, not-a-number below it |
+| `floor`, `ceiling`, `truncated` | a whole value, still a `Float` or `Double`: for `-2.5`, `-3`, `-2` and `-2` |
+| `rounded` | half away from zero: `2.5` is `3`, `-2.5` is `-3` |
 | `minimum(other)`, `maximum(other)` | not-a-number when either side is it |
 | `clamp(low, high)` | not-a-number when any operand is it; `high` wins when `low` is above it |
 
 The sine, cosine and tangent take an angle in radians. On a whole number, `clamp(low, high)` also lets `high` win
 when `low` is above it, and `minimum(other)` and `maximum(other)` cast `other` to the receiver's type first, like any
 argument, so a `Byte`'s `minimum(300)` is a compile error, and so is an `Integer` the compiler cannot prove fits a `Byte`. A call whose operands
-are all constants, `(0.5).sine()` or `Float.Pi().cosine()`, is worked out while compiling, with the same answer the
+are all constants, `(0.5).sine` or `Float.Pi().cosine`, is worked out while compiling, with the same answer the
 program would have computed.
 
 ## Paths
@@ -628,7 +633,7 @@ func walk(folder: Directory) {
     var entries = folder.entries()
     crash entries
     var index = 0
-    while index < entries.count() {
+    while index < entries.count {
         var entry = entries[index]
         switch entry {
             Directory: walk_inside(entry)
@@ -689,7 +694,7 @@ func WatchFolder() {
     var changed = watcher.changes()
     var tries = 0
     var twenty_milliseconds = Duration(20, 'milliseconds')
-    while changed.is_empty() and tries < _most_tries {
+    while changed.is_empty and tries < _most_tries {
         program.sleep(twenty_milliseconds)
         changed = watcher.changes()
         tries = tries + 1
@@ -697,7 +702,7 @@ func WatchFolder() {
     var changed_paths = changed.join(", ")
     console.print("changed:", changed_paths)
     var again = watcher.changes()
-    var again_count = again.count()
+    var again_count = again.count
     console.print("changed since:", again_count)
 }
 ```
@@ -729,7 +734,7 @@ func ProcessTasks() {
     console.print("exit code", code)
     var output = listing.read_output_as_string()
     crash output
-    var trimmed_output = output.trim()
+    var trimmed_output = output.trimmed
     console.print("output", trimmed_output)
 }
 ```
@@ -776,7 +781,7 @@ read as text only when asked, so a child that writes bytes is never forced throu
 
 The output is the child's bytes as written: a `0x1A` in it is ordinary data, a line ends `\r\n` on Windows and stays two bytes, and bytes that are not UTF-8 make `read_output_as_string()` `null` while `read_output_as_buffer()` still has them. A command that does not exist is not a child that could not start: the shell starts and answers its own exit code (1 on Windows) with its complaint in its error stream, so `run()` answers `null` only for a child that was stopped at its `time_limit`, or when the shell itself could not be started. With both `with_errors` and `keeps_errors_apart`, the error stream is in the output and what is read apart is empty; a stopped child's output until then can still be read. `run_attached()` flushes what the program printed first, so it comes out before what the child writes.
 
-The output includes the child process's own trailing newline, which is why the example above calls `.trim()`.
+The output includes the child process's own trailing newline, which is why the example above calls `.trimmed`.
 What the child writes to its error stream goes to the program's own error stream, unless `with_errors` reads it into the output or `keeps_errors_apart` reads it on its own:
 
 ```gdscript title=process_limits/process_limits.spite entry
@@ -796,8 +801,8 @@ func ProcessLimits() {
     var output = timed.read_output_as_string()
     var errors = timed.read_errors_as_string()
     crash output and errors
-    var trimmed_output = output.trim()
-    var error_bytes = errors.length()
+    var trimmed_output = output.trimmed
+    var error_bytes = errors.length
     console.print(code, trimmed_output, "errors:", error_bytes)
 }
 ```
@@ -1060,7 +1065,7 @@ var console = Console()
 
 func IpAddressForms() {
     var read: IpAddress = "2001:DB8:0:0:0:0:0:7"
-    var is_ipv6 = read.is_ipv6()
+    var is_ipv6 = read.is_ipv6
     console.print("{read} {is_ipv6}")
     var mapped: IpAddress = "::ffff:10.0.0.1"
     var plain: IpAddress = "10.0.0.1"
@@ -1091,7 +1096,7 @@ localhost resolves first to 127.0.0.1
 |---|---|
 | `var read: IpAddress? = "text"` | reads dotted IPv4 (`"192.168.1.20"`) or IPv6 (`"::1"`, `"2001:db8::7"`, `"::ffff:10.0.0.1"`, `"fe80::1%4"`), or resolves a host name (`"localhost"`, `"example.com"`) to its first address, IPv4 first, waiting in place; `null` when the text is neither, or names nothing. An address from a name keeps the name, which `Http.Client` writes as the `host` header and `WebSocket.Client` in its handshake |
 | `"host".resolve_ip_addresses(): List<IpAddress>` | asks the system for every address a host name (or an address written as text) names, the IPv4 ones first; empty when it names none. It waits in place |
-| `is_ipv4(): Boolean`, `is_ipv6(): Boolean` | which kind it is |
+| `is_ipv4: Boolean`, `is_ipv6: Boolean` | which kind it is |
 | `==`, `!=` | the same address or not (its `equals(other)`) |
 | `to_string(): String` | the address as RFC 5952 writes it: lowercase, the longest run of zero groups as `::`, an IPv6 zone after a `%` |
 | `IpAddress()` | `0.0.0.0` |
@@ -1242,7 +1247,7 @@ func TlsGreeting() {
     caller.trusted = certificate
     var one_millisecond = Duration(1, 'milliseconds')
     var started = false
-    while caller.answer.is_empty() {
+    while caller.answer.is_empty {
         if not started {
             greeter.serve()
             caller.call()
@@ -1373,7 +1378,7 @@ datagrams; reliable channels are the program's.
 `Http.Server` and `Http.Client` speak HTTP/1.1 over `Tcp.Client` and `Tcp.Connection`, keeping a connection open for the next exchange. A client writes the requested host and includes a nonstandard port in the `host` header, with IPv6 addresses bracketed before the port.
 A message is an `Http.Request` (`method`, `path`, `version`, `headers`, a body) or an `Http.Response` (`status`,
 `headers`, a body); `header(name)` reads a header whatever its case and `set_header(name, value)` writes one, and
-`reason()` is the response's reason phrase. A body is bytes, one holder with two reads: `read_body_as_string()`
+`reason` is the response's reason phrase. A body is bytes, one holder with two reads: `read_body_as_string()`
 (a `String?`, `null` when the body is not UTF-8) and `read_body_as_buffer()`, written with `write_body_string(text)`
 or `write_body_buffer(buffer)`, so an image or a compressed body is never forced through a `String`.
 
@@ -1429,7 +1434,7 @@ func serve() {
     fallback connection
     var message = connection.receive()
     while message {
-        if message.is_text() {
+        if message.is_text {
             var text = message.read_as_string()
             crash text
             fallback connection.send_string("you said {text}")
@@ -1470,7 +1475,7 @@ func talk() {
 ```
 
 Both sides talk through the same members, the client's and a `WebSocket.Connection`'s, and every message
-received is a `WebSocket.Message`, one holder with two reads: `is_text()`, `read_as_string()` (a `String?`,
+received is a `WebSocket.Message`, one holder with two reads: `is_text`, `read_as_string()` (a `String?`,
 `null` for a binary message) and `read_as_buffer()`.
 
 | Member | Does |
@@ -1523,8 +1528,8 @@ Bytes a program reads or writes are a `Buffer`, whoever hands them over: a `File
 numbers laid out in bytes, so a `Buffer` reads and writes those numbers, in the byte order the format uses, at the
 position the format puts them.
 
-A `Buffer` is still a run of bytes, and everything a list of bytes does it does the same way: `count()`,
-`is_empty()`, `buffer[index]` (a `Byte?`), `buffer[index] = byte`, `append(byte)`, `truncate(count)`, `clear()`,
+A `Buffer` is still a run of bytes, and everything a list of bytes does it does the same way: `count`,
+`is_empty`, `buffer[index]` (a `Byte?`), `buffer[index] = byte`, `append(byte)`, `truncate(count)`, `clear()`,
 `copy()`, with the meanings they have on a list: `truncate(count)` keeps the first `count` bytes and ignores a count
 past the end, `clear()` empties it and keeps the room, and `copy()` is independent of the original. It has not the
 list's templates (`each`, `map_<member>()`): walk it with a `while` and an index. It keeps the bytes themselves in one block, so a
@@ -1540,7 +1545,7 @@ bytes has one class, so there is one way to hold it, and it is the class that ca
 List<Byte>: bytes are a Buffer, the one class that holds them and reads the numbers in them: write 'Buffer()' and add
 each byte with 'append(byte)'" at the line that writes it. A list the compiler would make of bytes is refused where it
 is made: a literal whose items are `Byte` values (`[first_byte, second_byte]`) at its line, a call that would answer
-one (`pixels.map_reds()` over a `Byte` attribute, `keys()` of a `Dictionary<Byte, String>`) at the call, and a
+one (`pixels.map_reds()` over a `Byte` attribute, `keys` of a `Dictionary<Byte, String>`) at the call, and a
 generic class of your own bound to `Byte` whose list would hold them (`Box<Byte>` over `List<$held_type>`) at the line
 that binds it. The library's own classes keep what they hold as they like, so a `Dictionary<Byte, String>` is fine
 until its keys are asked for as a list. A list of `Byte?` is not a run of bytes and stays a list.
@@ -1586,11 +1591,11 @@ exist, and neither does a read that names no order (`read_integer_at`) or one th
 error that says to keep the bytes in a `Buffer`.
 
 A read answers a `T?` because the bytes came from outside: narrow it, or prove it. One bound proves every `_at` read
-under it: after `crash body + 10 <= header.count()`, a read of width `w` at `body + k` with `k + w <= 10` is a plain
-number, and in a loop over the buffer (`while position + 15 < records.count()`, stepping `position` by up to 16) each
+under it: after `crash body + 10 <= header.count`, a read of width `w` at `body + k` with `k + w <= 10` is a plain
+number, and in a loop over the buffer (`while position + 15 < records.count`, stepping `position` by up to 16) each
 read inside the window is one load, with no test at all
 ([proofs.md](proofs.md#a-proven-count-or-bound-proves-a-read-of-a-width)). An index built from loop counters,
-`row * stride + column`, is proven by one `crash height * stride <= pixels.count()` before the loops
+`row * stride + column`, is proven by one `crash height * stride <= pixels.count` before the loops
 ([proofs.md](proofs.md#a-proven-count-or-bound-proves-a-read)).
 
 ```gdscript title=byte_numbers/byte_numbers.spite entry

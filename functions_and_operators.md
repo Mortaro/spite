@@ -47,7 +47,7 @@ is true, `shouter.shout == other.shout` only when `shouter == other`;
 
 ```gdscript title=function_values_doc/shouter.spite
 func shout(text: String): String {
-    return "{text.upper_case()}!"
+    return "{text.upper_case}!"
 }
 ```
 ```gdscript title=function_values_doc/function_values_doc.spite entry
@@ -68,7 +68,7 @@ func apply(change: Function<String, String>, text: String): String {
 }
 
 func quiet(text: String): String {
-    return text.lower_case()
+    return text.lower_case
 }
 ```
 ```output
@@ -91,7 +91,7 @@ func FunctionList() {
     steps.append(add_one)
     var value = 5
     var index = 0
-    while index < steps.count() {
+    while index < steps.count {
         value = steps[index](value)
         index = index + 1
     }
@@ -173,7 +173,7 @@ func ShadowedFunctionError() {
 
 func file_stem(path: String): String {
     var parts = path.split("/")
-    var last = parts.last()
+    var last = parts.last
     return last.replace(".txt", "")
 }
 ```
@@ -420,7 +420,7 @@ a Sword cannot be used where a Health is needed: a value is cast to the class a 
 ```
 
 So a `List<Health>` goes where a `List<Stocked>` is wanted whenever the body only does what a `List<Health>` can:
-`items.count()` and reading its items fit, appending a `Sword` does not. Writing through a `type` is checked the
+`items.count` and reading its items fit, appending a `Sword` does not. Writing through a `type` is checked the
 same way: with `type Node { next: Node }`, `link(first, second)` writing `first.next = second` compiles for two
 `A` objects and is refused for an `A` and a `B`, since `A.next` holds an `A`. A class naming itself
 (`var parent: Person?` in `person.spite`) is a plain class and needs no copy.
@@ -682,7 +682,7 @@ func SameInstanceDoc() {
 
 func place_of(parts: List<Part>, wanted: Part): Integer {
     var index = 0
-    while index < parts.count() {
+    while index < parts.count {
         var part = parts[index]
         if part === wanted {
             return index
@@ -781,7 +781,7 @@ func get_attribute(attribute: AttributeDeclaration): attribute.class {
 }
 
 func set_owner(new_owner: String) {
-    attributes["owner"].value = new_owner.upper_case()
+    attributes["owner"].value = new_owner.upper_case
 }
 
 func get_owner(): String {
@@ -999,7 +999,7 @@ A value worked out from an object's state is read like an attribute, so a functi
 a value and changes nothing is a getter. The compiler rewrites one written as a function: `func full_name()` becomes
 `func get_full_name()`, and every `full_name()` in the program becomes the read `full_name`, with one `fixed:` line
 for the function. A verb is named for its value: `negate()` becomes `get_negated()`, read `negated`, and so do
-`trim`, `truncate` and `round` (`trimmed`, `truncated`, `rounded`).
+`trim`, `truncate`, `round`, `pluralize` and `singularize` (`trimmed`, `truncated`, `rounded`, `plural`, `singular`).
 
 ```gdscript title=computed_attribute_doc/hero.spite
 var first_name = "Ada"

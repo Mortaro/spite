@@ -323,7 +323,7 @@ library is built the same way: it reopens the classes that system does different
 
 ```gdscript title=spite/string.spite
 func shouted(): String {
-    var upper = upper_case()
+    var upper = upper_case
     return "{upper}!"
 }
 ```
