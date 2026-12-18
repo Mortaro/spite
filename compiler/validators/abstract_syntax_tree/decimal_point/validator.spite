@@ -1,6 +1,9 @@
 var path = ""
 var class_name = ""
-var places = List<String>()
+var decimals_at = Dictionary<String, String>()
+var kept_at = Dictionary<String, Boolean>()
+var kept_opening = "kept|"
+var whole_opening = "whole|"
 var range_steps = List<Compiler.Expression>()
 var point_walks = List<AbstractSyntaxTree.Walk>()
 var point_literals = List<AbstractSyntaxTree.Shapes.Expressions.LiteralExpression>()
@@ -15,7 +18,9 @@ var _nine_code = 57
 
 # ../../../../../spite_documentation/values_and_types.md#a-decimal-is-written-with-its-point
 func check(walks: List<AbstractSyntaxTree.Walk>, class_names: List<String>, decimal_places: List<String>) {
-    places = decimal_places
+    decimals_at = Dictionary<String, String>()
+    kept_at = Dictionary<String, Boolean>()
+    decimal_places.each(note_a_place)
     var index = 0
     while index < walks.count() {
         var walk = walks[index]
@@ -24,6 +29,27 @@ func check(walks: List<AbstractSyntaxTree.Walk>, class_names: List<String>, deci
         check_walk(walk, name)
         index = index + 1
     }
+}
+
+# ../../../../../spite_documentation/values_and_types.md#a-decimal-is-written-with-its-point
+func note_a_place(place: String) {
+    var length = place.length()
+    if place.starts_with(kept_opening) {
+        var kept_start = kept_opening.length()
+        var kept = place.slice(kept_start, length)
+        crash kept
+        kept_at[kept] = true
+        return
+    }
+    fallback place.starts_with(whole_opening)
+    var parts = place.split(":")
+    var built = parts.last()
+    crash built
+    var built_length = built.length()
+    var whole_start = whole_opening.length()
+    var at = place.slice(whole_start, length - built_length)
+    crash at
+    decimals_at[at] = built
 }
 
 func check_walk(walk: AbstractSyntaxTree.Walk, name: String) {
@@ -85,20 +111,11 @@ func is_plain_digits(text: String): Boolean {
 
 # ../../../../../spite_documentation/values_and_types.md#a-decimal-is-written-with-its-point
 func decimal_of(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String {
-    var opening = "whole|{path}:{literal.line}:{literal.column}:"
-    var index = 0
-    while index < places.count() {
-        var place = places[index]
-        if place.starts_with(opening) {
-            var length = place.length()
-            var start = opening.length()
-            var built = place.slice(start, length)
-            crash built
-            return built
-        }
-        index = index + 1
-    }
-    return ""
+    var at = "{path}:{literal.line}:{literal.column}:"
+    fallback not kept_at.contains(at)
+    var built = decimals_at[at]
+    fallback built
+    return built
 }
 
 # ../../../../../spite_documentation/values_and_types.md#a-decimal-is-written-with-its-point

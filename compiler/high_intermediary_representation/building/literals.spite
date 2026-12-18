@@ -84,10 +84,14 @@ func placed_whole_number_value(
 ): Compiler.Value {
     var value = whole_number_value(literal.text, expected)
     var stands_for_a_decimal = value.class == HighIntermediaryRepresentation.Values.DecimalNumber
-    if not stands_for_a_decimal or not is_written_for_one_class() {
+    var path = context.path()
+    if not stands_for_a_decimal {
+        context.decimal_places.append("kept|{path}:{literal.line}:{literal.column}:")
         return value
     }
-    var path = context.path()
+    if not is_written_for_one_class() {
+        return value
+    }
     var built_type = value.value_type
     context.decimal_places.append("whole|{path}:{literal.line}:{literal.column}:{built_type.name}")
     return value
