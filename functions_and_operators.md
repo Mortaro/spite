@@ -470,7 +470,9 @@ Every operator is a shortcut for a function a class can define to support it, wi
 `a[x]` is `get_at(x)`, so any class that declares `get_at` can be indexed, and since every `[]` answers a value
 that may be absent, `get_at` answers a `T?`: `func get_at(index: Integer): Integer?`,
 `null` when nothing is at the index, and the reader narrows it (`crash shelf[0]`, then `shelf[0] + 1`). A `get_at`
-that answers a plain `Integer` is an error naming `Integer?`.
+that answers a plain `Integer` is an error naming `Integer?`. A `get_at` answering its own class may answer it plainly,
+an empty one standing for nothing there, so lookups chain: `json["player"]["name"]` is a `Json`
+([json.md](json.md)).
 
 `==` and `!=` also take a value that may be missing, with nothing to narrow first: a missing value equals only
 another missing one, and a chain read through one (`made.kind == "make"`) is missing when any link is, so the

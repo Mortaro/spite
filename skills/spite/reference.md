@@ -499,7 +499,7 @@ its read is the error everywhere.
   `var names = ["a", "b", "c"]`, `crash not names.is_empty` proves `names[0]` (a list's, never a dictionary's),
   and `while index < names.count` proves `names[index]` in the loop body, so the compiler deletes a `crash names[index]`
   inside that loop and prints a `fixed:` line). `[]` calls `get_at(index)`, which is only ever called through `[]`:
-  `names.get_at(0)` is an error naming `names[0]` (passing `counts.get_at` as a value is fine). Every `[]` answers a `T?`. A
+  `names.get_at(0)` is an error naming `names[0]` (passing `counts.get_at` as a value is fine). Every `[]` answers a `T?`, but for a `get_at` answering its own class (`Json`'s `json["key"]` is a `Json`). A
   list also has `remove_swapping(index)`; how much room it keeps is the compiler's.
   `Dictionary<Key, Value>` (insertion order) names its key type, then its value type:
   `Dictionary<String, Integer>()`, `Dictionary<Integer, Monster>()`, `Dictionary<Player, Party>()`; one type

@@ -637,8 +637,9 @@ Four things are not an alias, and stay:
 
 "The whole body" is one statement: `return` of the member, or the call alone, with or without `return`; a `get_name`
 answers `name`, so `get_name` returning `owner.name` or `owner.get_name()` is the same alias. An attribute a caller
-can reach is a public one, or a private one with a getter in the same file, which the error names by its public
-name. The rule reads each file on its own, so it runs on every file a program loads, used or not.
+can reach is a public one, or a private one whose getter in the same file answers it as it is (`return _keys`),
+which the error names by its public name; a getter that answers something else, `return _keys.copy()`, is no way
+in, so `Dictionary.count` answering `_keys.count` stays. The rule reads each file on its own, so it runs on every file a program loads, used or not.
 
 ## A function body holds no empty lines
 
