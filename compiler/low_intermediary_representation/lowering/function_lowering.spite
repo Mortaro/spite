@@ -335,7 +335,9 @@ func hold_a_parameter(parameter: Model.ParameterModel) {
     fallback not state.borrows_parameters or state.reassigned_names.contains(parameter.name)
     var register = state.locals[parameter.name]
     crash register
-    counting.retain_counted(register, parameter.parameter_type)
+    if not state.resumable_mode {
+        counting.retain_counted(register, parameter.parameter_type)
+    }
     counting.note_the_count(register, parameter.parameter_type)
     counting.hold(register)
 }

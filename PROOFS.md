@@ -211,7 +211,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   nor, for what a call reaches, is a constructor's write through an attribute of its own object that nothing but its
   default ever gives a value, and that default a new object (`var workshop = Workshop()`, then `workshop.hero = this`):
   that object is made by the same construction, after any proof the caller holds (`MadeOnce`, `Assignments.writes_through_what_it_made`; spite_compiler#848). A call the constructor makes on that object, a setter's included (`workshop.hero = this` through `set_hero`), reaches what the callee calls, but its writes to its own object are writes to the new object (`Assignments.key_on_what_it_made`, read again as `<function>@made`); a wait writes nothing in a program that makes no `Concurrent` or
-  `Parallel`, and anything in one that does; a call through a function value reaches only the functions that can
+  `Parallel`, and in one that does it reaches the work the compiler started (every call it starts, through what
+  that call reaches), which may run while it waits, so what that work writes counts and nothing else does
+  (`Assignments.note_a_wait`, `note_the_started`, shown as "work the compiler started"; a started call on an
+  object its starter made counts all it writes, since it runs after that object was made, so it is never read as a call on what was made); a call through a function value reaches only the functions that can
   flow into what it calls ([A call through a function value reaches what flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it), `Assignments.call_a_value`; a call inside an `Observer` whose `subscribe` is never built reaches nothing, since nothing was ever stored for it to call: `HighProgram.observers_nothing_subscribes_to`), and a function that only calls its parameters reaches the functions each caller passes it; a
   foreign call reaches the functions handed to a `ForeignCallback` (`Assignments.note_a_callback`), which C may call
   back, and through them what they call and take as values, never every function value; a
@@ -611,13 +614,13 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 ### A lookup every placement proves is present
 
 - **Status**: built (#707 part 4, D3466; through a wrapper's brace, part 7, D3516).
-- **Rule**: `node.closest(Kind)`, on a node of class `C`, is present when every tag that places `C` has `Kind` above
+- **Rule**: `node.find_first_parent(Kind)`, on a node of class `C`, is present when every tag that places `C` has `Kind` above
   it, step by step up to the top: each holder is a `Kind`, or is itself placed only by tags that prove it. A class a
   writer's `_children_of_<tag>` function makes is placed under the tag holding each brace of the class that function
   is handed to (and on through a brace inside another wrapper's function). A tag
   whose holder is a root (placed by no tag, or made by code) can never have `Kind` above, and is the compile error
-  `'C' is placed here with no Kind above it, and C.f reads node.closest(Kind)`.
-- **Buys**: `var camera = node.closest(Camera)` then `camera.zoom` with no check, and a `crash camera` refused as
+  `'C' is placed here with no Kind above it, and C.f reads node.find_first_parent(Kind)`.
+- **Buys**: `var camera = node.find_first_parent(Camera)` then `camera.zoom` with no check, and a `crash camera` refused as
   already proven; a placement that cannot work is found while compiling.
 - **Falls back**: the `Kind?` it is declared, when `C` or a class above it is made by code, placed by hand (an
   `append` or `insert` the program writes, one handed a value typed by a `type` or a union, or one on the `node` of
@@ -627,7 +630,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   any call, another object's function, a function value of that many parameters, a member of a `type` by its name
   or a constructor (D3544, spite_compiler#715); and when the class is placed by no tag. Where a proven lookup is not
   folded, its answer is still tested where it is read, so a proof that is wrong halts with
-  `spite: 'node.closest(Camera)' was proven present by where its class is placed, but it found nothing there: the
+  `spite: 'node.find_first_parent(Camera)' was proven present by where its class is placed, but it found nothing there: the
   object was read before its tag placed it, at ...` (D3545).
 - **Lives in**: `proofs/placed_lookups`, run by `proven_present` right after the literal conversions; it marks the
   call (`Values.Call.is_proven_placed`, read by `PresenceFacts.is_present`) and hands each root placement to
@@ -3216,7 +3219,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   state machine of the compiler's own, unless either side writes back a value read before a wait
   ([concurrency.md](../spite_documentation/concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame)).
 - **Falls back**: it waits where it is written, listed under "Waits that hold the frame".
-- **Lives in**: `high_intermediary_representation/building/frame_starts.spite`.
+- **Lives in**: `high_intermediary_representation/building/frame/starts.spite`.
 - **Checked by**: tests/frame_waits, tests/frame_waits_kept.
 
 ### Reads in a row are independent

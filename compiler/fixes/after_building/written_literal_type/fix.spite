@@ -14,10 +14,19 @@ func fixed_an_attribute(
     var path = place.path
     var tree = state.symbols.files[path]
     var answer = rule.check(declaration.declared_type, declared, declaration.value, tree)
+    var is_a_constructor = not answer.is_fixable()
+    if is_a_constructor {
+        var monomorphiser = NameResolution.Instances(state)
+        var inferred = inferred_key_of(monomorphiser, state.context, place.line, declaration.value)
+        answer = rule.check_a_constructor(declaration.declared_type, declared, inferred, tree)
+    }
     var as_written = Symbols.FixesAsWritten(state.symbols)
     fallback answer.is_fixable() and as_written.may_fix_in(path, declaration)
     crash tree
-    var said = rewritten(declaration.name, declared, declaration.value)
+    var said = constructor_rewritten(declaration.name, declaration.declared_type, declaration.value)
+    if not is_a_constructor {
+        said = rewritten(declaration.name, declared, declaration.value)
+    }
     declaration.declared_type = null
     var problem = Diagnostics.Problem(path, place.line, said)
     problem.class_name = place.class_name()
@@ -37,9 +46,22 @@ func fixed_a_local(
         tree = null
     }
     var answer = rule.check(statement.declared_type, declared, statement.value, tree)
+    var is_a_constructor = not answer.is_fixable()
+    if is_a_constructor {
+        var inferred = inferred_key_of(
+            context.resolver.monomorphiser,
+            context.current_class,
+            statement.line,
+            statement.value,
+        )
+        answer = rule.check_a_constructor(statement.declared_type, declared, inferred, tree)
+    }
     fallback answer.is_fixable()
     crash tree
-    var said = rewritten(statement.name, declared, statement.value)
+    var said = constructor_rewritten(statement.name, statement.declared_type, statement.value)
+    if not is_a_constructor {
+        said = rewritten(statement.name, declared, statement.value)
+    }
     statement.declared_type = null
     var path = context.path()
     var problem = Diagnostics.Problem(path, statement.line, said)
@@ -106,4 +128,30 @@ func rewritten(name: String, declared: Model.Type, value: Compiler.Expression?):
     }
     var article = naming.article_of(declared.name)
     return "'{before}' is already {article} {declared.name}, so writing the type says it twice; wrote 'var {name} = {before}'"
+}
+
+# ../../../../../spite_documentation/values_and_types.md#a-literal-says-its-own-type
+func inferred_key_of(
+    monomorphiser: NameResolution.Instances,
+    model: Model.ClassModel,
+    line: Integer,
+    value: Compiler.Expression?,
+): String {
+    var call = rule.constructor_call_of(value)
+    fallback call
+    var argument_types = rule.literal_argument_types(call)
+    fallback not argument_types.is_empty()
+    var inference = NameResolution.Inference()
+    var class_path = inference.class_path_of(call.callee)
+    fallback not class_path.is_empty()
+    return monomorphiser.inferred_key(class_path, model, line, argument_types)
+}
+
+func constructor_rewritten(name: String, written: Compiler.Type?, value: Compiler.Expression?): String {
+    fallback written and value
+    var type_printer = Printers.Spite.TypePrinter(written)
+    var shown_type = type_printer.text()
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    var before = printer.text()
+    return "'{before}' is already a {shown_type} from its arguments, so writing the type says it twice; wrote 'var {name} = {before}'"
 }

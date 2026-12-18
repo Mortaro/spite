@@ -118,6 +118,9 @@ func is_open(taken: Model.Type): Boolean {
     if taken.kind == 'union' or taken.kind == 'shape' {
         return true
     }
+    if taken.kind == 'function' {
+        return answers_an_open_type(taken)
+    }
     fallback taken.kind == 'object' and context.has_a_class(taken)
     var model = context.class_of(taken)
     var bound = model.bound_types.values()
@@ -125,7 +128,49 @@ func is_open(taken: Model.Type): Boolean {
 }
 
 # ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+func answers_an_open_type(taken: Model.Type): Boolean {
+    var signature = taken.signature_or_empty()
+    fallback signature.answer
+    var answer: Model.Type = signature.answer
+    return answer.kind == 'union' or answer.kind == 'shape'
+}
+
+# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+func copied_function_type(given: Model.Type, wanted: Model.Type): Model.Type? {
+    fallback wanted.is_nullable or not given.is_nullable
+    var present = given.present()
+    var wanted_present = wanted.present()
+    fallback present.kind == 'function' and wanted_present.kind == 'function'
+    fallback answers_an_open_type(wanted_present)
+    var given_signature = present.signature_or_empty()
+    var wanted_signature = wanted_present.signature_or_empty()
+    fallback not given_signature.is_variadic and not wanted_signature.is_variadic
+    fallback given_signature.parameters.count() == wanted_signature.parameters.count()
+    var index = 0
+    while index < given_signature.parameters.count() {
+        var given_parameter = given_signature.parameters[index]
+        var wanted_parameter = wanted_signature.parameters[index]
+        crash wanted_parameter
+        fallback values.is_the_same_type(given_parameter, wanted_parameter)
+        index = index + 1
+    }
+    fallback given_signature.answer and wanted_signature.answer
+    var given_answer: Model.Type = given_signature.answer
+    var wanted_answer: Model.Type = wanted_signature.answer
+    fallback not values.is_the_same_type(given_answer, wanted_answer)
+    fallback copied_type(given_answer, wanted_answer)
+    if wanted.is_nullable {
+        return present.nullable()
+    }
+    return present
+}
+
+# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func copied_type(given: Model.Type, wanted: Model.Type): Model.Type? {
+    var function_type = copied_function_type(given, wanted)
+    if function_type {
+        return function_type
+    }
     fallback wanted.is_nullable or not given.is_nullable
     var present = given.present()
     var wanted_present = wanted.present()
@@ -203,7 +248,7 @@ func copy_for(function: Model.FunctionModel, arguments: List<Compiler.Value>): M
         var kept = parameter
         if argument and is_open(parameter.parameter_type) {
             var argument_type = argument.value_type
-            if not argument_type.is_the_same_as(parameter.parameter_type) {
+            if is_another_type(argument_type, parameter.parameter_type) {
                 kept = Model.ParameterModel(parameter.name, argument_type, parameter.is_variadic)
                 var piece = named_piece(argument_type)
                 named.append(piece)
@@ -275,6 +320,18 @@ func copy_for(function: Model.FunctionModel, arguments: List<Compiler.Value>): M
     return made
 }
 
+# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+func is_another_type(given: Model.Type, wanted: Model.Type): Boolean {
+    if given.kind == 'function' and wanted.kind == 'function' {
+        var copied = copied_function_type(given, wanted)
+        if copied {
+            return true
+        }
+        return false
+    }
+    return not given.is_the_same_as(wanted)
+}
+
 # ../../../ARCHITECTURE.md#a-walk-stops-where-it-passed-before
 func as_written(function: Model.FunctionModel, arguments: List<Compiler.Value>) {
     var fitting = Fitting(context, values)
@@ -321,7 +378,7 @@ func judge_a_member_assigned_through_its_type(
     owner: Model.ClassModel,
     name: String,
     attribute: Model.AttributeModel?,
-) {
+): Boolean {
     fallback context.current_function.typed_copy
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var declared = declared_type_in(context.current_function.typed_copy, written.name)
@@ -329,12 +386,31 @@ func judge_a_member_assigned_through_its_type(
     var shape = context.program.shape_keyed(declared.name)
     fallback shape
     var member = shape.member_named(name)
-    fallback member and member.is_a_function_member
+    fallback member
     var filler = owner.type_of_an_instance()
     var shown = context.shown(filler)
     var rule = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
-    var rule_answer = rule.check_an_assigned_member(context, shown, shape.name, name, attribute)
-    context.tell(rule_answer)
+    if member.is_a_function_member {
+        var rule_answer = rule.check_an_assigned_member(context, shown, shape.name, name, attribute)
+        context.tell(rule_answer)
+        return not rule_answer.mistakes.is_empty()
+    }
+    fallback member.is_an_attribute
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(name)
+    var setter_name = names.setter_of(name)
+    var getter = owner.function_named(getter_name)
+    var getter_answer = rule.check_a_write_beside_a_getter(
+        context,
+        shown,
+        shape.name,
+        name,
+        attribute,
+        getter,
+        setter_name,
+    )
+    context.tell(getter_answer)
+    return not getter_answer.mistakes.is_empty()
 }
 
 func declared_type_in(copy: Model.TypedCopy, name: String): Model.Type? {
@@ -351,6 +427,12 @@ func declared_type_in(copy: Model.TypedCopy, name: String): Model.Type? {
 
 func named_piece(taken: Model.Type): String {
     var name = taken.name.replace(".", "_")
+    var signature = taken.signature_or_empty()
+    if taken.kind == 'function' and signature.answer {
+        var answer: Model.Type = signature.answer
+        var answer_piece = named_piece(answer)
+        name = "{name}_answering_{answer_piece}"
+    }
     if taken.is_nullable {
         return "{name}_or_null"
     }

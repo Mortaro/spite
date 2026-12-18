@@ -1,0 +1,369 @@
+# ../../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
+
+var program = Model.ProgramModel()
+var library = Mapping.LibraryFile()
+var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var no_built = List<HighIntermediaryRepresentation.HighFunction>()
+var built = no_built
+var no_loops = List<HighIntermediaryRepresentation.Statements.Block>()
+var no_holders = List<String>()
+var no_owners = List<String>()
+var no_keys = Dictionary<String, Boolean>()
+var reach = Reach(program, bodies, no_loops, no_holders, no_owners, no_keys)
+var no_function = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
+var no_body = HighIntermediaryRepresentation.Statements.Block(0)
+var current = HighIntermediaryRepresentation.HighFunction(no_function, no_body)
+var is_a_frame_owner = false
+var calls = List<HighIntermediaryRepresentation.Statements.Evaluate>()
+var blocks = List<HighIntermediaryRepresentation.Statements.Block>()
+var moved = List<List<Compiler.Statement>>()
+var made = List<HighIntermediaryRepresentation.HighFunction>()
+var made_count = 0
+
+func Rests(
+    starting_program: Model.ProgramModel,
+    starting_bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+    starting_built: List<HighIntermediaryRepresentation.HighFunction>,
+    starting_reach: Reach,
+) {
+    program = starting_program
+    bodies = starting_bodies
+    built = starting_built
+    reach = starting_reach
+}
+
+# ../../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
+func make_the_pieces() {
+    var index = 0
+    while index < reach.loop_bodies.count() {
+        var body = reach.loop_bodies[index]
+        var holder = reach.loop_holders[index]
+        crash holder
+        if enters(holder) {
+            pieces_in(body)
+        }
+        index = index + 1
+    }
+    var keys = reach.synchronous_keys()
+    var key_index = 0
+    while key_index < keys.count() {
+        var key = keys[key_index]
+        if enters(key) {
+            pieces_in(current.body)
+        }
+        key_index = key_index + 1
+    }
+}
+
+func enters(key: String): Boolean {
+    var high = bodies[key]
+    fallback high
+    var owner = program.class_named(high.function.owner)
+    fallback owner
+    fallback not library.holds(owner.file.path)
+    current = high
+    is_a_frame_owner = reach.frame_owners.contains(owner.key)
+    return true
+}
+
+func pieces_in(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count() {
+        var statement = block.statements[index]
+        pieces_inside(statement)
+        if waits_in_place(statement) {
+            make_a_piece(block, index)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+func pieces_inside(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        var link: HighIntermediaryRepresentation.Statements.If? = statement
+        while link {
+            var linked = link
+            pieces_in(linked.then_branch)
+            link = linked.else_if()
+            if not link {
+                pieces_in(linked.else_branch)
+            }
+        }
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        if not reach.is_a_frame_loop(statement.body) {
+            pieces_in(statement.body)
+        }
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        pieces_in(statement)
+    }
+}
+
+func own_values_of(statement: Compiler.Statement): Accesses {
+    var found = Accesses(program)
+    found.function_key = current.function.key()
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        found.gather(statement.condition)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        found.gather(statement.condition)
+    } else if statement.class != HighIntermediaryRepresentation.Statements.Block {
+        found.gather_statement(statement)
+    }
+    return found
+}
+
+func waits_in_place(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+        fallback reach.site_number_of(statement) < 0
+    }
+    var found = own_values_of(statement)
+    fallback not paces(found)
+    if found.waits {
+        return true
+    }
+    var targets = found.callees.copy()
+    reach.note_the_value_targets(found.value_call_arities, targets)
+    return reach.reaches_any(targets, reach.waiting)
+}
+
+func paces(found: Accesses): Boolean {
+    fallback is_a_frame_owner
+    return found.sleeps or reach.reaches_any(found.own_callees, reach.sleeping)
+}
+
+# ../../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
+func make_a_piece(block: HighIntermediaryRepresentation.Statements.Block, first: Integer) {
+    var last = last_of_the_piece(block, first)
+    var inside = Accesses(program)
+    inside.function_key = current.function.key()
+    var piece = List<Compiler.Statement>()
+    var index = first
+    while index <= last {
+        var statement = block.statements[index]
+        crash statement
+        inside.gather_statement(statement)
+        piece.append(statement)
+        index = index + 1
+    }
+    fallback not inside.returns and not paces(inside)
+    fallback assigns_only_its_own(inside)
+    fallback keeps_its_names(block, last, inside)
+    var names = List<String>()
+    var types = List<Model.Type>()
+    fallback typed_the_names(inside, names, types)
+    var owner = program.class_named(current.function.owner)
+    crash owner
+    made_count = made_count + 1
+    var is_synthetic = true
+    var piece_name = "{current.function.name}$waits{made_count}"
+    var function = Model.FunctionModel(
+        piece_name,
+        owner.key,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
+    var arguments = List<Compiler.Value>()
+    var name_index = 0
+    while name_index < names.count() {
+        var name = names[name_index]
+        var name_type = types[name_index]
+        crash name_type
+        var parameter = Model.ParameterModel(name, name_type, false)
+        function.parameters.append(parameter)
+        var argument = HighIntermediaryRepresentation.Values.LocalRead(name_type, name)
+        arguments.append(argument)
+        name_index = name_index + 1
+    }
+    owner.declared_functions.append(function)
+    var first_statement = block.statements[first]
+    crash first_statement
+    var line = line_of(first_statement)
+    var body = HighIntermediaryRepresentation.Statements.Block(line)
+    body.statements = piece
+    var high = HighIntermediaryRepresentation.HighFunction(function, body)
+    high.placed_as = current.function
+    built.append(high)
+    var key = function.key()
+    bodies[key] = high
+    var own_type = owner.type_of_an_instance()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var called = HighIntermediaryRepresentation.Values.Call(function, own, arguments, "", "")
+    var calling = HighIntermediaryRepresentation.Statements.Evaluate(called, line)
+    replace(block, first, last, calling)
+    calls.append(calling)
+    blocks.append(block)
+    moved.append(piece)
+    made.append(high)
+}
+
+func replace(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    first: Integer,
+    last: Integer,
+    calling: HighIntermediaryRepresentation.Statements.Evaluate,
+) {
+    var kept = List<Compiler.Statement>()
+    var index = 0
+    while index < block.statements.count() {
+        var statement = block.statements[index]
+        if index == first {
+            kept.append(calling)
+        }
+        if index < first or index > last {
+            kept.append(statement)
+        }
+        index = index + 1
+    }
+    block.statements = kept
+}
+
+func line_of(statement: Compiler.Statement): Integer {
+    return statement.line
+}
+
+# ../../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
+func last_of_the_piece(block: HighIntermediaryRepresentation.Statements.Block, first: Integer): Integer {
+    var index = first + 1
+    while index < block.statements.count() {
+        var statement = block.statements[index]
+        var found = Accesses(program)
+        found.function_key = current.function.key()
+        found.gather_statement(statement)
+        if paces(found) {
+            return index - 1
+        }
+        index = index + 1
+    }
+    return index - 1
+}
+
+func keeps_its_names(block: HighIntermediaryRepresentation.Statements.Block, last: Integer, inside: Accesses): Boolean {
+    var index = last + 1
+    while index < block.statements.count() {
+        var statement = block.statements[index]
+        var found = Accesses(program)
+        found.function_key = current.function.key()
+        found.gather_statement(statement)
+        var name_index = 0
+        while name_index < found.locals.count() {
+            var name = found.locals[name_index]
+            fallback not inside.declared.contains(name)
+            name_index = name_index + 1
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func assigns_only_its_own(inside: Accesses): Boolean {
+    var index = 0
+    while index < inside.assigned.count() {
+        var name = inside.assigned[index]
+        fallback inside.declared.contains(name)
+        index = index + 1
+    }
+    return true
+}
+
+func typed_the_names(inside: Accesses, names: List<String>, types: List<Model.Type>): Boolean {
+    var index = 0
+    while index < inside.locals.count() {
+        var name = inside.locals[index]
+        if not inside.declared.contains(name) and not names.contains(name) {
+            var found_type = type_of_a_name(name)
+            fallback found_type
+            names.append(name)
+            types.append(found_type)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func type_of_a_name(name: String): Model.Type? {
+    var index = 0
+    while index < current.function.parameters.count() {
+        var parameter = current.function.parameters[index]
+        if parameter.name == name {
+            return parameter.parameter_type
+        }
+        index = index + 1
+    }
+    var declarations = BlockNames(name)
+    declarations.find_in(current.body)
+    fallback declarations.is_one_type
+    return declarations.found_type
+}
+
+# ../../../../OPTIMIZATIONS.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
+func undo(number: Integer) {
+    var calling = calls[number]
+    var block = blocks[number]
+    var piece = moved[number]
+    var high = made[number]
+    crash calling and block and piece and high
+    var kept = List<Compiler.Statement>()
+    var index = 0
+    while index < block.statements.count() {
+        var statement = block.statements[index]
+        if statement === calling {
+            append_the_statements(piece, kept)
+        } else {
+            kept.append(statement)
+        }
+        index = index + 1
+    }
+    block.statements = kept
+    var key = high.function.key()
+    bodies.remove_at(key)
+    var kept_built = List<HighIntermediaryRepresentation.HighFunction>()
+    var built_index = 0
+    while built_index < built.count() {
+        var one = built[built_index]
+        if one !== high {
+            kept_built.append(one)
+        }
+        built_index = built_index + 1
+    }
+    built.clear()
+    append_the_built(kept_built)
+    var owner = program.class_named(high.function.owner)
+    crash owner
+    var kept_functions = List<Model.FunctionModel>()
+    var function_index = 0
+    while function_index < owner.declared_functions.count() {
+        var declared = owner.declared_functions[function_index]
+        if declared !== high.function {
+            kept_functions.append(declared)
+        }
+        function_index = function_index + 1
+    }
+    owner.declared_functions = kept_functions
+}
+
+func append_the_built(kept: List<HighIntermediaryRepresentation.HighFunction>) {
+    var index = 0
+    while index < kept.count() {
+        var one = kept[index]
+        built.append(one)
+        index = index + 1
+    }
+}
+
+func append_the_statements(added: List<Compiler.Statement>, into: List<Compiler.Statement>) {
+    var index = 0
+    while index < added.count() {
+        var statement = added[index]
+        into.append(statement)
+        index = index + 1
+    }
+}

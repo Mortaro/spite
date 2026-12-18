@@ -1617,6 +1617,9 @@ func function_value_member(
         return returned_class_of(function_type)
     }
     var known = known_function_of(member.target, target)
+    if not known and member.name == "instance" {
+        return instance_of_an_unknown_function_value(target)
+    }
     var unnamed_function_value = Validators.HighIntermediaryRepresentation.UnnamedFunctionValue.Validator()
     var unnamed_function_value_answer = unnamed_function_value.check(context, known, member.name)
     context.tell(unnamed_function_value_answer)
@@ -1654,6 +1657,16 @@ func instance_of_a_function_value(given: Compiler.Value, known: Model.FunctionMo
     var owner_type = owner.type_of_an_instance()
     var receiver = Model.AttributeModel("owner", "Spite.FunctionValue", owner_type, null, false)
     return HighIntermediaryRepresentation.Values.AttributeRead(target, receiver)
+}
+
+# ../../../../spite_documentation/reflection.md#spitefunction
+func instance_of_an_unknown_function_value(given: Compiler.Value): Compiler.Value {
+    var reflection = Reflection(context, values)
+    var debuggable = reflection.making.made_anew_type()
+    var answer_type = debuggable.nullable()
+    var found = reflection.wrappers.instance_of_a_value(given, answer_type)
+    reflection.state.statements.each(context.pending.append)
+    return found
 }
 
 # ../../../../spite_documentation/reflection.md#spitefunctiondeclaration
