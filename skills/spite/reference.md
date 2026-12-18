@@ -862,7 +862,7 @@ its read is the error everywhere.
   own collection with `is_empty` is false when empty with nothing written); any other class is false only when null. A program gives its class a false value by reopening
   `Boolean` (`spite/boolean.spite`: `func Boolean(from: Inventory): Boolean`), and that cast may only read. So
   `if count` on an `Integer?` is false for `0`: ask presence alone with `count is Integer` (also `held is $item_type`
-  in generic code). `x is T` is `x.class == T` written as a sentence, and narrows the same way.
+  in generic code, or `value is Console.Shown` on a `Console.Shown?`: presence for the type it is held as). `x is T` is `x.class == T` written as a sentence, and narrows the same way.
 - `value.class == Monster` is a class test (false for `null`), and `if value.class == Monster { }` narrows `value` inside. An `or` of
   class tests of one value (`if value.class == Monster or value.class == Player { }`, through a union or a `type` too) compiles the block
   once per class, each copy narrowed to its class, so a use is refused only where one of them does not fit, in that

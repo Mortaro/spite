@@ -693,7 +693,9 @@ A `_:` is refused anyway (above), but a switch shaped like this one never reache
 `value is Class` asks the same thing as `value.class == Class`, and it reads as a sentence: true when `value` holds
 a `Class`, false for another class or for `null`, and it narrows `value` the same way. Asked of a value's own type
 it asks only whether the value is there: `count is Integer`, on an `Integer?`, is true for `0` too, and `if count`
-is not (`0` is false, [Conditions](#a-condition-is-the-cast-to-boolean)). It is the one way to ask for presence in
+is not (`0` is false, [Conditions](#a-condition-is-the-cast-to-boolean)). The same holds for a `type` the value is
+held as: `value is Console.Shown`, on a `Console.Shown?`, asks presence, in every copy of a function, since whatever
+class a copy holds fits it. It is the one way to ask for presence in
 generic code, where `$value_type` may be a `Boolean` or a number:
 
 ```gdscript title=is_doc/is_doc.spite entry
