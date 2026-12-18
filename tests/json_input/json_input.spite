@@ -1,20 +1,29 @@
 var console = Console()
 
 func JsonInput() {
-    var partial_reader = JsonReader<Reading>()
-    var partial = partial_reader.read("\{ \"name\": \"probe\", \"vendor\": \{ \"id\": [1, 2] } }")
+    var partial: Reading? = null
+    var partial_json = Json().parse("\{ \"name\": \"probe\", \"vendor\": \{ \"id\": [1, 2] } }")
+    if partial_json is Json {
+        partial = partial_json
+    }
     crash partial
     var tag_count = partial.tags.count
     console.print(partial.name, partial.level, tag_count)
-    var mistyped_reader = JsonReader<Reading>()
-    var mistyped = mistyped_reader.read("\{\"level\": \"high\"}")
+    var mistyped: Reading? = null
+    var mistyped_json = Json().parse("\{\"level\": \"high\"}")
+    if mistyped_json is Json {
+        mistyped = mistyped_json
+    }
     if mistyped {
         console.print("unexpected")
     } else {
         console.print("level must be a number")
     }
-    var broken_reader = JsonReader<Reading>()
-    var broken = broken_reader.read("\{\"name\": \"probe\"")
+    var broken: Reading? = null
+    var broken_json = Json().parse("\{\"name\": \"probe\"")
+    if broken_json is Json {
+        broken = broken_json
+    }
     if broken {
         console.print("unexpected")
     } else {

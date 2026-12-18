@@ -1,56 +1,68 @@
 var console = Console()
 
 func JsonValueConverted() {
-    var reader = JsonReader<Reading>()
-    var from_number = reader.read("\{\"place\": \"Lisbon\", \"temperature\": 21.5}")
+    var from_number: Reading? = null
+    var from_number_json = Json().parse("\{\"place\": \"Lisbon\", \"temperature\": 21.5}")
+    if from_number_json is Json {
+        from_number = from_number_json
+    }
     crash from_number
     console.print(from_number.place, from_number.temperature.celsius)
-    var from_text = reader.read("\{\"place\": \"kettle\", \"temperature\": \"boiling\"}")
+    var from_text: Reading? = null
+    var from_text_json = Json().parse("\{\"place\": \"kettle\", \"temperature\": \"boiling\"}")
+    if from_text_json is Json {
+        from_text = from_text_json
+    }
     crash from_text
     console.print(from_text.place, from_text.temperature.celsius)
-    var from_object = reader.read("\{\"place\": \"Boston\", \"temperature\": \{\"fahrenheit\": 212}}")
+    var from_object: Reading? = null
+    var from_object_json = Json().parse("\{\"place\": \"Boston\", \"temperature\": \{\"fahrenheit\": 212}}")
+    if from_object_json is Json {
+        from_object = from_object_json
+    }
     crash from_object
     console.print(from_object.place, from_object.temperature.celsius)
-    var refused = reader.read("\{\"place\": \"nowhere\", \"temperature\": true}")
-    if not refused {
+    var refused: Reading? = null
+    var refused_json = Json().parse("\{\"place\": \"nowhere\", \"temperature\": true}")
+    if refused_json is Json {
+        refused = refused_json
+    }
+    if not (refused is Reading) {
         console.print("true is no temperature")
     }
-    var any_reader = JsonReader<Json.Value>()
-    var document = any_reader.read("[1, \"two\", false, null, \{\"three\": [3]}]")
+    var document = Json().parse("[1, \"two\", false, null, \{\"three\": [3]}]")
     crash document
     describe(document)
 }
 
-func describe(value: Json.Value) {
+func describe(json: Json) {
+    var value = json.value
     switch value {
-        Json.Number: console.print("number", value.text)
-        Json.Text: console.print("text", value.text)
-        Json.Flag: console.print("flag", value.is_true)
-        Json.Array: describe_items(value)
-        Json.Object: describe_members(value)
+        Double: console.print("number", value)
+        String: console.print("text", value)
+        Boolean: console.print("flag", value)
+        List<Json>: describe_items(value)
+        Dictionary<String, Json>: describe_members(value)
+        Null: console.print("null")
     }
 }
 
-func describe_items(array: Json.Array) {
-    var count = array.items.count
+func describe_items(items: List<Json>) {
+    var count = items.count
     console.print("array of", count)
     var index = 0
     while index < count {
-        var item = array.items[index]
-        if item {
-            describe(item)
-        } else {
-            console.print("null")
-        }
+        var item = items[index]
+        describe(item)
         index = index + 1
     }
 }
 
-func describe_members(object: Json.Object) {
-    var keys = object.members.keys
+func describe_members(members: Dictionary<String, Json>) {
+    var keys = members.keys
     var joined = keys.join(", ")
     console.print("object with", joined)
-    var three = object.members["three"]
+    var three = members["three"]
     crash three
     describe(three)
 }
