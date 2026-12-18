@@ -11,7 +11,7 @@ var _low_byte_mask: UnsignedInteger = 255
 func compress(bytes: Buffer): Buffer {
     var deflate = Deflate()
     var body = deflate.compress(bytes)
-    var body_count = body.count
+    var body_count = body.filled_bytes
     var output = Buffer(body_count + 18)
     output.append(31)
     output.append(_second_magic_byte)
@@ -23,7 +23,7 @@ func compress(bytes: Buffer): Buffer {
     }
     output.append(_unknown_operating_system)
     output.append_buffer(body, 0, body_count)
-    var total = bytes.count
+    var total = bytes.filled_bytes
     var checksum = _crc32(bytes, 0, total)
     output.append_unsigned_integer_little_endian(checksum)
     var size: UnsignedInteger? = total
@@ -33,7 +33,7 @@ func compress(bytes: Buffer): Buffer {
 }
 
 func decompress(bytes: Buffer): Buffer? {
-    var total = bytes.count
+    var total = bytes.filled_bytes
     fallback total >= 18
     var first = _byte_at(bytes, 0)
     var second = _byte_at(bytes, 1)
@@ -73,7 +73,7 @@ func decompress(bytes: Buffer): Buffer? {
     fallback output
     var expected = bytes.read_unsigned_integer_little_endian_at(total - 8)
     fallback expected
-    var output_count = output.count
+    var output_count = output.filled_bytes
     var computed = _crc32(output, 0, output_count)
     fallback expected == computed
     var expected_size = bytes.read_unsigned_integer_little_endian_at(total - 4)

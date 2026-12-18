@@ -222,10 +222,10 @@ func verify(password: String, encoded: String): Boolean? {
     var salt = _unpadded(salt_field)
     var expected = _unpadded(tag_field)
     fallback salt and expected
-    fallback expected.count >= 4 and salt.count >= 8
+    fallback expected.filled_bytes >= 4 and salt.filled_bytes >= 8
     var secret: Buffer = password
     var nothing = Buffer(0)
-    var tag_length = expected.count
+    var tag_length = expected.filled_bytes
     var tag = _derived(variant, secret, salt, nothing, nothing, time_cost, memory_cost, lanes, tag_length)
     return _same_bytes(tag, expected)
 }
@@ -283,8 +283,8 @@ func _encoded(salt: Buffer, tag: Buffer, time_cost: Integer, memory_cost: Intege
 }
 
 func _same_bytes(left: Buffer, right: Buffer): Boolean {
-    var left_count = left.count
-    var right_count = right.count
+    var left_count = left.filled_bytes
+    var right_count = right.filled_bytes
     crash left_count == right_count
     var difference = 0
     var index = 0
@@ -323,7 +323,7 @@ func _derived(
     _append_counted(parameters, secret)
     _append_counted(parameters, associated)
     var seed = _zeroed(72)
-    var parameters_length = parameters.count
+    var parameters_length = parameters.filled_bytes
     _blake2b(parameters, 0, parameters_length, seed, 0, 64)
     var segment_length = memory_cost / (4 * lanes)
     var lane_length = segment_length * 4
@@ -428,7 +428,7 @@ func _copy(source: Buffer, source_at: Integer, target: Buffer, target_at: Intege
 }
 
 func _append_counted(bytes: Buffer, added: Buffer) {
-    var added_count = added.count
+    var added_count = added.filled_bytes
     bytes.append_integer_little_endian(added_count)
     bytes.append_buffer(added, 0, added_count)
 }

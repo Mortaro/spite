@@ -77,7 +77,7 @@ func send_buffer(bytes: Buffer): Boolean {
 }
 
 func send_ping(bytes: Buffer): Boolean {
-    var counted = bytes.count
+    var counted = bytes.filled_bytes
     crash counted <= _largest_short_payload
     return _send_frame(9, bytes)
 }
@@ -86,7 +86,7 @@ func receive(): WebSocket.Message? {
     var message: WebSocket.Message? = null
     while not message {
         fallback not _closed
-        var already = _parts.count
+        var already = _parts.filled_bytes
         var frame = _read_frame(already)
         fallback frame
         if _opcode >= 8 {
@@ -121,7 +121,7 @@ func _take_data(frame: Buffer): WebSocket.Message? {
     }
     fallback not _closed
     if started {
-        var added = frame.count
+        var added = frame.filled_bytes
         _parts.append_buffer(frame, 0, added)
     } else {
         _message_opcode = _opcode
@@ -164,7 +164,7 @@ func _refusal(request: Http.Request): Integer {
         return _upgrade_required_status
     }
     var nonce = _base64.decode(key)
-    if not nonce or nonce.count != 16 {
+    if not nonce or nonce.filled_bytes != 16 {
         return _bad_request_status
     }
     return _switching_protocols_status
@@ -253,7 +253,7 @@ func _send_control(opcode: Integer, payload: Buffer) {
 
 func _send_frame(opcode: Integer, payload: Buffer): Boolean {
     fallback not _closed and not _close_sent
-    var count = payload.count
+    var count = payload.filled_bytes
     var length_mark = count
     var extended = 0
     if count > _largest_two_byte_length {
@@ -422,7 +422,7 @@ func _answer_control(frame: Buffer) {
 }
 
 func _answer_close(frame: Buffer) {
-    var count = frame.count
+    var count = frame.filled_bytes
     var code = _no_status_code
     var reason = ""
     if count == 1 {
@@ -470,7 +470,7 @@ func _fail(code: Integer) {
 
 func _drain() {
     var got = _connection._read_as_buffer_now()
-    while got.count > 0 {
+    while got.filled_bytes > 0 {
         got = _connection._read_as_buffer_now()
     }
 }
@@ -499,7 +499,7 @@ func _word_in(room: Buffer, at: Integer): UnsignedInteger {
 }
 
 func _sha1(source: Buffer): Buffer {
-    var length = source.count
+    var length = source.filled_bytes
     var padded = (length + 8) / 64 * 64 + 64
     var block = _zeroed(padded)
     var copied = 0

@@ -11,7 +11,7 @@ var _largest_unsigned_short = 65535
 func read(bytes: Buffer): $value_type? {
     var read_value = _read_from(bytes, 0)
     fallback read_value is $value_type
-    fallback _position == bytes.count
+    fallback _position == bytes.filled_bytes
     return read_value
 }
 
@@ -30,7 +30,7 @@ func read_attribute(attribute: Spite.AttributeDeclaration, created: $value_type)
 
 func _read_from(bytes: Buffer, start: Integer): $value_type? {
     crash start >= 0
-    crash start <= bytes.count
+    crash start <= bytes.filled_bytes
     var read_value = _continue(bytes, start, false)
     fallback not _failed
     _position = _at
@@ -229,7 +229,7 @@ func _made(): $value_type {
 
 func _take(wanted: Integer): Boolean {
     var held = _buffer()
-    var available = held.count - _at
+    var available = held.filled_bytes - _at
     if _failed or wanted > available {
         _fail()
         return false
@@ -241,7 +241,7 @@ func _take(wanted: Integer): Boolean {
 func _fail() {
     _failed = true
     var held = _buffer()
-    _at = held.count
+    _at = held.filled_bytes
 }
 
 func _read_byte(): Integer {
@@ -303,7 +303,7 @@ func _read_count(): Integer {
         result = result + scale * (byte % 128)
         scale = scale * 128
         more = byte >= 128
-        var left: Long = held.count - _at
+        var left: Long = held.filled_bytes - _at
         if result > left or scale > 34359738368 {
             _fail()
             return 0

@@ -34,7 +34,7 @@ func read_line(): String? {
 
 func read_as_buffer(): Buffer? {
     var bytes = _chunk(true, 65536)
-    fallback bytes.count > 0
+    fallback bytes.filled_bytes > 0
     return bytes
 }
 
@@ -45,7 +45,7 @@ func read_as_string(): String? {
     var missing = _missing_from_last_character(bytes)
     while not text and missing > 0 and not closed {
         var more = _chunk(true, missing)
-        var more_count = more.count
+        var more_count = more.filled_bytes
         fallback more_count > 0
         bytes.append_buffer(more, 0, more_count)
         text = bytes.read_as_string()
@@ -79,7 +79,7 @@ func write_line(text: String): Boolean {
 
 func write_buffer(bytes: Buffer): Boolean {
     _use_blocking_calls()
-    var counted = bytes.count
+    var counted = bytes.filled_bytes
     var written = 0
     while written < counted and not closed {
         var rest = Buffer(counted - written)
@@ -117,7 +117,7 @@ func get_remote_port(): Integer {
 }
 
 func _missing_from_last_character(bytes: Buffer): Integer {
-    var count = bytes.count
+    var count = bytes.filled_bytes
     var at = count - 1
     var oldest = count - 3
     var lead = 0
@@ -205,10 +205,10 @@ func _read_as_buffer_now(): Buffer {
 
 func _read_exactly(count: Integer): Buffer? {
     var bytes = Buffer(count)
-    while bytes.count < count {
-        var wanted = count - bytes.count
+    while bytes.filled_bytes < count {
+        var wanted = count - bytes.filled_bytes
         var more = _chunk(true, wanted)
-        var more_count = more.count
+        var more_count = more.filled_bytes
         fallback more_count > 0
         bytes.append_buffer(more, 0, more_count)
     }
@@ -239,7 +239,7 @@ func _text_of(room: Buffer, count: Integer): String {
 
 func _chunk(blocking: Boolean, limit: Integer): Buffer {
     var taken = _take_pending(limit)
-    if taken.count > 0 or closed {
+    if taken.filled_bytes > 0 or closed {
         return taken
     }
     var room = Buffer(limit)

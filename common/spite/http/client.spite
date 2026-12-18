@@ -63,7 +63,7 @@ func _take_idle(key: String): Tcp.Connection? {
 }
 
 func _ask(connection: Tcp.Connection, host: String, request: Http.Request): String? {
-    var body_length = request._body.count
+    var body_length = request._body.filled_bytes
     var host_header = host
     var method = request.method
     var path = request.path
@@ -176,7 +176,7 @@ func _read_chunks(connection: Tcp.Connection): Buffer? {
         fallback size_line
         var size = _hex_value(size_line)
         fallback size >= 0
-        fallback body.count + size <= largest_body
+        fallback body.filled_bytes + size <= largest_body
         finished = size == 0
         if not finished {
             var chunk = connection._read_exactly(size)
@@ -232,10 +232,10 @@ func _read_until_closed(connection: Tcp.Connection): Buffer? {
     while not connection.closed {
         var piece = connection.read_as_buffer()
         if piece {
-            var piece_count = piece.count
+            var piece_count = piece.filled_bytes
             body.append_buffer(piece, 0, piece_count)
         }
-        fallback body.count <= largest_body
+        fallback body.filled_bytes <= largest_body
     }
     return body
 }

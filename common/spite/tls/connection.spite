@@ -32,7 +32,7 @@ func read_as_buffer(): Buffer? {
     if _plain.is_empty and not closed {
         _take_more()
     }
-    var plain_count = _plain.count
+    var plain_count = _plain.filled_bytes
     fallback plain_count > 0
     return _take(plain_count)
 }
@@ -46,7 +46,7 @@ func read_as_string(): String? {
         if _plain.is_empty {
             _take_more()
         }
-        var more_count = _plain.count
+        var more_count = _plain.filled_bytes
         if missing < more_count {
             more_count = missing
         }
@@ -131,12 +131,12 @@ func _take_more() {
         closed = true
         return
     }
-    var arrived_count = arrived.count
+    var arrived_count = arrived.filled_bytes
     _plain.append_buffer(arrived, 0, arrived_count)
 }
 
 func _newline_index(): Integer {
-    var plain_count = _plain.count
+    var plain_count = _plain.filled_bytes
     while _scanned < plain_count {
         var byte = _plain[_scanned]
         if _line_feed == byte {
@@ -150,7 +150,7 @@ func _newline_index(): Integer {
 func _take(count: Integer): Buffer {
     var taken = Buffer(count)
     taken.append_buffer(_plain, 0, count)
-    var rest_count = _plain.count - count
+    var rest_count = _plain.filled_bytes - count
     var rest = Buffer(rest_count)
     rest.append_buffer(_plain, count, rest_count)
     _plain = rest
@@ -159,7 +159,7 @@ func _take(count: Integer): Buffer {
 }
 
 func _missing_from_last_character(bytes: Buffer): Integer {
-    var count = bytes.count
+    var count = bytes.filled_bytes
     var at = count - 1
     var oldest = count - 3
     var lead = 0

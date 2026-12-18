@@ -189,7 +189,7 @@ func _read_tzif(data: Buffer): Boolean {
     var block = _tzif_block_bytes(data, header, time_bytes)
     var header_long: Long = header
     var block_end_long = block + header_long + 44
-    var length: Long = data.count
+    var length: Long = data.filled_bytes
     fallback type_count != 0 and block_end_long <= length
     var block_end: Integer? = block_end_long
     crash block_end
@@ -218,10 +218,10 @@ func _read_tzif(data: Buffer): Boolean {
     if time_bytes == 4 {
         return true
     }
-    fallback block_end < data.count and _tzif_byte_at(data, block_end) == 10
+    fallback block_end < data.filled_bytes and _tzif_byte_at(data, block_end) == 10
     var footer_start = block_end + 1
     var footer_end = footer_start
-    while footer_end < data.count and _tzif_byte_at(data, footer_end) != 10 {
+    while footer_end < data.filled_bytes and _tzif_byte_at(data, footer_end) != 10 {
         footer_end = footer_end + 1
     }
     if footer_end == footer_start {
@@ -233,7 +233,7 @@ func _read_tzif(data: Buffer): Boolean {
 }
 
 func _is_tzif_header_at(data: Buffer, position: Integer): Boolean {
-    fallback position >= 0 and position + 44 <= data.count
+    fallback position >= 0 and position + 44 <= data.filled_bytes
     return _tzif_byte_at(data, position) == 84 and _tzif_byte_at(data, position + 1) == 90 and _tzif_byte_at(data, position + 2) == _tzif_magic_i_code and _tzif_byte_at(data, position + 3) == _tzif_magic_f_code
 }
 

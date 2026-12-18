@@ -152,7 +152,7 @@ func _command_block(line: String): Buffer? {
         var text_at_long: Long = text_at
         block.write_long_little_endian_at(pointer_at, address + text_at_long)
         var bytes: Buffer = text
-        var length = bytes.count
+        var length = bytes.filled_bytes
         block.write_buffer_at(text_at, bytes, 0, length)
         text_at = text_at + length + 1
         pointer_at = pointer_at + 8
@@ -164,7 +164,7 @@ func _command_block(line: String): Buffer? {
 func _unmap(block: Buffer) {
     var address = block.read_long_little_endian_at(0)
     crash address
-    var size: Long = block.count
+    var size: Long = block.filled_bytes
     var mapped_start = address - 16
     _system.give_back_memory(mapped_start, size)
 }
@@ -192,7 +192,7 @@ func _add_environment_texts(texts: List<String>) {
     _system.close(file)
     var text_start = 0
     var index = 0
-    while index < whole.count {
+    while index < whole.filled_bytes {
         var byte = whole[index]
         crash byte
         if byte == 0 {

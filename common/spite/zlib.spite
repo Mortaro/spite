@@ -8,7 +8,7 @@ var _adler_modulus: UnsignedInteger = 65521
 func compress(bytes: Buffer): Buffer {
     var deflate = Deflate()
     var body = deflate.compress(bytes)
-    var body_count = body.count
+    var body_count = body.filled_bytes
     var output = Buffer(body_count + 6)
     output.append(_deflate_method_byte)
     output.append(_default_compression_flags)
@@ -19,7 +19,7 @@ func compress(bytes: Buffer): Buffer {
 }
 
 func decompress(bytes: Buffer): Buffer? {
-    var total = bytes.count
+    var total = bytes.filled_bytes
     fallback total >= 6
     var method = _byte_at(bytes, 0)
     var flags = _byte_at(bytes, 1)
@@ -48,7 +48,7 @@ func _byte_at(room: Buffer, at: Integer): Integer {
 func _adler32(bytes: Buffer): UnsignedInteger {
     var low: UnsignedInteger = 1
     var high: UnsignedInteger = 0
-    var total = bytes.count
+    var total = bytes.filled_bytes
     var index = 0
     while index < total {
         var chunk_limit = index + _adler_chunk_bytes

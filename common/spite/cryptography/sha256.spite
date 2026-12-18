@@ -78,12 +78,12 @@ var _initial_state: List<UnsignedInteger> = [
 ]
 
 func hash(bytes: Buffer): Buffer {
-    var counted = bytes.count
+    var counted = bytes.filled_bytes
     return _digest(bytes, counted)
 }
 
 func hmac(key: Buffer, message: Buffer): Buffer {
-    var key_count = key.count
+    var key_count = key.filled_bytes
     var block = Buffer(64)
     if key_count > 64 {
         var hashed_key = _digest(key, key_count)
@@ -91,10 +91,10 @@ func hmac(key: Buffer, message: Buffer): Buffer {
     } else {
         block.append_buffer(key, 0, key_count)
     }
-    while block.count < 64 {
+    while block.filled_bytes < 64 {
         block.append(0)
     }
-    var message_count = message.count
+    var message_count = message.filled_bytes
     var inner_input = Buffer(message_count + 64)
     var outer_input = Buffer(96)
     var index = 0

@@ -149,7 +149,7 @@ func _asked_of(server: IpAddress, record_type: Integer): List<IpAddress>? {
     var answers: List<IpAddress>? = null
     var attempt = 0
     while attempt < 2 and not answers {
-        var question_size: Long = question.count
+        var question_size: Long = question.filled_bytes
         var sent = system.send_to(socket, question, question_size, 0, server_address, server_length)
         fallback sent > 0
         var waiting = Buffer(8)
@@ -233,14 +233,14 @@ func _answers_in(reply: Buffer, record_type: Integer): List<IpAddress>? {
     while answers_left > 0 {
         var after_name = _after_a_name(reply, at)
         fallback after_name
-        fallback after_name + 10 <= reply.count
+        fallback after_name + 10 <= reply.filled_bytes
         var found_type = reply.read_unsigned_short_big_endian_at(after_name)
         var data_length = reply.read_unsigned_short_big_endian_at(after_name + 8)
         crash found_type and data_length
         var found_type_number: Integer = found_type
         var data_length_number: Integer = data_length
         var data_at = after_name + 10
-        fallback data_at + data_length_number <= reply.count
+        fallback data_at + data_length_number <= reply.filled_bytes
         if found_type_number == record_type {
             var address = _address_in_answer(reply, data_at, data_length_number)
             if address {
@@ -255,7 +255,7 @@ func _answers_in(reply: Buffer, record_type: Integer): List<IpAddress>? {
 
 func _after_a_name(reply: Buffer, start: Integer): Integer? {
     var at = start
-    while at < reply.count {
+    while at < reply.filled_bytes {
         var length = reply[at]
         crash length
         var length_number: Integer = length
