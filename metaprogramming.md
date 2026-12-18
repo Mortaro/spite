@@ -167,7 +167,7 @@ class is; a `Type` held in a variable walks its `.attributes` when the program r
 
 ```gdscript title=walk_a_type/walk_a_type.spite entry
 type Shown {
-    to_debug: Function<String>
+    to_string: Function<String>
     count: Integer
 }
 
@@ -185,12 +185,12 @@ func show(declared: AttributeDeclaration) {
 }
 ```
 ```output
-to_debug String
+to_string String
 count Integer
 Shown 2
 ```
 
-A member that is a function is described by what it answers (`to_debug` by `String`), as a template over a type's
+A member that is a function is described by what it answers (`to_string` by `String`), as a template over a type's
 members sees it.
 
 ### A walker of another object

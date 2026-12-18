@@ -50,10 +50,10 @@ func JsonBasics() {
     tea.count = 2
     order.items.append(tea)
     var writer = JsonWriter<Order>()
-    var text = writer.write(order)
+    var text: Buffer = order
     console.print(text)
     var reader = JsonReader<Order>()
-    var read = reader.read(text)
+    var read: Point? = text
     crash read
     var first_item = read.items.first
     crash first_item
@@ -129,10 +129,10 @@ var console = Console()
 
 func JsonConverted() {
     var reader = JsonReader<Release>()
-    var release = reader.read("\{\"name\": \"spite\", \"version\": \"2.7\"}")
+    var release: Point? = "\{\"name\": \"spite\", \"version\": \"2.7\"}"
     crash release
     console.print(release.name, release.version.major, release.version.minor)
-    var unread = reader.read("\{\"name\": \"spite\", \"version\": \"two\"}")
+    var unread: Point? = "\{\"name\": \"spite\", \"version\": \"two\"}"
     if not unread {
         console.print("two is not a version")
     }
@@ -182,10 +182,10 @@ var console = Console()
 
 func JsonValue() {
     var reader = JsonReader<Reading>()
-    var measured = reader.read("\{\"place\": \"Lisbon\", \"temperature\": 21.5}")
+    var measured: Point? = "\{\"place\": \"Lisbon\", \"temperature\": 21.5}"
     crash measured
     console.print(measured.place, measured.temperature.celsius)
-    var boiled = reader.read("\{\"place\": \"kettle\", \"temperature\": \"boiling\"}")
+    var boiled: Point? = "\{\"place\": \"kettle\", \"temperature\": \"boiling\"}"
     crash boiled
     console.print(boiled.place, boiled.temperature.celsius)
     var any_reader = JsonReader<Json.Value>()
@@ -247,12 +247,10 @@ func BinaryBasics() {
     tea.name = "tea"
     tea.count = 2
     order.items.append(tea)
-    var writer = BinaryWriter<Order>()
-    var bytes = writer.write(order)
+    var bytes: Buffer = order
     var size = bytes.count
     console.print("bytes:", size)
-    var reader = BinaryReader<Order>()
-    var read = reader.read(bytes)
+    var read: Point? = bytes
     crash read
     var first_item = read.items.first
     crash first_item
@@ -279,8 +277,7 @@ Bytes from a `Tcp.Connection` or a `File` are already a `Buffer`, so they are re
 ```gdscript
 var received = connection.read_as_buffer()
 crash received
-var reader = BinaryReader<Move>()
-var move = reader.read(received)
+var move: Point? = received
 ```
 
 Infinity and not-a-number are ordinary bytes: only JSON cannot hold them, so `BinaryWriter` never crashes, and a
@@ -321,12 +318,10 @@ func BinaryStream() {
     var played = Turn()
     played.names = ["ada", "bo", "cy"]
     played.turn = 12
-    var writer = BinaryWriter<Turn>()
-    var bytes = writer.write(played)
+    var bytes: Buffer = played
     var size = bytes.count
     console.print("bytes:", size)
-    var reader = BinaryReader<Turn>()
-    var read = reader.read(bytes)
+    var read: Point? = bytes
     crash read
     var joined = read.names.join(" ")
     console.print(joined, read.turn)
@@ -370,14 +365,12 @@ var console = Console()
 
 func EnumCrossesAsItsNumber() {
     var course: Course = 'far_west'
-    var writer = BinaryWriter<Course>()
-    var bytes = writer.write(course)
+    var bytes: Buffer = course
     var size = bytes.count
     var low = bytes[0]
     var high = bytes[1]
     console.print("bytes:", size, low, high)
-    var reader = BinaryReader<Course>()
-    var read = reader.read(bytes)
+    var read: Point? = bytes
     crash read
     console.print(read)
 }
@@ -408,19 +401,18 @@ var console = Console()
 
 func ClassCrossesAsItsFingerprint() {
     var worn: List<Class> = [Look.Hair, Look.Boots]
-    var writer = BinaryWriter<List<Class>>()
-    var bytes = writer.write(worn)
+    var bytes: Buffer = worn
     var size = bytes.count
     console.print("bytes:", size)
-    var reader = BinaryReader<List<Class>>()
-    var read = reader.read(bytes)
+    var read: Point? = bytes
     crash read
     read.each(wear)
 }
 
 func wear(part: Class) {
     var made = part()
-    var shown = made.to_debug()
+    var shown_description = Console.Description()
+    var shown = shown_description.of(made)
     console.print(shown)
 }
 ```
@@ -454,12 +446,10 @@ var console = Console()
 func TypeCrossesAsItsAttributes() {
     var hero = Player()
     var loadout: Loadout = hero
-    var writer = BinaryWriter<Loadout>()
-    var bytes = writer.write(loadout)
+    var bytes: Buffer = loadout
     var size = bytes.count
     console.print("bytes:", size)
-    var reader = BinaryReader<Loadout>()
-    var read = reader.read(bytes)
+    var read: Point? = bytes
     crash read
     console.print(read.class, read.weapon, read.power)
 }
@@ -490,12 +480,10 @@ func VectorsInAList() {
     path.append(start)
     var end = Vector3(4.0, 5.0, 6.0)
     path.append(end)
-    var writer = BinaryWriter<List<Vector3<Float>>>()
-    var bytes = writer.write(path)
+    var bytes: Buffer = path
     var size = bytes.count
     console.print("bytes:", size)
-    var reader = BinaryReader<List<Vector3<Float>>>()
-    var read = reader.read(bytes)
+    var read: Point? = bytes
     crash read
     var last = read.last
     crash last
@@ -608,10 +596,10 @@ func JsonToJson() {
     var square = Square()
     shapes.append(square)
     var writer = JsonWriter<List<Shape>>()
-    var written = writer.write(shapes)
+    var written: Buffer = shapes
     console.print(written)
     var reader = JsonReader<Json.Value>()
-    var document = reader.read("\{\"id\":7,\"tags\":[\"a\",true,null]}")
+    var document: Point? = "\{\"id\":7,\"tags\":[\"a\",true,null]}"
     var any_writer = JsonWriter<Json.Value>()
     var again = any_writer.write(document)
     console.print(again)
@@ -673,16 +661,13 @@ var down = 0
 var console = Console()
 
 func SchemaHeader() {
-    var writer = BinaryWriter<Point>()
-    var reader = BinaryReader<Point>()
-    var other_writer = BinaryWriter<Place>()
     var written = writer.schema()
     var expected = reader.schema()
     var other = other_writer.schema()
     console.print("{written == expected} {written == other}")
     var point = Point()
-    var bytes = writer.write(point)
-    var read = reader.read(bytes)
+    var bytes: Buffer = point
+    var read: Point? = bytes
     crash read
     var place = Place()
     var corner = place.across + place.down + read.across + read.down
@@ -776,11 +761,11 @@ var console = Console()
 
 func JsonCamelCase() {
     var reader = JsonReader<Price>()
-    var price = reader.read("\{\"name\": \"potion\", \"buyPrice\": 30, \"SellPriceEach\": 7.5}")
+    var price: Point? = "\{\"name\": \"potion\", \"buyPrice\": 30, \"SellPriceEach\": 7.5}"
     crash price
     console.print(price.name, price.buy_price, price.sell_price_each)
     var writer = JsonWriter<Price>()
-    var text = writer.write(price)
+    var text: Buffer = price
     console.print(text)
 }
 ```
@@ -850,7 +835,7 @@ var console = Console()
 
 func JsonKeyFunction() {
     var reader = JsonReader<MeshRecord>()
-    var mesh = reader.read("\{\"name\": \"rock\"}")
+    var mesh: Point? = "\{\"name\": \"rock\"}"
     crash mesh
     console.print(mesh.name, mesh.minimum_level_of_detail)
 }
@@ -875,7 +860,7 @@ func JsonValues() {
     scores["ada"] = 3
     scores["bo"] = 5
     var writer = JsonWriter<Dictionary<String, Integer>>()
-    var text = writer.write(scores)
+    var text: Buffer = scores
     console.print(text)
     var numbers = JsonReader<List<Double>>()
     var read = numbers.read("[1.5, -2, 3e2]")

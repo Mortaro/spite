@@ -396,7 +396,7 @@ answers, typed from the declaration (`var worth = call.call()` is an `Integer` f
 
 Calling a class known only while running makes an object of it, of the classes the compiler can make there, wherever
 the class object is held: `part()` with `part: Class`, an attribute `kind()`, or `thing.class()`. What it answers
-is a `Console.Debuggable`, the library's `type` every class fits, so the program says what it uses it through, and
+is a `Console.Shown`, the library's `type` every class fits, so the program says what it uses it through, and
 `if made.class == Gear` narrows it. A copy of a generic class `Class.instances` lists (`Custom<Glow>`) is made
 the same way. It halts, saying why, for the program's entry class and for a class whose constructor takes arguments. In a walk over classes each copy knows its class, so `part()` there is that class.
 
@@ -496,7 +496,7 @@ func amount(): Integer {
 ```
 ```gdscript title=passing_a_class/passing_a_class.spite entry
 type Component {
-    to_debug: Function<String>
+    class: Class
 }
 
 var console = Console()
@@ -703,7 +703,8 @@ func SentAppearance() {
 func wear_if_received(part: Class) {
     if _received.contains(part.fingerprint) {
         var worn = part()
-        var shown = worn.to_debug()
+        var shown_description = Console.Description()
+        var shown = shown_description.of(worn)
         console.print("received", shown)
     }
 }
@@ -1060,7 +1061,7 @@ it answers); where the type is known while compiling, a walk over them is unroll
 
 ```gdscript title=type_value/type_value.spite entry
 type Shown {
-    to_debug: Function<String>
+    class: Class
     count: Integer
 }
 
@@ -1624,7 +1625,8 @@ func make_every_class(folder: Class) {
 
 func make(part: Class) {
     var fresh = part()
-    var shown = fresh.to_debug()
+    var shown_description = Console.Description()
+    var shown = shown_description.of(fresh)
     console.print(part.name, shown)
 }
 ```
@@ -1765,7 +1767,7 @@ func FirstCrate() {
     console.print(number + 1)
 }
 
-func first_item(items: List<Console.Debuggable>): Console.Debuggable? {
+func first_item(items: List<Console.Shown>): Console.Shown? {
     return items[0]
 }
 ```

@@ -402,7 +402,7 @@ one function in the executable ([optimizations.md](optimizations.md#functions-wh
 
 ```spite
 type Stocked {
-    to_debug: Function<String>
+    class: Class
 }
 
 func Armory() {

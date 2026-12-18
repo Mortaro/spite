@@ -609,7 +609,7 @@ func first(items: List<CodegenClassTestDoc.Shown>): $wanted_type? {
 ```
 ```gdscript title=codegen_class_test_doc/codegen_class_test_doc.spite entry
 type Shown {
-    to_debug: Function<String>
+    class: Class
 }
 
 var console = Console()

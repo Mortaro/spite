@@ -396,7 +396,7 @@ passwords): its sequence can be worked out from a few of its numbers, so those c
 A list knows nothing of `Random`: the generator answers positions, and the list is read with its own `[]`, so the
 item keeps its type. A pick is `crates[dice.integer_between(0, last)]`, with `last` the list's count less one; on an
 empty list `last` is -1 and the roll crashes before `[]` runs. `random_list_item(crates)` picks from any list in one
-call and answers `null` for an empty one. It is declared over `List<Console.Debuggable>`, and the copy a call makes for
+call and answers `null` for an empty one. It is declared over `List<Console.Shown>`, and the copy a call makes for
 its list keeps the item's class, so it answers a `Crate?` for a `List<Crate>` and an `Integer?` for `[4, 5]`
 ([An answer keeps what was proven](reflection.md#an-answer-keeps-what-was-proven)): narrow it like any `T?`.
 
@@ -417,7 +417,7 @@ func GameRandomBasics() {
     var count = crates.count
     var two = dice.distinct_indices(2, count)
     var shuffled = dice.order(count)
-    console.print("{crates[place]} {heavy} {two.to_debug()} {shuffled.to_debug()}")
+    console.print("{crates[place]} {heavy} {two} {shuffled}")
     var saved = dice.state
     var next = dice.float()
     dice.state = saved

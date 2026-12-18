@@ -950,7 +950,7 @@ The language's own classes name what they hold the same way: nothing is filled b
 no program could write. A `Attribute<Integer>` holds an `Integer` attribute's value, and a function taking
 attributes names the value it takes, a class, a union or a `type` ([reflection.md](reflection.md#a-class-and-an-instance-of-it)); an
 instance's attributes listed as a value are refused, since their values would have no one type, an object made from a
-class known only while running is a `Console.Debuggable`, and a `Call` of a declaration known only while running
+class known only while running is a `Console.Shown`, and a `Call` of a declaration known only while running
 fills no arguments ([reflection.md](reflection.md#known-only-at-run-time)).
 
 A `type` or a `union` with no members says nothing of what it holds, so it is refused too:
