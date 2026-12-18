@@ -5,9 +5,10 @@ var _smallest_value: Long = 0
 var _largest_value: Long = 255
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
-func Byte(from: Json.Value): Byte? {
-    fallback from.class == Json.Number
-    return from.text
+func Byte(from: Json): Byte? {
+    var number: Double? = from
+    fallback number is Double and number.truncated == number
+    return number
 }
 
 func Byte(from: Null): Byte? {
@@ -194,11 +195,6 @@ func _as_text(): String {
     var made = String()
     made._append_whole(value)
     return made
-}
-
-# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
-func to_json(): String {
-    return _as_text()
 }
 
 func set_bit_count(): Integer {

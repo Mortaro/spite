@@ -22,6 +22,41 @@ func get_is_empty(): Boolean {
     return _keys.is_empty
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
+func Dictionary(from: Json): Dictionary<$key_type, $value_type>? {
+    var held = from.value
+    switch held {
+        List<Json>: return null
+        Dictionary<String, Json>: return _converted_members(held)
+        Double: return null
+        String: return null
+        Boolean: return null
+        Null: return null
+    }
+}
+
+func _converted_members(members: Dictionary<String, Json>): Dictionary<$key_type, $value_type>? {
+    var made = Dictionary<$key_type, $value_type>()
+    var names = members.keys
+    var held = members.values
+    var index = 0
+    while index < names.count and index < held.count {
+        var name = names[index]
+        var member = held[index]
+        var key: $key_type? = name
+        fallback key is $key_type
+        var converted: $value_type? = member
+        if $value_type == Null {
+            made[key] = converted
+        } else {
+            fallback converted is $value_type
+            made[key] = converted
+        }
+        index = index + 1
+    }
+    return made
+}
+
 func contains(key: $key_type): Boolean {
     var tag = _tag_of(key)
     var slot = _find_slot(key, tag)
@@ -131,55 +166,7 @@ func get_values(): List<$value_type> {
     return _values.copy()
 }
 
-# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
-func to_json(): String {
-    var written = List<String>()
-    var index = 0
-    while index < _keys.count and index < _values.count {
-        var key = _keys[index]
-        var value = _values[index]
-        var key_json = _json_key_of(key)
-        var value_json = _json_of(value)
-        written.append("{key_json}:{value_json}")
-        index = index + 1
-    }
-    var joined = written.join(",")
-    return "\{{joined}}"
-}
-
 func _key_bits(key: $key_type): UnsignedLong
-
-func _json_key_of(key: $key_type): String {
-    if $key_type == String {
-        return key.to_json()
-    }
-    return "\"{key}\""
-}
-
-func _json_of(held: $value_type): String {
-    if $value_type == Null {
-        return _json_or_null(held)
-    }
-    return held.to_json()
-}
-
-func _json_or_null(held: $value_type): String {
-    if $value_type.value_type == Boolean {
-        return _flag_text(held)
-    } else if held is $value_type.value_type {
-        return held.to_json()
-    }
-    return "null"
-}
-
-func _flag_text(flag: $value_type): String {
-    if flag == true {
-        return "true"
-    } else if flag == false {
-        return "false"
-    }
-    return "null"
-}
 
 func _tag_of(key: $key_type): UnsignedInteger {
     var hashed: UnsignedLong = 0

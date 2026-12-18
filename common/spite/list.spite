@@ -15,6 +15,36 @@ func get_is_empty(): Boolean {
     return _length == 0
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
+func List(from: Json): List<$element_type>? {
+    var held = from.value
+    switch held {
+        List<Json>: return _converted_items(held)
+        Dictionary<String, Json>: return null
+        Double: return null
+        String: return null
+        Boolean: return null
+        Null: return null
+    }
+}
+
+func _converted_items(items: List<Json>): List<$element_type>? {
+    var made = List<$element_type>()
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        var converted: $element_type? = item
+        if $element_type == Null {
+            made.append(converted)
+        } else {
+            fallback converted is $element_type
+            made.append(converted)
+        }
+        index = index + 1
+    }
+    return made
+}
+
 func append(value: $element_type) {
     var change = ListChange<$element_type>('appended', _length, value)
     _write_value(_length, value)
@@ -610,20 +640,6 @@ func sort_by_member(member: Spite.AttributeDeclaration): List<$element_type> {
     return sorted
 }
 
-# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
-func to_json(): String {
-    var written = List<String>()
-    var index = 0
-    while index < _length {
-        var held = _read_value(index)
-        var held_json = _json_of(held)
-        written.append(held_json)
-        index = index + 1
-    }
-    var joined = written.join(",")
-    return "[{joined}]"
-}
-
 func _read_value(index: Integer): $element_type
 
 func _write_value(index: Integer, value: $element_type)
@@ -677,22 +693,6 @@ func _each_range_member(member: Spite.AttributeDeclaration, start: Integer, end:
         item.attributes[member].value
         index = index + 1
     }
-}
-
-func _json_of(held: $element_type): String {
-    if $element_type == Null {
-        return _json_or_null(held)
-    }
-    return held.to_json()
-}
-
-func _json_or_null(held: $element_type): String {
-    if $element_type.value_type == Boolean {
-        return _flag_text(held)
-    } else if held is $element_type.value_type {
-        return held.to_json()
-    }
-    return "null"
 }
 
 func _written(held: $element_type): String {

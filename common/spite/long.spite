@@ -5,9 +5,10 @@ var _smallest_value_but_one: Long = -9223372036854775807
 var _largest_value: Long = 9223372036854775807
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
-func Long(from: Json.Value): Long? {
-    fallback from.class == Json.Number
-    return from.text
+func Long(from: Json): Long? {
+    var number: Double? = from
+    fallback number is Double and number.truncated == number
+    return number
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#c-classes
@@ -239,11 +240,6 @@ func _as_text(): String {
     var made = String()
     made._append_whole(value)
     return made
-}
-
-# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
-func to_json(): String {
-    return _as_text()
 }
 
 func set_bit_count(): Integer {

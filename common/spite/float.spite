@@ -17,9 +17,10 @@ var _float_sign_bit: Long = 2147483648
 var _float_bit_patterns: Long = 4294967296
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
-func Float(from: Json.Value): Float? {
-    fallback from.class == Json.Number
-    return from.text
+func Float(from: Json): Float? {
+    var number: Double? = from
+    fallback number is Double
+    return number
 }
 
 func Float(from: Null): Float? {
@@ -190,8 +191,8 @@ func _as_text(): String {
     return wide._shortest_text(wide, 16777216, _lowest_subnormal_exponent, 9)
 }
 
-# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
-func to_json(): String {
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#infinity-and-not-a-number
+func _json_text(): String {
     var written = this
     crash written - written == 0
     return written._as_text()

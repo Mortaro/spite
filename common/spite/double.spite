@@ -79,9 +79,16 @@ var _power_anchor_logarithm_low: Double = 0.00000001350039202129749
 var _overflow_margin: Double = 0.00000000000000008008566259537294
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
-func Double(from: Json.Value): Double? {
-    fallback from.class == Json.Number
-    return from.text
+func Double(from: Json): Double? {
+    var held = from.value
+    switch held {
+        Double: return held
+        String: return null
+        Boolean: return null
+        List<Json>: return null
+        Dictionary<String, Json>: return null
+        Null: return null
+    }
 }
 
 func Double(from: Null): Double? {
@@ -251,8 +258,8 @@ func _as_text(): String {
     return _shortest_text(value, 9007199254740992, _lowest_subnormal_exponent, 17)
 }
 
-# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
-func to_json(): String {
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#infinity-and-not-a-number
+func _json_text(): String {
     var written = this
     crash written - written == 0
     return written._as_text()

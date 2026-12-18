@@ -76,9 +76,16 @@ var _lowercase_y_code = 121
 var _lowercase_z_code = 122
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
-func String(from: Json.Value): String? {
-    fallback from.class == Json.Text
-    return from.text
+func String(from: Json): String? {
+    var held = from.value
+    switch held {
+        Double: return null
+        String: return held
+        Boolean: return null
+        List<Json>: return null
+        Dictionary<String, Json>: return null
+        Null: return null
+    }
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#values-in-text
@@ -504,8 +511,8 @@ func _quoted(): String {
     return "\"{quoted}{rest}\""
 }
 
-# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
-func to_json(): String {
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#json-text
+func _json_text(): String {
     var made = ""
     var start = 0
     var index = 0
