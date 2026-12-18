@@ -93,7 +93,10 @@ On the Linux machine alone, with the repositories side by side there and a compi
 counted apart), copies each build back into `tests/<name>/.spite/build` as the Windows runner does, and runs them with
 `run_on_linux.sh` from `spite_spec` itself, the copies kept until the run ends. So a test runs as it does on Windows:
 in `spite_spec`, with the repositories beside it, and with its compile's files at `Build.program`. No Windows machine
-is needed, so a train can prove the Linux suite on the Linux machine while Windows proves the rest.
+is needed, so a train can prove the Linux suite on the Linux machine while Windows proves the rest. `spite_spec`
+must be a repository there, with its history: the `merged_versions` and `pinned_*` tests load
+`"../..@<commit>/..."`, which reads the repository at that commit (a plain copy of the files makes them fail), and
+`pinned_commit_root` loads `mortaros_spite` at a commit, so that one must be a repository beside it too.
 
 ### Which build a test is
 
