@@ -1,0 +1,31 @@
+var console = Console()
+
+func InstanceOfAFunctionValueHeldInAnAttribute() {
+    var hearer = Hearer()
+    var other = Hearer()
+    var echo = Echo()
+    var bell = Bell()
+    var before = bell.on_ring.instance
+    var none_before = true
+    if before {
+        none_before = false
+    }
+    console.print("before", none_before)
+    bell.on_ring = hearer.hear
+    var held = bell.on_ring
+    crash held
+    var same = held.instance === hearer
+    var not_other = held.instance === other
+    console.print(same, not_other)
+    var direct = bell.on_ring.instance
+    console.print("direct", direct === hearer)
+    bell.listeners.append(echo.repeat)
+    bell.listeners.append(other.hear)
+    var first = bell.listeners[0]
+    crash first
+    var second = bell.listeners[1]
+    crash second
+    var first_is_echo = first.instance === echo
+    var second_is_other = second.instance === other
+    console.print("listed", first_is_echo, second_is_other)
+}
