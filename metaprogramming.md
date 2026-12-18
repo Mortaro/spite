@@ -1384,10 +1384,14 @@ func FunctionWrappersDoc() {
 ```
 ```output
 before open for 7
+before set_opened for 7
 after open answered 2
-2 after 1 call
+2 after 2 call
 open is wrapped by logged
 ```
+
+`opened = opened + amount` runs `set_opened`, the setter the compiler writes for the attribute, so the logbook
+sees that call too, inside `open`.
 
 ### Adding a wrapper
 
