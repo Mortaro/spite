@@ -1,0 +1,37 @@
+var console = Console()
+var program = Program()
+
+var host = Host()
+var visitor = Visitor()
+var silent = Tcp.Client()
+var garbled = Tcp.Client()
+var frames = 0
+
+var _port = 47505
+
+func TlsAcceptsPastASilentClient() {
+    var certificate = Tls.Certificate()
+    crash certificate.make_self_signed("localhost")
+    crash host.listen(certificate)
+    visitor.trusted = certificate
+    crash silent.connect_locally(_port)
+    crash garbled.connect_locally(_port)
+    crash garbled.write_line("this line is no TLS handshake, so the server ends only this connection")
+    garbled.close()
+    var one_millisecond = Duration(1, 'milliseconds')
+    while not visitor.done or not host.done {
+        frames = frames + 1
+        if frames == 1 {
+            host.serve()
+            visitor.visit()
+        }
+        program.sleep(one_millisecond)
+    }
+    silent.close()
+    visitor.heard.each(show)
+    host.heard.each(show)
+}
+
+func show(line: String) {
+    console.print(line)
+}
