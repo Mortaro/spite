@@ -3800,6 +3800,9 @@ built once per frame study and only when a value call is met: `Frame.ValueTarget
 call counts as called there, so a call through a parameter is followed at each caller, with what that caller
 hands it, and not in the callee: `names.each(note)` reaches `note`, never every function of one parameter the
 program takes as a value. The frame loop's own pass, which has no caller to follow, takes its parameters' flow.
+A started call's frame keeps its arguments: `{key}$frame` counts each object or text it is handed, and the step
+lets them go when it ends (`Working.keep_the_arguments`), so a text the call statement made (`note("word {n}")`,
+or any constant in a development build) outlives the statement that made it, however late the step first runs.
 A **site** is a statement that calls a function answering nothing, on a class of the program (a singleton
 included), with any receiver and any arguments; a function of the frame loop's own class that sleeps, itself or
 through functions of that class, is the frame's pace and is no site (`FrameReach.settle_the_sleeps`: a sleep on
