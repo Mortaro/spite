@@ -1218,6 +1218,14 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **How**: `building/purity.spite` asks the study (`building/facts.spite`): `waits`, `writes(function, "this")`,
   `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call.
 
+### A cast to Boolean only reads
+
+A condition runs `Boolean(from: x)` ([control_flow.md](../spite_documentation/control_flow.md#a-condition-is-the-cast-to-boolean)),
+so a program's own cast must not change what it tests. Every `Boolean(from:)` the program writes (the library's are
+read by hand) is studied as [a pure function](#whether-a-function-is-pure): one that waits, changes its object, a
+singleton or anything it holds, or reaches the system is refused at its line. The proof studies only the casts and
+what they call, so it runs in every build.
+
 ### A function that only reads is a computed attribute
 
 - **Status**: built (D5007, D5008).

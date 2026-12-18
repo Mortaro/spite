@@ -28,6 +28,18 @@ func impurity_of(function: Model.FunctionModel): String {
     if facts.writes(function, "this") {
         return "it changes its own object"
     }
+    if facts.writes(function, "h:this") {
+        return "it changes what its object holds"
+    }
+    var index = 0
+    while index < function.parameters.count {
+        var parameter = function.parameters[index]
+        crash parameter
+        if facts.writes(function, "p:{parameter.name}") {
+            return "it changes '{parameter.name}'"
+        }
+        index = index + 1
+    }
     if facts.writes_a_singleton(function) {
         return "it changes a singleton"
     }
