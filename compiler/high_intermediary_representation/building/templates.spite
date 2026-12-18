@@ -370,6 +370,22 @@ func specialised_for_an_attribute(
     return made
 }
 
+# ../../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
+func declaration_copy_for(
+    template: Model.FunctionModel,
+    holder: Model.ClassModel,
+    filler: Model.ClassModel,
+    attribute: Model.AttributeModel,
+): Model.FunctionModel {
+    var copy_key = walked_copy_key(template, filler.key, "", attribute.name)
+    var known = holder.function_copied_for(copy_key)
+    if known {
+        return known
+    }
+    var place = template.template_index()
+    return specialised_for_an_attribute(template, holder, place, copy_key, filler, attribute)
+}
+
 func attribute_place_of(model: Model.ClassModel, name: String): Integer {
     var index = 0
     var found_place = -1
@@ -1557,6 +1573,14 @@ func walked_over(
     }
     if not template.narrowed_names.is_empty() {
         names = template.narrowed_names
+    }
+    var reads_a_class_too = member_owner.kind == 'shape' and template.narrowed_classes.count() > 1
+    if reads_a_class_too {
+        var walking = WalkedLists(context, values)
+        var through = walking.walked_declarations_over_a_type_value(owner, receiver, template, written, member_owner)
+        if through {
+            return through
+        }
     }
     var index = 0
     while index < names.count() {

@@ -478,6 +478,186 @@ func type_walk_member(
     return made
 }
 
+# ../../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
+func walked_declarations_over_a_type_value(
+    holder: Model.ClassModel,
+    receiver: Compiler.Value,
+    template: Model.FunctionModel,
+    written: List<Compiler.Expression>,
+    shape_type: Model.Type,
+): Compiler.Value? {
+    var passing_arguments = Arguments(context, values)
+    var shape = context.program.shape_keyed(shape_type.name)
+    crash shape
+    var parameters = passed_parameters_of(template)
+    fallback written.count() == parameters.count()
+    var place = place_of_the_type(parameters, shape_type)
+    fallback place >= 0
+    var shown = "{template.owner}.{template.name}"
+    var arguments = passing_arguments.arguments_for(shown, parameters, written, holder)
+    var walked = arguments[place]
+    crash walked
+    var member = declaration_walk_member(shape, template, holder, place)
+    var passed = List<Compiler.Value>()
+    passed.append(receiver)
+    var index = 0
+    while index < arguments.count() {
+        var argument = arguments[index]
+        if index != place {
+            passed.append(argument)
+        }
+        index = index + 1
+    }
+    return HighIntermediaryRepresentation.Values.ShapeCall(shape, member, walked, passed)
+}
+
+func passed_parameters_of(template: Model.FunctionModel): List<Model.ParameterModel> {
+    var passed = List<Model.ParameterModel>()
+    var bound_place = template.template_index()
+    var index = 0
+    while index < template.parameters.count() {
+        var parameter = template.parameters[index]
+        if index != bound_place {
+            passed.append(parameter)
+        }
+        index = index + 1
+    }
+    return passed
+}
+
+func place_of_the_type(parameters: List<Model.ParameterModel>, shape_type: Model.Type): Integer {
+    var index = 0
+    while index < parameters.count() {
+        var parameter = parameters[index]
+        var taken = parameter.parameter_type
+        if taken.kind == 'shape' and taken.name == shape_type.name and not taken.is_nullable {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+# ../../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
+func declaration_walk_member(
+    shape: Model.ShapeModel,
+    template: Model.FunctionModel,
+    holder: Model.ClassModel,
+    place: Integer,
+): Model.FunctionModel {
+    if not context.type_walks[shape.key] {
+        context.type_walks[shape.key] = List<Model.FunctionModel>()
+    }
+    var walks = context.type_walks[shape.key]
+    crash walks
+    var name = type_walk_name(template, holder)
+    var index = 0
+    while index < walks.count() {
+        var known = walks[index]
+        if known.name == name {
+            return known
+        }
+        index = index + 1
+    }
+    context.declaration_walk_places[name] = place
+    var nothing = Model.Type('nothing', "")
+    var made = Model.FunctionModel(name, shape.key, nothing, null, null, null, null, null, true, false, false, false)
+    var holder_type = holder.type_of_an_instance()
+    var parameter = Model.ParameterModel("walker_holder", holder_type, false)
+    made.parameters.append(parameter)
+    add_the_passed_parameters(made, template, place)
+    walks.append(made)
+    need_the_fillers_walks(shape)
+    return made
+}
+
+func add_the_passed_parameters(made: Model.FunctionModel, template: Model.FunctionModel, place: Integer) {
+    var parameters = passed_parameters_of(template)
+    var index = 0
+    while index < parameters.count() {
+        var parameter = parameters[index]
+        if index != place {
+            made.parameters.append(parameter)
+        }
+        index = index + 1
+    }
+}
+
+func need_the_fillers_walks(shape: Model.ShapeModel) {
+    var fitting = Fitting(context, values)
+    var fillers = context.program.fillers_of(shape.key)
+    var index = 0
+    while index < fillers.count() {
+        var filler = fillers[index]
+        var is_a_class = filler.kind == 'object' or filler.kind == 'scalar'
+        if is_a_class and context.has_a_class(filler) {
+            var filling = context.class_of(filler)
+            fitting.need_the_type_walks(filling, shape)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
+func walk_the_declarations(
+    template: Model.FunctionModel,
+    filler: Model.ClassModel,
+    own_type: Model.Type,
+    name: String,
+) {
+    var templates = Templates(context, values)
+    var fitting = Fitting(context, values)
+    var parameters = passed_parameters_of(template)
+    var place = context.declaration_walk_places[name]
+    var holder = context.type_walk_holders[name]
+    crash place and holder
+    var holder_type = holder.type_of_an_instance()
+    var holder_read = HighIntermediaryRepresentation.Values.LocalRead(holder_type, "walker_holder")
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var index = 0
+    while index < filler.declared_attributes.count() {
+        var attribute = filler.declared_attributes[index]
+        var is_walked = not attribute.is_made_by_the_compiler() and every_other_class_has(template, attribute.name)
+        if is_walked {
+            var copy = templates.declaration_copy_for(template, holder, filler, attribute)
+            var arguments = List<Compiler.Value>()
+            var parameter_index = 0
+            while parameter_index < parameters.count() {
+                var parameter = parameters[parameter_index]
+                if parameter_index == place {
+                    var fitted = fitting.fitted(own, parameter.parameter_type)
+                    arguments.append(fitted)
+                } else {
+                    var passed = HighIntermediaryRepresentation.Values.LocalRead(
+                        parameter.parameter_type,
+                        parameter.name,
+                    )
+                    arguments.append(passed)
+                }
+                parameter_index = parameter_index + 1
+            }
+            context.need(copy)
+            var walk_call = HighIntermediaryRepresentation.Values.Call(copy, holder_read, arguments, "", "")
+            var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(walk_call, context.line)
+            context.pending.append(evaluated)
+        }
+        index = index + 1
+    }
+}
+
+func every_other_class_has(template: Model.FunctionModel, name: String): Boolean {
+    var index = 0
+    while index < template.narrowed_classes.count() {
+        var other = template.narrowed_classes[index]
+        if other.kind == 'object' and context.has_a_class(other) {
+            var model = context.class_of(other)
+            fallback model.attribute_named(name)
+        }
+        index = index + 1
+    }
+    return true
+}
+
 func type_walk_name(walker: Model.FunctionModel, holder: Model.ClassModel): String {
     var key = walker.key()
     var walker_key = "{holder.key}|{key}"
@@ -518,6 +698,11 @@ func type_walk_of(filler: Model.ClassModel, name: String): Model.FunctionModel {
     var holder_type = holder.type_of_an_instance()
     var parameter = Model.ParameterModel("walker_holder", holder_type, false)
     made.parameters.append(parameter)
+    var walks_declarations = context.declaration_walk_places.contains(name)
+    var place = context.declaration_walk_places[name]
+    if place {
+        add_the_passed_parameters(made, walker, place)
+    }
     filler.declared_functions.append(made)
     var outer_pending = context.pending
     var outer_receiver = walker_receiver
@@ -526,7 +711,9 @@ func type_walk_of(filler: Model.ClassModel, name: String): Model.FunctionModel {
     walker_receiver = HighIntermediaryRepresentation.Values.LocalRead(holder_type, "walker_holder")
     walker_class = holder
     var is_walked = filler.key != "String" and not values.scalars.is_a_scalar(filler.key)
-    if is_walked {
+    if is_walked and walks_declarations {
+        walk_the_declarations(walker, filler, own_type, name)
+    } else if is_walked {
         walk_the_filler(walker, filler, own_type)
     }
     var body = HighIntermediaryRepresentation.Statements.Block(0)

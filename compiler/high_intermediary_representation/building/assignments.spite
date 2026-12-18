@@ -604,6 +604,12 @@ func assign_a_shape_member(
     var statements = Statements(state)
     var object = state.values.value_of(attributes.target, null)
     var binding = function.binding_or_empty()
+    var own_attribute = attribute_of_its_class(object, binding.member)
+    if own_attribute {
+        var read = HighIntermediaryRepresentation.Values.AttributeRead(object, own_attribute)
+        assign_the_bound_attribute(statement, read)
+        return
+    }
     var shape = state.context.program.shape_keyed(binding.shape)
     crash shape
     crash binding.member_type
@@ -620,6 +626,14 @@ func assign_a_shape_member(
         statement.line,
     )
     statements.add(made)
+}
+
+# ../../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
+func attribute_of_its_class(object: Compiler.Value, name: String): Model.AttributeModel? {
+    fallback object.value_type.kind == 'object'
+    fallback state.values.context.has_a_class(object.value_type)
+    var owner = state.values.present_class_of(object)
+    return owner.attribute_named(name)
 }
 
 func assign_the_bound_attribute(
