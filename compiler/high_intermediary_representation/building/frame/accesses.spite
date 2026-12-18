@@ -12,6 +12,7 @@ var taken = List<String>()
 var uses_files = false
 var uses_the_console = false
 var locals = List<String>()
+var fresh_locals = List<String>()
 var declared = List<String>()
 var assigned = List<String>()
 var returns = false
@@ -160,11 +161,15 @@ func gather_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
 func gather_a_declaration(declaration: HighIntermediaryRepresentation.Statements.Declare) {
     gather(declaration.value)
     declared.append(declaration.name)
+    if declaration.value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        fresh_locals.append(declaration.name)
+    }
 }
 
 func gather_an_assignment(assignment: HighIntermediaryRepresentation.Statements.Assign) {
     gather(assignment.value)
     assigned.append(assignment.name)
+    forget_a_fresh_local(assignment.name)
 }
 
 func gather_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {
@@ -177,7 +182,7 @@ func gather_an_attribute_write(write: HighIntermediaryRepresentation.Statements.
         var name = "{write.attribute.owner}.{write.attribute.name}"
         writes[name] = true
     }
-    gather(write.object)
+    gather_an_object(write.object)
     gather(write.value)
 }
 
@@ -209,6 +214,7 @@ func gather_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 }
 
 func gather_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    fresh_locals = List<String>()
     gather(loop.condition)
     gather_block(loop.body)
 }
@@ -237,7 +243,7 @@ func gather(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Call: gather_a_call(value)
         HighIntermediaryRepresentation.Values.ShapeCall: gather_a_shape_call(value)
         HighIntermediaryRepresentation.Values.AttributeRead: gather_an_attribute(value)
-        HighIntermediaryRepresentation.Values.LocalRead: locals.append(value.name)
+        HighIntermediaryRepresentation.Values.LocalRead: note_a_local_read(value.name)
         HighIntermediaryRepresentation.Values.Conversion: gather_a_conversion(value)
         HighIntermediaryRepresentation.Values.Class.OfValue: gather(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: gather(value.tested)
@@ -349,13 +355,36 @@ func gather_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRe
         var name = "{read.attribute.owner}.{read.attribute.name}"
         reads[name] = true
     }
-    gather(read.object)
+    gather_an_object(read.object)
 }
 
 # ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
 func is_its_own_fresh_object(object: Compiler.Value?): Boolean {
-    fallback in_a_constructor and object
+    fallback object
+    if object.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return fresh_locals.contains(object.name)
+    }
+    fallback in_a_constructor
     return object.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+func gather_an_object(object: Compiler.Value?) {
+    if object.class == HighIntermediaryRepresentation.Values.LocalRead {
+        locals.append(object.name)
+        return
+    }
+    gather(object)
+}
+
+func note_a_local_read(name: String) {
+    locals.append(name)
+    forget_a_fresh_local(name)
+}
+
+func forget_a_fresh_local(name: String) {
+    while fresh_locals.contains(name) {
+        fresh_locals.remove(name)
+    }
 }
 
 func gather_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion) {

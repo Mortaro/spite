@@ -3818,7 +3818,9 @@ A site whose caller is not the frame loop's own code on another object is checke
 function, up to the end of the frame's pass (a frame loop's next pass is not "what follows"). The piece's reach
 and what follows (with their reach) are summed as attributes read and written, named by their class
 (`Store.saved`), and whether they use files or the console. An attribute of `this` read or written in a constructor
-counts for neither, since the object is new. A crash's path (a block that ends in a stop) counts only the
+counts for neither, since the object is new, and so does an attribute of an object the function makes into a
+local (`var made = CPointer()`, then `made._address = from`) until the local is read for anything but its
+attributes, assigned, or a loop starts (a loop's next pass may come after the local was handed on). A crash's path (a block that ends in a stop) counts only the
 attributes it reads itself, the values its report shows: the text it builds is its own, and every call into
 `Spite.Fault` runs after `Spite.Fault.crashed` has claimed the crash gate, when no other thread runs on
 ([the first crash stops every thread](#the-first-crash-stops-every-thread)). So a `crash` after a started call's
