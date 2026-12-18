@@ -38,6 +38,8 @@ func note_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
 func note_a_statement(statement: Compiler.Statement) {
     if statement.class == HighIntermediaryRepresentation.Statements.Assign.ThroughShape {
         open_attribute_names[statement.member] = true
+        var setter = "set_{statement.member}"
+        shape_members[setter] = true
     } else if statement.class == HighIntermediaryRepresentation.Statements.If {
         note_an_if(statement)
     } else if statement.class == HighIntermediaryRepresentation.Statements.While {
@@ -79,6 +81,10 @@ func open_a_function(function: Model.FunctionModel) {
 
 func note_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     shape_members[call.member.name] = true
+    if call.member.is_an_attribute {
+        var getter = "get_{call.member.name}"
+        shape_members[getter] = true
+    }
 }
 
 func open_what_c_is_handed(call: HighIntermediaryRepresentation.Values.ForeignCall) {

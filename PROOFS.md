@@ -1107,18 +1107,20 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `is present` or a text compared, over parameters, `this`'s attributes and constants) holds the same answer for
   every combination of what its inputs hold runs only that branch. A function nothing that can run reaches is not
   compiled. A condition that calls something keeps both branches, so the call still runs.
-- **Where it cannot see every write**: a parameter of a function taken as a value, called through a shape, a
-  constructor, a variadic one, or one the compiler calls by its name (`drop`, `to_string`, `equals`, the functions of
-  `String`, `Buffer`, `Program`, `Path`, the numbers and `Spite.` classes) holds anything; so does an attribute of
-  those classes, one the lowering writes (`_buffer`, `_length`, `item_count` and the rest), one a write through a
-  shape names, and every attribute of a class handed to C or made without a constructor. Those functions, the entry,
-  and every function the builder's side lists hold (fills, describers, comparers) are where the walk starts, but for
-  constructors, which start where an object is made (every making is seen), and the functions the compiler calls by
-  their name on an object (`drop`, `to_string`, the defaults), which start once an object of their class is, and the
-  functions of `String`, `Buffer` and `Path` the compiler never calls by their name (it calls `sum`, `equals`,
-  `_append_text`, the byte reads and writes and the preloaded files), which start where a call is seen. A condition
-  none of whose inputs has been given anything yet runs neither branch, nor what follows it, while the walk goes on; a
-  function left with one at the end is walked again with both, so nothing is decided on an input nothing gave.
+- **Where it cannot see every write**: a parameter of a function taken as a value, called through a shape (a getter or
+  setter too, when a shape reads or writes its attribute), a constructor, a variadic one, or one the compiler calls by
+  its name (`drop`, `to_string`, `equals`, the functions of `String`, `Buffer`, `Program`, `Path`, the numbers and
+  `Spite.` classes) holds anything; so does an attribute of those classes, one the lowering writes (`_buffer`,
+  `_length`, `item_count` and the rest), one a write through a shape names, and every attribute of a class handed to C
+  or made without a constructor. Those functions, the entry, and every function the builder's side lists hold (fills,
+  describers, comparers) are where the walk starts, but for constructors, which start where an object is made (every
+  making is seen), and the functions the compiler calls by their name on an object (`drop`, `to_string`, the
+  defaults), which start once an object of their class is (the entry's class is made at the start, with or without a
+  constructor), and the functions of `String`, `Buffer` and `Path` the compiler never calls by their name (it calls
+  `sum`, `equals`, `_append_text`, the byte reads and writes and the preloaded files), which start where a call is
+  seen. A condition none of whose inputs has been given anything yet runs neither branch, nor what follows it, while
+  the walk goes on; a function left with one at the end is walked again with both, so nothing is decided on an input
+  nothing gave.
 - **Buys**: code only another constant would run is not compiled: a Linux program that only opens `"kernel"`
   carries none of the loader `DynamicLibrary._open_library` holds for other files, and none of what that code
   would have cost the whole-program studies after it (class object reads, the room of a short text, the frame).
