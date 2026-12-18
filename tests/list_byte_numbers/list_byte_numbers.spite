@@ -29,7 +29,7 @@ func ListByteNumbers() {
     bytes.append_float_little_endian(float)
     var double: Double = -0.25
     bytes.append_double_little_endian(double)
-    var counted = bytes.count
+    var counted = bytes.filled_bytes
     console.print("appended", counted, "bytes")
     show_numbers(bytes)
     var big = Buffer()
@@ -107,7 +107,7 @@ func show_numbers(bytes: Buffer) {
 }
 
 func sum_header(header: Buffer, body: Integer): Integer {
-    crash body >= 0 and body + 10 <= header.count
+    crash body >= 0 and body + 10 <= header.filled_bytes
     var first = header.read_integer_little_endian_at(body)
     var second = header.read_integer_little_endian_at(body + 4)
     var third = header.read_short_little_endian_at(body + 8)
@@ -115,7 +115,7 @@ func sum_header(header: Buffer, body: Integer): Integer {
 }
 
 func image_total(image: Buffer, height: Integer, stride: Integer): Integer {
-    crash height * stride <= image.count
+    crash height * stride <= image.filled_bytes
     var total = 0
     var row = 0
     while row < height {
@@ -134,7 +134,7 @@ func image_total(image: Buffer, height: Integer, stride: Integer): Integer {
 func walk_records(bytes: Buffer): Long {
     var total: Long = 0
     var position = 0
-    while position + 3 < bytes.count {
+    while position + 3 < bytes.filled_bytes {
         var whole = bytes.read_integer_little_endian_at(position)
         total = total + whole
         position = position + 4

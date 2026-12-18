@@ -97,7 +97,7 @@ func read_head(client: Tcp.Client): List<String> {
 
 func read_bytes(client: Tcp.Client, wanted: Integer): Buffer {
     var received = Buffer()
-    while received.count < wanted and not client.closed {
+    while received.filled_bytes < wanted and not client.closed {
         var more = client.read_as_buffer()
         if more {
             var more_count = more.count
@@ -110,7 +110,7 @@ func read_bytes(client: Tcp.Client, wanted: Integer): Buffer {
 func listing(bytes: Buffer): String {
     var parts = List<String>()
     var index = 0
-    while index < bytes.count {
+    while index < bytes.filled_bytes {
         var held = bytes[index]
         crash held
         var shown = held.to_string()
@@ -375,7 +375,7 @@ func protocol_errors() {
     violate("a continuation with no message:", orphan)
     var started = frame(1, "start")
     var again = frame(_final_text, "again")
-    var again_size = again.count
+    var again_size = again.filled_bytes
     started.append_buffer(again, 0, again_size)
     violate("a new message before the last ended:", started)
 }

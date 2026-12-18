@@ -20,14 +20,14 @@ func SocketWaits() {
     crash client.write_buffer(message)
     var serving = echo_once()
     var answer = Buffer()
-    while answer.count < 4 and not client.closed {
+    while answer.filled_bytes < 4 and not client.closed {
         var more = client.read_as_buffer()
         if more {
             var more_count = more.count
             answer.append_buffer(more, 0, more_count)
         }
     }
-    var received = answer.count
+    var received = answer.filled_bytes
     var last = answer[3]
     crash last
     console.print("the client read back", received, "bytes, the last", last)
@@ -44,7 +44,7 @@ func echo_once(): Integer {
     var peer = server.accept()
     crash peer
     var buffer = Buffer()
-    while buffer.count < 4 and not peer.closed {
+    while buffer.filled_bytes < 4 and not peer.closed {
         var more = peer.read_as_buffer()
         if more {
             var more_count = more.count
@@ -54,7 +54,7 @@ func echo_once(): Integer {
     var echoed = peer.write_buffer(buffer)
     peer.close()
     if echoed {
-        return buffer.count
+        return buffer.filled_bytes
     }
     return 0
 }

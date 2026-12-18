@@ -1,0 +1,18 @@
+singleton
+
+var copies = 0
+
+func Counter() {
+    Point.functions.each(count_copies)
+}
+
+func count_copies(function: FunctionDeclaration) {
+    fallback function.name == "copy"
+    function.wrappers.append(counted)
+}
+
+func counted(wrapped: Function, call: Call<Point>): wrapped.returns {
+    copies = copies + 1
+    var answer = call.call()
+    return answer
+}
