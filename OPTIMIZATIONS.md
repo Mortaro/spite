@@ -4002,6 +4002,26 @@ Windows calls the C runtime's `_resetstkoflw` through the import table (`generat
 holds the name, so the executable imports the C runtime only when it re-arms the guard); Linux answers it with a
 routine of its own. When it does not apply: a program that is no REPL build never re-arms the guard. What a user
 can observe: nothing but the time.
+
+## A call to a system library is an import
+
+A declared call through a `DynamicLibrary` whose file is a library every Windows system has (`kernel32.dll`,
+`ntdll.dll`, `user32.dll`, `gdi32.dll`, `advapi32.dll`, `bcrypt.dll`, `crypt32.dll`, `ncrypt.dll`, `secur32.dll`,
+`ws2_32.dll`, `ucrtbase.dll`; the list is `_system_libraries` in `low_intermediary_representation/lowering/calls.spite`)
+reads the function's address from the executable's import table, filled by Windows when the program starts, instead
+of asking `GetProcAddress` at the call's first run and keeping the answer in a slot (spite_compiler#893). The
+`Windows.*` singletons of the standard library (D4802) are all such calls, so `Windows.Kernel32().close_handle(h)`
+costs what a call of the C library costs. The generator (`generators/windows_x64/instructions/foreign_address.spite`)
+gives every library its own import descriptor (`portable_executable.spite`: `laid_out_the_imports`), and folds
+`kernel32.dll` and `ucrtbase.dll` into the two it already has.
+
+**When it does not apply:** a development or hot-reload build (it keeps looking each address up, so a reload library
+needs nothing new from its host), a Linux build (`Linux.Kernel` already makes its system calls directly), a call
+through an address, and a library that may be missing (`icu.dll`, any other file): that one keeps D4190's lazy
+loading, with no error until its first call. The fault site of the call and the error code it keeps are written as
+before, so a fault inside a system function reports the same. **What a user can observe:** nothing but the time; a
+program whose system library is missing does not start, which Windows never does for these.
+
 ## A count taken and let go with nothing between is never taken
 
 A `retain` of an object followed, on the only path from it, by a release of the same object (through any copy of
