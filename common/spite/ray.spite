@@ -38,9 +38,12 @@ func hit_plane(plane: Plane): Float? {
     return along
 }
 
-func hit_box(box: AxisAlignedBox): Float? {
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#boxes-frustums-and-rays
+func hit_box(box: AxisAlignedBox): RayHit? {
     var entering: Float = -340282346638528859811704183484516925440.0
     var leaving: Float = 340282346638528859811704183484516925440.0
+    var entering_axis = 0
+    var leaving_axis = 0
     var bounded = false
     if direction_x == 0.0 {
         fallback origin_x >= box.lowest_x and origin_x <= box.highest_x
@@ -49,8 +52,14 @@ func hit_box(box: AxisAlignedBox): Float? {
         var second_x = (box.highest_x - origin_x) / direction_x
         var enter_x = first_x.minimum(second_x)
         var leave_x = first_x.maximum(second_x)
-        entering = entering.maximum(enter_x)
-        leaving = leaving.minimum(leave_x)
+        if enter_x > entering {
+            entering = enter_x
+            entering_axis = 0
+        }
+        if leave_x < leaving {
+            leaving = leave_x
+            leaving_axis = 0
+        }
         bounded = true
     }
     if direction_y == 0.0 {
@@ -60,8 +69,14 @@ func hit_box(box: AxisAlignedBox): Float? {
         var second_y = (box.highest_y - origin_y) / direction_y
         var enter_y = first_y.minimum(second_y)
         var leave_y = first_y.maximum(second_y)
-        entering = entering.maximum(enter_y)
-        leaving = leaving.minimum(leave_y)
+        if enter_y > entering {
+            entering = enter_y
+            entering_axis = 1
+        }
+        if leave_y < leaving {
+            leaving = leave_y
+            leaving_axis = 1
+        }
         bounded = true
     }
     if direction_z == 0.0 {
@@ -71,18 +86,51 @@ func hit_box(box: AxisAlignedBox): Float? {
         var second_z = (box.highest_z - origin_z) / direction_z
         var enter_z = first_z.minimum(second_z)
         var leave_z = first_z.maximum(second_z)
-        entering = entering.maximum(enter_z)
-        leaving = leaving.minimum(leave_z)
+        if enter_z > entering {
+            entering = enter_z
+            entering_axis = 2
+        }
+        if leave_z < leaving {
+            leaving = leave_z
+            leaving_axis = 2
+        }
         bounded = true
     }
     if not bounded {
-        return 0.0
+        var no_face = Vector3(0.0, 0.0, 0.0)
+        return RayHit(0.0, no_face)
     }
     fallback leaving >= 0.0 and entering <= leaving
     if entering >= 0.0 {
-        return entering
+        var entered_face = _face_normal(entering_axis, -1.0)
+        return RayHit(entering, entered_face)
     }
-    return leaving
+    var left_face = _face_normal(leaving_axis, 1.0)
+    return RayHit(leaving, left_face)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#boxes-frustums-and-rays
+func hit_sphere(center: Vector3<Float>, radius: Float): RayHit? {
+    var from_center = Vector3(origin_x - center.x, origin_y - center.y, origin_z - center.z)
+    var heading = Vector3(direction_x, direction_y, direction_z)
+    var squared_heading = heading.dot(heading)
+    fallback squared_heading > 0.0
+    var half_slope = from_center.dot(heading)
+    var squared_reach = from_center.dot(from_center) - radius * radius
+    var spread = half_slope * half_slope - squared_heading * squared_reach
+    fallback spread >= 0.0
+    var root = spread.square_root()
+    var nearer = (0.0 - half_slope - root) / squared_heading
+    var farther = (0.0 - half_slope + root) / squared_heading
+    var along = nearer
+    if nearer < 0.0 {
+        along = farther
+    }
+    fallback along >= 0.0
+    var reached = point_at(along)
+    var outward = reached - center
+    var facing = outward.normalized()
+    return RayHit(along, facing)
 }
 
 func hit_triangle(first: Vector3<Float>, second: Vector3<Float>, third: Vector3<Float>): Float? {
@@ -108,4 +156,22 @@ func hit_triangle(first: Vector3<Float>, second: Vector3<Float>, third: Vector3<
 
 func to_string(): String {
     return "from ({origin_x}, {origin_y}, {origin_z}) toward ({direction_x}, {direction_y}, {direction_z})"
+}
+
+func _face_normal(axis: Integer, toward: Float): Vector3<Float> {
+    var heading = direction_x
+    if axis == 1 {
+        heading = direction_y
+    }
+    if axis == 2 {
+        heading = direction_z
+    }
+    var facing = heading.sign() * toward
+    if axis == 0 {
+        return Vector3(facing, 0.0, 0.0)
+    }
+    if axis == 1 {
+        return Vector3(0.0, facing, 0.0)
+    }
+    return Vector3(0.0, 0.0, facing)
 }
