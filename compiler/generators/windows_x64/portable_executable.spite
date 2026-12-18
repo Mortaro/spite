@@ -70,7 +70,7 @@ func PortableExecutable(starting_emitter: Emitter, starting_code: Buffer) {
 }
 
 func written(): Buffer {
-    var code_count_4 = code.count
+    var code_count_4 = code.filled_bytes
     var code_room = aligned(code_count_4, section_alignment)
     data_address = text_address + code_room
     emitter.state.import_fixups.each(add_an_import)
@@ -146,7 +146,7 @@ func lay_out_the_data() {
     }
     unwind_offset = aligned(offset, 4)
     lay_out_the_unwind_tables()
-    var unwind_count = unwind_bytes.count
+    var unwind_count = unwind_bytes.filled_bytes
     fill_the_data(unwind_offset + unwind_count)
 }
 
@@ -203,7 +203,7 @@ func laid_out_labels(start: Integer, read_only: Boolean): Integer {
                 if not shared.is_empty {
                     laid_out[shared] = offset
                 }
-                var bytes_count = bytes.count
+                var bytes_count = bytes.filled_bytes
                 offset = aligned(offset + bytes_count, 8)
             }
         }
@@ -378,7 +378,7 @@ func write_text_at(at: Integer, text: String) {
 
 func write_bytes_at(at: Integer, bytes: Buffer) {
     var index = 0
-    while index < bytes.count {
+    while index < bytes.filled_bytes {
         data[at + index] = bytes[index]
         index = index + 1
     }
@@ -434,15 +434,15 @@ func fix_a_slot(fixup: Generators.X64.Fixup) {
 
 func write_padded(section: Buffer) {
     var index = 0
-    while index < section.count {
+    while index < section.filled_bytes {
         var read = section[index]
         crash read
         file.append(read)
         index = index + 1
     }
-    var file_count = file.count
+    var file_count = file.filled_bytes
     var padded = aligned(file_count, file_alignment)
-    while file.count < padded {
+    while file.filled_bytes < padded {
         file.append(0)
     }
 }
@@ -468,9 +468,9 @@ func write_the_headers() {
     word(_optional_header_size)
     word(34)
     write_the_optional_header()
-    var code_count_3 = code.count
+    var code_count_3 = code.filled_bytes
     write_a_section(".text", code_count_3, text_address, _code_section_characteristics)
-    var data_count_3 = data.count
+    var data_count_3 = data.filled_bytes
     if read_only_start > 0 {
         write_a_section(".data", read_only_start, data_address, _data_section_characteristics)
         var read_only_count = data_count_3 - read_only_start
@@ -479,17 +479,17 @@ func write_the_headers() {
     } else {
         write_a_section(".data", data_count_3, data_address, _data_section_characteristics)
     }
-    while file.count < header_size {
+    while file.filled_bytes < header_size {
         file.append(0)
     }
 }
 
 func write_the_optional_header() {
-    var code_count_2 = code.count
+    var code_count_2 = code.filled_bytes
     var code_size = aligned(code_count_2, file_alignment)
-    var data_count_2 = data.count
+    var data_count_2 = data.filled_bytes
     var data_size = aligned(data_count_2, file_alignment)
-    var data_count = data.count
+    var data_count = data.filled_bytes
     var image_size = data_address + aligned(data_count, section_alignment)
     var entry = text_address + emitter.entry_offset()
     word(_optional_header_magic_for_64_bits)
@@ -579,7 +579,7 @@ func raw_offset_of(address: Integer): Integer {
     if address == text_address {
         return header_size
     }
-    var code_count = code.count
+    var code_count = code.filled_bytes
     var data_start = header_size + aligned(code_count, file_alignment)
     return data_start + address - data_address
 }

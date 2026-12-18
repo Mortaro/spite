@@ -45,7 +45,7 @@ func ExecutableAndLinkableFormat(starting_emitter: Emitter, starting_code: Buffe
 }
 
 func written(): Buffer {
-    var code_count = code.count
+    var code_count = code.filled_bytes
     var code_room = aligned(code_count, page_size)
     data_address = text_address + code_room
     imports = emitter.state.routine_names
@@ -147,7 +147,7 @@ func laid_out_labels(start: Integer, read_only: Boolean): Integer {
                 if not shared.is_empty {
                     laid_out[shared] = offset
                 }
-                var bytes_count = bytes.count
+                var bytes_count = bytes.filled_bytes
                 offset = aligned(offset + bytes_count, 8)
             }
         }
@@ -269,7 +269,7 @@ func write_text_at(at: Integer, text: String) {
 
 func write_bytes_at(at: Integer, bytes: Buffer) {
     var index = 0
-    while index < bytes.count {
+    while index < bytes.filled_bytes {
         data[at + index] = bytes[index]
         index = index + 1
     }
@@ -317,15 +317,15 @@ func fix_a_slot(fixup: Generators.X64.Fixup) {
 
 func write_padded(section: Buffer, alignment: Integer) {
     var index = 0
-    while index < section.count {
+    while index < section.filled_bytes {
         var read = section[index]
         crash read
         file.append(read)
         index = index + 1
     }
-    var file_count = file.count
+    var file_count = file.filled_bytes
     var padded = aligned(file_count, alignment)
-    while file.count < padded {
+    while file.filled_bytes < padded {
         file.append(0)
     }
 }
@@ -350,16 +350,16 @@ func lay_out_the_section_names() {
     var index = 0
     while index < names.count {
         var name = names[index]
-        var name_offset = section_names.count
+        var name_offset = section_names.filled_bytes
         section_name_offsets.append(name_offset)
         var bytes: Buffer = name
-        var bytes_count = bytes.count
+        var bytes_count = bytes.filled_bytes
         section_names.append_buffer(bytes, 0, bytes_count)
         section_names.append(0)
         index = index + 1
     }
-    var data_count = data.count
-    var names_count = section_names.count
+    var data_count = data.filled_bytes
+    var names_count = section_names.filled_bytes
     section_headers_offset = data_address + aligned(data_count, 8) + aligned(names_count, 8)
 }
 
@@ -371,7 +371,7 @@ func write_the_headers() {
     file.append(2)
     file.append(1)
     file.append(1)
-    while file.count < 16 {
+    while file.filled_bytes < 16 {
         file.append(0)
     }
     word(_executable_type)
@@ -391,20 +391,20 @@ func write_the_headers() {
     var sections = section_count()
     word(sections)
     word(sections - 1)
-    var code_end = text_address + code.count
+    var code_end = text_address + code.filled_bytes
     write_a_segment(_loadable_segment, _readable + _runnable, 0, code_end, code_end)
-    var writable_size = data.count
+    var writable_size = data.filled_bytes
     if read_only_start > 0 {
         writable_size = read_only_start
     }
     write_a_segment(_loadable_segment, _readable + _writable, data_address, writable_size, writable_size)
     if read_only_start > 0 {
-        var read_only_size = data.count - read_only_start
+        var read_only_size = data.filled_bytes - read_only_start
         var read_only_at = data_address + read_only_start
         write_a_segment(_loadable_segment, _readable, read_only_at, read_only_size, read_only_size)
     }
     write_a_segment(_stack_segment, _readable + _writable, 0, 0, 0)
-    while file.count < header_size {
+    while file.filled_bytes < header_size {
         file.append(0)
     }
 }
@@ -427,15 +427,15 @@ func write_a_segment(kind: Integer, flags: Integer, at: Integer, file_size: Inte
 }
 
 func write_the_section_headers() {
-    var names_at = file.count
+    var names_at = file.filled_bytes
     var index = 0
-    while index < section_names.count {
+    while index < section_names.filled_bytes {
         var named = section_names[index]
         crash named
         file.append(named)
         index = index + 1
     }
-    while file.count < section_headers_offset {
+    while file.filled_bytes < section_headers_offset {
         file.append(0)
     }
     index = 0
@@ -443,11 +443,11 @@ func write_the_section_headers() {
         file.append(0)
         index = index + 1
     }
-    var code_count = code.count
+    var code_count = code.filled_bytes
     var text_name = section_name_offsets[0]
     crash text_name
     write_a_section(text_name, _program_bits, _allocated_and_runnable, text_address, code_count, 16)
-    var writable_size = data.count
+    var writable_size = data.filled_bytes
     if read_only_start > 0 {
         writable_size = read_only_start
     }
@@ -457,7 +457,7 @@ func write_the_section_headers() {
     if read_only_start > 0 {
         var read_only_name = section_name_offsets[2]
         crash read_only_name
-        var read_only_size = data.count - read_only_start
+        var read_only_size = data.filled_bytes - read_only_start
         write_a_section(read_only_name, _program_bits, _allocated, data_address + read_only_start, read_only_size, 8)
     }
     var names_name = section_name_offsets[3]
@@ -467,7 +467,7 @@ func write_the_section_headers() {
     qword(0)
     qword(0)
     qword(names_at)
-    var names_count = section_names.count
+    var names_count = section_names.filled_bytes
     qword(names_count)
     dword(0)
     dword(0)

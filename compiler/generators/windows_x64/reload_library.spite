@@ -105,10 +105,10 @@ func note_the_removed() {
 
 # ../../../../spite_documentation/repl.md#what-a-reload-can-change
 func keep_the_new_files() {
-    while image.count < 16 {
+    while image.filled_bytes < 16 {
         image.append(_breakpoint_padding)
     }
-    code_room = image.count
+    code_room = image.filled_bytes
     write_the_library()
     update_the_host()
 }
@@ -128,10 +128,10 @@ func copy_the_code() {
             crash body
             start = body
         }
-        while image.count % 32 != 0 {
+        while image.filled_bytes % 32 != 0 {
             image.append(_breakpoint_padding)
         }
-        var placed = image.count
+        var placed = image.filled_bytes
         copy_starts[key] = placed
         copy_deltas[key] = placed - start
         var at = start
@@ -143,10 +143,10 @@ func copy_the_code() {
         }
         index = index + 1
     }
-    while image.count % 16 != 0 {
+    while image.filled_bytes % 16 != 0 {
         image.append(_breakpoint_padding)
     }
-    code_room = image.count
+    code_room = image.filled_bytes
 }
 
 func relocate(key: String) {
@@ -205,10 +205,10 @@ func imported(table: Dictionary<String, Long>, name: String, library: String): L
     if found {
         return found
     }
-    while data.count % 8 != 0 {
+    while data.filled_bytes % 8 != 0 {
         data.append(0)
     }
-    var placed = code_room + data.count
+    var placed = code_room + data.filled_bytes
     data.append_long_little_endian(0)
     var cell: Long = address + placed
     import_cells.append(cell)
@@ -248,11 +248,11 @@ func placed_label(label: Integer): Integer {
     }
     var held = emitter.state.program.data[label]
     crash held
-    while data.count % 8 != 0 {
+    while data.filled_bytes % 8 != 0 {
         data.append(0)
     }
-    var placed = code_room + data.count
-    var held_count = held.count
+    var placed = code_room + data.filled_bytes
+    var held_count = held.filled_bytes
     var index = 0
     while index < held_count {
         var read = held[index]
@@ -285,17 +285,17 @@ func placed_site(site: Integer): Integer {
     }
     var name = emitter.state.foreign_names[site]
     crash name
-    while data.count % 8 != 0 {
+    while data.filled_bytes % 8 != 0 {
         data.append(0)
     }
-    var placed = code_room + data.count
+    var placed = code_room + data.filled_bytes
     var index = 0
     while index < 16 {
         data.append(0)
         index = index + 1
     }
     var name_bytes: Buffer = name
-    var name_count = name_bytes.count
+    var name_count = name_bytes.filled_bytes
     index = 0
     while index < name_count {
         var read = name_bytes[index]
@@ -349,14 +349,14 @@ func write_the_places() {
     var code_size: Long = code_room
     kept.add(code_size, "-\t-\t-")
     var count: Long = kept.starts.count
-    while data.count % 8 != 0 {
+    while data.filled_bytes % 8 != 0 {
         data.append(0)
     }
     var calls: Long = 0
     if emitter.state.program.call_table >= 0 {
         calls = address + write_the_calls()
     }
-    var placed = code_room + data.count
+    var placed = code_room + data.filled_bytes
     var previous: Long = 0
     var known = host.states["table.places.reload"]
     if known {
@@ -389,15 +389,15 @@ func write_the_calls(): Integer {
     }
     var places = Places(emitter.state)
     var table = places.call_table_of(offsets, numbers)
-    var calls_placed = code_room + data.count
+    var calls_placed = code_room + data.filled_bytes
     var byte_index = 0
-    while byte_index < table.count {
+    while byte_index < table.filled_bytes {
         var copied = table[byte_index]
         crash copied
         data.append(copied)
         byte_index = byte_index + 1
     }
-    while data.count % 8 != 0 {
+    while data.filled_bytes % 8 != 0 {
         data.append(0)
     }
     return calls_placed
@@ -493,20 +493,20 @@ func body_in_the_image(key: String): Integer {
 }
 
 func write_the_library() {
-    var size = code_room + data.count
+    var size = code_room + data.filled_bytes
     var slot_count = slot_writes.count / 2
     bytes.append_long_little_endian(address)
     bytes.append_integer_little_endian(size)
     bytes.append_integer_little_endian(slot_count)
     var index = 0
-    while index < image.count {
+    while index < image.filled_bytes {
         var read = image[index]
         crash read
         bytes.append(read)
         index = index + 1
     }
     index = 0
-    while index < data.count {
+    while index < data.filled_bytes {
         var read = data[index]
         crash read
         bytes.append(read)
@@ -543,7 +543,7 @@ func write_the_imports() {
 
 func append_a_name(name: String) {
     var name_bytes: Buffer = name
-    var name_count = name_bytes.count
+    var name_count = name_bytes.filled_bytes
     bytes.append_integer_little_endian(name_count)
     var index = 0
     while index < name_count {
