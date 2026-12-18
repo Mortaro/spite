@@ -655,7 +655,8 @@ written there is rewritten with a `fixed:` line: `speed * 2` with a `Float` `spe
 of its parts is a decimal ([metaprogramming.md](metaprogramming.md#generics-and-codegen-values-)), becomes
 `Vector3(1.0, 2.5, 0.0)` ("the number 1 stands for a Float here, and a decimal is always written with its point;
 wrote 1.0"). Source keeps no whole number in a decimal's place, so a reader never wonders which it is. Code written
-once for several number classes, a generic class or a copy per class, keeps its whole numbers, since there the
+once for several number classes, a generic class, a copy per class or a walk's copy per attribute (`value * 2`
+over a `health` and a `speed`, [reflection.md](reflection.md#whether-a-class-satisfies-a-type)), keeps its whole numbers, since there the
 same `0` is an `Integer` in one copy and a `Float` in another; where the rewrite cannot be written (the standard
 library seen from a program) it is an error asking for the point.
 

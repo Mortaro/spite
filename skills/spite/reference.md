@@ -384,7 +384,7 @@ its read is the error everywhere.
 - Numbers: `Integer` (32 bit, the default), `Long`, `Tiny`, `Short`, `Byte`, `UnsignedShort`, `UnsignedInteger`,
   `UnsignedLong`, `Float` (the default for decimals), `Double`. A decimal is always written with its point, never
   as a whole number: `speed * 2.0`, `half_of(4.0)`, `Vector3(1.0, 2.5, 0.0)`, `1.0..2.5` (a whole number where a
-  `Float` or `Double` is meant is rewritten with `fixed:`; generic code keeps its `0`). `Boolean`. `String` (double quotes only; escapes
+  `Float` or `Double` is meant is rewritten with `fixed:`; generic code and a walk's copy per attribute keep their `0`). `Boolean`. `String` (double quotes only; escapes
   `\n`, `\t`, `\r`, `\\`, `\"` and `\{` for a literal brace, in any order: `"\\\{"` is a backslash and a brace; a
   text inside a hole keeps its own escapes and holes). One character is a `Rune`: `text[index]` is the `Rune?` starting
   at byte `index` (`null` out of range or inside a character), `rune.unicode` its Unicode number (`"é"` is 233),

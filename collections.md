@@ -143,7 +143,7 @@ var console = Console()
 func DictionaryLiterals() {
     var plurals = {"cactus": "cacti", "foot": "feet"}
     var squares = {1: 1, 2: 4, 3: 9}
-    var weights: Dictionary<String, Float> = {"feather": 0.01, "anvil": 50}
+    var weights: Dictionary<String, Float> = {"feather": 0.01, "anvil": 50.0}
     crash plurals["cactus"]
     crash squares[3]
     crash weights["anvil"]
