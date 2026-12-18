@@ -3818,7 +3818,10 @@ A site whose caller is not the frame loop's own code on another object is checke
 function, up to the end of the frame's pass (a frame loop's next pass is not "what follows"). The piece's reach
 and what follows (with their reach) are summed as attributes read and written, named by their class
 (`Store.saved`), and whether they use files or the console. An attribute of `this` read or written in a constructor
-counts for neither, since the object is new. The site waits in place when one side writes what the other reads or
+counts for neither, since the object is new, and neither does what a crash report writes: every call into
+`Spite.Fault` on a crash's path runs after `Spite.Fault.crashed` has claimed the crash gate, when no other thread
+runs on ([the first crash stops every thread](#the-first-crash-stops-every-thread)), so a `crash` after a started
+call's answer is read no longer holds it in place. The site waits in place when one side writes what the other reads or
 writes, or both use files or the console. The frame loop's own functions keep the rule from before D4941: what they do
 after a call on another object sees its changes once its waits end.
 

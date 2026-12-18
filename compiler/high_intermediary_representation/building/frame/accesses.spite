@@ -265,6 +265,10 @@ func left_link_of(
 
 func gather_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     var key = call.function.key()
+    if is_behind_the_crash_gate(key) {
+        call.arguments.each(gather)
+        return
+    }
     note_a_called_key(key)
     if call.function.has_a_body() {
         callees.append(key)
@@ -274,6 +278,11 @@ func gather_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     }
     gather(call.receiver)
     call.arguments.each(gather_present)
+}
+
+# ../../../../OPTIMIZATIONS.md#the-first-crash-stops-every-thread
+func is_behind_the_crash_gate(key: String): Boolean {
+    return key.starts_with("Fault.") or key.starts_with("Spite.Fault.")
 }
 
 func note_a_called_key(key: String) {
