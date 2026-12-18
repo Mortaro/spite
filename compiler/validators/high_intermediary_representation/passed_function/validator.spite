@@ -6,7 +6,7 @@ func check_a_nullable_answer(
     argument: Compiler.Expression?,
     given: Model.Type,
     wanted: Model.Type,
-    present_fits: Boolean,
+    fitting: HighIntermediaryRepresentation.Building.Fitting,
 ): Validators.Answer {
     fallback given.kind == 'function' and wanted.kind == 'function' and argument
     var given_signature = given.signature_or_empty()
@@ -16,7 +16,7 @@ func check_a_nullable_answer(
     var wanted_answer: Model.Type = wanted_signature.answer
     fallback given_answer.is_nullable and not wanted_answer.is_nullable
     var present = given_answer.present()
-    fallback present.is_the_same_as(wanted_answer) or present_fits
+    fallback present.is_the_same_as(wanted_answer) or wanted_answer.kind == 'shape' and fitting.satisfies(present, wanted_answer)
     var called_name = called_name_of(shown)
     var printer = Printers.Spite.ExpressionPrinter(argument)
     var argument_text = printer.text()
