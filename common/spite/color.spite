@@ -37,6 +37,21 @@ func linear_interpolate(target: Color, amount: Float): Color {
     return Color(red_part, green_part, blue_part, alpha_part)
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#colours
+func luminance(): Float {
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#colours
+func scaled(factor: Float): Color {
+    return Color(red * factor, green * factor, blue * factor, alpha)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#colours
+func multiply(other: Color): Color {
+    return Color(red * other.red, green * other.green, blue * other.blue, alpha * other.alpha)
+}
+
 func to_linear(): Color {
     var linear_red = _channel_to_linear(red)
     var linear_green = _channel_to_linear(green)
@@ -467,8 +482,8 @@ func _hue_of(highest: Float, spread: Float): Float {
 func _byte_of(channel: Float): Integer {
     crash channel == channel
     var held = channel.clamp(0.0, 1.0)
-    var scaled = held * 255.0
-    var fitted: Integer? = scaled.rounded
+    var stretched = held * 255.0
+    var fitted: Integer? = stretched.rounded
     crash fitted
     return fitted
 }
@@ -485,8 +500,8 @@ func _byte_hex(channel: Float): String {
 }
 
 func _rounded(value: Float, steps: Float): Float {
-    var scaled = value * steps
-    var whole = scaled.rounded
+    var stretched = value * steps
+    var whole = stretched.rounded
     return whole / steps + 0.0
 }
 

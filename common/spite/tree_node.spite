@@ -11,12 +11,12 @@ type Keyed {
     key: String
 }
 
-var _parent: Node<$tree_type>? = null
+var _parent: TreeNode<$tree_type>? = null
 var _children = List<$tree_type>()
-var _watchers: Observer<Node<$tree_type>>? = null
+var _watchers: Observer<TreeNode<$tree_type>>? = null
 var _owner: $tree_type
 
-func Node(owner: $tree_type) {
+func TreeNode(owner: $tree_type) {
     _owner = owner
 }
 
@@ -39,7 +39,7 @@ func get_root(): $tree_type {
     return top._owner
 }
 
-func closest(wanted: Wanted): $tree_type? {
+func find_first_parent(wanted: Wanted): $tree_type? {
     var above = _parent
     while above {
         var owner = above._owner
@@ -54,7 +54,7 @@ func closest(wanted: Wanted): $tree_type? {
     return null
 }
 
-func parents(wanted: Wanted): List<$tree_type> {
+func find_all_parents(wanted: Wanted): List<$tree_type> {
     var found = List<wanted>()
     var above = _parent
     while above {
@@ -70,7 +70,7 @@ func parents(wanted: Wanted): List<$tree_type> {
     return found
 }
 
-func children_of(wanted: Wanted): List<$tree_type> {
+func find_direct_children(wanted: Wanted): List<$tree_type> {
     var found = List<wanted>()
     var index = 0
     while index < _children.count {
@@ -87,7 +87,7 @@ func children_of(wanted: Wanted): List<$tree_type> {
     return found
 }
 
-func find(wanted: Wanted): List<$tree_type> {
+func find_all_children(wanted: Wanted): List<$tree_type> {
     var found = List<wanted>()
     var below = _below()
     var index = 0
@@ -105,7 +105,7 @@ func find(wanted: Wanted): List<$tree_type> {
     return found
 }
 
-func find_first(wanted: Wanted): $tree_type? {
+func find_first_child(wanted: Wanted): $tree_type? {
     var below = _below()
     var index = 0
     while index < below.count {
@@ -122,7 +122,7 @@ func find_first(wanted: Wanted): $tree_type? {
     return null
 }
 
-func find_key(key: String): $tree_type? {
+func find_child_by_key(key: String): $tree_type? {
     var below = _below()
     var index = 0
     while index < below.count {
@@ -170,7 +170,7 @@ func get_previous(): $tree_type? {
     return _parent._children[place - 1]
 }
 
-func contains(other: $tree_type): Boolean {
+func has_child(other: $tree_type): Boolean {
     var above = other.node._parent
     while above {
         if above === this {
@@ -185,22 +185,22 @@ func get_inside_tree(): Boolean {
     return _parent or not _children.is_empty
 }
 
-func append(child: $tree_type) {
+func append_child(child: $tree_type) {
     var end = _children.count
-    insert(child, end)
+    insert_child(child, end)
 }
 
-func insert(child: $tree_type, index: Integer) {
+func insert_child(child: $tree_type, index: Integer) {
     var placed = child.node
     crash placed !== this
     crash not placed._is_above(this)
-    placed.remove()
+    placed.remove_from_parent()
     placed._parent = this
     _children.insert(index, child)
     placed._tell_the_move()
 }
 
-func remove() {
+func remove_from_parent() {
     var above = _parent
     fallback above
     var place = above._place_of(this)
@@ -220,7 +220,7 @@ func remove_children(start: Integer, count: Integer) {
     while removed < count and first < _children.count {
         var child = _children[first]
         crash child
-        child.node.remove()
+        child.node.remove_from_parent()
         removed = removed + 1
     }
 }
@@ -230,15 +230,15 @@ func _key_of(owner: $tree_type): String? {
     return owner.key
 }
 
-func _watch_changes(heard: Spite.Function<Node<$tree_type>, Nothing>) {
+func _watch_changes(heard: Spite.Function<TreeNode<$tree_type>, Nothing>) {
     if not _watchers {
-        _watchers = Observer<Node<$tree_type>>()
+        _watchers = Observer<TreeNode<$tree_type>>()
     }
     crash _watchers
     _watchers.subscribe(heard)
 }
 
-func _unwatch_changes(heard: Spite.Function<Node<$tree_type>, Nothing>) {
+func _unwatch_changes(heard: Spite.Function<TreeNode<$tree_type>, Nothing>) {
     fallback _watchers
     _watchers.unsubscribe(heard)
 }
@@ -251,7 +251,7 @@ func _tell_the_move() {
 }
 
 func _tell_up() {
-    var told: Node<$tree_type>? = this
+    var told: TreeNode<$tree_type>? = this
     while told {
         told._tell()
         told = told._parent
@@ -259,7 +259,7 @@ func _tell_up() {
 }
 
 func _tell_down() {
-    var waiting = List<Node<$tree_type>>()
+    var waiting = List<TreeNode<$tree_type>>()
     waiting.append(this)
     while not waiting.is_empty {
         var next_node = waiting.remove_last()
@@ -279,8 +279,8 @@ func _tell() {
     _watchers.notify(this)
 }
 
-func _is_above(other: Node<$tree_type>): Boolean {
-    var above: Node<$tree_type>? = other
+func _is_above(other: TreeNode<$tree_type>): Boolean {
+    var above: TreeNode<$tree_type>? = other
     while above {
         if above === this {
             return true
@@ -290,7 +290,7 @@ func _is_above(other: Node<$tree_type>): Boolean {
     return false
 }
 
-func _place_of(child: Node<$tree_type>): Integer? {
+func _place_of(child: TreeNode<$tree_type>): Integer? {
     var index = 0
     while index < _children.count {
         var held = _children[index]
@@ -304,7 +304,7 @@ func _place_of(child: Node<$tree_type>): Integer? {
 
 func _below(): List<$tree_type> {
     var below = List<$tree_type>()
-    var waiting = List<Node<$tree_type>>()
+    var waiting = List<TreeNode<$tree_type>>()
     waiting.append(this)
     while not waiting.is_empty {
         var next_node = waiting.remove_last()

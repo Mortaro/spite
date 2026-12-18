@@ -1,15 +1,4 @@
-generic $number_type: Vector3Component
-
-type Vector3Component {
-    sum: Spite.Function<Vector3Component, Vector3Component>
-    subtract: Spite.Function<Vector3Component, Vector3Component>
-    multiply: Spite.Function<Vector3Component, Vector3Component>
-    divide: Spite.Function<Vector3Component, Vector3Component>
-    minimum: Spite.Function<Vector3Component, Vector3Component>
-    maximum: Spite.Function<Vector3Component, Vector3Component>
-    equals: Spite.Function<Vector3Component, Boolean>
-    absolute: Vector3Component
-}
+generic $number_type: Number
 
 var x: $number_type
 var y: $number_type
@@ -141,6 +130,45 @@ func get_absolute(): Vector3<$number_type> {
     var z_part = z.absolute
     return Vector3<$number_type>(x_part, y_part, z_part)
 }
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func largest_component(): $number_type {
+    return x.maximum(y).maximum(z)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func smallest_component(): $number_type {
+    return x.minimum(y).minimum(z)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func get_at(index: Integer): $number_type? {
+    if index == 0 {
+        return x
+    }
+    if index == 1 {
+        return y
+    }
+    if index == 2 {
+        return z
+    }
+    return null
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func closest_point_on_segment(start: Vector3<$number_type>, end: Vector3<$number_type>): Vector3<$number_type> {
+    var along = end - start
+    var squared = along.length_squared
+    if squared == 0 {
+        return start
+    }
+    var from_start = Vector3<$number_type>(x, y, z) - start
+    var share = from_start.dot(along) / squared
+    var clamped = share.maximum(0).minimum(1)
+    var reached = along.scaled(clamped)
+    return start + reached
+}
+
 
 func _square_root(squared: $number_type): $number_type {
     if $number_type == Float or $number_type == Double {

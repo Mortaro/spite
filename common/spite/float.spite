@@ -194,51 +194,41 @@ func _as_text(): String {
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#infinity-and-not-a-number
 func _json_text(): String {
     var written = this
-    crash written - written == 0
+    crash written - written == 0.0
     return written._as_text()
 }
 
-func get_sine(): Float {
-    var wide: Double = get_this()
-    var answer = wide.sine
-    return _narrowed(answer)
-}
-
-func get_cosine(): Float {
-    var wide: Double = get_this()
-    var answer = wide.cosine
-    return _narrowed(answer)
-}
-
-func get_tangent(): Float {
-    var wide: Double = get_this()
-    var answer = wide.tangent
-    return _narrowed(answer)
-}
-
-func get_arc_sine(): Float {
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
+func get_arc_sine(): Radians {
     var wide: Double = get_this()
     var answer = wide.arc_sine
-    return _narrowed(answer)
+    var narrowed = _narrowed(answer)
+    return Radians(narrowed)
 }
 
-func get_arc_cosine(): Float {
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
+func get_arc_cosine(): Radians {
     var wide: Double = get_this()
     var answer = wide.arc_cosine
-    return _narrowed(answer)
+    var narrowed = _narrowed(answer)
+    return Radians(narrowed)
 }
 
-func get_arc_tangent(): Float {
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
+func get_arc_tangent(): Radians {
     var wide: Double = get_this()
     var answer = wide.arc_tangent
-    return _narrowed(answer)
+    var narrowed = _narrowed(answer)
+    return Radians(narrowed)
 }
 
-func arc_tangent_over(run: Float): Float {
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
+func arc_tangent_over(run: Float): Radians {
     var wide: Double = get_this()
     var wide_run: Double = run.get_this()
     var answer = wide.arc_tangent_over(wide_run)
-    return _narrowed(answer)
+    var narrowed = _narrowed(answer)
+    return Radians(narrowed)
 }
 
 func power(exponent: Float): Float {
@@ -319,6 +309,30 @@ func clamp(low: Float, high: Float): Float {
     return held
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#maths
+func distance_to(other: Float): Float {
+    var gap = other - get_this()
+    return gap.absolute
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#maths
+func linear_interpolate(target: Float, amount: Float): Float {
+    var value = get_this()
+    return value + (target - value) * amount
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#maths
+func sign(): Float {
+    var value = get_this()
+    if value > 0.0 {
+        return 1.0
+    }
+    if value < 0.0 {
+        return -1.0
+    }
+    return value
+}
+
 func get_is_not_a_number(): Boolean {
     var value = get_this()
     return value != value
@@ -344,7 +358,7 @@ func get_negated(): Float {
 
 func to_half_precision(): UnsignedShort {
     var pattern: Long = bits
-    var sign: Long = pattern / 2147483648
+    var sign_bit: Long = pattern / 2147483648
     var exponent: Long = pattern / 8388608 % 256
     var mantissa: Long = pattern % 8388608
     var magnitude = _half_infinity
@@ -360,7 +374,7 @@ func to_half_precision(): UnsignedShort {
     } else {
         magnitude = _half_subnormal(exponent, mantissa)
     }
-    var half_bits: UnsignedShort? = sign * 32768 + magnitude
+    var half_bits: UnsignedShort? = sign_bit * 32768 + magnitude
     crash half_bits
     return half_bits
 }

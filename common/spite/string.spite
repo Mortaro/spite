@@ -253,17 +253,17 @@ func String(from: Dictionary<Console.Printable, Console.Printable?>): String {
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#values-in-text
-func String(from: Vector2<Vector2.Vector2Component>): String {
+func String(from: Vector2<Number>): String {
     return "({from.x}, {from.y})"
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#values-in-text
-func String(from: Vector3<Vector3.Vector3Component>): String {
+func String(from: Vector3<Number>): String {
     return "({from.x}, {from.y}, {from.z})"
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#values-in-text
-func String(from: Vector4<Vector4.Vector4Component>): String {
+func String(from: Vector4<Number>): String {
     return "({from.x}, {from.y}, {from.z}, {from.w})"
 }
 
@@ -280,6 +280,21 @@ func String(from: Matrix4<Matrix4.Element>): String {
 # https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#values-in-text
 func String(from: Quaternion<Quaternion.Part>): String {
     return "({from.x}, {from.y}, {from.z}, {from.w})"
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
+func String(from: Degrees): String {
+    return "{from.amount}"
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
+func String(from: Radians): String {
+    return "{from.amount}"
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#boxes-frustums-and-rays
+func String(from: RayHit): String {
+    return "{from.along} facing {from.normal}"
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#values-in-text
@@ -536,6 +551,37 @@ func index_of(text: String): Integer? {
     var found = _found_at(text, 0)
     fallback found >= 0
     return found
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#string
+func last_index_of(text: String): Integer? {
+    var found = _found_at(text, 0)
+    fallback found >= 0
+    var last = found
+    while found >= 0 and found < _length {
+        last = found
+        found = _found_at(text, found + 1)
+    }
+    return last
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#string
+func runes(): List<Rune> {
+    var listed = List<Rune>()
+    var index = 0
+    while index < _length {
+        var lead: Integer = _byte_at(index)
+        var size = _character_size(lead)
+        var rune = get_at(index)
+        if rune {
+            listed.append(rune)
+        }
+        if size < 1 {
+            size = 1
+        }
+        index = index + size
+    }
+    return listed
 }
 
 func replace(from: String, to: String): String {
