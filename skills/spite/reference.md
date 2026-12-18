@@ -1499,13 +1499,13 @@ certificate alone. A handshake needs both ends at once, so one program serving i
 **Bytes are a `Buffer`**, never a `List<Byte>`: the type is a compile error written or made (a literal of `Byte`
 items, except `var bytes = [a, b]`, which is rewritten to `Buffer()` and appends, a call answering one such as `map_<plural>` over a `Byte` attribute or `keys` of a `Dictionary<Byte, ...>`,
 a generic class of yours bound to `Byte` that keeps a list of it), and a list has no byte functions (calling one is a compile
-error naming `Buffer`). A `Buffer` is still a run of bytes (`count`, `is_empty`, `buffer[index]`, `append(byte)`, `truncate(count)`,
+error naming `Buffer`). A `Buffer` is still a run of bytes (`filled_bytes` for its size and `reserved_bytes` for its room, D5051; `is_empty`, `buffer[index]`, `append(byte)`, `truncate(count)`,
 `clear()`, `copy()`; it has no `each` or other list templates, so walk it with a `while` and an index) and adds:
 made with `Buffer()` (how much room it keeps is the compiler's; memory a foreign function writes into is a room
 declared with it, never a `Buffer` sized by hand, see [foreign_libraries.md](../../foreign_libraries.md#rooms)),
 a byte order named in every number of two bytes or more (`_little_endian` or `_big_endian` after the number, like
 `read_integer_big_endian_at(position)`; `byte` and `tiny` have none),
-no reading position: every read is `read_<number>_at(position): <number>?` and a walk keeps its own `var at = 0`
+no reading or writing position: every read is `read_<number>_at(position): <number>?` and a walk keeps its own `var at = 0`; `slice(start)` is the bytes from `start` on, so a value inside a message reads from where it starts
 (`tiny`, `short`, `unsigned_short`, `integer`, `unsigned_integer`, `long`,
 `unsigned_long`, `float`, `double`, each with its order; one byte is `buffer[position]`), `append_<number>(value)`,
 `write_<number>_at(position, value)` (halts outside), `read_buffer_at(position, count): Buffer?`,

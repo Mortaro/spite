@@ -1114,19 +1114,19 @@ outside the bytes the buffer holds answers `null` on a read and stops on a write
 How much room a buffer keeps, and when it grows, is the compiler's, never the library's (D1735): no function of the
 library makes room. The library says what the bytes are, and the compiler makes the room before it:
 
-- `Buffer(size)` sets `_capacity` to `size`, and setting it gives the buffer that much room;
-- an append raises `item_count` first and writes the bytes below it, and raising the count grows the room;
+- `Buffer(reserved_bytes)` sets `reserved_bytes`, and setting it gives the buffer that much room;
+- an append raises `filled_bytes` first and writes the bytes below it, and raising it grows the room;
 - a `List` writes its new item at `_length`, and that write grows the list's room by one item.
 
 ```gdscript
 func append(value: Byte) {
-    var at = item_count
-    item_count = at + 1
+    var at = filled_bytes
+    filled_bytes = at + 1
     _write_byte_at(at, value)
 }
 ```
 
-A `String` appends the same way, through its buffer's count. The growth, at least doubling, is the compiler's
+A `String` appends the same way, through its buffer's `filled_bytes`. The growth, at least doubling, is the compiler's
 ([optimizations](https://github.com/Spite-Language/spite_compiler/blob/master/OPTIMIZATIONS.md#a-buffer-grows-where-its-count-does)).
 
 ### The byte order

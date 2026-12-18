@@ -1541,8 +1541,9 @@ Bytes a program reads or writes are a `Buffer`, whoever hands them over: a `File
 numbers laid out in bytes, so a `Buffer` reads and writes those numbers, in the byte order the format uses, at the
 position the format puts them.
 
-A `Buffer` is still a run of bytes, and everything a list of bytes does it does the same way: `count`,
-`is_empty`, `buffer[index]` (a `Byte?`), `buffer[index] = byte`, `append(byte)`, `truncate(count)`, `clear()`,
+A `Buffer` is still a run of bytes, and everything a list of bytes does it does the same way, with its size said in
+bytes (D5051): `filled_bytes` (the bytes it holds), `reserved_bytes` (the room set aside, the filled bytes included,
+so never fewer than `filled_bytes`), `is_empty`, `buffer[index]` (a `Byte?`), `buffer[index] = byte`, `append(byte)`, `truncate(count)`, `clear()`,
 `copy()`, with the meanings they have on a list: `truncate(count)` keeps the first `count` bytes and ignores a count
 past the end, `clear()` empties it and keeps the room, and `copy()` is independent of the original. It has not the
 list's templates (`each`, `map_<member>()`): walk it with a `while` and an index. It keeps the bytes themselves in one block, so a
@@ -1574,19 +1575,23 @@ names its order after the number: `_little_endian`, the order of every machine S
 binary format, or `_big_endian`, which puts the most significant byte first (PNG, network order). So a call says what
 it reads, one buffer may hold both orders, each read where its format says, and the order of every read is known
 while compiling. A `byte` and a `tiny` are one byte and have no order. A buffer is made with
-`Buffer()`, and how much room it keeps is the compiler's: it grows as bytes are appended. `Buffer(size)` and
+`Buffer()`, and how much room it keeps is the compiler's: it grows as bytes are appended. `Buffer(reserved_bytes)` and
 `_take_written` are the standard library's own; memory a foreign function writes into is a room declared with that
 function, and the compiler sizes it and reads back what was written
 ([foreign_libraries.md](foreign_libraries.md#rooms)).
 
-**Every read says where.** A buffer has no reading position of its own: each read names its position, and a
-program walking a message keeps its own, `var at = 0`, moved past what it read. There is one way to read a number.
+**Every read says where.** A buffer has no reading or writing position of its own (D5051): each read names its
+position, `read_<number>_at(position)` or `buffer[position]`, each write too, `write_<number>_at`, `buffer[position] =
+byte`, or adds at the end, `append_<number>`, and a program walking a message keeps its own, `var at = 0`, moved past
+what it read. There is one way to read a number. `slice(start)` is the bytes from `start` on, a buffer of their own, so
+a value inside a message is read from where it starts: `var item: Item? = bytes.slice(at)`.
 
 | Member | Result | Notes |
 |---|---|---|
 | `read_<number>_at(position)` | `<number>?` | the number whose bytes start at `position`; `null` unless every byte is in the buffer |
 | `append_<number>(value)` | | adds the number's bytes at the end |
 | `write_<number>_at(position, value)` | | replaces the bytes at `position`; a position whose bytes are not all in the buffer halts |
+| `slice(start)` | `Buffer` | a new buffer of the bytes from `start` to the end; a `start` below 0 or past `filled_bytes` halts |
 | `read_buffer_at(position, count)` | `Buffer?` | a new buffer of the `count` bytes at `position`; `null` unless every byte is there; a negative `count` halts |
 | `append_buffer(other, start, count)` | | copies `count` bytes of `other`, from `start`, to the end (`other` may be the buffer itself); a negative `start` or `count`, or a run not inside `other`, halts |
 | `write_buffer_at(position, other, start, count)` | | replaces the `count` bytes at `position` with `count` bytes of `other` from `start` (`other` may be the buffer itself, the runs overlapping); a run not inside either buffer halts |
@@ -1605,7 +1610,7 @@ error that says to keep the bytes in a `Buffer`.
 
 A read answers a `T?` because the bytes came from outside: narrow it, or prove it. One bound proves every `_at` read
 under it: after `crash body + 10 <= header.count`, a read of width `w` at `body + k` with `k + w <= 10` is a plain
-number, and in a loop over the buffer (`while position + 15 < records.count`, stepping `position` by up to 16) each
+number, and in a loop over the buffer (`while position + 15 < records.filled_bytes`, stepping `position` by up to 16) each
 read inside the window is one load, with no test at all
 ([proofs.md](proofs.md#a-proven-count-or-bound-proves-a-read-of-a-width)). An index built from loop counters,
 `row * stride + column`, is proven by one `crash height * stride <= pixels.count` before the loops

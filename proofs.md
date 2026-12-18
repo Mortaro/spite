@@ -36,7 +36,7 @@ accepted or refused whatever the optimisation settings.
   shrink a list you read. [A call keeps a proof](#a-call-keeps-a-proof-it-cannot-change).
 - **Reading `list[index]`**: a bound (`index < list.count`), a count (`list.count >= 3`), a count kept in a
   `var`, or `not list.is_empty` proves it. [Proven reads](#a-proven-count-or-bound-proves-a-read).
-- **Reading numbers from bytes**: one bound covers a header (`crash body + 13 <= bytes.count`).
+- **Reading numbers from bytes**: one bound covers a header (`crash body + 13 <= bytes.filled_bytes`).
   [A read of a width](#a-proven-count-or-bound-proves-a-read-of-a-width).
 - **A tight loop over numbers**: `while index < values.count` with `index = index + 1` last.
   [Counted loops](#a-counted-loop-reads-its-items-unchecked).
@@ -313,7 +313,7 @@ func ProvenRead() {
 - **Proves**: `buffer.read_tiny_at(p)` and `buffer.read_<number>_little_endian_at(p)` / `_big_endian_at(p)` answer the
   number, not a `T?`.
 - **Rule**: for a number of width w (1 for `tiny`, 2 for `short`, 4 for `integer` and `float`, 8 for
-  `long` and `double`, and the same for the unsigned forms), the read is proven where `buffer[p + w - 1]` is: by a bound (`while p + 3 < bytes.count`),
+  `long` and `double`, and the same for the unsigned forms), the read is proven where `buffer[p + w - 1]` is: by a bound (`while p + 3 < bytes.filled_bytes`),
   a count, or a `<=` bound (`crash body + 10 <= header.count` proves the reads at `body`, `body + 4` and
   `body + 8` up to a short). The position is a name, a name plus a literal, or a literal.
 - **Buys**: a header or a record is read with one bound, and each read is a number.

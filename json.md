@@ -331,7 +331,7 @@ func BinaryBasics() {
     tea.count = 2
     order.items.append(tea)
     var bytes: Buffer = order
-    var size = bytes.count
+    var size = bytes.filled_bytes
     console.print("bytes:", size)
     var read: Order? = bytes
     crash read
@@ -380,7 +380,7 @@ func BinaryStream() {
     played.names = ["ada", "bo", "cy"]
     played.turn = 12
     var bytes: Buffer = played
-    var size = bytes.count
+    var size = bytes.filled_bytes
     console.print("bytes:", size)
     var read: Turn? = bytes
     crash read
@@ -426,7 +426,7 @@ var console = Console()
 func EnumCrossesAsItsNumber() {
     var course: Course = 'far_west'
     var bytes: Buffer = course
-    var size = bytes.count
+    var size = bytes.filled_bytes
     var low = bytes[0]
     var high = bytes[1]
     console.print("bytes:", size, low, high)
@@ -462,7 +462,7 @@ var console = Console()
 func ClassCrossesAsItsFingerprint() {
     var worn: List<Class> = [Look.Hair, Look.Boots]
     var bytes: Buffer = worn
-    var size = bytes.count
+    var size = bytes.filled_bytes
     console.print("bytes:", size)
     var read: List<Class>? = bytes
     crash read
@@ -505,7 +505,7 @@ func TypeCrossesAsItsAttributes() {
     var hero = Player()
     var loadout: Loadout = hero
     var bytes: Buffer = loadout
-    var size = bytes.count
+    var size = bytes.filled_bytes
     console.print("bytes:", size)
     var read: Loadout? = bytes
     crash read
@@ -539,7 +539,7 @@ func VectorsInAList() {
     var end = Vector3(4.0, 5.0, 6.0)
     path.append(end)
     var bytes: Buffer = path
-    var size = bytes.count
+    var size = bytes.filled_bytes
     console.print("bytes:", size)
     var read: List<Vector3<Float>>? = bytes
     crash read
