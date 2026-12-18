@@ -1,0 +1,122 @@
+# ../../../spite_documentation/foreign_libraries.md#a-struct-that-holds-pointers-text-and-structs
+
+type Calendar {
+    second: Integer
+    minute: Integer
+    hour: Integer
+    day: Integer
+    month: Integer
+    year: Integer
+    weekday: Integer
+    day_of_year: Integer
+    is_summer: Integer
+    offset: Long
+    zone: String
+}
+
+type Moment {
+    seconds: Long
+    nanoseconds: Long
+}
+
+type TimerSetting {
+    every: Moment
+    first: Moment
+}
+
+var console = Console()
+
+var c_library = DynamicLibrary()
+
+var _room_size = 64
+
+var _monotonic_clock = 1
+
+var _first_seconds = 100
+
+func ALinuxStructHoldsTextAndStructs() {
+    var opened = c_library.load_file("libc.so.6")
+    crash opened
+    c_library.declarations["formatted"] = DynamicLibrary.FunctionDeclaration(
+        "strftime",
+        [
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+            DynamicLibrary.Argument("format", DynamicLibrary.CString)
+            DynamicLibrary.Argument("calendar", Calendar)
+        ],
+        DynamicLibrary.CSize,
+    )
+    c_library.declarations["timer_made"] = DynamicLibrary.FunctionDeclaration(
+        "timerfd_create",
+        [DynamicLibrary.Argument("clock", DynamicLibrary.CInt), DynamicLibrary.Argument("flags", DynamicLibrary.CInt)],
+        DynamicLibrary.CInt,
+    )
+    c_library.declarations["timer_set"] = DynamicLibrary.FunctionDeclaration(
+        "timerfd_settime",
+        [
+            DynamicLibrary.Argument("timer", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("setting", TimerSetting)
+            DynamicLibrary.Argument("old", TimerSetting)
+        ],
+        DynamicLibrary.CInt,
+    )
+    c_library.declarations["timer_read"] = DynamicLibrary.FunctionDeclaration(
+        "timerfd_gettime",
+        [DynamicLibrary.Argument("timer", DynamicLibrary.CInt), DynamicLibrary.Argument("setting", TimerSetting)],
+        DynamicLibrary.CInt,
+    )
+    console.print("the calendar is", Calendar.size, "bytes and the timer setting", TimerSetting.size)
+    var calendar: Calendar = Noon()
+    var room = DynamicLibrary.CBuffer(_room_size)
+    var written = formatted(room, _room_size, "%H:%M %Z", calendar)
+    var counted: Integer? = written
+    crash counted
+    room.count = counted
+    var text: String = room
+    console.print("C read the zone through the pointer:", text)
+    var timer = timer_made(_monotonic_clock, 0)
+    var setting: TimerSetting = Setting()
+    setting.first.seconds = _first_seconds
+    var old: TimerSetting = Setting()
+    var set_status = timer_set(timer, 0, setting, old)
+    var current: TimerSetting = Setting()
+    var read_status = timer_read(timer, current)
+    var left = current.first.seconds
+    var is_running = left > 0 and left <= _first_seconds
+    console.print("the timer is set:", set_status == 0, read_status == 0)
+    console.print("C wrote into the inner struct:", is_running, current.every.seconds == 0)
+}
+
+func formatted(room: DynamicLibrary.CBuffer, size: Long, format: String, calendar: Calendar): Long {
+    var call = DynamicLibrary.Call(c_library.declarations["formatted"])
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    call.arguments["format"] = format
+    call.arguments["calendar"] = calendar
+    return call.call()
+}
+
+func timer_made(clock: Integer, flags: Integer): Integer {
+    var call = DynamicLibrary.Call(c_library.declarations["timer_made"])
+    call.arguments["clock"] = clock
+    call.arguments["flags"] = flags
+    return call.call()
+}
+
+func timer_set(timer: Integer, flags: Integer, setting: TimerSetting, old: TimerSetting): Integer {
+    var call = DynamicLibrary.Call(c_library.declarations["timer_set"])
+    call.arguments["timer"] = timer
+    call.arguments["flags"] = flags
+    call.arguments["setting"] = setting
+    call.arguments["old"] = old
+    return call.call()
+}
+
+func timer_read(timer: Integer, setting: TimerSetting): Integer {
+    var call = DynamicLibrary.Call(c_library.declarations["timer_read"])
+    call.arguments["timer"] = timer
+    call.arguments["setting"] = setting
+    return call.call()
+}
