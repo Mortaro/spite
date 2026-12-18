@@ -9,18 +9,18 @@ var sites = HighIntermediaryRepresentation.Building.FixableSite()
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     owner: Model.ClassModel,
-    callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+    name: String,
+    receiver: Compiler.Expression?,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ) {
-    var answer = rule.check(context, owner, callee, call)
+    var answer = rule.check(context, owner, name, receiver, call)
     fallback answer.is_fixable()
     var tree = sites.tree_of(context)
     crash tree
-    crash callee.target
     var call_printer = Printers.Spite.ExpressionPrinter(call)
     var shown_call = call_printer.text()
-    var read_name = rule.read_name_of(callee)
-    var read = read_of(callee.target, read_name, call)
+    var read_name = rule.read_name_of(name)
+    var read = read_of(receiver, read_name, call)
     replacements.add(call, read)
     var read_printer = Printers.Spite.ExpressionPrinter(read)
     var shown_read = read_printer.text()
@@ -38,17 +38,23 @@ func fixed(
 
 # ../../../../../spite_documentation/functions_and_operators.md#use-the-operator-not-its-function
 func read_of(
-    target: Compiler.Expression,
+    receiver: Compiler.Expression?,
     read_name: String,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ): Compiler.Expression {
+    if not receiver {
+        var bare = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(read_name)
+        bare.line = call.line
+        bare.column = call.column
+        return bare
+    }
     if read_name == "negated" {
-        var negated = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('minus', target)
+        var negated = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('minus', receiver)
         negated.line = call.line
         negated.column = call.column
         return negated
     }
-    var read = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(target, read_name)
+    var read = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(receiver, read_name)
     read.line = call.line
     read.column = call.column
     return read

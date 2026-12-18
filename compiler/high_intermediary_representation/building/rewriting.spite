@@ -20,21 +20,22 @@ func respell(owner: Model.ClassModel, callee: AbstractSyntaxTree.Shapes.Expressi
 # ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
 func read_a_called_attribute(
     owner: Model.ClassModel,
-    callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+    name: String,
+    receiver: Compiler.Expression?,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ): Model.FunctionModel? {
     var reads = Validators.HighIntermediaryRepresentation.CalledAttribute.Validator()
     if call.is_written_by_the_compiler {
-        fallback reads.is_read_by_the_compiler(owner, callee, call)
+        fallback reads.is_read_by_the_compiler(owner, name, call)
     } else {
-        var answer = reads.check(context, owner, callee, call)
+        var answer = reads.check(context, owner, name, receiver, call)
         fallback answer.is_fixable() or answer.is_a_mistake()
         context.tell(answer)
         var fixing = Fixes.AfterBuilding.EveryFix()
-        fixing.fixed_a_called_attribute(context, owner, callee, call)
+        fixing.fixed_a_called_attribute(context, owner, name, receiver, call)
     }
     var names = Model.AccessorNames()
-    var read_name = reads.read_name_of(callee)
+    var read_name = reads.read_name_of(name)
     var getter_name = names.getter_of(read_name)
     var getter = owner.function_named(getter_name)
     if getter {

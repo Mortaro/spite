@@ -627,6 +627,9 @@ func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: 
         var automatic = AutomaticAccessors(context)
         function = automatic.accessor_named(context.current_class, name)
     }
+    if not function {
+        function = Rewriting(context).read_a_called_attribute(context.current_class, name, null, call)
+    }
     var unknown_function = Validators.HighIntermediaryRepresentation.UnknownFunction.Validator()
     var unknown_function_answer = unknown_function.check(context, function, name)
     context.tell(unknown_function_answer)
@@ -987,7 +990,7 @@ func member_call(
     }
     var owner = values.present_class_of(receiver)
     Rewriting(context).respell(owner, callee)
-    var attribute_read = Rewriting(context).read_a_called_attribute(owner, callee, call)
+    var attribute_read = Rewriting(context).read_a_called_attribute(owner, callee.name, callee.target, call)
     if attribute_read {
         return called(attribute_read, receiver, call.arguments)
     }
