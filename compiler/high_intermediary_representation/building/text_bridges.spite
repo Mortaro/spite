@@ -28,29 +28,37 @@ func bridge(model: Model.ClassModel) {
     var text_model = context.program.class_named("String")
     fallback text_model
     var own_type = instance_type_of(model)
-    var conversion = text_model.conversion_from(own_type)
-    fallback conversion and conversion.answer
-    fallback not conversion.answer.is_nullable
+    var values = Values(context)
+    var conversions = DefaultConversions(context, values)
+    fallback conversions.has_a_declared_conversion(text_model, own_type)
+    var exact = text_model.conversion_from(own_type)
+    if exact {
+        fallback exact.answer and not exact.answer.is_nullable
+    }
     var text_type = context.text()
     var made = Model.FunctionModel("to_string", model.key, text_type, null, null, null, null, null, true, true, false, false)
     made.placed_at_line = 1
     model.declared_functions.append(made)
     var key = made.key()
-    context.unbuilt_texts[key] = conversion
+    context.unbuilt_texts[key] = made
 }
 
 # ../../../../OPTIMIZATIONS.md#a-listed-equals-is-built-when-something-calls-it
 func build_a_listed_body(made: Model.FunctionModel) {
     var key = made.key()
-    var conversion = context.unbuilt_texts[key]
-    fallback conversion
+    fallback context.unbuilt_texts[key]
     context.unbuilt_texts.remove_at(key)
     var model = context.program.class_named(made.owner)
     crash model
-    context.need(conversion)
+    var text_model = context.program.class_named("String")
+    crash text_model
     var own_type = instance_type_of(model)
     var text_type = context.text()
     var values = Values(context)
+    var conversions = DefaultConversions(context, values)
+    var conversion = conversions.declared_conversion_of(text_model, own_type)
+    crash conversion
+    context.need(conversion)
     var receiver = values.unused_receiver_of(text_type)
     var given = List<Compiler.Value>()
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
