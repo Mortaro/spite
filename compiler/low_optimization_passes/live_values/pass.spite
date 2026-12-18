@@ -15,7 +15,7 @@ func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func transformed(): LowIntermediaryRepresentation.LowFunction {
-    if function.is_resumable or function.blocks.is_empty() {
+    if function.is_resumable or function.blocks.is_empty {
         return function
     }
     edges.read_the_function(function)
@@ -24,7 +24,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     }
     register_total = operands.most_register_of(function)
     word_count = register_total / 64 + 1
-    if word_count * function.blocks.count() > largest_cells {
+    if word_count * function.blocks.count > largest_cells {
         return function
     }
     var removed = true
@@ -37,7 +37,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
 
 func find_the_lives() {
     entering = List<Long>()
-    var total = word_count * function.blocks.count()
+    var total = word_count * function.blocks.count
     var index = 0
     while index < total {
         entering.append(0)
@@ -52,7 +52,7 @@ func find_the_lives() {
     var changed = true
     while changed {
         changed = false
-        var block_index = function.blocks.count() - 1
+        var block_index = function.blocks.count - 1
         while block_index >= 0 {
             if walk_back(block_index, false) {
                 changed = true
@@ -71,7 +71,7 @@ func gather_the_leaving(block_index: Integer) {
     var leaving = edges.successors[block_index]
     crash leaving
     var index = 0
-    while index < leaving.count() {
+    while index < leaving.count {
         var successor = leaving[index]
         var base = successor * word_count
         word = 0
@@ -93,7 +93,7 @@ func walk_back(block_index: Integer, removing: Boolean): Boolean {
     crash block
     var kept = List<Compiler.Instruction>()
     var dropped = false
-    var index = block.instructions.count() - 1
+    var index = block.instructions.count - 1
     while index >= 0 {
         var instruction = block.instructions[index]
         crash instruction
@@ -141,7 +141,7 @@ func store_the_entering(block_index: Integer): Boolean {
 func remove_the_dead(): Boolean {
     var removed = false
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         if walk_back(block_index, true) {
             removed = true
         }
@@ -151,7 +151,7 @@ func remove_the_dead(): Boolean {
 }
 
 func is_removable(instruction: Compiler.Instruction): Boolean {
-    fallback not operands.defines.is_empty()
+    fallback not operands.defines.is_empty
     if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
         return instruction.cannot_fault
     }
@@ -160,7 +160,7 @@ func is_removable(instruction: Compiler.Instruction): Boolean {
 
 func none_live(registers: List<Integer>): Boolean {
     var index = 0
-    while index < registers.count() {
+    while index < registers.count {
         var register = registers[index]
         fallback not is_live(register)
         index = index + 1
@@ -195,6 +195,6 @@ func clear_live(register: Integer) {
     crash value
     var mask: Long = 1
     mask = mask.shifted_left(bit)
-    var inverted = mask.bits_inverted()
+    var inverted = mask.bits_inverted
     current[word] = value.bits_and(inverted)
 }

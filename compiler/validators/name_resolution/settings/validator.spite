@@ -73,8 +73,8 @@ func is_a_plain_literal(value: Compiler.Expression?): Boolean {
 }
 
 func is_a_plain_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Boolean {
-    fallback text.pieces.count() <= 1
-    var piece = text.pieces.first()
+    fallback text.pieces.count <= 1
+    var piece = text.pieces.first
     if not piece {
         return true
     }
@@ -90,7 +90,7 @@ func is_a_setting_of_the_program(attribute: Model.AttributeModel): Boolean {
 
 func check_the_environment(folder: String, environment: Model.ClassModel, build: Model.ClassModel?): Validators.Answer {
     var index = 0
-    while index < environment.declared_attributes.count() {
+    while index < environment.declared_attributes.count {
         var attribute = environment.declared_attributes[index]
         if not attribute.name.starts_with("_") {
             var setting_answer = check_a_setting(folder, attribute, build)
@@ -108,7 +108,7 @@ func check_a_setting(folder: String, attribute: Model.AttributeModel, build: Mod
     if build {
         var flag = build.attribute_named(attribute.name)
         if flag and is_a_setting_of_the_program(flag) {
-            var upper = attribute.name.upper_case()
+            var upper = attribute.name.upper_case
             var kebab = attribute.name.replace("_", "-")
             return mistake_at(
                 where,
@@ -121,7 +121,7 @@ func check_a_setting(folder: String, attribute: Model.AttributeModel, build: Mod
     var is_literal = not attribute.declaration.declared_type and literal_kinds.contains(attribute.attribute_type.name)
     var is_an_enum = attribute.attribute_type.kind == 'enumeration' and is_a_plain_literal(attribute.declaration.value)
     fallback not is_literal and not is_an_enum
-    var upper = attribute.name.upper_case()
+    var upper = attribute.name.upper_case
     return mistake_at(
         where,
         attribute,

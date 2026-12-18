@@ -29,12 +29,12 @@ func answer_of(function: Model.FunctionModel, receiver: Held, arguments: List<He
 }
 
 func first_of(arguments: List<Held>): Held? {
-    fallback arguments.count() > 0
+    fallback arguments.count > 0
     return arguments[0]
 }
 
 func second_of(arguments: List<Held>): Held? {
-    fallback arguments.count() > 1
+    fallback arguments.count > 1
     return arguments[1]
 }
 
@@ -46,7 +46,7 @@ func position_of(arguments: List<Held>): Integer? {
 }
 
 func type_of_access(name: String, prefix_size: Integer): String {
-    var ending = name.length() - 3
+    var ending = name.length - 3
     var inner = name.slice(prefix_size, ending)
     fallback inner
     if inner == "byte" {
@@ -88,7 +88,7 @@ func read_at(name: String, receiver: Held, arguments: List<Held>): Held? {
     var at = position_of(arguments)
     var object = numbers.object_in(receiver)
     fallback size > 0 and at and object
-    fallback at + size <= object.bytes.count()
+    fallback at + size <= object.bytes.count
     var bits = bits_read(object, at, size)
     if numbers.is_decimal_type(type_name) {
         var read_decimal = numbers.decimal_of_bits(bits, type_name)
@@ -121,9 +121,9 @@ func bits_kept(bits: Long, size: Integer, type_name: String): Long {
     if numbers.is_signed(type_name) {
         return raised.shifted_right(shift)
     }
-    var unsigned = raised.bits_as_unsigned()
+    var unsigned = raised.bits_as_unsigned
     var lowered = unsigned.shifted_right(shift)
-    return lowered.bits_as_signed()
+    return lowered.bits_as_signed
 }
 
 func written_at(name: String, receiver: Held, arguments: List<Held>): Held? {
@@ -133,7 +133,7 @@ func written_at(name: String, receiver: Held, arguments: List<Held>): Held? {
     var object = numbers.object_in(receiver)
     var value = second_of(arguments)
     fallback size > 0 and at and object and value
-    fallback at + size <= object.bytes.count()
+    fallback at + size <= object.bytes.count
     fallback value.kind == 'whole' or value.kind == 'decimal'
     var bits = value.whole
     if value.kind == 'decimal' {
@@ -160,7 +160,7 @@ func resized_room(receiver: Held, arguments: List<Held>): Held? {
     var object = numbers.object_in(receiver)
     var size = position_of(arguments)
     fallback object and size
-    while object.bytes.count() < size {
+    while object.bytes.count < size {
         object.bytes.append(0)
     }
     return Held('nothing')
@@ -174,13 +174,13 @@ func list_answer(name: String, receiver: Held, arguments: List<Held>): Held? {
         return Held('nothing')
     }
     if name == "_read_value" {
-        fallback at < object.items.count()
+        fallback at < object.items.count
         return object.items[at]
     }
     var value = second_of(arguments)
     fallback value
     var nothing = Held('nothing')
-    while object.items.count() <= at {
+    while object.items.count <= at {
         object.items.append(nothing)
     }
     object.items[at] = value
@@ -195,7 +195,7 @@ func text_of(object: HeldObject): String {
     fallback bytes_held
     var bytes = Buffer()
     var index = 0
-    while length.whole > index and index < bytes_held.bytes.count() {
+    while length.whole > index and index < bytes_held.bytes.count {
         var code = bytes_held.bytes[index]
         crash code
         var byte: Byte? = code
@@ -214,7 +214,7 @@ func number_answer(name: String, owner: String, receiver: Held, arguments: List<
     }
     fallback receiver.kind == 'whole'
     if name == "_bits_as_double" {
-        var as_double = receiver.whole.bits_as_double()
+        var as_double = receiver.whole.bits_as_double
         return numbers.decimal_held(as_double)
     }
     if name == "_bits_as_float" {
@@ -269,9 +269,9 @@ func shifted_answer(name: String, owner: String, whole: Long, count: Long): Held
         var lowered = whole.shifted_right(places)
         return numbers.whole_held(lowered)
     }
-    var unsigned = whole.bits_as_unsigned()
+    var unsigned = whole.bits_as_unsigned
     var unsigned_lowered = unsigned.shifted_right(places)
-    var lowered_bits = unsigned_lowered.bits_as_signed()
+    var lowered_bits = unsigned_lowered.bits_as_signed
     return numbers.whole_held(lowered_bits)
 }
 
@@ -281,14 +281,14 @@ func decimal_answer(name: String, owner: String, number: Double): Held? {
         return numbers.whole_held(bits)
     }
     if name == "_floor" {
-        var floored = number.floor()
+        var floored = number.floor
         return numbers.decimal_held(floored)
     }
     if name == "_ceiling" {
-        var raised = number.ceiling()
+        var raised = number.ceiling
         return numbers.decimal_held(raised)
     }
     fallback name == "_truncate"
-    var truncated = number.truncate()
+    var truncated = number.truncated
     return numbers.decimal_held(truncated)
 }

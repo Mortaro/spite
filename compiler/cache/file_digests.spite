@@ -25,7 +25,7 @@ func read_from(program_folder: String) {
 
 func keep_a_line(line: String) {
     var parts = line.split("\t")
-    fallback parts.count() == 4
+    fallback parts.count == 4
     var digest = parts[0]
     var size = parts[1]
     var modified = parts[2]
@@ -40,9 +40,9 @@ func digest_of(path: String, text: String, is_on_disk: Boolean): String {
         stamp = stamp_of(path, text)
     }
     var known = kept[path]
-    if not stamp.is_empty() and known and known.starts_with("{stamp}\t") {
-        var start = stamp.length() + 1
-        var end = known.length()
+    if not stamp.is_empty and known and known.starts_with("{stamp}\t") {
+        var start = stamp.length + 1
+        var end = known.length
         var digest = known.slice(start, end)
         crash digest
         seen[path] = known
@@ -52,7 +52,7 @@ func digest_of(path: String, text: String, is_on_disk: Boolean): String {
     var hashed = hashing.hash(bytes)
     var hexadecimal = Hexadecimal()
     var digest = hexadecimal.of(hashed)
-    if not stamp.is_empty() {
+    if not stamp.is_empty {
         seen[path] = "{stamp}\t{digest}"
     }
     return digest
@@ -70,17 +70,17 @@ func stamp_of(path: String, text: String): String {
     fallback settled_nanoseconds > _settled_nanoseconds
     var since = written.since_1970
     var nanoseconds = since.total('nanoseconds')
-    var size = text.length()
+    var size = text.length
     return "{size}\t{nanoseconds}"
 }
 
 # ../../DEVELOPMENT_BUILDS.md#where-it-lives
 func write_into(program_folder: String) {
-    fallback not seen.is_empty()
+    fallback not seen.is_empty
     var lines = List<String>()
-    var paths = seen.keys()
+    var paths = seen.keys
     var index = 0
-    while index < paths.count() {
+    while index < paths.count {
         var path = paths[index]
         var stamped = seen[path]
         crash stamped

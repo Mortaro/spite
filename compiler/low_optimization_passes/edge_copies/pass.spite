@@ -17,9 +17,9 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
 
 func has_joins(): Boolean {
     var index = 0
-    while index < function.blocks.count() {
+    while index < function.blocks.count {
         var block = function.blocks[index]
-        if not block.joins.is_empty() {
+        if not block.joins.is_empty {
             return true
         }
         index = index + 1
@@ -30,11 +30,11 @@ func has_joins(): Boolean {
 func lower_the_joins() {
     edges.read_the_function(function)
     crash edges.is_regular
-    var count = function.blocks.count()
+    var count = function.blocks.count
     var block_index = 0
     while block_index < count {
         var block = function.blocks[block_index]
-        if not block.joins.is_empty() {
+        if not block.joins.is_empty {
             lower_the_joins_of(block_index, block)
             block.joins = List<LowIntermediaryRepresentation.Instructions.Join>()
         }
@@ -46,12 +46,12 @@ func lower_the_joins_of(block_index: Integer, block: LowIntermediaryRepresentati
     var coming = edges.predecessors[block_index]
     crash coming
     var index = 0
-    while index < coming.count() {
+    while index < coming.count {
         var predecessor = coming[index]
         crash predecessor
         if edges.is_reachable(predecessor) {
             var copies = copies_from(block, predecessor)
-            if not copies.is_empty() {
+            if not copies.is_empty {
                 place_on_the_edge(predecessor, copies)
             }
         }
@@ -63,7 +63,7 @@ func copies_from(block: LowIntermediaryRepresentation.LowBlock, predecessor: Int
     var copies = List<Compiler.Instruction>()
     var written = List<Integer>()
     var index = 0
-    while index < block.joins.count() {
+    while index < block.joins.count {
         var joining = block.joins[index]
         var at = joining.blocks.index_of(predecessor)
         crash at
@@ -88,9 +88,9 @@ func place_on_the_edge(predecessor: Integer, copies: List<Compiler.Instruction>)
 
 func place_at_the_end(block: LowIntermediaryRepresentation.LowBlock, copies: List<Compiler.Instruction>) {
     var made = List<Compiler.Instruction>()
-    var count = block.instructions.count()
+    var count = block.instructions.count
     var kept = count
-    var last = block.instructions.last()
+    var last = block.instructions.last
     if last and edges.ends_the_block(last) {
         kept = count - 1
         if kept > 0 and answers_the_branch(block.instructions[kept - 1], last, copies) {
@@ -124,9 +124,9 @@ func answers_the_branch(
     is_a_comparison = is_a_comparison or compared.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare
     fallback is_a_comparison
     operands.read(compared)
-    fallback operands.defines.count() == 1 and operands.defines.contains(last.condition)
+    fallback operands.defines.count == 1 and operands.defines.contains(last.condition)
     var index = 0
-    while index < copies.count() {
+    while index < copies.count {
         var copy = copies[index]
         fallback copy.class == LowIntermediaryRepresentation.Instructions.Copy
         fallback not operands.uses.contains(copy.target) and not operands.defines.contains(copy.target)

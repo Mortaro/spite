@@ -8,7 +8,7 @@ func Reports(starting_state: StatementsState) {
 func let_go_after_the_check(first_held: Integer, line: Integer) {
     var check = HighIntermediaryRepresentation.Statements.Block(line)
     var index = first_held
-    while index < state.built.count() {
+    while index < state.built.count {
         check.statements.append(state.built[index])
         index = index + 1
     }
@@ -41,7 +41,7 @@ func report_of(
     state.shown_count = 0
     var fault = fault_class()
     if fault {
-        var reads_before = state.context.narrowed_reads.count()
+        var reads_before = state.context.narrowed_reads.count
         state.context.scope.enter()
         write_the_report(message, condition, mentioned, line)
         state.context.scope.leave()
@@ -57,7 +57,7 @@ func report_of(
 
 # ../../../PROOFS.md#a-getter-narrows-while-it-only-reads
 func forget_the_reads_since(reads_before: Integer) {
-    while state.context.narrowed_reads.count() > reads_before {
+    while state.context.narrowed_reads.count > reads_before {
         crash state.context.narrowed_reads.remove_last()
     }
 }
@@ -216,7 +216,7 @@ func held_call(
     var held_callee = held_callee_of(call.callee, mode)
     var arguments = List<Compiler.Expression>()
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         var held_argument = held_for_the_report(argument, mode, -1, false)
         arguments.append(held_argument)
@@ -285,7 +285,7 @@ func held_binary(
     }
     crash lowest.left
     var held = held_for_the_report(lowest.left, mode, -1, false)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -424,7 +424,7 @@ func is_a_value_read(read: AbstractSyntaxTree.Shapes.Expressions.IndexExpression
 
 func is_a_read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
     crash call.callee
-    return call.arguments.is_empty() and is_a_read_callee(call.callee)
+    return call.arguments.is_empty and is_a_read_callee(call.callee)
 }
 
 func is_a_read_callee(callee: Compiler.Expression): Boolean {
@@ -479,7 +479,7 @@ func gather_both_sides(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpre
         next = every_name_left_link_of(lowest)
     }
     gather_every_name(lowest.left, names)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -502,7 +502,7 @@ func gather_every_call_name(call: AbstractSyntaxTree.Shapes.Expressions.CallExpr
         gather_every_name(callee.target, names)
     }
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         gather_every_name(argument, names)
         index = index + 1
@@ -603,7 +603,7 @@ func can_be_shown(present: Model.Type, objects_too: Boolean): Boolean {
     var model = state.context.class_of(present)
     var shown = model.function_named("to_string")
     if shown {
-        return shown.parameters.is_empty()
+        return shown.parameters.is_empty
     }
     return false
 }
@@ -659,7 +659,7 @@ func index_type_of(target: Compiler.Value): Model.Type? {
     var model = state.context.class_of(target.value_type)
     var reading = model.function_named("get_at")
     fallback reading
-    var first = reading.parameters.first()
+    var first = reading.parameters.first
     fallback first
     return first.parameter_type
 }
@@ -807,7 +807,7 @@ func reports_what_is_missing(condition: Compiler.Expression): Boolean {
     state.missing_conjuncts = List<Compiler.Expression>()
     gather_the_conjuncts(condition)
     var index = 0
-    while index < state.missing_conjuncts.count() {
+    while index < state.missing_conjuncts.count {
         var conjunct = state.missing_conjuncts[index]
         fallback is_a_narrowed_path(conjunct)
         index = index + 1
@@ -827,7 +827,7 @@ func is_a_narrowed_path(written: Compiler.Expression): Boolean {
     state.context.scope.enter()
     var found = false
     var index = 0
-    while index < state.missing_links.count() {
+    while index < state.missing_links.count {
         var link = state.missing_links[index]
         var value = state.values.value_of(link, null)
         if value.value_type.is_nullable {
@@ -894,7 +894,7 @@ func gather_the_links_below_the_attribute(bound: AbstractSyntaxTree.Shapes.Expre
 }
 
 func report_the_links(index: Integer) {
-    if index >= state.missing_links.count() {
+    if index >= state.missing_links.count {
         state.missing_conjuncts.each(show_a_present_conjunct)
     } else {
         var link = state.missing_links[index]
@@ -977,7 +977,7 @@ func show_the_scope(mentioned: List<String>) {
     var literals = Literals(state.values.context, state.values)
     var names = state.context.scope.visible_written_names()
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         if state.shown_count < 12 and not mentioned.contains(name) {
             show_a_named_value(name)
@@ -996,7 +996,7 @@ func show_the_attributes(mentioned: List<String>, names: List<String>) {
     var in_the_library = library.holds(path)
     var attributes = state.context.current_class.declared_attributes
     var attribute_index = 0
-    while attribute_index < attributes.count() {
+    while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
         var is_hidden = state.shown_count >= 12 or mentioned.contains(attribute.name) or names.contains(attribute.name)
         is_hidden = is_hidden or in_the_library and attribute.name.starts_with("_")
@@ -1063,7 +1063,7 @@ func gather_both(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
         next = shown_name_left_link_of(lowest)
     }
     gather_the_names(lowest.left, names)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link

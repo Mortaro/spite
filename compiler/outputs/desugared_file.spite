@@ -12,7 +12,7 @@ func DesugaredFile(starting_model: Model.ClassModel, starting_program_model: Mod
 func desugared(written: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree.Shapes.SourceFile {
     var made = AbstractSyntaxTree.Shapes.SourceFile(written.path, written.namespace)
     var index = 0
-    while index < written.declarations.count() {
+    while index < written.declarations.count {
         var declaration = written.declarations[index]
         var copied = desugared_declaration(declaration)
         made.declarations.append(copied)
@@ -43,7 +43,7 @@ func desugared_declaration(declaration: Compiler.Declaration): Compiler.Declarat
 
 func desugar_the_block(block: AbstractSyntaxTree.Shapes.Statements.Block) {
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         var made = desugared_statement(statement)
         block.statements[index] = made
@@ -151,7 +151,7 @@ func desugared_expression(expression: Compiler.Expression): Compiler.Expression 
 
 func desugar_the_list(expressions: List<Compiler.Expression>) {
     var index = 0
-    while index < expressions.count() {
+    while index < expressions.count {
         var expression = expressions[index]
         var made = desugared_expression(expression)
         expressions[index] = made
@@ -173,7 +173,7 @@ func desugared_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
     binary.left = receiver
     binary.right = argument
     var name = function_of(binary.operator)
-    if name.is_empty() or tests_without_a_call(binary) {
+    if name.is_empty or tests_without_a_call(binary) {
         return binary
     }
     var arguments = List<Compiler.Expression>()
@@ -308,7 +308,7 @@ func add_the_accessors(written: AbstractSyntaxTree.Shapes.SourceFile, made: Abst
     var instance = model.type_of_an_instance()
     fallback instance.kind == 'object' and model.key != "String"
     var index = 0
-    while index < written.declarations.count() {
+    while index < written.declarations.count {
         var declaration = written.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
             add_the_accessors_of(declaration, made)
@@ -323,7 +323,7 @@ func add_the_accessors_of(
     made: AbstractSyntaxTree.Shapes.SourceFile,
 ) {
     var shown_type = type_text_of(attribute)
-    fallback not shown_type.is_empty()
+    fallback not shown_type.is_empty
     var setter_name = accessor_names.setter_of(attribute.name)
     var getter_name = accessor_names.getter_of(attribute.name)
     var lines = List<String>()
@@ -339,14 +339,14 @@ func add_the_accessors_of(
         lines.append("}")
         lines.append("")
     }
-    fallback not lines.is_empty()
+    fallback not lines.is_empty
     var text = lines.join("\n")
     var lexer = AbstractSyntaxTree.Lexer(text, attribute.line)
     var tokens = lexer.tokens_of()
     var parser = AbstractSyntaxTree.Parser(made.path, made.namespace, tokens)
     var parsed = parser.parse_file()
     var index = 0
-    while index < parsed.declarations.count() {
+    while index < parsed.declarations.count {
         var accessor = parsed.declarations[index]
         if accessor.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
             accessor.path = attribute.path

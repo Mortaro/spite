@@ -72,7 +72,7 @@ func keeps_no_text_buffer(program: LowIntermediaryRepresentation.LoweredProgram)
 
 func every_text_buffer_stays(program: LowIntermediaryRepresentation.LoweredProgram): Boolean {
     var index = 0
-    while index < program.lowered_functions.count() {
+    while index < program.lowered_functions.count {
         var function = program.lowered_functions[index]
         fallback text_buffers_stay_in(function)
         index = index + 1
@@ -83,10 +83,10 @@ func every_text_buffer_stays(program: LowIntermediaryRepresentation.LoweredProgr
 func text_buffers_stay_in(function: LowIntermediaryRepresentation.LowFunction): Boolean {
     var loaded = List<Integer>()
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Load and instruction.region == "String._buffer" {
                 loaded.append(instruction.target)
@@ -95,7 +95,7 @@ func text_buffers_stay_in(function: LowIntermediaryRepresentation.LowFunction): 
         }
         block_index = block_index + 1
     }
-    if loaded.is_empty() {
+    if loaded.is_empty {
         return true
     }
     join_the_copies(function)
@@ -103,7 +103,7 @@ func text_buffers_stay_in(function: LowIntermediaryRepresentation.LowFunction): 
     crash first
     var root = root_of(first)
     var joining = 1
-    while joining < loaded.count() {
+    while joining < loaded.count {
         var other = loaded[joining]
         crash other
         var other_root = root_of(other)
@@ -128,10 +128,10 @@ func only_reads(function: LowIntermediaryRepresentation.LowFunction, parameter: 
 func only_reads_the_group(function: LowIntermediaryRepresentation.LowFunction, root: Integer): Boolean {
     find_the_derived(function, root)
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             fallback keeps_none(instruction, root)
             index = index + 1
@@ -212,7 +212,7 @@ func passes_to_a_reader(call: LowIntermediaryRepresentation.Instructions.Call, r
     var held_derived = derived
     var index = 0
     var answer = true
-    while answer and index < call.arguments.count() {
+    while answer and index < call.arguments.count {
         var argument = call.arguments[index]
         crash argument
         parents = held_parents
@@ -250,23 +250,23 @@ func find_the_derived(function: LowIntermediaryRepresentation.LowFunction, root:
     derived = List<Boolean>()
     var defined = List<Integer>()
     var index = 0
-    while index < parents.count() {
+    while index < parents.count {
         derived.append(false)
         defined.append(0)
         index = index + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var at = 0
-        while at < block.instructions.count() {
+        while at < block.instructions.count {
             var instruction = block.instructions[at]
             operands.read(instruction)
             var defining = 0
-            while defining < operands.defines.count() {
+            while defining < operands.defines.count {
                 var target = operands.defines[defining]
                 crash target
-                if target >= 0 and target < defined.count() {
+                if target >= 0 and target < defined.count {
                     var before = defined[target]
                     crash before
                     defined[target] = before + 1
@@ -278,10 +278,10 @@ func find_the_derived(function: LowIntermediaryRepresentation.LowFunction, root:
         block_index = block_index + 1
     }
     block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var at = 0
-        while at < block.instructions.count() {
+        while at < block.instructions.count {
             var instruction = block.instructions[at]
             note_a_derived(instruction, root, defined, function.parameter_count)
             at = at + 1
@@ -298,7 +298,7 @@ func note_a_derived(
 ) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic and instruction.operator == 'add'
     var target = instruction.target
-    fallback target >= parameter_count and target < defined.count() and defined[target] == 1
+    fallback target >= parameter_count and target < defined.count and defined[target] == 1
     var left_joined = in_the_group(instruction.left, root)
     var right_joined = in_the_group(instruction.right, root)
     if left_joined != right_joined and not is_derived(instruction.left) and not is_derived(instruction.right) {
@@ -307,14 +307,14 @@ func note_a_derived(
 }
 
 func is_derived(register: Integer): Boolean {
-    fallback register >= 0 and register < derived.count()
+    fallback register >= 0 and register < derived.count
     return derived[register] == true
 }
 
 func uses_a_derived(instruction: Compiler.Instruction): Boolean {
     operands.read(instruction)
     var index = 0
-    while index < operands.uses.count() {
+    while index < operands.uses.count {
         var used = operands.uses[index]
         if is_derived(used) {
             return true
@@ -327,7 +327,7 @@ func uses_a_derived(instruction: Compiler.Instruction): Boolean {
 func uses_the_group(instruction: Compiler.Instruction, root: Integer): Boolean {
     operands.read(instruction)
     var index = 0
-    while index < operands.uses.count() {
+    while index < operands.uses.count {
         var used = operands.uses[index]
         if in_the_group(used, root) {
             return true
@@ -338,7 +338,7 @@ func uses_the_group(instruction: Compiler.Instruction, root: Integer): Boolean {
 }
 
 func in_the_group(register: Integer, root: Integer): Boolean {
-    fallback register >= 0 and register < parents.count()
+    fallback register >= 0 and register < parents.count
     return root_of(register) == root
 }
 
@@ -351,7 +351,7 @@ func join_the_copies(function: LowIntermediaryRepresentation.LowFunction) {
         index = index + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(join_a_copy)
         block_index = block_index + 1

@@ -94,7 +94,7 @@ func last_link_of(model: Model.ClassModel): Integer {
 }
 
 func last_seen_link_of(model: Model.ClassModel): Integer {
-    var index = model.declared_attributes.count() - 1
+    var index = model.declared_attributes.count - 1
     while index >= 0 {
         var attribute = model.declared_attributes[index]
         crash attribute
@@ -111,7 +111,7 @@ func last_seen_link_of(model: Model.ClassModel): Integer {
 }
 
 func last_unseen_link_leading_back(model: Model.ClassModel): Integer {
-    var index = model.declared_attributes.count() - 1
+    var index = model.declared_attributes.count - 1
     while index >= 0 {
         var attribute = model.declared_attributes[index]
         crash attribute
@@ -129,7 +129,7 @@ func last_unseen_link_leading_back(model: Model.ClassModel): Integer {
 }
 
 func last_releasing_link_of(model: Model.ClassModel): Integer {
-    var index = model.declared_attributes.count() - 1
+    var index = model.declared_attributes.count - 1
     while index >= 0 {
         var attribute = model.declared_attributes[index]
         crash attribute
@@ -152,7 +152,7 @@ func is_a_link(attribute: Model.AttributeModel): Boolean {
 func is_seen_freed(of_type: Model.Type): Boolean {
     var reached = classes_of(of_type)
     var index = 0
-    while index < reached.count() {
+    while index < reached.count {
         var key = reached[index]
         if seen[key] == true {
             return true
@@ -192,7 +192,7 @@ func note_what_it_holds(key: String) {
         add_the_classes_of(element, reached)
     }
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if releases_an_attribute(attribute) {
             add_the_classes_of(attribute.attribute_type, reached)
@@ -205,7 +205,7 @@ func note_who_holds(key: String) {
     var reached = holds[key]
     crash reached
     var index = 0
-    while index < reached.count() {
+    while index < reached.count {
         var target = reached[index]
         if not held_by.contains(target) {
             var none_yet = List<String>()
@@ -237,7 +237,7 @@ func add_the_classes_of(of_type: Model.Type, reached: List<String>) {
 
 func add_the_members(of_type: Model.Type, reached: List<String>): Boolean {
     var parts = of_type.name.split(".")
-    var last = parts.count() - 1
+    var last = parts.count - 1
     var simple = parts[last]
     crash simple
     parts.remove_at(last)
@@ -247,7 +247,7 @@ func add_the_members(of_type: Model.Type, reached: List<String>): Boolean {
     var declared_union = owner.union_named(simple)
     fallback declared_union
     var index = 0
-    while index < declared_union.members.count() {
+    while index < declared_union.members.count {
         var member = declared_union.members[index]
         add_the_classes_of(member, reached)
         index = index + 1
@@ -266,13 +266,13 @@ func find_the_components() {
     var finished = List<String>()
     finish_from(_anything, visited, finished)
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         finish_from(key, visited, finished)
         index = index + 1
     }
     var component = 0
-    index = finished.count() - 1
+    index = finished.count - 1
     while index >= 0 {
         var key = finished[index]
         crash key
@@ -291,15 +291,15 @@ func finish_from(start: String, visited: Dictionary<String, Boolean>, finished: 
     var next_links = List<Integer>()
     path.append(start)
     next_links.append(0)
-    while not path.is_empty() {
-        var last = path.count() - 1
+    while not path.is_empty {
+        var last = path.count - 1
         var key = path[last]
         var position = next_links[last]
         crash key
         crash position
         var reached = holds[key]
         crash reached
-        if position < reached.count() {
+        if position < reached.count {
             next_links[last] = position + 1
             var target = reached[position]
             if visited[target] != true {
@@ -319,13 +319,13 @@ func gather_the_component(start: String, component: Integer) {
     components[start] = component
     var waiting = List<String>()
     waiting.append(start)
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var key = waiting.remove_last()
         crash key
         var holders = held_by[key]
         if holders {
             var index = 0
-            while index < holders.count() {
+            while index < holders.count {
                 var holder = holders[index]
                 if not components.contains(holder) {
                     components[holder] = component
@@ -343,7 +343,7 @@ func find_what_is_seen() {
     seen[_anything] = true
     waiting.append(_anything)
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         if is_seen_alone(key) {
             seen[key] = true
@@ -351,13 +351,13 @@ func find_what_is_seen() {
         }
         index = index + 1
     }
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var key = waiting.remove_last()
         crash key
         var holders = held_by[key]
         if holders {
             var holder_index = 0
-            while holder_index < holders.count() {
+            while holder_index < holders.count {
                 var holder = holders[holder_index]
                 if seen[holder] != true {
                     seen[holder] = true
@@ -400,7 +400,7 @@ func note_a_deep_component(key: String) {
         deep_components[own] = true
     }
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var ahead = index != last and releases_an_attribute(attribute)
         if ahead and reaches_its_component(attribute.attribute_type, own) {
@@ -413,7 +413,7 @@ func note_a_deep_component(key: String) {
 func reaches_its_component(of_type: Model.Type, own: Integer): Boolean {
     var reached = classes_of(of_type)
     var index = 0
-    while index < reached.count() {
+    while index < reached.count {
         var key = reached[index]
         if components.contains(key) and components[key] == own {
             return true

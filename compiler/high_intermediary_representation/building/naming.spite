@@ -13,11 +13,11 @@ func Naming(starting_context: Context, starting_values: Values) {
 func member_by_plural(element_class: Model.ClassModel, written: String): String {
     var names = element_class.declared_attributes.map_names()
     var function_index = 0
-    while function_index < element_class.declared_functions.count() {
+    while function_index < element_class.declared_functions.count {
         var function = element_class.declared_functions[function_index]
-        var is_plain = function.parameters.is_empty() and not function.is_a_member_template()
+        var is_plain = function.parameters.is_empty and not function.is_a_member_template()
         if is_plain and function.name.starts_with("get_") {
-            var length = function.name.length()
+            var length = function.name.length
             var getter_name = function.name.slice(4, length)
             crash getter_name
             names.append(getter_name)
@@ -27,7 +27,7 @@ func member_by_plural(element_class: Model.ClassModel, written: String): String 
         function_index = function_index + 1
     }
     var name_index = 0
-    while name_index < names.count() {
+    while name_index < names.count {
         var name = names[name_index]
         var plural = plural_of(name)
         if plural == written {
@@ -43,25 +43,25 @@ func plural_of(word: String): String {
     var last_word = words.remove_last()
     crash last_word
     var head = words.join("_")
-    if not head.is_empty() {
+    if not head.is_empty {
         head = "{head}_"
     }
     var text_class = context.resolver.monomorphiser.class_model_named("String")
     if not text_class {
-        return word.pluralize()
+        return word.plural
     }
     if inflection_lists(text_class, "uncountables", last_word) {
         return word
     }
     var irregular = irregular_plural(text_class, last_word)
-    if not irregular.is_empty() {
+    if not irregular.is_empty {
         return "{head}{irregular}"
     }
     if is_in_the_compilers_tables(last_word) {
         var by_the_rules = plural_by_the_rules(last_word)
         return "{head}{by_the_rules}"
     }
-    return word.pluralize()
+    return word.plural
 }
 
 func is_in_the_compilers_tables(word: String): Boolean {
@@ -70,7 +70,7 @@ func is_in_the_compilers_tables(word: String): Boolean {
     if plural {
         return true
     }
-    var plurals = own_irregulars.values()
+    var plurals = own_irregulars.values
     if plurals.contains(word) {
         return true
     }
@@ -80,8 +80,8 @@ func is_in_the_compilers_tables(word: String): Boolean {
 
 func plural_by_the_rules(word: String): String {
     var marked = "q{word}"
-    var plural = marked.pluralize()
-    var length = plural.length()
+    var plural = marked.plural
+    var length = plural.length
     var sliced = plural.slice(1, length)
     crash sliced
     return sliced
@@ -105,7 +105,7 @@ func inflection_table(text_class: Model.ClassModel, name: String): Compiler.Expr
     fallback function
     crash function.declaration
     crash function.declaration.body
-    var last = function.declaration.body.statements.last()
+    var last = function.declaration.body.statements.last
     if last.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
         return last.value
     }
@@ -114,7 +114,7 @@ func inflection_table(text_class: Model.ClassModel, name: String): Compiler.Expr
 
 func lists_the_word(listed: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, word: String): Boolean {
     var index = 0
-    while index < listed.entries.count() {
+    while index < listed.entries.count {
         var entry = listed.entries[index]
         if entry.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
             var text = values.constant_text_of(entry)
@@ -137,11 +137,11 @@ func irregular_plural(text_class: Model.ClassModel, word: String): String {
 
 func plural_in_the_table(table: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral, word: String): String {
     var index = 0
-    while index < table.pairs.count() {
+    while index < table.pairs.count {
         var pair = table.pairs[index]
         if pair.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral {
             var answered = entry_plural(pair, word)
-            if not answered.is_empty() {
+            if not answered.is_empty {
                 return answered
             }
         }

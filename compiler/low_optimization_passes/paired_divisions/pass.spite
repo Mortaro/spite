@@ -21,7 +21,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     }
     find_the_constants()
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         pair_in_block(block)
         block_index = block_index + 1
@@ -35,15 +35,15 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
 func find_the_constants() {
     definitions.clear()
     constants.clear()
-    while definitions.count() < next_register {
+    while definitions.count < next_register {
         definitions.append(0)
         constants.append(0)
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             count_the_definitions(instruction)
             index = index + 1
@@ -55,22 +55,22 @@ func find_the_constants() {
 func count_the_definitions(instruction: Compiler.Instruction) {
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
-        if register < definitions.count() {
+        if register < definitions.count {
             var count = definitions[register]
             crash count
             definitions[register] = count + 1
         }
         index = index + 1
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target < constants.count() {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target < constants.count {
         constants[instruction.target] = instruction.number
     }
 }
 
 func is_constant(register: Integer): Boolean {
-    fallback register >= function.parameter_count and register < definitions.count()
+    fallback register >= function.parameter_count and register < definitions.count
     var count = definitions[register]
     crash count
     return count == 1 and is_made_by_a_constant(register)
@@ -78,10 +78,10 @@ func is_constant(register: Integer): Boolean {
 
 func is_made_by_a_constant(register: Integer): Boolean {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target == register {
                 return true
@@ -95,7 +95,7 @@ func is_made_by_a_constant(register: Integer): Boolean {
 
 func pair_in_block(block: LowIntermediaryRepresentation.LowBlock) {
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
             bring_its_pair_beside(block, index, instruction)
@@ -113,7 +113,7 @@ func bring_its_pair_beside(
     fallback divides
     fallback arithmetic.target != arithmetic.left and arithmetic.target != arithmetic.right
     var index = at + 1
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         var pairs = instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic and pairs_with(arithmetic, instruction)
         if pairs and checks_allow_the_pair(block, at, arithmetic, index) {
@@ -190,7 +190,7 @@ func move_beside(
     var found_end = checks.end_of(block.instructions, found)
     var made = List<Compiler.Instruction>()
     index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         if index < found or index >= found_end {
             var instruction = block.instructions[index]
             made.append(instruction)
@@ -258,7 +258,7 @@ func multiply_back_the_rest(
     var pair_end = checks.end_of(block.instructions, following_at)
     var made = List<Compiler.Instruction>()
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         if index == at {
             made.append(dividing)

@@ -31,7 +31,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     var positions = PositionLoops(high, values, building)
     var built = high.built_functions.copy()
     var index = 0
-    while index < built.count() {
+    while index < built.count {
         var function = built[index]
         if enters(function) {
             repeat_in_block(function.body)
@@ -41,7 +41,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         index = index + 1
     }
     index = 0
-    while index < built.count() {
+    while index < built.count {
         var function = built[index]
         if enters(function) {
             positions.band_the_loops(function)
@@ -68,7 +68,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 }
 
 func band(call: HighIntermediaryRepresentation.Values.Call) {
-    fallback call.arguments.is_empty()
+    fallback call.arguments.is_empty
     var least = least_count_of(call)
     fallback least > 0
     var bands = bands_of(call)
@@ -97,7 +97,7 @@ func banded(
 func least_count_of(call: HighIntermediaryRepresentation.Values.Call): Integer {
     var name = call.function.name
     var binding = call.function.binding_or_empty()
-    if not name.starts_with("each_") or binding.member.is_empty() {
+    if not name.starts_with("each_") or binding.member.is_empty {
         return -1
     }
     var owner = context.program.class_named(call.function.owner)
@@ -121,8 +121,8 @@ func owned_least_count_of(owner: Model.ClassModel, name: String): Integer {
     weights.follows_element_passes = follows_element_passes
     var pass = weights.element_pass_of(context, owner, name)
     fallback pass
-    fallback pass.parameters.is_empty()
-    if built_by_key.is_empty() {
+    fallback pass.parameters.is_empty
+    if built_by_key.is_empty {
         note_the_built()
     }
     var proof = Owned.Writes(program, built_by_key)
@@ -147,7 +147,7 @@ func keep_the_fallback_ring() {
 
 func note_the_built() {
     var index = 0
-    while index < program.built_functions.count() {
+    while index < program.built_functions.count {
         var built = program.built_functions[index]
         var key = built.function.key()
         built_by_key[key] = built
@@ -160,7 +160,7 @@ func bands_of(call: HighIntermediaryRepresentation.Values.Call): Model.FunctionM
     var owner = context.program.class_named(call.function.owner)
     fallback owner
     var name = call.function.name
-    var name_length = name.length()
+    var name_length = name.length
     var member_name = name.slice(5, name_length)
     crash member_name
     var range = templates.member_template_of(owner, "_each_range_{member_name}")
@@ -173,7 +173,7 @@ func bands_of(call: HighIntermediaryRepresentation.Values.Call): Model.FunctionM
 func repeat_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         var repeated = repeated_loop(statement)
         if repeated {
@@ -232,7 +232,7 @@ func repeated_under(
     loop: HighIntermediaryRepresentation.Statements.While,
     condition: HighIntermediaryRepresentation.Values.MachineOperation,
 ): Compiler.Statement? {
-    fallback condition.operator == 'less' and loop.body.statements.count() == 2
+    fallback condition.operator == 'less' and loop.body.statements.count == 2
     var bound = condition.right
     if bound.class == HighIntermediaryRepresentation.Values.WholeNumber {
         return repeated_to(loop, condition, bound)
@@ -246,7 +246,7 @@ func repeated_to(
     bound: HighIntermediaryRepresentation.Values.WholeNumber,
 ): Compiler.Statement? {
     var counter = counter_of(condition.left)
-    fallback not counter.is_empty()
+    fallback not counter.is_empty
     var passing = loop.body.statements[0]
     var stepping = loop.body.statements[1]
     crash passing and stepping
@@ -442,7 +442,7 @@ func called_alone(statement: Compiler.Statement, counter: String): HighIntermedi
 }
 
 func plain_call(value: Compiler.Value?, counter: String): HighIntermediaryRepresentation.Values.Call? {
-    if value.class == HighIntermediaryRepresentation.Values.Call and value.arguments.is_empty() {
+    if value.class == HighIntermediaryRepresentation.Values.Call and value.arguments.is_empty {
         var named = names_the_list(value.receiver, counter)
         if named {
             return value

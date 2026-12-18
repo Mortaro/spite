@@ -23,7 +23,7 @@ func text(): String {
     var kept_comments = List<List<String>>()
     var kept_names = List<List<String>>()
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         printed.declarations.append(declaration)
         link_a_declaration(printed, declaration, kept_comments, kept_names)
@@ -43,7 +43,7 @@ func link_a_declaration(
     kept_names: List<List<String>>,
 ) {
     var supplied_by = supplier_of(declaration)
-    fallback not supplied_by.is_empty()
+    fallback not supplied_by.is_empty
     var link = links[supplied_by]
     crash link
     if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
@@ -67,7 +67,7 @@ func link_a_function(
     function.comments = linked
     var names = List<String>()
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         names.append(parameter.name)
         index = index + 1
@@ -81,7 +81,7 @@ func link_a_function(
 # ../../../../spite_documentation/compiler.md#inspect-merged-classes
 func is_written_as_it_is(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
     var index = 0
-    while index < written_as_they_are.count() {
+    while index < written_as_they_are.count {
         var written = written_as_they_are[index]
         if written === function {
             return true
@@ -97,7 +97,7 @@ func mark_the_unread(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDe
     holder.declarations.append(function)
     var walk = AbstractSyntaxTree.Walk(holder)
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         var is_unread = not parameter.name.starts_with("_") and not walk.names(parameter.name)
         if is_unread {
@@ -110,10 +110,10 @@ func mark_the_unread(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDe
 func restore(kept_comments: List<List<String>>, kept_names: List<List<String>>) {
     var place = 0
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         var supplied_by = supplier_of(declaration)
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and not supplied_by.is_empty() {
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and not supplied_by.is_empty {
             var comments = kept_comments[place]
             var names = kept_names[place]
             crash comments and names
@@ -127,7 +127,7 @@ func restore(kept_comments: List<List<String>>, kept_names: List<List<String>>) 
 
 func restore_the_names(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, names: List<String>) {
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         var name = names[index]
         crash name
@@ -139,9 +139,9 @@ func restore_the_names(function: AbstractSyntaxTree.Shapes.Declarations.Function
 # ../../../../spite_documentation/compiler.md#inspect-merged-classes
 func loads_moved_by_link(written: String): String {
     var suppliers = Dictionary<String, String>()
-    var supplied = links.keys()
+    var supplied = links.keys
     var index = 0
-    while index < supplied.count() {
+    while index < supplied.count {
         var supplier = supplied[index]
         var link = links[supplier]
         crash link
@@ -152,7 +152,7 @@ func loads_moved_by_link(written: String): String {
     var moved = List<String>()
     var printed_lines = written.split("\n")
     index = 0
-    while index < printed_lines.count() {
+    while index < printed_lines.count {
         var line = printed_lines[index]
         var named = suppliers[line]
         if named {
@@ -161,7 +161,7 @@ func loads_moved_by_link(written: String): String {
             supplier_folder = segments.join("/")
         }
         var kept = line
-        if not supplier_folder.is_empty() {
+        if not supplier_folder.is_empty {
             kept = load_moved(line, supplier_folder)
         }
         moved.append(kept)
@@ -171,7 +171,7 @@ func loads_moved_by_link(written: String): String {
 }
 
 func load_moved(line: String, supplier_folder: String): String {
-    var trimmed = line.trim()
+    var trimmed = line.trimmed
     var keyword = "load"
     if trimmed.starts_with("preload \"") {
         keyword = "preload"
@@ -180,8 +180,8 @@ func load_moved(line: String, supplier_folder: String): String {
     if not is_a_load {
         return line
     }
-    var length = trimmed.length()
-    var keyword_length = keyword.length()
+    var length = trimmed.length
+    var keyword_length = keyword.length
     var loaded = trimmed.slice(keyword_length + 2, length - 1)
     crash loaded
     var is_relative = not loaded.contains(":") and not loaded.contains("\{") and not loaded.starts_with("/")

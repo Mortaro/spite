@@ -16,10 +16,10 @@ func Frames(starting_state: EmitterState) {
 func rooms_of(function: LowIntermediaryRepresentation.LowFunction): Integer {
     var slots = 0
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.FrameRoom {
                 var taken = (instruction.size + 7) / 8
@@ -35,14 +35,14 @@ func rooms_of(function: LowIntermediaryRepresentation.LowFunction): Integer {
 
 func save_the_kept_registers() {
     var index = 0
-    while index < state.allocation.state.saved.count() {
+    while index < state.allocation.state.saved.count {
         var register = state.allocation.state.saved[index]
         var displacement = encoder.slot_of(state.frame_slots + index)
         encoder.store_slot(displacement, register)
         index = index + 1
     }
     var decimal_index = 0
-    while decimal_index < state.allocation.state.saved_decimals.count() {
+    while decimal_index < state.allocation.state.saved_decimals.count {
         var decimal = state.allocation.state.saved_decimals[decimal_index]
         var decimal_displacement = encoder.slot_of(state.decimal_save_base + 2 * decimal_index + 1)
         encoder.save_xmm(decimal_displacement, decimal)
@@ -52,14 +52,14 @@ func save_the_kept_registers() {
 
 func restore_the_kept_registers() {
     var index = 0
-    while index < state.allocation.state.saved.count() {
+    while index < state.allocation.state.saved.count {
         var register = state.allocation.state.saved[index]
         var displacement = encoder.slot_of(state.frame_slots + index)
         encoder.load_slot(register, displacement)
         index = index + 1
     }
     var decimal_index = 0
-    while decimal_index < state.allocation.state.saved_decimals.count() {
+    while decimal_index < state.allocation.state.saved_decimals.count {
         var decimal = state.allocation.state.saved_decimals[decimal_index]
         var decimal_displacement = encoder.slot_of(state.decimal_save_base + 2 * decimal_index + 1)
         encoder.load_xmm(decimal, decimal_displacement)
@@ -143,7 +143,7 @@ func take_the_parameters(function: LowIntermediaryRepresentation.LowFunction) {
             encoder.rax_from_decimal_register(decimal_count, decimal_size == 8)
             write_from(index, encoder.rax)
             decimal_count = decimal_count + 1
-        } else if decimal_size == 0 and whole_count < state.parameter_registers.count() {
+        } else if decimal_size == 0 and whole_count < state.parameter_registers.count {
             var register = state.parameter_registers[whole_count]
             crash register
             write_from(index, register)
@@ -159,7 +159,7 @@ func take_the_parameters(function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func decimal_size_of_parameter(function: LowIntermediaryRepresentation.LowFunction, index: Integer): Integer {
-    if index < function.parameter_decimal_sizes.count() {
+    if index < function.parameter_decimal_sizes.count {
         return function.parameter_decimal_sizes[index]
     }
     return 0
@@ -183,16 +183,16 @@ func prepare_the_address(address: Integer, offset: Integer) {
 }
 
 func pass_arguments(arguments: List<Integer>) {
-    var in_registers = state.parameter_registers.count()
+    var in_registers = state.parameter_registers.count
     var index = in_registers
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
         read_into(encoder.rax, argument)
         encoder.store_outgoing(index - in_registers)
         index = index + 1
     }
     index = 0
-    while index < arguments.count() and index < in_registers {
+    while index < arguments.count and index < in_registers {
         var argument = arguments[index]
         var register = state.parameter_registers[index]
         crash register

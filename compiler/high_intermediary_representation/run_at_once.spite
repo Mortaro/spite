@@ -26,14 +26,14 @@ var reaches_only_handed_values = false
 func study(high: HighProgram) {
     program = high
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var built = high.built_functions[index]
         var key = built.function.key()
         built_by_key[key] = built
         index = index + 1
     }
     index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var built = high.built_functions[index]
         walked_key = built.function.key()
         reaching = false
@@ -44,7 +44,7 @@ func study(high: HighProgram) {
     reaching = true
     ending_blocks.each(look_in_an_ending)
     reaching = false
-    fallback not at_once.is_empty()
+    fallback not at_once.is_empty
     valued_known = true
     note_every_drop()
     waiting_value_calls.each(reach_a_value_call)
@@ -54,7 +54,7 @@ func study(high: HighProgram) {
 
 func reach_a_value_call(called: String) {
     var known = handed[called]
-    if values_escape or called.is_empty() or forwarded.contains(called) {
+    if values_escape or called.is_empty or forwarded.contains(called) {
         reach_the_valued()
     } else if known {
         known.each(note)
@@ -63,7 +63,7 @@ func reach_a_value_call(called: String) {
 
 # ../../PROOFS.md#a-list-used-only-as-a-set
 func reach_a_value_call_in(called: String) {
-    if not reaches_only_handed_values or called.is_empty() or values_escape or forwarded.contains(called) {
+    if not reaches_only_handed_values or called.is_empty or values_escape or forwarded.contains(called) {
         reach_a_value_call(called)
         return
     }
@@ -126,7 +126,7 @@ func add(key: String) {
 
 func note_every_drop() {
     var index = 0
-    while index < program.built_functions.count() {
+    while index < program.built_functions.count {
         var built = program.built_functions[index]
         if built.function.name == "drop" {
             var key = built.function.key()
@@ -137,7 +137,7 @@ func note_every_drop() {
 }
 
 func reach_the_waiting() {
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var next = waiting.remove_last()
         crash next
         var built = built_by_key[next]
@@ -158,7 +158,7 @@ func look_in_block(block: Statements.Block?) {
     var was_reaching = reaching
     var region_end = -1
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         if region_end >= 0 and index > region_end {
             reaching = was_reaching
             region_end = -1
@@ -171,7 +171,7 @@ func look_in_block(block: Statements.Block?) {
             if joined < 0 {
                 leaves_work_running = true
                 note(walked_key)
-                joined = block.statements.count()
+                joined = block.statements.count
             }
             if joined > region_end {
                 region_end = joined
@@ -308,7 +308,7 @@ func look_in_a_chain(operation: Values.MachineOperation) {
         next = look_left_link_of(lowest)
     }
     look(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -343,7 +343,7 @@ func look_at_a_shape_call(call: Values.ShapeCall) {
 func reach_the_fillers(shape: Model.ShapeModel, member: String) {
     var fillers = program.model.fillers_of(shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         var model = program.model.class_named(filler.name)
         if model {
@@ -394,7 +394,7 @@ func handed_parameter(called: Compiler.Value?): String {
 
 func parameter_named(function: Model.FunctionModel, name: String): String {
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if parameter.name == name {
             return "{walked_key}|{name}"
@@ -422,7 +422,7 @@ func is_a_function(value: Compiler.Value): Boolean {
 func note_the_handed(function: Model.FunctionModel, arguments: List<Compiler.Value>) {
     var key = function.key()
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
         if is_a_function(argument) {
             hand_a_function(function, key, index, argument)
@@ -432,7 +432,7 @@ func note_the_handed(function: Model.FunctionModel, arguments: List<Compiler.Val
 }
 
 func hand_a_function(function: Model.FunctionModel, key: String, index: Integer, argument: Compiler.Value) {
-    if index >= function.parameters.count() {
+    if index >= function.parameters.count {
         values_escape = true
         return
     }
@@ -549,7 +549,7 @@ func holds_a_start_in_a_chain(operation: Values.MachineOperation): Boolean {
     if holds_a_start(lowest.left) {
         return true
     }
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -577,7 +577,7 @@ func join_place(block: Statements.Block, start: Integer): Integer {
 
 func join_place_of(block: Statements.Block, start: Integer, name: String): Integer {
     var index = start + 1
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         if statement.class == Statements.Declare and joins(statement.value, name) {
             return index

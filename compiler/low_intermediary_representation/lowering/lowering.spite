@@ -42,7 +42,7 @@ func study_the_cycles() {
     var cycle_lowering = FunctionLowering(cycle_state)
     var cycles = ClosingStores(layout, cycle_lowering)
     program.cycle_capable = cycles.study(high)
-    fallback not program.cycle_capable.is_empty()
+    fallback not program.cycle_capable.is_empty
     var holders = UnreachedHolders(cycles, program.cycle_capable)
     holders.mark(high, program.hot_reload)
     program.collects_cycles = true
@@ -88,13 +88,13 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         program.reports_faults = true
         var placeholder = Buffer()
         program.data.append(placeholder)
-        program.place_table = program.data.count() - 1
+        program.place_table = program.data.count - 1
         program.name_state(program.place_table, "table.places")
         program.foreign_slots = zeroed_room(_foreign_slots_size)
         program.name_state(program.foreign_slots, "foreign.slots")
         var call_placeholder = Buffer()
         program.data.append(call_placeholder)
-        program.call_table = program.data.count() - 1
+        program.call_table = program.data.count - 1
         program.name_state(program.call_table, "table.calls")
     }
     read_the_preloaded_paths()
@@ -161,7 +161,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         var pooling = PoolWriting(pool_writer)
         pooling.write_the_pool()
     }
-    if not program.deferred_keys.is_empty() {
+    if not program.deferred_keys.is_empty {
         var deferred_writer_state = FunctionLoweringState()
         deferred_writer_state.start_from(layout, program, singleton_slots)
         var deferred_writer = FunctionLowering(deferred_writer_state)
@@ -233,7 +233,7 @@ func check_the_handed_calls() {
     program.lowered_functions.each(count_the_handed_calls_in)
     var keys = taken.taken_keys()
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var calls = calls_of[key]
         var handed = program.handed_calls[key]
@@ -254,10 +254,10 @@ func check_the_handed_calls() {
 func count_the_handed_calls_in(function: LowIntermediaryRepresentation.LowFunction) {
     crash taken
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
                 instruction.hands_over = count_a_call(instruction.function)
@@ -296,10 +296,10 @@ func note_a_quiet_singleton(class_key: String) {
 }
 
 func note_the_steady_singletons() {
-    var classes = singleton_slots.keys()
+    var classes = singleton_slots.keys
     var forms = HighIntermediaryRepresentation.SingletonForms(high, classes)
     var index = 0
-    while index < forms.steady.count() {
+    while index < forms.steady.count {
         var class_key = forms.steady[index]
         var label = singleton_slots[class_key]
         crash label
@@ -338,7 +338,7 @@ func write_the_work() {
 # ../../../../spite_documentation/repl.md#the-wire-protocol
 func reads_the_live_memory(): Boolean {
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var built = high.built_functions[index]
         var key = built.function.key()
         if key == "Program.live_allocations" or key == "Program.live_bytes" {
@@ -355,7 +355,7 @@ func counts_the_memory(): Boolean {
         return true
     }
     if program.hot_reload {
-        return layout.program.order.count() > _most_walked_classes
+        return layout.program.order.count > _most_walked_classes
     }
     if high.prompt {
         return true
@@ -397,7 +397,7 @@ func zeroed_room(size: Integer): Integer {
         index = index + 1
     }
     program.data.append(room)
-    var label = program.data.count() - 1
+    var label = program.data.count - 1
     program.name_state(label, "")
     return label
 }
@@ -438,7 +438,7 @@ func lower_the_unguarded_bodies() {
 
 func lower_an_unguarded_body(key: String) {
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var function = high.built_functions[index]
         if function.function.key() == key {
             lower_unguarded(function)
@@ -468,7 +468,7 @@ func lower_unguarded(function: HighIntermediaryRepresentation.HighFunction) {
 
 func lower_the_trimmed_defaults() {
     var index = 0
-    while index < high.trimmed_defaults.count() {
+    while index < high.trimmed_defaults.count {
         var variant = high.trimmed_defaults[index]
         var constructor_key = high.trimmed_keys[index]
         crash constructor_key
@@ -494,7 +494,7 @@ func changed_reflection_fills(): List<String> {
     fallback layout.program.reload_host and high.context
     var fill_keys = List<String>()
     var fill_index = 0
-    while fill_index < high.context.fills.count() {
+    while fill_index < high.context.fills.count {
         var fill = high.context.fills[fill_index]
         var fill_key = fill.function.key()
         fill_keys.append(fill_key)
@@ -502,7 +502,7 @@ func changed_reflection_fills(): List<String> {
     }
     var digests = LowIntermediaryRepresentation.UnchangedFunctions(program)
     var index = 0
-    while index < program.lowered_functions.count() {
+    while index < program.lowered_functions.count {
         var function = program.lowered_functions[index]
         var running = layout.program.reload_host.lowered_digests[function.key]
         if running and fill_keys.contains(function.key) {
@@ -521,7 +521,7 @@ func read_again(): List<String> {
     var found = List<String>()
     fallback layout.program.reload_host
     var index = 0
-    while index < layout.program.reload_host.unread.count() {
+    while index < layout.program.reload_host.unread.count {
         var key = layout.program.reload_host.unread[index]
         if not high.left_unread.contains(key) {
             found.append(key)
@@ -537,7 +537,7 @@ func lower_the_reload_fills(): Dictionary<String, String> {
     fallback layout.program.reload_host
     var again = read_again()
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var function = high.built_functions[index]
         if function.function.name == "_attribute_defaults" {
             lower_a_reload_fill(function, layout.program.reload_host, fills, again)
@@ -562,10 +562,10 @@ func lower_a_reload_fill(
     var places = layout.running_places(owner)
     var uses = HighIntermediaryRepresentation.AttributeUses()
     var spans = uses.spans_of(owner, function.body)
-    fallback spans.count() == owner.declared_attributes.count()
+    fallback spans.count == owner.declared_attributes.count
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var index = 0
-    while index < owner.declared_attributes.count() {
+    while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
         var shown = layout.shown_attribute(attribute)
         var was = places[attribute.name]
@@ -596,7 +596,7 @@ func lower_a_reload_fill(
 # ../../../HOT_RELOAD.md#a-reload-makes-a-default-it-reads-again
 func reads_one_again(owner: Model.ClassModel, again: List<String>): Boolean {
     var index = 0
-    while index < owner.declared_attributes.count() {
+    while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
         if again.contains("{owner.key}.{attribute.name}") {
             return true
@@ -613,7 +613,7 @@ func lower_the_reload_texts(): Dictionary<String, String> {
     var reading = Model.LiteralDefaults()
     var now = reading.of(layout.program)
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var function = high.built_functions[index]
         if function.function.name == "_attribute_defaults" {
             lower_a_text_settle(function, layout.program.reload_host, now, texts)
@@ -639,10 +639,10 @@ func lower_a_text_settle(
     fallback is_built(equals_key)
     var uses = HighIntermediaryRepresentation.AttributeUses()
     var spans = uses.spans_of(owner, function.body)
-    fallback spans.count() == owner.declared_attributes.count()
+    fallback spans.count == owner.declared_attributes.count
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var index = 0
-    while index < owner.declared_attributes.count() {
+    while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
         var span = spans[index]
         crash span
@@ -654,7 +654,7 @@ func lower_a_text_settle(
         }
         index = index + 1
     }
-    fallback not body.statements.is_empty()
+    fallback not body.statements.is_empty
     var variant = HighIntermediaryRepresentation.HighFunction(function.function, body)
     var lowering_state = FunctionLoweringState()
     lowering_state.start_from(layout, program, singleton_slots)
@@ -680,8 +680,8 @@ func settle_a_text(
 ) {
     var prefix = "text\t"
     fallback running.starts_with(prefix)
-    var prefix_length = prefix.length()
-    var length = running.length()
+    var prefix_length = prefix.length
+    var length = running.length
     var raw = running.slice(prefix_length, length)
     fallback raw
     var no_hole: Compiler.Expression? = null
@@ -725,9 +725,9 @@ func lower_a_step(function: HighIntermediaryRepresentation.HighFunction, source_
 # ../../../OPTIMIZATIONS.md#a-call-that-only-changes-a-singleton-waits-for-the-join
 # ../../../OPTIMIZATIONS.md#a-class-word-nothing-reads-is-left-out
 func note_the_wordless_classes() {
-    var keys = layout.wordless.keys()
+    var keys = layout.wordless.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var id = layout.class_id_of(key)
         program.wordless_class_ids[id] = true
@@ -737,24 +737,24 @@ func note_the_wordless_classes() {
 
 func note_the_deferred() {
     var index = 0
-    while index < high.deferred_functions.count() {
+    while index < high.deferred_functions.count {
         var function = high.deferred_functions[index]
         var key = function.key()
         if is_built(key) {
             program.deferred_keys.append(key)
-            var arguments = function.parameters.count()
+            var arguments = function.parameters.count
             program.deferred_argument_counts.append(arguments)
         }
         index = index + 1
     }
-    fallback not program.deferred_keys.is_empty()
+    fallback not program.deferred_keys.is_empty
     program.deferred_slot = zeroed_count()
     program.name_state(program.deferred_slot, "deferred.slot")
 }
 
 func is_built(key: String): Boolean {
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var built = high.built_functions[index]
         if built.function.key() == key {
             return true
@@ -769,14 +769,14 @@ func copy_for_the_bands(deferring: DeferredWriting) {
     var copies = BandCopies(program)
     var by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
     var built_index = 0
-    while built_index < high.built_functions.count() {
+    while built_index < high.built_functions.count {
         var built = high.built_functions[built_index]
         var built_key = built.function.key()
         by_key[built_key] = built
         built_index = built_index + 1
     }
     var index = 0
-    while index < copies.copied.count() {
+    while index < copies.copied.count {
         var name = copies.copied[index]
         if copies.is_deferred(name) {
             var original = lowered_named(name)
@@ -792,7 +792,7 @@ func copy_for_the_bands(deferring: DeferredWriting) {
 
 func lowered_named(name: String): LowIntermediaryRepresentation.LowFunction {
     var index = 0
-    while index < program.lowered_functions.count() {
+    while index < program.lowered_functions.count {
         var function = program.lowered_functions[index]
         if function.key == name {
             return function
@@ -918,7 +918,7 @@ func lower_the_start() {
         var beginning = Working(lowering)
         beginning.begin()
     }
-    if not program.deferred_keys.is_empty() {
+    if not program.deferred_keys.is_empty {
         take_the_deferred_slot(lowering)
     }
     var class_objects = StaticClassObjects(lowering.state)
@@ -1016,14 +1016,14 @@ func end_the_pieces(lowering: FunctionLowering) {
         lowering.emit(freed_pairs)
     }
     collect_the_cycles(lowering)
-    if singleton_slots.count() > 0 {
+    if singleton_slots.count > 0 {
         destroy_the_singletons(lowering)
         collect_the_cycles(lowering)
     }
     if program.takes_callback_places {
         free_the_callback_table(lowering)
     }
-    if singleton_slots.count() > 0 {
+    if singleton_slots.count > 0 {
         give_back_the_kept_singletons(lowering)
     }
 }
@@ -1245,7 +1245,7 @@ func branch_on_the_watched_codes(handling: FunctionLowering, code: Integer, watc
         _integer_divide_by_zero_code
     ]
     var index = 0
-    while index < watched.count() {
+    while index < watched.count {
         var watched_code = watched[index]
         var wanted = handling.constant(watched_code)
         var matches = handling.new_register()
@@ -1290,7 +1290,7 @@ func lower_the_vectored_handler() {
     handling.switch_to(passing)
     answer(handling, _continue_searching)
     handling.switch_to(watching)
-    if program.hot_reload or program.foreign_sites.is_empty() {
+    if program.hot_reload or program.foreign_sites.is_empty {
         handling.jump_to(reporting)
     } else {
         pass_what_a_foreign_call_raised(handling, record, code, reporting, passing)
@@ -1425,7 +1425,7 @@ func lower_the_site_texts() {
     var site = texts.new_register()
     texts.state.function.parameter_count = 1
     var index = 0
-    while index < program.foreign_sites.count() {
+    while index < program.foreign_sites.count {
         var written = program.foreign_sites[index]
         var site_number = program.foreign_site_numbers[index]
         crash site_number
@@ -1459,7 +1459,7 @@ func note_the_exit_circles() {
     crash waits
     var order = ExitOrder(layout.program, waits)
     var index = 0
-    while index < high.model.order.count() {
+    while index < high.model.order.count {
         var model = high.model.order[index]
         if model.is_singleton {
             note_an_exit_circle(order, model.key)
@@ -1470,7 +1470,7 @@ func note_the_exit_circles() {
 
 func note_an_exit_circle(order: ExitOrder, class_key: String) {
     var circle = order.cycle_of(class_key)
-    fallback circle.count() > 1
+    fallback circle.count > 1
     program.singletons_in_exit_circles.append(class_key)
 }
 
@@ -1497,7 +1497,7 @@ func start_the_reloader(lowering: FunctionLowering, entry_object: Integer, start
     waits.keep_the_main_thread(lowering, objects)
     var arguments = List<Integer>()
     arguments.append(reloader)
-    if not starting.parameters.is_empty() {
+    if not starting.parameters.is_empty {
         arguments.append(entry_object)
     }
     var starting_key = starting.key()
@@ -1559,7 +1559,7 @@ func call_the_prompt(
     var lowering_counting = Counting(lowering.state)
     var arguments = List<Integer>()
     arguments.append(prompt_object)
-    if not prompt.parameters.is_empty() {
+    if not prompt.parameters.is_empty {
         arguments.append(entry_object)
     }
     var prompt_key = prompt.key()
@@ -1629,9 +1629,9 @@ func frees_cycles_at_the_end(): Boolean {
     if program.counts_memory or program.hot_reload {
         return true
     }
-    var keys = program.cycle_capable.keys()
+    var keys = program.cycle_capable.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var class_model = layout.program.class_named(key)
         if class_model {

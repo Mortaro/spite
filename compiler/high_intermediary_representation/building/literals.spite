@@ -133,7 +133,7 @@ func top_unsigned_bits(written: String, wanted: Model.Type): Long? {
     fallback not scalar.is_signed and not scalar.is_decimal and scalar.size == widest
     var unsigned: UnsignedLong? = written
     fallback unsigned
-    return unsigned.bits_as_signed()
+    return unsigned.bits_as_signed
 }
 
 # ../../../../spite_documentation/values_and_types.md#named-numbers
@@ -208,7 +208,7 @@ func default_of_a_type(wanted: Model.Type): Compiler.Value? {
     var constructor = values.constructor_of(made)
     var arguments = List<Compiler.Value>()
     if constructor {
-        if not constructor.parameters.is_empty() {
+        if not constructor.parameters.is_empty {
             return HighIntermediaryRepresentation.Values.MakeObject(wanted, null, arguments, "", false)
         }
         context.need(constructor)
@@ -225,7 +225,7 @@ func default_of_a_shape(wanted: Model.Type): Compiler.Value? {
     var model = Model.ClassModel(key, shape.name, context.current_class.file, true)
     var defaults = List<Compiler.Value>()
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         if member.is_an_attribute {
             crash member.answer
@@ -250,7 +250,7 @@ func default_of_a_shape(wanted: Model.Type): Compiler.Value? {
     context.pending.append(declared)
     var local = HighIntermediaryRepresentation.Values.LocalRead(object_type, name)
     var field_index = 0
-    while field_index < model.declared_attributes.count() {
+    while field_index < model.declared_attributes.count {
         var attribute = model.declared_attributes[field_index]
         var value = defaults[field_index]
         crash value
@@ -299,7 +299,7 @@ func enum_value(name: String, expected: Model.Type): Compiler.Value {
 
 func first_enum_value(enum_type: Model.Type): Compiler.Value {
     var made = values.enum_model_of(enum_type)
-    var first_name = made.values.first()
+    var first_name = made.values.first
     crash first_name
     return enum_value(first_name, enum_type)
 }
@@ -317,12 +317,12 @@ func this_value(): Compiler.Value {
 func text_value(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Compiler.Value {
     var joined: Compiler.Value? = null
     var index = 0
-    while index < literal.pieces.count() {
+    while index < literal.pieces.count {
         var piece = literal.pieces[index]
-        if not piece.text.is_empty() or literal.pieces.count() == 1 {
+        if not piece.text.is_empty or literal.pieces.count == 1 {
             need_text_constants()
             var written = piece.value()
-            var is_written = literal.pieces.count() == 1 and not piece.hole
+            var is_written = literal.pieces.count == 1 and not piece.hole
             var value_type = Model.Type('object', "String")
             var constant = HighIntermediaryRepresentation.Values.TextConstant(written, value_type, is_written)
             joined = joined_with(joined, constant)

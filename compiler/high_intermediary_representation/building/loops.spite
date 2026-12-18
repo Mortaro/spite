@@ -13,19 +13,19 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
     fixing.fixed_a_template_walk(state.context, statement, state.template_walk, walked)
     statements.note_a_loop_copy(statement.condition)
     statements.note_a_maybe_boolean(statement.condition, statement.condition)
-    var base = state.context.scope.narrowed.count()
+    var base = state.context.scope.narrowed.count
     var outer_since = state.context.loop_condition_since
     var since = 0
-    var innermost = state.context.loop_bases.last()
+    var innermost = state.context.loop_bases.last
     if innermost {
         since = innermost
     }
     statements.note_a_proven_condition(statement.condition)
     state.context.loop_condition_since = since
     state.context.loop_bases.append(base)
-    var log_start = state.context.logged_calls.count()
+    var log_start = state.context.logged_calls.count
     state.context.loop_log_starts.append(log_start)
-    var reads_start = state.context.narrowed_reads.count()
+    var reads_start = state.context.narrowed_reads.count
     var written_condition = statement.condition
     var build_reads_before = state.context.folded_build_reads
     var condition = operators.condition_of(statement.condition)
@@ -37,7 +37,7 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
     statements.note_a_decided_condition(condition, "while", written_condition, build_reads_before)
     var condition_work = state.context.pending
     state.context.pending = List<Compiler.Statement>()
-    var condition_start = state.context.logged_calls.count()
+    var condition_start = state.context.logged_calls.count
     condition_work.each(statements.log_the_calls_of)
     statements.log_a_value(condition, statement.line)
     state.facts_paths = List<String>()
@@ -57,10 +57,10 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
     statements.extend_the_reads_over_the_loop(base, log_start, reads_start)
     crash state.context.loop_bases.remove_last()
     crash state.context.loop_log_starts.remove_last()
-    if state.context.loop_bases.is_empty() {
+    if state.context.loop_bases.is_empty {
         state.context.loop_reads = List<String>()
     }
-    if condition_work.is_empty() {
+    if condition_work.is_empty {
         var made = HighIntermediaryRepresentation.Statements.While(condition, body, statement.line)
         statements.add(made)
     } else {
@@ -98,7 +98,7 @@ func called_alone(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Shap
     if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
         var value = statement.value
         if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-            var plain = value.arguments.is_empty() and value.generic_arguments.is_empty()
+            var plain = value.arguments.is_empty and value.generic_arguments.is_empty
             if plain {
                 return value
             }
@@ -115,7 +115,7 @@ func renewed_by_a_loop(
     var clearing = written[clear_index]
     fallback clearing
     var list_name = cleared_list_of(clearing)
-    fallback not list_name.is_empty()
+    fallback not list_name.is_empty
     var next_index = clear_index + 1
     var declared = ""
     var between = written[next_index]
@@ -151,10 +151,10 @@ func refills_with_new_lists(
 ): Boolean {
     var condition = loop.condition
     fallback loop.body
-    fallback loop.body.statements.count() == 3
+    fallback loop.body.statements.count == 3
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
         var counter = name_of(condition.left)
-        fallback condition.operator == 'less' and not counter.is_empty() and counter != list_name
+        fallback condition.operator == 'less' and not counter.is_empty and counter != list_name
         fallback is_a_fixed_bound(condition.right)
         fallback counter == declared or counts_whole_numbers(counter)
         return refills_in(loop.body, list_name, counter)
@@ -183,7 +183,7 @@ func appends_the_made(statement: Compiler.WrittenStatement, list_name: String, m
     var appended = called_with_one(statement)
     fallback appended
     var callee = appended.callee
-    var passed = appended.arguments.first()
+    var passed = appended.arguments.first
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         var on_the_list = callee.name == "append" and name_of(callee.target) == list_name
         return on_the_list and name_of(passed) == made_name
@@ -195,7 +195,7 @@ func called_with_one(statement: Compiler.WrittenStatement): AbstractSyntaxTree.S
     if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
         var value = statement.value
         if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-            var one = value.arguments.count() == 1 and value.generic_arguments.is_empty()
+            var one = value.arguments.count == 1 and value.generic_arguments.is_empty
             if one {
                 return value
             }
@@ -206,11 +206,11 @@ func called_with_one(statement: Compiler.WrittenStatement): AbstractSyntaxTree.S
 
 func makes_an_empty_item_of(made: Compiler.Expression?, list_name: String): Boolean {
     if made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        fallback made.arguments.is_empty() and not made.generic_arguments.is_empty()
+        fallback made.arguments.is_empty and not made.generic_arguments.is_empty
         var item_type = renewed_item_type_of(list_name)
         fallback item_type
         var path = state.values.class_path_of(made.callee)
-        fallback not path.is_empty()
+        fallback not path.is_empty
         var made_type = state.context.resolver.types.class_type_in(
             path,
             made.generic_arguments,
@@ -438,7 +438,7 @@ func read_a_windowed_counter(condition: AbstractSyntaxTree.Shapes.Expressions.Bi
     var windows = Windows(state.context, state.values)
     windows.read_a_counter(condition)
     var index = 0
-    while index < windows.proven_paths.count() {
+    while index < windows.proven_paths.count {
         var path = windows.proven_paths[index]
         var present = windows.proven_types[index]
         crash present
@@ -482,7 +482,7 @@ func read_a_counted_local(
         if reach > 63 {
             reach = 63
         }
-        if index_name.is_empty() or reach == 0 {
+        if index_name.is_empty or reach == 0 {
             index_name = whole_index_of(left)
             reach = 0
         }
@@ -491,7 +491,7 @@ func read_a_counted_local(
         var index_printer = Printers.Spite.ExpressionPrinter(left)
         index_name = index_printer.text()
     }
-    fallback not index_name.is_empty()
+    fallback not index_name.is_empty
     var list_value = state.values.value_of(listed, null)
     fallback state.context.has_a_class(list_value.value_type) and not list_value.value_type.is_nullable
     var owner = state.context.class_of(list_value.value_type)
@@ -526,7 +526,7 @@ func note_a_kept_count(path: String, counted_at: Integer) {
 }
 
 func note_a_loop_check(condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
-    while state.facts_checks.count() < state.facts_paths.count() - 1 {
+    while state.facts_checks.count < state.facts_paths.count - 1 {
         state.facts_checks.append("")
     }
     var printer = Printers.Spite.ExpressionPrinter(condition)
@@ -571,7 +571,7 @@ func read_a_counted_list(
         if reach > 63 {
             reach = 63
         }
-        if index_name.is_empty() or reach == 0 {
+        if index_name.is_empty or reach == 0 {
             index_name = whole_index_of(left)
             reach = 0
         }
@@ -580,7 +580,7 @@ func read_a_counted_list(
         var index_printer = Printers.Spite.ExpressionPrinter(left)
         index_name = index_printer.text()
     }
-    fallback not index_name.is_empty()
+    fallback not index_name.is_empty
     var listed = state.values.value_of(callee.target, null)
     fallback state.context.has_a_class(listed.value_type) and not listed.value_type.is_nullable
     var owner = state.context.class_of(listed.value_type)

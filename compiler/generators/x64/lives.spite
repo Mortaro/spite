@@ -28,7 +28,7 @@ func touch(register: Integer, position: Integer) {
 }
 
 func walk_the_lives() {
-    state.block_total = state.function.blocks.count()
+    state.block_total = state.function.blocks.count
     var block_index_made = 0
     while block_index_made < state.block_total {
         var occurring = List<Integer>()
@@ -59,7 +59,7 @@ func walk_the_lives() {
     var clobber_count = 0
     state.clobbers_until.append(0)
     var layout_index = 0
-    while layout_index < state.layout.count() {
+    while layout_index < state.layout.count {
         var block_index = state.layout[layout_index]
         var block = state.function.blocks[block_index]
         crash block
@@ -67,7 +67,7 @@ func walk_the_lives() {
         var position = state.block_heads[block_index]
         crash position
         var instruction_index = 0
-        while instruction_index < block.instructions.count() {
+        while instruction_index < block.instructions.count {
             var instruction = block.instructions[instruction_index]
             var holds_a_place = not checks.is_a_check(instruction)
             if holds_a_place {
@@ -90,14 +90,14 @@ func walk_the_lives() {
     }
     var defined_marks = List<Integer>()
     var live_marks = List<Integer>()
-    var block_count = state.function.blocks.count()
+    var block_count = state.function.blocks.count
     answers.fill_with_numbers(defined_marks, block_count, -1)
     answers.fill_with_numbers(live_marks, block_count, -1)
     var register = 0
     while register < state.register_total {
         var roots = state.root_blocks[register]
         crash roots
-        if not roots.is_empty() {
+        if not roots.is_empty {
             walk_one_life(register, roots, defined_marks, live_marks)
         }
         register = register + 1
@@ -112,7 +112,7 @@ func note_the_uses(
     last_rooted: List<Integer>,
 ) {
     var index = 0
-    while index < uses.count() {
+    while index < uses.count {
         var register = uses[index]
         if not answers.constant_of(register) and not answers.is_fused(register) {
             touch(register, position)
@@ -135,7 +135,7 @@ func note_the_uses(
 
 func note_the_defines(defines: List<Integer>, block_index: Integer, position: Integer, last_defined: List<Integer>) {
     var index = 0
-    while index < defines.count() {
+    while index < defines.count {
         var register = defines[index]
         if not answers.is_fused(register) {
             touch(register, position)
@@ -158,14 +158,14 @@ func walk_one_life(register: Integer, roots: List<Integer>, defined_marks: List<
     var defining = state.defining_blocks[register]
     crash defining
     var index = 0
-    while index < defining.count() {
+    while index < defining.count {
         var defined_block = defining[index]
         defined_marks[defined_block] = register
         index = index + 1
     }
     var waiting = List<Integer>()
     index = 0
-    while index < roots.count() {
+    while index < roots.count {
         var root = roots[index]
         var marked = live_marks[root]
         crash marked
@@ -175,7 +175,7 @@ func walk_one_life(register: Integer, roots: List<Integer>, defined_marks: List<
         }
         index = index + 1
     }
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var block = waiting.remove_last()
         crash block
         var head = state.block_heads[block]
@@ -188,7 +188,7 @@ func walk_one_life(register: Integer, roots: List<Integer>, defined_marks: List<
         var coming = state.predecessors[block]
         crash coming
         var coming_index = 0
-        while coming_index < coming.count() {
+        while coming_index < coming.count {
             var predecessor = coming[coming_index]
             var tail = state.block_tails[predecessor]
             crash tail

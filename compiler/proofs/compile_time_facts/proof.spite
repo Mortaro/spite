@@ -6,13 +6,13 @@
 func check(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     var context = high.context
-    fallback not context.facts_asked.is_empty()
+    fallback not context.facts_asked.is_empty
     var no_exclusions = List<String>()
     var everything = HighIntermediaryRepresentation.Building.Facts(context.program, high.built_functions, no_exclusions)
-    everything.follows_attributes = not context.reach_asked.is_empty() or not context.calls_asked.is_empty()
+    everything.follows_attributes = not context.reach_asked.is_empty or not context.calls_asked.is_empty
     var askers = List<String>()
     var index = 0
-    while index < context.facts_asked.count() {
+    while index < context.facts_asked.count {
         var asked = context.facts_asked[index]
         var asks_in_code = asked.is_asked_in_code and asked.question == "waits"
         if asks_in_code and not askers.contains(asked.asking_key) {
@@ -22,19 +22,19 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     }
     var before = HighIntermediaryRepresentation.Building.Facts(context.program, high.built_functions, askers)
     var fact_index = 0
-    while fact_index < context.facts_asked.count() {
+    while fact_index < context.facts_asked.count {
         var fact = context.facts_asked[fact_index]
         answer_a_fact(fact, everything, before)
         fact_index = fact_index + 1
     }
     var reach_index = 0
-    while reach_index < context.reach_asked.count() {
+    while reach_index < context.reach_asked.count {
         var reaching = context.reach_asked[reach_index]
         check_the_candidates(reaching, context, everything)
         reach_index = reach_index + 1
     }
     var calls_index = 0
-    while calls_index < context.calls_asked.count() {
+    while calls_index < context.calls_asked.count {
         var calling = context.calls_asked[calls_index]
         check_the_called(calling, context, everything)
         calls_index = calls_index + 1
@@ -86,7 +86,7 @@ func answer_a_fact(
 ) {
     var holds = false
     var index = 0
-    while index < fact.asked_functions.count() {
+    while index < fact.asked_functions.count {
         var function = fact.asked_functions[index]
         var found = answer_of(fact, function, everything)
         if fact.is_asked_in_code and fact.question == "waits" {
@@ -149,7 +149,7 @@ func place_of_the_write(
     var asked = simple_function_name(function)
     var said = "'{asked}' writes its parameter '{parameter.name}'"
     var place = facts.place_of_a_write(function, slot)
-    if place.is_empty() {
+    if place.is_empty {
         return said
     }
     var source = facts.source_of_a_write(function, slot)
@@ -158,7 +158,7 @@ func place_of_the_write(
 
 func simple_function_name(function: Model.FunctionModel): String {
     var segments = function.owner.split(".")
-    var last = segments.last()
+    var last = segments.last
     crash last
     var simple = last
     var opening = last.index_of("<")

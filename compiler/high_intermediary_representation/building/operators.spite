@@ -93,7 +93,7 @@ func holds_either_decimal(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
         next = left_link_of(lowest)
     }
     var found = holds_a_decimal(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while not found and index >= 0 {
         var link = links[index]
         crash link
@@ -213,7 +213,7 @@ func chained_binary_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
     }
     var left_value = values.value_of(lowest.left, null)
     var folded = folded_whole(left_value)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index > 0 {
         var link = links[index]
         crash link
@@ -242,12 +242,12 @@ func written_links_of(
 func decimal_links_of(links: List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>): List<Boolean> {
     var decimals = List<Boolean>()
     var holds_below = true
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
         var holds = holds_below and is_decimal_arithmetic(link.operator) and is_a_literal_tree(link.right)
-        if holds and index == links.count() - 1 {
+        if holds and index == links.count - 1 {
             holds = is_a_decimal_bottom(link)
         }
         decimals.append(holds)
@@ -258,7 +258,7 @@ func decimal_links_of(links: List<AbstractSyntaxTree.Shapes.Expressions.BinaryEx
 }
 
 func is_a_decimal_link(decimals: List<Boolean>, index: Integer): Boolean {
-    var held = decimals[decimals.count() - 1 - index]
+    var held = decimals[decimals.count - 1 - index]
     fallback held
     return true
 }
@@ -269,7 +269,7 @@ func chain_link_at(
     decimals: List<Boolean>,
     index: Integer,
 ): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
-    fallback index + 1 < links.count()
+    fallback index + 1 < links.count
     var expression = links[index]
     var operator = expression.operator
     var arithmetic = operator == 'plus' or operator == 'minus' or operator == 'star' or operator == 'slash'
@@ -551,7 +551,7 @@ func folded_operation(operation: HighIntermediaryRepresentation.Values.MachineOp
         next = folded_left_link_of(lowest)
     }
     var folded = folded_whole(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -597,7 +597,7 @@ func codegen_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     }
     if left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         var codegen_path = codegen_path_of(left)
-        if not codegen_path.is_empty() {
+        if not codegen_path.is_empty {
             return codegen_member_test(binary, codegen_path)
         }
         return bound_class_test(binary, left)
@@ -615,7 +615,7 @@ func codegen_path_of(expression: Compiler.Expression?): List<String> {
     }
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         var path = codegen_path_of(expression.target)
-        if not path.is_empty() {
+        if not path.is_empty {
             path.append(expression.name)
         }
         return path
@@ -635,13 +635,13 @@ func codegen_member_test(
     fallback found
     var bound: Model.Type = found
     var index = 1
-    while index < codegen_path.count() {
+    while index < codegen_path.count {
         var member = codegen_path[index]
         bound = codegen_member_of(bound, member)
         index = index + 1
     }
     var path = values.class_path_of(binary.right)
-    fallback not path.is_empty()
+    fallback not path.is_empty
     judge_a_type_compared(binary)
     var answer = bound_is_the_written(bound, binary.right, path)
     if binary.operator == 'not_equal' {
@@ -740,7 +740,7 @@ func decided_class_test(
     bound: Model.Type,
 ): Compiler.Value? {
     var path = values.tested_class_path_of(binary.right)
-    fallback not path.is_empty()
+    fallback not path.is_empty
     var answer = bound_is_the_written(bound, binary.right, path)
     if binary.operator == 'not_equal' {
         answer = not answer
@@ -763,7 +763,7 @@ func codegen_test_of(
     var bound = context.current_class.bound_types[left.name]
     fallback bound
     var path = values.class_path_of(binary.right)
-    fallback not path.is_empty()
+    fallback not path.is_empty
     judge_a_type_compared(binary)
     var answer = bound_is_the_written(bound, binary.right, path)
     if binary.operator == 'not_equal' {
@@ -780,7 +780,7 @@ func codegen_test_of(
 # ../../../../spite_documentation/reflection.md#known-while-compiling
 func bound_is_the_written(bound: Model.Type, written_class: Compiler.Expression?, path: List<String>): Boolean {
     var arguments = values.type_arguments_of(written_class)
-    if arguments.is_empty() {
+    if arguments.is_empty {
         var written = path.join(".")
         return bound_is(bound, written)
     }
@@ -1007,7 +1007,7 @@ func read_name_of(value: Compiler.Value): String {
 
 func holds_nothing_compared(model: Model.ClassModel): Boolean {
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         fallback attribute.is_a_key_slot
         index = index + 1
@@ -1423,7 +1423,7 @@ func union_compares_identity(union_type: Model.Type): Boolean {
     var fitting = Fitting(context, values)
     var united = fitting.union_model_of(union_type)
     var index = 0
-    while index < united.members.count() {
+    while index < united.members.count {
         var held = united.members[index]
         var is_a_reference = held.kind == 'object' and held.name != "String" and not held.is_nullable
         fallback is_a_reference
@@ -1488,7 +1488,7 @@ func operator_function_name(operator: HighIntermediaryRepresentation.Values.Mach
 func is_a_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
     var compares = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
     var right = values.class_test_path_of(binary)
-    return compares and not right.is_empty()
+    return compares and not right.is_empty
 }
 
 func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
@@ -1554,8 +1554,8 @@ func note_an_answered_class_test(
     fallback binary.operator == 'equal_equal' and is_one_class
     var function = context.current_function
     var binding = function.binding_or_empty()
-    var is_a_walk = not function.bound_parameter().is_empty() or not binding.member.is_empty()
-    var is_generic = not context.current_class.bound_types.is_empty()
+    var is_a_walk = not function.bound_parameter().is_empty or not binding.member.is_empty
+    var is_generic = not context.current_class.bound_types.is_empty
     var path = context.path()
     var library = Mapping.LibraryFile()
     var is_generated = library.is_written_by_the_compiler(path) or library.holds(path)
@@ -1583,8 +1583,8 @@ func note_an_answered_class_test(
     site.source = context.shown(member)
     var whole = Printers.Spite.ExpressionPrinter(binary)
     site.whole_test = whole.text()
-    var last_read = context.narrowed_reads.last()
-    if last_read and last_read.shown == fact_path and last_read.watched_lists.is_empty() {
+    var last_read = context.narrowed_reads.last
+    if last_read and last_read.shown == fact_path and last_read.watched_lists.is_empty {
         site.kept_read = last_read
     }
     context.note_a_check_site(site)
@@ -1677,9 +1677,9 @@ func judge_a_type_compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
 func type_compared_by(written: Compiler.Expression?): Model.Type? {
     fallback not values.names_the_walked_class(written)
     var path = values.class_path_of(written)
-    fallback not path.is_empty()
+    fallback not path.is_empty
     var arguments = values.type_arguments_of(written)
-    fallback arguments.is_empty()
+    fallback arguments.is_empty
     var whole = path.join(".")
     var names = Model.LanguageNames()
     var names_a_kind = whole == names.null_class or whole == names.empty or whole == "List" or whole == "Dictionary"
@@ -1743,7 +1743,7 @@ func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
     var right = right_condition_of(binary, left)
     var right_work = context.pending
     context.pending = outer_pending
-    if not right_work.is_empty() {
+    if not right_work.is_empty {
         return logic_in_order(binary, left, right, right_work)
     }
     var operator = operator_of(binary.operator)
@@ -1768,7 +1768,7 @@ func logic_in_order(
     context.pending.append(declared)
     var deciding = HighIntermediaryRepresentation.Statements.Block(0)
     var index = 0
-    while index < right_work.count() {
+    while index < right_work.count {
         var work = right_work[index]
         deciding.statements.append(work)
         index = index + 1
@@ -1801,7 +1801,7 @@ func right_condition_of(
         facts.remember_a_negated_reading(binary.left)
     }
     context.scope.enter()
-    facts.state.condition_start = context.logged_calls.count()
+    facts.state.condition_start = context.logged_calls.count
     facts.log_a_condition_that_calls(binary.left, left, context.line)
     facts.narrow_all(facts.state.facts_paths, facts.state.facts_types)
     facts.stamp_the_facts_before_a_call()
@@ -1902,7 +1902,7 @@ func is_a_quiet_test(test: HighIntermediaryRepresentation.Values.MachineOperatio
         next = quiet_test_left_link_of(lowest)
     }
     var quiet = is_a_quiet_condition(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while quiet and index >= 0 {
         var link = links[index]
         crash link
@@ -1961,7 +1961,7 @@ func linked_member(target: Compiler.Expression?, member: Compiler.Expression): C
     context.scope.enter()
     var chosen = List<Compiler.Expression>()
     var index = 0
-    while index < prefixes.count() {
+    while index < prefixes.count {
         var prefix = prefixes[index]
         var probed = values.value_of(prefix, null)
         if probed.value_type.is_nullable {
@@ -1975,12 +1975,12 @@ func linked_member(target: Compiler.Expression?, member: Compiler.Expression): C
     }
     context.scope.leave()
     context.pending = outer_pending
-    if chosen.is_empty() {
+    if chosen.is_empty {
         return member
     }
     var joined = chosen[0]
     var joined_index = 1
-    while joined_index < chosen.count() {
+    while joined_index < chosen.count {
         var next = chosen[joined_index]
         joined = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(joined, 'and', next)
         joined_index = joined_index + 1

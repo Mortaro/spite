@@ -33,7 +33,7 @@ func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func transformed(): LowIntermediaryRepresentation.LowFunction {
-    if function.is_resumable or function.blocks.is_empty() {
+    if function.is_resumable or function.blocks.is_empty {
         return function
     }
     edges.read_the_function(function)
@@ -51,11 +51,11 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     register_total = operands.most_register_of(function)
     count_the_definitions()
     number_the_copies()
-    if copy_targets.is_empty() {
+    if copy_targets.is_empty {
         return function
     }
-    word_count = copy_targets.count() / 64 + 1
-    if word_count * function.blocks.count() > largest_cells {
+    word_count = copy_targets.count / 64 + 1
+    if word_count * function.blocks.count > largest_cells {
         return function
     }
     var index = 0
@@ -65,7 +65,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     }
     find_the_available()
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         read_through_in(block_index)
         block_index = block_index + 1
     }
@@ -84,7 +84,7 @@ func drop_the_narrow_masks() {
         index = index + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(note_a_definition)
         block_index = block_index + 1
@@ -98,17 +98,17 @@ func drop_the_narrow_masks() {
     while narrowing_changed {
         narrowing_changed = false
         block_index = 0
-        while block_index < function.blocks.count() {
+        while block_index < function.blocks.count {
             var copying = function.blocks[block_index]
             copying.instructions.each(narrow_through_a_copy)
             block_index = block_index + 1
         }
     }
     block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var position = 0
-        while position < block.instructions.count() {
+        while position < block.instructions.count {
             var instruction = block.instructions[position]
             var replaced = unmasked(instruction)
             if replaced {
@@ -123,10 +123,10 @@ func drop_the_narrow_masks() {
 # ../../../OPTIMIZATIONS.md#a-comparison-tested-against-zero-is-the-opposite-comparison
 func invert_the_tests() {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var position = 1
-        while position < block.instructions.count() {
+        while position < block.instructions.count {
             var earlier = block.instructions[position - 1]
             var instruction = block.instructions[position]
             crash earlier
@@ -203,10 +203,10 @@ func fold_the_steady_constants() {
     while changed {
         changed = false
         var block_index = 0
-        while block_index < function.blocks.count() {
+        while block_index < function.blocks.count {
             var block = function.blocks[block_index]
             var position = 0
-            while position < block.instructions.count() {
+            while position < block.instructions.count {
                 var instruction = block.instructions[position]
                 if follow_a_steady(instruction) {
                     changed = true
@@ -237,19 +237,19 @@ func fold_the_steady_constants() {
         }
         index = index + 1
     }
-    fallback not made.is_empty()
+    fallback not made.is_empty
     first_block.instructions.each(made.append)
     first_block.instructions = made
     function.register_count = register_total
 }
 
 func rename_every_use(register: Integer, replacement: Integer) {
-    while renaming.renames.count() <= register {
+    while renaming.renames.count <= register {
         renaming.renames.append(-1)
     }
     renaming.renames[register] = replacement
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(renaming.rename)
         block_index = block_index + 1
@@ -267,7 +267,7 @@ func follow_a_steady(instruction: Compiler.Instruction): Boolean {
     operands.read(instruction)
     var changed = false
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
         if meet_a_steady(register, 2, 0) {
             changed = true
@@ -313,7 +313,7 @@ func meet_a_steady(register: Integer, state: Integer, value: Long): Boolean {
 # ../../../OPTIMIZATIONS.md#straight-runs-of-blocks-are-one-block
 func merge_the_straight_blocks() {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         if edges.is_reachable(block_index) {
             var merging = true
             while merging {
@@ -327,7 +327,7 @@ func merge_the_straight_blocks() {
 func merged_the_next(block_index: Integer): Boolean {
     var block = function.blocks[block_index]
     crash block
-    var last = block.instructions.last()
+    var last = block.instructions.last
     var next = block_index + 1
     var jumps = false
     if last {
@@ -338,15 +338,15 @@ func merged_the_next(block_index: Integer): Boolean {
             fallback not edges.ends_the_block(last)
         }
     }
-    fallback next > 0 and next < function.blocks.count() and next != block_index
+    fallback next > 0 and next < function.blocks.count and next != block_index
     fallback edges.reachable_predecessor_count(next) == 1
     var following = function.blocks[next]
     fallback shares_a_place(block, following)
     var falls_on = falls_through(following)
-    fallback not falls_on or next + 1 < function.blocks.count()
+    fallback not falls_on or next + 1 < function.blocks.count
     var joined = List<Compiler.Instruction>()
     var index = 0
-    var kept_count = block.instructions.count()
+    var kept_count = block.instructions.count
     if jumps {
         kept_count = kept_count - 1
     }
@@ -422,7 +422,7 @@ func may_fault(instruction: Compiler.Instruction): Boolean {
 }
 
 func falls_through(block: LowIntermediaryRepresentation.LowBlock): Boolean {
-    var ending = block.instructions.last()
+    var ending = block.instructions.last
     if not ending {
         return true
     }
@@ -434,12 +434,12 @@ func move_the_edges(block_index: Integer, next: Integer) {
     var leaving = edges.successors[next]
     crash leaving
     var index = 0
-    while index < leaving.count() {
+    while index < leaving.count {
         var successor = leaving[index]
         var arriving = edges.predecessors[successor]
         crash arriving
         var position = 0
-        while position < arriving.count() {
+        while position < arriving.count {
             if arriving[position] == next {
                 arriving[position] = block_index
             }
@@ -461,7 +461,7 @@ func count_the_definitions() {
         index = index + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(count_a_definition)
         block_index = block_index + 1
@@ -471,7 +471,7 @@ func count_the_definitions() {
 func count_a_definition(instruction: Compiler.Instruction) {
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
         var count = definition_counts[register]
         crash count
@@ -483,7 +483,7 @@ func count_a_definition(instruction: Compiler.Instruction) {
 func note_a_definition(instruction: Compiler.Instruction) {
     operands.read(instruction)
     var used = 0
-    while used < operands.uses.count() {
+    while used < operands.uses.count {
         var reader = operands.uses[used]
         var readings = reading_counts[reader]
         crash readings
@@ -491,7 +491,7 @@ func note_a_definition(instruction: Compiler.Instruction) {
         used = used + 1
     }
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
         var count = definition_counts[register]
         crash count
@@ -592,7 +592,7 @@ func number_the_copies() {
         index = index + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(number_a_copy)
         block_index = block_index + 1
@@ -615,7 +615,7 @@ func number_the_copy(target: Integer, source: Integer) {
     var key: Long = target
     key = key * 1048576 + source
     fallback not copy_numbers.contains(key)
-    var number = copy_targets.count()
+    var number = copy_targets.count
     copy_numbers[key] = number
     copy_targets.append(target)
     copy_sources.append(source)
@@ -642,9 +642,9 @@ func is_reversed(target: Integer, source: Integer): Boolean {
 
 func find_the_available() {
     leaving = List<Long>()
-    var total = word_count * function.blocks.count()
+    var total = word_count * function.blocks.count
     var full: Long = 0
-    full = full.bits_inverted()
+    full = full.bits_inverted
     var index = 0
     while index < total {
         leaving.append(full)
@@ -660,7 +660,7 @@ func find_the_available() {
     while changed {
         changed = false
         var block_index = 0
-        while block_index < function.blocks.count() {
+        while block_index < function.blocks.count {
             if walk_forward(block_index) {
                 changed = true
             }
@@ -675,7 +675,7 @@ func gather_the_entering(block_index: Integer) {
     crash arriving
     var start: Long = 0
     if block_index != 0 and edges.is_reachable(block_index) {
-        start = start.bits_inverted()
+        start = start.bits_inverted
     }
     while word < word_count {
         current[word] = start
@@ -683,7 +683,7 @@ func gather_the_entering(block_index: Integer) {
     }
     fallback block_index != 0
     var index = 0
-    while index < arriving.count() {
+    while index < arriving.count {
         var predecessor = arriving[index]
         if edges.is_reachable(predecessor) {
             meet_the_leaving(predecessor)
@@ -710,7 +710,7 @@ func walk_forward(block_index: Integer): Boolean {
     var block = function.blocks[block_index]
     crash block
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         pass_over(instruction)
         index = index + 1
@@ -735,7 +735,7 @@ func walk_forward(block_index: Integer): Boolean {
 func pass_over(instruction: Compiler.Instruction) {
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
         var touched = touching[register]
         crash touched
@@ -763,7 +763,7 @@ func read_through_in(block_index: Integer) {
     var block = function.blocks[block_index]
     crash block
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         read_through(instruction)
         read_back(instruction)
@@ -774,12 +774,12 @@ func read_through_in(block_index: Integer) {
 }
 
 func read_back(instruction: Compiler.Instruction) {
-    fallback not reversed_sources.is_empty()
+    fallback not reversed_sources.is_empty
     operands.read(instruction)
     var used = operands.uses.copy()
     var changed = List<Integer>()
     var index = 0
-    while index < used.count() {
+    while index < used.count {
         var register = used[index]
         var found = reversed_sources.index_of(register)
         if found and not changed.contains(register) {
@@ -790,10 +790,10 @@ func read_back(instruction: Compiler.Instruction) {
         }
         index = index + 1
     }
-    fallback not changed.is_empty()
+    fallback not changed.is_empty
     renaming.rename(instruction)
     index = 0
-    while index < changed.count() {
+    while index < changed.count {
         var register = changed[index]
         renaming.renames[register] = -1
         index = index + 1
@@ -803,7 +803,7 @@ func read_back(instruction: Compiler.Instruction) {
 func pass_over_backwards(instruction: Compiler.Instruction) {
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
         forget_a_reversal(register)
         index = index + 1
@@ -821,7 +821,7 @@ func note_a_reversal(target: Integer, source: Integer) {
 }
 
 func forget_a_reversal(register: Integer) {
-    var index = reversed_sources.count() - 1
+    var index = reversed_sources.count - 1
     while index >= 0 {
         var source = reversed_sources[index]
         var target = reversed_targets[index]
@@ -838,7 +838,7 @@ func read_through(instruction: Compiler.Instruction) {
     var used = operands.uses.copy()
     var changed = List<Integer>()
     var index = 0
-    while index < used.count() {
+    while index < used.count {
         var register = used[index]
         var source = held_source(register)
         if source >= 0 and not changed.contains(register) {
@@ -847,10 +847,10 @@ func read_through(instruction: Compiler.Instruction) {
         }
         index = index + 1
     }
-    fallback not changed.is_empty()
+    fallback not changed.is_empty
     renaming.rename(instruction)
     index = 0
-    while index < changed.count() {
+    while index < changed.count {
         var register = changed[index]
         renaming.renames[register] = -1
         index = index + 1
@@ -872,7 +872,7 @@ func available_source(register: Integer): Integer {
     var targeted = targeting[register]
     crash targeted
     var index = 0
-    while index < targeted.count() {
+    while index < targeted.count {
         var number = targeted[index]
         if is_set(number) {
             var source = copy_sources[number]
@@ -911,6 +911,6 @@ func clear_a_copy(number: Integer) {
     crash value
     var mask: Long = 1
     mask = mask.shifted_left(bit)
-    var inverted = mask.bits_inverted()
+    var inverted = mask.bits_inverted
     current[word] = value.bits_and(inverted)
 }

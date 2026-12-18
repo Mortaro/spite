@@ -69,7 +69,7 @@ func Waits(high: HighProgram) {
     high.deferred_functions.each(note_a_deferred)
     reach_from_the_roots()
     var index = 0
-    while index < reached_in_parallel.count() {
+    while index < reached_in_parallel.count {
         var key = reached_in_parallel[index]
         var guarded = touching.contains(key)
         if guarded and is_a_singleton_function(high, key) {
@@ -85,7 +85,7 @@ func Waits(high: HighProgram) {
     atomic_singletons = forms.atomic
     var still_locked = List<String>()
     var kept_index = 0
-    while kept_index < locked.count() {
+    while kept_index < locked.count {
         var class_key = locked[kept_index]
         var proven = steady_singletons.contains(class_key) or atomic_singletons.contains(class_key)
         if not proven {
@@ -102,9 +102,9 @@ func Waits(high: HighProgram) {
 
 # ../../OPTIMIZATIONS.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
 func find_what_reads_first() {
-    var keys = own_reads.keys()
+    var keys = own_reads.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         if reads_first(key) {
             reading_first.append(key)
@@ -125,7 +125,7 @@ func reaches_a_write_of(owner_key: String, key: String): Boolean {
     var waiting = List<String>()
     waiting.append(key)
     var callbacks_added = false
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var next = waiting.remove_last()
         crash next
         if not seen.contains(next) {
@@ -157,9 +157,9 @@ func touch_what_calls_itself_twice() {
     var changed = true
     while changed {
         changed = false
-        var keys = own_call_sites.keys()
+        var keys = own_call_sites.keys
         var index = 0
-        while index < keys.count() {
+        while index < keys.count {
             var key = keys[index]
             var twice = touching_own_calls(key) > 1
             var reads_and_calls = touching_own_calls(key) > 0 and touching.contains(key)
@@ -182,7 +182,7 @@ func touching_own_calls(key: String): Integer {
         return count
     }
     var index = 0
-    while index < sites.count() {
+    while index < sites.count {
         var callee = sites[index]
         if touching.contains(callee) {
             count = count + 1
@@ -209,14 +209,14 @@ func find_the_shared_classes() {
     var seen = List<String>()
     var waiting = List<String>()
     var root_index = 0
-    while root_index < started_in_parallel.count() {
+    while root_index < started_in_parallel.count {
         var root = started_in_parallel[root_index]
         if not is_a_band(root) {
             waiting.append(root)
         }
         root_index = root_index + 1
     }
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var key = waiting.remove_last()
         crash key
         if not seen.contains(key) {
@@ -241,7 +241,7 @@ func lock_what_it_touches_from_outside(high: HighProgram, key: String) {
     fallback touched
     var own = owner_of(key)
     var index = 0
-    while index < touched.count() {
+    while index < touched.count {
         var owner_key = touched[index]
         if owner_key != own and is_a_singleton_of_the_program(high, owner_key) {
             lock_once(owner_key)
@@ -282,7 +282,7 @@ func add_the_callees(key: String, waiting: List<String>) {
     var called = callees[key]
     fallback called
     var index = 0
-    while index < called.count() {
+    while index < called.count {
         var callee = called[index]
         waiting.append(callee)
         index = index + 1
@@ -291,7 +291,7 @@ func add_the_callees(key: String, waiting: List<String>) {
 
 func is_a_band(key: String): Boolean {
     var parts = key.split(".")
-    var last = parts.last()
+    var last = parts.last
     crash last
     return last.starts_with("_each_range_") or last.ends_with("$band_split")
 }
@@ -301,11 +301,11 @@ func shared_owners(): List<String> {
 }
 
 func lock_the_atomics_a_loop_holds(high: HighProgram) {
-    fallback not atomic_singletons.is_empty()
+    fallback not atomic_singletons.is_empty
     var coarse = CoarseLoops(model, this)
     coarse.takes_atomics = true
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var function = high.built_functions[index]
         var key = function.function.key()
         if reached_in_parallel.contains(key) and not is_resumable(key) {
@@ -319,7 +319,7 @@ func lock_the_atomics_a_loop_holds(high: HighProgram) {
 func find_the_held_atomics(coarse: CoarseLoops, block: Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         find_the_held_atomics_in(coarse, statement)
         index = index + 1
@@ -365,7 +365,7 @@ func is_atomic(class_key: String): Boolean {
 }
 
 func locks_any(): Boolean {
-    return not locked.is_empty()
+    return not locked.is_empty
 }
 
 func skips_locks_while_idle(): Boolean {
@@ -391,7 +391,7 @@ func holds_through(key: String, holder: String, seen: List<String>): Boolean {
         return true
     }
     var index = 0
-    while index < called.count() {
+    while index < called.count {
         var callee = called[index]
         fallback holds_through(callee, holder, seen)
         index = index + 1
@@ -407,7 +407,7 @@ func note_a_deferred(function: Model.FunctionModel) {
 # ../../PROOFS.md#a-call-that-only-changes-a-singleton-waits-for-the-join
 func reach_from_the_roots() {
     var index = 0
-    while index < started_in_parallel.count() {
+    while index < started_in_parallel.count {
         var root = started_in_parallel[index]
         if not is_a_band(root) {
             reach_in_parallel(root)
@@ -415,7 +415,7 @@ func reach_from_the_roots() {
         index = index + 1
     }
     var band_index = 0
-    while band_index < started_in_parallel.count() {
+    while band_index < started_in_parallel.count {
         var band = started_in_parallel[band_index]
         if is_a_band(band) {
             reach_from_a_band(band)
@@ -442,7 +442,7 @@ func singletons_reached(): List<String> {
     reached_in_parallel.each(note_a_reached_owner)
     deferred_keys.each(reaches_from_a_band)
     var index = 0
-    while index < reached_owners.count() {
+    while index < reached_owners.count {
         var owner_key = reached_owners[index]
         var owner = model.class_named(owner_key)
         if owner and owner.is_singleton {
@@ -470,7 +470,7 @@ func reaches_from_a_band(key: String) {
 
 func defers_calls_of(class_key: String): Boolean {
     var index = 0
-    while index < deferred_keys.count() {
+    while index < deferred_keys.count {
         var key = deferred_keys[index]
         if owner_of(key) == class_key {
             return true
@@ -494,7 +494,7 @@ func reach_in_parallel(key: String) {
 
 func owner_of(key: String): String {
     var parts = key.split(".")
-    var last = parts.count() - 1
+    var last = parts.count - 1
     parts.remove_at(last)
     return parts.join(".")
 }
@@ -515,9 +515,9 @@ func is_locked(key: String): Boolean {
 func touch_what_reads_a_changing_attribute(high: HighProgram) {
     var nothing_locked = List<String>()
     var forms = SingletonForms(high, nothing_locked)
-    var keys = own_reads.keys()
+    var keys = own_reads.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var read = own_reads[key]
         crash read
@@ -531,7 +531,7 @@ func touch_what_reads_a_changing_attribute(high: HighProgram) {
 
 func reads_any(read: List<String>, changing: List<String>): Boolean {
     var index = 0
-    while index < read.count() {
+    while index < read.count {
         var name = read[index]
         if changing.contains(name) {
             return true
@@ -558,7 +558,7 @@ func read_a_function(function: HighFunction) {
     loop_depth = 0
     read_a_block(function.body)
     var key = function.function.key()
-    var is_a_leaf = current.is_empty() and current_makes.is_empty()
+    var is_a_leaf = current.is_empty and current_makes.is_empty
     if is_a_leaf and not is_unplain and not is_waiting and not is_starting {
         plain_leaves.append(key)
     }
@@ -569,10 +569,10 @@ func read_a_function(function: HighFunction) {
         touching.append(key)
         uses_itself.append(key)
     }
-    if not current_own_reads.is_empty() {
+    if not current_own_reads.is_empty {
         own_reads[key] = current_own_reads
     }
-    if not current_own_calls.is_empty() {
+    if not current_own_calls.is_empty {
         own_call_sites[key] = current_own_calls
     }
     written_by[key] = current_written
@@ -595,9 +595,9 @@ func keeps_its_answers_with(function: HighFunction): Boolean {
     kept_answers_because = "started work reaches {key}"
     fallback not is_reached_from_started_work(key)
     var waited_before = waits(key)
-    var started_count = started.count()
-    var parallel_count = started_in_parallel.count()
-    var taken_count = taken_as_values.count()
+    var started_count = started.count
+    var parallel_count = started_in_parallel.count
+    var taken_count = taken_as_values.count
     var had_callbacks = has_callbacks
     waits_itself = without(waits_itself, key)
     plain_leaves = without(plain_leaves, key)
@@ -605,8 +605,8 @@ func keeps_its_answers_with(function: HighFunction): Boolean {
     touching = without(touching, key)
     values_taken_while_reading = 0
     read_a_function(function)
-    var starts_the_same = started.count() == started_count and started_in_parallel.count() == parallel_count
-    var hands_the_same = taken_as_values.count() == taken_count and has_callbacks == had_callbacks
+    var starts_the_same = started.count == started_count and started_in_parallel.count == parallel_count
+    var hands_the_same = taken_as_values.count == taken_count and has_callbacks == had_callbacks
     kept_answers_because = "{key} starts or hands on other work"
     fallback starts_the_same and hands_the_same
     kept_answers_because = "{key} takes a function as a value"
@@ -618,7 +618,7 @@ func keeps_its_answers_with(function: HighFunction): Boolean {
 func without(items: List<String>, key: String): List<String> {
     var kept = List<String>()
     var index = 0
-    while index < items.count() {
+    while index < items.count {
         var item = items[index]
         if item != key {
             kept.append(item)
@@ -633,7 +633,7 @@ func is_reached_from_started_work(key: String): Boolean {
     var waiting = List<String>()
     started.each(waiting.append)
     started_in_parallel.each(waiting.append)
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var next = waiting.remove_last()
         crash next
         if next == key {
@@ -654,7 +654,7 @@ func waits(key: String): Boolean {
     var seen = Dictionary<String, Boolean>()
     var found = waits_through(key, seen)
     if not found {
-        var passed = seen.keys()
+        var passed = seen.keys
         passed.each(know_it_never_waits)
     }
     return found
@@ -679,7 +679,7 @@ func waits_through(key: String, seen: Dictionary<String, Boolean>): Boolean {
     var called = callees[key]
     fallback called
     var index = 0
-    while index < called.count() {
+    while index < called.count {
         var callee = called[index]
         if waits_through(callee, seen) {
             known_waits[key] = true
@@ -700,7 +700,7 @@ func make_resumable(key: String) {
 
 # ../../../spite_documentation/concurrency.md#what-the-compiler-does-at-a-wait
 func helps_blocking_calls(): Boolean {
-    return not started.is_empty() or not resumable.is_empty()
+    return not started.is_empty or not resumable.is_empty
 }
 
 func blocks(key: String): Boolean {
@@ -842,7 +842,7 @@ func read_a_value_in_a_chain(operation: Values.MachineOperation) {
         next = read_a_value_left_link_of(lowest)
     }
     read_a_value(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -903,7 +903,7 @@ func read_a_making(made: Values.MakeObject) {
 
 # ../../PROOFS.md#which-singletons-another-thread-reaches
 func note_a_callback_root(made: Values.MakeObject) {
-    fallback not made.arguments.is_empty()
+    fallback not made.arguments.is_empty
     var handed = made.arguments[0]
     if handed.class == Values.Function.Value {
         var key = handed.function.key()
@@ -921,15 +921,15 @@ func circle_of(class_key: String): String {
     var visited = List<String>()
     paths.append(class_key)
     var index = 0
-    while index < paths.count() {
+    while index < paths.count {
         var path = paths[index]
         var parts = path.split("|")
-        var last_index = parts.count() - 1
+        var last_index = parts.count - 1
         var last = parts[last_index]
         crash last
         var reached = singletons_made_by(last)
         var reached_index = 0
-        while reached_index < reached.count() {
+        while reached_index < reached.count {
             var next = reached[reached_index]
             if next == class_key {
                 parts.append(next)
@@ -953,7 +953,7 @@ func circle_text(parts: List<String>): String {
     crash second
     var text = "'{first}' binds '{second}'"
     var index = 2
-    while index < parts.count() {
+    while index < parts.count {
         var part = parts[index]
         text = "{text}, which binds '{part}'"
         index = index + 1
@@ -981,8 +981,8 @@ func singletons_made_by(class_key: String): List<String> {
 }
 
 func follow_the_pending() {
-    while not pending_keys.is_empty() {
-        var last = pending_keys.count() - 1
+    while not pending_keys.is_empty {
+        var last = pending_keys.count - 1
         var key = pending_keys[last]
         crash key
         pending_keys.remove_at(last)
@@ -1090,7 +1090,7 @@ func read_a_function_value_call(call: Values.Function.ValueCall) {
 func read_a_shape_call(call: Values.ShapeCall) {
     var fillers = model.fillers_of(call.shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         current.append("{filler.name}.{call.member.name}")
         index = index + 1
@@ -1134,7 +1134,7 @@ func note_a_start(work: Compiler.Value?) {
 func note_a_shape_start(work: Values.ShapeCall) {
     var fillers = model.fillers_of(work.shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         started.append("{filler.name}.{work.member.name}")
         index = index + 1
@@ -1149,7 +1149,7 @@ func locks_only_itself(key: String): Boolean {
     seen.append(key)
     var waiting = List<String>()
     add_the_callees(key, waiting)
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var next = waiting.remove_last()
         crash next
         if not seen.contains(next) {
@@ -1168,7 +1168,7 @@ func shares_the_lock(class_key: String): Boolean {
 func find_the_shared_loops(high: HighProgram, assignments: Assignments) {
     var coarse = CoarseLoops(model, this)
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var function = high.built_functions[index]
         var key = function.function.key()
         if not is_resumable(key) {
@@ -1182,7 +1182,7 @@ func find_the_shared_loops(high: HighProgram, assignments: Assignments) {
 func find_the_shared_in(coarse: CoarseLoops, assignments: Assignments, block: Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         find_the_shared_at(coarse, assignments, statement)
         index = index + 1
@@ -1192,7 +1192,7 @@ func find_the_shared_in(coarse: CoarseLoops, assignments: Assignments, block: St
 func find_the_shared_at(coarse: CoarseLoops, assignments: Assignments, statement: Compiler.Statement) {
     if statement.class == Statements.While {
         var held = coarse.singleton_held_by(statement)
-        var reading = not held.is_empty() and coarse.only_reads(assignments)
+        var reading = not held.is_empty and coarse.only_reads(assignments)
         if reading and not shared_singletons.contains(held) {
             shared_singletons.append(held)
         }

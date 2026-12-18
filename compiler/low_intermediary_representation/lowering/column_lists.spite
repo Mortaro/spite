@@ -39,7 +39,7 @@ func declares_an_item(declare: HighIntermediaryRepresentation.Statements.Declare
 func declares_a_read(name: String, read: Compiler.Value?, shown: String): Boolean {
     if read.class == HighIntermediaryRepresentation.Values.Call and read.function.name == "get_at" {
         var list_key = listed_by(read)
-        fallback not list_key.is_empty()
+        fallback not list_key.is_empty
         note_an_item(name, read, true, shown)
         return true
     }
@@ -60,7 +60,7 @@ func declares_a_part_of(name: String, item: String, room: Model.AttributeModel):
     var held = lowering.state.layout.program.class_named(room.attribute_type.name)
     crash held
     var index = 0
-    while index < held.declared_attributes.count() {
+    while index < held.declared_attributes.count {
         var part = held.declared_attributes[index]
         var key = "{item}.{room.name}.{part.name}"
         var address = lowering.state.column_addresses[key]
@@ -90,7 +90,7 @@ func handed_out_whole(class_key: String): Lowered {
 func declares_a_held(name: String, call: HighIntermediaryRepresentation.Values.Call): Boolean {
     fallback call.function.name == "_read_value" and not call.function.has_a_body()
     var list_key = listed_by(call)
-    fallback not list_key.is_empty()
+    fallback not list_key.is_empty
     note_an_item(name, call, false, "")
     return true
 }
@@ -111,7 +111,7 @@ func note_an_item(name: String, call: HighIntermediaryRepresentation.Values.Call
     var element_key = element_of(list_key)
     var ordered = ordered_attributes(element_key)
     var attribute_index = 0
-    while attribute_index < ordered.count() {
+    while attribute_index < ordered.count {
         var attribute = ordered[attribute_index]
         var address = column_address(element_key, attribute, place)
         lowering.state.column_addresses["{name}.{attribute.name}"] = address
@@ -139,7 +139,7 @@ func address_of(object: Compiler.Value?, attribute: Model.AttributeModel): Integ
         return stopped.value
     }
     var place = place_of_the_object(object)
-    if place.is_empty() {
+    if place.is_empty {
         return -1
     }
     return column_address(attribute.owner, attribute, place)
@@ -266,7 +266,7 @@ func place_of_a_name(name: String): List<Integer> {
 func place_of_a_read(read: Compiler.Value?, shown: String): List<Integer> {
     var nowhere = List<Integer>()
     if read.class == HighIntermediaryRepresentation.Values.Call and read.function.name == "get_at" {
-        if listed_by(read).is_empty() {
+        if listed_by(read).is_empty {
             return nowhere
         }
         return place_of(read, true, shown)
@@ -324,7 +324,7 @@ func ordered_attributes(element_key: String): List<Model.AttributeModel> {
     crash element
     var flattened = List<Model.AttributeModel>()
     var flattening = 0
-    while flattening < element.declared_attributes.count() {
+    while flattening < element.declared_attributes.count {
         var attribute = element.declared_attributes[flattening]
         add_a_column(element_key, attribute, flattened)
         flattening = flattening + 1
@@ -332,7 +332,7 @@ func ordered_attributes(element_key: String): List<Model.AttributeModel> {
     var ordered = List<Model.AttributeModel>()
     var sizes = [8, 4, 2, 1]
     var size_index = 0
-    while size_index < sizes.count() {
+    while size_index < sizes.count {
         var size = sizes[size_index]
         add_the_attributes_of_size(flattened, size, ordered)
         size_index = size_index + 1
@@ -349,7 +349,7 @@ func add_a_column(element_key: String, attribute: Model.AttributeModel, flattene
     var held = lowering.state.layout.program.class_named(attribute.attribute_type.name)
     crash held
     var index = 0
-    while index < held.declared_attributes.count() {
+    while index < held.declared_attributes.count {
         var part = held.declared_attributes[index]
         var column = Model.AttributeModel("{attribute.name}.{part.name}", element_key, part.attribute_type, null, false)
         flattened.append(column)
@@ -363,7 +363,7 @@ func add_the_attributes_of_size(
     ordered: List<Model.AttributeModel>,
 ) {
     var index = 0
-    while index < attributes.count() {
+    while index < attributes.count {
         var attribute = attributes[index]
         if size_of(attribute) == size {
             ordered.append(attribute)
@@ -376,7 +376,7 @@ func bytes_before(element_key: String, attribute: Model.AttributeModel): Integer
     var ordered = ordered_attributes(element_key)
     var total = 0
     var index = 0
-    while index < ordered.count() {
+    while index < ordered.count {
         var listed = ordered[index]
         if listed.name == attribute.name {
             return total
@@ -431,7 +431,7 @@ func write_an_item(list: Integer, list_key: String, at: Integer, object: Lowered
     place.append(at)
     var ordered = ordered_attributes(element_type.name)
     var index = 0
-    while index < ordered.count() {
+    while index < ordered.count {
         var attribute = ordered[index]
         copy_an_attribute(element_type.name, attribute, object.value, place)
         index = index + 1
@@ -460,7 +460,7 @@ func load_a_column_value(element_key: String, attribute: Model.AttributeModel, o
     var lowering_values = Values(lowering.state)
     var region = "{element_key}.{attribute.name}"
     var names = attribute.name.split(".")
-    if names.count() == 1 {
+    if names.count == 1 {
         return lowering_values.load_attribute_in(object, attribute, region)
     }
     var element = lowering.state.layout.program.class_named(element_key)
@@ -592,7 +592,7 @@ func move_the_columns(owner: Model.ClassModel, element_key: String, list: Intege
     var storage = lowering.storage_of(buffer)
     var length = load_a_field(owner, list, "_length", 'bits_32')
     var ordered = ordered_attributes(element_key)
-    var index = ordered.count() - 1
+    var index = ordered.count - 1
     while index > 0 {
         var attribute = ordered[index]
         crash attribute

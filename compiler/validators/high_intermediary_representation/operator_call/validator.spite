@@ -34,7 +34,7 @@ func check_a_rewrite(
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
     fallback sites.tree_of(context)
     var fixable = Validators.Answer()
-    fixable.fix = "write the operator in place of '{name}' with {call.arguments.count()} arguments"
+    fixable.fix = "write the operator in place of '{name}' with {call.arguments.count} arguments"
     return fixable
 }
 
@@ -93,11 +93,11 @@ func refuse_an_operator_name(
 ): Validators.Answer {
     var path = context.path()
     fallback not context.resolver.state.symbols.generated_texts[path]
-    var written_count = call.arguments.count()
-    fallback function.name == name and function.parameters.count() == written_count
+    var written_count = call.arguments.count
+    fallback function.name == name and function.parameters.count == written_count
     var operator = operator_written(name, written_count)
-    fallback not operator.is_empty()
-    var first_parameter = function.parameters.first()
+    fallback not operator.is_empty
+    var first_parameter = function.parameters.first
     if first_parameter {
         var parameter_kind = first_parameter.parameter_type.kind
         fallback parameter_kind != 'function'
@@ -105,7 +105,7 @@ func refuse_an_operator_name(
     }
     var written_arguments = List<String>()
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         var argument_printer = Printers.Spite.ExpressionPrinter(argument)
         var argument_text = argument_printer.text()
@@ -114,7 +114,7 @@ func refuse_an_operator_name(
     }
     var written = operator_call_written(name, operator, receiver_text, written_arguments)
     var text = "'{name}' is what '{operator}' calls: write '{written}'"
-    var first = written_arguments.first()
+    var first = written_arguments.first
     if name == "equals" and first {
         text = "{text}, or '{receiver_text} != {first}' for 'not {receiver_text}.equals({first})'"
     }
@@ -147,7 +147,7 @@ func operator_written(name: String, written_count: Integer): String {
 }
 
 func operator_call_written(name: String, operator: String, receiver: String, arguments: List<String>): String {
-    var first = arguments.first()
+    var first = arguments.first
     if not first {
         return "{operator}{receiver}"
     }
@@ -155,7 +155,7 @@ func operator_call_written(name: String, operator: String, receiver: String, arg
         return "{receiver}[{first}]"
     }
     if name == "set_at" {
-        var second = arguments.last()
+        var second = arguments.last
         crash second
         return "{receiver}[{first}] = {second}"
     }

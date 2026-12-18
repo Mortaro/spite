@@ -17,7 +17,7 @@ func read_the_lives(
     starting_register_total: Integer,
 ) {
     register_total = starting_register_total
-    block_total = function.blocks.count()
+    block_total = function.blocks.count
     live_in_keys = Dictionary<Long, Boolean>()
     live_out_keys = Dictionary<Long, Boolean>()
     entering = List<List<Integer>>()
@@ -56,7 +56,7 @@ func read_the_lives(
             var block = function.blocks[block_index]
             crash block
             var at = 0
-            while at < block.instructions.count() {
+            while at < block.instructions.count {
                 var instruction = block.instructions[at]
                 operands.read(instruction)
                 note_the_uses(block_index, last_defined, last_rooted)
@@ -78,7 +78,7 @@ func read_the_lives(
     while register < register_total {
         var roots = root_blocks[register]
         crash roots
-        if not roots.is_empty() {
+        if not roots.is_empty {
             walk_one_life(edges, register, roots, defined_marks, live_marks)
         }
         register = register + 1
@@ -87,7 +87,7 @@ func read_the_lives(
 
 func note_the_uses(block_index: Integer, last_defined: List<Integer>, last_rooted: List<Integer>) {
     var index = 0
-    while index < operands.uses.count() {
+    while index < operands.uses.count {
         var register = operands.uses[index]
         crash register
         var defined_in = last_defined[register]
@@ -106,7 +106,7 @@ func note_the_uses(block_index: Integer, last_defined: List<Integer>, last_roote
 
 func note_the_defines(block_index: Integer, last_defined: List<Integer>) {
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
         crash register
         var count = definition_counts[register]
@@ -134,7 +134,7 @@ func walk_one_life(
     var defining = defining_blocks[register]
     crash defining
     var index = 0
-    while index < defining.count() {
+    while index < defining.count {
         var defined_block = defining[index]
         crash defined_block
         defined_marks[defined_block] = register
@@ -142,21 +142,21 @@ func walk_one_life(
     }
     var waiting = List<Integer>()
     index = 0
-    while index < roots.count() {
+    while index < roots.count {
         var root = roots[index]
         crash root
         live_marks[root] = register
         waiting.append(root)
         index = index + 1
     }
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var block = waiting.remove_last()
         crash block
         note_a_live_in(register, block)
         var coming = edges.predecessors[block]
         crash coming
         var coming_index = 0
-        while coming_index < coming.count() {
+        while coming_index < coming.count {
             var predecessor = coming[coming_index]
             crash predecessor
             if edges.is_reachable(predecessor) {

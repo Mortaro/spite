@@ -23,7 +23,7 @@ func Pass(
 }
 
 func transformed(): LowIntermediaryRepresentation.LowFunction {
-    if function.is_resumable or function.blocks.is_empty() {
+    if function.is_resumable or function.blocks.is_empty {
         return function
     }
     register_total = operands.most_register_of(function)
@@ -39,13 +39,13 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
         index = index + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(note_a_definition)
         block_index = block_index + 1
     }
     block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(note_an_allocation)
         block_index = block_index + 1
@@ -54,25 +54,25 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     while roots_grew {
         roots_grew = false
         block_index = 0
-        while block_index < function.blocks.count() {
+        while block_index < function.blocks.count {
             var block = function.blocks[block_index]
             block.instructions.each(note_an_alias)
             block_index = block_index + 1
         }
     }
     block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(note_a_header_store)
         block_index = block_index + 1
     }
     block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         check_the_order(block_index)
         block_index = block_index + 1
     }
     block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         read_the_headers(block_index)
         block_index = block_index + 1
     }
@@ -82,7 +82,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
 func note_a_definition(instruction: Compiler.Instruction) {
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
         var count = definition_counts[register]
         crash count
@@ -166,7 +166,7 @@ func check_the_order(block_index: Integer) {
     var seen = List<Integer>()
     var stored = List<Integer>()
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
             if root_of(instruction.target) >= 0 {
@@ -196,7 +196,7 @@ func check_an_early_use(instruction: Compiler.Instruction, seen: List<Integer>, 
     }
     operands.read(instruction)
     var index = 0
-    while index < operands.uses.count() {
+    while index < operands.uses.count {
         var used = operands.uses[index]
         var used_root = root_of(used)
         if used_root >= 0 and seen.contains(used_root) and not stored.contains(used_root) {
@@ -210,7 +210,7 @@ func read_the_headers(block_index: Integer) {
     var block = function.blocks[block_index]
     crash block
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         var known = known_header(instruction)
         if known {

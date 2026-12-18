@@ -29,7 +29,7 @@ func check_arguments(
 ) {
     fallback not is_a_spread(call) and not starts_work(call)
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         var inner = first_call_in(argument)
         if inner {
@@ -49,7 +49,7 @@ func starts_work(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Bo
 }
 
 func is_a_spread(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
-    fallback call.arguments.count() == 1
+    fallback call.arguments.count == 1
     var only = call.arguments[0]
     if only.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
         return walks_a_template(only)
@@ -62,7 +62,7 @@ func walks_a_template(spreading: AbstractSyntaxTree.Shapes.Expressions.CallExpre
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var name = callee.name
         fallback not function_names.contains(name) and name.ends_with("s")
-        var length = name.length()
+        var length = name.length
         var singular = name.slice(0, length - 1)
         crash singular
         return function_names.contains(singular)
@@ -110,7 +110,7 @@ func first_call_in_binary(
         next = call_left_link_of(lowest)
     }
     var found = first_call_in(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while not found and index >= 0 {
         var link = links[index]
         crash link
@@ -145,7 +145,7 @@ func refuse(
         text = "'{inner_text}' is called inside the range '{range_text}': compute it first into a named 'var' and write the name"
     }
     var made_class = constructed_class(inner)
-    if not made_class.is_empty() {
+    if not made_class.is_empty {
         var plain_name = names.snake_case_of(made_class)
         var named = untaken_name(plain_name, found.function_name)
         text = "'{inner_text}' is constructed inside an argument of '{outer_text}': a constructor call is never an argument, so make it first on a line of its own, 'var {named} = {inner_text}', and pass '{named}'"
@@ -153,7 +153,7 @@ func refuse(
     var problem = Diagnostics.Problem(path, found.line, text)
     problem.class_name = class_name
     problem.function_name = found.function_name
-    problem.is_among_the_attributes = found.function_name.is_empty()
+    problem.is_among_the_attributes = found.function_name.is_empty
     gathered.mistakes.append(problem)
 }
 
@@ -222,13 +222,13 @@ func check_a_hoist(
     taken: List<String>,
     symbols: Symbols.SymbolTable,
 ): Validators.Answer {
-    fallback not function_name.is_empty()
+    fallback not function_name.is_empty
     var library = Mapping.LibraryFile()
     fallback not library.is_written_by_the_compiler(walk.file.path)
     fallback made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     var made_class = constructed_class(made)
-    fallback not made_class.is_empty()
-    fallback made.arguments.count() != 1 or not may_be_a_conversion(symbols, walk, made)
+    fallback not made_class.is_empty
+    fallback made.arguments.count != 1 or not may_be_a_conversion(symbols, walk, made)
     crash made.callee
     var callee_printer = Printers.Spite.ExpressionPrinter(made.callee)
     var made_written = callee_printer.text()
@@ -255,7 +255,7 @@ func hoisted_name(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression): S
 
 func declares_in(walk: AbstractSyntaxTree.Walk, function_name: String, named: String): Boolean {
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
         var is_a_local = statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == named
@@ -277,7 +277,7 @@ func may_be_a_conversion(
     var written = printer.text()
     var found = symbols.class_files_of(written, walk.file.namespace)
     var index = 0
-    while index < found.count() {
+    while index < found.count {
         var class_file = found[index]
         var tree = symbols.files[class_file.path]
         if not tree {

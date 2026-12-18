@@ -41,13 +41,13 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
 func found(): Dictionary<String, Integer> {
     var kept = Dictionary<String, Integer>()
     high.built_functions.each(note_a_candidate)
-    if elements.is_empty() {
+    if elements.is_empty {
         return kept
     }
     high.built_functions.each(check_a_function)
-    var keys = elements.keys()
+    var keys = elements.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var list_key = keys[index]
         keep_if_clean(kept, list_key)
         index = index + 1
@@ -127,7 +127,7 @@ func is_a_plain_class(model: Model.ClassModel): Boolean {
     var written = model.file.path.replace("\\", "/")
     fallback not library.holds(written) and not model.is_singleton
     fallback not model.function_named("drop") and not layout.is_back_held(model.key)
-    fallback not model.declared_attributes.is_empty()
+    fallback not model.declared_attributes.is_empty
     return model.declared_attributes.all(is_a_plain_attribute)
 }
 
@@ -143,9 +143,9 @@ func rule_out(list_key: String) {
 }
 
 func rule_out_the_lists_of(element_key: String) {
-    var keys = elements.keys()
+    var keys = elements.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var list_key = keys[index]
         var element = elements[list_key]
         if element and element == element_key {
@@ -156,7 +156,7 @@ func rule_out_the_lists_of(element_key: String) {
 }
 
 func is_an_element(class_key: String): Boolean {
-    var held = elements.values()
+    var held = elements.values
     return held.contains(class_key)
 }
 
@@ -171,7 +171,7 @@ func list_key_of(value: Compiler.Value?): String {
 
 func check_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     var function_key = function.function.key()
-    fallback live.is_empty() or live.contains(function_key)
+    fallback live.is_empty or live.contains(function_key)
     var owner_key = function.function.owner
     if elements.contains(owner_key) {
         check_a_list_function(function, owner_key)
@@ -219,7 +219,7 @@ func reads_only_parts_of_items(function: HighIntermediaryRepresentation.HighFunc
 
 func count_item_reads(value: Compiler.Value?) {
     var index = 0
-    while index < item_names.count() {
+    while index < item_names.count {
         var name = item_names[index]
         item_reads = item_reads + uses.in_value(value, name)
         index = index + 1
@@ -228,7 +228,7 @@ func count_item_reads(value: Compiler.Value?) {
 
 func count_item_reads_in(statement: Compiler.Statement) {
     var index = 0
-    while index < item_names.count() {
+    while index < item_names.count {
         var name = item_names[index]
         item_reads = item_reads + uses.in_statement(statement, name)
         index = index + 1
@@ -240,7 +240,7 @@ func names_only_items(block: HighIntermediaryRepresentation.Statements.Block?): 
         return true
     }
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         fallback names_only_items_in(statement)
         index = index + 1
@@ -379,7 +379,7 @@ func count_parts_in_a_chain(operation: HighIntermediaryRepresentation.Values.Mac
         next = count_parts_left_link_of(lowest)
     }
     count_parts(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -569,7 +569,7 @@ func count_a_value_in_a_chain(operation: HighIntermediaryRepresentation.Values.M
         next = count_a_value_left_link_of(lowest)
     }
     count_a_value(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -631,7 +631,7 @@ func allow(name: String) {
 func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         walk_a_statement(block.statements, index, statement)
         index = index + 1
@@ -659,7 +659,7 @@ func walk_a_declare(
     declare: HighIntermediaryRepresentation.Statements.Declare,
 ) {
     var list_key = proven_read_list(declare.value)
-    if list_key.is_empty() {
+    if list_key.is_empty {
         walk_a_value(declare.value)
         return
     }
@@ -689,7 +689,7 @@ func got_list(value: Compiler.Value?): String {
     if value.class == HighIntermediaryRepresentation.Values.Call {
         var list_key = list_key_of(value.receiver)
         var is_a_get = value.function.name == "get_at" and value.function.owner == list_key
-        if not list_key.is_empty() and is_a_get {
+        if not list_key.is_empty and is_a_get {
             return list_key
         }
     }
@@ -776,7 +776,7 @@ func walk_an_object(object: Compiler.Value?) {
         return
     }
     var list_key = proven_read_list(object)
-    if not list_key.is_empty() {
+    if not list_key.is_empty {
         walk_a_proven_read(object)
         return
     }
@@ -824,7 +824,7 @@ func walk_a_value_in_a_chain(operation: HighIntermediaryRepresentation.Values.Ma
         next = walk_a_value_left_link_of(lowest)
     }
     walk_a_value(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -843,7 +843,7 @@ func walk_a_value_left_link_of(
 
 func walk_a_tested(tested: Compiler.Value?) {
     var list_key = got_list(tested)
-    if list_key.is_empty() {
+    if list_key.is_empty {
         walk_a_value(tested)
         return
     }
@@ -852,11 +852,11 @@ func walk_a_tested(tested: Compiler.Value?) {
 
 func walk_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion) {
     var list_key = proven_read_list(conversion)
-    if not list_key.is_empty() {
+    if not list_key.is_empty {
         rule_out(list_key)
     }
     var moved = list_key_of(conversion.converted)
-    if not moved.is_empty() and conversion.kind != 'nullable' and conversion.kind != 'present' {
+    if not moved.is_empty and conversion.kind != 'nullable' and conversion.kind != 'present' {
         rule_out(moved)
     }
     walk_a_value(conversion.converted)
@@ -864,7 +864,7 @@ func walk_a_conversion(conversion: HighIntermediaryRepresentation.Values.Convers
 
 func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     var list_key = list_key_of(call.receiver)
-    if not list_key.is_empty() and call.function.owner == list_key {
+    if not list_key.is_empty and call.function.owner == list_key {
         walk_a_list_call(call, list_key)
         return
     }
@@ -880,7 +880,7 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
 
 func keep_a_receiver_out_of_columns(receiver: Compiler.Value?) {
     var read_from = proven_read_list(receiver)
-    if not read_from.is_empty() {
+    if not read_from.is_empty {
         keep_out_of_columns(read_from)
     }
     if receiver.class == HighIntermediaryRepresentation.Values.LocalRead {
@@ -893,7 +893,7 @@ func keep_a_receiver_out_of_columns(receiver: Compiler.Value?) {
 
 func walk_an_argument(argument: Compiler.Value) {
     var list_key = proven_read_list(argument)
-    if not list_key.is_empty() {
+    if not list_key.is_empty {
         rule_out(list_key)
     }
     walk_a_value(argument)
@@ -903,8 +903,8 @@ func walk_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list_key
     walk_a_value(call.receiver)
     var name = call.function.name
     var binding = call.function.binding_or_empty()
-    var is_a_template = not binding.member.is_empty() and is_a_kept_template(call.function)
-    var is_fused = name.starts_with("_fused_") and call.arguments.is_empty()
+    var is_a_template = not binding.member.is_empty and is_a_kept_template(call.function)
+    var is_fused = name.starts_with("_fused_") and call.arguments.is_empty
     if not called_from_outside.contains(name) and not is_a_template and not is_fused {
         rule_out(list_key)
     }

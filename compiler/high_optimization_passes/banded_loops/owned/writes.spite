@@ -62,7 +62,7 @@ func proves_a_deferral(function: Model.FunctionModel): Boolean {
         stored_changed = false
         answers = Dictionary<String, Integer>()
         var argument_origins = List<Integer>()
-        while argument_origins.count() < function.parameters.count() {
+        while argument_origins.count < function.parameters.count {
             argument_origins.append(shared)
         }
         var no_bindings = Bindings()
@@ -130,13 +130,13 @@ func proves_a_loop(
 
 # ../../../../PROOFS.md#a-call-that-only-changes-a-singleton-waits-for-the-join
 func give_up_on_a_singleton_a_call_changes() {
-    fallback not deferred.is_empty() and not read_singletons.is_empty()
+    fallback not deferred.is_empty and not read_singletons.is_empty
     touched_singletons = List<String>()
     walked_deferred = List<String>()
     touches_any_singleton = false
     deferred.each(touch_from_a_deferred)
     var index = 0
-    while index < read_singletons.count() {
+    while index < read_singletons.count {
         var key = read_singletons[index]
         if touches_any_singleton or touched_singletons.contains(key) {
             var model = high.model.class_named(key)
@@ -200,9 +200,9 @@ func give_up(reason: String) {
 }
 
 func studied_place(): String {
-    var last = studying_names.last()
+    var last = studying_names.last
     fallback last
-    var programs = studying_the_programs.last()
+    var programs = studying_the_programs.last
     if programs and programs != last {
         return " (in `{last}`, reached from `{programs}`)"
     }
@@ -211,7 +211,7 @@ func studied_place(): String {
 
 func shown_name(function: Model.FunctionModel): String {
     var parts = function.owner.split(".")
-    var owner = parts.last()
+    var owner = parts.last
     crash owner
     return "{owner}.{function.name}"
 }
@@ -295,7 +295,7 @@ func context_key(
     var key = function.key()
     var shown = "{key}|{this_origin}"
     var index = 0
-    while index < argument_origins.count() {
+    while index < argument_origins.count {
         var origin = argument_origins[index]
         shown = "{shown},{origin}"
         index = index + 1
@@ -333,7 +333,7 @@ func study(
     var current = Study(this_origin)
     current.bindings = bindings
     var index = 0
-    while index < function.parameters.count() and index < argument_origins.count() {
+    while index < function.parameters.count and index < argument_origins.count {
         var parameter = function.parameters[index]
         var origin = argument_origins[index]
         current.locals[parameter.name] = origin
@@ -393,7 +393,7 @@ func supplied(
     }
     write_through(this_origin, receiver, function.owner)
     if name == "_write_value" {
-        var value_origin = argument_origins.last()
+        var value_origin = argument_origins.last
         crash value_origin
         store(items_key, value_origin)
     }
@@ -427,7 +427,7 @@ func write_through(origin: Integer, target: Compiler.Value?, class_key: String) 
     }
     fallback has(origin, owned)
     var edge = edge_of(target)
-    if edge.is_empty() {
+    if edge.is_empty {
         add_once(walked_classes, class_key)
         return
     }
@@ -469,7 +469,7 @@ func note_a_local(current: Study, name: String, origin: Integer) {
 }
 
 func ends_the_program(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
-    var last = block.statements.last()
+    var last = block.statements.last
     if last and last.class == HighIntermediaryRepresentation.Statements.Stop {
         return not last.then
     }
@@ -483,7 +483,7 @@ func read_block(current: Study, block: HighIntermediaryRepresentation.Statements
         return
     }
     var index = 0
-    while index < block.statements.count() and not gave_up {
+    while index < block.statements.count and not gave_up {
         var statement = block.statements[index]
         read_statement(current, statement)
         index = index + 1
@@ -534,7 +534,7 @@ func read_an_evaluation(current: Study, evaluated: HighIntermediaryRepresentatio
     }
     var value = evaluated.value
     if current.is_a_loop_body and value.class == HighIntermediaryRepresentation.Values.Call and is_the_slot_write(current, value) {
-        var slot_value = value.arguments.last()
+        var slot_value = value.arguments.last
         fallback reads(current, slot_value)
         return
     }
@@ -542,12 +542,12 @@ func read_an_evaluation(current: Study, evaluated: HighIntermediaryRepresentatio
 }
 
 func is_the_slot_write(current: Study, call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.function.name == "set_at" and call.arguments.count() == 2
+    fallback call.function.name == "set_at" and call.arguments.count == 2
     var places = HighOptimizationPasses.BandedLoops.Places()
     var is_its_own = places.is_the_same(call.receiver, current.slot)
     var is_its_answer = places.is_the_same(call.receiver, answer_slot)
     fallback is_its_own or is_its_answer
-    var position = call.arguments.first()
+    var position = call.arguments.first
     fallback position and position.class == HighIntermediaryRepresentation.Values.LocalRead
     return position.name == current.index_name
 }
@@ -582,7 +582,7 @@ func read_an_answer(current: Study, returned: HighIntermediaryRepresentation.Sta
 
 func read_a_stop(current: Study, stop: HighIntermediaryRepresentation.Statements.Stop) {
     var index = 0
-    while index < stop.shown.count() {
+    while index < stop.shown.count {
         var shown = stop.shown[index]
         fallback reads(current, shown)
         index = index + 1
@@ -660,7 +660,7 @@ func origin_of_a_chain(current: Study, operation: HighIntermediaryRepresentation
         next = origin_left_link_of(lowest)
     }
     var known = reads(current, lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -728,7 +728,7 @@ func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Value
     }
     if is_a_call_on_another_singleton(call) {
         var index = 0
-        while index < call.arguments.count() {
+        while index < call.arguments.count {
             var argument = call.arguments[index]
             fallback reads(current, argument)
             index = index + 1
@@ -751,7 +751,7 @@ func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Value
 func bindings_of(current: Study, function: Model.FunctionModel, arguments: List<Compiler.Value>): Bindings {
     var bindings = Bindings()
     var index = 0
-    while index < arguments.count() and index < function.parameters.count() {
+    while index < arguments.count and index < function.parameters.count {
         var argument = arguments[index]
         var parameter = function.parameters[index]
         bind_an_argument(current, bindings, parameter.name, argument)
@@ -784,10 +784,10 @@ func is_a_deferred_call(current: Study, call: HighIntermediaryRepresentation.Val
     fallback not function.answer and not function.is_a_constructor()
     var function_key = function.key()
     fallback built_by_key.contains(function_key)
-    fallback call.arguments.count() == function.parameters.count()
-    fallback call.arguments.count() <= most_deferred_arguments
+    fallback call.arguments.count == function.parameters.count
+    fallback call.arguments.count <= most_deferred_arguments
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         fallback is_a_deferred_argument(argument)
         fallback reads(current, argument)
@@ -803,7 +803,7 @@ func keep_the_deferred() {
 
 # ../../../../PROOFS.md#a-call-that-only-changes-a-singleton-waits-for-the-join
 func is_a_handed_text(value: Compiler.Value?): Boolean {
-    fallback not confined_owner.is_empty() and value
+    fallback not confined_owner.is_empty and value
     var of_type = value.value_type
     return of_type.kind == 'object' and of_type.name == "String"
 }
@@ -811,7 +811,7 @@ func is_a_handed_text(value: Compiler.Value?): Boolean {
 # ../../../../PROOFS.md#a-list-used-only-as-a-set
 # ../../../../PROOFS.md#a-call-that-only-changes-a-singleton-waits-for-the-join
 func is_a_call_on_another_singleton(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback not confined_owner.is_empty()
+    fallback not confined_owner.is_empty
     fallback call.receiver and call.receiver.value_type.kind == 'object'
     var owner = call.receiver.value_type.name
     fallback owner != confined_owner
@@ -861,7 +861,7 @@ func is_a_deferred_argument(argument: Compiler.Value): Boolean {
 func defer(function: Model.FunctionModel) {
     var key = function.key()
     var index = 0
-    while index < deferred.count() {
+    while index < deferred.count {
         var known = deferred[index]
         fallback known.key() != key
         index = index + 1
@@ -899,7 +899,7 @@ func is_plain_receiver(receiver: Compiler.Value?): Boolean {
 func origins_of(current: Study, values: List<Compiler.Value>): List<Integer> {
     var origins = List<Integer>()
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         var origin = origin_of(current, value)
         origins.append(origin)
@@ -912,7 +912,7 @@ func origin_of_a_making(current: Study, made: HighIntermediaryRepresentation.Val
     var argument_origins = origins_of(current, made.arguments)
     var class_key = made.value_type.name
     var model = high.model.class_named(class_key)
-    if not model or not made.foreign_place.is_empty() {
+    if not model or not made.foreign_place.is_empty {
         give_up("it makes a `{class_key}` it cannot follow")
         return shared
     }
@@ -939,12 +939,12 @@ func origin_of_a_making(current: Study, made: HighIntermediaryRepresentation.Val
 }
 
 func add_the_reached(reached: List<String>) {
-    var keys = answers.keys()
+    var keys = answers.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var context = keys[index]
         var parts = context.split("|")
-        var key = parts.first()
+        var key = parts.first
         crash key
         if not reached.contains(key) {
             reached.append(key)

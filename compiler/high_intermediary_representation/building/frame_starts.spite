@@ -47,7 +47,7 @@ func FrameStarts(starting_context: Context, starting_built: List<HighIntermediar
 func start_the_calls() {
     built.each(note_a_body)
     built.each(find_frame_loops)
-    fallback not owners.is_empty()
+    fallback not owners.is_empty
     ignores_the_waits = true
     var may_start = owners.any(may_start_a_call)
     ignores_the_waits = false
@@ -65,7 +65,7 @@ func start_the_calls() {
 # ../../../OPTIMIZATIONS.md#a-frame-loop-with-nothing-to-start-studies-nothing
 func may_start_a_call(owner_key: String): Boolean {
     gather_the_candidates(owner_key)
-    return not candidates.is_empty()
+    return not candidates.is_empty
 }
 
 func note_a_body(high: HighIntermediaryRepresentation.HighFunction) {
@@ -77,7 +77,7 @@ func study_every_function() {
     facts = Facts(context.program, built, no_exclusions)
     var keys = List<String>()
     var index = 0
-    while index < built.count() {
+    while index < built.count {
         var high = built[index]
         var key = high.function.key()
         bodies[key] = high
@@ -94,7 +94,7 @@ func mentions(): FrameMentions {
 func find_frame_loops(high: HighIntermediaryRepresentation.HighFunction) {
     var owner = context.program.class_named(high.function.owner)
     fallback owner
-    var is_generic = owner.bound_types.count() > 0
+    var is_generic = owner.bound_types.count > 0
     fallback not is_generic and not library.holds(owner.file.path)
     current_key = high.function.key()
     bodies[current_key] = high
@@ -155,7 +155,7 @@ func block_sleeps(block: HighIntermediaryRepresentation.Statements.Block): Boole
     var found_calls = mentions()
     found_calls.gather_block(block)
     var index = 0
-    while index < found_calls.calls.count() {
+    while index < found_calls.calls.count {
         var call = found_calls.calls[index]
         if call.function.key() == "Program.sleep" or sleeps_through(call) {
             return true
@@ -180,13 +180,13 @@ func settle_the_functions_reached_from(first_key: String) {
     var on_the_way = Dictionary<String, Boolean>()
     on_the_way[first_key] = true
     var index = 0
-    while index < reached.count() {
+    while index < reached.count {
         var key = reached[index]
         note_the_calls_of(key)
         var callees = own_callees[key]
         crash callees
         var callee_index = 0
-        while callee_index < callees.count() {
+        while callee_index < callees.count {
             var callee = callees[callee_index]
             if not settled_functions.contains(callee) and not on_the_way.contains(callee) {
                 reached.append(callee)
@@ -206,7 +206,7 @@ func note_the_calls_of(key: String) {
         var found_calls = mentions()
         found_calls.gather_block(high.body)
         var index = 0
-        while index < found_calls.calls.count() {
+        while index < found_calls.calls.count {
             var call = found_calls.calls[index]
             var called = call.function.key()
             if called == "Program.sleep" {
@@ -225,7 +225,7 @@ func spread_the_sleep(reached: List<String>) {
     while changed {
         changed = false
         var index = 0
-        while index < reached.count() {
+        while index < reached.count {
             var key = reached[index]
             if not sleeping_functions.contains(key) and calls_a_sleeper(key) {
                 sleeping_functions[key] = true
@@ -235,7 +235,7 @@ func spread_the_sleep(reached: List<String>) {
         }
     }
     var settled_index = 0
-    while settled_index < reached.count() {
+    while settled_index < reached.count {
         var key = reached[settled_index]
         settled_functions[key] = true
         settled_index = settled_index + 1
@@ -246,7 +246,7 @@ func calls_a_sleeper(key: String): Boolean {
     var callees = own_callees[key]
     crash callees
     var index = 0
-    while index < callees.count() {
+    while index < callees.count {
         var callee = callees[index]
         if sleeping_functions.contains(callee) {
             return true
@@ -267,7 +267,7 @@ func start_in_a_class(owner_key: String) {
     var owner = context.program.class_named(owner_key)
     crash owner
     var candidate_index = 0
-    while candidate_index < candidates.count() {
+    while candidate_index < candidates.count {
         var candidate = candidates[candidate_index]
         decide(candidate, owner.file.path, frame_attribute)
         candidate_index = candidate_index + 1
@@ -279,7 +279,7 @@ func gather_the_candidates(owner_key: String) {
     frame_functions = List<String>()
     candidates = List<HighIntermediaryRepresentation.Statements.Evaluate>()
     var index = 0
-    while index < loop_bodies.count() {
+    while index < loop_bodies.count {
         var body = loop_bodies[index]
         if is_owned_by(index, owner_key) {
             note_frame_functions(body)
@@ -287,7 +287,7 @@ func gather_the_candidates(owner_key: String) {
         index = index + 1
     }
     var function_index = 0
-    while function_index < frame_functions.count() {
+    while function_index < frame_functions.count {
         var key = frame_functions[function_index]
         var high = bodies[key]
         crash high
@@ -307,7 +307,7 @@ func note_frame_functions(block: HighIntermediaryRepresentation.Statements.Block
     var found_calls = mentions()
     found_calls.gather_block(block)
     var index = 0
-    while index < found_calls.calls.count() {
+    while index < found_calls.calls.count {
         var call = found_calls.calls[index]
         var key = call.function.key()
         var is_new = not frame_functions.contains(key) and bodies.contains(key)
@@ -320,7 +320,7 @@ func note_frame_functions(block: HighIntermediaryRepresentation.Statements.Block
 
 func collect_the_candidates(owner_key: String) {
     var index = 0
-    while index < loop_bodies.count() {
+    while index < loop_bodies.count {
         var body = loop_bodies[index]
         var holder = loop_holders[index]
         crash holder
@@ -331,7 +331,7 @@ func collect_the_candidates(owner_key: String) {
         index = index + 1
     }
     var function_index = 0
-    while function_index < frame_functions.count() {
+    while function_index < frame_functions.count {
         var key = frame_functions[function_index]
         var high = bodies[key]
         crash high
@@ -395,7 +395,7 @@ func is_a_started_value(value: Compiler.Value?): Boolean {
 }
 
 func is_a_started_call(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    var shaped = call.arguments.is_empty() and call.value_type.is_nothing() and not call.function.is_a_constructor()
+    var shaped = call.arguments.is_empty and call.value_type.is_nothing() and not call.function.is_a_constructor()
     fallback shaped and is_a_frame_path(call.receiver)
     crash call.receiver
     var waiting = mentions()
@@ -405,13 +405,13 @@ func is_a_started_call(call: HighIntermediaryRepresentation.Values.Call): Boolea
 }
 
 func is_a_started_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall): Boolean {
-    var shaped = call.arguments.is_empty() and call.value_type.is_nothing()
+    var shaped = call.arguments.is_empty and call.value_type.is_nothing()
     fallback shaped and is_a_frame_path(call.receiver)
     var waiting = mentions()
     var any_waits = false
     var fillers = context.program.fillers_of(call.shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         fallback is_a_started_class(filler)
         if ignores_the_waits or waiting.waits_by_key("{filler.name}.{call.member.name}") {
@@ -450,7 +450,7 @@ func is_rooted(object: Compiler.Value?): Boolean {
 }
 
 func is_an_item_read(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.function.name == "get_at" and call.arguments.count() == 1
+    fallback call.function.name == "get_at" and call.arguments.count == 1
     var position = call.arguments[0]
     var is_a_name = position.class == HighIntermediaryRepresentation.Values.LocalRead
     var is_a_literal = position.class == HighIntermediaryRepresentation.Values.WholeNumber
@@ -460,10 +460,10 @@ func is_an_item_read(call: HighIntermediaryRepresentation.Values.Call): Boolean 
 
 func decide(candidate: HighIntermediaryRepresentation.Statements.Evaluate, path: String, frame_attribute: String) {
     var reason = started_side_reason(candidate.value)
-    if reason.is_empty() and not frame_attribute.is_empty() {
+    if reason.is_empty and not frame_attribute.is_empty {
         reason = "the frame loop writes `{frame_attribute}` from a value it read before a wait, and the call could write it while the frame waits"
     }
-    if reason.is_empty() {
+    if reason.is_empty {
         start(candidate)
     } else {
         hold(candidate, path, reason)
@@ -540,7 +540,7 @@ func started_side_reason(value: Compiler.Value?): String {
     }
     var reached = reach_from(keys)
     var found_in = first_carried_write(reached)
-    fallback not found_in.is_empty()
+    fallback not found_in.is_empty
     if found_list {
         return "{found_in} passes a value read before a wait to a change of a list or dictionary, and the frame could write it while the call waits"
     }
@@ -550,7 +550,7 @@ func started_side_reason(value: Compiler.Value?): String {
 func add_filler_keys(call: HighIntermediaryRepresentation.Values.ShapeCall, keys: List<String>) {
     var fillers = context.program.fillers_of(call.shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         keys.append("{filler.name}.{call.member.name}")
         index = index + 1
@@ -561,7 +561,7 @@ func frame_side_write(owner_key: String): String {
     var keys = List<String>()
     var reachable = List<String>()
     var body_index = 0
-    while body_index < loop_bodies.count() {
+    while body_index < loop_bodies.count {
         var body = loop_bodies[body_index]
         var holder = loop_holders[body_index]
         crash holder
@@ -576,7 +576,7 @@ func frame_side_write(owner_key: String): String {
     }
     append_all(frame_functions, keys)
     var function_index = 0
-    while function_index < frame_functions.count() {
+    while function_index < frame_functions.count {
         var key = frame_functions[function_index]
         var high = bodies[key]
         crash high
@@ -586,14 +586,14 @@ func frame_side_write(owner_key: String): String {
     var reached = reach_from(reachable)
     append_all(reached, keys)
     var found_in = first_carried_write(keys)
-    fallback not found_in.is_empty()
+    fallback not found_in.is_empty
     return found_attribute
 }
 
 func add_frame_callees(block: HighIntermediaryRepresentation.Statements.Block?, into: List<String>) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         add_statement_callees(statement, into)
         index = index + 1
@@ -625,7 +625,7 @@ func add_evaluation_callees(evaluated: HighIntermediaryRepresentation.Statements
 
 func append_all(added: List<String>, into: List<String>) {
     var index = 0
-    while index < added.count() {
+    while index < added.count {
         var key = added[index]
         into.append(key)
         index = index + 1
@@ -659,7 +659,7 @@ func reach_from(keys: List<String>): List<String> {
     var reached = List<String>()
     var pending = List<String>()
     append_all(keys, pending)
-    while not pending.is_empty() {
+    while not pending.is_empty {
         var key = pending.remove_last()
         crash key
         if not reached.contains(key) and is_a_built_function(key) {
@@ -692,7 +692,7 @@ func callees_of(key: String): List<String> {
 
 func first_carried_write(keys: List<String>): String {
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var waiting = mentions()
         var is_studied = is_a_built_function(key) and waiting.waits_by_key(key)
@@ -706,7 +706,7 @@ func first_carried_write(keys: List<String>): String {
 
 func summarise_the_returns() {
     var index = 0
-    while index < built.count() {
+    while index < built.count {
         var high = built[index]
         var key = high.function.key()
         var waiting = mentions()
@@ -833,20 +833,20 @@ func derive(name: String, seen: FrameMentions) {
     var sources = List<String>()
     append_all(seen.read_attributes, sources)
     var index = 0
-    while index < seen.locals.count() {
+    while index < seen.locals.count {
         var local = seen.locals[index]
         var source = source_of(local)
-        if not source.is_empty() {
+        if not source.is_empty {
             sources.append(source)
         }
         index = index + 1
     }
     var answered = answered_source(seen)
-    if not answered.is_empty() {
+    if not answered.is_empty {
         carried[name] = answered
-    } else if seen.waits and not sources.is_empty() {
+    } else if seen.waits and not sources.is_empty {
         carried[name] = sources.join(",")
-    } else if not sources.is_empty() {
+    } else if not sources.is_empty {
         derived[name] = sources.join(",")
     }
 }
@@ -865,13 +865,13 @@ func source_of(local: String): String {
 
 func answered_source(seen: FrameMentions): String {
     var index = 0
-    while index < seen.calls.count() {
+    while index < seen.calls.count {
         var call = seen.calls[index]
         var called_key = call.function.key()
         var source = returns_carried[called_key]
         if source {
             var answered = passed_source(call, source)
-            if not answered.is_empty() {
+            if not answered.is_empty {
                 return answered
             }
         }
@@ -886,16 +886,16 @@ func passed_source(call: HighIntermediaryRepresentation.Values.Call, source: Str
     }
     var sources = List<String>()
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         var seen = mentions()
         seen.gather(argument)
         append_all(seen.read_attributes, sources)
         var local_index = 0
-        while local_index < seen.locals.count() {
+        while local_index < seen.locals.count {
             var local = seen.locals[local_index]
             var local_source = source_of(local)
-            if not local_source.is_empty() {
+            if not local_source.is_empty {
                 sources.append(local_source)
             }
             local_index = local_index + 1
@@ -921,7 +921,7 @@ func walk_an_attribute_write(write: HighIntermediaryRepresentation.Statements.As
 
 func carries_a_parameter(locals: List<String>): Boolean {
     var index = 0
-    while index < locals.count() {
+    while index < locals.count {
         var local = locals[index]
         var source = carried[local]
         if source and is_from_a_parameter(source) {
@@ -948,7 +948,7 @@ func note_a_parameter_write(attribute: String) {
 func walk_a_return(value: Compiler.Value?) {
     var seen = walk_value(value)
     var index = 0
-    while index < seen.locals.count() {
+    while index < seen.locals.count {
         var local = seen.locals[index]
         var source = carried[local]
         if source {
@@ -960,7 +960,7 @@ func walk_a_return(value: Compiler.Value?) {
 
 func carries_into(locals: List<String>, attribute: String): Boolean {
     var index = 0
-    while index < locals.count() {
+    while index < locals.count {
         var local = locals[index]
         var source = carried[local]
         if source and matches(source, attribute) {
@@ -989,9 +989,9 @@ func is_a_made_local(object: Compiler.Value?): Boolean {
 }
 
 func carry_everything() {
-    var names = derived.keys()
+    var names = derived.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var source = derived[name]
         crash source
@@ -1003,12 +1003,12 @@ func carry_everything() {
 
 func check_a_passing(call: HighIntermediaryRepresentation.Values.Call) {
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         var seen = mentions()
         seen.gather(argument)
         var source = carried_source_in(seen.locals)
-        if not source.is_empty() {
+        if not source.is_empty {
             check_a_carried_argument(call, source)
         }
         check_a_handed_value(call, seen)
@@ -1023,7 +1023,7 @@ func check_a_handed_value(call: HighIntermediaryRepresentation.Values.Call, seen
     fallback written
     var handed = handed_sources(seen)
     var index = 0
-    while index < written.count() {
+    while index < written.count {
         var attribute = written[index]
         if handed.contains(attribute) {
             note_found(attribute)
@@ -1039,7 +1039,7 @@ func handed_sources(seen: FrameMentions): List<String> {
     var names = List<String>()
     append_all(seen.read_attributes, names)
     var index = 0
-    while index < seen.locals.count() {
+    while index < seen.locals.count {
         var local = seen.locals[index]
         var source = source_of(local)
         var parts = source.split(",")
@@ -1051,7 +1051,7 @@ func handed_sources(seen: FrameMentions): List<String> {
 
 func carried_source_in(locals: List<String>): String {
     var index = 0
-    while index < locals.count() {
+    while index < locals.count {
         var local = locals[index]
         var source = carried[local]
         if source {
@@ -1069,7 +1069,7 @@ func check_a_carried_argument(call: HighIntermediaryRepresentation.Values.Call, 
         var key = call.function.key()
         var seen = List<String>()
         var attribute = attribute_written_by(key, source, seen)
-        if not attribute.is_empty() {
+        if not attribute.is_empty {
             note_found(attribute)
         }
         if is_from_a_parameter(source) {
@@ -1090,7 +1090,7 @@ func add_the_writes(key: String, into: List<String>, visited: List<String>) {
     crash written_here and called_here
     append_all(written_here, into)
     var index = 0
-    while index < called_here.count() {
+    while index < called_here.count {
         var callee = called_here[index]
         add_the_writes(callee, into, visited)
         index = index + 1
@@ -1142,7 +1142,7 @@ func attribute_written_by(key: String, source: String, seen: List<String>): Stri
     var called_here = gathered_callees[key]
     crash written_here and called_here
     var index = 0
-    while index < written_here.count() {
+    while index < written_here.count {
         var attribute = written_here[index]
         if matches(source, attribute) {
             return attribute
@@ -1150,10 +1150,10 @@ func attribute_written_by(key: String, source: String, seen: List<String>): Stri
         index = index + 1
     }
     var callee_index = 0
-    while callee_index < called_here.count() {
+    while callee_index < called_here.count {
         var callee = called_here[callee_index]
         var written = attribute_written_by(callee, source, seen)
-        if not written.is_empty() {
+        if not written.is_empty {
             return written
         }
         callee_index = callee_index + 1

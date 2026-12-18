@@ -7,7 +7,7 @@ func add_the_classes(host: Model.ReloadHost, high: HighIntermediaryRepresentatio
     crash high.layout
     var layout = high.layout
     var index = 0
-    while index < high.model.order.count() {
+    while index < high.model.order.count {
         var model = high.model.order[index]
         var id = layout.class_ids[model.key]
         if id {
@@ -22,9 +22,9 @@ func add_the_classes(host: Model.ReloadHost, high: HighIntermediaryRepresentatio
 
 # ../../HOT_RELOAD.md#the-manifest
 func add_the_compilers_classes(host: Model.ReloadHost, layout: HighIntermediaryRepresentation.Layout) {
-    var keys = layout.class_ids.keys()
+    var keys = layout.class_ids.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var id = layout.class_ids[key]
         crash id
@@ -37,7 +37,7 @@ func add_the_compilers_classes(host: Model.ReloadHost, layout: HighIntermediaryR
 
 func add_the_enums(host: Model.ReloadHost, model: Model.ClassModel) {
     var index = 0
-    while index < model.enums.count() {
+    while index < model.enums.count {
         var enumeration = model.enums[index]
         var values = enumeration.described()
         host.add_an_enum("{model.key}.{enumeration.name}", values)
@@ -47,11 +47,11 @@ func add_the_enums(host: Model.ReloadHost, model: Model.ClassModel) {
 
 func add_the_files(host: Model.ReloadHost, program_model: Model.ProgramModel) {
     var index = 0
-    while index < program_model.order.count() {
+    while index < program_model.order.count {
         var model = program_model.order[index]
         var paths = model.file.written_paths()
         var path_index = 0
-        while path_index < paths.count() {
+        while path_index < paths.count {
             var written = paths[path_index]
             add_a_file(host, written)
             path_index = path_index + 1
@@ -63,7 +63,7 @@ func add_the_files(host: Model.ReloadHost, program_model: Model.ProgramModel) {
 func add_a_file(host: Model.ReloadHost, written: String) {
     var path = written.replace("\\", "/")
     var is_typed_code = library.is_typed_code(path)
-    var is_program_code = not path.is_empty() and not library.holds(path) or is_typed_code
+    var is_program_code = not path.is_empty and not library.holds(path) or is_typed_code
     fallback is_program_code
     var digest = built_digest_of(path)
     host.add_a_file(path, digest)
@@ -87,16 +87,16 @@ func digest_of_file(path: String): String {
         return "missing"
     }
     var digest = Model.Digest()
-    var bytes_count = bytes.count()
+    var bytes_count = bytes.count
     digest.add_bytes(bytes, 0, bytes_count)
     return digest.digest_text()
 }
 
 # ../../HOT_RELOAD.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
 func add_the_lowered(host: Model.ReloadHost, low: LowIntermediaryRepresentation.LoweredProgram) {
-    var keys = low.lowered_digests.keys()
+    var keys = low.lowered_digests.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var digest = low.lowered_digests[key]
         crash digest
@@ -121,7 +121,7 @@ func add_the_quick_calls(host: Model.ReloadHost, high: HighIntermediaryRepresent
     host.quick_calls = List<String>()
     var reads = HighIntermediaryRepresentation.LineReads(high)
     var index = 0
-    while index < high.quick_calls.count() {
+    while index < high.quick_calls.count {
         var call = high.quick_calls[index]
         var parts = call.split("\t")
         var name = parts[0]
@@ -139,13 +139,13 @@ func add_the_proofs(host: Model.ReloadHost, high: HighIntermediaryRepresentation
     host.attribute_numbers = Dictionary<String, String>()
     host.unread = List<String>()
     crash high.context
-    var present = high.context.presence.present_attributes.keys()
+    var present = high.context.presence.present_attributes.keys
     present.each(host.add_a_present_attribute)
     high.left_unread.each(host.add_an_unread)
     var uses = HighIntermediaryRepresentation.AttributeUses()
-    var numbered = high.numbers_nothing_writes.keys()
+    var numbered = high.numbers_nothing_writes.keys
     var index = 0
-    while index < numbered.count() {
+    while index < numbered.count {
         var key = numbered[index]
         var value = high.numbers_nothing_writes[key]
         var text = uses.number_text(value)

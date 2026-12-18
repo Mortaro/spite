@@ -246,11 +246,11 @@ func unsigned_answer(
     left_bits: Long,
     right_bits: Long,
 ): Held? {
-    var left = left_bits.bits_as_unsigned()
-    var right = right_bits.bits_as_unsigned()
+    var left = left_bits.bits_as_unsigned
+    var right = right_bits.bits_as_unsigned
     var answer = unsigned_operated(operator, left, right)
     fallback answer
-    var bits = answer.bits_as_signed()
+    var bits = answer.bits_as_signed
     return whole_held(bits)
 }
 
@@ -263,8 +263,8 @@ func whole_operated(
 ): Held? {
     if is_a_comparison(operator) {
         if is_unsigned_long(left_type) {
-            var unsigned_left = left.bits_as_unsigned()
-            var unsigned_right = right.bits_as_unsigned()
+            var unsigned_left = left.bits_as_unsigned
+            var unsigned_right = right.bits_as_unsigned
             var unsigned_is_true = is_true_of_order(
                 operator,
                 unsigned_left < unsigned_right,
@@ -344,7 +344,7 @@ func decimal_operated(
     answer_type: String,
 ): Held? {
     if is_a_comparison(operator) {
-        fallback not left.is_not_a_number() and not right.is_not_a_number()
+        fallback not left.is_not_a_number and not right.is_not_a_number
         var is_true = is_true_of_order(operator, left < right, left == right)
         return truth_held(is_true)
     }
@@ -357,11 +357,11 @@ func decimal_operated(
         var narrow_answer = float_answer(operator, left_float, right_float)
         fallback narrow_answer
         var widened: Double = narrow_answer
-        fallback not widened.is_not_a_number()
+        fallback not widened.is_not_a_number
         return decimal_held(widened)
     }
     var answer = decimal_answer(operator, left, right)
-    fallback answer and not answer.is_not_a_number()
+    fallback answer and not answer.is_not_a_number
     return decimal_held(answer)
 }
 
@@ -371,10 +371,10 @@ func fits_a_float(number: Double): Boolean {
 }
 
 func whole_of_a_decimal(number: Double, type_name: String): Held? {
-    fallback not number.is_not_a_number()
+    fallback not number.is_not_a_number
     var lowest = 0.0 - _limit_of_a_whole
     fallback number < _limit_of_a_whole and number > lowest
-    var truncated = number.truncate()
+    var truncated = number.truncated
     var whole: Long? = truncated
     crash whole
     fallback fits(whole, type_name)
@@ -434,9 +434,9 @@ func bits_of_a_decimal(number: Double, type_name: String): Long {
     if type_name == "Float" {
         var narrow: Float? = number
         crash narrow
-        return narrow.bits()
+        return narrow.bits
     }
-    return number.bits()
+    return number.bits
 }
 
 func decimal_of_bits(bits: Long, type_name: String): Double {
@@ -444,9 +444,9 @@ func decimal_of_bits(bits: Long, type_name: String): Double {
         var masked = bits.bits_and(_low_32_bits_mask)
         var narrow_bits: UnsignedInteger? = masked
         crash narrow_bits
-        return narrow_bits.bits_as_float()
+        return narrow_bits.bits_as_float
     }
-    return bits.bits_as_double()
+    return bits.bits_as_double
 }
 
 func byte_count_of(type_name: String): Integer {

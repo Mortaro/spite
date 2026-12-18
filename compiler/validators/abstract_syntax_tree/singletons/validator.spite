@@ -68,8 +68,8 @@ func check_a_singleton_line(
     file: AbstractSyntaxTree.Shapes.SourceFile,
 ): Validators.Answer {
     fallback function.name == "is_singleton" and file.namespace != "Spite.Class"
-    fallback function.parameters.is_empty() and function.comments.is_empty() and function.body
-    fallback function.body.statements.count() == 1
+    fallback function.parameters.is_empty and function.comments.is_empty and function.body
+    fallback function.body.statements.count == 1
     var only = function.body.statements[0]
     fallback only and only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
     fallback only.value and only.value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
@@ -224,7 +224,7 @@ func scan_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
         next = scanned_left_link_of(lowest)
     }
     scan_present(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -256,7 +256,7 @@ func refuse_inline(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression, m
     var written = printer.text()
     var bound = bound_name(made_name)
     var used = bound
-    if not member.is_empty() {
+    if not member.is_empty {
         used = "{bound}.{member}"
     }
     refuse(
@@ -266,14 +266,14 @@ func refuse_inline(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression, m
 
 func bound_name(made_name: String): String {
     var segments = made_name.split(".")
-    var simple = segments.last()
+    var simple = segments.last
     crash simple
     return names.snake_case_of(simple)
 }
 
 func is_a_singleton(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
     var made_name = constructed_name(call)
-    fallback not made_name.is_empty()
+    fallback not made_name.is_empty
     fallback call.generic_arguments.all(is_a_plain_type)
     return symbols.is_a_singleton(made_name, walk.file.namespace)
 }
@@ -288,7 +288,7 @@ func is_a_plain_type(argument: AbstractSyntaxTree.Shapes.Types.GenericArgument):
 }
 
 func is_a_plain_path(path: List<String>): Boolean {
-    var head = path.first()
+    var head = path.first
     fallback head
     var first = head.byte_at(0)
     return first >= 65 and first <= 90
@@ -310,7 +310,7 @@ func refuse(text: String) {
     var problem = Diagnostics.Problem(walk.file.path, line, text)
     problem.class_name = class_name
     problem.function_name = function_name
-    problem.is_among_the_attributes = function_name.is_empty()
+    problem.is_among_the_attributes = function_name.is_empty
     gathered.mistakes.append(problem)
 }
 
@@ -377,20 +377,20 @@ func binds_alone(name: String, written: String): Boolean {
     fallback not walk.function_named(name)
     fallback not walk.assigns(name)
     var index = 0
-    while index < walk.attribute_declarations.count() {
+    while index < walk.attribute_declarations.count {
         var attribute = walk.attribute_declarations[index]
         fallback attribute.name != name or holds_the_binding(attribute.value, written)
         index = index + 1
     }
     index = 0
-    while index < walk.function_declarations.count() {
+    while index < walk.function_declarations.count {
         var function = walk.function_declarations[index]
         var parameter = function.parameters.find_by_name(name)
         fallback not parameter
         index = index + 1
     }
     index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
         if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
@@ -410,7 +410,7 @@ func holds_the_binding(value: Compiler.Expression?, written: String): Boolean {
 
 func is_a_binding(made: Compiler.Expression): Boolean {
     var index = 0
-    while index < walk.attribute_declarations.count() {
+    while index < walk.attribute_declarations.count {
         var attribute = walk.attribute_declarations[index]
         if attribute.value === made {
             return true
@@ -418,7 +418,7 @@ func is_a_binding(made: Compiler.Expression): Boolean {
         index = index + 1
     }
     index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
         if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.value === made {

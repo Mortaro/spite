@@ -18,7 +18,7 @@ func added_by(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value? {
-    fallback callee.name == "append" and call.arguments.count() == 1
+    fallback callee.name == "append" and call.arguments.count == 1
     var listed = callee.target
     fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and listed.name == "wrappers"
     crash listed.target
@@ -66,7 +66,7 @@ func wrapped_named(name: String): Model.FunctionModel? {
     var described = walk_copy.known_reflections[name]
     if described {
         var parts = described.split("|")
-        fallback parts.count() == 2
+        fallback parts.count == 2
         fallback not walks_function_values(name)
         var walks = KnownWalks(context, values)
         return walks.described_function(described)
@@ -110,7 +110,7 @@ func add(wrapped: Model.FunctionModel, holder: Model.ClassModel, wrapper: Model.
 func wrap_again_if_built(wrapped: Model.FunctionModel) {
     var key = wrapped.key()
     var index = 0
-    while index < context.built_so_far.count() {
+    while index < context.built_so_far.count {
         var built = context.built_so_far[index]
         if built.function.key() == key {
             built.body = outer_body(wrapped)
@@ -124,7 +124,7 @@ func wraps(function: Model.FunctionModel): Boolean {
     var key = function.key()
     var listed = context.wrappers_of[key]
     fallback listed
-    return not listed.is_empty()
+    return not listed.is_empty
 }
 
 # ../../../../spite_documentation/metaprogramming.md#what-a-wrapped-call-does
@@ -136,7 +136,7 @@ func outer_body(wrapped: Model.FunctionModel): HighIntermediaryRepresentation.St
     crash listed
     var next = unwrapped_body_of(wrapped)
     var next_holder = ""
-    var index = listed.count() - 1
+    var index = listed.count - 1
     while index >= 0 {
         var entry = listed[index]
         crash entry
@@ -158,7 +158,7 @@ func outer_body(wrapped: Model.FunctionModel): HighIntermediaryRepresentation.St
     var arguments = List<Compiler.Value>()
     arguments.append(own)
     var parameter_index = 0
-    while parameter_index < wrapped.parameters.count() {
+    while parameter_index < wrapped.parameters.count {
         var parameter = wrapped.parameters[parameter_index]
         var passed = HighIntermediaryRepresentation.Values.LocalRead(parameter.parameter_type, parameter.name)
         arguments.append(passed)
@@ -289,7 +289,7 @@ func copy_for(
         next_holder,
     )
     var index = 0
-    while index < wrapped.parameters.count() {
+    while index < wrapped.parameters.count {
         var parameter = wrapped.parameters[index]
         var hidden = "{call_parameter.name}_{parameter.name}"
         var passed = Model.ParameterModel(hidden, parameter.parameter_type, false)
@@ -313,7 +313,7 @@ func seed_the_call(function: Model.FunctionModel) {
     context.known_call_instances[call_name] = target
     context.known_call_types[call_name] = function.wrapping.target_type
     var index = 0
-    while index < function.wrapping.wrapped.parameters.count() {
+    while index < function.wrapping.wrapped.parameters.count {
         var parameter = function.wrapping.wrapped.parameters[index]
         var hidden = function.wrapping.argument_names[index]
         crash hidden
@@ -322,7 +322,7 @@ func seed_the_call(function: Model.FunctionModel) {
         context.known_call_arguments["{call_name}.{parameter.name}"] = internal_name
         index = index + 1
     }
-    if not function.wrapping.next_holder.is_empty() {
+    if not function.wrapping.next_holder.is_empty {
         context.known_call_holders[call_name] = function.wrapping.next_holder
     }
     context.known_call_replaces.append(call_name)
@@ -350,7 +350,7 @@ func ran_through(call_name: String, holder_key: String): Compiler.Value {
     arguments.append(own)
     var known = KnownCalls(context, values)
     var index = 0
-    while index < signature.parameters.count() {
+    while index < signature.parameters.count {
         var parameter = signature.parameters[index]
         var key = "{call_name}.{parameter.name}"
         var filled = context.known_call_arguments[key]
@@ -430,18 +430,18 @@ func wrapped_called(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, 
     function_type.signature = signature
     var argument_count = Validators.HighIntermediaryRepresentation.ArgumentCount.Validator()
     var argument_count_answer = argument_count.check_a_value_call(context, call, function_type)
-    if not argument_count_answer.mistakes.is_empty() {
+    if not argument_count_answer.mistakes.is_empty {
         context.tell(argument_count_answer)
         return values.unbuilt()
     }
     var fitting = Fitting(context, values)
     var target = target_read(wrapping)
     var arguments = List<Compiler.Value>()
-    if not wrapping.next_holder.is_empty() {
+    if not wrapping.next_holder.is_empty {
         arguments.append(target)
     }
     var index = 0
-    while index < wrapped.parameters.count() {
+    while index < wrapped.parameters.count {
         var parameter = wrapped.parameters[index]
         var argument = call.arguments[index]
         crash argument
@@ -450,7 +450,7 @@ func wrapped_called(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, 
         index = index + 1
     }
     context.need(wrapping.next)
-    if wrapping.next_holder.is_empty() {
+    if wrapping.next_holder.is_empty {
         return HighIntermediaryRepresentation.Values.Call(wrapping.next, target, arguments, "", "")
     }
     var holder = context.program.class_named(wrapping.next_holder)

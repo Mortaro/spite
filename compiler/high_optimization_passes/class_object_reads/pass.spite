@@ -15,9 +15,9 @@ var steady_attributes = SteadyAttributes()
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.will_be_lowered()
     steady = high.steady_class_object_values
-    fallback not steady.is_empty()
+    fallback not steady.is_empty
     high.built_functions.each(note_a_getter)
-    fallback not getters.is_empty()
+    fallback not getters.is_empty
     var exit_reach = ExitReach()
     var at_exit = exit_reach.of(high)
     seen_at_exit = exit_reach.objects_seen_at_exit(high)
@@ -25,7 +25,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     steady_attributes.note_the_program(high)
     var rewriting = HighOptimizationPasses.Rewriting(this)
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var built = high.built_functions[index]
         var key = built.function.key()
         if not at_exit.contains(key) {
@@ -36,7 +36,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         index = index + 1
     }
     var folded_index = 0
-    while folded_index < folded.count() {
+    while folded_index < folded.count {
         var function = folded[folded_index]
         high.replaced_functions.append(function)
         folded_index = folded_index + 1
@@ -46,8 +46,8 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
 # ../../../OPTIMIZATIONS.md#a-read-of-what-a-class-object-holds-is-its-answer
 func note_a_getter(built: HighIntermediaryRepresentation.HighFunction) {
     var function = built.function
-    fallback function.parameters.is_empty() and not function.is_a_constructor()
-    fallback built.body.statements.count() == 1
+    fallback function.parameters.is_empty and not function.is_a_constructor()
+    fallback built.body.statements.count == 1
     var statement = built.body.statements[0]
     fallback statement.class == HighIntermediaryRepresentation.Statements.Return
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.AttributeRead
@@ -173,7 +173,7 @@ func note_a_name_read(value: Compiler.Value) {
 
 # ../../../OPTIMIZATIONS.md#a-read-of-what-a-class-object-holds-is-its-answer
 func leave_out_the_unread_locals(body: HighIntermediaryRepresentation.Statements.Block) {
-    fallback not steady_locals.is_empty()
+    fallback not steady_locals.is_empty
     names_read = Dictionary<String, Boolean>()
     noting_reads = true
     var rewriting = HighOptimizationPasses.Rewriting(this)
@@ -186,7 +186,7 @@ func leave_out_of_a_block(block: HighIntermediaryRepresentation.Statements.Block
     fallback block
     var kept = List<Compiler.Statement>()
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         leave_out_inside(statement)
         if not is_an_unread_steady_local(statement) {
@@ -231,7 +231,7 @@ func is_an_unread_steady_local(statement: Compiler.Statement): Boolean {
 # ../../../OPTIMIZATIONS.md#a-read-of-what-a-class-object-holds-is-its-answer
 func steady_answer_of(value: Compiler.Value): Compiler.Value? {
     fallback value.class == HighIntermediaryRepresentation.Values.Call
-    fallback value.arguments.is_empty()
+    fallback value.arguments.is_empty
     var key = value.function.key()
     var attribute_name = getters[key]
     fallback attribute_name

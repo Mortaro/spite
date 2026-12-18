@@ -65,7 +65,7 @@ func check(
     walk.function_declarations.each(check_function)
     walk.statements.each(check_found_statement)
     walk.expressions.each(check_found_expression)
-    var respells = not respelled_types.is_empty() or not respelled_callees.is_empty()
+    var respells = not respelled_types.is_empty or not respelled_callees.is_empty
     if respells {
         gathered.fix = "write each old spelling of a class as it is spelled now"
     }
@@ -75,7 +75,7 @@ func check(
     var problem = Diagnostics.Problem(path, found_line, found_text)
     problem.class_name = class_name
     problem.function_name = found_function
-    problem.is_among_the_attributes = found_function.is_empty()
+    problem.is_among_the_attributes = found_function.is_empty
     gathered.mistakes.append(problem)
     return gathered
 }
@@ -114,7 +114,7 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     line = function.line
     function_name = function.name
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         check_type(parameter.declared_type)
         index = index + 1
@@ -163,7 +163,7 @@ func check_type(declared: Compiler.Type?) {
 
 func check_named(named: AbstractSyntaxTree.Shapes.Types.NamedType) {
     var written = named.path.join(".")
-    var is_one_name = named.path.count() == 1
+    var is_one_name = named.path.count == 1
     if is_one_name and is_respelled(written) {
         respelled_types.append(named)
         respelled_type_lines.append(line)
@@ -190,13 +190,13 @@ func check_class_name(name: String) {
         return
     }
     var spelled = new_spelling(name)
-    fallback not spelled.is_empty()
+    fallback not spelled.is_empty
     note("'{name}' is spelled '{spelled}'")
 }
 
 # ../../../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
 func check_the_respellings(): Validators.Answer {
-    fallback not respelled_types.is_empty() or not respelled_callees.is_empty()
+    fallback not respelled_types.is_empty or not respelled_callees.is_empty
     var fixable = Validators.Answer()
     fixable.fix = "write each old spelling of a class as it is spelled now"
     return fixable
@@ -206,11 +206,11 @@ func check_the_respellings(): Validators.Answer {
 func is_respelled(name: String): Boolean {
     fallback symbols.may_fix_later(path)
     fallback not symbols.find(name, namespace)
-    return not new_spelling(name).is_empty()
+    return not new_spelling(name).is_empty
 }
 
 func check_old_nullable(arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>) {
-    fallback arguments.count() == 1
+    fallback arguments.count == 1
     var argument = arguments[0]
     fallback argument.is_type
     crash argument.type_reference
@@ -222,7 +222,7 @@ func new_spelling(name: String): String {
     var old_names = ["Int", "UnsignedInt", "Bool", "LocalDate", "LocalTime", "LocalDateTime"]
     var new_names = ["Integer", "UnsignedInteger", "Boolean", "Date", "Time", "DateTime"]
     var index = 0
-    while index < old_names.count() {
+    while index < old_names.count {
         if old_names[index] == name {
             crash new_names[index]
             return new_names[index]
@@ -241,7 +241,7 @@ func check_generic_use(name: String, arguments: List<AbstractSyntaxTree.Shapes.T
         check_plain_items(name, arguments)
     }
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
         if argument.is_type {
             check_type(argument.type_reference)
@@ -251,7 +251,7 @@ func check_generic_use(name: String, arguments: List<AbstractSyntaxTree.Shapes.T
 }
 
 func check_dictionary(arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>) {
-    var given = arguments.count()
+    var given = arguments.count
     fallback given > 0
     if given != 2 {
         note(
@@ -277,7 +277,7 @@ func check_key(key_type: AbstractSyntaxTree.Shapes.Types.NamedType) {
 }
 
 func check_plain_items(name: String, arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>) {
-    fallback arguments.count() == 1
+    fallback arguments.count == 1
     var item = arguments[0]
     fallback item.is_type
     var item_type = item.type_reference

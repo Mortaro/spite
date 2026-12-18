@@ -99,10 +99,10 @@ func emit_the_routines(starting_stop_routine: Integer) {
 
 func note_a_function(function: LowIntermediaryRepresentation.LowFunction) {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if allocates_with(instruction) {
                 allocates = true
@@ -230,7 +230,7 @@ func lay_out_the_walked_state() {
     var state_room = program.data[state_label]
     var table_room = program.data[table_label]
     crash state_room and table_room
-    crash state_room.count() == state_size and table_room.count() == 8 * most_states
+    crash state_room.count == state_size and table_room.count == 8 * most_states
     large_lock_label = zeroed_label(8)
     program.name_state(large_lock_label, "blocks.large_lock")
 }
@@ -243,12 +243,12 @@ func zeroed_label(size: Integer): Integer {
         index = index + 1
     }
     program.data.append(room)
-    return program.data.count() - 1
+    return program.data.count - 1
 }
 
 func code(text: String) {
     var index = 0
-    var count = text.length()
+    var count = text.length
     while index + 1 < count {
         var high_code = text.byte_at(index)
         var low_code = text.byte_at(index + 1)
@@ -300,10 +300,10 @@ func stop(text: String) {
     var message = "spite: {text}\n"
     var bytes = message.to_buffer()
     program.data.append(bytes)
-    var label = program.data.count() - 1
+    var label = program.data.count - 1
     program.constant_labels[label] = true
     at_label("48 8D 0D", label)
-    var length = bytes.count()
+    var length = bytes.count
     encoder.move_small_immediate(encoder.rdx, length)
     call_routine(stop_routine)
     encoder.byte(_breakpoint)

@@ -47,7 +47,7 @@ func shape_holds_numbers(context: HighIntermediaryRepresentation.Building.Contex
     var shape = context.program.shape_keyed(crossing.name)
     crash shape
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         crash member.answer
         var is_a_number = member.answer.kind == 'scalar' and not member.answer.is_nullable
@@ -96,7 +96,7 @@ func check_a_direct_call(
     var declared_arguments = List<String>()
     var filled = List<String>()
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         var shown = shown_types[index]
         crash shown
@@ -113,7 +113,7 @@ func check_a_direct_call(
     }
     var fills = filled.join(", ")
     var calling = "'var call = DynamicLibrary.Call({holder_name}.declarations[\"{spite_name}\"])'"
-    if not fills.is_empty() {
+    if not fills.is_empty {
         calling = "{calling}, '{fills}'"
     }
     return mistake(
@@ -144,13 +144,13 @@ func check_a_declared_function(
     key: String,
     holder_name: String,
 ): Validators.Answer {
-    if shown.is_empty() {
+    if shown.is_empty {
         return mistake(
             context,
             "'{holder_name}.declarations[\"{key}\"]' is never written with a declaration: write '{holder_name}.declarations[\"{key}\"] = DynamicLibrary.FunctionDeclaration(\"CName\", [DynamicLibrary.Argument(\"name\", DynamicLibrary.CInt)], DynamicLibrary.CInt)' where '{holder_name}' is loaded, naming its C function, its arguments and its answer",
         )
     }
-    fallback shown.count() > 1
+    fallback shown.count > 1
     var first = shown[0]
     var second = shown[1]
     return mistake(
@@ -202,7 +202,7 @@ func check_a_c_answer(
 
 func argument_name_of(argument: Compiler.Expression?, plain: String, index: Integer): String {
     if argument.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return argument.name.snake_case()
+        return argument.name.snake_case
     }
     if plain == "String" {
         return "text"
@@ -219,7 +219,7 @@ func check_a_callback(
 ): Validators.Answer {
     var signature = function_type.signature_or_empty()
     var index = 0
-    while index < signature.parameters.count() {
+    while index < signature.parameters.count {
         var parameter = signature.parameters[index]
         var name = names[index]
         crash name
@@ -372,7 +372,7 @@ func mistake(context: HighIntermediaryRepresentation.Building.Context, text: Str
     var problem = Diagnostics.Problem(path, context.line, text)
     problem.class_name = every_rule.plain_class_name(context.current_class.shown)
     problem.function_name = function_name
-    problem.is_among_the_attributes = function_name.is_empty()
+    problem.is_among_the_attributes = function_name.is_empty
     var answer = Validators.Answer()
     answer.mistakes.append(problem)
     return answer

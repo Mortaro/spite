@@ -30,7 +30,7 @@ func item_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Comp
     var at: Integer? = position.number
     crash at
     var listed = constants.nested_classes_up_to(described, at + 1)
-    fallback at < listed.items.count()
+    fallback at < listed.items.count
     var item = listed.items[at]
     return constants.value_of_any(item)
 }
@@ -42,7 +42,7 @@ func first_item(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression):
     var described = nested_owner_of(target)
     fallback described
     var listed = constants.nested_classes_up_to(described, 1)
-    var item = listed.items.first()
+    var item = listed.items.first
     fallback item
     var present = constants.value_of_any(item)
     crash present
@@ -57,7 +57,7 @@ func emptiness(target: Compiler.Expression?): Model.KnownValue? {
     var described = nested_owner_of(target)
     fallback described
     var listed = constants.nested_classes_up_to(described, 1)
-    var is_empty = listed.items.is_empty()
+    var is_empty = listed.items.is_empty
     var answer = constants.truth(is_empty, false)
     answer.is_reflected = listed.is_reflected
     return answer
@@ -102,7 +102,7 @@ func nested_item_named(
     var nested = context.resolver.state.symbols.map.nested_classes_of(described)
     var machinery = Symbols.MachineryNames()
     var index = 0
-    while index < nested.count() {
+    while index < nested.count {
         var file = nested[index]
         if may_be_named(file, name) {
             var model = context.resolver.monomorphiser.class_model_named(file.namespace)
@@ -126,37 +126,37 @@ func program_class_named(
     fallback target.name == "instances"
     var written = values.class_key_of(target.target)
     fallback written == "Spite.Class"
-    fallback values.type_arguments_of(target.target).is_empty()
+    fallback values.type_arguments_of(target.target).is_empty
     var folder_map = context.resolver.state.symbols.map
     var mapped = folder_map.every_class()
     var kept = ""
     var kept_shown = ""
     var index = 0
-    while index < mapped.count() {
+    while index < mapped.count {
         var class_file = mapped[index]
         var is_the_programs = described_names.is_the_programs(class_file.path, folder_map)
         if is_the_programs and may_be_named(class_file, name) {
             var model = context.resolver.monomorphiser.class_model_named(class_file.namespace)
-            if model and is_listed_as(model, name, folder_map) and (kept.is_empty() or model.shown < kept_shown) {
+            if model and is_listed_as(model, name, folder_map) and (kept.is_empty or model.shown < kept_shown) {
                 kept = model.key
                 kept_shown = model.shown
             }
         }
         index = index + 1
     }
-    fallback not kept.is_empty()
+    fallback not kept.is_empty
     return constants.reflected('class', kept)
 }
 
 func is_listed_as(model: Model.ClassModel, name: String, folder_map: Mapping.FolderMap): Boolean {
-    fallback model.bound_types.is_empty() and not model.is_an_object_literal
+    fallback model.bound_types.is_empty and not model.is_an_object_literal
     fallback described_names.is_the_programs(model.file.path, folder_map)
     return described_names.simple_name_of(model.shown) == name
 }
 
 func may_be_named(class_file: Mapping.ClassFile, name: String): Boolean {
     var segments = class_file.namespace.split(".")
-    var last = segments.last()
+    var last = segments.last
     fallback last
-    return last.lower_case() == name.lower_case()
+    return last.lower_case == name.lower_case
 }

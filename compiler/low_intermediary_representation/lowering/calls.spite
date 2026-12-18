@@ -142,7 +142,7 @@ func add_arguments(arguments: List<Integer>, values: List<Compiler.Value>, calle
     var lowering = FunctionLowering(state)
     var callee = taking_callee(called_keys)
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         if lowering.hands_the_argument(callee, index) {
             var handed = handed_over(value)
@@ -165,7 +165,7 @@ func add_arguments(arguments: List<Integer>, values: List<Compiler.Value>, calle
 
 # ../../../OPTIMIZATIONS.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
 func taking_callee(called_keys: List<String>): String {
-    fallback state.taken and called_keys.count() == 1
+    fallback state.taken and called_keys.count == 1
     var key = called_keys[0]
     fallback state.taken.takes_any(key)
     return key
@@ -181,7 +181,7 @@ func handed_over(value: Compiler.Value): Integer {
 }
 
 func note_a_handed_call(callee: String) {
-    fallback not callee.is_empty()
+    fallback not callee.is_empty
     var known = state.program.handed_calls[callee]
     if known {
         state.program.handed_calls[callee] = known + 1
@@ -491,7 +491,7 @@ func finished_call(call: HighIntermediaryRepresentation.Values.Call, arguments: 
 }
 
 func unguarded_in_a_coarse_loop(key: String): String {
-    if state.coarse_class.is_empty() or not state.waits {
+    if state.coarse_class.is_empty or not state.waits {
         return key
     }
     if state.waits.owner_of(key) != state.coarse_class or not state.waits.is_locked(key) {
@@ -713,9 +713,9 @@ func lower_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall)
     var answer_room = -1
     var answered_by: Compiler.Value? = null
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
-        var is_the_answer = call.answers_into_the_last_argument and index == call.arguments.count() - 1
+        var is_the_answer = call.answers_into_the_last_argument and index == call.arguments.count - 1
         if is_the_answer {
             answer_room = structs.struct_of(argument)
             answered_by = argument
@@ -1040,7 +1040,7 @@ func closes_a_cycle(call: HighIntermediaryRepresentation.Values.Call): Boolean {
     fallback holds_items(holder_model)
     var counting = Counting(state)
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         if counting.may_close_a_cycle(holder, argument.value_type) {
             return true

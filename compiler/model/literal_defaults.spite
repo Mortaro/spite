@@ -11,9 +11,9 @@ func of(program: ProgramModel): Dictionary<String, String> {
     found = Dictionary<String, String>()
     found_keys = List<String>()
     var index = 0
-    while index < program.order.count() {
+    while index < program.order.count {
         var model = program.order[index]
-        if not model.file.path.is_empty() and not library.holds(model.file.path) {
+        if not model.file.path.is_empty and not library.holds(model.file.path) {
             read_the_class(program, model)
         }
         index = index + 1
@@ -23,16 +23,16 @@ func of(program: ProgramModel): Dictionary<String, String> {
 
 func read_the_class(program: ProgramModel, model: ClassModel) {
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var bits = bits_of(attribute)
-        if bits.is_empty() {
+        if bits.is_empty {
             bits = enum_bits_of(program, attribute)
         }
-        if bits.is_empty() {
+        if bits.is_empty {
             bits = text_of(attribute)
         }
-        if not bits.is_empty() {
+        if not bits.is_empty {
             var key = "{model.key}.{attribute.name}"
             found[key] = bits
             found_keys.append(key)
@@ -87,9 +87,9 @@ func text_of(attribute: AttributeModel): String {
     fallback attribute.declaration
     fallback attribute.declaration.value
     fallback attribute.declaration.value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
-    fallback attribute.declaration.value.pieces.count() <= 1
+    fallback attribute.declaration.value.pieces.count <= 1
     var raw = ""
-    var first = attribute.declaration.value.pieces.first()
+    var first = attribute.declaration.value.pieces.first
     if first {
         fallback not first.hole
         raw = first.text
@@ -107,7 +107,7 @@ func enum_bits_of(program: ProgramModel, attribute: AttributeModel): String {
     fallback attribute.declaration.value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
     fallback attribute.declaration.value.kind == 'symbol_literal'
     var parts = held.name.split(".")
-    var last = parts.count() - 1
+    var last = parts.count - 1
     var simple = parts[last]
     fallback simple
     parts.remove_at(last)
@@ -127,13 +127,13 @@ func decimal_bits(name: String, text: String, size: Integer): String {
     if name == "Float" {
         var parsed_float: Float? = text
         fallback parsed_float
-        var float_bits: Long = parsed_float.bits()
+        var float_bits: Long = parsed_float.bits
         var masked_float = masked_to(float_bits, size)
         return "{masked_float}\t{size}"
     }
     var parsed: Double? = text
     fallback parsed
-    var bits = parsed.bits()
+    var bits = parsed.bits
     return "{bits}\t{size}"
 }
 

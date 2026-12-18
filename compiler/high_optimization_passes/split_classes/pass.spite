@@ -25,9 +25,9 @@ func optimized(high_program: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     high.built_functions.each(note_the_function)
     high.built_functions.each(note_the_writes_of)
-    var classes = high.model.classes.values()
+    var classes = high.model.classes.values
     classes.each(note_the_steady_attributes)
-    fallback not steady_names.is_empty()
+    fallback not steady_names.is_empty
     high.built_functions.each(walk_the_function)
     facts = Dictionary<String, String>()
     changed = true
@@ -49,7 +49,7 @@ func note_the_function(function: HighIntermediaryRepresentation.HighFunction) {
 func note_the_trusted_functions() {
     var holding = keys_holding_a_known_value()
     var index = 0
-    while index < called_keys.count() {
+    while index < called_keys.count {
         var key = called_keys[index]
         if is_trusted(key) and holding.contains(key) {
             high.split_parameter_keys.append(key)
@@ -61,7 +61,7 @@ func note_the_trusted_functions() {
 func is_trusted(key: String): Boolean {
     fallback called_keys.contains(key) and not untrusted_keys.contains(key)
     var parts = key.split(".")
-    var name = parts.last()
+    var name = parts.last
     crash name
     var spoken_by_the_compiler = name == "drop" or name == "to_string" or name == "to_debug" or name == "deep_copy"
     return not spoken_by_the_compiler and not shape_members.contains(name)
@@ -75,7 +75,7 @@ func note_the_writes_of(function: HighIntermediaryRepresentation.HighFunction) {
     fallback walked.is_a_constructor()
     var leading = true
     var index = 0
-    while index < body.statements.count() and leading {
+    while index < body.statements.count and leading {
         var statement = body.statements[index]
         leading = statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and note_a_leading_write(statement)
         index = index + 1
@@ -94,7 +94,7 @@ func note_a_leading_write(written: HighIntermediaryRepresentation.Statements.Ass
 
 func parameter_place(function: Model.FunctionModel, name: String): Integer {
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if parameter.name == name {
             return index
@@ -149,7 +149,7 @@ func note_an_attribute_write(written: HighIntermediaryRepresentation.Statements.
 func note_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
     var fillers = high.model.fillers_of(written.shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         writes["{filler.name}.{written.member}"] = 2
         index = index + 1
@@ -162,7 +162,7 @@ func note_the_steady_attributes(model: Model.ClassModel) {
     var names = List<String>()
     var places = List<Integer>()
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var name = "{model.key}.{attribute.name}"
         if is_steady(name, attribute) {
@@ -173,7 +173,7 @@ func note_the_steady_attributes(model: Model.ClassModel) {
         }
         index = index + 1
     }
-    fallback not names.is_empty()
+    fallback not names.is_empty
     steady_names[model.key] = names
     steady_parameters[model.key] = places
 }
@@ -307,7 +307,7 @@ func walk_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOpe
         next = walk_left_link_of(lowest)
     }
     walk(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -361,7 +361,7 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         }
     }
     var index = 0
-    while index < call.arguments.count() and index < callee.parameters.count() {
+    while index < call.arguments.count and index < callee.parameters.count {
         var argument = call.arguments[index]
         var parameter = callee.parameters[index]
         var known = known_of(argument)
@@ -377,11 +377,11 @@ func annotate(call: HighIntermediaryRepresentation.Values.Call, position: Intege
     fallback known != bottom and known != unknown
     var pairs = known.split(";")
     var index = 0
-    while index < pairs.count() {
+    while index < pairs.count {
         var pair = pairs[index]
         var sides = pair.split("=")
-        var region = sides.first()
-        var written = sides.last()
+        var region = sides.first
+        var written = sides.last
         crash region
         crash written
         var number: Long? = written
@@ -456,7 +456,7 @@ func known_of_a_making(made: HighIntermediaryRepresentation.Values.MakeObject): 
     fallback places
     var pairs = List<String>()
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var place = places[index]
         crash place
@@ -466,7 +466,7 @@ func known_of_a_making(made: HighIntermediaryRepresentation.Values.MakeObject): 
         }
         index = index + 1
     }
-    fallback not pairs.is_empty()
+    fallback not pairs.is_empty
     return pairs.join(";")
 }
 
@@ -488,15 +488,15 @@ func fact_of(name: String): String {
 
 func keys_holding_a_known_value(): List<String> {
     var holding = List<String>()
-    var names = facts.keys()
+    var names = facts.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var known = facts[name]
         crash known
         if known != unknown and known != bottom {
             var parts = name.split("|")
-            var key = parts.first()
+            var key = parts.first
             crash key
             add_once(holding, key)
         }

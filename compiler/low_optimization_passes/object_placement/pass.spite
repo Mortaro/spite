@@ -34,7 +34,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
         index = index + 1
     }
     index = 0
-    while index < facts.field_roots.count() {
+    while index < facts.field_roots.count {
         field_registers.append(-1)
         index = index + 1
     }
@@ -95,7 +95,7 @@ func field_register(register: Integer, field: Integer): Integer {
 }
 
 func place_the_objects() {
-    original_block_count = function.blocks.count()
+    original_block_count = function.blocks.count
     flow.find_the_edges(function)
     find_the_known_fields()
     var block_index = 0
@@ -136,7 +136,7 @@ func meet_into(block_index: Integer, visited: List<Boolean>): Boolean {
         predecessors = List<Integer>()
     }
     var predecessor_index = 0
-    while predecessor_index < predecessors.count() {
+    while predecessor_index < predecessors.count {
         var predecessor = predecessors[predecessor_index]
         if visited[predecessor] == true {
             var leaving = leaving_state(predecessor)
@@ -163,9 +163,9 @@ func meet_into(block_index: Integer, visited: List<Boolean>): Boolean {
 
 func shared_fields(known: Dictionary<Integer, Long>, incoming: Dictionary<Integer, Long>): Dictionary<Integer, Long> {
     var shared = Dictionary<Integer, Long>()
-    var fields = known.keys()
+    var fields = known.keys
     var index = 0
-    while index < fields.count() {
+    while index < fields.count {
         var field = fields[index]
         var value = known[field]
         crash value
@@ -178,10 +178,10 @@ func shared_fields(known: Dictionary<Integer, Long>, incoming: Dictionary<Intege
 }
 
 func same_fields(before: Dictionary<Integer, Long>, now: Dictionary<Integer, Long>): Boolean {
-    fallback before.count() == now.count()
-    var fields = now.keys()
+    fallback before.count == now.count
+    var fields = now.keys
     var index = 0
-    while index < fields.count() {
+    while index < fields.count {
         var field = fields[index]
         var value = now[field]
         crash value
@@ -198,7 +198,7 @@ func leaving_state(block_index: Integer): Dictionary<Integer, Long> {
     var block = function.blocks[block_index]
     crash block
     var instruction_index = 0
-    while instruction_index < block.instructions.count() {
+    while instruction_index < block.instructions.count {
         var instruction = block.instructions[instruction_index]
         follow_the_fields(instruction, known)
         instruction_index = instruction_index + 1
@@ -230,7 +230,7 @@ func follow_the_fields(instruction: Compiler.Instruction, known: Dictionary<Inte
 func forget_the_released(call: LowIntermediaryRepresentation.Instructions.Call, known: Dictionary<Integer, Long>) {
     fallback call.function == "_release"
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         move_the_count(argument, known, -1)
         index = index + 1
@@ -255,7 +255,7 @@ func move_the_count(register: Integer, known: Dictionary<Integer, Long>, step: I
 
 func set_every_field(root: Integer, known: Dictionary<Integer, Long>) {
     var index = 0
-    while index < facts.field_roots.count() {
+    while index < facts.field_roots.count {
         var owner = facts.field_roots[index]
         if owner == root {
             known[index] = 0
@@ -307,7 +307,7 @@ func place_in_block(block_index: Integer) {
     crash entering
     placing = entering.copy()
     var original = block.instructions
-    var last = original.last()
+    var last = original.last
     var falls = true
     if last {
         falls = not flow.ends_the_block(last)
@@ -316,7 +316,7 @@ func place_in_block(block_index: Integer) {
     placing_block = block_index
     var split = false
     var index = 0
-    while index < original.count() {
+    while index < original.count {
         var instruction = original[index]
         if place_one(instruction) {
             split = true
@@ -400,7 +400,7 @@ func place_a_return(returning: LowIntermediaryRepresentation.Instructions.Return
     var allocate = LowIntermediaryRepresentation.Instructions.Allocate(made, size_register, class_id, size)
     placed.append(allocate)
     var index = 0
-    while index < facts.field_roots.count() {
+    while index < facts.field_roots.count {
         var owner = facts.field_roots[index]
         if owner == root {
             store_the_field(made, returning.source, index)
@@ -458,7 +458,7 @@ func place_an_allocation(allocate: LowIntermediaryRepresentation.Instructions.Al
         return false
     }
     var index = 0
-    while index < facts.field_roots.count() {
+    while index < facts.field_roots.count {
         var owner = facts.field_roots[index]
         if owner == root {
             var register = field_register(allocate.target, index)
@@ -506,7 +506,7 @@ func place_a_text(allocate: LowIntermediaryRepresentation.Instructions.Allocate)
     heaped.place = block.place
     var continuing = LowIntermediaryRepresentation.LowBlock()
     continuing.place = block.place
-    var framed_index = function.blocks.count()
+    var framed_index = function.blocks.count
     var heaped_index = framed_index + 1
     var continuing_index = framed_index + 2
     function.blocks.append(framed)
@@ -576,7 +576,7 @@ func room_of(allocate: LowIntermediaryRepresentation.Instructions.Allocate, size
 
 func add_each(into: List<Compiler.Instruction>, added: List<Compiler.Instruction>) {
     var index = 0
-    while index < added.count() {
+    while index < added.count {
         var instruction = added[index]
         into.append(instruction)
         index = index + 1
@@ -614,7 +614,7 @@ func place_a_copy(copy: LowIntermediaryRepresentation.Instructions.Copy) {
     }
     var root = facts.root_of(copy.target)
     var index = 0
-    while index < facts.field_roots.count() {
+    while index < facts.field_roots.count {
         var owner = facts.field_roots[index]
         if owner == root {
             var target = field_register(copy.target, index)
@@ -784,7 +784,7 @@ func place_a_call(call: LowIntermediaryRepresentation.Instructions.Call): Boolea
     if call.function == "_cycle_suspect" {
         return keep_a_suspect(call)
     }
-    var releases = call.function == "_release" and call.arguments.count() == 1
+    var releases = call.function == "_release" and call.arguments.count == 1
     if not releases {
         placed.append(call)
         return false
@@ -852,7 +852,7 @@ func count_down(root: Integer): Boolean {
     freeing.place = block.place
     var continuing = LowIntermediaryRepresentation.LowBlock()
     continuing.place = block.place
-    var freeing_index = function.blocks.count()
+    var freeing_index = function.blocks.count
     var continuing_index = freeing_index + 1
     function.blocks.append(freeing)
     function.blocks.append(continuing)
@@ -862,7 +862,7 @@ func count_down(root: Integer): Boolean {
     var children = facts.free_children[root]
     crash children
     var index = 0
-    while index < children.count() {
+    while index < children.count {
         var child = children[index]
         var child_field = facts.field_of(root, child)
         crash child_field >= 0
@@ -890,7 +890,7 @@ func count_down_known(root: Integer, field: Integer, count: Integer, known_count
     var children = facts.free_children[root]
     crash children
     var index = 0
-    while index < children.count() {
+    while index < children.count {
         var child = children[index]
         var child_field = facts.field_of(root, child)
         crash child_field >= 0

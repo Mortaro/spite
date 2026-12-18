@@ -16,7 +16,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
 }
 
 func thread_the_ending(block: LowIntermediaryRepresentation.LowBlock) {
-    var count = block.instructions.count()
+    var count = block.instructions.count
     fallback count > 0
     var last = block.instructions[count - 1]
     crash last
@@ -45,7 +45,7 @@ func final_target(block: Integer): Integer {
 func only_jump_of(block: Integer): Integer {
     var found = function.blocks[block]
     crash found
-    if found.instructions.count() != 1 {
+    if found.instructions.count != 1 {
         return -1
     }
     var only = found.instructions[0]
@@ -58,19 +58,19 @@ func only_jump_of(block: Integer): Integer {
 func clear_the_unreachable() {
     var reached = List<Boolean>()
     var index = 0
-    while index < function.blocks.count() {
+    while index < function.blocks.count {
         reached.append(false)
         index = index + 1
     }
     var waiting = List<Integer>()
     waiting.append(0)
     reached[0] = true
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var block_index = waiting.remove_last()
         crash block_index
         var leaving = successors_of(block_index)
         var leaving_index = 0
-        while leaving_index < leaving.count() {
+        while leaving_index < leaving.count {
             var successor = leaving[leaving_index]
             if reached[successor] != true {
                 reached[successor] = true
@@ -80,7 +80,7 @@ func clear_the_unreachable() {
         }
     }
     index = 0
-    while index < function.blocks.count() {
+    while index < function.blocks.count {
         var block = function.blocks[index]
         if reached[index] != true {
             block.instructions.clear()
@@ -95,7 +95,7 @@ func successors_of(block_index: Integer): List<Integer> {
     crash block
     var falls_through = true
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         if instruction.class == LowIntermediaryRepresentation.Instructions.Jump {
             leaving.append(instruction.block)
@@ -107,7 +107,7 @@ func successors_of(block_index: Integer): List<Integer> {
         falls_through = not ends_the_block(instruction)
         index = index + 1
     }
-    if falls_through and block_index + 1 < function.blocks.count() {
+    if falls_through and block_index + 1 < function.blocks.count {
         leaving.append(block_index + 1)
     }
     return leaving

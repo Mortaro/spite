@@ -34,7 +34,7 @@ func copied(): State {
     made.freed = freed.copy()
     made.poisoned = poisoned.copy()
     var index = 0
-    while index < owned.count() {
+    while index < owned.count {
         owned[index] = false
         made.owned.append(false)
         index = index + 1
@@ -50,7 +50,7 @@ func take_the_heap(other: State) {
     poisoned = other.poisoned.copy()
     owned = List<Boolean>()
     var index = 0
-    while index < other.owned.count() {
+    while index < other.owned.count {
         other.owned[index] = false
         owned.append(false)
         index = index + 1
@@ -144,7 +144,7 @@ func points_into_a_known_object(register: Integer): Boolean {
 }
 
 func is_tracked(object: Integer): Boolean {
-    fallback object >= 0 and object < poisoned.count()
+    fallback object >= 0 and object < poisoned.count
     return poisoned[object] == false
 }
 
@@ -176,7 +176,7 @@ func word_tag_at(object: Integer, slot: Integer): Integer {
 func slot_count(object: Integer): Integer {
     var held = words[object]
     crash held
-    return held.count()
+    return held.count
 }
 
 func own(object: Integer) {
@@ -189,7 +189,7 @@ func own(object: Integer) {
     var tag_copy = held_tags.copy()
     words[object] = word_copy
     word_tags[object] = tag_copy
-    while owned.count() <= object {
+    while owned.count <= object {
         owned.append(false)
     }
     owned[object] = true
@@ -334,7 +334,7 @@ func write_unknown(object: Integer, at: Long, count: Long, word: Long, tag: Inte
 
 func poison_all() {
     var index = 0
-    while index < poisoned.count() {
+    while index < poisoned.count {
         poisoned[index] = true
         index = index + 1
     }
@@ -346,15 +346,15 @@ func adds_what_it_reaches(object: Integer, reached: List<Integer>): Boolean {
     if reached.contains(object) {
         return true
     }
-    var index = reached.count()
+    var index = reached.count
     reached.append(object)
-    while index < reached.count() {
+    while index < reached.count {
         var next = reached[index]
         crash next
         var held_tags = word_tags[next]
         crash held_tags
         var slot = 0
-        while slot < held_tags.count() {
+        while slot < held_tags.count {
             var tag = held_tags[slot]
             crash tag
             fallback tag != unknown_tag
@@ -371,7 +371,7 @@ func adds_what_it_reaches(object: Integer, reached: List<Integer>): Boolean {
 
 func poison_each(objects: List<Integer>) {
     var index = 0
-    while index < objects.count() {
+    while index < objects.count {
         var object = objects[index]
         crash object
         poisoned[object] = true
@@ -383,12 +383,12 @@ func poison_from(object: Integer, other: State) {
     var waiting = List<Integer>()
     waiting.append(object)
     var index = 0
-    while index < waiting.count() {
+    while index < waiting.count {
         var next = waiting[index]
         crash next
         add_the_pointees(next, waiting)
         other.add_the_pointees(next, waiting)
-        if next < poisoned.count() {
+        if next < poisoned.count {
             poisoned[next] = true
         }
         index = index + 1
@@ -396,11 +396,11 @@ func poison_from(object: Integer, other: State) {
 }
 
 func add_the_pointees(object: Integer, waiting: List<Integer>) {
-    fallback object >= 0 and object < poisoned.count() and poisoned[object] == false
+    fallback object >= 0 and object < poisoned.count and poisoned[object] == false
     var held_tags = word_tags[object]
     crash held_tags
     var slot = 0
-    while slot < held_tags.count() {
+    while slot < held_tags.count {
         var tag = held_tags[slot]
         crash tag
         var pointee = word_base(tag)
@@ -440,11 +440,11 @@ func absorb(other: State) {
 func join(other: State): Boolean {
     var changed = false
     var slot = 0
-    var count = kinds.count()
+    var count = kinds.count
     var other_kinds = other.kinds
     var other_values = other.values
     var other_tags = other.tags
-    while slot < count and slot < other_kinds.count() {
+    while slot < count and slot < other_kinds.count {
         var mine = kinds[slot]
         var theirs = other_kinds[slot]
         var differs = mine != theirs or values[slot] != other_values[slot] or tags[slot] != other_tags[slot]
@@ -460,7 +460,7 @@ func join(other: State): Boolean {
 
 func join_the_heap(other: State): Boolean {
     var changed = false
-    while poisoned.count() < other.poisoned.count() {
+    while poisoned.count < other.poisoned.count {
         var no_words = List<Long>()
         var no_tags = List<Integer>()
         words.append(no_words)
@@ -471,7 +471,7 @@ func join_the_heap(other: State): Boolean {
         owned.append(true)
     }
     var object = 0
-    while object < poisoned.count() {
+    while object < poisoned.count {
         var joined = join_a_heap_object(object, other)
         changed = changed or joined
         object = object + 1
@@ -483,7 +483,7 @@ func join_a_heap_object(object: Integer, other: State): Boolean {
     var mine = is_tracked(object)
     var theirs = other.is_tracked(object)
     var other_freed = other.freed
-    var both_freed = freed[object] == true and object < other_freed.count() and other_freed[object] == true
+    var both_freed = freed[object] == true and object < other_freed.count and other_freed[object] == true
     fallback not both_freed and (mine or theirs)
     if mine and theirs {
         return join_an_object(object, other)
@@ -512,7 +512,7 @@ func join_an_object(object: Integer, other: State): Boolean {
     crash mine_held
     crash theirs_held
     var slot = 0
-    while slot < mine_held.count() {
+    while slot < mine_held.count {
         var other_tag = other.word_tag_at(object, slot)
         var other_word = other.word_at(object, slot)
         var merged = merge_into(object, slot, other_word, other_tag)

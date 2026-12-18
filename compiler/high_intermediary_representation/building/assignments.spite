@@ -83,7 +83,7 @@ func assign_a_name(
     }
     var attribute = state.context.current_class.attribute_named(target.name)
     var setter = own_setter_of(target.name, attribute)
-    var through_the_setter = not attribute and setter and setter.parameters.count() == 1
+    var through_the_setter = not attribute and setter and setter.parameters.count == 1
     if attribute and setter {
         var accessors = Accessors()
         through_the_setter = not accessors.writes_its_storage(setter, attribute)
@@ -412,7 +412,7 @@ func assign_an_attribute(
 
 func forget_the_printed_path(path: String) {
     fallback path.starts_with("this.")
-    var length = path.length()
+    var length = path.length
     var printed = path.slice(5, length)
     crash printed
     state.context.scope.forget(printed)
@@ -429,7 +429,7 @@ func may_be_null(value: Compiler.Value): Boolean {
 # ../../../PROOFS.md#assigning-undoes-a-proof
 func note_an_undone_loop_check(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, path: String) {
     var site = CheckSite("undone in the loop", state.context)
-    var base = state.context.loop_bases.last()
+    var base = state.context.loop_bases.last
     if base {
         var frame = state.context.scope.frame_of(path)
         site.has_a_loop = true
@@ -444,7 +444,7 @@ func note_an_undone_loop_check(statement: AbstractSyntaxTree.Shapes.Statements.A
 
 # ../../../PROOFS.md#assigning-undoes-a-proof
 func note_an_undone_loop_proof(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, path: String) {
-    var base = state.context.loop_bases.last()
+    var base = state.context.loop_bases.last
     fallback base
     var frame = state.context.scope.frame_of(path)
     fallback frame >= 0 and frame < base
@@ -455,13 +455,13 @@ func note_an_undone_loop_proof(statement: AbstractSyntaxTree.Shapes.Statements.A
     state.context.undone_lines.append(statement.line)
     var written = printer.text()
     state.context.undone_texts.append(written)
-    var depth = state.context.loop_bases.count()
+    var depth = state.context.loop_bases.count
     state.context.undone_depths.append(depth)
 }
 
 func note_what_the_loop_left_undone() {
-    var depth = state.context.loop_bases.count()
-    var index = state.context.undone_paths.count() - 1
+    var depth = state.context.loop_bases.count
+    var index = state.context.undone_paths.count - 1
     while index >= 0 {
         var undone_depth = state.context.undone_depths[index]
         crash undone_depth
@@ -571,7 +571,7 @@ func assign_the_bound_member(
     var function = state.context.current_function
     var binding = function.binding_or_empty()
     fallback binding.member_type
-    if not binding.shape.is_empty() {
+    if not binding.shape.is_empty {
         return assign_through_the_shape(statement, target, function)
     }
     var read = reads.bound_member_read(target)
@@ -771,7 +771,7 @@ func a_binary_runs_code(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         next = running_left_link_of(lowest)
     }
     var found = runs_code(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while not found and index >= 0 {
         var link = links[index]
         crash link

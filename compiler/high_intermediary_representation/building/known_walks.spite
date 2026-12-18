@@ -18,15 +18,15 @@ func note_a_function_list(internal_name: String, written_name: String, written: 
         class_key = listed_class_of(written)
     }
     var filter_name = ""
-    if not class_key.is_empty() {
+    if not class_key.is_empty {
         filter_name = filter_named_by(written)
     }
-    if class_key.is_empty() {
+    if class_key.is_empty {
         context.known_function_lists.remove_at(internal_name)
     } else {
         context.known_function_lists[internal_name] = class_key
     }
-    if filter_name.is_empty() {
+    if filter_name.is_empty {
         context.known_function_filters.remove_at(internal_name)
     } else {
         context.known_function_filters[internal_name] = filter_name
@@ -57,7 +57,7 @@ func listed_class_of(written: Compiler.Expression?): String {
 
 func filtered_class_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
     var callee = call.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.name == "filter" and call.arguments.count() == 1 {
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.name == "filter" and call.arguments.count == 1 {
         return functions_class_of(callee.target)
     }
     return ""
@@ -75,7 +75,7 @@ func class_named_by(written: Compiler.Expression?): String {
         return walked_class_key()
     }
     var path = values.tested_class_path_of(written)
-    fallback not path.is_empty()
+    fallback not path.is_empty
     var first = path[0]
     fallback not first.starts_with("$")
     var type_arguments = values.type_arguments_of(written)
@@ -95,7 +95,7 @@ func unrolled(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value? {
-    fallback callee.name == "each" and call.arguments.count() == 1
+    fallback callee.name == "each" and call.arguments.count == 1
     var argument = call.arguments[0]
     if argument.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return unrolled_by(callee, argument.name)
@@ -111,7 +111,7 @@ func unrolled_by(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     if is_a_template {
         walker = plain_walker(named, named.name, null)
     }
-    fallback walker.parameters.count() == 1 and walker.template_index() < 0
+    fallback walker.parameters.count == 1 and walker.template_index() < 0
     var parameter = walker.parameters[0]
     var walked_type = parameter.parameter_type
     fallback walked_type.kind == 'object' and not walked_type.is_nullable
@@ -141,7 +141,7 @@ func unrolled_by(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 # ../../../../spite_documentation/reflection.md#spitefunctiondeclaration
 func is_a_walking_template(function: Model.FunctionModel): Boolean {
     fallback function.is_a_member_template() and function.template_index() == 0 and function.declaration
-    return function.declaration.parameters.count() == 1
+    return function.declaration.parameters.count == 1
 }
 
 func plain_walker(template: Model.FunctionModel, name: String, walk_copy: Model.WalkCopy?): Model.FunctionModel {
@@ -169,7 +169,7 @@ func known_list_class(listed: Compiler.Expression?): String? {
         return known_local_list(listed.name)
     }
     var class_key = functions_class_of(listed)
-    fallback not class_key.is_empty()
+    fallback not class_key.is_empty
     return class_key
 }
 
@@ -183,7 +183,7 @@ func known_list_filter(listed: Compiler.Expression?, walker: Model.FunctionModel
     fallback filter_name
     var filter = context.current_class.function_named(filter_name)
     fallback filter and filter.declaration
-    fallback filter.parameters.count() == 1 and filter.template_index() < 0
+    fallback filter.parameters.count == 1 and filter.template_index() < 0
     return filter
 }
 
@@ -220,15 +220,15 @@ func known_name_named(name: String): Compiler.Value? {
     var described = walk_copy.known_reflections[name]
     fallback described
     var parts = described.split("|")
-    if parts.count() == 2 {
+    if parts.count == 2 {
         var function_name = parts[1]
         return values.described_text(function_name)
     }
-    fallback parts.count() == 3
+    fallback parts.count == 3
     var position_text = parts[2]
     var position: Integer? = position_text
     crash position
-    var function_length = described.length() - position_text.length() - 1
+    var function_length = described.length - position_text.length - 1
     var function_key = described.slice(0, function_length)
     crash function_key
     var function = described_function(function_key)
@@ -250,7 +250,7 @@ func known_parameter(target: Compiler.Expression?): String? {
         var described = walk_copy.known_reflections[target.name]
         fallback described
         var parts = described.split("|")
-        fallback parts.count() == 2
+        fallback parts.count == 2
         return described
     }
     if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and target.name == "declaration" {
@@ -266,7 +266,7 @@ func listed_functions(class_key: String, descriptions: List<String>, names: List
     equality.list_the_given_equals(model)
     var reflection = Reflection(context, values)
     var index = 0
-    while index < model.declared_functions.count() {
+    while index < model.declared_functions.count {
         var declared = model.declared_functions[index]
         if reflection.declarations.is_listed(declared) {
             descriptions.append("{class_key}|{declared.name}")
@@ -276,7 +276,7 @@ func listed_functions(class_key: String, descriptions: List<String>, names: List
     }
     var accessors = values.accessors_of(model, "")
     var accessor_index = 0
-    while accessor_index < accessors.count() {
+    while accessor_index < accessors.count {
         var accessor = accessors[accessor_index]
         descriptions.append("{class_key}|{accessor.name}")
         names.append(accessor.name)
@@ -287,7 +287,7 @@ func listed_functions(class_key: String, descriptions: List<String>, names: List
 func listed_arguments(described: String, descriptions: List<String>, names: List<String>) {
     var function = described_function(described)
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         descriptions.append("{described}|{index}")
         names.append(parameter.name)
@@ -322,7 +322,7 @@ func needs_a_known(walker: Model.FunctionModel, passed_walkers: List<String>): B
     var walk = AbstractSyntaxTree.Walk(no_file)
     walk.read_function(declaration)
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         if needs_it_here(found.expression, parameter.name, passed_walkers) {
             return true
@@ -371,7 +371,7 @@ func passes_it_for_an_answer(
     var function = context.current_class.function_named(called_name)
     fallback function and function.declared
     var place = function.declared.reflected_answer_index
-    fallback place >= 0 and place < call.arguments.count()
+    fallback place >= 0 and place < call.arguments.count
     var passed = call.arguments[place]
     if passed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return passed.name == name
@@ -385,7 +385,7 @@ func walks_its_arguments(
     name: String,
     passed_walkers: List<String>,
 ): Boolean {
-    var is_a_walk = callee.name == "each" and call.arguments.count() == 1
+    var is_a_walk = callee.name == "each" and call.arguments.count == 1
     var listed = callee.target
     var walked_name = ""
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
@@ -415,7 +415,7 @@ func arguments_owner_of(listed: AbstractSyntaxTree.Shapes.Expressions.MemberExpr
 func walker_needs_it(walker_name: String, passed_walkers: List<String>): Boolean {
     var walker = context.current_class.function_named(walker_name)
     fallback walker
-    fallback walker.parameters.count() == 1 and walker.template_index() < 0
+    fallback walker.parameters.count == 1 and walker.template_index() < 0
     return needs_a_known(walker, passed_walkers)
 }
 
@@ -438,7 +438,7 @@ func walk_each(
     var position_name = context.scope.declare("walked_position_{walk_count}", integer)
     add_a_declaration(position_name, integer, start)
     var index = 0
-    while index < descriptions.count() {
+    while index < descriptions.count {
         var described = descriptions[index]
         var name = names[index]
         crash name
@@ -593,7 +593,7 @@ func call_with_a_known(
     var calls = Calls(values.context, values)
     fallback function.declared
     var place = function.declared.reflected_answer_index
-    fallback place >= 0 and function.template_index() < 0 and place < call.arguments.count()
+    fallback place >= 0 and function.template_index() < 0 and place < call.arguments.count
     var passed = call.arguments[place]
     var described: String? = null
     if passed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
@@ -605,7 +605,7 @@ func call_with_a_known(
     crash position_text
     var position: Integer? = position_text
     crash position
-    var function_length = described.length() - position_text.length() - 1
+    var function_length = described.length - position_text.length - 1
     var function_key = described.slice(0, function_length)
     crash function_key
     var described_owner = described_function(function_key)
@@ -624,7 +624,7 @@ func call_with_a_known(
     crash made
     var written = List<Compiler.Expression>()
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         if index != place {
             written.append(argument)
@@ -640,7 +640,7 @@ func known_argument_of(name: String): String? {
     var described = walk_copy.known_reflections[name]
     fallback described
     var parts = described.split("|")
-    fallback parts.count() == 3
+    fallback parts.count == 3
     return described
 }
 

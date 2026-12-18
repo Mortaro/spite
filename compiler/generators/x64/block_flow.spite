@@ -10,7 +10,7 @@ func BlockFlow(starting_state: AllocationState) {
 }
 
 func lay_out_the_blocks() {
-    var count = state.function.blocks.count()
+    var count = state.function.blocks.count
     state.layout = List<Integer>()
     state.layout_positions = List<Integer>()
     var placed = List<Boolean>()
@@ -40,7 +40,7 @@ func lay_out_a_path(start: Integer, placed: List<Boolean>) {
     while block >= 0 {
         while block >= 0 and placed[block] != true {
             placed[block] = true
-            state.layout_positions[block] = state.layout.count()
+            state.layout_positions[block] = state.layout.count
             state.layout.append(block)
             block = preferred_next(block, placed)
         }
@@ -52,13 +52,13 @@ func lay_out_a_path(start: Integer, placed: List<Boolean>) {
 func only_stops(block_index: Integer): Boolean {
     var block = state.function.blocks[block_index]
     crash block
-    var last = block.instructions.last()
+    var last = block.instructions.last
     fallback last
     return last.class == LowIntermediaryRepresentation.Instructions.Stop
 }
 
 func next_deferred(placed: List<Boolean>): Integer {
-    while not state.deferred_blocks.is_empty() {
+    while not state.deferred_blocks.is_empty {
         var block = state.deferred_blocks.remove_last()
         crash block
         if placed[block] != true {
@@ -72,10 +72,10 @@ func preferred_next(block: Integer, placed: List<Boolean>): Integer {
     var found = state.function.blocks[block]
     crash found
     var following = block + 1
-    if following >= state.function.blocks.count() {
+    if following >= state.function.blocks.count {
         following = -1
     }
-    var last = found.instructions.last()
+    var last = found.instructions.last
     if not last {
         return following
     }
@@ -111,12 +111,12 @@ func find_the_flow() {
 }
 
 func number_the_positions() {
-    var block_count = state.function.blocks.count()
+    var block_count = state.function.blocks.count
     answers.fill_with_numbers(state.block_heads, block_count, 0)
     answers.fill_with_numbers(state.block_tails, block_count, 0)
     var position = 1
     var layout_index = 0
-    while layout_index < state.layout.count() {
+    while layout_index < state.layout.count {
         var block_index = state.layout[layout_index]
         var block = state.function.blocks[block_index]
         crash block
@@ -141,7 +141,7 @@ func find_the_vector_loops() {
     state.vector_positions.clear()
     state.vector_operands.clear()
     var layout_index = 0
-    while layout_index < state.layout.count() {
+    while layout_index < state.layout.count {
         var block_index = state.layout[layout_index]
         crash block_index
         var block = state.function.blocks[block_index]
@@ -150,7 +150,7 @@ func find_the_vector_loops() {
         crash head
         var position = head
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if not checks.is_a_check(instruction) {
                 position = position + 1
@@ -171,7 +171,7 @@ func find_the_vector_loops() {
 
 func find_the_edges() {
     var block_index = 0
-    while block_index < state.function.blocks.count() {
+    while block_index < state.function.blocks.count {
         var made = List<Integer>()
         state.successors.append(made)
         var coming = List<Integer>()
@@ -179,26 +179,26 @@ func find_the_edges() {
         block_index = block_index + 1
     }
     block_index = 0
-    while block_index < state.function.blocks.count() {
+    while block_index < state.function.blocks.count {
         var block = state.function.blocks[block_index]
         var leaving = state.successors[block_index]
         crash leaving
         var falls_through = true
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             add_the_targets(instruction, leaving)
             falls_through = not answers.ends_the_block(instruction)
             index = index + 1
         }
-        if falls_through and block_index + 1 < state.function.blocks.count() {
+        if falls_through and block_index + 1 < state.function.blocks.count {
             leaving.append(block_index + 1)
         }
         block_index = block_index + 1
     }
     find_the_reachable()
     block_index = 0
-    while block_index < state.function.blocks.count() {
+    while block_index < state.function.blocks.count {
         if state.reachable[block_index] == true {
             add_the_arrivals(block_index)
         } else {
@@ -210,19 +210,19 @@ func find_the_edges() {
 }
 
 func find_the_reachable() {
-    var block_count = state.function.blocks.count()
+    var block_count = state.function.blocks.count
     answers.fill_with_flags(state.reachable, block_count)
-    fallback not state.function.blocks.is_empty()
+    fallback not state.function.blocks.is_empty
     var waiting = List<Integer>()
     waiting.append(0)
     state.reachable[0] = true
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var taken = waiting.remove_last()
         crash taken
         var leaving = state.successors[taken]
         crash leaving
         var index = 0
-        while index < leaving.count() {
+        while index < leaving.count {
             var next = leaving[index]
             if state.reachable[next] != true {
                 state.reachable[next] = true
@@ -237,7 +237,7 @@ func add_the_arrivals(block_index: Integer) {
     var leaving = state.successors[block_index]
     crash leaving
     var leaving_index = 0
-    while leaving_index < leaving.count() {
+    while leaving_index < leaving.count {
         var successor = leaving[leaving_index]
         var arriving = state.predecessors[successor]
         crash arriving
@@ -257,7 +257,7 @@ func add_the_targets(instruction: Compiler.Instruction, leaving: List<Integer>) 
 }
 
 func find_the_depths() {
-    var block_count = state.function.blocks.count()
+    var block_count = state.function.blocks.count
     answers.fill_with_numbers(state.depths, block_count, 0)
     var block_index = 0
     while block_index < block_count {
@@ -266,7 +266,7 @@ func find_the_depths() {
         var from_position = state.layout_positions[block_index]
         crash from_position
         var leaving_index = 0
-        while leaving_index < leaving.count() {
+        while leaving_index < leaving.count {
             var successor = leaving[leaving_index]
             var to_position = state.layout_positions[successor]
             crash to_position

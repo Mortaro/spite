@@ -35,7 +35,7 @@ func fold_in_a_function(built: HighIntermediaryRepresentation.HighFunction) {
 func fold_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var place = 0
-    while place < block.statements.count() {
+    while place < block.statements.count {
         var statement = block.statements[place]
         var added = fold_inside(statement, block, place)
         place = place + 1 + added
@@ -80,7 +80,7 @@ func fold_a_loop(
     var writes = List<HighIntermediaryRepresentation.Values.Call>()
     var others = List<Compiler.Statement>()
     var index = 0
-    while index < loop.body.statements.count() {
+    while index < loop.body.statements.count {
         var statement = loop.body.statements[index]
         var write = setter_write_of(statement)
         if write {
@@ -90,7 +90,7 @@ func fold_a_loop(
         }
         index = index + 1
     }
-    fallback not writes.is_empty()
+    fallback not writes.is_empty
     reason = ""
     var folded = can_fold(loop, writes, others)
     note_the_loop(loop, writes, folded)
@@ -116,7 +116,7 @@ func can_fold(
     loop_reads = List<String>()
     loop_assigned = List<String>()
     var index = 0
-    while index < others.count() {
+    while index < others.count {
         var other = others[index]
         if not reads_only(other) {
             reason = "the loop runs another call or statement between the writes"
@@ -132,7 +132,7 @@ func can_fold(
     var read = List<String>()
     var seen = List<String>()
     index = 0
-    while index < writes.count() {
+    while index < writes.count {
         var write = writes[index]
         if not effects.is_silent(write.function) {
             var refused_key = write.function.key()
@@ -175,7 +175,7 @@ func can_fold(
 
 func shares_any(first: List<String>, second: List<String>): Boolean {
     var index = 0
-    while index < first.count() {
+    while index < first.count {
         var item = first[index]
         if second.contains(item) {
             return true
@@ -265,7 +265,7 @@ func rewrite_the_loop(
     var called = List<String>()
     var kept = List<Compiler.Statement>()
     var index = 0
-    while index < loop.body.statements.count() {
+    while index < loop.body.statements.count {
         var statement = loop.body.statements[index]
         var write = setter_write_of(statement)
         if write {

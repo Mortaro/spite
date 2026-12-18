@@ -49,7 +49,7 @@ func takes_the_reflection(expected: Model.Type?, reflected: String): Boolean {
     var united = context.program.union_keyed(expected.name)
     fallback united
     var index = 0
-    while index < united.members.count() {
+    while index < united.members.count {
         var member = united.members[index]
         if member.kind == 'object' and member.name == reflected {
             return true
@@ -127,7 +127,7 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
         return function_value(own_setter)
     }
     var walking = context.current_function
-    var names_the_walked = identifier.name == walking.bound_parameter() and not walking.bound_parameter().is_empty()
+    var names_the_walked = identifier.name == walking.bound_parameter() and not walking.bound_parameter().is_empty
     if names_the_walked {
         return walked_name_value(walking)
     }
@@ -152,7 +152,7 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
     var getter_names = Model.AccessorNames()
     var getter_name = getter_names.getter_of(identifier.name)
     var getter = context.current_class.function_named(getter_name)
-    if getter and getter.parameters.is_empty() and getter.answer {
+    if getter and getter.parameters.is_empty and getter.answer {
         return own_getter_read(getter)
     }
     if identifier.is_a_class_name {
@@ -186,7 +186,7 @@ func own_attribute_list(identifier: AbstractSyntaxTree.Shapes.Expressions.Identi
 func own_setter_value_of(name: String): Model.FunctionModel? {
     var names = Model.AccessorNames()
     var attribute_name = names.written_by(name)
-    fallback not attribute_name.is_empty()
+    fallback not attribute_name.is_empty
     fallback context.current_class.attribute_named(attribute_name)
     var templates = Templates(context, values)
     var template = templates.member_template_of(context.current_class, name)
@@ -267,7 +267,7 @@ func walked_reflection_object(walking: Model.FunctionModel): Compiler.Value? {
     }
     fallback written == "Spite.AttributeDeclaration"
     var class_key = walking.walked_class()
-    if class_key.is_empty() {
+    if class_key.is_empty {
         return shape_member_declaration(walking)
     }
     if binding.member_is_a_function {
@@ -281,7 +281,7 @@ func shape_member_declaration(walking: Model.FunctionModel): Compiler.Value? {
     var reflection = Reflection(context, values)
     var binding = walking.binding_or_empty()
     var shape_key = walking.walked_shape()
-    fallback not shape_key.is_empty()
+    fallback not shape_key.is_empty
     var shape = context.program.shape_keyed(shape_key)
     crash shape
     var member = shape.member_named(binding.member)
@@ -302,8 +302,8 @@ func class_declaring_a_shape_member(shape: Model.ShapeModel, member: Model.Funct
     if owner {
         return owner
     }
-    var key_length = shape.key.length()
-    var name_length = shape.name.length()
+    var key_length = shape.key.length
+    var name_length = shape.name.length
     fallback shape.key.ends_with(".{shape.name}")
     var class_key = shape.key.slice(0, key_length - name_length - 1)
     crash class_key
@@ -351,7 +351,7 @@ func function_value(function: Model.FunctionModel): Compiler.Value {
     context.need(function)
     var parameter_types = function.parameters.map_parameter_types()
     var is_variadic = false
-    var last = function.parameters.last()
+    var last = function.parameters.last
     if last {
         is_variadic = last.is_variadic
     }
@@ -469,10 +469,10 @@ func held_as_its_class(value: Compiler.Value): Compiler.Value {
 
 # ../../../PROOFS.md#proving-what-is-proven-is-an-error
 func note_a_rechecked_read(value: Compiler.Value, path: String, narrowed_type: Model.Type) {
-    var reads_before = context.narrowed_reads.count()
+    var reads_before = context.narrowed_reads.count
     note_a_narrowed_read(value, path, narrowed_type)
-    fallback context.narrowed_reads.count() > reads_before
-    var read = context.narrowed_reads.last()
+    fallback context.narrowed_reads.count > reads_before
+    var read = context.narrowed_reads.last
     crash read
     read.is_a_new_check = true
     fallback context.rechecked_site
@@ -483,8 +483,8 @@ func note_a_rechecked_read(value: Compiler.Value, path: String, narrowed_type: M
 func note_a_narrowed_read(value: Compiler.Value, path: String, narrowed_type: Model.Type) {
     fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
     var start = context.scope.stamp_of(path)
-    var end = context.logged_calls.count()
-    fallback start < end or not context.loop_bases.is_empty()
+    var end = context.logged_calls.count
+    fallback start < end or not context.loop_bases.is_empty
     var read = read_since_its_check(path, value.attribute, narrowed_type)
     read.object = value.object
     read.path_value = value
@@ -520,7 +520,7 @@ func read_since_its_check(
     read.other_branch_ends = context.other_branch_ends.copy()
     read.start = context.scope.stamp_of(path)
     read.proven_in_frame = context.scope.frame_of(path)
-    read.end = context.logged_calls.count()
+    read.end = context.logged_calls.count
     read.loop_end = read.end
     read.loop_start = context.innermost_loop_start()
     read.narrowed_type = narrowed_type
@@ -539,10 +539,10 @@ func note_a_copy_read(internal_name: String) {
     fallback attributes
     var start = context.scope.copied_stamps[internal_name]
     crash start
-    var end = context.logged_calls.count()
-    fallback start < end or not context.loop_bases.is_empty()
+    var end = context.logged_calls.count
+    fallback start < end or not context.loop_bases.is_empty
     var index = 0
-    while index < attributes.count() {
+    while index < attributes.count {
         var attribute = attributes[index]
         var read = copy_read_of(internal_name, attribute)
         context.narrowed_reads.append(read)
@@ -553,7 +553,7 @@ func note_a_copy_read(internal_name: String) {
 # ../../../PROOFS.md#a-copy-made-to-narrow-is-an-error
 func note_a_copied_getter_read(internal_name: String) {
     var getter = context.scope.copied_getters[internal_name]
-    fallback getter and not getter.is_empty()
+    fallback getter and not getter.is_empty
     var no_type = Model.Type('nothing', "")
     var no_attribute = Model.AttributeModel("", "", no_type, null, false)
     var read = copy_read_of(internal_name, no_attribute)
@@ -579,7 +579,7 @@ func copy_read_of(internal_name: String, attribute: Model.AttributeModel): HighI
     read.other_branch_ends = context.other_branch_ends.copy()
     read.start = start
     read.proven_in_frame = frame
-    read.end = context.logged_calls.count()
+    read.end = context.logged_calls.count
     read.loop_end = read.end
     read.loop_start = context.innermost_loop_start()
     read.path = context.path()
@@ -589,7 +589,7 @@ func copy_read_of(internal_name: String, attribute: Model.AttributeModel): HighI
 }
 
 func note_a_loop_read(path: String) {
-    fallback not context.loop_bases.is_empty()
+    fallback not context.loop_bases.is_empty
     fallback not context.loop_reads.contains(path)
     context.loop_reads.append(path)
 }
@@ -747,7 +747,7 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var names = Model.AccessorNames()
     var getter_name = names.getter_of(member.name)
     var getter = owner.function_named(getter_name)
-    var spelled_preset = member.name.pascal_case()
+    var spelled_preset = member.name.pascal_case
     var preset = owner.preset_named(spelled_preset)
     var constant_on_value = Validators.HighIntermediaryRepresentation.ConstantOnValue.Validator()
     var constant_on_value_answer = constant_on_value.check(context, preset, owner.shown, spelled_preset)
@@ -826,7 +826,7 @@ func judge_a_read_of_the_walked(
 
 func bound_parameter_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
     var function = context.current_function
-    fallback not function.bound_parameter().is_empty()
+    fallback not function.bound_parameter().is_empty
     var target = member.target
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return described_by_the_parameter(target, member.name, function)
@@ -901,7 +901,7 @@ func walked_declaration(function: Model.FunctionModel): Compiler.Value? {
 func read_through_the_declaration(function: Model.FunctionModel, asked: String): Compiler.Value? {
     var calls = Calls(context, values)
     var class_key = function.walked_class()
-    fallback not class_key.is_empty()
+    fallback not class_key.is_empty
     var binding = function.binding_or_empty()
     var listing = "attributes"
     if binding.member_is_a_function {
@@ -963,7 +963,7 @@ func function_read_through_its_declaration(function: Model.FunctionModel, asked:
     var calls = Calls(context, values)
     var binding = function.binding_or_empty()
     var bound_pattern = binding.pattern_or_empty()
-    fallback not bound_pattern.class_key.is_empty() and not bound_pattern.function.starts_with("_")
+    fallback not bound_pattern.class_key.is_empty and not bound_pattern.function.starts_with("_")
     fallback bound_pattern.class_key != context.program.entry
     var declaration = member_declaration(bound_pattern.class_key, "functions", bound_pattern.function)
     var no_arguments = List<Compiler.Value>()
@@ -1089,7 +1089,7 @@ func flag_value(holds: Boolean): Compiler.Value {
 func generic_enum_values(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
     fallback member.name == "values"
     var path = values.tested_class_path_of(member.target)
-    fallback path.count() == 1
+    fallback path.count == 1
     var first = path[0]
     fallback first.starts_with("$")
     return enum_values_of(path)
@@ -1098,18 +1098,18 @@ func generic_enum_values(member: AbstractSyntaxTree.Shapes.Expressions.MemberExp
 func reflected_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
     var calls = Calls(context, values)
     var class_path = values.class_path_of(member.target)
-    fallback not class_path.is_empty()
+    fallback not class_path.is_empty
     var type_arguments = values.type_arguments_of(member.target)
     values.judge_arguments_on_a_plain_name(class_path, type_arguments)
     var written = class_path.join(".")
     var key = values.class_key_of(member.target)
     var reflection = Reflection(context, values)
-    var names_a_list_of_every = member.name == "instances" and type_arguments.is_empty()
+    var names_a_list_of_every = member.name == "instances" and type_arguments.is_empty
     if key == "Spite.Class" and names_a_list_of_every {
         return reflection.making.every_class()
     }
     var names = Model.LanguageNames()
-    if written == names.empty and member.name == "members" and type_arguments.is_empty() {
+    if written == names.empty and member.name == "members" and type_arguments.is_empty {
         var described = reflection.class_objects.language_union_object(written)
         var no_arguments = List<Compiler.Value>()
         return calls.method_call(described, "get_members", no_arguments)
@@ -1159,7 +1159,7 @@ func enum_values_of(path: List<String>): Compiler.Value? {
     var list_type = context.resolver.monomorphiser.list_type_of(declared)
     var listed = collections.new_list(list_type)
     var index = 0
-    while index < enumeration.numbers.count() {
+    while index < enumeration.numbers.count {
         var number = enumeration.numbers[index]
         var value = HighIntermediaryRepresentation.Values.WholeNumber(declared, number, false)
         collections.append_to(listed, value)
@@ -1180,7 +1180,7 @@ func shape_size_of(
     var widest = 1
     var index = 0
     var unsized_type = Validators.HighIntermediaryRepresentation.UnsizedType.Validator()
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         crash member.answer
         var unsized_type_answer = unsized_type.check_a_member(context, member, path)
@@ -1221,7 +1221,7 @@ func judge_a_preset_read(
     var described = context.resolver.types.class_type_in(path, type_arguments, context.current_class, context.line)
     fallback described.kind == 'scalar' or described.kind == 'object'
     var model = context.class_of(described)
-    var spelled = name.pascal_case()
+    var spelled = name.pascal_case
     var preset = model.preset_named(spelled)
     var written = path.join(".")
     var called_constant = Validators.HighIntermediaryRepresentation.CalledConstant.Validator()
@@ -1272,15 +1272,15 @@ func member_of(element_class: Model.ClassModel, written: String, is_plural: Bool
         return values.member_named(element_class, written)
     }
     var inflected = naming.member_by_plural(element_class, written)
-    if not inflected.is_empty() {
+    if not inflected.is_empty {
         return inflected
     }
-    var length = written.length()
+    var length = written.length
     if written.ends_with("ies") {
         var stem = written.slice(0, length - 3)
         crash stem
         var found = values.member_named(element_class, "{stem}y")
-        if not found.is_empty() {
+        if not found.is_empty {
             return found
         }
     }
@@ -1288,7 +1288,7 @@ func member_of(element_class: Model.ClassModel, written: String, is_plural: Bool
         var without_s = written.slice(0, length - 1)
         crash without_s
         var found_without_s = values.member_named(element_class, without_s)
-        if not found_without_s.is_empty() {
+        if not found_without_s.is_empty {
             return found_without_s
         }
     }
@@ -1296,7 +1296,7 @@ func member_of(element_class: Model.ClassModel, written: String, is_plural: Bool
         var without_es = written.slice(0, length - 2)
         crash without_es
         var found_without_es = values.member_named(element_class, without_es)
-        if not found_without_es.is_empty() {
+        if not found_without_es.is_empty {
             return found_without_es
         }
     }
@@ -1412,7 +1412,7 @@ func bound_attribute_object(index: AbstractSyntaxTree.Shapes.Expressions.IndexEx
     }
     var declaration_printer = Printers.Spite.ExpressionPrinter(index.index)
     var declaration = declaration_printer.text()
-    var is_an_object = item.value_type.kind == 'object' and binding.shape.is_empty() and context.has_a_class(item.value_type)
+    var is_an_object = item.value_type.kind == 'object' and binding.shape.is_empty and context.has_a_class(item.value_type)
     var model: Model.ClassModel? = null
     if is_an_object {
         model = values.present_class_of(item)
@@ -1454,7 +1454,7 @@ func bound_member_of(item: Compiler.Value, function: Model.FunctionModel): Compi
     var calls = Calls(context, values)
     var read = bound_member_value(item, function)
     var binding = function.binding_or_empty()
-    if not binding.chained_function.is_empty() {
+    if not binding.chained_function.is_empty {
         read = calls.chained_call(read, function)
     }
     if not binding.compared {
@@ -1479,7 +1479,7 @@ func bound_member_value(item: Compiler.Value, function: Model.FunctionModel): Co
         var no_written = List<Compiler.Expression>()
         return calls.shape_call(item, binding.member, no_written)
     }
-    if item.value_type.kind == 'union' and not binding.shape.is_empty() {
+    if item.value_type.kind == 'union' and not binding.shape.is_empty {
         var as_shape = Model.Type('shape', binding.shape)
         var shaped = HighIntermediaryRepresentation.Values.Conversion(as_shape, 'proven', item, "")
         var none_written = List<Compiler.Expression>()
@@ -1573,7 +1573,7 @@ func through_the_shape(
     var own = HighIntermediaryRepresentation.Values.ThisRead(shape_type)
     var passed = List<Compiler.Value>()
     var index = 0
-    while index < member.parameters.count() {
+    while index < member.parameters.count {
         var parameter = member.parameters[index]
         var read = HighIntermediaryRepresentation.Values.LocalRead(parameter.parameter_type, parameter.name)
         passed.append(read)
@@ -1703,7 +1703,7 @@ func is_assigned_again(name: String): Boolean {
     var walk = AbstractSyntaxTree.Walk(no_file)
     walk.read_function(context.current_function.declaration)
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         if assigns_the_name(found.statement, name) {
             return true
@@ -1730,7 +1730,7 @@ func is_the_name(written: Compiler.Expression?, name: String): Boolean {
 func union_member_name_of(union_type: Model.Type, name: String): String {
     var fitting = Fitting(context, values)
     var united = fitting.union_model_of(union_type)
-    var held = united.members.first()
+    var held = united.members.first
     if not held {
         return name
     }

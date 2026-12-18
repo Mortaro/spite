@@ -21,7 +21,7 @@ func check(serializer: String, made: Model.ClassModel): Validators.Answer {
     }
     is_reading = serializer.ends_with("Reader")
     var problem = problem_of(serialized, "")
-    fallback not problem.is_empty()
+    fallback not problem.is_empty
     var serialized_shown = context.shown(serialized)
     var written = plain_name(serialized_shown)
     return refuse(serializer, written, problem)
@@ -46,7 +46,7 @@ func refuse(serializer: String, written: String, problem: String): Validators.An
     var mistake = Diagnostics.Problem(path, context.line, text)
     mistake.class_name = plain_class_name(context.current_class.shown)
     mistake.function_name = function_name
-    mistake.is_among_the_attributes = function_name.is_empty()
+    mistake.is_among_the_attributes = function_name.is_empty
     var answer = Validators.Answer()
     answer.mistakes.append(mistake)
     return answer
@@ -65,7 +65,7 @@ func plain_class_name(shown: String): String {
 func problem_of(serialized: Model.Type, path: String): String {
     var present = serialized.present()
     var named = "it"
-    if not path.is_empty() {
+    if not path.is_empty {
         named = "'{path}'"
     }
     var present_shown = context.shown(present)
@@ -92,14 +92,14 @@ func shape_problem(named: String, shown: String, shape_type: Model.Type): String
     var shape = context.program.shape_keyed(shape_type.name)
     crash shape
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         if not member.is_an_attribute {
             return "{named} is typed as the 'type' {shown}, which asks for the function '{member.name}', and a function has no binary form"
         }
         crash member.answer
         var problem = problem_of(member.answer, "{shown}.{member.name}")
-        if not problem.is_empty() {
+        if not problem.is_empty {
             return problem
         }
         index = index + 1
@@ -129,12 +129,12 @@ func union_problem(named: String, shown: String, united: Model.Type): String {
 func unanswered_member_problem(named: String, shown: String, united: Model.Type): String {
     var members = members_of(united)
     var index = 0
-    while index < members.count() {
+    while index < members.count {
         var member = members[index]
         var member_shown = context.shown(member)
         var member_name = plain_name(member_shown)
         var problem = problem_of(member, "")
-        if not problem.is_empty() {
+        if not problem.is_empty {
             return "{named} is the union {shown}, and its member {member_name} answers no to_json(): {problem}"
         }
         index = index + 1
@@ -144,7 +144,7 @@ func unanswered_member_problem(named: String, shown: String, united: Model.Type)
 
 func members_of(united: Model.Type): List<Model.Type> {
     var parts = united.name.split(".")
-    var last = parts.count() - 1
+    var last = parts.count - 1
     var simple = parts[last]
     crash simple
     parts.remove_at(last)
@@ -191,7 +191,7 @@ func class_problem(present: Model.Type, path: String): String {
 # ../../../../../spite_documentation/json.md#what-a-reader-makes
 func unmade_problem(model: Model.ClassModel, path: String): String {
     var named = "it"
-    if not path.is_empty() {
+    if not path.is_empty {
         named = "'{path}'"
     }
     var shown = plain_name(model.shown)
@@ -221,7 +221,7 @@ func dictionary_problem(model: Model.ClassModel, path: String): String {
     crash key
     crash entry
     var key_problem = key_problem_of(key, path)
-    if not key_problem.is_empty() {
+    if not key_problem.is_empty {
         return key_problem
     }
     return problem_of(entry, path)
@@ -229,7 +229,7 @@ func dictionary_problem(model: Model.ClassModel, path: String): String {
 
 func key_problem_of(key: Model.Type, path: String): String {
     var named = "its dictionary"
-    if not path.is_empty() {
+    if not path.is_empty {
         named = "the dictionary '{path}'"
     }
     var key_shown = context.shown(key)
@@ -250,10 +250,10 @@ func key_problem_of(key: Model.Type, path: String): String {
 func attribute_problem(model: Model.ClassModel): String {
     var owner = plain_name(model.shown)
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var problem = problem_of_an_attribute(owner, attribute)
-        if not problem.is_empty() {
+        if not problem.is_empty {
             return problem
         }
         index = index + 1
@@ -274,13 +274,13 @@ func holds_a_singleton(held: Model.Type): Boolean {
 
 func plain_name(shown: String): String {
     var before_generics = shown.split("<")
-    var first = before_generics.first()
+    var first = before_generics.first
     crash first
     var parts = first.split(".")
-    var last = parts.last()
+    var last = parts.last
     crash last
-    var start = first.length()
-    var end = shown.length()
+    var start = first.length
+    var end = shown.length
     var rest = shown.slice(start, end)
     crash rest
     return "{last}{rest}"

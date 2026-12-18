@@ -11,19 +11,19 @@ var noted = List<String>()
 var protected_names = ["drop", "_read_value", "_settled", "_attribute_defaults", "to_string", "to_debug"]
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.will_be_lowered() and not high.replaced_functions.is_empty()
+    fallback high.will_be_lowered() and not high.replaced_functions.is_empty
     crash high.context
     program = high
     note_the_references()
     high.replaced_functions.each(wait_for)
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var key = waiting.remove_first()
         crash key
         drop_when_unreached(key)
     }
     var kept = List<HighIntermediaryRepresentation.HighFunction>()
     var index = 0
-    while index < program.built_functions.count() {
+    while index < program.built_functions.count {
         var function = program.built_functions[index]
         if dropped[index] != true {
             kept.append(function)
@@ -35,7 +35,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
 
 func note_the_references() {
     var index = 0
-    while index < program.built_functions.count() {
+    while index < program.built_functions.count {
         var function = program.built_functions[index]
         var key = function.function.key()
         positions[key] = index
@@ -75,7 +75,7 @@ func drop_when_unreached(key: String) {
     crash keys
     keys.each(forget_a_reference)
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var called_key = keys[index]
         wait_for_a_callee(called_key, function.function)
         index = index + 1
@@ -106,7 +106,7 @@ func wait_for_a_callee(key: String, caller: Model.FunctionModel) {
     crash function
     var callee = function.function
     var binding = callee.binding_or_empty()
-    var is_a_template_copy = not binding.member.is_empty()
+    var is_a_template_copy = not binding.member.is_empty
     if is_a_template_copy or callee.owner == caller.owner {
         wait_for(callee)
     }

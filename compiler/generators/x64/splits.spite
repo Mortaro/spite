@@ -23,13 +23,13 @@ func takes_a_split_volatile(register: Integer): Boolean {
         return takes_a_split_decimal(register)
     }
     var slot_blocks = clobbered_blocks(register)
-    fallback not slot_blocks.is_empty() and split_pays(register, slot_blocks)
+    fallback not slot_blocks.is_empty and split_pays(register, slot_blocks)
     var kept_starts = List<Integer>()
     var kept_ends = List<Integer>()
     keep_the_stretches(register, slot_blocks, kept_starts, kept_ends)
-    fallback not kept_starts.is_empty()
+    fallback not kept_starts.is_empty
     var index = 0
-    while index < state.volatile_homes.count() {
+    while index < state.volatile_homes.count {
         var candidate = state.volatile_homes[index]
         crash candidate
         if occupancy.may_hold(candidate, register) and occupancy.is_free_over(candidate, kept_starts, kept_ends) {
@@ -51,7 +51,7 @@ func clobbered_blocks(register: Integer): List<Integer> {
     crash block_starts
     crash block_ends
     var index = 0
-    while index < blocks.count() {
+    while index < blocks.count {
         var block_index = blocks[index]
         var start = block_starts[index]
         var end = block_ends[index]
@@ -79,7 +79,7 @@ func keep_the_stretches(
     crash block_starts
     crash block_ends
     var index = 0
-    while index < blocks.count() {
+    while index < blocks.count {
         var block_index = blocks[index]
         var start = block_starts[index]
         var end = block_ends[index]
@@ -104,7 +104,7 @@ func split_gain(register: Integer, slot_blocks: List<Integer>): Long {
     var blocks = state.value_blocks[register]
     crash blocks
     var index = 0
-    while index < blocks.count() {
+    while index < blocks.count {
         var block_index = blocks[index]
         crash block_index
         var key: Long = block_index
@@ -120,7 +120,7 @@ func split_gain(register: Integer, slot_blocks: List<Integer>): Long {
 func block_set(blocks: List<Integer>): Dictionary<Long, Boolean> {
     var made = Dictionary<Long, Boolean>()
     var index = 0
-    while index < blocks.count() {
+    while index < blocks.count {
         var block_index = blocks[index]
         crash block_index
         var key: Long = block_index
@@ -138,7 +138,7 @@ func holds(blocks: Dictionary<Long, Boolean>, block_index: Integer): Boolean {
 func moves_of(register: Integer, slot_blocks: List<Integer>, slots: Dictionary<Long, Boolean>): Long {
     var cost: Long = 0
     var index = 0
-    while index < slot_blocks.count() {
+    while index < slot_blocks.count {
         var slot_block = slot_blocks[index]
         crash slot_block
         cost = cost + moves_around(register, slot_block, slots)
@@ -154,7 +154,7 @@ func moves_around(register: Integer, slot_block: Integer, slots: Dictionary<Long
     crash coming
     crash leaving
     var index = 0
-    while lives.is_live_into(register, slot_block) and index < coming.count() {
+    while lives.is_live_into(register, slot_block) and index < coming.count {
         var predecessor = coming[index]
         crash predecessor
         if not holds(slots, predecessor) {
@@ -163,7 +163,7 @@ func moves_around(register: Integer, slot_block: Integer, slots: Dictionary<Long
         index = index + 1
     }
     index = 0
-    while index < leaving.count() {
+    while index < leaving.count {
         var successor = leaving[index]
         crash successor
         if lives.is_live_into(register, successor) and not holds(slots, successor) {
@@ -180,7 +180,7 @@ func split_around(register: Integer, slot_blocks: List<Integer>, kept_starts: Li
     state.is_split[register] = true
     state.split_values.append(register)
     var index = 0
-    while index < slot_blocks.count() {
+    while index < slot_blocks.count {
         var slot_block = slot_blocks[index]
         crash slot_block
         state.slot_keys[answers.key_of(register, slot_block)] = true
@@ -190,7 +190,7 @@ func split_around(register: Integer, slot_blocks: List<Integer>, kept_starts: Li
 
 func gave_up_a_constant(slot: Integer, register: Integer): Boolean {
     var conflicts = occupancy.conflicts_on(slot, register)
-    fallback conflicts.count() == 1
+    fallback conflicts.count == 1
     var other = conflicts[0]
     crash other
     fallback state.decimal_constants[other] == true and state.is_split[other] != true and not occupancy.crosses_a_vector_loop(other)
@@ -216,11 +216,11 @@ func spill_the_cheapest(register: Integer) {
     var cheapest_weight: Long = weight_of(register)
     var cheapest_length: Long = length_of(register)
     var index = 0
-    while index < state.keeping.count() {
+    while index < state.keeping.count {
         var candidate = state.keeping[index]
         crash candidate
         var conflicts = occupancy.conflicts_on(candidate, register)
-        if conflicts.count() == 1 {
+        if conflicts.count == 1 {
             var other = conflicts[0]
             crash other
             var other_weight: Long = weight_of(other)
@@ -272,18 +272,18 @@ func takes_a_loop_split(register: Integer): Boolean {
 
 func takes_a_split_at(register: Integer, depth: Integer): Boolean {
     var slot_blocks = shallower_blocks(register, depth)
-    fallback not slot_blocks.is_empty() and split_pays(register, slot_blocks)
+    fallback not slot_blocks.is_empty and split_pays(register, slot_blocks)
     var kept_starts = List<Integer>()
     var kept_ends = List<Integer>()
     keep_the_stretches(register, slot_blocks, kept_starts, kept_ends)
-    fallback not kept_starts.is_empty()
+    fallback not kept_starts.is_empty
     var decimal_size = state.decimal_sizes[register]
     crash decimal_size
     if decimal_size > 0 {
         return took_a_decimal_over(register, slot_blocks, kept_starts, kept_ends)
     }
     var index = 0
-    while index < state.keeping.count() {
+    while index < state.keeping.count {
         var candidate = state.keeping[index]
         crash candidate
         if occupancy.is_free_over(candidate, kept_starts, kept_ends) {
@@ -295,7 +295,7 @@ func takes_a_split_at(register: Integer, depth: Integer): Boolean {
     }
     if not stretches_clobbered(kept_starts, kept_ends) {
         index = 0
-        while index < state.volatile_homes.count() {
+        while index < state.volatile_homes.count {
             var candidate = state.volatile_homes[index]
             crash candidate
             if occupancy.may_hold(candidate, register) and occupancy.is_free_over(candidate, kept_starts, kept_ends) {
@@ -320,7 +320,7 @@ func took_from_a_holder(
     var gain: Long = 0
     var measured = false
     var index = 0
-    while index < state.keeping.count() {
+    while index < state.keeping.count {
         var candidate = state.keeping[index]
         crash candidate
         var holder = lone_holder_over(candidate, kept_starts, kept_ends)
@@ -345,7 +345,7 @@ func blocks_outside(register: Integer, slot_blocks: List<Integer>): Dictionary<L
     var blocks = state.value_blocks[register]
     crash blocks
     var index = 0
-    while index < blocks.count() {
+    while index < blocks.count {
         var block_index = blocks[index]
         crash block_index
         if not holds(slots, block_index) {
@@ -364,7 +364,7 @@ func lone_holder_over(physical: Integer, kept_starts: List<Integer>, kept_ends: 
     var holding = state.every_holder[physical]
     crash holding
     var index = 0
-    while index < holding.count() {
+    while index < holding.count {
         var other = holding[index]
         crash other
         var other_starts = state.segment_starts[other]
@@ -398,7 +398,7 @@ func gave_way(holder: Integer, kept_blocks: Dictionary<Long, Boolean>, gain: Lon
     crash blocks
     var loss: Long = 0
     var index = 0
-    while index < blocks.count() {
+    while index < blocks.count {
         var block_index = blocks[index]
         crash block_index
         var key: Long = block_index
@@ -409,13 +409,13 @@ func gave_way(holder: Integer, kept_blocks: Dictionary<Long, Boolean>, gain: Lon
         }
         index = index + 1
     }
-    fallback not holder_slots.is_empty()
+    fallback not holder_slots.is_empty
     loss = loss + moves_of(holder, holder_slots, taken)
     fallback gain > loss
     var holder_starts = List<Integer>()
     var holder_ends = List<Integer>()
     keep_the_stretches(holder, holder_slots, holder_starts, holder_ends)
-    fallback not holder_starts.is_empty()
+    fallback not holder_starts.is_empty
     split_around(holder, holder_slots, holder_starts, holder_ends)
     return true
 }
@@ -425,11 +425,11 @@ func takes_a_split_decimal(register: Integer): Boolean {
     fallback state.splits_values
     fallback not occupancy.crosses_a_vector_loop(register)
     var slot_blocks = clobbered_blocks(register)
-    fallback not slot_blocks.is_empty() and split_pays(register, slot_blocks)
+    fallback not slot_blocks.is_empty and split_pays(register, slot_blocks)
     var kept_starts = List<Integer>()
     var kept_ends = List<Integer>()
     keep_the_stretches(register, slot_blocks, kept_starts, kept_ends)
-    fallback not kept_starts.is_empty()
+    fallback not kept_starts.is_empty
     return took_a_decimal_over(register, slot_blocks, kept_starts, kept_ends)
 }
 
@@ -459,7 +459,7 @@ func deepest_use_of(register: Integer): Integer {
     var blocks = state.value_blocks[register]
     crash blocks
     var index = 0
-    while index < blocks.count() {
+    while index < blocks.count {
         var block_index = blocks[index]
         crash block_index
         var depth = state.depths[block_index]
@@ -477,7 +477,7 @@ func shallower_blocks(register: Integer, deepest: Integer): List<Integer> {
     var blocks = state.value_blocks[register]
     crash blocks
     var index = 0
-    while index < blocks.count() {
+    while index < blocks.count {
         var block_index = blocks[index]
         crash block_index
         var depth = state.depths[block_index]
@@ -492,7 +492,7 @@ func shallower_blocks(register: Integer, deepest: Integer): List<Integer> {
 
 func stretches_clobbered(kept_starts: List<Integer>, kept_ends: List<Integer>): Boolean {
     var index = 0
-    while index < kept_starts.count() {
+    while index < kept_starts.count {
         var start = kept_starts[index]
         var end = kept_ends[index]
         crash start
@@ -512,7 +512,7 @@ func length_of(register: Integer): Integer {
     crash made_ends
     var length = 8
     var index = 0
-    while index < made_starts.count() {
+    while index < made_starts.count {
         var start = made_starts[index]
         var end = made_ends[index]
         crash start

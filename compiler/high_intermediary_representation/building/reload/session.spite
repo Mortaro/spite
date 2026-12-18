@@ -74,7 +74,7 @@ func source(entry: Model.ClassModel): String {
     write_the_quick_calls()
     write_the_set_checks(entry)
     var index = 0
-    while index < typed.variable_names.count() {
+    while index < typed.variable_names.count {
         var name = typed.variable_names[index]
         var shown = typed.variable_types[index]
         crash name and shown
@@ -104,7 +104,7 @@ func note_the_taken_names() {
     taken_names = ["program", "hold", "run_line", "answer_a_line"]
     typed.variable_names.each(taken_names.append)
     var index = 0
-    while index < typed.session_functions.count() {
+    while index < typed.session_functions.count {
         var text = typed.session_functions[index]
         var name = function_name_of(text)
         taken_names.append(name)
@@ -113,9 +113,9 @@ func note_the_taken_names() {
     line_variables = List<String>()
     var depth = 0
     var line_index = 0
-    while line_index < typed.line_lines.count() {
+    while line_index < typed.line_lines.count {
         var written = typed.line_lines[line_index]
-        var trimmed = written.trim()
+        var trimmed = written.trimmed
         if depth == 0 and trimmed.starts_with("var ") {
             var name = variable_name_of(trimmed)
             line_variables.append(name)
@@ -127,20 +127,20 @@ func note_the_taken_names() {
 }
 
 func function_name_of(text: String): String {
-    var trimmed = text.trim()
+    var trimmed = text.trimmed
     var opening = trimmed.index_of("(")
-    var start = function_word.length()
+    var start = function_word.length
     fallback opening and opening > start
     var name = trimmed.slice(start, opening)
     crash name
-    return name.trim()
+    return name.trimmed
 }
 
 func variable_name_of(trimmed: String): String {
     var name = ""
-    var index = variable_word.length()
+    var index = variable_word.length
     var goes_on = true
-    while goes_on and index < trimmed.length() {
+    while goes_on and index < trimmed.length {
         var code = trimmed.byte_at(index)
         var is_lower = code >= _lowercase_a and code <= _lowercase_z
         var is_upper = code >= _uppercase_a and code <= _uppercase_z
@@ -160,7 +160,7 @@ func brace_change_of(text: String): Integer {
     var change = 0
     var in_text = false
     var index = 0
-    while index < text.length() {
+    while index < text.length {
         var code = text.byte_at(index)
         if in_text and code == _backslash {
             index = index + 1
@@ -224,7 +224,7 @@ func forward_a_function(function: Model.FunctionModel) {
     var taken = List<String>()
     var given = List<String>()
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         fallback not parameter.is_variadic and is_writable(parameter.parameter_type)
         var shown = context.shown(parameter.parameter_type)
@@ -252,7 +252,7 @@ func note_a_quick_call(function: Model.FunctionModel) {
     fallback not is_an_accessor(function)
     var kinds = List<String>()
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         var shown = context.shown(parameter.parameter_type)
         fallback quick_kinds.contains(shown)
@@ -273,8 +273,8 @@ func is_an_accessor(function: Model.FunctionModel): Boolean {
     var names = Model.AccessorNames()
     var read_name = names.read_by(function.name)
     var written_name = names.written_by(function.name)
-    var reads = function.parameters.is_empty() and function.answer and not read_name.is_empty()
-    var writes = function.parameters.count() == 1 and not written_name.is_empty()
+    var reads = function.parameters.is_empty and function.answer and not read_name.is_empty
+    var writes = function.parameters.count == 1 and not written_name.is_empty
     var attribute_name = read_name
     if writes {
         attribute_name = written_name
@@ -288,7 +288,7 @@ func write_a_quick_call(function: Model.FunctionModel, kinds: List<String>) {
     quick_lines.append("func _quick_{name}(call: List<String>): String? \{")
     var given = List<String>()
     var index = 0
-    while index < kinds.count() {
+    while index < kinds.count {
         var kind = kinds[index]
         var place = index + 1
         quick_lines.append("    var given_text_{place} = call[{place}]")
@@ -321,12 +321,12 @@ func write_the_quick_calls() {
     lines.append("")
     lines.append("func answer_a_line(): String? \{")
     lines.append("    var unset = _unset_read()")
-    lines.append("    if not unset.is_empty() \{")
+    lines.append("    if not unset.is_empty \{")
     lines.append("        _loop.hold(unset)")
     lines.append("        return null")
     lines.append("    }")
     lines.append("    var call = _quick_call()")
-    lines.append("    if call.is_empty() \{")
+    lines.append("    if call.is_empty \{")
     lines.append("        return run_line()")
     lines.append("    }")
     lines.append("    return _run_the_quick_call(call)")
@@ -337,7 +337,7 @@ func write_the_quick_calls() {
     lines.append("    fallback executable")
     lines.append("    var stem = executable")
     lines.append("    if executable.ends_with(\".exe\") \{")
-    lines.append("        var length = executable.length()")
+    lines.append("        var length = executable.length")
     lines.append("        var sliced_stem = executable.slice(0, length - 4)")
     lines.append("        fallback sliced_stem")
     lines.append("        stem = sliced_stem")
@@ -357,7 +357,7 @@ func write_the_quick_calls() {
     lines.append("    var name = call[0]")
     lines.append("    crash name")
     var index = 0
-    while index < quick_calls.count() {
+    while index < quick_calls.count {
         var entry = quick_calls[index]
         var parts = entry.split("\t")
         var name = parts[0]
@@ -379,7 +379,7 @@ func write_the_set_checks(entry: Model.ClassModel) {
     lines.append("")
     lines.append("func _unset_read(): String \{")
     lines.append("    var index = 0")
-    lines.append("    while index < _loop.line_reads.count() \{")
+    lines.append("    while index < _loop.line_reads.count \{")
     lines.append("        var name = _loop.line_reads[index]")
     lines.append("        crash name")
     lines.append("        if not _is_set(name) \{")
@@ -394,7 +394,7 @@ func write_the_set_checks(entry: Model.ClassModel) {
     lines.append("    var running = get_program()")
     var reads = HighIntermediaryRepresentation.LineReads(no_high)
     var index = 0
-    while index < entry.declared_attributes.count() {
+    while index < entry.declared_attributes.count {
         var attribute = entry.declared_attributes[index]
         if reads.waits_for(attribute) {
             lines.append("    if name == \"{attribute.name}\" \{")
@@ -432,9 +432,9 @@ func add_a_function(text: String) {
     add_typed("", "")
     var function_lines = text.split("\n")
     var index = 0
-    while index < function_lines.count() {
+    while index < function_lines.count {
         var each = function_lines[index]
-        var shown = each.trim()
+        var shown = each.trimmed
         add_typed(each, shown)
         index = index + 1
     }
@@ -443,22 +443,22 @@ func add_a_function(text: String) {
 func write_the_line() {
     add_typed("func run_line(): String? \{", "")
     var written = typed.line()
-    var trimmed = written.trim()
-    if not trimmed.is_empty() and is_an_expression(written) {
+    var trimmed = written.trimmed
+    if not trimmed.is_empty and is_an_expression(written) {
         add_typed("    var line_value = {trimmed}", trimmed)
         add_typed("    return _loop.shown_value(line_value)", "")
         add_typed("}", "")
         return
     }
     var index = 0
-    while index < typed.line_lines.count() {
+    while index < typed.line_lines.count {
         var each = typed.line_lines[index]
-        var shown = each.trim()
+        var shown = each.trimmed
         add_typed("    {each}", shown)
         index = index + 1
     }
     var kept_index = 0
-    while kept_index < line_variables.count() {
+    while kept_index < line_variables.count {
         var name = line_variables[kept_index]
         add_typed("    _loop.keep(\"{name}\", {name})", "")
         kept_index = kept_index + 1
@@ -470,7 +470,7 @@ func write_the_line() {
 # ../../../../../spite_documentation/repl.md#typing-spite-into-a-running-program
 func is_an_expression(written: String): Boolean {
     fallback not written.contains("\n")
-    var trimmed = written.trim()
+    var trimmed = written.trimmed
     var words = trimmed.split(" ")
     var first = words[0]
     crash first
@@ -482,7 +482,7 @@ func assigns(text: String): Boolean {
     var depth = 0
     var in_text = false
     var index = 0
-    while index < text.length() {
+    while index < text.length {
         var code = text.byte_at(index)
         if in_text and code == _backslash {
             index = index + 1
@@ -508,7 +508,7 @@ func is_a_lone_equals_sign(text: String, at: Integer): Boolean {
         before = text.byte_at(at - 1)
     }
     var after = 0
-    if at + 1 < text.length() {
+    if at + 1 < text.length {
         after = text.byte_at(at + 1)
     }
     var joins_before = before == _equals_sign or before == _exclamation_mark or before == _less_than or before == _greater_than

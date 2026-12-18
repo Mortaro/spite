@@ -16,12 +16,12 @@ func check_alone(
     purity: HighIntermediaryRepresentation.Building.Purity,
 ): Validators.Answer {
     var answer = Validators.Answer()
-    fallback not copies.is_empty()
+    fallback not copies.is_empty
     var first = copies[0]
     crash first
     fallback reads_like_an_attribute(context, first, reads)
     var index = 0
-    while index < copies.count() {
+    while index < copies.count {
         var copy = copies[index]
         fallback only_reads(copy, reads, purity)
         index = index + 1
@@ -38,14 +38,14 @@ func check(
     eligible: Dictionary<String, Boolean>,
 ): Validators.Answer {
     var answer = Validators.Answer()
-    fallback not copies.is_empty()
+    fallback not copies.is_empty
     var first = copies[0]
     crash first
     var name = first.name
     fallback names_one_attribute(reads, name, eligible)
     var declared = reads.declarations_named(name)
     var index = 0
-    while index < declared.count() {
+    while index < declared.count {
         var declaration = declared[index]
         crash declaration
         fallback is_eligible(declaration, eligible)
@@ -63,7 +63,7 @@ func reads_like_an_attribute(
     reads: HighIntermediaryRepresentation.Building.ComputedReads,
 ): Boolean {
     var declaration = function.declaration
-    fallback declaration and declaration.parameters.is_empty()
+    fallback declaration and declaration.parameters.is_empty
     var answer = function.answer
     fallback answer and answer.kind != 'nothing'
     fallback not function.is_synthetic and not function.is_written_by_the_compiler
@@ -86,7 +86,7 @@ func reads_like_an_attribute(
 # ../../../../../spite_documentation/style.md#a-function-does-not-only-answer-a-member
 func only_answers_a_member(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
     var body = declaration.body
-    fallback body and body.statements.count() == 1
+    fallback body and body.statements.count == 1
     var only = body.statements[0]
     fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
     var answered = only.value
@@ -97,12 +97,12 @@ func only_answers_a_member(declaration: AbstractSyntaxTree.Shapes.Declarations.F
 }
 
 func is_a_value_name(name: String): Boolean {
-    fallback not name.is_empty() and not name.contains("$") and name != "drop"
+    fallback not name.is_empty and not name.contains("$") and name != "drop"
     var first = name.slice(0, 1)
     crash first
-    fallback first == first.lower_case()
+    fallback first == first.lower_case
     var index = 0
-    while index < kept_prefixes.count() {
+    while index < kept_prefixes.count {
         var prefix = kept_prefixes[index]
         crash prefix
         fallback not name.starts_with(prefix)
@@ -113,9 +113,9 @@ func is_a_value_name(name: String): Boolean {
 
 # ../../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
 func is_a_function_member(context: HighIntermediaryRepresentation.Building.Context, name: String): Boolean {
-    var shapes = context.program.shapes.values()
+    var shapes = context.program.shapes.values
     var index = 0
-    while index < shapes.count() {
+    while index < shapes.count {
         var shape = shapes[index]
         var member = shape.member_named(name)
         if member and member.is_a_function_member {
@@ -133,7 +133,7 @@ func only_reads(
     purity: HighIntermediaryRepresentation.Building.Purity,
 ): Boolean {
     var impurity = purity.impurity_of(copy)
-    fallback impurity.is_empty() and not purity.answers_a_copy_of_its_object(copy)
+    fallback impurity.is_empty and not purity.answers_a_copy_of_its_object(copy)
     var key = copy.key()
     return not reads.is_taken(key) and not reads.is_wrapped(key)
 }
@@ -147,7 +147,7 @@ func names_one_attribute(
     fallback not reads.is_a_function_attribute(name)
     var functions = reads.functions_named(name)
     var index = 0
-    while index < functions.count() {
+    while index < functions.count {
         var function = functions[index]
         var declaration = function.declaration
         fallback declaration and is_eligible(declaration, eligible)

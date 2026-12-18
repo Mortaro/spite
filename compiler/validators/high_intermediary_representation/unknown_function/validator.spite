@@ -19,9 +19,9 @@ func check(
 
 func plain_function_of_a_plural(owner: Model.ClassModel, name: String): Model.FunctionModel? {
     var index = 0
-    while index < owner.declared_functions.count() {
+    while index < owner.declared_functions.count {
         var function = owner.declared_functions[index]
-        var is_its_plural = name == "{function.name}s" or name == function.name.pluralize()
+        var is_its_plural = name == "{function.name}s" or name == function.name.plural
         if is_its_plural and range_parameter_index(function) >= 0 {
             return function
         }
@@ -37,7 +37,7 @@ func range_parameter_index(function: Model.FunctionModel): Integer {
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
     var words = function.name.split("_")
     var index = 0
-    while index < declaration.parameters.count() {
+    while index < declaration.parameters.count {
         var parameter = declaration.parameters[index]
         var is_a_word = words.contains(parameter.name) or words.contains("{parameter.name}s")
         if not is_a_word and is_a_range(parameter.declared_type) {
@@ -78,7 +78,7 @@ func mistake_of_a_plain_function(
     crash words.remove_last()
     words.append(parameter.name)
     var template_name = words.join("_")
-    var template_plural = template_name.pluralize()
+    var template_plural = template_name.plural
     return mistake(
         context,
         "this class has no function '{name}': '{plain.name}' exists but is not a template, because its parameter '{parameter.name}' is not a word of its name: name it '{template_name}' and call '{template_plural}'",

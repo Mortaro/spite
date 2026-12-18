@@ -21,14 +21,14 @@ func is_unneeded(walk: AbstractSyntaxTree.Walk, loaded: AbstractSyntaxTree.Shape
     fallback not loaded.preloads
     fallback table.judges_the_loads and walk.file.path == table.entry_path and table.may_fix_later(walk.file.path)
     var text = written_folder(loaded)
-    fallback not text.is_empty()
+    fallback not text.is_empty
     var from_folder = table.folder_of(walk.file.path)
     var root = table.map.root_at("{from_folder}/{text}")
     fallback root and not table.map.shares_its_name(root) and not table.map.is_a_library_reopening(root)
     var brought_in = brought_in_by(root)
     var every = table.map.every_class()
     var index = 0
-    while index < brought_in.count() {
+    while index < brought_in.count {
         var folder = brought_in[index]
         fallback not stays_whatever_is_named(folder)
         fallback no_class_in_it_is_needed(every, folder, brought_in)
@@ -40,7 +40,7 @@ func is_unneeded(walk: AbstractSyntaxTree.Walk, loaded: AbstractSyntaxTree.Shape
 func brought_in_by(root: Mapping.MappedFolder): List<Mapping.MappedFolder> {
     var brought_in = [root]
     var index = 0
-    while index < brought_in.count() {
+    while index < brought_in.count {
         var folder = brought_in[index]
         add_what_it_loads(folder, brought_in)
         index = index + 1
@@ -50,7 +50,7 @@ func brought_in_by(root: Mapping.MappedFolder): List<Mapping.MappedFolder> {
 
 func add_what_it_loads(folder: Mapping.MappedFolder, brought_in: List<Mapping.MappedFolder>) {
     var index = 0
-    while index < table.load_folders.count() {
+    while index < table.load_folders.count {
         var loaded = table.load_folders[index]
         var origin = table.load_origins[index]
         crash origin
@@ -80,7 +80,7 @@ func no_class_in_it_is_needed(
 ): Boolean {
     var is_in_the_program = is_inside_the_program(folder)
     var index = 0
-    while index < every.count() {
+    while index < every.count {
         var class_file = every[index]
         if table.map.inside(class_file.path, folder.path) {
             fallback may_go(class_file, brought_in)
@@ -92,7 +92,7 @@ func no_class_in_it_is_needed(
 }
 
 func is_inside_the_program(folder: Mapping.MappedFolder): Boolean {
-    var program_root = table.map.roots.first()
+    var program_root = table.map.roots.first
     crash program_root
     return table.map.inside(folder.path, program_root.path)
 }
@@ -104,7 +104,7 @@ func holds_no_attribute(class_file: Mapping.ClassFile): Boolean {
         return was_scanned and not table.unread_with_attributes.contains(class_file.path)
     }
     var index = 0
-    while index < tree.declarations.count() {
+    while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         fallback declaration.class != AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
         index = index + 1
@@ -119,7 +119,7 @@ func may_go(class_file: Mapping.ClassFile, brought_in: List<Mapping.MappedFolder
         return true
     }
     var index = 0
-    while index < namespaces.count() {
+    while index < namespaces.count {
         var namespace = namespaces[index]
         fallback is_from_inside(namespace, brought_in)
         index = index + 1
@@ -129,7 +129,7 @@ func may_go(class_file: Mapping.ClassFile, brought_in: List<Mapping.MappedFolder
 
 func is_from_inside(namespace: String, brought_in: List<Mapping.MappedFolder>): Boolean {
     var index = 0
-    while index < brought_in.count() {
+    while index < brought_in.count {
         var folder = brought_in[index]
         if namespace == folder.namespace or namespace.starts_with("{folder.namespace}.") {
             return true

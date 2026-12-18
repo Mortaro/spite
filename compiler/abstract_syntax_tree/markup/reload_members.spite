@@ -22,7 +22,7 @@ func add_the_reload_pings(lines: List<String>) {
         lines.append("    }")
     }
     var index = 0
-    while index < live.pieces.count() {
+    while index < live.pieces.count {
         lines.append("    _live_{index}()")
         index = index + 1
     }
@@ -35,7 +35,7 @@ func add_the_reassembly(lines: List<String>) {
     lines.append("var _live_shape = 0")
     lines.append("var _live_shape_written = {live.shape}")
     var place = 0
-    while place < live.again_sites.count() {
+    while place < live.again_sites.count {
         var site = live.again_sites[place]
         var tag = live.again_tags[place]
         crash tag
@@ -51,18 +51,18 @@ func add_the_reassembly(lines: List<String>) {
     lines.append("")
     lines.append("func _live_reassemble() \{")
     if live.keeps_a_node {
-        lines.append("    var live_left = node.children.count()")
+        lines.append("    var live_left = node.children.count")
         lines.append("    node.remove_children(0, live_left)")
     } else {
         lines.append("    children.clear()")
     }
-    place = live.region_indexes.count() - 1
+    place = live.region_indexes.count - 1
     while place >= 0 {
         add_a_region_taken_out(lines, place)
         place = place - 1
     }
     place = 0
-    while place < live.region_indexes.count() {
+    while place < live.region_indexes.count {
         var index = live.region_indexes[place]
         crash index
         lines.append("    _live_count_{index} = 0")
@@ -89,7 +89,7 @@ func listen_to_reloads() {
     fallback live.pings_on_reload
     var class_name = live.file.class_name()
     var index = 0
-    while index < live.file.declarations.count() {
+    while index < live.file.declarations.count {
         var declaration = live.file.declarations[index]
         listen_from(declaration, class_name)
         index = index + 1
@@ -98,7 +98,7 @@ func listen_to_reloads() {
 
 func listen_from(declaration: Compiler.Declaration, class_name: String) {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
-    fallback declaration.name == class_name and declaration.parameters.is_empty() and declaration.body
+    fallback declaration.name == class_name and declaration.parameters.is_empty and declaration.body
     var called = live.generated.parsed_expression("_live_listen_to_reloads()", declaration.line)
     var statement = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(called)
     statement.line = declaration.line

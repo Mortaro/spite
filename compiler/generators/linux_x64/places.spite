@@ -7,8 +7,8 @@ func Places(starting_state: EmitterState) {
 }
 
 func note_the_place(start: Integer, place: String) {
-    fallback not place.is_empty()
-    var count = state.place_texts.count()
+    fallback not place.is_empty
+    var count = state.place_texts.count
     if count > 0 {
         var last = state.place_texts[count - 1]
         crash last
@@ -22,16 +22,16 @@ func note_a_call_site(line: Integer, frames: List<String>, inlined_place: String
     fallback state.program.call_table >= 0
     var lines = List<String>()
     var place = state.current_block_place
-    if not inlined_place.is_empty() {
+    if not inlined_place.is_empty {
         place = inlined_place
     }
     var own = state.call_frames.frame_line(place, line)
-    if not own.is_empty() {
+    if not own.is_empty {
         lines.append(own)
     }
     state.call_frames.add_every(lines, frames)
     var number = -1
-    if not lines.is_empty() {
+    if not lines.is_empty {
         var text = lines.join("\n")
         number = number_of_a_call_text(text)
     }
@@ -46,7 +46,7 @@ func number_of_a_call_text(text: String): Integer {
         crash known
         return known
     }
-    var number = state.call_texts.count()
+    var number = state.call_texts.count
     state.call_texts.append(text)
     state.call_numbers[text] = number
     return number
@@ -61,10 +61,10 @@ func write_the_calls() {
 # ../../../OPTIMIZATIONS.md#each-text-a-crash-report-reads-is-written-once
 func call_table_of(offsets: List<Integer>, numbers: List<Integer>): Buffer {
     var table = Buffer()
-    var count: Long = offsets.count()
+    var count: Long = offsets.count
     table.append_long_little_endian(count)
     var index = 0
-    while index < offsets.count() {
+    while index < offsets.count {
         var offset = offsets[index]
         var number = numbers[index]
         crash number
@@ -79,13 +79,13 @@ func call_table_of(offsets: List<Integer>, numbers: List<Integer>): Buffer {
     var line_counts = List<Integer>()
     var line_numbers = List<Integer>()
     var text_index = 0
-    while text_index < state.call_texts.count() {
+    while text_index < state.call_texts.count {
         var text = state.call_texts[text_index]
         var text_lines = text.split("\n")
-        var text_line_count = text_lines.count()
+        var text_line_count = text_lines.count
         line_counts.append(text_line_count)
         var line_index = 0
-        while line_index < text_lines.count() {
+        while line_index < text_lines.count {
             var line = text_lines[line_index]
             var line_number = lines.number_of(line)
             line_numbers.append(line_number)
@@ -94,11 +94,11 @@ func call_table_of(offsets: List<Integer>, numbers: List<Integer>): Buffer {
         text_index = text_index + 1
     }
     var texts = Buffer()
-    var text_count: Long = state.call_texts.count()
+    var text_count: Long = state.call_texts.count
     texts.append_long_little_endian(text_count)
-    var placed = state.call_texts.count() * 8 + 8
+    var placed = state.call_texts.count * 8 + 8
     text_index = 0
-    while text_index < line_counts.count() {
+    while text_index < line_counts.count {
         var text_placed: Long = placed
         texts.append_long_little_endian(text_placed)
         var line_count = line_counts[text_index]
@@ -109,7 +109,7 @@ func call_table_of(offsets: List<Integer>, numbers: List<Integer>): Buffer {
     var placed_lines = lines.placed_from(placed)
     var next_line = 0
     text_index = 0
-    while text_index < line_counts.count() {
+    while text_index < line_counts.count {
         var line_count = line_counts[text_index]
         crash line_count
         var counted: Long = line_count
@@ -129,7 +129,7 @@ func call_table_of(offsets: List<Integer>, numbers: List<Integer>): Buffer {
     }
     lines.write_into(texts)
     var byte_index = 0
-    while byte_index < texts.count() {
+    while byte_index < texts.count {
         var copied = texts[byte_index]
         crash copied
         table.append(copied)
@@ -143,7 +143,7 @@ func write_the_places() {
     var table = Buffer()
     var entries = PlaceEntries()
     var placed_index = 0
-    while placed_index < state.place_texts.count() {
+    while placed_index < state.place_texts.count {
         var place = state.place_texts[placed_index]
         var offset = state.place_starts[placed_index]
         crash offset
@@ -153,7 +153,7 @@ func write_the_places() {
     }
     var end: Long = state.code_end
     entries.add(end, "-\t-\t-")
-    var count: Long = entries.starts.count()
+    var count: Long = entries.starts.count
     table.append_long_little_endian(count)
     var no_reload: Long = 0
     table.append_long_little_endian(no_reload)

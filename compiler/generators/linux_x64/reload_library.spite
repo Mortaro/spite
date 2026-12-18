@@ -43,7 +43,7 @@ func written(): Boolean {
     reload_answer.tell()
     choose_the_functions()
     note_the_removed()
-    if copied_keys.is_empty() {
+    if copied_keys.is_empty {
         answer.append("no code the program runs changed, so nothing was rebuilt")
         keep_the_new_files()
         return true
@@ -63,7 +63,7 @@ func written(): Boolean {
 
 func choose_the_functions() {
     var index = 0
-    while index < spans.keys.count() {
+    while index < spans.keys.count {
         var key = spans.keys[index]
         if key != "_start" {
             choose(key)
@@ -89,7 +89,7 @@ func choose(key: String) {
 
 func note_the_removed() {
     var index = 0
-    while index < host.function_keys.count() {
+    while index < host.function_keys.count {
         var key = host.function_keys[index]
         var is_machinery = key.starts_with("Spite.")
         var is_shown = not key.starts_with("_") and not key.contains("$") and not is_machinery
@@ -105,17 +105,17 @@ func note_the_removed() {
 
 # ../../../../spite_documentation/repl.md#what-a-reload-can-change
 func keep_the_new_files() {
-    while image.count() < 16 {
+    while image.count < 16 {
         image.append(_breakpoint_padding)
     }
-    code_room = image.count()
+    code_room = image.count
     write_the_library()
     update_the_host()
 }
 
 func copy_the_code() {
     var index = 0
-    while index < copied_keys.count() {
+    while index < copied_keys.count {
         var key = copied_keys[index]
         var span = spans.span_of(key)
         crash span
@@ -128,10 +128,10 @@ func copy_the_code() {
             crash body
             start = body
         }
-        while image.count() % 32 != 0 {
+        while image.count % 32 != 0 {
             image.append(_breakpoint_padding)
         }
-        var placed = image.count()
+        var placed = image.count
         copy_starts[key] = placed
         copy_deltas[key] = placed - start
         var at = start
@@ -143,10 +143,10 @@ func copy_the_code() {
         }
         index = index + 1
     }
-    while image.count() % 16 != 0 {
+    while image.count % 16 != 0 {
         image.append(_breakpoint_padding)
     }
-    code_room = image.count()
+    code_room = image.count
 }
 
 func relocate(key: String) {
@@ -159,7 +159,7 @@ func relocate(key: String) {
     crash delta
     crash placed
     var index = 0
-    while index < found.count() {
+    while index < found.count {
         var reference = found[index]
         var position = reference.at + delta
         if position >= placed {
@@ -209,10 +209,10 @@ func routine_cell(name: String): Long {
     if found_in_the_library {
         return found_in_the_library
     }
-    while data.count() % 8 != 0 {
+    while data.count % 8 != 0 {
         data.append(0)
     }
-    var placed = code_room + data.count()
+    var placed = code_room + data.count
     data.append_long_little_endian(0)
     var cell: Long = address + placed
     import_cells.append(cell)
@@ -252,11 +252,11 @@ func placed_label(label: Integer): Integer {
     }
     var held = emitter.state.program.data[label]
     crash held
-    while data.count() % 8 != 0 {
+    while data.count % 8 != 0 {
         data.append(0)
     }
-    var placed = code_room + data.count()
-    var held_count = held.count()
+    var placed = code_room + data.count
+    var held_count = held.count
     var index = 0
     while index < held_count {
         var read = held[index]
@@ -289,17 +289,17 @@ func placed_site(site: Integer): Integer {
     }
     var name = emitter.state.foreign_names[site]
     crash name
-    while data.count() % 8 != 0 {
+    while data.count % 8 != 0 {
         data.append(0)
     }
-    var placed = code_room + data.count()
+    var placed = code_room + data.count
     var index = 0
     while index < 16 {
         data.append(0)
         index = index + 1
     }
     var name_bytes = name.to_buffer()
-    var name_count = name_bytes.count()
+    var name_count = name_bytes.count
     index = 0
     while index < name_count {
         var read = name_bytes[index]
@@ -314,7 +314,7 @@ func placed_site(site: Integer): Integer {
 
 func write_the_slots() {
     var index = 0
-    while index < changed_keys.count() {
+    while index < changed_keys.count {
         var key = changed_keys[index]
         var slot = host.slots[key]
         var placed = copy_starts[key]
@@ -325,7 +325,7 @@ func write_the_slots() {
         index = index + 1
     }
     index = 0
-    while index < new_keys.count() {
+    while index < new_keys.count {
         var key = new_keys[index]
         var body = body_in_the_image(key)
         var label = emitter.state.slot_labels[key]
@@ -345,22 +345,22 @@ func write_the_places() {
     crash running
     var kept = PlaceEntries()
     var index = 0
-    while index < copied_keys.count() {
+    while index < copied_keys.count {
         var key = copied_keys[index]
         places_of(key, kept)
         index = index + 1
     }
     var code_size: Long = code_room
     kept.add(code_size, "-\t-\t-")
-    var count: Long = kept.starts.count()
-    while data.count() % 8 != 0 {
+    var count: Long = kept.starts.count
+    while data.count % 8 != 0 {
         data.append(0)
     }
     var calls: Long = 0
     if emitter.state.program.call_table >= 0 {
         calls = address + write_the_calls()
     }
-    var placed = code_room + data.count()
+    var placed = code_room + data.count
     var previous: Long = 0
     var known = host.states["table.places.reload"]
     if known {
@@ -386,22 +386,22 @@ func write_the_calls(): Integer {
     var offsets = List<Integer>()
     var numbers = List<Integer>()
     var index = 0
-    while index < copied_keys.count() {
+    while index < copied_keys.count {
         var key = copied_keys[index]
         calls_of(key, offsets, numbers)
         index = index + 1
     }
     var places = Places(emitter.state)
     var table = places.call_table_of(offsets, numbers)
-    var calls_placed = code_room + data.count()
+    var calls_placed = code_room + data.count
     var byte_index = 0
-    while byte_index < table.count() {
+    while byte_index < table.count {
         var copied = table[byte_index]
         crash copied
         data.append(copied)
         byte_index = byte_index + 1
     }
-    while data.count() % 8 != 0 {
+    while data.count % 8 != 0 {
         data.append(0)
     }
     return calls_placed
@@ -420,7 +420,7 @@ func calls_of(key: String, offsets: List<Integer>, numbers: List<Integer>) {
     var copied_from = placed - delta
     var calls = emitter.state.call_offsets
     var low = 0
-    var high = calls.count()
+    var high = calls.count
     while low < high {
         var middle = (low + high) / 2
         var at = calls[middle]
@@ -433,7 +433,7 @@ func calls_of(key: String, offsets: List<Integer>, numbers: List<Integer>) {
     }
     var index = low
     var inside = true
-    while inside and index < calls.count() {
+    while inside and index < calls.count {
         var offset = calls[index]
         var number = emitter.state.call_text_numbers[index]
         crash offset
@@ -462,7 +462,7 @@ func places_of(key: String, kept: PlaceEntries) {
     var entries: Long = 0
     var in_effect = ""
     var index = 0
-    while index < emitter.state.place_starts.count() {
+    while index < emitter.state.place_starts.count {
         var offset = emitter.state.place_starts[index]
         var place = emitter.state.place_texts[index]
         crash offset
@@ -471,7 +471,7 @@ func places_of(key: String, kept: PlaceEntries) {
             in_effect = place
         }
         if offset > copied_from and offset < end {
-            if entries == 0 and not in_effect.is_empty() {
+            if entries == 0 and not in_effect.is_empty {
                 var first_start: Long = placed
                 kept.add(first_start, in_effect)
                 entries = entries + 1
@@ -482,7 +482,7 @@ func places_of(key: String, kept: PlaceEntries) {
         }
         index = index + 1
     }
-    if entries == 0 and not in_effect.is_empty() {
+    if entries == 0 and not in_effect.is_empty {
         var only_start: Long = placed
         kept.add(only_start, in_effect)
     }
@@ -497,27 +497,27 @@ func body_in_the_image(key: String): Integer {
 }
 
 func write_the_library() {
-    var size = code_room + data.count()
-    var slot_count = slot_writes.count() / 2
+    var size = code_room + data.count
+    var slot_count = slot_writes.count / 2
     bytes.append_long_little_endian(address)
     bytes.append_integer_little_endian(size)
     bytes.append_integer_little_endian(slot_count)
     var index = 0
-    while index < image.count() {
+    while index < image.count {
         var read = image[index]
         crash read
         bytes.append(read)
         index = index + 1
     }
     index = 0
-    while index < data.count() {
+    while index < data.count {
         var read = data[index]
         crash read
         bytes.append(read)
         index = index + 1
     }
     index = 0
-    while index < slot_writes.count() {
+    while index < slot_writes.count {
         var written_long = slot_writes[index]
         crash written_long
         bytes.append_long_little_endian(written_long)
@@ -528,7 +528,7 @@ func write_the_library() {
 
 # ../../../HOT_RELOAD.md#system-functions-a-reload-adds
 func write_the_imports() {
-    var import_count = import_cells.count()
+    var import_count = import_cells.count
     bytes.append_integer_little_endian(import_count)
     var index = 0
     while index < import_count {
@@ -547,7 +547,7 @@ func write_the_imports() {
 
 func append_a_name(name: String) {
     var name_bytes = name.to_buffer()
-    var name_count = name_bytes.count()
+    var name_count = name_bytes.count
     bytes.append_integer_little_endian(name_count)
     var index = 0
     while index < name_count {
@@ -561,7 +561,7 @@ func append_a_name(name: String) {
 func update_the_host() {
     host.generation = host.generation + 1
     var index = 0
-    while index < copied_keys.count() {
+    while index < copied_keys.count {
         var key = copied_keys[index]
         var digest = spans.digests[key]
         crash digest
@@ -578,9 +578,9 @@ func update_the_host() {
         }
         index = index + 1
     }
-    var names = new_states.keys()
+    var names = new_states.keys
     index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var placed = new_states[name]
         crash placed
@@ -604,17 +604,17 @@ func add_a_new_function(key: String, digest: String, owner: String) {
 func name_the_rebuilt() {
     var owners = List<String>()
     var index = 0
-    while index < copied_keys.count() {
+    while index < copied_keys.count {
         var key = copied_keys[index]
         var owner = spans.owner_of(key)
         var is_machinery = owner.starts_with("Spite.")
-        var is_shown = not owner.is_empty() and not is_machinery
+        var is_shown = not owner.is_empty and not is_machinery
         if is_shown and not owners.contains(owner) {
             owners.append(owner)
         }
         index = index + 1
     }
-    if owners.is_empty() {
+    if owners.is_empty {
         owners.append("the compiler's own functions")
     }
     var joined = owners.join(", ")

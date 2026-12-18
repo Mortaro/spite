@@ -48,13 +48,13 @@ func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func transformed(): LowIntermediaryRepresentation.LowFunction {
-    block_count = function.blocks.count()
+    block_count = function.blocks.count
     if function.is_resumable or block_count > largest_function or block_count < 2 {
         return function
     }
-    if not quiet_labels.is_empty() {
+    if not quiet_labels.is_empty {
         test_the_quiet_singletons_before_their_loops()
-        block_count = function.blocks.count()
+        block_count = function.blocks.count
     }
     flow.find_the_edges(function)
     find_the_dominators()
@@ -77,7 +77,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
 func test_the_quiet_singletons_before_their_loops() {
     var changed = true
     while changed {
-        block_count = function.blocks.count()
+        block_count = function.blocks.count
         flow.find_the_edges(function)
         find_the_dominators()
         changed = tested_one_before_its_loop()
@@ -90,7 +90,7 @@ func tested_one_before_its_loop(): Boolean {
         var leaving = flow.successors[latch]
         crash leaving
         var index = 0
-        while index < leaving.count() {
+        while index < leaving.count {
             var target = leaving[index]
             if dominates(target, latch) and tested_before_the_loop(target, latch) {
                 return true
@@ -119,7 +119,7 @@ func tested_before_the_loop(loop_header: Integer, latch: Integer): Boolean {
 }
 
 func moved_a_quiet_test(block: LowIntermediaryRepresentation.LowBlock): Boolean {
-    var last = block.instructions.last()
+    var last = block.instructions.last
     if last.class == LowIntermediaryRepresentation.Instructions.Branch {
         return moved_the_test_of(block, last)
     }
@@ -132,15 +132,15 @@ func moved_the_test_of(
 ): Boolean {
     var making = function.blocks[last.when_true]
     crash making
-    fallback making.instructions.count() == 2
+    fallback making.instructions.count == 2
     var called = making.instructions[0]
     var leaving = making.instructions[1]
     var label = slot_tested_in(block)
     fallback label >= 0 and quiet_labels.contains(label)
     var maker = maker_of(called, leaving, last.when_false, label)
-    fallback not maker.is_empty()
+    fallback not maker.is_empty
     var after = last.when_false
-    var count = block.instructions.count()
+    var count = block.instructions.count
     var straight = LowIntermediaryRepresentation.Instructions.Jump(after)
     block.instructions[count - 1] = straight
     var skipped = List<Compiler.Instruction>()
@@ -153,7 +153,7 @@ func moved_the_test_of(
 }
 
 func slot_tested_in(block: LowIntermediaryRepresentation.LowBlock): Integer {
-    var index = block.instructions.count() - 1
+    var index = block.instructions.count - 1
     while index >= 0 {
         var instruction = block.instructions[index]
         if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress {
@@ -181,7 +181,7 @@ func maker_named(called: Compiler.Instruction, label: Integer): String {
 
 func maker_called(called: LowIntermediaryRepresentation.Instructions.Call, label: Integer): String {
     var named = called.function.starts_with("_make_") and called.function.ends_with("${label}")
-    if named and called.arguments.is_empty() {
+    if named and called.arguments.is_empty {
         return called.function
     }
     return ""
@@ -190,7 +190,7 @@ func maker_called(called: LowIntermediaryRepresentation.Instructions.Call, label
 func mark_the_slot_load(block: LowIntermediaryRepresentation.LowBlock, label: Integer) {
     var slot = -1
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress {
             slot = slot_of(instruction, label, slot)
@@ -228,7 +228,7 @@ func test_in_the_preheader(label: Integer, maker: String) {
     if function.register_count < first + 4 {
         function.register_count = first + 4
     }
-    var testing_index = function.blocks.count()
+    var testing_index = function.blocks.count
     var making_index = testing_index + 1
     var entering_index = testing_index + 2
     var testing = LowIntermediaryRepresentation.LowBlock()
@@ -254,13 +254,13 @@ func test_in_the_preheader(label: Integer, maker: String) {
     var entering = function.blocks[preheader]
     crash entering
     var into_the_test = LowIntermediaryRepresentation.Instructions.Jump(testing_index)
-    var last = entering.instructions.last()
+    var last = entering.instructions.last
     var ends = false
     if last {
         ends = flow.ends_the_block(last)
     }
     if ends {
-        var count = entering.instructions.count()
+        var count = entering.instructions.count
         entering.instructions[count - 1] = into_the_test
     } else {
         entering.instructions.append(into_the_test)
@@ -304,9 +304,9 @@ func narrow_the_dominators(block_index: Integer): Boolean {
         var slot = block_index * block_count + candidate
         var now = dominators[slot] == true
         if now and candidate != block_index {
-            var kept = coming.count() > 0
+            var kept = coming.count > 0
             var index = 0
-            while index < coming.count() {
+            while index < coming.count {
                 var predecessor = coming[index]
                 if not dominates(candidate, predecessor) {
                     kept = false
@@ -345,14 +345,14 @@ func count_the_definitions() {
     }
     register_total = register_total_found
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var instruction_index = 0
-        while instruction_index < block.instructions.count() {
+        while instruction_index < block.instructions.count {
             var instruction = block.instructions[instruction_index]
             operands.read(instruction)
             operands.defines.each(count_a_definition)
-            if operands.defines.count() == 1 {
+            if operands.defines.count == 1 {
                 var defined = operands.defines[0]
                 crash defined
                 defining[defined] = instruction
@@ -374,7 +374,7 @@ func hoist_the_loops_ending_at(latch: Integer) {
     var leaving = flow.successors[latch]
     crash leaving
     var index = 0
-    while index < leaving.count() {
+    while index < leaving.count {
         var target = leaving[index]
         if dominates(target, latch) {
             hoist_the_loop(target, latch)
@@ -433,7 +433,7 @@ func promote_the_regions() {
     fallback promotes and leaves_only_into_its_own_exits()
     fallback not region_plain.contains(true) or plain_places_hold()
     var index = 0
-    while index < regions.count() {
+    while index < regions.count {
         if is_promotable(index) and not was_promoted(index) and has_a_safe_base(index) {
             promote_a_region(index)
         }
@@ -446,11 +446,11 @@ func plain_places_hold(): Boolean {
     fallback not uses_threads
     var base = region_bases[0]
     var index = 0
-    while index < regions.count() {
+    while index < regions.count {
         fallback region_bases[index] == base
         fallback region_plain[index] != true or region_refused[index] != true
         var other = index + 1
-        while other < regions.count() {
+        while other < regions.count {
             fallback not places_overlap(index, other)
             other = other + 1
         }
@@ -485,7 +485,7 @@ func was_promoted(index: Integer): Boolean {
     var region = regions[index]
     crash region
     var position = 0
-    while position < promoted_regions.count() {
+    while position < promoted_regions.count {
         if promoted_headers[position] == header and promoted_regions[position] == region {
             return true
         }
@@ -516,7 +516,7 @@ func warm_the_inner_loops_ending_at(source: Integer) {
     var leaving = flow.successors[source]
     crash leaving
     var index = 0
-    while index < leaving.count() {
+    while index < leaving.count {
         var target = leaving[index]
         if target != header and inside[target] == true and dominates(target, source) {
             warm_the_inner_loop(target, source)
@@ -536,7 +536,7 @@ func warm_the_inner_loop(inner_header: Integer, inner_latch: Integer) {
     seen[inner_header] = true
     var waiting = List<Integer>()
     waiting.append(inner_latch)
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var taken = waiting.remove_last()
         crash taken
         if seen[taken] != true {
@@ -544,7 +544,7 @@ func warm_the_inner_loop(inner_header: Integer, inner_latch: Integer) {
             cold[taken] = false
             var coming = flow.predecessors_of(taken)
             var coming_index = 0
-            while coming_index < coming.count() {
+            while coming_index < coming.count {
                 var predecessor = coming[coming_index]
                 waiting.append(predecessor)
                 coming_index = coming_index + 1
@@ -564,8 +564,8 @@ func crosses_the_held(instruction: Compiler.Instruction, block_index: Integer): 
         LowIntermediaryRepresentation.Instructions.Resize: return true
         LowIntermediaryRepresentation.Instructions.CopyBytes: return true
         LowIntermediaryRepresentation.Instructions.Retain: return true
-        LowIntermediaryRepresentation.Instructions.Load: return instruction.region.is_empty() and not instruction.is_swapped
-        LowIntermediaryRepresentation.Instructions.Store: return instruction.region.is_empty() and not instruction.is_swapped
+        LowIntermediaryRepresentation.Instructions.Load: return instruction.region.is_empty and not instruction.is_swapped
+        LowIntermediaryRepresentation.Instructions.Store: return instruction.region.is_empty and not instruction.is_swapped
         LowIntermediaryRepresentation.Instructions.Constant: return false
         LowIntermediaryRepresentation.Instructions.Copy: return false
         LowIntermediaryRepresentation.Instructions.Arithmetic: return false
@@ -639,7 +639,7 @@ func note_a_region(instruction: Compiler.Instruction) {
 }
 
 func frees_its_own(pointer: Integer): Boolean {
-    return pointer >= 0 and pointer < defined_inside.count() and defined_inside[pointer] == true
+    return pointer >= 0 and pointer < defined_inside.count and defined_inside[pointer] == true
 }
 
 func note_a_plain(instruction: Compiler.Instruction) {
@@ -683,7 +683,7 @@ func note_a_place(
     signed: Boolean,
     stores: Boolean,
 ) {
-    var plain = region.is_empty()
+    var plain = region.is_empty
     var named = region
     if plain {
         named = "@ r{address} + {offset}"
@@ -706,7 +706,7 @@ func note_a_place(
         region_loaded.append(not stores)
         region_plain.append(plain)
         region_by_place.append(plain)
-        var outside = address >= 0 and address < defined_inside.count() and defined_inside[address] != true
+        var outside = address >= 0 and address < defined_inside.count and defined_inside[address] != true
         var held = outside and (plain and every_pass or not plain and may_hold_in_a_register(region))
         region_refused.append(not held)
         return
@@ -743,7 +743,7 @@ func rule_out_the_entry_at(address: Integer, offset: Integer) {
 
 func entry_at(address: Integer, offset: Integer): Integer? {
     var index = 0
-    while index < regions.count() {
+    while index < regions.count {
         if region_bases[index] == address and region_offsets[index] == offset {
             return index
         }
@@ -784,13 +784,13 @@ func may_hold_in_a_register(region: String): Boolean {
     }
     var named = region
     if named.ends_with("?") {
-        var length = named.length()
+        var length = named.length
         var sliced_named = named.slice(0, length - 1)
         crash sliced_named
         named = sliced_named
     }
     var parts = named.split(".")
-    var last = parts.count() - 1
+    var last = parts.count - 1
     parts.remove_at(last)
     var owner = parts.join(".")
     return locked_owners.contains(owner) or not shared_owners.contains(owner)
@@ -809,7 +809,7 @@ func exits_cleanly(block_index: Integer): Boolean {
     var leaving = flow.successors[block_index]
     crash leaving
     var index = 0
-    while index < leaving.count() {
+    while index < leaving.count {
         var next = leaving[index]
         fallback inside[next] == true or is_an_own_exit(next) or only_stops(next)
         index = index + 1
@@ -820,7 +820,7 @@ func exits_cleanly(block_index: Integer): Boolean {
 func is_an_own_exit(block_index: Integer): Boolean {
     var coming = flow.predecessors_of(block_index)
     var index = 0
-    while index < coming.count() {
+    while index < coming.count {
         var predecessor = coming[index]
         fallback inside[predecessor] == true
         index = index + 1
@@ -832,7 +832,7 @@ func only_stops(block_index: Integer): Boolean {
     var block = function.blocks[block_index]
     crash block
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         if instruction.class == LowIntermediaryRepresentation.Instructions.Stop {
             return not instruction.continues
@@ -862,7 +862,7 @@ func has_a_safe_base(index: Integer): Boolean {
     var head = function.blocks[header]
     crash head
     var position = 0
-    while position < head.instructions.count() {
+    while position < head.instructions.count {
         var instruction = head.instructions[position]
         if reads_through(instruction, address) {
             return true
@@ -877,7 +877,7 @@ func is_a_copy(made: Compiler.Instruction?): Boolean {
 }
 
 func copied_from(made: Compiler.Instruction?, known: Integer): Integer {
-    if made.class == LowIntermediaryRepresentation.Instructions.Copy and (made.source >= 0 and made.source < definitions.count() and definitions[made.source] == 1) {
+    if made.class == LowIntermediaryRepresentation.Instructions.Copy and (made.source >= 0 and made.source < definitions.count and definitions[made.source] == 1) {
         return made.source
     }
     return known
@@ -984,7 +984,7 @@ func promote_a_region(index: Integer) {
 
 func is_an_exit(block_index: Integer): Boolean {
     var coming = flow.predecessors_of(block_index)
-    return not coming.is_empty() and is_an_own_exit(block_index)
+    return not coming.is_empty and is_an_own_exit(block_index)
 }
 
 func fresh_register(): Integer {
@@ -1012,7 +1012,7 @@ func held_in(
     var signed = loaded.is_signed
     var kept = List<Compiler.Instruction>()
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         if crosses_the_held(instruction, block_index) {
             store_and_load_around(kept, instruction, loaded, stores)
@@ -1056,7 +1056,7 @@ func is_at_the_place(
     instruction: Compiler.Instruction,
     loaded: LowIntermediaryRepresentation.Instructions.Load,
 ): Boolean {
-    if not loaded.region.is_empty() {
+    if not loaded.region.is_empty {
         return is_in_the_region(instruction, loaded.region)
     }
     switch instruction {
@@ -1195,7 +1195,7 @@ func fits_already(
     width: LowIntermediaryRepresentation.Instructions.Load.Width,
     signed: Boolean,
 ): Boolean {
-    fallback source >= 0 and source < definitions.count() and definitions[source] == 1
+    fallback source >= 0 and source < definitions.count and definitions[source] == 1
     var made = defining[source]
     if made.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
         var is_checked = checked_defining[source] == true
@@ -1246,14 +1246,14 @@ func find_the_body(latch: Integer) {
     inside[header] = true
     var waiting = List<Integer>()
     waiting.append(latch)
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var taken = waiting.remove_last()
         crash taken
         if inside[taken] != true {
             inside[taken] = true
             var coming = flow.predecessors_of(taken)
             var coming_index = 0
-            while coming_index < coming.count() {
+            while coming_index < coming.count {
                 var predecessor = coming[coming_index]
                 waiting.append(predecessor)
                 coming_index = coming_index + 1
@@ -1266,7 +1266,7 @@ func find_the_preheader(): Boolean {
     var coming = flow.predecessors_of(header)
     var found = -1
     var index = 0
-    while index < coming.count() {
+    while index < coming.count {
         var predecessor = coming[index]
         if inside[predecessor] != true {
             fallback found < 0
@@ -1277,7 +1277,7 @@ func find_the_preheader(): Boolean {
     fallback found >= 0
     var onward = flow.successors[found]
     crash onward
-    fallback onward.count() == 1
+    fallback onward.count == 1
     preheader = found
     return true
 }
@@ -1288,7 +1288,7 @@ func study_the_body() {
     stored_regions.clear()
     counts_objects = false
     var index = 0
-    while index < defined_inside.count() {
+    while index < defined_inside.count {
         defined_inside[index] = false
         tested_inside[index] = false
         index = index + 1
@@ -1328,7 +1328,7 @@ func study_an_instruction(instruction: Compiler.Instruction) {
 # ../../../OPTIMIZATIONS.md#an-attribute-a-loop-only-reads-is-read-before-it
 func note_a_write(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        if instruction.region.is_empty() {
+        if instruction.region.is_empty {
             writes_outside_regions = true
         } else if not stored_regions.contains(instruction.region) {
             stored_regions.append(instruction.region)
@@ -1342,7 +1342,7 @@ func note_a_write(instruction: Compiler.Instruction) {
 func mark_tested(register: Integer) {
     var passed = List<Integer>()
     var current = register
-    while current >= 0 and current < tested_inside.count() and not passed.contains(current) {
+    while current >= 0 and current < tested_inside.count and not passed.contains(current) {
         passed.append(current)
         tested_inside[current] = true
         current = copy_source_of(current)
@@ -1353,7 +1353,7 @@ func mark_tested(register: Integer) {
 func is_tested_inside(register: Integer): Boolean {
     var passed = List<Integer>()
     var current = register
-    while current >= 0 and current < tested_inside.count() and not passed.contains(current) {
+    while current >= 0 and current < tested_inside.count and not passed.contains(current) {
         if tested_inside[current] == true {
             return true
         }
@@ -1369,13 +1369,13 @@ func no_other_thread_writes(region: String): Boolean {
     }
     var named = region
     if named.ends_with("?") {
-        var length = named.length()
+        var length = named.length
         var sliced_named = named.slice(0, length - 1)
         crash sliced_named
         named = sliced_named
     }
     var parts = named.split(".")
-    var last = parts.count() - 1
+    var last = parts.count - 1
     parts.remove_at(last)
     var owner = parts.join(".")
     return not shared_owners.contains(owner)
@@ -1441,7 +1441,7 @@ func hoisted_from(block_index: Integer): Boolean {
     var kept = List<Compiler.Instruction>()
     var moved_any = false
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         var is_checked = checks.is_checked_at(block.instructions, index)
         if is_invariant(instruction, block_index) and not is_checked {
@@ -1461,11 +1461,11 @@ func hoisted_from(block_index: Integer): Boolean {
 func is_invariant(instruction: Compiler.Instruction, block_index: Integer): Boolean {
     fallback may_move(instruction, block_index)
     operands.read(instruction)
-    fallback operands.defines.count() == 1
+    fallback operands.defines.count == 1
     var target = operands.defines[0]
     fallback target >= function.parameter_count and definitions[target] == 1
     var index = 0
-    while index < operands.uses.count() {
+    while index < operands.uses.count {
         var used = operands.uses[index]
         fallback defined_inside[used] != true and used != target
         index = index + 1
@@ -1520,7 +1520,7 @@ func may_move_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load, bl
         return true
     }
     fallback not counts_objects or loaded.offset != 8
-    if not loaded.region.is_empty() {
+    if not loaded.region.is_empty {
         return may_move_a_region_load(loaded, block_index)
     }
     fallback not uses_threads and block_index == header and not touches_memory
@@ -1544,7 +1544,7 @@ func hoist(instruction: Compiler.Instruction) {
     defined_inside[target] = false
     var block = function.blocks[preheader]
     crash block
-    var last = block.instructions.last()
+    var last = block.instructions.last
     var ends = false
     if last {
         ends = flow.ends_the_block(last)
@@ -1553,6 +1553,6 @@ func hoist(instruction: Compiler.Instruction) {
         block.instructions.append(instruction)
         return
     }
-    var count = block.instructions.count()
+    var count = block.instructions.count
     block.instructions.insert(count - 1, instruction)
 }

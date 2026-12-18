@@ -28,17 +28,17 @@ func learn(program: ProgramModel) {
     fallback not is_learned
     is_learned = true
     program.order.each(read_the_class)
-    fallback not candidates.is_empty()
+    fallback not candidates.is_empty
     var walk = AbstractSyntaxTree.Walk(no_file)
     var index = 0
-    while index < program.order.count() {
+    while index < program.order.count {
         var model = program.order[index]
         walk_the_class(walk, model)
         index = index + 1
     }
     var leaving = List<String>()
     index = 0
-    while index < candidates.count() {
+    while index < candidates.count {
         var candidate = candidates[index]
         if not stays_in_its_owner(walk, candidate) {
             leaving.append(candidate.site)
@@ -46,7 +46,7 @@ func learn(program: ProgramModel) {
         index = index + 1
     }
     index = 0
-    while index < candidates.count() {
+    while index < candidates.count {
         var candidate = candidates[index]
         if not leaving.contains(candidate.site) {
             keep(candidate)
@@ -57,7 +57,7 @@ func learn(program: ProgramModel) {
 
 func walk_the_class(walk: AbstractSyntaxTree.Walk, model: ClassModel) {
     var index = 0
-    while index < model.declared_functions.count() {
+    while index < model.declared_functions.count {
         var function = model.declared_functions[index]
         if function.declaration {
             walk.read_function(function.declaration)
@@ -65,7 +65,7 @@ func walk_the_class(walk: AbstractSyntaxTree.Walk, model: ClassModel) {
         index = index + 1
     }
     index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if attribute.declaration {
             walk.read_attribute(attribute.declaration)
@@ -77,7 +77,7 @@ func walk_the_class(walk: AbstractSyntaxTree.Walk, model: ClassModel) {
 # ../../PROOFS.md#a-foreigncallback-kept-by-the-object-it-calls-holds-that-object-back
 func stays_in_its_owner(walk: AbstractSyntaxTree.Walk, candidate: KeptCallback): Boolean {
     fallback only_kept(walk, candidate.attribute, 0)
-    fallback not candidate.local.is_empty()
+    fallback not candidate.local.is_empty
     var walked = AbstractSyntaxTree.Walk(no_file)
     walked.read_function(candidate.declaration)
     var stored = stores[candidate.site]
@@ -89,7 +89,7 @@ func only_kept(walk: AbstractSyntaxTree.Walk, name: String, stored: Integer): Bo
     var uses = 0
     var kept = stored
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         crash found.expression
         if is_the_name(found.expression, name) {
@@ -101,7 +101,7 @@ func only_kept(walk: AbstractSyntaxTree.Walk, name: String, stored: Integer): Bo
         index = index + 1
     }
     index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         crash found.statement
         if keeps_the_name(found.statement, name) {
@@ -145,7 +145,7 @@ func keeps_the_name(statement: Compiler.WrittenStatement, name: String): Boolean
 }
 
 func read_the_class(model: ClassModel) {
-    fallback not model.is_singleton and model.bound_types.count() == 0
+    fallback not model.is_singleton and model.bound_types.count == 0
     reading = model
     model.declared_functions.each(read_a_function)
 }
@@ -201,7 +201,7 @@ func read_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
 
 func read_switch(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement) {
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         read_block(switch_case.body)
         index = index + 1
@@ -212,7 +212,7 @@ func read_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableState
     locals.append(statement.name)
     fallback statement.value
     var site = site_made_by(statement.value)
-    if site.is_empty() {
+    if site.is_empty {
         waiting.remove_at(statement.name)
     } else {
         waiting[statement.name] = site
@@ -223,14 +223,14 @@ func read_assignment(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentS
     crash statement.target
     crash statement.value
     var attribute = own_attribute_of(statement.target)
-    if not attribute.is_empty() {
+    if not attribute.is_empty {
         note_a_candidate(attribute, statement.value)
         return
     }
     var target = statement.target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var site = site_made_by(statement.value)
-    if site.is_empty() {
+    if site.is_empty {
         waiting.remove_at(target.name)
     } else {
         waiting[target.name] = site
@@ -268,7 +268,7 @@ func note_a_candidate(attribute: String, value: Compiler.Expression) {
     } else {
         site = site_made_by(value)
     }
-    fallback not site.is_empty()
+    fallback not site.is_empty
     var candidate = KeptCallback(site, reading, attribute, local, reading_declaration)
     candidates.append(candidate)
 }
@@ -277,7 +277,7 @@ func site_made_by(value: Compiler.Expression): String {
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     fallback value.callee
     fallback value.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    fallback value.callee.name == "ForeignCallback" and value.arguments.count() == 2
+    fallback value.callee.name == "ForeignCallback" and value.arguments.count == 2
     var handed = value.arguments[0]
     fallback is_an_own_function(handed)
     var line = value.line

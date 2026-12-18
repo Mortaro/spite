@@ -37,10 +37,10 @@ func call_directly_in(function: LowIntermediaryRepresentation.LowFunction) {
     }
     var replaced = false
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var position = 0
-        while position < block.instructions.count() {
+        while position < block.instructions.count {
             var instruction = block.instructions[position]
             var direct = direct_call_for(instruction)
             if direct {
@@ -58,10 +58,10 @@ func call_directly_in(function: LowIntermediaryRepresentation.LowFunction) {
 
 func calls_a_value(function: LowIntermediaryRepresentation.LowFunction): Boolean {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt {
                 return true
@@ -76,10 +76,10 @@ func calls_a_value(function: LowIntermediaryRepresentation.LowFunction): Boolean
 func follow_the_addresses(function: LowIntermediaryRepresentation.LowFunction): Boolean {
     var changed = false
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if follow_one(instruction) {
                 changed = true
@@ -101,7 +101,7 @@ func follow_one(instruction: Compiler.Instruction): Boolean {
     operands.read(instruction)
     var changed = false
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
         if unknown[register] != true {
             unknown[register] = true
@@ -119,7 +119,7 @@ func learn_a_copy(target: Integer, source: Integer): Boolean {
     }
     var function = known[source]
     crash function
-    fallback not function.is_empty()
+    fallback not function.is_empty
     return learn(target, function)
 }
 
@@ -127,7 +127,7 @@ func learn(target: Integer, function: String): Boolean {
     fallback unknown[target] != true
     var before = known[target]
     crash before
-    if before.is_empty() {
+    if before.is_empty {
         known[target] = function
         return true
     }
@@ -153,11 +153,11 @@ func direct_call(calling: LowIntermediaryRepresentation.Instructions.CallAt): Co
     fallback address >= 0 and unknown[address] != true
     var key = known[address]
     crash key
-    fallback not key.is_empty()
+    fallback not key.is_empty
     var callee = every_function[key]
     fallback callee
-    fallback not callee.is_resumable and callee.parameter_count == calling.arguments.count()
-    fallback callee.parameter_decimal_sizes.is_empty() and callee.answer_decimal_size == 0
+    fallback not callee.is_resumable and callee.parameter_count == calling.arguments.count
+    fallback callee.parameter_decimal_sizes.is_empty and callee.answer_decimal_size == 0
     fallback not calling.answers_32_bits and calling.answer_decimal_size == 0 and no_decimals(calling.decimal_sizes)
     var direct = LowIntermediaryRepresentation.Instructions.Call(
         calling.target,
@@ -174,7 +174,7 @@ func direct_call(calling: LowIntermediaryRepresentation.Instructions.CallAt): Co
 
 func no_decimals(sizes: List<Integer>): Boolean {
     var index = 0
-    while index < sizes.count() {
+    while index < sizes.count {
         fallback sizes[index] == 0
         index = index + 1
     }

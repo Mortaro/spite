@@ -22,7 +22,7 @@ func fixed(
     var getter_name = rule.getter_name_of(name)
     var declared = reads.declarations_named(name)
     var index = 0
-    while index < declared.count() {
+    while index < declared.count {
         var renamed = declared[index]
         crash renamed
         renamed.name = getter_name
@@ -31,7 +31,7 @@ func fixed(
     var calls = reads.calls_named(name)
     var call_paths = reads.call_paths_named(name)
     index = 0
-    while index < calls.count() {
+    while index < calls.count {
         var call = calls[index]
         crash call
         replace_a_call(call, read_name)
@@ -39,14 +39,14 @@ func fixed(
     }
     var changed_paths = call_paths.copy()
     index = 0
-    while index < declared.count() {
+    while index < declared.count {
         var renamed = declared[index]
         crash renamed
         changed_paths.append(renamed.path)
         index = index + 1
     }
     index = 0
-    while index < changed_paths.count() {
+    while index < changed_paths.count {
         var changed_path = changed_paths[index]
         var tree = reads.trees[changed_path]
         var built = context.resolver.state.symbols.files[changed_path]
@@ -55,7 +55,7 @@ func fixed(
         }
         index = index + 1
     }
-    var count = calls.count()
+    var count = calls.count
     var text = "'{name}()' only reads and answers a value, so it is the computed attribute '{read_name}': renamed it '{getter_name}' and wrote its {count} calls as reads"
     if count == 1 {
         text = "'{name}()' only reads and answers a value, so it is the computed attribute '{read_name}': renamed it '{getter_name}' and wrote its call as a read"

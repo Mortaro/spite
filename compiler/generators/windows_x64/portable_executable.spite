@@ -70,7 +70,7 @@ func PortableExecutable(starting_emitter: Emitter, starting_code: Buffer) {
 }
 
 func written(): Buffer {
-    var code_count_4 = code.count()
+    var code_count_4 = code.count
     var code_room = aligned(code_count_4, section_alignment)
     data_address = text_address + code_room
     emitter.state.import_fixups.each(add_an_import)
@@ -94,15 +94,15 @@ func aligned(size: Integer, alignment: Integer): Integer {
 
 func lay_out_the_data() {
     var library_imports = emitter.state.library_imports
-    var imports_c = not library_imports.is_empty()
+    var imports_c = not library_imports.is_empty
     descriptors_size = 40
     var library_table_size = 0
     if imports_c {
         descriptors_size = 60
-        library_table_size = 8 * (library_imports.count() + 1)
+        library_table_size = 8 * (library_imports.count + 1)
     }
     lookup_offset = aligned(descriptors_size, 8)
-    var table_size = 8 * (imports.count() + 1)
+    var table_size = 8 * (imports.count + 1)
     library_lookup_offset = lookup_offset + table_size
     address_table_offset = library_lookup_offset + library_table_size
     library_address_table_offset = address_table_offset + table_size
@@ -111,8 +111,8 @@ func lay_out_the_data() {
     var offset = laid_out_hints(imports, hint_offsets, hints_start)
     offset = laid_out_hints(library_imports, library_hint_offsets, offset)
     library_name_offset = offset
-    var kernel_name_size = system_names.kernel_library.length() + 1
-    var c_runtime_name_size = system_names.c_runtime_library.length() + 1
+    var kernel_name_size = system_names.kernel_library.length + 1
+    var c_runtime_name_size = system_names.c_runtime_library.length + 1
     if imports_c {
         offset = aligned(offset + kernel_name_size, 2)
         c_library_name_offset = offset
@@ -122,22 +122,22 @@ func lay_out_the_data() {
     }
     note_the_read_only_labels()
     var index = 0
-    while index < emitter.state.program.data.count() {
+    while index < emitter.state.program.data.count {
         label_offsets.append(0)
         index = index + 1
     }
     offset = laid_out_labels(offset, false)
     index = 0
-    while index < emitter.state.foreign_names.count() {
+    while index < emitter.state.foreign_names.count {
         slot_offsets.append(offset)
         offset = offset + 16
         index = index + 1
     }
     index = 0
-    while index < emitter.state.foreign_names.count() {
+    while index < emitter.state.foreign_names.count {
         var name = emitter.state.foreign_names[index]
         name_offsets.append(offset)
-        offset = offset + name.length() + 1
+        offset = offset + name.length + 1
         index = index + 1
     }
     if keeps_a_read_only_section() {
@@ -146,7 +146,7 @@ func lay_out_the_data() {
     }
     unwind_offset = aligned(offset, 4)
     lay_out_the_unwind_tables()
-    var unwind_count = unwind_bytes.count()
+    var unwind_count = unwind_bytes.count
     fill_the_data(unwind_offset + unwind_count)
 }
 
@@ -158,15 +158,15 @@ func keeps_a_read_only_section(): Boolean {
 func note_the_read_only_labels() {
     var program = emitter.state.program
     var index = 0
-    while index < program.data.count() {
+    while index < program.data.count {
         read_only_labels.append(false)
         shared_labels.append(false)
         index = index + 1
     }
     fallback keeps_a_read_only_section()
     index = 0
-    var constants = program.constant_labels.keys()
-    while index < constants.count() {
+    var constants = program.constant_labels.keys
+    while index < constants.count {
         var label = constants[index]
         read_only_labels[label] = true
         shared_labels[label] = true
@@ -179,7 +179,7 @@ func note_the_read_only_labels() {
         read_only_labels[program.call_table] = true
     }
     index = 0
-    while index < program.pointer_labels.count() {
+    while index < program.pointer_labels.count {
         var filled = program.pointer_labels[index]
         shared_labels[filled] = false
         index = index + 1
@@ -190,7 +190,7 @@ func laid_out_labels(start: Integer, read_only: Boolean): Integer {
     var offset = start
     var laid_out = Dictionary<String, Integer>()
     var index = 0
-    while index < emitter.state.program.data.count() {
+    while index < emitter.state.program.data.count {
         if read_only_labels[index] == read_only {
             var bytes = emitter.state.program.data[index]
             var shared = shared_text_of(index, bytes)
@@ -200,10 +200,10 @@ func laid_out_labels(start: Integer, read_only: Boolean): Integer {
                 label_offsets[index] = known
             } else {
                 label_offsets[index] = offset
-                if not shared.is_empty() {
+                if not shared.is_empty {
                     laid_out[shared] = offset
                 }
-                var bytes_count = bytes.count()
+                var bytes_count = bytes.count
                 offset = aligned(offset + bytes_count, 8)
             }
         }
@@ -238,10 +238,10 @@ func lay_out_the_unwind_tables() {
 func laid_out_hints(names: List<String>, offsets: List<Integer>, start: Integer): Integer {
     var offset = start
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         offsets.append(offset)
-        var name_length = name.length()
+        var name_length = name.length
         offset = aligned(offset + 2 + name_length + 1, 2)
         index = index + 1
     }
@@ -261,7 +261,7 @@ func fill_the_data(size: Integer) {
     fill_the_hints(imports, hint_offsets, lookup_offset, address_table_offset)
     write_text_at(library_name_offset, system_names.kernel_library)
     var library_imports = emitter.state.library_imports
-    if not library_imports.is_empty() {
+    if not library_imports.is_empty {
         var c_library_name_address = data_address + c_library_name_offset
         data.write_integer_little_endian_at(20, data_address + library_lookup_offset)
         data.write_integer_little_endian_at(32, c_library_name_address)
@@ -270,7 +270,7 @@ func fill_the_data(size: Integer) {
         write_text_at(c_library_name_offset, system_names.c_runtime_library)
     }
     index = 0
-    while index < emitter.state.program.data.count() {
+    while index < emitter.state.program.data.count {
         var bytes = emitter.state.program.data[index]
         var label_offset = label_offsets[index]
         crash label_offset
@@ -278,7 +278,7 @@ func fill_the_data(size: Integer) {
         index = index + 1
     }
     index = 0
-    while index < emitter.state.foreign_names.count() {
+    while index < emitter.state.foreign_names.count {
         var name = emitter.state.foreign_names[index]
         var name_offset = name_offsets[index]
         crash name_offset
@@ -296,7 +296,7 @@ func fill_the_data(size: Integer) {
 func fill_the_pointers() {
     var program = emitter.state.program
     var index = 0
-    while index < program.pointer_labels.count() {
+    while index < program.pointer_labels.count {
         var label = program.pointer_labels[index]
         var place = program.pointer_places[index]
         var target = program.pointer_targets[index]
@@ -315,9 +315,9 @@ func fill_the_pointers() {
 
 # ../../../HOT_RELOAD.md#the-parts
 func fill_the_slots() {
-    var keys = emitter.state.slot_labels.keys()
+    var keys = emitter.state.slot_labels.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var label = emitter.state.slot_labels[key]
         var body = emitter.state.body_offsets[key]
@@ -359,7 +359,7 @@ func library_import_address(name: String): Long {
 
 func fill_the_hints(names: List<String>, offsets: List<Integer>, lookup_at: Integer, table_at: Integer) {
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var hint = offsets[index]
         var name = names[index]
         crash hint
@@ -378,7 +378,7 @@ func write_text_at(at: Integer, text: String) {
 
 func write_bytes_at(at: Integer, bytes: Buffer) {
     var index = 0
-    while index < bytes.count() {
+    while index < bytes.count {
         data[at + index] = bytes[index]
         index = index + 1
     }
@@ -434,15 +434,15 @@ func fix_a_slot(fixup: Generators.X64.Fixup) {
 
 func write_padded(section: Buffer) {
     var index = 0
-    while index < section.count() {
+    while index < section.count {
         var read = section[index]
         crash read
         file.append(read)
         index = index + 1
     }
-    var file_count = file.count()
+    var file_count = file.count
     var padded = aligned(file_count, file_alignment)
-    while file.count() < padded {
+    while file.count < padded {
         file.append(0)
     }
 }
@@ -468,9 +468,9 @@ func write_the_headers() {
     word(_optional_header_size)
     word(34)
     write_the_optional_header()
-    var code_count_3 = code.count()
+    var code_count_3 = code.count
     write_a_section(".text", code_count_3, text_address, _code_section_characteristics)
-    var data_count_3 = data.count()
+    var data_count_3 = data.count
     if read_only_start > 0 {
         write_a_section(".data", read_only_start, data_address, _data_section_characteristics)
         var read_only_count = data_count_3 - read_only_start
@@ -479,17 +479,17 @@ func write_the_headers() {
     } else {
         write_a_section(".data", data_count_3, data_address, _data_section_characteristics)
     }
-    while file.count() < header_size {
+    while file.count < header_size {
         file.append(0)
     }
 }
 
 func write_the_optional_header() {
-    var code_count_2 = code.count()
+    var code_count_2 = code.count
     var code_size = aligned(code_count_2, file_alignment)
-    var data_count_2 = data.count()
+    var data_count_2 = data.count
     var data_size = aligned(data_count_2, file_alignment)
-    var data_count = data.count()
+    var data_count = data.count
     var image_size = data_address + aligned(data_count, section_alignment)
     var entry = text_address + emitter.entry_offset()
     word(_optional_header_magic_for_64_bits)
@@ -579,7 +579,7 @@ func raw_offset_of(address: Integer): Integer {
     if address == text_address {
         return header_size
     }
-    var code_count = code.count()
+    var code_count = code.count
     var data_start = header_size + aligned(code_count, file_alignment)
     return data_start + address - data_address
 }

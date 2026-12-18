@@ -18,7 +18,7 @@ func namespaces_reached_from(file: AbstractSyntaxTree.Shapes.SourceFile): List<S
     reach_the_classes_written_in(text)
     var copies = program.order
     var copy_index = 0
-    while copy_index < copies.count() {
+    while copy_index < copies.count {
         var copy = copies[copy_index]
         if copy.file.path == file.path {
             reach_through(copy)
@@ -26,7 +26,7 @@ func namespaces_reached_from(file: AbstractSyntaxTree.Shapes.SourceFile): List<S
         copy_index = copy_index + 1
     }
     var index = 0
-    while index < reached.count() {
+    while index < reached.count {
         var key = reached[index]
         var model = program.class_named(key)
         crash model
@@ -37,10 +37,10 @@ func namespaces_reached_from(file: AbstractSyntaxTree.Shapes.SourceFile): List<S
 }
 
 func reach_through(model: Model.ClassModel) {
-    var bound = model.bound_types.values()
+    var bound = model.bound_types.values
     bound.each(reach_a_type)
     var attribute_index = 0
-    while attribute_index < model.declared_attributes.count() {
+    while attribute_index < model.declared_attributes.count {
         var attribute = model.declared_attributes[attribute_index]
         reach_a_type(attribute.attribute_type)
         attribute_index = attribute_index + 1
@@ -50,7 +50,7 @@ func reach_through(model: Model.ClassModel) {
 
 func reach_a_function(function: Model.FunctionModel) {
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         reach_a_type(parameter.parameter_type)
         index = index + 1
@@ -71,7 +71,7 @@ func reach_the_classes_written_in(text: String) {
     var written = ""
     var follows_a_dot = false
     var index = 0
-    while index < tokens.count() {
+    while index < tokens.count {
         var token = tokens[index]
         if token.kind == 'class_name' {
             written = joined(written, follows_a_dot, token.text)
@@ -85,7 +85,7 @@ func reach_the_classes_written_in(text: String) {
 }
 
 func joined(written: String, follows_a_dot: Boolean, name: String): String {
-    if written.is_empty() or not follows_a_dot {
+    if written.is_empty or not follows_a_dot {
         return name
     }
     return "{written}.{name}"
@@ -94,7 +94,7 @@ func joined(written: String, follows_a_dot: Boolean, name: String): String {
 func reach_a_written_class(written: String) {
     reach_a_class(written)
     var around = namespace
-    while not around.is_empty() {
+    while not around.is_empty {
         reach_a_class("{around}.{written}")
         around = enclosing(around)
     }

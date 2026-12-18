@@ -25,13 +25,13 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     high.built_functions.each(note_a_function)
     var built = high.built_functions.copy()
     var index = 0
-    while index < built.count() {
+    while index < built.count {
         var function = built[index]
         walking = function
         walk_a_block(function.body)
         index = index + 1
     }
-    fallback not copies.is_empty()
+    fallback not copies.is_empty
     place_the_copies()
 }
 
@@ -43,7 +43,7 @@ func note_a_function(function: HighIntermediaryRepresentation.HighFunction) {
 func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         walk_inside(statement)
         rewrite_at(block.statements, index)
@@ -84,21 +84,21 @@ func rewrite_at(statements: List<Compiler.Statement>, at: Integer) {
     var next = at + 1
     var appends = true
     items = List<Compiler.Value>()
-    while appends and next < statements.count() {
+    while appends and next < statements.count {
         var statement = statements[next]
         appends = appends_an_item(statement)
         if appends {
             next = next + 1
         }
     }
-    fallback not items.is_empty() and items.count() <= most_items and next < statements.count()
+    fallback not items.is_empty and items.count <= most_items and next < statements.count
     passed_name = list_name
-    var expected_reads = items.count() + 1
+    var expected_reads = items.count + 1
     var held = statements[next]
     if holds_the_list(held) {
         next = next + 1
     }
-    fallback next < statements.count() and is_read_only_here(list_name, expected_reads)
+    fallback next < statements.count and is_read_only_here(list_name, expected_reads)
     fallback passed_name == list_name or is_read_only_here(passed_name, 1)
     var calling = statements[next]
     var copied = copied_call(calling)
@@ -115,7 +115,7 @@ func is_a_fresh_list(statements: List<Compiler.Statement>, at: Integer): Boolean
     var statement = statements[at]
     fallback statement and statement.class == HighIntermediaryRepresentation.Statements.Declare
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.MakeObject
-    fallback not statement.value.constructor and statement.value.arguments.is_empty()
+    fallback not statement.value.constructor and statement.value.arguments.is_empty
     var owner = program.model.class_named(statement.value.value_type.name)
     fallback owner and owner.file.namespace == "List"
     list_type = statement.value.value_type
@@ -127,7 +127,7 @@ func appends_an_item(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and not statement.waited
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
     fallback statement.value.function.name == "append" and statement.value.function.owner == list_type.name
-    fallback uses.is_the_local(statement.value.receiver, list_name) and statement.value.arguments.count() == 1
+    fallback uses.is_the_local(statement.value.receiver, list_name) and statement.value.arguments.count == 1
     var item = statement.value.arguments[0]
     fallback is_plain(item) and uses.in_value(item, list_name) == 0
     var taken = statement.value.function.parameters[0]
@@ -160,11 +160,11 @@ func copied_call(statement: Compiler.Statement): HighIntermediaryRepresentation.
     var callee = built_by_key[callee_key]
     fallback callee
     var walkers = proof.walkers_of(callee, position, element_type)
-    fallback not walkers.is_empty()
+    fallback not walkers.is_empty
     var copy = copy_of(callee, position, walkers)
     var arguments = List<Compiler.Value>()
     var index = 0
-    while index < statement.value.arguments.count() {
+    while index < statement.value.arguments.count {
         var argument = statement.value.arguments[index]
         if index == position {
             items.each(arguments.append)
@@ -183,7 +183,7 @@ func copied_call(statement: Compiler.Statement): HighIntermediaryRepresentation.
 func passed_position(arguments: List<Compiler.Value>): Integer {
     var position = -1
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
         if uses.is_the_local(argument, passed_name) {
             position = index
@@ -219,7 +219,7 @@ func copy_of(
 ): Model.FunctionModel {
     var owner = program.model.class_named(callee.function.owner)
     crash owner
-    var name = "{callee.function.name}$walked{items.count()}_{position}"
+    var name = "{callee.function.name}$walked{items.count}_{position}"
     var known = owner.function_named(name)
     if known {
         return known
@@ -242,7 +242,7 @@ func copy_of(
     var list_parameter = callee.function.parameters[position]
     crash list_parameter
     var index = 0
-    while index < callee.function.parameters.count() {
+    while index < callee.function.parameters.count {
         var parameter = callee.function.parameters[index]
         if index == position {
             add_the_item_parameters(made, list_parameter.name)
@@ -254,7 +254,7 @@ func copy_of(
     owner.declared_functions.append(made)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var walk = 0
-    while walk < walkers.count() {
+    while walk < walkers.count {
         var walker = walkers[walk]
         var line = proof.lines[walk]
         crash line
@@ -269,7 +269,7 @@ func copy_of(
 
 func add_the_item_parameters(made: Model.FunctionModel, list_parameter: String) {
     var index = 0
-    while index < items.count() {
+    while index < items.count {
         var name = item_name(list_parameter, index)
         var parameter = Model.ParameterModel(name, element_type, false)
         made.parameters.append(parameter)
@@ -289,7 +289,7 @@ func walk_each_item(
 ) {
     crash walker.receiver
     var index = 0
-    while index < items.count() {
+    while index < items.count {
         var name = item_name(list_parameter, index)
         var item = HighIntermediaryRepresentation.Values.LocalRead(element_type, name)
         var passed = List<Compiler.Value>()
@@ -305,11 +305,11 @@ func walk_each_item(
 func place_the_copies() {
     var placed = List<HighIntermediaryRepresentation.HighFunction>()
     var index = 0
-    while index < program.built_functions.count() {
+    while index < program.built_functions.count {
         var function = program.built_functions[index]
         placed.append(function)
         var copied = 0
-        while copied < copies.count() {
+        while copied < copies.count {
             var copy = copies[copied]
             crash copy.placed_as
             if copy.placed_as.key() == function.function.key() {

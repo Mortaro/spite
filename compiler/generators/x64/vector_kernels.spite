@@ -62,7 +62,7 @@ func emit_the_detection() {
         index = index + 1
     }
     program.data.append(room)
-    flag_label = program.data.count() - 1
+    flag_label = program.data.count - 1
     program.name_state(flag_label, "vector.flag")
     encoder.align_to(16)
     detection = encoder.position()
@@ -87,7 +87,7 @@ func call_the_detection() {
 
 func code(text: String) {
     var index = 0
-    var count = text.length()
+    var count = text.length
     while index + 1 < count {
         var high_code = text.byte_at(index)
         var low_code = text.byte_at(index + 1)
@@ -116,10 +116,10 @@ func at_the_flag() {
 func plan_the_saved(function: LowIntermediaryRepresentation.LowFunction, starting_allocation: Allocation) {
     allocation = starting_allocation
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.VectorLoop and plan(instruction) {
                 save_what_the_plan_uses()
@@ -173,7 +173,7 @@ func plan(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boole
     formats = List<LowIntermediaryRepresentation.Vector.Step.Format>()
     is_shared = List<Boolean>()
     var index = 0
-    while index < looping.setup.count() {
+    while index < looping.setup.count {
         var step = looping.setup[index]
         note_a_lane(step.target)
         formats[step.target] = step.format
@@ -181,7 +181,7 @@ func plan(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boole
         index = index + 1
     }
     index = 0
-    while index < looping.body.count() {
+    while index < looping.body.count {
         var body_step = looping.body[index]
         if body_step.target >= 0 {
             note_a_lane(body_step.target)
@@ -202,7 +202,7 @@ func plan(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boole
     var operands = LowOptimizationPasses.Operands()
     operands.read(looping)
     var operand_index = 0
-    while operand_index < operands.uses.count() {
+    while operand_index < operands.uses.count {
         var register = operands.uses[operand_index]
         crash register
         var home = allocation.answers.decimal_home_of(register)
@@ -227,7 +227,7 @@ func plan(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boole
         lane = lane + 1
     }
     index = 0
-    while index < looping.body.count() {
+    while index < looping.body.count {
         var reading_step = looping.body[index]
         note_a_use(last_uses, reading_step.left, index)
         note_a_use(last_uses, reading_step.right, index)
@@ -243,7 +243,7 @@ func plan(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boole
     var carried = 0
     var shared = 0
     index = 0
-    while index < looping.setup.count() {
+    while index < looping.setup.count {
         var setup_step = looping.setup[index]
         if setup_step.operation == 'broadcast' {
             shared = shared + 1
@@ -253,7 +253,7 @@ func plan(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boole
         index = index + 1
     }
     index = 0
-    while index < looping.body.count() {
+    while index < looping.body.count {
         var placing = looping.body[index]
         free_the_slots(slot_ends, index)
         var target = placing.target
@@ -269,15 +269,15 @@ func plan(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boole
         }
         index = index + 1
     }
-    var temporaries = slot_ends.count()
+    var temporaries = slot_ends.count
     unroll = 4
-    if looping.accumulators.is_empty() {
+    if looping.accumulators.is_empty {
         unroll = 2
     }
-    while unroll > 1 and shared + 1 + unroll * (carried + temporaries) > free.count() {
+    while unroll > 1 and shared + 1 + unroll * (carried + temporaries) > free.count {
         unroll = unroll / 2
     }
-    fallback shared + 1 + unroll * (carried + temporaries) <= free.count()
+    fallback shared + 1 + unroll * (carried + temporaries) <= free.count
     physicals = List<Integer>()
     lane = 0
     while lane < lane_total * 4 {
@@ -303,7 +303,7 @@ func plan(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boole
     var copy_index = 0
     while copy_index < unroll {
         index = 0
-        while index < looping.setup.count() {
+        while index < looping.setup.count {
             var carried_step = looping.setup[index]
             if carried_step.operation == 'zero' {
                 physicals[carried_step.target * 4 + copy_index] = take(free, next)
@@ -329,7 +329,7 @@ func plan(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boole
 
 func is_set_up(looping: LowIntermediaryRepresentation.Instructions.VectorLoop, lane: Integer): Boolean {
     var index = 0
-    while index < looping.setup.count() {
+    while index < looping.setup.count {
         var step = looping.setup[index]
         if step.target == lane {
             return true
@@ -354,7 +354,7 @@ func note_a_use(last_uses: List<Integer>, lane: Integer, index: Integer) {
 
 func free_the_slots(slot_ends: List<Integer>, index: Integer) {
     var slot = 0
-    while slot < slot_ends.count() {
+    while slot < slot_ends.count {
         var end = slot_ends[slot]
         crash end
         if end >= 0 and end < index {
@@ -366,7 +366,7 @@ func free_the_slots(slot_ends: List<Integer>, index: Integer) {
 
 func free_slot(slot_ends: List<Integer>): Integer {
     var slot = 0
-    while slot < slot_ends.count() {
+    while slot < slot_ends.count {
         var end = slot_ends[slot]
         crash end
         if end == -1 {
@@ -375,7 +375,7 @@ func free_slot(slot_ends: List<Integer>): Integer {
         slot = slot + 1
     }
     slot_ends.append(-1)
-    return slot_ends.count() - 1
+    return slot_ends.count - 1
 }
 
 func plan_the_bases(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boolean {
@@ -383,7 +383,7 @@ func plan_the_bases(looping: LowIntermediaryRepresentation.Instructions.VectorLo
     base_homes = List<Integer>()
     var spare = 0
     var index = 0
-    while index < looping.body.count() {
+    while index < looping.body.count {
         var step = looping.body[index]
         var touches = step.operation == 'load' or step.operation == 'store'
         if touches and not base_registers.contains(step.base) {
@@ -494,7 +494,7 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
     crash first_limit
     read_into(encoder.rcx, first_limit)
     var limit_index = 1
-    while limit_index < looping.limits.count() {
+    while limit_index < looping.limits.count {
         var limit = looping.limits[limit_index]
         crash limit
         read_into(encoder.rdx, limit)
@@ -521,14 +521,14 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
     var capped = encoder.jump_if(_jump_if_less_or_equal_opcode)
     skips.append(capped)
     var pair = 0
-    while pair < looping.disjoint_sizes.count() {
+    while pair < looping.disjoint_sizes.count {
         check_a_pair(looping, pair, skips)
         pair = pair + 1
     }
     code("48 01 C1")
     looping.setup.each(emit_a_setup_step)
     var base_index = 0
-    while base_index < base_registers.count() {
+    while base_index < base_registers.count {
         var base = base_registers[base_index]
         var home = base_homes[base_index]
         crash base
@@ -541,7 +541,7 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
     encoder.align_to(16)
     var top = encoder.position()
     var step_index = 0
-    while step_index < looping.body.count() {
+    while step_index < looping.body.count {
         var step = looping.body[step_index]
         var copy = 0
         while copy < unroll {
@@ -556,7 +556,7 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
     var back = encoder.jump_if(_jump_if_less_opcode)
     encoder.patch_dword(back, top - (back + 4))
     var index = 0
-    while index < looping.accumulators.count() {
+    while index < looping.accumulators.count {
         var format = looping.accumulator_formats[index]
         crash format
         var lane = accumulator_lane(looping, index)
@@ -571,7 +571,7 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
     encoder.clear_the_upper_halves()
     var rollbacks = List<Integer>()
     index = 0
-    while index < looping.accumulators.count() {
+    while index < looping.accumulators.count {
         var check_lane = looping.check_lanes[index]
         crash check_lane
         if check_lane >= 0 {
@@ -580,7 +580,7 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
         index = index + 1
     }
     index = 0
-    while index < looping.accumulators.count() {
+    while index < looping.accumulators.count {
         write_the_sum(looping, index)
         index = index + 1
     }
@@ -593,7 +593,7 @@ func accumulator_lane(looping: LowIntermediaryRepresentation.Instructions.Vector
     var accumulator = looping.accumulators[index]
     crash accumulator
     var step_index = 0
-    while step_index < looping.setup.count() {
+    while step_index < looping.setup.count {
         var step = looping.setup[step_index]
         if step.operation == 'zero' and step.source == accumulator {
             return step.target

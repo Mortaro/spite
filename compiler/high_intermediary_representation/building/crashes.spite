@@ -29,7 +29,7 @@ func build_each_part(
     var build_reads_before = state.context.folded_build_reads
     var every_part_holds = true
     var index = 0
-    while index < parts.count() and not state.rest_is_folded_away {
+    while index < parts.count and not state.rest_is_folded_away {
         var part = parts[index]
         var guard = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(part)
         guard.line = statement.line
@@ -86,7 +86,7 @@ func operands_of(condition: Compiler.Expression?): String {
     reports.gather_the_names(condition, names)
     var described = List<String>()
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var identifier = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(name)
         var read = state.values.value_of(identifier, null)
@@ -210,7 +210,7 @@ func identity_of_a_site(condition: Compiler.Expression?, counted_as: String): St
     }
     state.context.site_ordinals[place_key] = ordinal + 1
     var hashed = "{owner}|{function_name}|{ordinal}|{source}"
-    if not counted_as.is_empty() {
+    if not counted_as.is_empty {
         hashed = "{counted_as}|{hashed}"
     }
     return site_identity(hashed)
@@ -218,7 +218,7 @@ func identity_of_a_site(condition: Compiler.Expression?, counted_as: String): St
 
 func last_part_of(owner: String): String {
     var parts = owner.split(".")
-    var last_index = parts.count() - 1
+    var last_index = parts.count - 1
     var last = parts[last_index]
     crash last
     return last
@@ -228,7 +228,7 @@ func site_identity(written: String): String {
     var high = 0
     var low = 0
     var index = 0
-    while index < written.length() {
+    while index < written.length {
         var code = written.byte_at(index)
         var mixed_high = high * 31 + code
         high = mixed_high % _high_sum_modulus
@@ -291,9 +291,9 @@ func is_built_with_no_arguments(answer: Model.Type): Boolean {
     var model = state.context.class_of(answer)
     fallback not model.is_singleton
     var index = 0
-    while index < model.declared_functions.count() {
+    while index < model.declared_functions.count {
         var function = model.declared_functions[index]
-        fallback not function.is_a_constructor() or function.parameters.count() <= 0
+        fallback not function.is_a_constructor() or function.parameters.count <= 0
         index = index + 1
     }
     return true
@@ -303,7 +303,7 @@ func is_a_collection(answer: Model.Type, shown: String): Boolean {
     fallback answer.kind == 'object'
     var collections = ["List<", "Dictionary<", "Vector<", "Items<"]
     var index = 0
-    while index < collections.count() {
+    while index < collections.count {
         var opening = collections[index]
         if shown.starts_with(opening) {
             return true
@@ -360,7 +360,7 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     crash written
     state.context.line = statement.line
     statements.flush_the_pending()
-    var first_held = state.built.count()
+    var first_held = state.built.count
     var held_before = state.reported_count
     var rewritten = reports.held_for_the_report(written, 2, 0, true)
     var mentioned = List<String>()
@@ -400,7 +400,7 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
         state.rest_is_folded_away = true
         return
     }
-    var condition_start = state.context.logged_calls.count()
+    var condition_start = state.context.logged_calls.count
     statements.log_a_condition_that_calls(written, condition, statement.line)
     statements.read_facts(statement.condition)
     statements.narrow_all(state.facts_paths, state.facts_types)

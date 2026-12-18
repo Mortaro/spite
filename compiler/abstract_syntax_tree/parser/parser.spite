@@ -64,12 +64,12 @@ func place_the_comments(
     first_line: Integer,
 ) {
     var above = comments_before(previous_line, first_line)
-    var blank_lines = first_line - previous_line - 1 - above.count()
-    var index = file.declarations.count()
+    var blank_lines = first_line - previous_line - 1 - above.count
+    var index = file.declarations.count
     if index > 0 and blank_lines > 0 {
         file.blank_before.append(index)
     }
-    fallback not above.is_empty()
+    fallback not above.is_empty
     var is_a_function = written.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
     var kept = List<AbstractSyntaxTree.Shapes.Comment>()
     if index == 0 {
@@ -77,7 +77,7 @@ func place_the_comments(
     } else {
         kept = above
     }
-    fallback not kept.is_empty()
+    fallback not kept.is_empty
     if written.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
         add_the_texts(kept, written.comments)
         return
@@ -92,7 +92,7 @@ func heading_and_rest(
     first_line: Integer,
     is_a_function: Boolean,
 ): List<AbstractSyntaxTree.Shapes.Comment> {
-    var start = above.count()
+    var start = above.count
     if is_a_function {
         var expected = first_line - 1
         while start > 0 and is_on_line(above, start - 1, expected) {
@@ -102,7 +102,7 @@ func heading_and_rest(
     }
     var kept = List<AbstractSyntaxTree.Shapes.Comment>()
     var index = 0
-    while index < above.count() {
+    while index < above.count {
         var comment = above[index]
         if index < start {
             file.heading.append(comment.text)
@@ -122,14 +122,14 @@ func is_on_line(above: List<AbstractSyntaxTree.Shapes.Comment>, index: Integer, 
 
 func place_the_last_comments(file: AbstractSyntaxTree.Shapes.SourceFile) {
     var last_line = 0
-    if tokens.count() > 1 {
-        var last = tokens[tokens.count() - 2]
+    if tokens.count > 1 {
+        var last = tokens[tokens.count - 2]
         crash last
         last_line = last.line
     }
     var rest = comments_before(last_line, beyond_every_line)
-    fallback not rest.is_empty()
-    if file.declarations.is_empty() {
+    fallback not rest.is_empty
+    if file.declarations.is_empty {
         add_the_texts(rest, file.heading)
         return
     }
@@ -138,7 +138,7 @@ func place_the_last_comments(file: AbstractSyntaxTree.Shapes.SourceFile) {
 
 func add_the_texts(kept: List<AbstractSyntaxTree.Shapes.Comment>, texts: List<String>) {
     var index = 0
-    while index < kept.count() {
+    while index < kept.count {
         var comment = kept[index]
         texts.append(comment.text)
         index = index + 1
@@ -151,7 +151,7 @@ func misplace(
     place: String,
 ) {
     var index = 0
-    while index < kept.count() {
+    while index < kept.count {
         var comment = kept[index]
         file.misplaced_comments.append(comment)
         file.misplaced_places.append(place)
@@ -174,7 +174,7 @@ func place_of(written: Compiler.Declaration): String {
 func comments_before(previous_line: Integer, first_line: Integer): List<AbstractSyntaxTree.Shapes.Comment> {
     var found = List<AbstractSyntaxTree.Shapes.Comment>()
     var keep_going = true
-    while keep_going and comment_index < comments.count() {
+    while keep_going and comment_index < comments.count {
         var comment = comments[comment_index]
         if comment.line >= first_line {
             keep_going = false
@@ -794,7 +794,7 @@ func chained(
     last_else: AbstractSyntaxTree.Shapes.Statements.Block?,
 ): AbstractSyntaxTree.Shapes.Statements.IfStatement {
     var else_branch = last_else
-    var index = links.count() - 1
+    var index = links.count - 1
     while index > 0 {
         var link = links[index]
         crash link
@@ -1380,7 +1380,7 @@ func generic_call_after(before: Compiler.Expression): Compiler.Expression? {
     if closed and check('open_parenthesis') {
         return call_after(before, arguments)
     }
-    if closed and not arguments.is_empty() {
+    if closed and not arguments.is_empty {
         var named = generic_class_name(before, arguments)
         if named {
             return named
@@ -1407,7 +1407,7 @@ func member_class_name_with(
     named: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>,
 ): Compiler.Expression? {
-    fallback named.is_a_class_name and named.generic_arguments.is_empty()
+    fallback named.is_a_class_name and named.generic_arguments.is_empty
     named.generic_arguments = arguments
     return named
 }
@@ -1416,7 +1416,7 @@ func class_name_with(
     named: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
     arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>,
 ): Compiler.Expression? {
-    fallback named.is_a_class_name and named.generic_arguments.is_empty()
+    fallback named.is_a_class_name and named.generic_arguments.is_empty
     named.generic_arguments = arguments
     return named
 }
@@ -1660,7 +1660,7 @@ func named_type_after(): Compiler.Type {
         arguments = quiet_generic_arguments()
     }
     var written = AbstractSyntaxTree.Shapes.Types.NamedType(path, arguments)
-    var asks_a_question = first.text.starts_with("$") and path.count() > 1 and check('open_parenthesis')
+    var asks_a_question = first.text.starts_with("$") and path.count > 1 and check('open_parenthesis')
     if asks_a_question {
         read_asked_literals(written.asked)
     }
@@ -1690,7 +1690,7 @@ func read_asked_literals(asked: List<String>) {
 # ../../../../spite_documentation/reflection.md#the-spite-classes
 func read_a_generic_key(path: List<String>) {
     fallback check('open_bracket')
-    var last = path.last()
+    var last = path.last
     fallback last == "generics"
     step()
     var key = current()
@@ -1726,11 +1726,11 @@ func text_pieces_of(starting_raw: String): List<AbstractSyntaxTree.Shapes.Expres
     pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
     literal = ""
     cursor = 0
-    while cursor < raw.length() {
+    while cursor < raw.length {
         read_text_piece()
     }
     flush_literal()
-    if pieces.is_empty() {
+    if pieces.is_empty {
         var empty = AbstractSyntaxTree.Shapes.Expressions.TextPiece("", null)
         pieces.append(empty)
     }
@@ -1771,11 +1771,11 @@ func read_plain_piece() {
     crash letter_rune
     var letter = letter_rune.to_string()
     literal = "{literal}{letter}"
-    cursor = cursor + letter.length()
+    cursor = cursor + letter.length
 }
 
 func flush_literal() {
-    if not literal.is_empty() {
+    if not literal.is_empty {
         var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(literal, null)
         pieces.append(piece)
         literal = ""
@@ -1785,7 +1785,7 @@ func flush_literal() {
 func end_of_hole(): Integer {
     var depth = 0
     var index = cursor
-    while index < raw.length() {
+    while index < raw.length {
         var code = raw.byte_at(index)
         if code == 34 {
             index = past_a_text_in_a_hole(index)
@@ -1797,12 +1797,12 @@ func end_of_hole(): Integer {
             index = index + 1
         }
     }
-    return raw.length() - 1
+    return raw.length - 1
 }
 
 func past_a_text_in_a_hole(start: Integer): Integer {
     var index = start + 1
-    while index < raw.length() {
+    while index < raw.length {
         var code = raw.byte_at(index)
         if code == 92 {
             index = index + 2
@@ -1814,13 +1814,13 @@ func past_a_text_in_a_hole(start: Integer): Integer {
             index = index + 1
         }
     }
-    return raw.length()
+    return raw.length
 }
 
 func past_a_hole_in_a_text(start: Integer): Integer {
     var depth = 0
     var index = start
-    while index < raw.length() {
+    while index < raw.length {
         var code = raw.byte_at(index)
         if code == 34 {
             index = past_a_text_in_a_hole(index)
@@ -1832,7 +1832,7 @@ func past_a_hole_in_a_text(start: Integer): Integer {
             }
         }
     }
-    return raw.length()
+    return raw.length
 }
 
 func brace_of(code: Integer): Integer {
@@ -1870,8 +1870,8 @@ func starts_a_line(): Boolean {
 
 func current(): AbstractSyntaxTree.Tokens.Token {
     var at = position
-    if at >= tokens.count() {
-        at = tokens.count() - 1
+    if at >= tokens.count {
+        at = tokens.count - 1
     }
     var token = tokens[at]
     crash token
@@ -1901,7 +1901,7 @@ func check(kind: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
 }
 
 func at_end(): Boolean {
-    return position >= tokens.count() - 1
+    return position >= tokens.count - 1
 }
 
 func finished(): Boolean {
@@ -1911,14 +1911,14 @@ func finished(): Boolean {
 func keep_unfit(place: AbstractSyntaxTree.Shapes.Unfit.Place) {
     fallback not lost
     lost = true
-    var count = tokens.count()
+    var count = tokens.count
     var piece = AbstractSyntaxTree.Shapes.Unfit(place, position, count)
     unfit.append(piece)
 }
 
 # ../../../ARCHITECTURE.md#validators
 func read_on_after(start: Integer, inside_a_block: Boolean) {
-    var piece = unfit.last()
+    var piece = unfit.last
     crash piece
     var resumed = safe_point_after(start, piece.at, inside_a_block)
     piece.start = start
@@ -1928,7 +1928,7 @@ func read_on_after(start: Integer, inside_a_block: Boolean) {
 }
 
 func safe_point_after(start: Integer, unfit_at: Integer, inside_a_block: Boolean): Integer {
-    var last = tokens.count() - 1
+    var last = tokens.count - 1
     var depth = 0
     var index = start
     while index < last {

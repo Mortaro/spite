@@ -13,11 +13,11 @@ func SingletonAttributes(starting_symbols: SymbolTable) {
 func mark(tree: AbstractSyntaxTree.Shapes.SourceFile) {
     look_from(tree)
     var index = 0
-    while index < tree.declarations.count() {
+    while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
             var held = class_held_by(declaration)
-            declaration.holds_a_singleton = not held.is_empty() and is_asked_a_singleton(held, tree.namespace)
+            declaration.holds_a_singleton = not held.is_empty and is_asked_a_singleton(held, tree.namespace)
         }
         index = index + 1
     }
@@ -70,9 +70,9 @@ func names_a_singleton(written: String, namespace: String): Boolean {
         return true
     }
     var found = symbols.class_files_of(written, namespace)
-    fallback found.is_empty()
+    fallback found.is_empty
     var index = 0
-    while index < _loaded_folders.count() {
+    while index < _loaded_folders.count {
         var folder = _loaded_folders[index]
         if opens_a_singleton_in(written, folder) {
             return true
@@ -90,7 +90,7 @@ func folders_loaded_by(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String>
     crash segments.remove_last()
     var here = segments.join("/")
     var index = 0
-    while index < tree.declarations.count() {
+    while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.body {
             add_the_loads_of(declaration.body, here, folders)
@@ -102,7 +102,7 @@ func folders_loaded_by(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String>
 
 func add_the_loads_of(block: AbstractSyntaxTree.Shapes.Statements.Block, here: String, folders: List<String>) {
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         if statement.class == AbstractSyntaxTree.Shapes.Statements.LoadStatement and not statement.preloads {
             add_a_load(statement, here, folders)
@@ -122,13 +122,13 @@ func opens_a_singleton_in(written: String, folder: String): Boolean {
     var segments = written.split(".")
     var files = List<String>()
     var index = 0
-    while index < segments.count() {
+    while index < segments.count {
         var segment = segments[index]
-        var file_name = segment.snake_case()
+        var file_name = segment.snake_case
         files.append(file_name)
         index = index + 1
     }
-    var last = files.last()
+    var last = files.last
     crash last
     var relative = files.join("/")
     var beside = opens_with_singleton("{folder}/{relative}.spite")
@@ -144,10 +144,10 @@ func opens_with_singleton(path: String): Boolean {
     fallback text
     var lines = text.split("\n")
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
-        var trimmed = line.trim()
-        if not trimmed.is_empty() and not trimmed.starts_with("#") {
+        var trimmed = line.trimmed
+        if not trimmed.is_empty and not trimmed.starts_with("#") {
             return trimmed == "singleton"
         }
         index = index + 1
