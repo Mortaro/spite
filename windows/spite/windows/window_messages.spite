@@ -1,0 +1,644 @@
+singleton
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#window
+var user = Windows.User32()
+var kernel = Windows.Kernel32()
+var queues = Dictionary<Long, List<Window.Event>>()
+var locked = Dictionary<Long, Boolean>()
+var _procedure: ForeignCallback? = null
+var _keys = Dictionary<Integer, Window.Key>()
+var _high_surrogate = 0
+var _message = Buffer(0)
+var _class_name = "SpiteWindow"
+var _letters: List<Window.Key> = [
+    'letter_a'
+    'letter_b'
+    'letter_c'
+    'letter_d'
+    'letter_e'
+    'letter_f'
+    'letter_g'
+    'letter_h'
+    'letter_i'
+    'letter_j'
+    'letter_k'
+    'letter_l'
+    'letter_m'
+    'letter_n'
+    'letter_o'
+    'letter_p'
+    'letter_q'
+    'letter_r'
+    'letter_s'
+    'letter_t'
+    'letter_u'
+    'letter_v'
+    'letter_w'
+    'letter_x'
+    'letter_y'
+    'letter_z'
+]
+var _digits: List<Window.Key> = [
+    'digit_0'
+    'digit_1'
+    'digit_2'
+    'digit_3'
+    'digit_4'
+    'digit_5'
+    'digit_6'
+    'digit_7'
+    'digit_8'
+    'digit_9'
+]
+var _function_keys: List<Window.Key> = [
+    'f1'
+    'f2'
+    'f3'
+    'f4'
+    'f5'
+    'f6'
+    'f7'
+    'f8'
+    'f9'
+    'f10'
+    'f11'
+    'f12'
+]
+var _message_size = 48
+var _top_at = 4
+var _right_at = 8
+var _bottom_at = 12
+var _usage_at = 2
+var _device_flags_at = 4
+var _target_at = 8
+var _size_bytes = 4
+var _rectangle_size = 16
+var _point_size = 8
+var _raw_input_size = 48
+var _raw_device_size = 16
+var _raw_header_size = 24
+var _raw_motion_x_at = 36
+var _raw_motion_y_at = 40
+var _raw_input_command = 268435459
+var _generic_desktop_page: UnsignedShort = 1
+var _mouse_usage: UnsignedShort = 2
+var _remove_the_device = 1
+var _remove_from_the_queue = 1
+var _per_monitor_aware: Long = -4
+var _arrow_cursor: Long = 32512
+var _overlapped_window = 13565952
+var _default_place = -2147483648
+var _show_normally = 5
+var _minimize_command = 6
+var _no_move = 2
+var _no_z_order = 4
+var _no_activation = 16
+var _standard_dpi = 96.0
+var _low_word: Long = 65535
+var _sign_of_a_word = 32768
+var _word_range = 65536
+var _word_bits = 16
+var _wheel_notch = 120.0
+var _scan_code_bits = 255
+var _repeat_bit: Long = 1073741824
+var _minimized: Long = 1
+var _first_control_character = 32
+var _delete_character = 127
+var _high_surrogates = 55296
+var _low_surrogates = 56320
+var _surrogates_end = 57344
+var _surrogate_bits = 10
+var _supplementary_start = 65536
+var _destroy_message = 2
+var _size_message = 5
+var _focus_message = 7
+var _unfocus_message = 8
+var _close_message = 16
+var _raw_input_message = 255
+var _key_down_message = 256
+var _key_up_message = 257
+var _character_message = 258
+var _system_key_down_message = 260
+var _system_key_up_message = 261
+var _pointer_move_message = 512
+var _left_down_message = 513
+var _left_up_message = 514
+var _right_down_message = 516
+var _right_up_message = 517
+var _middle_down_message = 519
+var _middle_up_message = 520
+var _wheel_message = 522
+var _extra_down_message = 523
+var _extra_up_message = 524
+var _sideways_wheel_message = 526
+var _dpi_message = 736
+var _back_button = 1
+var _handled: Long = 0
+var _extra_handled: Long = 1
+var _backspace_code = 8
+var _tab_code = 9
+var _enter_code = 13
+var _shift_code = 16
+var _control_code = 17
+var _alt_code = 18
+var _caps_lock_code = 20
+var _escape_code = 27
+var _space_code = 32
+var _page_up_code = 33
+var _page_down_code = 34
+var _end_code = 35
+var _home_code = 36
+var _left_code = 37
+var _up_code = 38
+var _right_code = 39
+var _down_code = 40
+var _insert_code = 45
+var _delete_code = 46
+var _first_digit_code = 48
+var _first_letter_code = 65
+var _left_super_code = 91
+var _right_super_code = 92
+var _first_function_code = 112
+
+func WindowMessages() {
+    _message = _zeroed(_message_size)
+    _note_the_keys()
+    user.set_dpi_awareness(_per_monitor_aware)
+    var handling = ForeignCallback(handle_message, 'no_context')
+    _procedure = handling
+    var no_module: Long = 0
+    var module = kernel.module_handle(no_module)
+    var arrow = user.load_cursor(no_module, _arrow_cursor)
+    var fields: Windows.User32.WindowClassDescription = Windows.WindowClassFields(
+        _class_name,
+        handling.address,
+        module,
+        arrow,
+    )
+    var registered = user.register_class(fields)
+    crash registered != 0
+}
+
+func open(title: String, width: Integer, height: Integer): Long {
+    var dpi = user.dpi_for_system()
+    var outer = _zeroed(_rectangle_size)
+    outer.write_integer_little_endian_at(_right_at, width)
+    outer.write_integer_little_endian_at(_bottom_at, height)
+    user.adjust_window_rectangle(outer, _overlapped_window, false, 0, dpi)
+    var outer_width = _width_of(outer)
+    var outer_height = _height_of(outer)
+    var no_handle: Long = 0
+    var module = kernel.module_handle(no_handle)
+    queues_for_a_window_being_made()
+    var window = user.create_window(
+        0,
+        _class_name,
+        title,
+        _overlapped_window,
+        _default_place,
+        _default_place,
+        outer_width,
+        outer_height,
+        no_handle,
+        no_handle,
+        module,
+        no_handle,
+    )
+    crash window != 0
+    var made = queues[0]
+    crash made
+    queues.remove_at(0)
+    queues[window] = made
+    locked[window] = false
+    return window
+}
+
+func queues_for_a_window_being_made() {
+    queues[0] = List<Window.Event>()
+}
+
+func close(window: Long) {
+    fallback queues.contains(window)
+    unlock_pointer(window)
+    queues.remove_at(window)
+    locked.remove_at(window)
+    user.destroy_window(window)
+}
+
+func show(window: Long) {
+    user.show_window(window, _show_normally)
+}
+
+func minimize(window: Long) {
+    user.show_window(window, _minimize_command)
+}
+
+func retitle(window: Long, title: String) {
+    user.set_window_text(window, title)
+}
+
+func resize(window: Long, width: Integer, height: Integer) {
+    var dpi = user.dpi_for_window(window)
+    var outer = _zeroed(_rectangle_size)
+    outer.write_integer_little_endian_at(_right_at, width)
+    outer.write_integer_little_endian_at(_bottom_at, height)
+    user.adjust_window_rectangle(outer, _overlapped_window, false, 0, dpi)
+    var outer_width = _width_of(outer)
+    var outer_height = _height_of(outer)
+    var no_handle: Long = 0
+    var flags = _no_z_order + _no_activation
+    user.set_window_position(window, no_handle, 0, 0, outer_width, outer_height, flags + _no_move)
+}
+
+func client_size(window: Long): Buffer {
+    var inner = _zeroed(_rectangle_size)
+    user.client_rectangle(window, inner)
+    return inner
+}
+
+func scale_of(window: Long): Float {
+    var dpi = user.dpi_for_window(window)
+    var as_float: Float = dpi
+    return as_float / _standard_dpi
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#window
+func pump() {
+    var any_window: Long = 0
+    while user.peek_message(_message, any_window, 0, 0, _remove_from_the_queue) {
+        user.translate_message(_message)
+        user.dispatch_message(_message)
+    }
+}
+
+func wait() {
+    user.wait_message()
+}
+
+func taken(window: Long): List<Window.Event> {
+    var queue = queues[window]
+    queues[window] = List<Window.Event>()
+    if queue {
+        return queue
+    }
+    return List<Window.Event>()
+}
+
+func has_events(window: Long): Boolean {
+    var queue = queues[window]
+    fallback queue
+    return not queue.is_empty()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#pointer-lock
+func lock_pointer(window: Long) {
+    var is_locked = locked[window]
+    fallback is_locked == false
+    locked[window] = true
+    var device = _zeroed(_raw_device_size)
+    device.write_unsigned_short_little_endian_at(0, _generic_desktop_page)
+    device.write_unsigned_short_little_endian_at(_usage_at, _mouse_usage)
+    device.write_long_little_endian_at(_target_at, window)
+    user.register_raw_input_devices(device, 1, _raw_device_size)
+    _clip_to(window)
+    user.show_cursor(false)
+}
+
+func unlock_pointer(window: Long) {
+    var is_locked = locked[window]
+    fallback is_locked == true
+    locked[window] = false
+    var device = _zeroed(_raw_device_size)
+    device.write_unsigned_short_little_endian_at(0, _generic_desktop_page)
+    device.write_unsigned_short_little_endian_at(_usage_at, _mouse_usage)
+    device.write_integer_little_endian_at(_device_flags_at, _remove_the_device)
+    user.register_raw_input_devices(device, 1, _raw_device_size)
+    var no_rectangle: Long = 0
+    user.release_cursor(no_rectangle)
+    user.show_cursor(true)
+}
+
+func _clip_to(window: Long) {
+    var inner = client_size(window)
+    var corner = _zeroed(_point_size)
+    user.client_to_screen(window, corner)
+    var left = corner.read_integer_little_endian_at(0)
+    var top = corner.read_integer_little_endian_at(_top_at)
+    crash left
+    crash top
+    var width = _width_of(inner)
+    var height = _height_of(inner)
+    var clipped = _zeroed(_rectangle_size)
+    clipped.write_integer_little_endian_at(0, left)
+    var right = left + width
+    var bottom = top + height
+    clipped.write_integer_little_endian_at(_top_at, top)
+    clipped.write_integer_little_endian_at(_right_at, right)
+    clipped.write_integer_little_endian_at(_bottom_at, bottom)
+    user.clip_cursor(clipped)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback
+func handle_message(window: Long, message: Integer, word: Long, long_word: Long): Long {
+    var queue = queues[window]
+    if not queue {
+        queue = queues[0]
+    }
+    if not queue {
+        return user.default_window_procedure(window, message, word, long_word)
+    }
+    if message == _close_message {
+        var asked = Window.Event('close_asked')
+        queue.append(asked)
+        return _handled
+    }
+    if message == _size_message {
+        _note_a_size(queue, word, long_word)
+    } else if message == _dpi_message {
+        _note_a_scale(window, queue, word, long_word)
+        return _handled
+    } else if message == _focus_message {
+        var gained = Window.Event('focus_gained')
+        queue.append(gained)
+        _clip_again(window)
+    } else if message == _unfocus_message {
+        var lost = Window.Event('focus_lost')
+        queue.append(lost)
+    } else if message == _pointer_move_message {
+        var moved = _pointer_event('pointer_moved', long_word)
+        queue.append(moved)
+        return _handled
+    } else if _is_a_button_message(message) {
+        _note_a_button(queue, message, word, long_word)
+        if message == _extra_down_message or message == _extra_up_message {
+            return _extra_handled
+        }
+        return _handled
+    } else if message == _wheel_message or message == _sideways_wheel_message {
+        _note_a_wheel(queue, message, word)
+        return _handled
+    } else if _is_a_key_message(message) {
+        _note_a_key(queue, message, word, long_word)
+    } else if message == _character_message {
+        _note_a_character(queue, word)
+        return _handled
+    } else if message == _raw_input_message {
+        _note_raw_motion(window, queue, long_word)
+    }
+    return user.default_window_procedure(window, message, word, long_word)
+}
+
+func _note_a_size(queue: List<Window.Event>, word: Long, long_word: Long) {
+    fallback word != _minimized
+    var resized = Window.Event('resized')
+    resized.width = _low_of(long_word)
+    resized.height = _high_of(long_word)
+    queue.append(resized)
+}
+
+func _note_a_scale(window: Long, queue: List<Window.Event>, word: Long, long_word: Long) {
+    var dpi = _high_of(word)
+    var as_float: Float = dpi
+    var changed = Window.Event('scale_changed')
+    changed.scale = as_float / _standard_dpi
+    queue.append(changed)
+    var pointer: DynamicLibrary.CPointer = long_word
+    var at: DynamicLibrary.CMemory = pointer
+    at.size = _rectangle_size
+    var rectangle: Buffer? = at
+    fallback rectangle
+    var left = rectangle.read_integer_little_endian_at(0)
+    var top = rectangle.read_integer_little_endian_at(_top_at)
+    crash left
+    crash top
+    var width = _width_of(rectangle)
+    var height = _height_of(rectangle)
+    var no_handle: Long = 0
+    var flags = _no_z_order + _no_activation
+    user.set_window_position(window, no_handle, left, top, width, height, flags)
+}
+
+func _clip_again(window: Long) {
+    var is_locked = locked[window]
+    fallback is_locked == true
+    _clip_to(window)
+}
+
+func _pointer_event(kind: Window.Event.Kind, long_word: Long): Window.Event {
+    var event = Window.Event(kind)
+    var x = _signed_low_of(long_word)
+    var y = _signed_high_of(long_word)
+    var x_double: Double = x
+    var y_double: Double = y
+    event.x = x_double
+    event.y = y_double
+    return event
+}
+
+func _is_a_button_message(message: Integer): Boolean {
+    var is_left = message == _left_down_message or message == _left_up_message
+    var is_right = message == _right_down_message or message == _right_up_message
+    var is_middle = message == _middle_down_message or message == _middle_up_message
+    var is_extra = message == _extra_down_message or message == _extra_up_message
+    return is_left or is_right or is_middle or is_extra
+}
+
+func _note_a_button(queue: List<Window.Event>, message: Integer, word: Long, long_word: Long) {
+    var is_down = message == _left_down_message
+    is_down = is_down or message == _right_down_message
+    is_down = is_down or message == _middle_down_message
+    is_down = is_down or message == _extra_down_message
+    var kind: Window.Event.Kind = 'pointer_released'
+    if is_down {
+        kind = 'pointer_pressed'
+    }
+    var event = _pointer_event(kind, long_word)
+    if message == _right_down_message or message == _right_up_message {
+        event.button = 'right'
+    } else if message == _middle_down_message or message == _middle_up_message {
+        event.button = 'middle'
+    } else if message == _extra_down_message or message == _extra_up_message {
+        var which = _high_of(word)
+        event.button = 'forward'
+        if which == _back_button {
+            event.button = 'back'
+        }
+    }
+    queue.append(event)
+}
+
+func _note_a_wheel(queue: List<Window.Event>, message: Integer, word: Long) {
+    var turned = Window.Event('wheel_turned')
+    var notches = _signed_high_of(word)
+    var as_double: Double = notches
+    var amount = as_double / _wheel_notch
+    if message == _wheel_message {
+        turned.delta_y = amount
+    } else {
+        turned.delta_x = amount
+    }
+    queue.append(turned)
+}
+
+func _is_a_key_message(message: Integer): Boolean {
+    var is_down = message == _key_down_message or message == _system_key_down_message
+    var is_up = message == _key_up_message or message == _system_key_up_message
+    return is_down or is_up
+}
+
+func _note_a_key(queue: List<Window.Event>, message: Integer, word: Long, long_word: Long) {
+    var kind: Window.Event.Kind = 'key_released'
+    if message == _key_down_message or message == _system_key_down_message {
+        kind = 'key_pressed'
+    }
+    var event = Window.Event(kind)
+    var code: Integer? = word
+    crash code
+    var found = _keys[code]
+    if found {
+        event.key = found
+    }
+    var high = _high_of(long_word)
+    event.scan_code = high.bits_and(_scan_code_bits)
+    var repeat_bit = long_word.bits_and(_repeat_bit)
+    event.is_repeat = repeat_bit != 0
+    queue.append(event)
+}
+
+func _note_a_character(queue: List<Window.Event>, word: Long) {
+    var unit: Integer? = word
+    crash unit
+    if unit >= _high_surrogates and unit < _low_surrogates {
+        _high_surrogate = unit
+        return
+    }
+    var point = unit
+    if unit >= _low_surrogates and unit < _surrogates_end {
+        fallback _high_surrogate != 0
+        var high_part = _high_surrogate - _high_surrogates
+        var shifted = high_part.shifted_left(_surrogate_bits)
+        point = _supplementary_start + shifted + unit - _low_surrogates
+        _high_surrogate = 0
+    }
+    fallback point >= _first_control_character and point != _delete_character
+    var typed = Window.Event('text_typed')
+    var rune = Rune(point)
+    typed.text = rune.to_string()
+    queue.append(typed)
+}
+
+func _note_raw_motion(window: Long, queue: List<Window.Event>, long_word: Long) {
+    var is_locked = locked[window]
+    fallback is_locked == true
+    var data = _zeroed(_raw_input_size)
+    var size = _zeroed(_size_bytes)
+    size.write_integer_little_endian_at(0, _raw_input_size)
+    var read = user.raw_input_data(long_word, _raw_input_command, data, size, _raw_header_size)
+    fallback read > 0
+    var moved_x = data.read_integer_little_endian_at(_raw_motion_x_at)
+    var moved_y = data.read_integer_little_endian_at(_raw_motion_y_at)
+    crash moved_x
+    crash moved_y
+    var moved = Window.Event('pointer_moved_by')
+    var x_double: Double = moved_x
+    var y_double: Double = moved_y
+    moved.delta_x = x_double
+    moved.delta_y = y_double
+    queue.append(moved)
+}
+
+func _low_of(value: Long): Integer {
+    var low = value.bits_and(_low_word)
+    var as_integer: Integer? = low
+    crash as_integer
+    return as_integer
+}
+
+func _high_of(value: Long): Integer {
+    var moved = value.shifted_right(_word_bits)
+    return _low_of(moved)
+}
+
+func _signed_low_of(value: Long): Integer {
+    var low = _low_of(value)
+    if low >= _sign_of_a_word {
+        return low - _word_range
+    }
+    return low
+}
+
+func _signed_high_of(value: Long): Integer {
+    var moved = value.shifted_right(_word_bits)
+    return _signed_low_of(moved)
+}
+
+func _width_of(rectangle: Buffer): Integer {
+    var left = rectangle.read_integer_little_endian_at(0)
+    var right = rectangle.read_integer_little_endian_at(_right_at)
+    crash left
+    crash right
+    return right - left
+}
+
+func _height_of(rectangle: Buffer): Integer {
+    var top = rectangle.read_integer_little_endian_at(_top_at)
+    var bottom = rectangle.read_integer_little_endian_at(_bottom_at)
+    crash top
+    crash bottom
+    return bottom - top
+}
+
+func _zeroed(size: Integer): Buffer {
+    var room = Buffer(size)
+    var index = 0
+    while index < size {
+        room.append(0)
+        index = index + 1
+    }
+    return room
+}
+
+func _note_the_keys() {
+    var index = 0
+    while index < _letters.count() {
+        var letter = _letters[index]
+        crash letter
+        _keys[_first_letter_code + index] = letter
+        index = index + 1
+    }
+    index = 0
+    while index < _digits.count() {
+        var digit = _digits[index]
+        crash digit
+        _keys[_first_digit_code + index] = digit
+        index = index + 1
+    }
+    index = 0
+    while index < _function_keys.count() {
+        var function_key = _function_keys[index]
+        crash function_key
+        _keys[_first_function_code + index] = function_key
+        index = index + 1
+    }
+    _keys[_backspace_code] = 'backspace'
+    _keys[_tab_code] = 'tab'
+    _keys[_enter_code] = 'enter'
+    _keys[_shift_code] = 'shift'
+    _keys[_control_code] = 'control'
+    _keys[_alt_code] = 'alt'
+    _keys[_caps_lock_code] = 'caps_lock'
+    _keys[_escape_code] = 'escape'
+    _keys[_space_code] = 'space'
+    _keys[_page_up_code] = 'page_up'
+    _keys[_page_down_code] = 'page_down'
+    _keys[_end_code] = 'end'
+    _keys[_home_code] = 'home'
+    _keys[_left_code] = 'left'
+    _keys[_up_code] = 'up'
+    _keys[_right_code] = 'right'
+    _keys[_down_code] = 'down'
+    _keys[_insert_code] = 'insert'
+    _keys[_delete_code] = 'delete'
+    _keys[_left_super_code] = 'super'
+    _keys[_right_super_code] = 'super'
+}

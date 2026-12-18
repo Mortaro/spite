@@ -34,16 +34,22 @@ var _host_name_at = 512
 var _incoming_at = 1024
 var _incoming_size = 32768
 var _outgoing_at = 33792
-var _region_size = 66560
+var _tls_parameters_at = 66560
+var _region_size = 66624
 var _buffer_size = 16
 var _unified_provider = "Microsoft Unified Security Protocol Provider"
 var _inbound = 1
 var _outbound = 2
 var _channel_credentials_version = 4
+var _credentials_version = 5
+var _channel_credentials_size = 80
+var _tls_parameters_size = 40
+var _before_tls_1_2 = 1020
 var _client_protocols = 2048
 var _server_protocols = 1024
 var _client_credential_flags = 4194328
 var _server_credential_flags = 4194304
+var _server_flags_without_session_tickets = 4194432
 var _client_requests = 49564
 var _server_requests = 98588
 var _empty_buffer = 0
@@ -53,6 +59,7 @@ var _extra_buffer = 5
 var _trailer_buffer = 6
 var _header_buffer = 7
 var _continue_needed = 590610
+var _renegotiate = 590625
 var _incomplete_message = -2146893032
 var _incomplete_credentials = 590624
 var _illegal_message = -2146893018
@@ -134,6 +141,9 @@ func _receive_plain(): Buffer? {
             }
         } else if status == _incomplete_message {
             running = _receive_more()
+        } else if status == _renegotiate {
+            _keep_extra_after_decrypting()
+            running = _steps(false) == 0
         } else {
             running = false
         }
@@ -209,7 +219,35 @@ func _bytes_at(address: Long, size: Integer): Buffer {
 }
 
 func _acquire(direction: Integer, certificate: Long): Integer {
+    var status = _acquire_with_credentials(direction, certificate)
+    if status != 0 {
+        status = _acquire_with_channel_credentials(direction, certificate)
+    }
+    return status
+}
+
+func _acquire_with_credentials(direction: Integer, certificate: Long): Integer {
     var at = _channel_credentials_at
+    _clear(at, _channel_credentials_size)
+    _clear(_tls_parameters_at, _tls_parameters_size)
+    _memory.write_integer_little_endian_at(at, _credentials_version)
+    var flags = _client_credential_flags
+    if certificate != 0 {
+        _memory.write_long_little_endian_at(_certificates_at, certificate)
+        _memory.write_integer_little_endian_at(at + 8, 1)
+        _memory.write_long_little_endian_at(at + 16, _region + _certificates_at)
+        flags = _server_flags_without_session_tickets
+    }
+    _memory.write_integer_little_endian_at(at + 52, flags)
+    _memory.write_integer_little_endian_at(at + 56, 1)
+    _memory.write_long_little_endian_at(at + 64, _region + _tls_parameters_at)
+    _memory.write_integer_little_endian_at(_tls_parameters_at + 16, _before_tls_1_2)
+    return _acquire_from(direction)
+}
+
+func _acquire_with_channel_credentials(direction: Integer, certificate: Long): Integer {
+    var at = _channel_credentials_at
+    _clear(at, _channel_credentials_size)
     _memory.write_integer_little_endian_at(at, _channel_credentials_version)
     var protocols = _client_protocols
     var flags = _client_credential_flags
@@ -222,13 +260,17 @@ func _acquire(direction: Integer, certificate: Long): Integer {
     }
     _memory.write_integer_little_endian_at(at + 56, protocols)
     _memory.write_integer_little_endian_at(at + 72, flags)
+    return _acquire_from(direction)
+}
+
+func _acquire_from(direction: Integer): Integer {
     var nothing: Long = 0
     var status = _security.acquire_credentials_handle(
         nothing,
         _unified_provider,
         direction,
         nothing,
-        _region + at,
+        _region + _channel_credentials_at,
         nothing,
         nothing,
         _region + _credential_at,
@@ -241,16 +283,31 @@ func _acquire(direction: Integer, certificate: Long): Integer {
 }
 
 func _client_steps(): Integer {
+    return _steps(false)
+}
+
+func _server_steps(): Integer {
+    return _steps(true)
+}
+
+func _steps(waits_first: Boolean): Integer {
     var status = _continue_needed
-    var needs_input = false
+    var needs_input = waits_first
     while status == _continue_needed or status == _incomplete_message {
         if needs_input and not _receive_more() {
             return _transport_ended
         }
-        status = _client_step()
+        status = _step()
         needs_input = status == _incomplete_message or _received == 0
     }
     return status
+}
+
+func _step(): Integer {
+    if _as_server {
+        return _server_step()
+    }
+    return _client_step()
 }
 
 func _client_step(): Integer {
@@ -276,19 +333,6 @@ func _client_step(): Integer {
         0,
     )
     return _after_a_step(status)
-}
-
-func _server_steps(): Integer {
-    var status = _continue_needed
-    var needs_input = true
-    while status == _continue_needed or status == _incomplete_message {
-        if needs_input and not _receive_more() {
-            return _transport_ended
-        }
-        status = _server_step()
-        needs_input = status == _incomplete_message or _received == 0
-    }
-    return status
 }
 
 func _server_step(): Integer {
@@ -612,6 +656,15 @@ func _handshake_refusal(host_name: String, status: Integer): String {
     }
     var code = _hex_of(status)
     return _failed_handshake_refusal(host_name, "the system's TLS answered {code}")
+}
+
+func _clear(at: Integer, size: Integer) {
+    var zero: Long = 0
+    var offset = 0
+    while offset < size {
+        _memory.write_long_little_endian_at(at + offset, zero)
+        offset = offset + 8
+    }
 }
 
 func _set_buffer(at: Integer, size: Integer, kind: Integer, address: Long) {

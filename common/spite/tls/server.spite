@@ -18,16 +18,11 @@ func listen_at(address: IpAddress, port: Integer): Boolean {
 }
 
 func accept(): Tls.Connection? {
-    var accepted: Tls.Connection? = null
-    while not accepted and not _listener.closed {
-        var transport = _listener.accept()
-        fallback transport
-        var connection = Tls.Connection()
-        if connection._take_over(transport, certificate) {
-            accepted = connection
-        }
-    }
-    return accepted
+    var transport = _listener.accept()
+    fallback transport
+    var connection = Tls.Connection()
+    connection._take_over(transport, certificate)
+    return connection
 }
 
 func close() {

@@ -1,6 +1,8 @@
 var closed = true
 
 var _transport = Tcp.Connection()
+var _server_certificate = Tls.Certificate()
+var _handshake_waits = false
 var _plain = Buffer(0)
 var _scanned = 0
 var _line_feed = 10
@@ -71,7 +73,7 @@ func write_line(text: String): Boolean {
 }
 
 func write_buffer(bytes: Buffer): Boolean {
-    fallback not closed
+    fallback _shook_hands()
     var sent = _send_plain(bytes)
     if not sent {
         closed = true
@@ -80,6 +82,7 @@ func write_buffer(bytes: Buffer): Boolean {
 }
 
 func close() {
+    _handshake_waits = false
     _end_session(not closed)
     closed = true
     _transport.close()
@@ -114,18 +117,31 @@ func _connect_to(address: IpAddress, port: Integer, trusted: List<Tls.Certificat
     return refusal
 }
 
-func _take_over(transport: Tcp.Connection, certificate: Tls.Certificate): Boolean {
+func _take_over(transport: Tcp.Connection, certificate: Tls.Certificate) {
     close()
     _transport = transport
+    _server_certificate = certificate
+    _handshake_waits = true
     closed = false
-    var started = _start_server(certificate)
-    if not started {
-        close()
+}
+
+func _shook_hands(): Boolean {
+    fallback not closed
+    if _handshake_waits {
+        _handshake_waits = false
+        var started = _start_server(_server_certificate)
+        if not started {
+            close()
+        }
     }
-    return started
+    return not closed
 }
 
 func _take_more() {
+    if not _shook_hands() {
+        closed = true
+        return
+    }
     var arrived = _receive_plain()
     if not arrived {
         closed = true
