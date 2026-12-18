@@ -81,7 +81,8 @@ and the [REPL](repl.md#remote---repl-port) listening on `127.0.0.1`. It accepts 
 optimised build does, with the same words, and its program prints and answers the same; only the speed differs.
 `Build.development` and `Build.hot_reload` are `true` in it.
 
-- **The port.** With no `--repl-port`, the program takes the first free port from 41000, says so on its error output,
+- **The port.** With no `--repl-port`, the program listens on the first free port from 41000 and keeps it (two
+  programs starting together never take the same one), says so on its error output,
   `spite: repl listening on 127.0.0.1:41000 (pick one with --repl-port=N); send it a line with spite --connect
   --command="..." in this folder`, and writes it to `.spite/build/<name>.repl_port`. `spite --connect` with no port,
   run in the program's folder, finds it there ([repl.md](repl.md#remote---repl-port)). The listener has no
@@ -495,10 +496,12 @@ formatted, so such a build passes with a mistake in it. `--check` checks everyth
 every file of the program's folder and of every package it loads, named or not, so it reports that mistake, and
 formats the program's own.
 A reflection walk names only the classes it keeps
-([reflection.md](reflection.md#a-walk-reads-only-what-its-filter-keeps)). A build with a session (`--repl`) reads
-every file, since a line typed later may name any of its classes
-([repl.md](repl.md#typing-spite-into-a-running-program)), and a name no class holds reads them all to say which
-classes declare it.
+([reflection.md](reflection.md#a-walk-reads-only-what-its-filter-keeps)). A development build reads the same files as a
+release build, so both answer the same: a save, or a line typed later
+([repl.md](repl.md#typing-spite-into-a-running-program)), that names a class nothing named before reads it then. A
+session that does not watch your files (`--repl --hot-reload=false`) reads every file at the start, since its lines are
+compiled against the files as the program loaded them ([repl.md](repl.md#loading-what-you-changed)). A name no class
+holds reads them all to say which classes declare it.
 
 ```gdscript
 func never_called(): Integer {
@@ -572,7 +575,9 @@ live blocks keeps its markup as it was written (`<Twin shown={shown} />`, an `if
 branch of another, [markup.md](markup.md#a-choice-inside-a-choice)). What the compiler generates for a class besides
 its markup is printed as it is: the setter it adds for an attribute a live block watches (`set_shown`, which writes
 the storage and runs `_live_0()`) is printed with the type the attribute was given (`func set_shown(value: Boolean)`)
-and its calls, and compiling the printed file gives that setter no second call. The `_live_*` and `_children_of_*`
+and its calls, and compiling the printed file gives that setter no second call. A setter that tells another class's
+live piece (`set_name`, ending in `_jsx_tell("name")`) makes its class watched as soon as the printed class is read,
+so it builds even when the program reads the class before the live piece that watches it. The `_live_*` and `_children_of_*`
 members the markup becomes are not printed: compiling the printed markup makes them again, so a printed folder of a
 program with tags and live blocks builds and runs as the same program. `--desugar` is the view with no markup at
 all ([below](#see-the-classes-desugared)).

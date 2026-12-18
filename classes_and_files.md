@@ -1229,7 +1229,7 @@ func OwnVector() {
 Names that all start with the same word say the same thing: `HighBlock`, `HighFunction`, `HighValue` are a
 folder written into each name. Make it a folder instead, `high/block.spite` and the rest, and the classes are
 `High.Block`, `High.Function` and `High.Value` outside it and `Block`, `Function` and `Value` inside it, where a
-reader already knows which folder they are in. Three or more such names in one folder are moved by the compiler
+reader already knows which folder they are in. Three or more such names written in files of one folder are moved by the compiler
 (D1849, D4765): it makes the folder, moves the files into it (`backend/high_block.spite` becomes
 `backend/high/block.spite`, and `backend/high.spite` becomes `backend/high/high.spite`, the folder's own class),
 renames each constructor, writes every use of the classes through the folder (`Backend.HighBlock()` becomes
@@ -1239,7 +1239,9 @@ moved file's comment links, and prints one `fixed:` line listing the first three
 the program's folder is a class with no `load`, so the move writes none. It stays an error naming the folder to move
 them into when the move could go wrong: the folder exists already, another class has one of the names or the new
 name would hide one, a moved file holds a `load`, or a file the compiler does not write (a markup file, a generated
-one, a loaded package's) names one of them. The shared word must be a whole
+one, a loaded package's) names one of them. Only files count, never folders (D5002): the rule is there to make you split a file-heavy folder,
+and folders already are that split, so `network_client/`, `network_server/` and `network_shared/` side by side build
+quietly however many there are, and three `Network` files beside them move into `network/` without them. The shared word must be a whole
 word of each name: `Higher` and `Highway` beside `HighBlock` and `HighValue` are not four matches, and two matches
 are allowed. A class named for the word alone, `High`, counts as one of them. Only the program's own classes count: a
 folder that reopens a library folder (a loaded `spite/function.spite`, adding to `Function`) does not count the
