@@ -1,0 +1,42 @@
+var replacements = Printers.Spite.Replacements()
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walked = AbstractSyntaxTree.Walk(empty_file)
+var found = List<Diagnostics.Problem>()
+var class_name = ""
+
+# 'value.to_string()' asks for the text the old way: a value's text is String(from: value), which a hole applies
+# (D5012), so the call becomes '"{value}"'.
+# ../../../../../spite_documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
+    found = List<Diagnostics.Problem>()
+    walked = walk
+    class_name = starting_class_name
+    walk.expressions.each(fix_found)
+    return found
+}
+
+func fix_found(expression_found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var call = expression_found.expression
+    fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and call.arguments.is_empty
+    var callee = call.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.name == "to_string"
+    var target = callee.target
+    crash target
+    var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece("", target)
+    var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
+    pieces.append(piece)
+    var text = AbstractSyntaxTree.Shapes.Expressions.TextLiteral(pieces)
+    text.line = call.line
+    text.column = call.column
+    replacements.add(call, text)
+    var call_printer = Printers.Spite.ExpressionPrinter(call)
+    var written = call_printer.text()
+    var target_printer = Printers.Spite.ExpressionPrinter(target)
+    var shown = target_printer.text()
+    var said = "'{written}' asks for its text the old way, and a value's text is String(from: value), which a hole applies; wrote '\"\{{shown}}\"'"
+    var problem = Diagnostics.Problem(walked.file.path, expression_found.line, said)
+    problem.class_name = class_name
+    problem.function_name = expression_found.function_name
+    problem.is_fix = true
+    found.append(problem)
+}

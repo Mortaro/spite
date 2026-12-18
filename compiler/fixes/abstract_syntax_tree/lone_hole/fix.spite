@@ -94,12 +94,6 @@ func read_expression(expression: Compiler.Expression?) {
 }
 
 func read_other(expression: Compiler.Expression?) {
-    var answer = rule.check_a_lone_hole(expression, walked.file.path)
-    if answer.is_fixable() {
-        crash expression
-        write_its_text(expression)
-        told(expression, "wrote its text", null)
-    }
     read_expression(expression)
 }
 
@@ -159,12 +153,6 @@ func binary_left_of(
 }
 
 func fix_the_holes(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
-    var left_answer = rule.check_a_lone_hole(binary.left, walked.file.path)
-    if left_answer.is_fixable() {
-        crash binary.left
-        write_its_text(binary.left)
-        told(binary.left, "wrote its text", null)
-    }
     var right_answer = rule.check_a_lone_hole(binary.right, walked.file.path)
     fallback right_answer.is_fixable()
     crash binary.right
@@ -172,10 +160,7 @@ func fix_the_holes(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpressio
     if binary.operator == 'plus' and joined.is_fixable() {
         write_the_value(binary.right)
         told_in(binary.right, "joined the value directly", binary)
-        return
     }
-    write_its_text(binary.right)
-    told(binary.right, "wrote its text", null)
 }
 
 func hole_in(literal: Compiler.Expression): Compiler.Expression {
@@ -188,17 +173,6 @@ func hole_in(literal: Compiler.Expression): Compiler.Expression {
 func write_the_value(literal: Compiler.Expression) {
     var hole = hole_in(literal)
     replacements.add(literal, hole)
-}
-
-func write_its_text(literal: Compiler.Expression) {
-    var hole = hole_in(literal)
-    var member = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(hole, "to_string")
-    member.line = line
-    var no_generics = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
-    var no_arguments = List<Compiler.Expression>()
-    var call = AbstractSyntaxTree.Shapes.Expressions.CallExpression(member, no_generics, no_arguments)
-    call.line = line
-    replacements.add(literal, call)
 }
 
 func told(literal: Compiler.Expression, did: String, statement: Compiler.WrittenStatement?) {

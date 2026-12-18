@@ -185,11 +185,8 @@ func read_expression(expression: Compiler.Expression?) {
     }
 }
 
+# A text of one value read on, '"{count}".length', is how its text is asked for: String(from:) applies (D5012).
 func read_other(expression: Compiler.Expression?) {
-    var hole = hole_of(expression)
-    if hole {
-        refuse(expression, "write its text as '{hole}.to_string()'")
-    }
     read_expression(expression)
 }
 
@@ -265,17 +262,10 @@ func binary_left_of(
 }
 
 func check_the_holes(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
-    var left_hole = hole_of(binary.left)
     var right_hole = hole_of(binary.right)
-    if binary.operator == 'plus' and right_hole {
-        var left = printed(binary.left)
-        refuse(binary.right, "join the value directly, '{left} + {right_hole}'")
-    }
-    if left_hole {
-        refuse(binary.left, "write its text as '{left_hole}.to_string()'")
-    }
-    fallback right_hole
-    refuse(binary.right, "write its text as '{right_hole}.to_string()'")
+    fallback binary.operator == 'plus' and right_hole is String
+    var left = printed(binary.left)
+    refuse(binary.right, "join the value directly, '{left} + {right_hole}'")
 }
 
 func hole_of(expression: Compiler.Expression?): String? {
