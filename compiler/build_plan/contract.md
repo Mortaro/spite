@@ -26,7 +26,7 @@ A pass or proof never tests the mode itself.
   ([HOT_RELOAD.md](../../HOT_RELOAD.md#a-build-that-swaps-code-translates-each-function-on-its-own)); a build that
   swaps code leaves out `alone_counts`.
 - `low_pass_list.spite`: the low passes, in order ([ARCHITECTURE.md](../../ARCHITECTURE.md#the-low-passes-in-order));
-  a build that swaps code runs none.
+  a build that holds its functions (a development build, swapping or not) runs none.
 
 ## The settings each stage is given
 
