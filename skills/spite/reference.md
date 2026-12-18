@@ -499,7 +499,7 @@ its read is the error everywhere.
   a key written twice is an error, and an empty one is `{}` where its type is declared
   (`var scores: Dictionary<String, Integer> = {}`), `Dictionary<Key, Value>()` elsewhere. A list or a dictionary is not printable: `console.print(list)` is `'List<Integer>' does not fit type
   'Printable'`; print `list.join(", ")`, or `console.debug(list)`. Both write a null item of a `List<T?>` (or a null value of a
-  `Dictionary<K, V?>` in `to_debug`) as `null`: `[null, 4]`.
+  `Dictionary<K, V?>`) as `null`: `[null, 4]`.
 - `Observer<Value>` tells who subscribed: `subscribe(function)` and `unsubscribe(function)` take a
   `Function<Value, Nothing>` (subscribing the same function of an equal instance twice is once; two function
   values are `==` when they name one function bound to equal instances), `notify(value)` calls each in the order they
@@ -707,27 +707,27 @@ its read is the error everywhere.
   any; its constructor must take no arguments). One rule decides
   every fit (a value given, a member's type, a `generic` constraint, `satisfies_type`): if the
   contract matches it fits, numbers included (`Integer` fits `type Textual { to_string: Function<String> }`),
-  an enum fits a `type` asking only `to_string`, `to_debug` and `to_json` (`to_json()` is its name in `"`), a union fits when each class does. To admit only some classes write
+  an enum fits a `type` asking only `to_string` and `to_json` (`to_json()` is its name in `"`), a union fits when each class does. To admit only some classes write
   a `union`, not a `type`. A member nothing in the program reads is never an error: the `type` may be there for other packages. An attribute member is also met by a getter with no parameters answering its type
   (`get_part(): Part` beside a private `_part` meets `part: Part`) unless the program writes the member through the
   `type` (refused, naming the setter it lacks); a function held in an attribute member is called through the `type`
   (`listener.on_ring(3)` after `fallback listener.on_ring`). A `T?` fits a `type` that asks only for
-  `to_string()` and `to_debug()` (null answers both with `null`), a `T?` of a `type` included:
+  `to_string()` (null answers it with `null`), a `T?` of a `type` included:
   `console.print(attribute.value)` and a hole on any `T?` (`"{name}"` with a `String?`, a number, an enum, a class, a `union` or a `type`) show `null` when it holds none, and so does
-  `name.to_string()`, `text[0].to_debug()` or `held.to_json()` written out, on a `T?` of a class, an enum or a `type` alike (a `T?` is `T` or `Null`, which answers all three, and a function every member of a union has is called on it directly); any other function of `T` (`text[0].unicode`) and any other `type` need it narrowed or proven present
+  `held.to_json()` written out, on a `T?` of a class, an enum or a `type` alike (a `T?` is `T` or `Null`, which answers all three, and a function every member of a union has is called on it directly); any other function of `T` (`text[0].unicode`) and any other `type` need it narrowed or proven present
   first (`this value may be null (it is a Rock?), but a Singer is needed: ...`). A `type` with `?` takes any `T?`
   whose `T` fits, kept as it is (`var held: Component? = maybe_label()`, a `List<Component?>` item, a `render():
-  Component?` answering a `Label?`). Every value answers `to_debug()`,
-  so `driver.to_debug()` and `console.debug(drivers)` work on a value or a `List` of any `type`, naming `to_debug`
-  or not, each element shown as the class it is: `[Holder { mounted: 0 }, Wheel { turns: 1 }]`.
+  Component?` answering a `Label?`). No value has a `to_debug()` (declaring or
+  calling one is an error): `console.debug(driver)` is library code over reflection, compiled per class it is given,
+  showing a text quoted, a value with a `String(from:)` as its text, and any other object as `Holder { mounted: 0 }`.
 - Every place names what it holds: an attribute, parameter, answer, local, type member and generic argument
   is a class, a union of classes, a `type` of the functions and attributes it is used through, or a `$name`. There is
   no type of every class: `Anything` anywhere (`List<Anything>`, `Function<Anything?, String>` too) is refused
   at its line (`'Anything' is not a type: say what the attribute 'held' holds, with its class, a union of its classes,
   a 'type' of the functions and attributes it is used through (like a 'Component'), or a generic class's '$name'`),
   and `Anything.members` too (`'Anything' is not part of Spite: ...; 'Spite.Class.instances' lists the classes of the
-  program`). For any object write the `type` of what the code uses: every class (numbers, enums, function values)
-  answers `to_debug()`, so `type Shown { to_debug: Function<String> }` takes any object and says so; a function
+  program`). For any object write the `type` of what the code uses: every value (numbers, enums, function values)
+  has its class, so `type Shown { class: Class }` takes any object and says so (D5013); a function
   taking it is still compiled per class, and a `List<Shown>` keeps each item's class.
 - `Nothing` is the language's own empty union, declared in the library's root class `Spite` (which
   every class falls back to last, so no name of yours hides it) and named plainly: the
@@ -739,7 +739,7 @@ its read is the error everywhere.
 - The library's reflection names what it holds too (no union only the compiler fills): `attribute.value` of a
   `Attribute<Value>` is a `Value`, and what would answer a value of no nameable type is refused (an instance's
   attributes listed as a value, arguments of a `Call` of a run-time declaration; `part()` of a run-time class
-  answers a `Console.Debuggable`). Printing or a
+  answers a `Console.Shown`). Printing or a
   hole on a value of a `type` goes through the compiler's `type Printable { to_string: Function<String> }`: a
   null one shows `null`, and a class without `to_string` is refused (`'Crate' does not fit type 'Printable': it has
   no function 'to_string'`).
@@ -970,7 +970,7 @@ its read is the error everywhere.
   that type, so `closest(this, Zoomed)` answers `Zoomed?` (the type asked for, not the declared one) when every
   non-`null` return is so proven ([reflection.md](../../reflection.md#a-type-asked-is-proven)). A copy made per argument type keeps
   what it proved the same way: in the copy for a `List<Crate>`, a returned `items[0]` or a returned retyped parameter
-  makes the call answer `Crate?` for a declared `Console.Debuggable?`, when every non-`null` return agrees
+  makes the call answer `Crate?` for a declared `Console.Shown?`, when every non-`null` return agrees
   ([reflection.md](../../reflection.md#an-answer-keeps-what-was-proven)). A member by name is `[]` and answers a `T?`
   (`Runner.functions["run_each"]`); a selection is a member template (`Runner.functions.filter_name_ends_with("_each")`).
   `var walked = Runner.functions.filter(walks_each)` then `walked.each(run)` compiles `run` only for the functions
@@ -1038,7 +1038,7 @@ its read is the error everywhere.
   `value.class == part` narrows `value` (`value.render()`). A walked declaration handed to another function,
   `describe(attribute, "x")`, makes that function's copy for it. A filter over such a list runs at run time.
   A `Class` known only at run time, called with no arguments (`part()`, an attribute `kind()`, `thing.class()`,
-  `argument.class()`), makes an object of it, a `Console.Debuggable` (the type every class fits); a walk over classes
+  `argument.class()`), makes an object of it, a `Console.Shown` (the type every class fits); a walk over classes
   makes the walked class itself.
 - A call built before it runs: `var call = Call(MoveSystem.functions["run_each"], system)` (a declaration named
   in the code and an instance of its class, the only way to build one), `call.arguments["position"] = value`, a typed
@@ -1150,12 +1150,12 @@ its read is the error everywhere.
   `a.sum(b)` is an error saying `write 'a + b'`, and `person.get_age()` / `person.set_age(3)` say to write
   `person.age` / `person.age = 3`; inside the class a bare `set_turns(3)` or `_set_open(true)` is refused the same
   way, except in a constructor, in the other accessor of that attribute, or where a local named `turns` hides it. Only a function passed as a value (`run_callback(point.get_x)`) is written by name.
-  Functions the compiler calls have fixed shapes: `func drop()`, `func to_string(): String`, `func to_debug():
-  String`, `func to_json(): String` (what `JsonWriter` writes), `func equals(other: ThisClass): Boolean`, `less_than`/`greater_than(other: ThisClass): Boolean`; another
-  signature is an error that writes the one it must have. Every library `to_string()`/`to_debug()` is written in its
-  library class (numbers, `Boolean`, `String`, `Rune`, reflection classes, `List`/`Dictionary` `to_debug()`, and
-  `Null` in `common/spite/null.spite`, which answers every null shown, through a `type` or a debug included); the
-  compiler writes only an enum value's name and the automatic `to_debug()` of a class that declares none.
+  Functions the compiler calls have fixed shapes: `func drop()`, `func to_string(): String`, `func to_json(): String` (what `JsonWriter` writes), `func equals(other: ThisClass): Boolean`, `less_than`/`greater_than(other: ThisClass): Boolean`; another
+  signature is an error that writes the one it must have. A value's text is
+  `String(from: X)` on `String`: every library one is written in `common/spite/string.spite` (numbers, `Boolean`,
+  `Rune`, reflection classes, `Null`, which answers every null shown), each calling its class's private `_as_text()`;
+  a program gives its class a text in its reopen of `String` (`spite/string.spite`). No class has a `to_debug()`, and
+  the compiler writes none: `console.debug` is library code over reflection.
 - Codegen values: `generic $key_type` and `generic $value_type`, one per line at the top of `pair.spite`, and
   `Pair<String, Integer>("a", 1)` supplies them in that order; a codegen value is a type, never a literal
   (`Weapon<Integer, true>` is an error: pass `true` to the constructor, and the compiler splits the class by the
@@ -1166,9 +1166,9 @@ its read is the error everywhere.
   with one is an error (`'Phase' is not a generic class, so it takes no type in '<>': write 'Phase' alone`), and the compiler removes the `<...>` for you (`fixed:`), after a codegen value in a generic class too. The entry
   class is never generic (`'Game' is the entry class and declares 'generic $item_type'`): put what needs `generic`
   lines in a class the entry class makes. A function never has codegen values of its own (`func pick<$value_type>(...)` is an error): a
-  function that takes any object takes a `type` of what it uses (`type Shown { to_debug: Function<String> }`). `if $value_type == Integer { }` is decided at compile time. `generic $item_type: Printable` (with the class's own `type Printable`) accepts
+  function that takes any object takes a `type` of what it uses (`type Shown { class: Class }`). `if $value_type == Integer { }` is decided at compile time. `generic $item_type: Printable` (with the class's own `type Printable`) accepts
   only classes that fit that `type` (a function value never fits; a `T?` fits when its `T` does and the `type` needs
-  only `to_string()` or `to_debug()`, which null answers as `null`, so `Shelf<String?>` prints a null item as `null`); any other is an error where the class is
+  only `to_string()`, which null answers as `null`, so `Shelf<String?>` prints a null item as `null`); any other is an error where the class is
   named, not inside the generic. An enum, a `union` or a `type` is named outside its class through that class
   (`Player.Job`, `Shelter.Pet`, `generic $item_type: Console.Printable`), never bare outside the declaring class and
   the classes nested in it. An enum of a folder's class (`game/game.spite` in a folder `game/` inside the program) is
@@ -1436,7 +1436,7 @@ its read is the error everywhere.
 
 `Console()` (`print`, `error`, `debug`, `read_line(): String?`, and `write(stream, end, ...values)` under `print` and `error`: `console.write('output', "", "name? ")` is a prompt with no line break, a `Console.Stream` being `'output'` or `'error'`; `is_a_terminal(stream)`; a value with a look is `Console.Styled(value, look)`, a `Console.Look` with `color`/`background` (`Color?`), `bold` and `underline`, shown in color only on a terminal and plain in its `to_string()`, in files and in pipes, an inner `Styled` changing only what it sets; each value printed is its `to_string()`, so
 a class prints once it declares `func to_string(): String`, and `debug` shows any value's state, a class as
-`Name { attribute: value }`, through the `to_debug()` every value has), `File(path)` (a path is a `Path`, and text casts into it wherever one is wanted: a literal needs nothing, `File("data.txt")`, and `File("")` is a compile error; computed text is a `Path?` narrowed first, `var level: Path? = "{folder}/forest.txt"`, `crash level`, `File(level)`, since empty text and text holding a zero byte are not paths; `Directory`, `File` and `Process.working_directory` take one, and `path.name`, `extension`, `parent`, `is_rooted` and `joined(other)` ask it (a `parent` or `joined` path is handed to the system as its tidied text, so `Directory(path.parent)` opens the parent; the parent of a path ending in `..` climbs once more: `..` gives `../..`; a path of any length works, past Windows' 260 characters too, handed over there in the long `\\?\` form, except as a process's working directory); `GitPath` is a pinned place in a repository, kept apart so it cannot reach `File`: `var engine: GitPath = "github.com/example/engine@a3f2c91/core"`, with `repository`, `commit`, `folder` (empty for none), `is_local`, `is_remote`, `is_a_url`, and `null` for a commit that is not 7 to 40 lowercase hexadecimal digits, no repository, or a folder outside it; `file_name`, `read_as_string(): String?`, `write_string(text)`,
+`Name { attribute: value }`, through reflection), `File(path)` (a path is a `Path`, and text casts into it wherever one is wanted: a literal needs nothing, `File("data.txt")`, and `File("")` is a compile error; computed text is a `Path?` narrowed first, `var level: Path? = "{folder}/forest.txt"`, `crash level`, `File(level)`, since empty text and text holding a zero byte are not paths; `Directory`, `File` and `Process.working_directory` take one, and `path.name`, `extension`, `parent`, `is_rooted` and `joined(other)` ask it (a `parent` or `joined` path is handed to the system as its tidied text, so `Directory(path.parent)` opens the parent; the parent of a path ending in `..` climbs once more: `..` gives `../..`; a path of any length works, past Windows' 260 characters too, handed over there in the long `\\?\` form, except as a process's working directory); `GitPath` is a pinned place in a repository, kept apart so it cannot reach `File`: `var engine: GitPath = "github.com/example/engine@a3f2c91/core"`, with `repository`, `commit`, `folder` (empty for none), `is_local`, `is_remote`, `is_a_url`, and `null` for a commit that is not 7 to 40 lowercase hexadecimal digits, no repository, or a folder outside it; `file_name`, `read_as_string(): String?`, `write_string(text)`,
 `append_string(text)`, `byte_count()`, `last_written()`, `exists`, `remove`, `move_to(path)`: renames or moves, `false` when something is already there; bytes are a `Buffer`: `read_as_buffer(): Buffer?` (the whole file; read or mapped is the compiler's choice), `read_buffer_at(position, count): Buffer?` for a file too big for one buffer, `write_buffer(buffer)`, `append_buffer(buffer): Long?` where they start), `is_executable` (read and set: on Linux `true` adds execute where read is allowed, like `chmod +x`, `false` removes it; on Windows always `false`), `Directory(path)` (`path`, `folder_name`, `entries(): List<Directory.Entry>?` (`null` when the folder cannot be opened; each entry a `Directory` or a `File`, switched on;
 one kind is `entries.filter_files()` or `filter_directories()`, never a helper of its own), `exists`, `create`, `remove()` (an empty folder, or a link to one as a link), `remove_all()` (everything inside, then the folder; a link inside is
 removed, never followed; both `false` when something stays), `move_to(path)`),
@@ -1742,7 +1742,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `Console().print(value)`, `Build().program` | `'Console' is a singleton: bind it once beside the attributes` | `var console = Console()`, `var build = Build()`, then `console.print(value)`, `build.program` |
 | `Report(text)` as a statement, to "do" something | `'Report(text)' makes a 'Report' and drops it` | a function (`report(text)`) on the class that needs it |
 | `toString()`, `__str__`, `Display` | (nothing calls it) | `func to_string(): String` in the class, which `console.print` and text holes call |
-| `console.log(object)`, `dbg!`, `__repr__`, `{:?}` | | `console.debug(value)`: every value has `to_debug()`, and a class may declare its own |
+| `console.log(object)`, `dbg!`, `__repr__`, `{:?}` | | `console.debug(value)`: library code over reflection; a class's text is its `String(from:)` |
 | `"hello " + name` | `text written down is not joined with '+'` | `"hello {name}"`; two values still join with `+` |
 | `label.text = "{clicks}"`, to turn a value into text | fixed for you (`fixed: '"{clicks}"' was a text of one value and nothing else; assigned the value directly, 'label.text = clicks'`); a call in the hole that would become an argument stays the error, saying to compute it first into a named `var` | `label.text = clicks`: a value casts to text where text is wanted; `clicks.to_string()` elsewhere |
 | `"hello ${name}"` | *silent*: prints `hello $` and the name | `"hello {name}"` |

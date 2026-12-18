@@ -183,7 +183,7 @@ ADA 3 null da d
 | `lines` | `List<String>` | the text split at each line break |
 | `plural`, `singular` | `String` | the English plural or singular of the last word ([below](#plural-and-singular)) |
 | `snake_case`, `camel_case`, `pascal_case` | `String` | the text's words joined as `total_count`, `totalCount` or `TotalCount` ([below](#snake-camel-and-pascal-case)) |
-| `to_string()`, `to_debug()` | `String` | the text itself; the text quoted, with `"`, `\` and a line break escaped |
+| `String(from: text)` | `String` | the text itself (`console.debug` shows it quoted, with `"`, `\` and a line break escaped) |
 | `to_buffer()` | `Buffer` | the text's UTF-8 bytes ([Bytes are a Buffer](#bytes-are-a-buffer)) |
 
 There is no `to_integer()` or `to_float()`: text becomes a number by its conversion, `var count: Integer? = text`
@@ -825,7 +825,7 @@ meanwhile ([which calls wait](#read-and-write-a-file)).
 | `error(...values)` | like `print`, to the error stream |
 | `write(stream, end, ...values)` | the one writer under both: the values as `print` joins them, then `end`, to `'output'` or `'error'` (a `Console.Stream`); `console.write('output', "", "name? ")` writes a prompt with no line break |
 | `is_a_terminal(stream)` | whether that stream reaches a terminal rather than a file or a pipe |
-| `debug(...values)` | each value's `to_debug()`, separated by a space, then a line break |
+| `debug(...values)` | each value as `Console.Description` shows it, separated by a space, then a line break |
 | `read_line()` | one line of input without its line break (a `\r` before it goes too), however long, as a `String?`: `null` at the end of the input, and for a line whose bytes are not UTF-8 (the next call reads the line after it) |
 
 **You never flush.** The compiler chooses how printed output reaches its destination, and whatever it chooses,
@@ -879,16 +879,16 @@ func PrintableDoc() {
 next: A12 for 3 boarding true 2.5 Ticket
 ```
 
-`debug` is for reading a program's state rather than for its output. It takes
-`...values: List<Debuggable>` (`to_debug: Function<String>`), and every value answers that without writing anything: a
-class shows its name and every attribute, nesting into the attributes that are classes, a `List` shows `[a, b]`, a
-`Dictionary` `{"key": value}`, text is quoted, an enum value is written `'like_this'`, and an absent
-`T?` is `null`, an item of a `List<String?>` or a value of a `Dictionary<String, Integer?>` included (`[null, "kept"]`). An object already being shown further up (the same object, not one `==` calls equal) is written `Name {...}`, so a cycle ends. A value of a `type` or a `union` is shown
-as the class it is, and answers `to_debug()` whether or not the `type` names it, so a `List<Driver>` holding a
-`Holder` and a `Wheel` shows `[Holder { mounted: 0 }, Wheel { turns: 1 }]`, and an attribute that holds a singleton is shown too (`Holder { ledger: Ledger { entries: 4 }, label: "kept" }`). A class that
-declares its own `to_debug()` is shown by it wherever it appears, and a class nothing asks to show gets none:
-the compiler writes the automatic one only for the classes a program debugs. The automatic one leaves out private
-attributes (a name starting with `_`), which are the class's own business; declare `to_debug()` to show them.
+`debug` is for reading a program's state rather than for its output, and it is plain library code over
+reflection (`Console.Description`), with nothing the compiler writes for it. It takes `...values: List<Shown>`,
+`type Shown { class: Class }`, which every value meets, and like any function taking a `type` it is compiled once per
+class it is given ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
+Text is quoted, a value with a text (`String(from:)`, [values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom))
+shows that text, so a number, an enum value, a `List` and a `Dictionary` show as they print, and an absent `T?` is
+`null`. Any other object shows its class name and its public attributes, nesting into the ones that are objects;
+private attributes (a name starting with `_`) are the class's own business and stay out. An object already being
+shown further up (the same object, not one `==` calls equal) is written `Name {...}`, so a cycle ends. No class has
+a `to_debug()`: declaring one is an error, and so is calling one.
 
 ```gdscript title=debug_doc/crew.spite
 var captain = ""
@@ -918,7 +918,7 @@ func DebugDoc() {
 }
 ```
 ```output
-Crew { captain: "Ana", sailors: ["Bo"], ship: Ship { crew: Crew {...}, name: "Gull" } } 3 "done"
+Crew { captain: "Ana", sailors: [Bo], ship: Ship { crew: Crew {...}, name: "Gull" } } 3 "done"
 ```
 
 ### How text looks

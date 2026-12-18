@@ -280,8 +280,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   whose every non-`null` `return` is a local proven by `above.class == wanted`, answers a `Camera?` where it declares a
   `Piece?` (a `Camera` for a `Piece`), with no check at the call (a `type` the same way: `wanted: Type` and
   `above.class.satisfies_type(wanted)` make `closest(this, Zoomed)` a `Zoomed?`); one unproven `return`, or a class known only while
-  running, keeps the declared answer. Any copy keeps what it proved: `first_item(items: List<Console.Debuggable>):
-  Console.Debuggable?` returning `items[0]` answers a `Crate?` when handed a `List<Crate>` (and an `Integer?` for
+  running, keeps the declared answer. Any copy keeps what it proved: `first_item(items: List<Console.Shown>):
+  Console.Shown?` returning `items[0]` answers a `Crate?` when handed a `List<Crate>` (and an `Integer?` for
   `[4, 5]`), so write the function once for the widest type, never as a generic. A build reads only the files something names, packages' included, so a file
   nothing names is not checked by `--build` (`--check` reads and checks every file of the program and its packages), and a walk reads only what its next step keeps (`Theme.nested_classes["Dark"]`
   reads `dark.spite` alone). An instance's attributes are typed by what they hold,
@@ -294,7 +294,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   held.attributes`, `.values()`, `.keys()`, a run-time name): walk them, and take names from the class
   (`Monster.attributes.keys`). `.value = x` writes through the attribute's own class only; `.instance` (the walked object) exists only in a
   walk. `Call` of a declaration known only while running fills no arguments, and `part()` of a class known only
-  while running answers a `Console.Debuggable`.
+  while running answers a `Console.Shown`.
 - A function declaration carries a list of wrappers that run around every call of it. A package adds one while
   compiling, from a function of its `singleton` class: `function.wrappers.append(logged)` on a function declaration known while
   compiling (a walk's parameter over `Class.functions`, `Door.functions["open"]`; a function value has no wrappers), usually inside a walk such as `Class.instances.each(wrap)`, at the top of its function (pick with `fallback`, never an `if`).
@@ -313,7 +313,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   caller must tell that from a real answer. `crash condition` halts on
   a developer mistake. Neither takes a message: the crash report shows the values, then a `spite.frame` per
   function on the stack, the ones the compiler writes included (an attribute's getter or setter at the attribute's
-  line, `to_debug`, `to_json` or `_attribute_defaults` at its class's file and line 1).
+  line, `to_json` or `_attribute_defaults` at its class's file and line 1).
   An `if` with no `else` that only returns what a `fallback` would is rewritten into that `fallback` (`fixed:`), its
   condition turned around: `<` becomes `>=` only between whole numbers (`fallback count >= 0 and count <= limit`), and a
   comparison of decimals stays under `not` (`fallback not (scaled > limit)`), since NaN fails every comparison.
@@ -464,7 +464,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   union of classes, a `type` of what the value is used through, or a `$name`. `Anything` is not part of Spite and
   writing it is an error naming the place (`'Anything' is not a type: say what the parameter 'held' holds, ...`); a
   `type` or union with no members is an error too (only `Nothing` is empty). For "any object" write a `type` of what
-  you use: every class answers `to_debug()`, so `type Shown { to_debug: Function<String> }` takes any object,
+  you use: every value has its class, so `type Shown { class: Class }` (what `console.debug` takes) takes any object,
   numbers too, and a component is a `Component`. `Class.instances` lists the program's classes. The language's own
   classes name what they hold too (no type only the compiler fills): `Attribute<Value>.value` is a `Value`, and a
   hole or `to_string()` on a value of a `type` needs each class reaching it to have its own (`'Crate' does not fit type
