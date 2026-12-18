@@ -676,7 +676,7 @@ func origin_of_a_value(current: Study, value: Compiler.Value): Integer {
         HighIntermediaryRepresentation.Values.ForeignCall: return given_up_origin("it makes a foreign call")
         HighIntermediaryRepresentation.Values.Function.Value: return origin_of_both(current, value.receiver, null)
         HighIntermediaryRepresentation.Values.Function.ValueCall: return origin_of_a_value_call(current, value)
-        HighIntermediaryRepresentation.Values.ShapeCall: return given_up_origin("it calls through a shape")
+        HighIntermediaryRepresentation.Values.ShapeCall: return origin_of_a_shape_call(current, value)
         HighIntermediaryRepresentation.Values.NumberRoom: return origin_of_a_room(current, value)
     }
 }
@@ -777,11 +777,60 @@ func origin_of_a_conversion(current: Study, conversion: HighIntermediaryRepresen
         fallback reads(current, conversion.converted)
         return 0
     }
-    if kind == 'join' or kind == 'into_handle' or kind == 'address' or kind == 'into_shape' {
+    if kind == 'into_shape' {
+        return origin_of_a_shaped_object(current, conversion)
+    }
+    if kind == 'join' or kind == 'into_handle' or kind == 'address' {
         give_up("it holds the conversion `{kind}`")
         return shared
     }
     return origin_of(current, conversion.converted)
+}
+
+# ../../../../PROOFS.md#a-shape-is-a-call-to-each-class-that-fills-it
+func origin_of_a_shaped_object(current: Study, conversion: HighIntermediaryRepresentation.Values.Conversion): Integer {
+    var converted_origin = origin_of(current, conversion.converted)
+    if converted_origin == fresh {
+        return fresh
+    }
+    give_up("it holds the conversion `into_shape` of an object it did not make")
+    return shared
+}
+
+# ../../../../PROOFS.md#a-shape-is-a-call-to-each-class-that-fills-it
+func origin_of_a_shape_call(current: Study, call: HighIntermediaryRepresentation.Values.ShapeCall): Integer {
+    var receiver_origin = origin_of(current, call.receiver)
+    var argument_origins = origins_of(current, call.arguments)
+    var fillers = high.model.fillers_of(call.shape.key)
+    if fillers.is_empty() {
+        return given_up_origin("it calls through the shape `{call.shape.name}`, which no class fills")
+    }
+    var answer = 0
+    var index = 0
+    while index < fillers.count() {
+        var filler = fillers[index]
+        var member = filled_member(filler, call.member.name)
+        if not member {
+            return given_up_origin(
+                "it calls `{call.member.name}` through a shape, and `{filler.name}` fills it with no function written in the program",
+            )
+        }
+        var no_bindings = Bindings()
+        var studied = study(member, receiver_origin, argument_origins, no_bindings)
+        answer = joined(answer, studied)
+        index = index + 1
+    }
+    return answer
+}
+
+func filled_member(filler: Model.Type, name: String): Model.FunctionModel? {
+    var model = high.model.class_named(filler.name)
+    fallback model
+    var member = model.function_named(name)
+    fallback member
+    var member_key = member.key()
+    fallback built_by_key.contains(member_key)
+    return member
 }
 
 func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Values.Call): Integer {

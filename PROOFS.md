@@ -2824,8 +2824,10 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   the loop runs as one band, in order, so the bands never make one (D4908). In a walk its making is followed as any
   other, and it is refused when its end at exit may run a `drop` (the bands could make two singletons in another
   order, and they end in the reverse order).
-  Refused: a write into a singleton, a foreign call, a function value, a call
-  through a shape, a wait or a handle, recursion, and a function the compiler supplies outside that list. A block
+  A call through a shape is a call to each class that fills it, and a pass may turn an object it made into a shape
+  ([a shape is a call to each class that fills it](#a-shape-is-a-call-to-each-class-that-fills-it)).
+  Refused: a write into a singleton, a foreign call, a function value, a shape filled by a function the compiler
+  supplies or by an attribute, a wait or a handle, recursion, and a function the compiler supplies outside that list. A block
   that only ends the program (a `crash` and its report) is not studied: the pass may halt (D1747).
   A `contains` of a shared list stays a read: [a list used only as a set](#a-list-used-only-as-a-set) keeps no
   index for a list that code run at once searches, unless the pass made that list itself. In a loop over a list's
@@ -3002,10 +3004,11 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Status**: built for loops over a list's positions (spite_compiler#788, D4902).
 - **Rule**: a pass may write attributes of the object whose function holds the loop (its own object, not a
   singleton) when every attribute it writes there is written before it is read on every path through a pass,
-  following calls on the same object. Each band then works on a copy of the object: a copy is made once before the
-  split, each band copies it again and runs its passes on that copy, and the band that runs the list's last
-  position writes the attributes back into the object, so after the loop the object holds what the last pass left
-  there. An attribute a pass may leave unwritten is allowed only when nothing reads it after the loop before
+  following calls on the same object. When the loop splits into bands, each band works on a copy of the object: a
+  copy is made once before the split, each band copies it again and runs its passes on that copy, and the band that
+  runs the list's last position writes the attributes back into the object, so after the loop the object holds what
+  the last pass left there. A loop that runs as one band (a short list, or a guarded singleton not yet made) runs its
+  passes on the object itself and makes no copy, so a short loop called often costs what the loop as written costs. An attribute a pass may leave unwritten is allowed only when nothing reads it after the loop before
   writing it again: no other object reads it, and no function of the class reached from outside reads it first.
   The own object is not handed on (passed, kept, compared or answered), the attributes it writes are read only
   through it, and neither its class nor what those attributes hold has a `drop` that does work, so the copies are
@@ -3023,6 +3026,23 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   `banded_loops/own_copies.spite`, `banded_loops/position_loops.spite` (`claim_the_chunks`, `driver`).
 - **Checked by**: tests/band_own_object_copied, tests/band_own_object_read_first_runs_in_order,
   tests/band_own_object_keeps_a_number_nothing_writes.
+
+### A shape is a call to each class that fills it
+
+- **Status**: built for the band proof (spite_compiler#860 box 3, train nr6, D4882).
+- **Rule**: the program is whole, so every class that fills a shape is known (`ProgramModel.fillers_of`, the list the
+  lowering dispatches over). A call through a shape is studied as a call of that member on each filling class, with
+  the receiver's and the arguments' origins, and its answer joins theirs; it is refused when no class fills the shape
+  or a class fills the member with an attribute or a function the compiler supplies. Turning an object the pass made
+  into a shape keeps it the pass's own (`into_shape` of a fresh object is fresh); an object the pass did not make is
+  refused when it becomes a shape, since its shape may reach what the bands share.
+- **Buys**: bands for passes whose objects hold a shape chosen when they are made, such as a `LoweredProgram`'s
+  `header`, `rescue` and `check_pointing`, which the plan picks once (D4531) and the low passes read per function.
+- **Missing**: a shape member filled by an attribute; a shape value the pass did not make.
+- **Falls back**: the pass runs in order, and the optimization report names the shape member or the conversion.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_shape_call`,
+  `origin_of_a_shaped_object`).
+- **Checked by**: tests/band_passes_call_through_a_shape.
 
 ### A singleton that remembers answers is read under its lock
 
