@@ -750,6 +750,18 @@ alone (`func Job(from: String): Job?`). Text already converts to an enum by its 
 generic class names its filled self in a conversion, `func Wrapper(from: $held): Wrapper<$held>?`, and the compiler
 calls it wherever a value of the filled type meets that copy (`var wrapped: Wrapper<Integer> = 5`).
 
+### A conversion taking a type
+
+A conversion may take a `type`, or name generic arguments that are `type`s, and then it converts every value that
+meets them, compiled once per class it meets, the way a function taking a `type` is
+([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
+The library writes emptiness once, `type Sized { is_empty: Boolean }` with `func Boolean(from: Sized)`, so a `List`,
+a `Dictionary`, a `String` and a program's own collection are false in a condition when empty with nothing more
+written, and a list's text is `func String(from: List<Printable?>)`, for a list of anything that has a text. A
+conversion written for a class exactly comes first; where a class meets two `type`s that each have one, neither is
+the one, and that is an error naming both: `'Shelf' meets both 'Sized' and 'Stocked', and each has a
+Boolean(from:), so neither is the one: write Boolean(from: Shelf) for it`.
+
 **A preset** names a special value of its class: `Float.Pi()`, `Integer.Largest()`. It builds a fresh
 value on each call, so nobody can change a shared one. Its body is a single `return` of literals (`null` among them),
 other presets or a constructor call on literals: it does no work but building. The compiler folds a preset into one

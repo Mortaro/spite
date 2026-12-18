@@ -57,8 +57,9 @@ func letter_for(grade: Integer): String {
 
 A value that is not a `Boolean` is a condition through its cast, `Boolean(from: value)`, the conversion every
 `if`, `while`, `fallback`, `crash`, `and`, `or` and `not` applies. The library writes the ones that can be false:
-empty text, an empty `List` or `Dictionary`, a number that is `0` and `null` (`Boolean(from: Null)`), so `if name`
-is false for `""` and `if count` for `0`. Any other class has no false value, so a `T?` of it is false only when it
+anything empty (`func Boolean(from: Sized)`, [a conversion taking a type](classes_and_files.md#a-conversion-taking-a-type)),
+a number that is `0` and `null` (`Boolean(from: Null)`), so `if name` is false for `""`, `if items` for an empty
+list, a program's own collection with `is_empty` included, and `if count` for `0`. Any other class has no false value, so a `T?` of it is false only when it
 is null. A program gives a class of its own a false value by reopening `Boolean` in its own files
 (`spite/boolean.spite` holding `func Boolean(from: Inventory): Boolean`), and that reopening reaches only that
 program or package. The conversion only reads: one that waits, changes anything or reaches the system is an error.
