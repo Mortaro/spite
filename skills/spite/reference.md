@@ -1154,7 +1154,7 @@ its read is the error everywhere.
   signature is an error that writes the one it must have. A value's text is
   `String(from: X)` on `String`: every library one is written in `common/spite/string.spite` (numbers, `Boolean`,
   `Rune`, reflection classes, `Null`, which answers every null shown), each calling its class's private `_as_text()`;
-  a program gives its class a text in its reopen of `String` (`spite/string.spite`). No class has a `to_debug()`, and
+  a program gives its class a text in its reopen of `String` (`spite/string.spite`; a class's own `to_string()` is moved there, `fixed:`, unless it reads a private member). No class has a `to_debug()`, and
   the compiler writes none: `console.debug` is library code over reflection.
 - Codegen values: `generic $key_type` and `generic $value_type`, one per line at the top of `pair.spite`, and
   `Pair<String, Integer>("a", 1)` supplies them in that order; a codegen value is a type, never a literal
