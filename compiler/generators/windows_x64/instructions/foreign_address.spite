@@ -4,6 +4,7 @@ var fixups = Generators.WindowsX64.Fixups(state)
 var frames = Generators.WindowsX64.Frames(state)
 var opcodes = Generators.WindowsX64.Opcodes()
 var runtime_routines = Generators.WindowsX64.RuntimeRoutines(state)
+var system_names = Generators.WindowsX64.SystemNames()
 
 func ForeignAddress(starting_state: Generators.WindowsX64.EmitterState) {
     state = starting_state
@@ -15,7 +16,11 @@ func ForeignAddress(starting_state: Generators.WindowsX64.EmitterState) {
 }
 
 func emit(found: LowIntermediaryRepresentation.Instructions.ForeignAddress) {
-    var slot = state.foreign_names.count
+    if found.is_a_system_import {
+        emit_a_system_import(found)
+        return
+    }
+    var slot = state.foreign_names.count()
     state.foreign_names.append(found.name)
     frames.read_into(encoder.rcx, found.library)
     var owner_loaded = encoder.load_from_address(encoder.rax)
@@ -47,6 +52,26 @@ func emit(found: LowIntermediaryRepresentation.Instructions.ForeignAddress) {
     fixups.patch_here(found_it)
     keep_the_first_owner(found, slot)
     fixups.patch_here(known)
+    frames.write_from(found.target, encoder.rax)
+}
+
+# ../../../../OPTIMIZATIONS.md#a-call-to-a-system-library-is-an-import
+func emit_a_system_import(found: LowIntermediaryRepresentation.Instructions.ForeignAddress) {
+    var file_name = found.file_name.lower_case()
+    var loaded = encoder.load_from_address(encoder.rax)
+    var fixup = Generators.X64.Fixup(loaded, found.name, 0)
+    if file_name == system_names.reload_kernel_library {
+        state.import_fixups.append(fixup)
+    } else if file_name == system_names.c_runtime_library {
+        if not state.library_imports.contains(found.name) {
+            state.library_imports.append(found.name)
+        }
+        state.library_fixups.append(fixup)
+    } else {
+        fixup.index = state.system_library_index(file_name)
+        state.note_a_system_import(fixup.index, found.name)
+        state.system_fixups.append(fixup)
+    }
     frames.write_from(found.target, encoder.rax)
 }
 

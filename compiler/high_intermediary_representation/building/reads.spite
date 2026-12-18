@@ -1177,40 +1177,18 @@ func shape_size_of(
     fallback described.kind == 'shape'
     var shape = context.program.shape_keyed(described.name)
     crash shape
-    var offset = 0
-    var widest = 1
-    var index = 0
     var unsized_type = Validators.HighIntermediaryRepresentation.UnsizedType.Validator()
-    while index < shape.members.count {
+    var index = 0
+    while index < shape.members.count() {
         var member = shape.members[index]
-        crash member.answer
         var unsized_type_answer = unsized_type.check_a_member(context, member, path)
         context.tell(unsized_type_answer)
-        var width = width_in_a_type(member.answer)
-        if width > widest {
-            widest = width
-        }
-        var past = offset % width
-        if past > 0 {
-            offset = offset + width - past
-        }
-        offset = offset + width
         index = index + 1
     }
-    var tail = offset % widest
-    if tail > 0 {
-        offset = offset + widest - tail
-    }
+    var sizes = StructSizes(context, values)
+    var size = sizes.struct_size_of(shape)
     var integer = context.scalar_type("Integer")
-    return HighIntermediaryRepresentation.Values.WholeNumber(integer, offset, false)
-}
-
-func width_in_a_type(held: Model.Type): Integer {
-    var scalar = values.scalars.of(held.name)
-    if held.kind == 'scalar' and scalar {
-        return scalar.size
-    }
-    return 8
+    return HighIntermediaryRepresentation.Values.WholeNumber(integer, size, false)
 }
 
 func judge_a_preset_read(

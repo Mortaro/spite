@@ -1,0 +1,56 @@
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+
+var scalars = Model.Scalars()
+
+var named_by_the_compiler = [
+    "drop"
+    "to_string"
+    "to_debug"
+    "deep_copy"
+    "equals"
+    "_read_value"
+    "_settled"
+    "_attribute_defaults"
+    "_held_back"
+]
+var machinery_classes = ["String", "Buffer", "Program", "Path", "ForeignCallback", "Duration"]
+var classes_called_where_they_are_seen = ["String", "Buffer", "Path", "ForeignCallback"]
+var functions_the_compiler_calls_by_name = [
+    "sum"
+    "equals"
+    "_append_text"
+    "_append_code"
+    "_make_room_for"
+    "_copy_bytes"
+    "_is_foreign"
+    "_reserve"
+    "_resize_room"
+    "_use_foreign_storage"
+]
+var beginnings_the_compiler_calls_by_name = ["_read_", "_write_", "_preloaded"]
+
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func is_called_by_its_name(function: Model.FunctionModel): Boolean {
+    return named_by_the_compiler.contains(function.name) or is_machinery(function.owner)
+}
+
+func is_machinery(owner: String): Boolean {
+    if machinery_classes.contains(owner) or owner.starts_with("Spite.") {
+        return true
+    }
+    return scalars.is_a_scalar(owner)
+}
+
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func is_called_where_it_is_seen(function: Model.FunctionModel): Boolean {
+    fallback classes_called_where_they_are_seen.contains(function.owner)
+    fallback not named_by_the_compiler.contains(function.name)
+    fallback not functions_the_compiler_calls_by_name.contains(function.name)
+    var index = 0
+    while index < beginnings_the_compiler_calls_by_name.count() {
+        var beginning = beginnings_the_compiler_calls_by_name[index]
+        fallback not function.name.starts_with(beginning)
+        index = index + 1
+    }
+    return true
+}
