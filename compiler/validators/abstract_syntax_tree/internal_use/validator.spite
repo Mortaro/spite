@@ -29,6 +29,7 @@ func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         line = found.line
         check_arguments(expression.generic_arguments)
+        check_a_gone_walk(expression.name)
     }
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
         line = found.line
@@ -122,11 +123,24 @@ func check_arguments(arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgu
     }
 }
 
+# ../../../../../spite_documentation/json.md#write-and-read-bytes
+func check_a_gone_walk(written: String) {
+    var said = ""
+    if written == "BinaryWriter" {
+        said = "BinaryWriter is gone: a value becomes bytes where a Buffer is wanted, 'var bytes: Buffer = value', through Buffer(from:)"
+    } else if written == "BinaryReader" {
+        said = "BinaryReader is gone: bytes become a value where one is wanted, 'var read: Player? = bytes', through Player(from: Buffer)"
+    }
+    fallback said
+    var problem = Diagnostics.Problem(walk.file.path, line, said)
+    gathered.mistakes.append(problem)
+}
+
 func check_written(written: String) {
     var machinery = Symbols.MachineryNames()
     var is_internal = written == "Spite.Internal" or written.starts_with("Spite.Internal.")
     fallback is_internal or machinery.names.contains(written)
-    var text = "{written} is internal to Spite and cannot be used outside the standard library: read bytes with Buffer or BinaryReader, describe foreign data with a plain type, and leave threads to the compiler"
+    var text = "{written} is internal to Spite and cannot be used outside the standard library: read bytes with Buffer, describe foreign data with a plain type, and leave threads to the compiler"
     var problem = Diagnostics.Problem(walk.file.path, line, text)
     gathered.mistakes.append(problem)
 }

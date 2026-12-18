@@ -211,7 +211,8 @@ func declares_a_generic_conversion(given: Model.Type, wanted: Model.Type): Boole
     fallback wanted.kind == 'object'
     var wanted_present = wanted.present()
     var target = context.class_of(wanted_present)
-    var conversion = target.conversion_from(given)
+    var defaults = DefaultConversions(context, values)
+    var conversion = defaults.conversion_of(target, given)
     if conversion {
         return true
     }
@@ -264,7 +265,8 @@ func converted_by_a_conversion(value: Compiler.Value, wanted: Model.Type): Compi
     fallback wanted.kind == 'object' or wanted.kind == 'scalar'
     var target_type = wanted.present()
     var target = context.class_of(target_type)
-    var conversion = target.conversion_from(value.value_type)
+    var defaults = DefaultConversions(context, values)
+    var conversion = defaults.conversion_of(target, value.value_type)
     fallback conversion
     var reads_text = value.value_type.kind == 'object' and value.value_type.name == "String"
     var may_fail = conversion.answer and conversion.answer.is_nullable

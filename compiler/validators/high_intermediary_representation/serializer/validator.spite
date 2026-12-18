@@ -34,7 +34,7 @@ func refuse(serializer: String, written: String, problem: String): Validators.An
     }
     var handles = "{serializer} handles classes, lists, dictionaries, enums, numbers, Boolean, String and 'T?'"
     if serializer.starts_with("Binary") {
-        handles = "{serializer} handles classes, lists, dictionaries, enums, numbers, Boolean, String, 'T?', Class values and types of attributes"
+        handles = "the bytes hold classes, lists, dictionaries, enums, numbers, Boolean, String, 'T?', Class values and types of attributes"
     }
     if serializer == "JsonWriter" {
         handles = "JsonWriter handles classes, lists, dictionaries, enums, numbers, Boolean, String, 'T?' and unions whose members all answer to_json()"
@@ -42,7 +42,8 @@ func refuse(serializer: String, written: String, problem: String): Validators.An
     var advice = "so keep what it sees to those, or give it a class of its own that holds only them"
     var path = context.path()
     var function_name = context.current_function.name
-    var text = "{serializer} cannot {verb} '{written}': {problem}. {handles}, {advice}"
+    var shown_walk = shown_walk_of(serializer)
+    var text = "{shown_walk} cannot {verb} '{written}': {problem}. {handles}, {advice}"
     var mistake = Diagnostics.Problem(path, context.line, text)
     mistake.class_name = plain_class_name(context.current_class.shown)
     mistake.function_name = function_name
@@ -50,6 +51,16 @@ func refuse(serializer: String, written: String, problem: String): Validators.An
     var answer = Validators.Answer()
     answer.mistakes.append(mistake)
     return answer
+}
+
+func shown_walk_of(serializer: String): String {
+    if serializer == "BinaryWriter" {
+        return "Buffer(from:)"
+    }
+    if serializer == "BinaryReader" {
+        return "a conversion from Buffer"
+    }
+    return serializer
 }
 
 func plain_class_name(shown: String): String {

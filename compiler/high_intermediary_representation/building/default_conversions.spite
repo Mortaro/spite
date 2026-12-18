@@ -1,0 +1,110 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+
+func DefaultConversions(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# The conversions the compiler writes when a class has none of its own: Buffer(from: value) and
+# Value(from: buffer), from the public attributes (D5011).
+# ../../../../spite_documentation/json.md#write-and-read-bytes
+func conversion_of(target: Model.ClassModel, source: Model.Type): Model.FunctionModel? {
+    var given = source.present()
+    var made = target.conversion_from(given)
+    if made {
+        return made
+    }
+    if target.key == "Buffer" {
+        return written_into_bytes(target, given)
+    }
+    if is_the_buffer(given) {
+        return read_from_bytes(target)
+    }
+    return null
+}
+
+func is_the_buffer(given: Model.Type): Boolean {
+    return given.kind == 'object' and given.name == "Buffer"
+}
+
+# ../../../../spite_documentation/json.md#write-and-read-bytes
+func written_into_bytes(buffer: Model.ClassModel, given: Model.Type): Model.FunctionModel? {
+    fallback not is_the_buffer(given)
+    fallback is_serialized(given, "BinaryWriter")
+    var buffer_type = buffer.type_of_an_instance()
+    var made = conversion_model(buffer, buffer_type, given)
+    var walked = List<Model.Type>()
+    walked.append(given)
+    var writer_type = context.resolver.monomorphiser.generic_instance_of("BinaryWriter", walked)
+    var collections = Collections(context, values)
+    var writer = collections.made_list(writer_type)
+    var from = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
+    var arguments = List<Compiler.Value>()
+    arguments.append(from)
+    var calls = Calls(context, values)
+    var written = calls.method_call(writer, "write", arguments)
+    answer_with(made, written)
+    return made
+}
+
+# ../../../../spite_documentation/json.md#write-and-read-bytes
+func read_from_bytes(target: Model.ClassModel): Model.FunctionModel? {
+    var read_type = target.type_of_an_instance()
+    fallback target.key != "Json" and is_serialized(read_type, "BinaryReader")
+    var buffer = context.program.class_named("Buffer")
+    fallback buffer
+    var buffer_type = buffer.type_of_an_instance()
+    var answered = read_type.nullable()
+    var made = conversion_model(target, answered, buffer_type)
+    var walked = List<Model.Type>()
+    walked.append(read_type)
+    var reader_type = context.resolver.monomorphiser.generic_instance_of("BinaryReader", walked)
+    var collections = Collections(context, values)
+    var reader = collections.made_list(reader_type)
+    var from = HighIntermediaryRepresentation.Values.LocalRead(buffer_type, "from")
+    var arguments = List<Compiler.Value>()
+    arguments.append(from)
+    var calls = Calls(context, values)
+    var read = calls.method_call(reader, "read", arguments)
+    answer_with(made, read)
+    return made
+}
+
+func is_serialized(walked: Model.Type, walk: String): Boolean {
+    var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
+    var problem = serializer.problem_of(walked, "")
+    if problem.is_empty {
+        return true
+    }
+    var shown = context.shown(walked)
+    var answer = serializer.refuse(walk, shown, problem)
+    context.tell(answer)
+    return false
+}
+
+func conversion_model(owner: Model.ClassModel, answered: Model.Type, given: Model.Type): Model.FunctionModel {
+    var is_a_conversion = true
+    var declared = Model.DeclaredFunction(false, is_a_conversion, false, -1, -1)
+    var parts = owner.key.split(".")
+    var name = parts.last
+    crash name
+    var made = Model.FunctionModel(name, owner.key, answered, null, declared, null, null, null, true, true, false, false)
+    var parameter = Model.ParameterModel("from", given, false)
+    made.parameters.append(parameter)
+    made.placed_at_line = 1
+    owner.declared_functions.append(made)
+    return made
+}
+
+func answer_with(made: Model.FunctionModel, answered: Compiler.Value) {
+    var returned = HighIntermediaryRepresentation.Statements.Return(answered, 0)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    body.statements.append(returned)
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+}
