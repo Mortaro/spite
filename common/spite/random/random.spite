@@ -31,7 +31,7 @@ func Unpredictable(): Random {
 
 func set_seed(value: Long) {
     attributes["seed"].value = value
-    var counter = value.bits_as_unsigned()
+    var counter = value.bits_as_unsigned
     counter = counter.wrapping_sum(_splitmix_step)
     _first = _mixed(counter)
     counter = counter.wrapping_sum(_splitmix_step)
@@ -52,7 +52,7 @@ func get_state(): Buffer {
 }
 
 func set_state(value: Buffer) {
-    crash value.count() == _state_size
+    crash value.count == _state_size
     var first = value.read_unsigned_long_little_endian_at(0)
     var second = value.read_unsigned_long_little_endian_at(8)
     var third = value.read_unsigned_long_little_endian_at(16)
@@ -89,7 +89,7 @@ func integer_between(low: Integer, high: Integer): Integer {
     var wide_low: Long = low
     var wide_high: Long = high
     var wide_span = wide_high - wide_low + 1
-    var span = wide_span.bits_as_unsigned()
+    var span = wide_span.bits_as_unsigned
     var largest = UnsignedLong.Largest()
     var leftover = largest % span + 1
     var unfair = leftover % span
@@ -99,15 +99,15 @@ func integer_between(low: Integer, high: Integer): Integer {
         drawn = _next()
     }
     var step = drawn % span
-    var offset = step.bits_as_signed()
+    var offset = step.bits_as_signed
     var answer: Integer? = wide_low + offset
     crash answer
     return answer
 }
 
 func random_list_item(items: List<Console.Debuggable>): Console.Debuggable? {
-    fallback not items.is_empty()
-    var last = items.count() - 1
+    fallback not items.is_empty
+    var last = items.count - 1
     var place = integer_between(0, last)
     return items[place]
 }
@@ -115,7 +115,7 @@ func random_list_item(items: List<Console.Debuggable>): Console.Debuggable? {
 func weighted_index(weights: List<Float>): Integer {
     var total = 0.0
     var place = 0
-    while place < weights.count() {
+    while place < weights.count {
         var weight = weights[place]
         crash weight
         crash weight >= 0.0
@@ -128,7 +128,7 @@ func weighted_index(weights: List<Float>): Integer {
     var reached = 0.0
     var chosen = 0
     place = 0
-    while place < weights.count() {
+    while place < weights.count {
         var weight = weights[place]
         crash weight
         if weight > 0.0 {
@@ -148,8 +148,8 @@ func distinct_indices(count: Integer, total: Integer): List<Integer> {
     crash total >= 0
     var wanted = count.minimum(total)
     var positions = List<Integer>()
-    while positions.count() < total {
-        var next_position = positions.count()
+    while positions.count < total {
+        var next_position = positions.count
         positions.append(next_position)
     }
     var place = 0
@@ -176,26 +176,26 @@ func normal(mean: Float, deviation: Float): Float {
     var drawn = float()
     var above_zero = 1.0 - drawn
     var turn = float()
-    var logarithm = above_zero.logarithm()
+    var logarithm = above_zero.logarithm
     var squared_radius = -2.0 * logarithm
-    var radius = squared_radius.square_root()
+    var radius = squared_radius.square_root
     var angle = Float.Tau() * turn
-    var along = angle.cosine()
+    var along = angle.cosine
     var standard = radius * along
     return mean + deviation * standard
 }
 
 func child(): Random {
     var drawn = _next()
-    var child_seed = drawn.bits_as_signed()
+    var child_seed = drawn.bits_as_signed
     return Random(child_seed)
 }
 
 func direction_2d(): Vector2<Float> {
     var turn = float()
     var angle = Float.Tau() * turn
-    var x_part = angle.cosine()
-    var y_part = angle.sine()
+    var x_part = angle.cosine
+    var y_part = angle.sine
     return Vector2<Float>(x_part, y_part)
 }
 
@@ -204,9 +204,9 @@ func direction_3d(): Vector3<Float> {
     var turn = float()
     var angle = Float.Tau() * turn
     var squared_reach = 1.0 - height * height
-    var reach = squared_reach.square_root()
-    var cosine = angle.cosine()
-    var sine = angle.sine()
+    var reach = squared_reach.square_root
+    var cosine = angle.cosine
+    var sine = angle.sine
     var x_part = reach * cosine
     var y_part = reach * sine
     return Vector3<Float>(x_part, y_part, height)
@@ -215,7 +215,7 @@ func direction_3d(): Vector3<Float> {
 func point_in_circle(radius: Float): Vector2<Float> {
     var direction = direction_2d()
     var drawn = float()
-    var root = drawn.square_root()
+    var root = drawn.square_root
     var distance = radius * root
     var x_part = direction.x * distance
     var y_part = direction.y * distance
@@ -241,12 +241,12 @@ func rotation(): Quaternion<Float> {
     var first_angle = Float.Tau() * first_turn
     var second_angle = Float.Tau() * second_turn
     var rest = 1.0 - split
-    var first_reach = rest.square_root()
-    var second_reach = split.square_root()
-    var first_sine = first_angle.sine()
-    var first_cosine = first_angle.cosine()
-    var second_sine = second_angle.sine()
-    var second_cosine = second_angle.cosine()
+    var first_reach = rest.square_root
+    var second_reach = split.square_root
+    var first_sine = first_angle.sine
+    var first_cosine = first_angle.cosine
+    var second_sine = second_angle.sine
+    var second_cosine = second_angle.cosine
     var x_part = first_reach * first_sine
     var y_part = first_reach * first_cosine
     var z_part = second_reach * second_sine

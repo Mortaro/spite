@@ -14,12 +14,12 @@ var _text_hash_offset_basis: UnsignedLong = 1469598103934665603
 var _text_hash_prime: UnsignedLong = 1099511628211
 var _observer = Observer<DictionaryChange<$key_type, $value_type>>()
 
-func count(): Integer {
-    return _keys.count()
+func get_count(): Integer {
+    return _keys.count
 }
 
-func is_empty(): Boolean {
-    return _keys.is_empty()
+func get_is_empty(): Boolean {
+    return _keys.is_empty
 }
 
 func contains(key: $key_type): Boolean {
@@ -70,7 +70,7 @@ func set_at(key: $key_type, value: $value_type) {
         return
     }
     var added = DictionaryChange<$key_type, $value_type>('added', key, value)
-    var position = _keys.count()
+    var position = _keys.count
     if (position + 1) * 2 > _slot_count {
         _grow()
     }
@@ -123,18 +123,18 @@ func deep_copy(): Dictionary<$key_type, $value_type> {
     return copied
 }
 
-func keys(): List<$key_type> {
+func get_keys(): List<$key_type> {
     return _keys.copy()
 }
 
-func values(): List<$value_type> {
+func get_values(): List<$value_type> {
     return _values.copy()
 }
 
 func to_debug(): String {
     var shown = List<String>()
     var index = 0
-    while index < _keys.count() and index < _values.count() {
+    while index < _keys.count and index < _values.count {
         var key = _keys[index]
         var value = _values[index]
         var key_text = key.to_debug()
@@ -150,7 +150,7 @@ func to_debug(): String {
 func to_json(): String {
     var written = List<String>()
     var index = 0
-    while index < _keys.count() and index < _values.count() {
+    while index < _keys.count and index < _values.count {
         var key = _keys[index]
         var value = _values[index]
         var key_json = _json_key_of(key)
@@ -235,7 +235,7 @@ func _decimal_bits(key: $key_type): UnsignedLong {
 }
 
 func _text_hash(text: String): UnsignedLong {
-    var length = text.length()
+    var length = text.length
     var hashed: UnsignedLong = _text_hash_offset_basis
     var at = 0
     while at + 8 <= length {
@@ -257,8 +257,8 @@ func _text_hash(text: String): UnsignedLong {
 }
 
 func _same_text(left: String, right: String): Boolean {
-    var length = left.length()
-    fallback length == right.length()
+    var length = left.length
+    fallback length == right.length
     var at = 0
     while at + 8 <= length {
         var left_word = left._unsigned_long_at(at)
@@ -304,9 +304,9 @@ func _find_slot(key: $key_type, tag: UnsignedInteger): Integer {
 }
 
 func _has_equal_entries(other: Dictionary<$key_type, $value_type>): Boolean {
-    fallback _keys.count() == other._keys.count()
+    fallback _keys.count == other._keys.count
     var index = 0
-    while index < _keys.count() {
+    while index < _keys.count {
         var key = _keys._read_value(index)
         var tag = other._tag_of(key)
         var slot = other._find_slot(key, tag)

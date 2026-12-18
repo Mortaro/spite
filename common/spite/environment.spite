@@ -18,9 +18,9 @@ func load_from_file(path: Path): Boolean {
     var file = File(path)
     var text = file.read_as_string()
     fallback text
-    var lines = text.lines()
+    var lines = text.lines
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         _load_line(line)
         index = index + 1
@@ -91,7 +91,7 @@ func enum_setting(name: String, declared: String, names: String): String {
         return text
     }
     var flag = name.replace("_", "-")
-    var variable = name.upper_case()
+    var variable = name.upper_case
     var first = "error: the setting Environment.{name} was given '{text}', which is not one of its values: {names}"
     _console.error(
         "{first}: write --{flag}={declared} on the command line, or {variable}={declared} in the environment or a .env file",
@@ -104,7 +104,7 @@ func _read_settings() { }
 
 func _name_of(argument: String): String {
     fallback argument.starts_with("--")
-    var length = argument.length()
+    var length = argument.length
     var written = argument.slice(2, length)
     crash written
     var equals = written.index_of("=")
@@ -119,7 +119,7 @@ func _name_of(argument: String): String {
 # https://github.com/Spite-Language/spite_documentation/blob/master/programs.md#run-time-settings-environment
 func _refuse_the_undeclared() {
     var index = 0
-    while index < _given.count() {
+    while index < _given.count {
         var argument = _given[index]
         _refuse_if_undeclared(argument)
         index = index + 1
@@ -135,7 +135,7 @@ func _refuse_if_undeclared(argument: String) {
     fallback not _defers_the_undeclared
     var name = _name_of(argument)
     fallback not _read_names.contains(name)
-    if name.is_empty() {
+    if name.is_empty {
         _console.error(
             "error: '{argument}' is not a separator: every value on the command line is a named setting, given as --name=value",
         )
@@ -154,7 +154,7 @@ func _given_flags(): List<String> {
     _defers_the_undeclared = true
     var flags = List<String>()
     var index = 0
-    while index < _given.count() {
+    while index < _given.count {
         var argument = _given[index]
         if argument.starts_with("--") {
             flags.append(argument)
@@ -165,27 +165,27 @@ func _given_flags(): List<String> {
 }
 
 func _load_line(line: String) {
-    var trimmed = line.trim()
-    fallback not trimmed.is_empty() and not trimmed.starts_with("#")
+    var trimmed = line.trimmed
+    fallback not trimmed.is_empty and not trimmed.starts_with("#")
     var equals = trimmed.index_of("=")
     fallback equals
-    var end = trimmed.length()
+    var end = trimmed.length
     var start = equals + 1
     var named = trimmed.slice(0, equals)
     var valued = trimmed.slice(start, end)
     crash named
     crash valued
-    var key = named.trim()
-    var value = valued.trim()
+    var key = named.trimmed
+    var value = valued.trimmed
     _loaded[key] = value
 }
 
 func _report_unknown(path: String) {
-    var keys = _loaded.keys()
+    var keys = _loaded.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
-        var name = key.lower_case()
+        var name = key.lower_case
         var is_known = _read_names.contains(name)
         if not is_known {
             _console.error("warning: '{key}' in {path} names no setting of Environment, so it was not read")
@@ -215,7 +215,7 @@ func _written(flag: String): String? {
     var bare = "--{flag}"
     var with_value = "{bare}="
     var index = 0
-    while index < _given.count() {
+    while index < _given.count {
         var argument = _given[index]
         if argument == bare or argument.starts_with(with_value) {
             return argument
@@ -232,13 +232,13 @@ func _is_bare(written: String?, flag: String): Boolean {
 
 func _setting(name: String, flag: String, written: String?): String? {
     if written {
-        var start = flag.length() + 3
-        var end = written.length()
+        var start = flag.length + 3
+        var end = written.length
         var sliced = written.slice(start, end)
         crash sliced
         return sliced
     }
-    var variable = name.upper_case()
+    var variable = name.upper_case
     var from_the_process = _program.environment(variable)
     if from_the_process {
         return from_the_process
@@ -248,7 +248,7 @@ func _setting(name: String, flag: String, written: String?): String? {
 
 func _stop_on_malformed(name: String, given: String, form: String, example: String) {
     var flag = name.replace("_", "-")
-    var variable = name.upper_case()
+    var variable = name.upper_case
     var first = "error: the setting Environment.{name} was given '{given}', which is not {form}"
     var second = "write --{flag}={example} on the command line, or {variable}={example} in the environment or a .env file"
     _console.error("{first}: {second}")

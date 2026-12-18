@@ -107,7 +107,7 @@ func text_at(at: Long, length: Long): String {
         bytes.append(byte)
         index = index + 1
     }
-    var count = bytes.count()
+    var count = bytes.count
     var written = String()
     written._append_bytes(bytes, 0, count)
     return written
@@ -161,7 +161,7 @@ func module_place(address: Long): String {
     var path = _module_file_name(module)
     var forward = path.replace("\\", "/")
     var pieces = forward.split("/")
-    var last = pieces.count() - 1
+    var last = pieces.count - 1
     var name = pieces[last]
     crash name
     var offset = hexadecimal(address - module)
@@ -204,12 +204,12 @@ func written_to_the_errors(text: String) {
     var errors = _standard_handle(-12)
     var room = Buffer(8)
     room.append_long_little_endian(0)
-    var length = text.length()
+    var length = text.length
     _write_file(errors, text, length, room, 0)
 }
 
 func cut(text: String): String {
-    var length = text.length()
+    var length = text.length
     if length <= 80 {
         return text
     }
@@ -233,7 +233,7 @@ func frames() {
 }
 
 func written_frame(written: List<String>, frame_line: String, repeated: Integer, lines: Integer): Integer {
-    if frame_line.is_empty() {
+    if frame_line.is_empty {
         return lines
     }
     if lines >= 16 {
@@ -315,7 +315,7 @@ func call_text(table: Long, index: Long): String {
 
 func named_frames(address: Long, frame: Long) {
     var map = function_map_text()
-    fallback not map.is_empty()
+    fallback not map.is_empty
     var own = _module_handle(0)
     var code_start = own + 4096
     var faulted = function_at(map, address, code_start)
@@ -328,7 +328,7 @@ func named_frames(address: Long, frame: Long) {
     while walking and steps < 64 {
         var returned = _read_long(at + 8)
         var caller = function_at(map, returned, code_start)
-        walking = not caller.is_empty()
+        walking = not caller.is_empty
         if walking and caller == previous {
             repeated = repeated + 1
         } else if walking {
@@ -346,7 +346,7 @@ func named_frames(address: Long, frame: Long) {
 }
 
 func written_caller(caller: String, repeated: Integer) {
-    fallback not caller.is_empty()
+    fallback not caller.is_empty
     if repeated > 1 {
         written_to_the_errors("spite.caller\t{caller}\trepeated={repeated}\n")
     } else {
@@ -357,7 +357,7 @@ func written_caller(caller: String, repeated: Integer) {
 func function_map_text(): String {
     var path = _module_file_name(0)
     var stem = path
-    var length = path.length()
+    var length = path.length
     if length >= 4 and text_between(path, length - 4, length) == ".exe" {
         stem = text_between(path, 0, length - 4)
     }
@@ -382,7 +382,7 @@ func function_map_text(): String {
 
 func function_at(map: String, address: Long, code_start: Long): String {
     var reloaded = reloaded_function(address)
-    if not reloaded.is_empty() {
+    if not reloaded.is_empty {
         return reloaded
     }
     return function_of(map, address - code_start)
@@ -423,20 +423,20 @@ func function_of(map: String, offset: Long): String {
     var rows = map.split("\n")
     var sharing = List<String>()
     var index = 1
-    while index < rows.count() {
+    while index < rows.count {
         var row = rows[index]
         var fields = row.split("\t")
-        if fields.count() >= 3 and holds_the_offset(fields, offset) {
+        if fields.count >= 3 and holds_the_offset(fields, offset) {
             var key = fields[2]
             sharing.append(key)
         }
         index = index + 1
     }
-    if sharing.count() > 1 {
+    if sharing.count > 1 {
         var named = sharing.join(" or ")
         return "{named} (they share this code)"
     }
-    fallback not sharing.is_empty()
+    fallback not sharing.is_empty
     return sharing[0]
 }
 
@@ -452,7 +452,7 @@ func holds_the_offset(fields: List<String>, offset: Long): Boolean {
 func number_of_hexadecimal(text: String): Long {
     var value: Long = 0
     var index = 0
-    while index < text.length() {
+    while index < text.length {
         var code = text.byte_at(index)
         var digit = code - 48
         if code >= 97 {
@@ -475,8 +475,8 @@ func _crashed_for_a_rescue(head: String, shown: String) {
 
 func _crash_line(head: String, shown: String): String {
     var line = head
-    if not shown.is_empty() {
-        var length = shown.length()
+    if not shown.is_empty {
+        var length = shown.length
         var values = text_between(shown, 2, length)
         line = "{head} ({values})"
     }
@@ -516,10 +516,10 @@ func _frames_from(start: Long): String {
             text = reloaded_call_text(returned)
         }
         walking = found >= -1 or reloaded
-        if not text.is_empty() {
+        if not text.is_empty {
             var frame_lines = text.split("\n")
             var index = 0
-            while index < frame_lines.count() {
+            while index < frame_lines.count {
                 var frame_line = frame_lines[index]
                 if frame_line == previous {
                     repeated = repeated + 1

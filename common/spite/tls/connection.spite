@@ -29,10 +29,10 @@ func read_line(): String? {
 }
 
 func read_as_buffer(): Buffer? {
-    if _plain.is_empty() and not closed {
+    if _plain.is_empty and not closed {
         _take_more()
     }
-    var plain_count = _plain.count()
+    var plain_count = _plain.count
     fallback plain_count > 0
     return _take(plain_count)
 }
@@ -43,10 +43,10 @@ func read_as_string(): String? {
     var text = bytes.read_as_string()
     var missing = _missing_from_last_character(bytes)
     while not text and missing > 0 and not closed {
-        if _plain.is_empty() {
+        if _plain.is_empty {
             _take_more()
         }
-        var more_count = _plain.count()
+        var more_count = _plain.count
         if missing < more_count {
             more_count = missing
         }
@@ -100,7 +100,7 @@ func get_remote_port(): Integer {
 func _connect_to(address: IpAddress, port: Integer, trusted: List<Tls.Certificate>): String {
     close()
     var host_name = address._name
-    if host_name.is_empty() {
+    if host_name.is_empty {
         host_name = address.to_string()
     }
     if not _transport._connect_to(address, port) {
@@ -108,7 +108,7 @@ func _connect_to(address: IpAddress, port: Integer, trusted: List<Tls.Certificat
     }
     closed = false
     var refusal = _start_client(host_name, trusted)
-    if not refusal.is_empty() {
+    if not refusal.is_empty {
         close()
     }
     return refusal
@@ -131,12 +131,12 @@ func _take_more() {
         closed = true
         return
     }
-    var arrived_count = arrived.count()
+    var arrived_count = arrived.count
     _plain.append_buffer(arrived, 0, arrived_count)
 }
 
 func _newline_index(): Integer {
-    var plain_count = _plain.count()
+    var plain_count = _plain.count
     while _scanned < plain_count {
         var byte = _plain[_scanned]
         if _line_feed == byte {
@@ -150,7 +150,7 @@ func _newline_index(): Integer {
 func _take(count: Integer): Buffer {
     var taken = Buffer(count)
     taken.append_buffer(_plain, 0, count)
-    var rest_count = _plain.count() - count
+    var rest_count = _plain.count - count
     var rest = Buffer(rest_count)
     rest.append_buffer(_plain, count, rest_count)
     _plain = rest
@@ -159,7 +159,7 @@ func _take(count: Integer): Buffer {
 }
 
 func _missing_from_last_character(bytes: Buffer): Integer {
-    var count = bytes.count()
+    var count = bytes.count
     var at = count - 1
     var oldest = count - 3
     var lead = 0

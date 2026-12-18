@@ -11,7 +11,7 @@ var _largest_unsigned_short = 65535
 func read(bytes: Buffer): $value_type? {
     var read_value = _read_from(bytes, 0)
     fallback read_value
-    fallback _position == bytes.count()
+    fallback _position == bytes.count
     return read_value
 }
 
@@ -30,7 +30,7 @@ func read_attribute(attribute: Spite.AttributeDeclaration, created: $value_type)
 
 func _read_from(bytes: Buffer, start: Integer): $value_type? {
     crash start >= 0
-    crash start <= bytes.count()
+    crash start <= bytes.count
     var read_value = _continue(bytes, start, false)
     fallback not _failed
     _position = _at
@@ -77,12 +77,12 @@ func _read(): $value_type {
         return _read_integer()
     } else if $value_type == UnsignedInteger {
         var whole = _read_integer()
-        return whole.bits_as_unsigned()
+        return whole.bits_as_unsigned
     } else if $value_type == Long {
         return _read_long()
     } else if $value_type == UnsignedLong {
         var long = _read_long()
-        return long.bits_as_unsigned()
+        return long.bits_as_unsigned
     } else if $value_type == Float {
         return _read_float()
     } else if $value_type == Double {
@@ -135,7 +135,7 @@ func _read_enum(): $value_type {
     }
     var values = $value_type.values
     var index = 0
-    while index < values.count() and not _failed {
+    while index < values.count and not _failed {
         var value = values[index]
         crash value
         var value_number: Integer = value
@@ -154,7 +154,7 @@ func _enum_width(): Integer {
     var smallest = 0
     var largest = 0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         crash value
         var value_number: Integer = value
@@ -175,7 +175,7 @@ func _read_class(): Spite.Class {
     var fingerprint = _read_long()
     var classes = Spite.Class.instances
     var index = 0
-    while index < classes.count() and not _failed {
+    while index < classes.count and not _failed {
         var candidate = classes[index]
         crash candidate
         if candidate.fingerprint == fingerprint {
@@ -229,7 +229,7 @@ func _made(): $value_type {
 
 func _take(wanted: Integer): Boolean {
     var held = _buffer()
-    var available = held.count() - _at
+    var available = held.count - _at
     if _failed or wanted > available {
         _fail()
         return false
@@ -241,7 +241,7 @@ func _take(wanted: Integer): Boolean {
 func _fail() {
     _failed = true
     var held = _buffer()
-    _at = held.count()
+    _at = held.count
 }
 
 func _read_byte(): Integer {
@@ -303,7 +303,7 @@ func _read_count(): Integer {
         result = result + scale * (byte % 128)
         scale = scale * 128
         more = byte >= 128
-        var left: Long = held.count() - _at
+        var left: Long = held.count - _at
         if result > left or scale > 34359738368 {
             _fail()
             return 0

@@ -80,7 +80,7 @@ func check_point() {
 
 func holds_saved_code(paths: List<String>): Boolean {
     var index = 0
-    while index < paths.count() {
+    while index < paths.count {
         var path = paths[index]
         var forward = path.replace("\\", "/")
         if forward.ends_with(".spite") and not forward.contains("/.spite/") {
@@ -94,7 +94,7 @@ func holds_saved_code(paths: List<String>): Boolean {
 func reload_now(): String {
     succeeded = true
     _swapped_now = false
-    if not lost_the_manifest.is_empty() {
+    if not lost_the_manifest.is_empty {
         return refused(lost_the_manifest)
     }
     if not reserve_the_room() {
@@ -120,10 +120,10 @@ func reload_now(): String {
     }
     _waits_for_the_server = false
     _said_it_waits = false
-    var told = compiler_output.trim()
+    var told = compiler_output.trimmed
     var status = _compiler_status
     if status != 0 {
-        if told.is_empty() {
+        if told.is_empty {
             told = "the compiler stopped with {status} and said nothing"
         }
         return refused(told)
@@ -134,10 +134,10 @@ func reload_now(): String {
     var said = List<String>()
     var told_lines = told.split("\n")
     var index = 0
-    while index < told_lines.count() {
+    while index < told_lines.count {
         var told_line = told_lines[index]
-        var plain = told_line.trim()
-        var plain_length = plain.length()
+        var plain = told_line.trimmed
+        var plain_length = plain.length
         if plain.starts_with("library ") {
             var sliced_library_path = plain.slice(8, plain_length)
             crash sliced_library_path
@@ -150,7 +150,7 @@ func reload_now(): String {
             var fact = plain.slice(8, plain_length)
             crash fact
             session_facts.append(fact)
-        } else if not plain.is_empty() {
+        } else if not plain.is_empty {
             said.append(plain)
         }
         if plain.starts_with("rebuilt ") {
@@ -162,12 +162,12 @@ func reload_now(): String {
         index = index + 1
     }
     var answer = said.join("\n")
-    if library_path.is_empty() {
+    if library_path.is_empty {
         last_answer = answer
         return last_answer
     }
     var swapped = swap_in(library_path, address)
-    if not swapped.is_empty() {
+    if not swapped.is_empty {
         return refused(swapped)
     }
     keep_the_manifest(manifest_path)
@@ -190,14 +190,14 @@ func asked_the_server(executable: String, address: Long): Boolean {
     _compiler_status = 0
     var stem = executable
     if executable.ends_with(".exe") {
-        var length = executable.length()
+        var length = executable.length
         var sliced = executable.slice(0, length - 4)
         crash sliced
         stem = sliced
     }
     var port_text = text_of("{stem}.compile_server")
     var parts = port_text.split(" ")
-    fallback parts.count() == 2
+    fallback parts.count == 2
     var port_part = parts[0]
     var port: Integer? = port_part
     fallback port
@@ -224,7 +224,7 @@ func asked_the_server(executable: String, address: Long): Boolean {
     var lines = List<String>()
     var told: String? = line
     if line.starts_with("stopped ") {
-        var length = line.length()
+        var length = line.length
         var status_text = line.slice(8, length)
         crash status_text
         var status: Integer? = status_text
@@ -248,11 +248,11 @@ func text_of(path: String): String {
     fallback file.exists()
     var text = file.read_as_string()
     fallback text
-    return text.trim()
+    return text.trimmed
 }
 
 func keep_the_manifest(pending: String) {
-    var pending_length = pending.length()
+    var pending_length = pending.length
     var stem_length = pending_length - 15
     var kept = false
     if stem_length > 0 and pending.ends_with(".reload_pending") {
@@ -292,7 +292,7 @@ func session_path(): String {
     var executable = program.executable_path()
     crash executable
     if executable.ends_with(".exe") {
-        var length = executable.length()
+        var length = executable.length
         var stem = executable.slice(0, length - 4)
         crash stem
         return "{stem}.reload_session"
@@ -349,7 +349,7 @@ func _read_long(at: Long): Long
 # https://github.com/Spite-Language/spite_compiler/blob/master/HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 func _put_back_the_swap() {
     var index = 0
-    while index < _put_back_slots.count() {
+    while index < _put_back_slots.count {
         var slot = _put_back_slots[index]
         var value = _put_back_values[index]
         crash slot
@@ -385,7 +385,7 @@ func _executable_stem(): String {
     var executable = program.executable_path()
     crash executable
     if executable.ends_with(".exe") {
-        var length = executable.length()
+        var length = executable.length
         var stem = executable.slice(0, length - 4)
         crash stem
         return stem
@@ -403,8 +403,8 @@ func _tell_what_the_server_said() {
     var text = said.read_as_string()
     fallback said.remove()
     fallback text
-    var trimmed = text.trim()
-    fallback not trimmed.is_empty()
+    var trimmed = text.trimmed
+    fallback not trimmed.is_empty
     console.error(trimmed)
 }
 

@@ -109,7 +109,7 @@ func _located(path: String): String? {
     }
     var folders = ["/lib/x86_64-linux-gnu", "/usr/lib/x86_64-linux-gnu", "/lib64", "/usr/lib64", "/lib", "/usr/lib"]
     var index = 0
-    while index < folders.count() {
+    while index < folders.count {
         var folder = folders[index]
         var in_folder = "{folder}/{path}"
         if _exists(in_folder) {
@@ -237,7 +237,7 @@ func _loaded(bytes: Buffer): Long {
 }
 
 func _is_a_shared_object(bytes: Buffer): Boolean {
-    fallback bytes.count() >= 64
+    fallback bytes.count >= 64
     var magic = bytes.read_integer_little_endian_at(0)
     var kind = bytes.read_unsigned_short_little_endian_at(16)
     var machine = bytes.read_unsigned_short_little_endian_at(18)
@@ -285,7 +285,7 @@ func _needs_the_c_library(bytes: Buffer): Boolean {
     var names_at = _file_place(bytes, names)
     fallback names_at >= 0
     index = 0
-    while index < wanted.count() {
+    while index < wanted.count {
         var name_at = wanted[index]
         crash name_at
         var name_place = names_at + _whole(name_at)
@@ -370,7 +370,7 @@ func _linked(bytes: Buffer, bias: Long, dynamic_at: Integer): Long {
     var string_count = _whole(strings_size)
     var names = _bytes_at(bias + strings, string_count)
     var dependencies = _dependencies(needed, names)
-    fallback dependencies.count() == needed.count()
+    fallback dependencies.count == needed.count
     var symbol_count = _symbol_count(bytes, bias, entries)
     fallback symbol_count > 0
     var symbol_table = _bytes_at(bias + symbols, symbol_count * _symbol_size)
@@ -386,7 +386,7 @@ func _linked(bytes: Buffer, bias: Long, dynamic_at: Integer): Long {
 func _dependencies(needed: List<Long>, names: Buffer): List<Long> {
     var opened = List<Long>()
     var index = 0
-    while index < needed.count() {
+    while index < needed.count {
         var name_at = needed[index]
         crash name_at
         var name_place = _whole(name_at)
@@ -480,12 +480,12 @@ func _address_of(symbol: Integer, bias: Long, symbol_table: Buffer, names: Buffe
     }
     var wanted = _text_in(names, name)
     var index = 0
-    while index < dependencies.count() {
+    while index < dependencies.count {
         var dependency = dependencies[index]
         crash dependency
         var exports = _exports_of(dependency)
         var export_index = 0
-        while export_index < exports.count() {
+        while export_index < exports.count {
             var export = exports[export_index]
             if export.name == wanted {
                 return export.address

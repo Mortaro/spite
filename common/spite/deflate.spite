@@ -179,7 +179,7 @@ var _fixed_literal_symbol_count = 288
 
 func compress(bytes: Buffer): Buffer {
     _source = bytes
-    _source_length = bytes.count()
+    _source_length = bytes.count
     _head = _integers(_hash_size)
     _previous = _integers(_window)
     _literal_frequencies = _integers(_literal_room)
@@ -204,7 +204,7 @@ func compress(bytes: Buffer): Buffer {
     var position = 0
     while position < _source_length {
         position = _step(position)
-        if _symbols.count() >= _block_symbols {
+        if _symbols.count >= _block_symbols {
             _add_symbol(256, 0)
             _write_block(false)
             _start_block()
@@ -223,7 +223,7 @@ func compress(bytes: Buffer): Buffer {
 
 func decompress(bytes: Buffer): Buffer? {
     _input = bytes
-    _input_length = bytes.count()
+    _input_length = bytes.count
     _position = 0
     _bit_buffer = 0
     _bit_count = 0
@@ -398,7 +398,7 @@ func _add_match(match_length: Integer, distance: Integer) {
 func _code_for(bases: List<Integer>, value: Integer): Integer {
     var code = 0
     var next = 1
-    var total = bases.count()
+    var total = bases.count
     var searching = true
     while searching and next < total {
         var base = _entry(bases, next)
@@ -432,7 +432,7 @@ func _write_block(last: Boolean) {
 }
 
 func _write_symbols() {
-    var total = _symbols.count()
+    var total = _symbols.count
     var index = 0
     while index < total {
         var symbol = _entry(_symbols, index)
@@ -574,7 +574,7 @@ func _build_code(frequencies: Buffer, symbol_count: Integer, limit: Integer, len
         }
         index = index + 1
     }
-    var used_count = used.count()
+    var used_count = used.count
     if used_count == 1 {
         var only = _entry(used, 0)
         _put(lengths, only, 1)
@@ -590,7 +590,7 @@ func _build_code(frequencies: Buffer, symbol_count: Integer, limit: Integer, len
 }
 
 func _tree_lengths(frequencies: Buffer, used: List<Integer>, limit: Integer, lengths: Buffer) {
-    var leaves = used.count()
+    var leaves = used.count
     var nodes = leaves * 2
     var weights = Buffer(nodes * 8)
     var filled = 0
@@ -669,7 +669,7 @@ func _fit_kraft(used: List<Integer>, limit: Integer, lengths: Buffer) {
     var one: Long = 1
     var capacity = one.shifted_left(limit)
     var kraft: Long = 0
-    var leaves = used.count()
+    var leaves = used.count
     var leaf = 0
     while leaf < leaves {
         var symbol = _entry(used, leaf)
@@ -924,7 +924,7 @@ func _copy_match(symbol: Integer) {
     var distance_base = _entry(_distance_bases, distance_symbol)
     var distance_more = _read_bits(distance_bits)
     var distance = distance_base + distance_more
-    var at = _result.count()
+    var at = _result.count
     _fail_when(distance > at)
     fallback not _failed
     var from = at - distance

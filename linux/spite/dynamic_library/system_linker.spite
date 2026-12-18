@@ -153,13 +153,13 @@ func _write_the_code() {
     code.append_long_little_endian(_area)
     _append_hex(code, "49 89 62 08 BF 28 00 00 00 49 8D 72 68 B8 9D 00 00 00 0F 05")
     _append_hex(code, "49 8B 62 58 4D 8B 5A 60 31 D2 41 FF E3")
-    var code_count = code.count()
+    var code_count = code.count
     _trampoline = _area + _code_at + code_count
     _append_hex(code, "49 BA")
     code.append_long_little_endian(_area)
     _append_hex(code, "64 4C 8B 1C 25 00 00 00 00 4D 89 5A 18 49 8B 7A 68 B8 DA 00 00 00 0F 05")
     _append_hex(code, "49 8B 62 08 41 5F 41 5E 41 5D 41 5C 5D 5B B8 01 00 00 00 C3")
-    code_count = code.count()
+    code_count = code.count
     var place = _bytes_at(_area + _code_at, code_count)
     place.write_buffer_at(0, code, 0, code_count)
 }
@@ -178,26 +178,26 @@ func _write_the_thread_code(knows_the_sequence: Boolean) {
     if knows_the_sequence {
         _append_hex(filling, "48 8B 4B 38 41 C7 44 0D 04 FE FF FF FF")
     }
-    var filling_count = filling.count()
+    var filling_count = filling.count
     var skipped: Byte? = filling_count
     crash skipped
     code.append(skipped)
     code.append_buffer(filling, 0, filling_count)
     _append_hex(code, "BF 02 10 00 00 4C 89 EE B8 9E 00 00 00 0F 05 C7 03 00 00 00 00 4C 89 E8 41 5D 41 5C 5B C3")
-    _releaser = _maker + code.count()
+    _releaser = _maker + code.count
     _append_hex(code, "53 41 54 41 55 48 BB")
     code.append_long_little_endian(_area)
     _append_hex(code, "49 89 FD 48 3B 7B 18 74")
     var releasing = Buffer()
     _append_lock(releasing)
     _append_hex(releasing, "4C 89 EF BE 01 00 00 00 FF 53 28 BF 02 10 00 00 31 F6 B8 9E 00 00 00 0F 05 C7 03 00 00 00 00")
-    var releasing_count = releasing.count()
+    var releasing_count = releasing.count
     var released: Byte? = releasing_count
     crash released
     code.append(released)
     code.append_buffer(releasing, 0, releasing_count)
     _append_hex(code, "41 5D 41 5C 5B C3")
-    var code_count = code.count()
+    var code_count = code.count
     var place = _bytes_at(_maker, code_count)
     place.write_buffer_at(0, code, 0, code_count)
 }
@@ -211,7 +211,7 @@ func _append_lock(code: Buffer) {
 func _append_hex(code: Buffer, hex: String) {
     var pairs = hex.split(" ")
     var index = 0
-    while index < pairs.count() {
+    while index < pairs.count {
         var pair = pairs[index]
         var high_digit = pair.slice(0, 1)
         var low_digit = pair.slice(1, 2)
@@ -240,11 +240,11 @@ func _fake_program(): Long {
     bytes.write_integer_little_endian_at(56, _program_header_count)
     var headers_size = _program_header_size * _program_header_count
     var linker_path = _linker_path.to_buffer()
-    var linker_path_count = linker_path.count()
+    var linker_path_count = linker_path.count
     bytes.write_buffer_at(_interpreter_at, linker_path, 0, linker_path_count)
     var c_library_at = _interpreter_at + linker_path_count + 1
     var c_library_name = _c_library_name.to_buffer()
-    var c_library_count = c_library_name.count()
+    var c_library_count = c_library_name.count
     bytes.write_buffer_at(c_library_at, c_library_name, 0, c_library_count)
     var strings_size = c_library_at + c_library_count + 1 - _strings_at
     _describe_segment(bytes, 0, _program_headers_segment, _readable, _program_headers_at, headers_size, 8)
@@ -282,10 +282,10 @@ func _describe_dynamic(bytes: Buffer, index: Integer, tag: Integer, value: Integ
 # https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#a-library-that-needs-the-c-library
 func _fake_stack(image: Long, linker_bias: Long, auxiliary: Buffer, environment: Buffer): Long {
     var variables = _string_starts(environment)
-    var pair_count = auxiliary.count() / 16
-    var environment_count = environment.count()
+    var pair_count = auxiliary.count / 16
+    var environment_count = environment.count
     var strings_size = _program_name_room + environment_count
-    var block_size = (3 + variables.count() + 1 + pair_count * 2 + 2) * 8
+    var block_size = (3 + variables.count + 1 + pair_count * 2 + 2) * 8
     var whole = _stack_room + strings_size + block_size + _page
     whole = whole - whole % _page
     var size: Long = whole
@@ -294,7 +294,7 @@ func _fake_stack(image: Long, linker_bias: Long, auxiliary: Buffer, environment:
     var strings_at = stack + size - strings_size
     var strings = _bytes_at(strings_at, strings_size)
     var program_name = "spite".to_buffer()
-    var program_name_count = program_name.count()
+    var program_name_count = program_name.count
     strings.write_buffer_at(0, program_name, 0, program_name_count)
     strings.write_buffer_at(_program_name_room, environment, 0, environment_count)
     var block_at = strings_at - block_size
@@ -305,7 +305,7 @@ func _fake_stack(image: Long, linker_bias: Long, auxiliary: Buffer, environment:
     block.write_long_little_endian_at(8, strings_at)
     var at = 24
     var index = 0
-    while index < variables.count() {
+    while index < variables.count {
         var start = variables[index]
         block.write_long_little_endian_at(at, strings_at + _program_name_room + start)
         at = at + 8
@@ -349,7 +349,7 @@ func _string_starts(bytes: Buffer): List<Integer> {
     var starts = List<Integer>()
     var start = 0
     var index = 0
-    while index < bytes.count() {
+    while index < bytes.count {
         var byte = bytes[index]
         crash byte
         if byte == 0 {
@@ -611,7 +611,7 @@ func _symbol_value(bytes: Buffer, wanted: String): Long {
     var names_offset = bytes.read_integer_little_endian_at(sections_at + names_section * section_size + 24)
     crash names_offset
     var wanted_bytes = wanted.to_buffer()
-    var wanted_count = wanted_bytes.count()
+    var wanted_count = wanted_bytes.count
     index = 1
     while index < symbol_count {
         var at = symbols_at + index * _symbol_size

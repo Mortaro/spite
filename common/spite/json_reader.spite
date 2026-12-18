@@ -32,7 +32,7 @@ func read_attribute(attribute: Spite.AttributeDeclaration, created: $value_type)
     fallback not attribute.class.is_singleton
     var key = name
     var given = keys[attribute]
-    if given and not keys.is_empty() {
+    if given and not keys.is_empty {
         key = given
     }
     fallback _key == key
@@ -48,10 +48,10 @@ func read_camel_attribute(attribute: Spite.AttributeDeclaration, created: $value
     fallback not name.starts_with("_")
     fallback not attribute.class.is_singleton
     var given = keys[attribute]
-    var is_renamed = given and not keys.is_empty()
+    var is_renamed = given and not keys.is_empty
     fallback not is_renamed
-    var camel = name.camel_case()
-    var pascal = name.pascal_case()
+    var camel = name.camel_case
+    var pascal = name.pascal_case
     fallback _key == camel or _key == pascal
     var attribute_json = JsonReader<attribute.class>()
     created.attributes[attribute].value = attribute_json._continue(_text, position, _expected)
@@ -91,7 +91,7 @@ func _parse(): $value_type {
 func _parse_value(): $value_type {
     _skip_space()
     var code = 0
-    if position < _text.length() {
+    if position < _text.length {
         code = _text.byte_at(position)
     }
     if code == 34 {
@@ -260,25 +260,25 @@ func _read_enum(): $value_type {
 }
 
 func _failed(): Boolean {
-    return not _expected.is_empty()
+    return not _expected.is_empty
 }
 
 func _fail(wanted: String) {
-    if _expected.is_empty() {
+    if _expected.is_empty {
         _expected = wanted
     }
 }
 
 func _finish() {
     _skip_space()
-    if position < _text.length() {
+    if position < _text.length {
         _fail("the end of the text")
     }
 }
 
 func _skip_space() {
     var spacing = true
-    while spacing and position < _text.length() {
+    while spacing and position < _text.length {
         var code = _text.byte_at(position)
         spacing = code == 32 or code == 9 or code == 10 or code == 13
         if spacing {
@@ -289,8 +289,8 @@ func _skip_space() {
 
 func _consume(token: String): Boolean {
     _skip_space()
-    var end = position + token.length()
-    fallback end <= _text.length()
+    var end = position + token.length
+    fallback end <= _text.length
     var found = _text.slice(position, end)
     crash found
     if found == token {
@@ -361,7 +361,7 @@ func _skip_number() {
 
 func _skip_text() {
     var skipped = _read_text()
-    fallback not skipped.is_empty()
+    fallback not skipped.is_empty
 }
 
 func _read_text(): String {
@@ -373,7 +373,7 @@ func _read_text(): String {
     var made = String()
     var start = position
     var closed = false
-    while not closed and position < _text.length() and _expected.is_empty() {
+    while not closed and position < _text.length and _expected.is_empty {
         var code = _text.byte_at(position)
         if code == 34 {
             var last_run = _text.slice(start, position)
@@ -400,7 +400,7 @@ func _read_text(): String {
 func _read_escape(): String {
     position = position + 1
     var code = 0
-    if position < _text.length() {
+    if position < _text.length {
         code = _text.byte_at(position)
     }
     position = position + 1
@@ -459,7 +459,7 @@ func _read_hexadecimal(): Integer {
 }
 
 func _hexadecimal_digit(at: Integer): Integer {
-    if at >= _text.length() {
+    if at >= _text.length {
         return -1
     }
     var code = _text.byte_at(at)
@@ -485,7 +485,7 @@ func _skip_if(code: Integer) {
 }
 
 func _skip_character(code: Integer): Boolean {
-    if position < _text.length() and _text.byte_at(position) == code {
+    if position < _text.length and _text.byte_at(position) == code {
         position = position + 1
         return true
     }
@@ -495,7 +495,7 @@ func _skip_character(code: Integer): Boolean {
 func _skip_digits(): Integer {
     var start = position
     var digit = true
-    while digit and position < _text.length() {
+    while digit and position < _text.length {
         var code = _text.byte_at(position)
         digit = code >= 48 and code <= 57
         if digit {
@@ -507,7 +507,7 @@ func _skip_digits(): Integer {
 
 func _skip_value() {
     _skip_space()
-    if position >= _text.length() {
+    if position >= _text.length {
         _fail("a value")
         return
     }
@@ -536,7 +536,7 @@ func _skip_word() {
 func _skip_members() {
     _expect("\{")
     var more = not _consume("}")
-    while more and _expected.is_empty() {
+    while more and _expected.is_empty {
         _skip_text()
         _expect(":")
         _skip_value()
@@ -550,7 +550,7 @@ func _skip_members() {
 func _skip_elements() {
     _expect("[")
     var more = not _consume("]")
-    while more and _expected.is_empty() {
+    while more and _expected.is_empty {
         _skip_value()
         more = _consume(",")
         if not more {

@@ -78,7 +78,7 @@ func _served_by_another_run(port: Integer): Boolean {
     fallback said and said.exists()
     var text = said.read_as_string()
     fallback text
-    var trimmed = text.trim()
+    var trimmed = text.trimmed
     return trimmed == port.to_string()
 }
 
@@ -87,7 +87,7 @@ func _served_port_file(): File? {
     fallback executable
     var stem = executable
     if executable.ends_with(".exe") {
-        var length = executable.length()
+        var length = executable.length
         var cut = executable.slice(0, length - 4)
         crash cut
         stem = cut
@@ -107,7 +107,7 @@ func shown_value(value: Console.Debuggable): String {
 
 func check_point() {
     fallback not is_running_a_line
-    if not held_line.is_empty() {
+    if not held_line.is_empty {
         run_the_held_line()
         return
     }
@@ -137,7 +137,7 @@ func serve() {
 
 func serve_the_console() {
     while not ended {
-        if not held_line.is_empty() {
+        if not held_line.is_empty {
             run_the_held_line()
         }
         var line = _next_line()
@@ -170,7 +170,7 @@ func serve_the_port_now() {
     }
     typed_remotely = List<String>()
     hear(whole)
-    if not held_line.is_empty() {
+    if not held_line.is_empty {
         held_remotely = true
         return
     }
@@ -203,7 +203,7 @@ func hear_at_the_console(line: String) {
     }
     typed_at_the_console = List<String>()
     hear(whole)
-    if not held_line.is_empty() {
+    if not held_line.is_empty {
         held_remotely = false
         return
     }
@@ -213,7 +213,7 @@ func hear_at_the_console(line: String) {
 func answer_at_the_console() {
     if _line_crashed {
         console.print("the line crashed, and the program goes on")
-    } else if not answer.is_empty() {
+    } else if not answer.is_empty {
         console.print(answer)
     }
     console.write('output', "", "spite> ")
@@ -234,7 +234,7 @@ func run_the_held_line() {
     is_running_a_line = false
     if not finished {
         held_name = ""
-    } else if not held_name.is_empty() {
+    } else if not held_name.is_empty {
         fallback serving
         answer = "'{held_name}' is not set yet at this point"
         answered_well = false
@@ -263,12 +263,12 @@ func hear(whole: String) {
     answer = ""
     answered_class = ""
     answered_well = true
-    var trimmed = whole.trim()
+    var trimmed = whole.trimmed
     if trimmed.starts_with("load ") {
         load_a_file(trimmed)
     } else if trimmed.starts_with("func ") {
         declare_a_function(whole)
-    } else if not trimmed.is_empty() {
+    } else if not trimmed.is_empty {
         run(whole)
     }
     is_running_a_line = false
@@ -278,7 +278,7 @@ func opens_more_than_it_closes(text: String): Boolean {
     var depth = 0
     var in_text = false
     var index = 0
-    while index < text.length() {
+    while index < text.length {
         var code = text.byte_at(index)
         if in_text and code == _backslash {
             index = index + 1
@@ -301,7 +301,7 @@ func run(line: String) {
     line_reads = List<String>()
     var facts = reloader.session_facts
     var index = 0
-    while index < facts.count() {
+    while index < facts.count {
         var fact = facts[index]
         if fact.starts_with("reads\t") {
             var read_parts = fact.split("\t")
@@ -320,7 +320,7 @@ func run(line: String) {
     }
     held_name = ""
     fallback _ran_rescued()
-    if not held_name.is_empty() {
+    if not held_name.is_empty {
         held_line = line
         return
     }
@@ -337,7 +337,7 @@ func take_a_variable(fact: String) {
         variable_names.remove_at(at)
         variable_entries.remove_at(at)
     }
-    if parts.count() == 3 {
+    if parts.count == 3 {
         variable_names.append(name)
         variable_entries.append(fact)
     }
@@ -348,7 +348,7 @@ func declare_a_function(text: String) {
     var others_names = List<String>()
     var others = List<String>()
     var index = 0
-    while index < function_names.count() {
+    while index < function_names.count {
         var each_name = function_names[index]
         var each = function_entries[index]
         crash each_name and each
@@ -359,7 +359,7 @@ func declare_a_function(text: String) {
         index = index + 1
     }
     var lines = text.split("\n")
-    var entry = "func\t{lines.count()}\n{text}"
+    var entry = "func\t{lines.count}\n{text}"
     others.append(entry)
     others_names.append(name)
     var compiled = compiled_with(others, "", last_line)
@@ -369,27 +369,27 @@ func declare_a_function(text: String) {
 }
 
 func function_name_of(text: String): String {
-    var trimmed = text.trim()
+    var trimmed = text.trimmed
     var opening = trimmed.index_of("(")
     fallback opening
     var name = trimmed.slice(5, opening)
     crash name
-    return name.trim()
+    return name.trimmed
 }
 
 func load_a_file(text: String) {
-    var length = text.length()
+    var length = text.length
     var rest = text.slice(5, length)
     crash rest
-    var path = rest.trim()
-    if path.starts_with("\"") and path.ends_with("\"") and path.length() >= 2 {
-        var path_length = path.length()
+    var path = rest.trimmed
+    if path.starts_with("\"") and path.ends_with("\"") and path.length >= 2 {
+        var path_length = path.length
         var unquoted = path.slice(1, path_length - 1)
         crash unquoted
         path = unquoted
     }
     var compiled = compiled_with(function_entries, path, last_line)
-    if not compiled and not last_line.is_empty() {
+    if not compiled and not last_line.is_empty {
         last_line = ""
         answered_well = true
         compiled = compiled_with(function_entries, path, last_line)
@@ -402,12 +402,12 @@ func compiled_with(function_lines: List<String>, loaded: String, line: String): 
     var entries = List<String>()
     variable_entries.each(entries.append)
     function_lines.each(entries.append)
-    if not loaded.is_empty() {
+    if not loaded.is_empty {
         entries.append("load\t{loaded}")
     }
-    if not line.is_empty() {
+    if not line.is_empty {
         var line_lines = line.split("\n")
-        entries.append("line\t{line_lines.count()}\n{line}")
+        entries.append("line\t{line_lines.count}\n{line}")
     }
     var session = entries.join("\n")
     var told = reloader.reload_the_session(session)
@@ -432,7 +432,7 @@ func json_escaped(text: String): String {
     var digits = "0123456789abcdef"
     var copied_from = 0
     var index = 0
-    while index < text.length() {
+    while index < text.length {
         var code = text.byte_at(index)
         var escape = ""
         if code == _quote {
@@ -451,7 +451,7 @@ func json_escaped(text: String): String {
             crash high and low
             escape = "\\u00{high}{low}"
         }
-        if not escape.is_empty() {
+        if not escape.is_empty {
             var kept = text.slice(copied_from, index)
             crash kept
             written = "{written}{kept}{escape}"
@@ -459,7 +459,7 @@ func json_escaped(text: String): String {
         }
         index = index + 1
     }
-    var length = text.length()
+    var length = text.length
     var rest = text.slice(copied_from, length)
     crash rest
     return "{written}{rest}"
@@ -474,7 +474,7 @@ func _ran_rescued(): Boolean {
     if not crashed {
         return true
     }
-    var report = reloader._crash_report.trim()
+    var report = reloader._crash_report.trimmed
     answer = "the line crashed, and the program goes on:\n{report}"
     answered_well = false
     _line_crashed = true
@@ -516,7 +516,7 @@ func _next_line(): String? {
 
 func _held_line(): String? {
     var index = 0
-    while index < held.count() {
+    while index < held.count {
         var byte = held[index]
         crash byte
         var code: Integer = byte
@@ -529,7 +529,7 @@ func _held_line(): String? {
 }
 
 func _the_rest(): String? {
-    var count = held.count()
+    var count = held.count
     fallback count > 0
     return _taken(count, count)
 }
@@ -547,7 +547,7 @@ func _taken(end: Integer, after: Integer): String {
     var line = held.read_string_at(0, length)
     crash line
     var rest = Buffer(0)
-    var rest_count = held.count() - after
+    var rest_count = held.count - after
     rest.append_buffer(held, after, rest_count)
     held = rest
     return line

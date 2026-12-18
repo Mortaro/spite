@@ -59,8 +59,8 @@ func _offset_seconds_at_unix(unix_seconds: Long): Integer {
 }
 
 func _transition_offset_seconds_at(unix_seconds: Long): Integer {
-    var count = _times.count()
-    var last_time = _times.last()
+    var count = _times.count
+    var last_time = _times.last
     var after_last = true
     if last_time {
         after_last = unix_seconds >= last_time
@@ -71,7 +71,7 @@ func _transition_offset_seconds_at(unix_seconds: Long): Integer {
     if count == 0 {
         return _first_offset
     }
-    var first_time = _times.first()
+    var first_time = _times.first
     crash first_time
     if unix_seconds < first_time {
         return _first_offset
@@ -189,7 +189,7 @@ func _read_tzif(data: Buffer): Boolean {
     var block = _tzif_block_bytes(data, header, time_bytes)
     var header_long: Long = header
     var block_end_long = block + header_long + 44
-    var length: Long = data.count()
+    var length: Long = data.count
     fallback type_count != 0 and block_end_long <= length
     var block_end: Integer? = block_end_long
     crash block_end
@@ -218,10 +218,10 @@ func _read_tzif(data: Buffer): Boolean {
     if time_bytes == 4 {
         return true
     }
-    fallback block_end < data.count() and _tzif_byte_at(data, block_end) == 10
+    fallback block_end < data.count and _tzif_byte_at(data, block_end) == 10
     var footer_start = block_end + 1
     var footer_end = footer_start
-    while footer_end < data.count() and _tzif_byte_at(data, footer_end) != 10 {
+    while footer_end < data.count and _tzif_byte_at(data, footer_end) != 10 {
         footer_end = footer_end + 1
     }
     if footer_end == footer_start {
@@ -233,7 +233,7 @@ func _read_tzif(data: Buffer): Boolean {
 }
 
 func _is_tzif_header_at(data: Buffer, position: Integer): Boolean {
-    fallback position >= 0 and position + 44 <= data.count()
+    fallback position >= 0 and position + 44 <= data.count
     return _tzif_byte_at(data, position) == 84 and _tzif_byte_at(data, position + 1) == 90 and _tzif_byte_at(data, position + 2) == _tzif_magic_i_code and _tzif_byte_at(data, position + 3) == _tzif_magic_f_code
 }
 
@@ -284,7 +284,7 @@ func _tzif_signed_at(data: Buffer, position: Integer, bytes: Integer): Long {
 
 func _read_posix_rule(rule: String): Boolean {
     var parts = rule.split(",")
-    fallback parts.count() == 1 or parts.count() == 3
+    fallback parts.count == 1 or parts.count == 3
     var head = parts[0]
     crash head
     var standard_name_end = _posix_name_end(head, 0)
@@ -295,19 +295,19 @@ func _read_posix_rule(rule: String): Boolean {
     _follows_yearly_rule = true
     _standard_offset = -standard_offset
     _daylight_offset = -standard_offset
-    if standard_offset_end == head.length() {
-        return parts.count() == 1
+    if standard_offset_end == head.length {
+        return parts.count == 1
     }
     var daylight_name_end = _posix_name_end(head, standard_offset_end)
     fallback daylight_name_end
     var daylight_offset = _standard_offset + _seconds_per_hour
-    if daylight_name_end < head.length() {
+    if daylight_name_end < head.length {
         var daylight_offset_end = _posix_offset_end(head, daylight_name_end)
         var read_offset = _posix_offset_between(head, daylight_name_end, daylight_offset_end)
-        fallback read_offset and daylight_offset_end == head.length()
+        fallback read_offset and daylight_offset_end == head.length
         daylight_offset = -read_offset
     }
-    fallback parts.count() == 3
+    fallback parts.count == 3
     var start = parts[1]
     var end = parts[2]
     crash start and end
@@ -320,7 +320,7 @@ func _read_posix_rule(rule: String): Boolean {
 }
 
 func _posix_name_end(text: String, start: Integer): Integer? {
-    var length = text.length()
+    var length = text.length
     fallback start < length
     var position = start
     if text.byte_at(start) == 60 {
@@ -367,11 +367,11 @@ func _posix_offset_between(text: String, start: Integer, end: Integer): Integer?
     var written = text.slice(position, end)
     crash written
     var pieces = written.split(":")
-    fallback pieces.count() <= 3
+    fallback pieces.count <= 3
     var seconds = 0
     var scale = _seconds_per_hour
     var index = 0
-    while index < pieces.count() {
+    while index < pieces.count {
         var piece = pieces[index]
         var number = _posix_number(piece)
         fallback number
@@ -384,18 +384,18 @@ func _posix_offset_between(text: String, start: Integer, end: Integer): Integer?
 
 func _read_posix_change(text: String, is_start: Boolean): Boolean {
     var pieces = text.split("/")
-    fallback pieces.count() <= 2
+    fallback pieces.count <= 2
     var day = pieces[0]
     crash day
     var time_seconds = _default_change_time
-    if pieces.count() == 2 {
+    if pieces.count == 2 {
         var time = pieces[1]
         var time_end = _posix_offset_end(time, 0)
         var read_time = _posix_offset_between(time, 0, time_end)
-        fallback read_time and time_end == time.length()
+        fallback read_time and time_end == time.length
         time_seconds = read_time
     }
-    fallback not day.is_empty()
+    fallback not day.is_empty
     var letter = day.byte_at(0)
     var number_start = 0
     if letter == 77 or letter == 74 {
@@ -403,7 +403,7 @@ func _read_posix_change(text: String, is_start: Boolean): Boolean {
     } else {
         letter = 0
     }
-    var day_length = day.length()
+    var day_length = day.length
     var number_text = day.slice(number_start, day_length)
     crash number_text
     var week = 0
@@ -411,7 +411,7 @@ func _read_posix_change(text: String, is_start: Boolean): Boolean {
     var number: Integer? = null
     if letter == 77 {
         var fields = number_text.split(".")
-        fallback fields.count() == 3
+        fallback fields.count == 3
         var month_text = fields[0]
         var week_text = fields[1]
         var weekday_text = fields[2]
@@ -449,7 +449,7 @@ func _read_posix_change(text: String, is_start: Boolean): Boolean {
 }
 
 func _posix_number(text: String): Integer? {
-    var length = text.length()
+    var length = text.length
     fallback length >= 1 and length <= 6
     var value = 0
     var index = 0

@@ -91,7 +91,7 @@ func _start_client(host_name: String, trusted: List<Tls.Certificate>): String {
         return _failed_handshake_refusal(host_name, "the system's TLS did not start ({code})")
     }
     var wide_name = host_name._to_wide()
-    var wide_count = wide_name.count()
+    var wide_count = wide_name.count
     if wide_count > _incoming_at - _host_name_at {
         return _failed_handshake_refusal(host_name, "the name is too long")
     }
@@ -129,7 +129,7 @@ func _receive_plain(): Buffer? {
         if status == 0 {
             var plain = _decrypted_data()
             _keep_extra_after_decrypting()
-            if plain.count() > 0 {
+            if plain.count > 0 {
                 return plain
             }
         } else if status == _incomplete_message {
@@ -144,7 +144,7 @@ func _receive_plain(): Buffer? {
 
 func _send_plain(bytes: Buffer): Boolean {
     fallback _session_up
-    var count = bytes.count()
+    var count = bytes.count
     var offset = 0
     while offset < count {
         var chunk = count - offset
@@ -370,12 +370,12 @@ func _send_token(): Boolean {
 func _receive_more(): Boolean {
     var room = _incoming_size - _received
     fallback room > 0
-    if _waiting.is_empty() {
+    if _waiting.is_empty {
         var arrived = _transport.read_as_buffer()
         fallback arrived
         _waiting = arrived
     }
-    var waiting_count = _waiting.count()
+    var waiting_count = _waiting.count
     var taken = waiting_count
     if taken > room {
         taken = room
@@ -544,7 +544,7 @@ func _refusal_for(certificate: Long, host_name: String, trusted: List<Tls.Certif
 
 func _is_trusted(leaf: Buffer, trusted: List<Tls.Certificate>): Boolean {
     var index = 0
-    while index < trusted.count() {
+    while index < trusted.count {
         var certificate = trusted[index]
         if certificate._leaf() == leaf {
             return true

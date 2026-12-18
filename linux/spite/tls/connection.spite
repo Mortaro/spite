@@ -97,7 +97,7 @@ func _receive_plain(): Buffer? {
 
 func _send_plain(bytes: Buffer): Boolean {
     fallback _session_up
-    var count = bytes.count()
+    var count = bytes.count
     fallback count > 0
     var written = _ssl.write(_session, bytes, count)
     var flushed = _flush()
@@ -148,11 +148,11 @@ func _free_bio(bio: Long) {
 }
 
 func _trust(trusted: List<Tls.Certificate>) {
-    fallback not trusted.is_empty()
+    fallback not trusted.is_empty
     var store = _ssl.certificate_store(_context)
     fallback store != 0
     var index = 0
-    while index < trusted.count() {
+    while index < trusted.count {
         var one = trusted[index]
         var leaf = one._leaf()
         var certificate = _crypto.certificate_from(leaf)
@@ -167,7 +167,7 @@ func _trust(trusted: List<Tls.Certificate>) {
 
 func _add_the_chain(certificate: Tls.Certificate) {
     var index = 1
-    while index < certificate._chain.count() {
+    while index < certificate._chain.count {
         var encoded = certificate._chain[index]
         var link = _crypto.certificate_from(encoded)
         if link != 0 {
@@ -201,7 +201,7 @@ func _fed_after(result: Integer, flushed: Boolean): Boolean {
 func _feed(): Boolean {
     var arrived = _transport.read_as_buffer()
     fallback arrived
-    var count = arrived.count()
+    var count = arrived.count
     fallback count > 0
     var written = _crypto.write_bio(_incoming, arrived, count)
     return written == count
@@ -251,7 +251,7 @@ func _is_an_address(host_name: String): Boolean {
         return true
     }
     var index = 0
-    while index < host_name.length() {
+    while index < host_name.length {
         var character = host_name.slice(index, index + 1)
         crash character
         fallback _address_characters.contains(character)

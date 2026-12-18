@@ -16,23 +16,23 @@ func IpAddress(from: String): IpAddress? {
     }
     fallback address._names_a_host(from)
     var addresses = from.resolve_ip_addresses()
-    fallback not addresses.is_empty()
+    fallback not addresses.is_empty
     var first = addresses[0]
     first._name = from
     return first
 }
 
-func is_ipv4(): Boolean {
-    return _parts.count() == 4
+func get_is_ipv4(): Boolean {
+    return _parts.count == 4
 }
 
-func is_ipv6(): Boolean {
-    return _parts.count() == 8
+func get_is_ipv6(): Boolean {
+    return _parts.count == 8
 }
 
 func equals(other: IpAddress): Boolean {
-    var count = _parts.count()
-    var same = count == other._parts.count() and _scope == other._scope
+    var count = _parts.count
+    var same = count == other._parts.count and _scope == other._scope
     var index = 0
     while same and index < count {
         var mine = _parts[index]
@@ -45,7 +45,7 @@ func equals(other: IpAddress): Boolean {
 }
 
 func to_string(): String {
-    if is_ipv4() {
+    if is_ipv4 {
         var first = _parts[0]
         var second = _parts[1]
         var third = _parts[2]
@@ -61,33 +61,33 @@ func to_string(): String {
 }
 
 func _host_text(): String {
-    if not _name.is_empty() {
+    if not _name.is_empty {
         return _name
     }
     var text = to_string()
-    if is_ipv6() {
+    if is_ipv6 {
         return "[{text}]"
     }
     return text
 }
 
 func _names_a_host(text: String): Boolean {
-    var length = text.length()
+    var length = text.length
     fallback length != 0 and length <= _longest_host_name
     var labels = text.split(".")
     var index = 0
-    while index < labels.count() {
+    while index < labels.count {
         var label = labels[index]
         fallback _is_host_label(label)
         index = index + 1
     }
-    var last = labels.last()
+    var last = labels.last
     crash last
     return _decimal_value(last, 63) < 0
 }
 
 func _is_host_label(label: String): Boolean {
-    var length = label.length()
+    var length = label.length
     fallback length != 0 and length <= 63
     fallback not label.starts_with("-") and not label.ends_with("-")
     var index = 0
@@ -109,7 +109,7 @@ func _read_text(text: String): Boolean {
         var sliced_address_text = text.slice(0, percent)
         crash sliced_address_text
         address_text = sliced_address_text
-        var text_length = text.length()
+        var text_length = text.length
         var scope_text = text.slice(percent + 1, text_length)
         crash scope_text
         scope = _decimal_value(scope_text, 10)
@@ -118,7 +118,7 @@ func _read_text(text: String): Boolean {
     if not address_text.contains(":") {
         fallback not percent
         var ipv4_parts = _ipv4_parts(address_text)
-        fallback ipv4_parts.count() == 4
+        fallback ipv4_parts.count == 4
         _parts = ipv4_parts
         _scope = 0
         return true
@@ -133,7 +133,7 @@ func _read_text(text: String): Boolean {
 
 func _ipv6_text_groups(text: String): List<Integer>? {
     var halves = text.split("::")
-    var halves_count = halves.count()
+    var halves_count = halves.count
     fallback halves_count <= 2
     var head_text = halves[0]
     crash head_text
@@ -145,24 +145,24 @@ func _ipv6_text_groups(text: String): List<Integer>? {
         crash tail_text
         var tail = _ipv6_groups(tail_text, true)
         fallback tail
-        fallback groups.count() + tail.count() <= 7
-        while groups.count() + tail.count() < 8 {
+        fallback groups.count + tail.count <= 7
+        while groups.count + tail.count < 8 {
             groups.append(0)
         }
         var index = 0
-        while index < tail.count() {
+        while index < tail.count {
             var group = tail[index]
             crash group
             groups.append(group)
             index = index + 1
         }
     }
-    fallback groups.count() == 8
+    fallback groups.count == 8
     return groups
 }
 
 func _unmap() {
-    var mapped = is_ipv6() and _scope == 0
+    var mapped = is_ipv6 and _scope == 0
     var index = 0
     while mapped and index < 6 {
         var expected = 0
@@ -187,12 +187,12 @@ func _unmap() {
 func _ipv4_parts(text: String): List<Integer> {
     var parts = List<Integer>()
     var pieces = text.split(".")
-    fallback pieces.count() == 4
+    fallback pieces.count == 4
     var index = 0
     while index < 4 {
         var piece = pieces[index]
         crash piece
-        var piece_length = piece.length()
+        var piece_length = piece.length
         var leading_zero = piece_length > 1 and piece.starts_with("0")
         var value = _decimal_value(piece, 3)
         fallback not leading_zero and value >= 0 and value <= _largest_ipv4_part
@@ -204,18 +204,18 @@ func _ipv4_parts(text: String): List<Integer> {
 
 func _ipv6_groups(text: String, ends_the_address: Boolean): List<Integer>? {
     var groups = List<Integer>()
-    if text.is_empty() {
+    if text.is_empty {
         return groups
     }
     var pieces = text.split(":")
-    var count = pieces.count()
+    var count = pieces.count
     var index = 0
     while index < count {
         var piece = pieces[index]
         var is_last = index == count - 1
         if is_last and ends_the_address and piece.contains(".") {
             var bytes = _ipv4_parts(piece)
-            fallback bytes.count() == 4
+            fallback bytes.count == 4
             var first = bytes[0]
             var second = bytes[1]
             var third = bytes[2]
@@ -234,7 +234,7 @@ func _ipv6_groups(text: String, ends_the_address: Boolean): List<Integer>? {
 }
 
 func _decimal_value(text: String, longest: Integer): Integer {
-    var text_length = text.length()
+    var text_length = text.length
     if text_length == 0 or text_length > longest {
         return -1
     }
@@ -252,7 +252,7 @@ func _decimal_value(text: String, longest: Integer): Integer {
 }
 
 func _hex_value(text: String): Integer {
-    var text_length = text.length()
+    var text_length = text.length
     if text_length == 0 or text_length > 4 {
         return -1
     }
@@ -306,7 +306,7 @@ func _ipv6_groups_text(): String {
             text = "{text}::"
             index = index + longest_length
         } else {
-            if not text.is_empty() and not text.ends_with(":") {
+            if not text.is_empty and not text.ends_with(":") {
                 text = "{text}:"
             }
             var group = _parts[index]
@@ -323,7 +323,7 @@ func _hex_text(value: Integer): String {
     var digits = "0123456789abcdef"
     var text = ""
     var rest = value
-    while rest > 0 or text.is_empty() {
+    while rest > 0 or text.is_empty {
         var digit = rest.bits_and(15)
         var character = digits.slice(digit, digit + 1)
         crash character
@@ -348,7 +348,7 @@ func _system_address_length(as_ipv6: Boolean): Integer {
 }
 
 func _system_address(port: Integer, as_ipv6: Boolean): Buffer {
-    crash as_ipv6 or is_ipv4()
+    crash as_ipv6 or is_ipv4
     var address = Buffer(28)
     var index = 0
     while index < 28 {
@@ -374,7 +374,7 @@ func _system_address(port: Integer, as_ipv6: Boolean): Buffer {
         }
         return address
     }
-    if is_ipv4() {
+    if is_ipv4 {
         address[18] = _mapped_ipv4_marker_byte
         address[19] = _mapped_ipv4_marker_byte
         index = 0

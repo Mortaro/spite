@@ -118,14 +118,14 @@ func _command_block(line: String): Buffer? {
     texts.append("sh")
     texts.append("-c")
     texts.append(line)
-    var argument_count = texts.count()
+    var argument_count = texts.count
     _add_environment_texts(texts)
-    var pointer_bytes = (texts.count() + 2) * 8 + 16
+    var pointer_bytes = (texts.count + 2) * 8 + 16
     var size = pointer_bytes
     var index = 0
-    while index < texts.count() {
+    while index < texts.count {
         var text = texts[index]
-        size = size + text.length() + 1
+        size = size + text.length + 1
         index = index + 1
     }
     var wanted: Long = size
@@ -144,7 +144,7 @@ func _command_block(line: String): Buffer? {
     var pointer_at = 16
     var text_at = pointer_bytes
     index = 0
-    while index < texts.count() {
+    while index < texts.count {
         if index == argument_count {
             pointer_at = pointer_at + 8
         }
@@ -152,7 +152,7 @@ func _command_block(line: String): Buffer? {
         var text_at_long: Long = text_at
         block.write_long_little_endian_at(pointer_at, address + text_at_long)
         var bytes = text.to_buffer()
-        var length = bytes.count()
+        var length = bytes.count
         block.write_buffer_at(text_at, bytes, 0, length)
         text_at = text_at + length + 1
         pointer_at = pointer_at + 8
@@ -164,7 +164,7 @@ func _command_block(line: String): Buffer? {
 func _unmap(block: Buffer) {
     var address = block.read_long_little_endian_at(0)
     crash address
-    var size: Long = block.count()
+    var size: Long = block.count
     var mapped_start = address - 16
     _system.give_back_memory(mapped_start, size)
 }
@@ -192,7 +192,7 @@ func _add_environment_texts(texts: List<String>) {
     _system.close(file)
     var text_start = 0
     var index = 0
-    while index < whole.count() {
+    while index < whole.count {
         var byte = whole[index]
         crash byte
         if byte == 0 {
@@ -397,7 +397,7 @@ func _set_variable(name: String, value: String): String {
 }
 
 func _quoted_argument(argument: String): String {
-    if not argument.is_empty() and not _needs_quotes(argument) {
+    if not argument.is_empty and not _needs_quotes(argument) {
         return argument
     }
     return _quoted_text(argument)
@@ -406,14 +406,14 @@ func _quoted_argument(argument: String): String {
 func _needs_quotes(text: String): Boolean {
     var index = 0
     var plain = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_=+./:,@%"
-    while index < text.length() {
+    while index < text.length {
         var character_rune = text[index]
         crash character_rune
         var character = character_rune.to_string()
         if not plain.contains(character) {
             return true
         }
-        index = index + character.length()
+        index = index + character.length
     }
     return false
 }

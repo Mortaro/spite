@@ -17,10 +17,10 @@ type Part {
     equals: Spite.Function<Part, Boolean>
     less_than: Spite.Function<Part, Boolean>
     greater_than: Spite.Function<Part, Boolean>
-    square_root: Spite.Function<Part>
-    sine: Spite.Function<Part>
-    cosine: Spite.Function<Part>
-    arc_cosine: Spite.Function<Part>
+    square_root: Part
+    sine: Part
+    cosine: Part
+    arc_cosine: Part
 }
 
 var x: $number_type = 0.0
@@ -47,10 +47,10 @@ func set_parts(starting_x: $number_type, starting_y: $number_type, starting_z: $
 }
 
 func set_axis_angle(axis: Vector3<$number_type>, angle: $number_type) {
-    var unit = axis.normalized()
+    var unit = axis.normalized
     var half_angle = angle * 0.5
-    var half_sine = half_angle.sine()
-    var half_cosine = half_angle.cosine()
+    var half_sine = half_angle.sine
+    var half_cosine = half_angle.cosine
     x = unit.x * half_sine
     y = unit.y * half_sine
     z = unit.z * half_sine
@@ -85,8 +85,8 @@ func set_euler(angles: Vector3<$number_type>, order: Quaternion.RotationOrder) {
 func set_single_axis(axis_index: Integer, angle: $number_type) {
     crash axis_index >= 0 and axis_index <= 2
     var half_angle = angle * 0.5
-    var half_sine = half_angle.sine()
-    var half_cosine = half_angle.cosine()
+    var half_sine = half_angle.sine
+    var half_cosine = half_angle.cosine
     x = 0.0
     y = 0.0
     z = 0.0
@@ -116,7 +116,7 @@ func set_rotation_columns(
     var trace = column_0_row_0 + column_1_row_1 + column_2_row_2
     if trace > 0.0 {
         var root = trace + 1.0
-        var root_size = root.square_root()
+        var root_size = root.square_root
         var twice = root_size * 2.0
         w = quarter * twice
         x = (column_1_row_2 - column_2_row_1) / twice
@@ -124,7 +124,7 @@ func set_rotation_columns(
         z = (column_0_row_1 - column_1_row_0) / twice
     } else if column_0_row_0 > column_1_row_1 and column_0_row_0 > column_2_row_2 {
         var root = one + column_0_row_0 - column_1_row_1 - column_2_row_2
-        var root_size = root.square_root()
+        var root_size = root.square_root
         var twice = root_size * 2.0
         w = (column_1_row_2 - column_2_row_1) / twice
         x = quarter * twice
@@ -132,7 +132,7 @@ func set_rotation_columns(
         z = (column_2_row_0 + column_0_row_2) / twice
     } else if column_1_row_1 > column_2_row_2 {
         var root = one + column_1_row_1 - column_0_row_0 - column_2_row_2
-        var root_size = root.square_root()
+        var root_size = root.square_root
         var twice = root_size * 2.0
         w = (column_2_row_0 - column_0_row_2) / twice
         x = (column_1_row_0 + column_0_row_1) / twice
@@ -140,7 +140,7 @@ func set_rotation_columns(
         z = (column_2_row_1 + column_1_row_2) / twice
     } else {
         var root = one + column_2_row_2 - column_0_row_0 - column_1_row_1
-        var root_size = root.square_root()
+        var root_size = root.square_root
         var twice = root_size * 2.0
         w = (column_0_row_1 - column_1_row_0) / twice
         x = (column_2_row_0 + column_0_row_2) / twice
@@ -176,25 +176,25 @@ func dot(other: Quaternion<$number_type>): $number_type {
     return x * other.x + y * other.y + z * other.z + w * other.w
 }
 
-func length(): $number_type {
+func get_length(): $number_type {
     var squared = x * x + y * y + z * z + w * w
-    return squared.square_root()
+    return squared.square_root
 }
 
-func normalized(): Quaternion<$number_type> {
+func get_normalized(): Quaternion<$number_type> {
     var one: $number_type = 1.0
     var unit = Quaternion<$number_type>()
     var squared = x * x + y * y + z * z + w * w
     if squared == 0.0 {
         return unit
     }
-    var size = squared.square_root()
+    var size = squared.square_root
     var inverse_length = one / size
     unit.set_parts(x * inverse_length, y * inverse_length, z * inverse_length, w * inverse_length)
     return unit
 }
 
-func conjugate(): Quaternion<$number_type> {
+func get_conjugate(): Quaternion<$number_type> {
     var flipped = Quaternion<$number_type>()
     var flipped_x = -x
     var flipped_y = -y
@@ -203,7 +203,7 @@ func conjugate(): Quaternion<$number_type> {
     return flipped
 }
 
-func inverse(): Quaternion<$number_type>? {
+func get_inverse(): Quaternion<$number_type>? {
     var one: $number_type = 1.0
     var squared = x * x + y * y + z * z + w * w
     fallback squared != 0.0
@@ -229,7 +229,7 @@ func normalized_interpolate(target: Quaternion<$number_type>, amount: $number_ty
         z + (target.z * direction - z) * amount,
         w + (target.w * direction - w) * amount,
     )
-    return blended.normalized()
+    return blended.normalized
 }
 
 func spherical_interpolate(target: Quaternion<$number_type>, amount: $number_type): Quaternion<$number_type> {
@@ -243,12 +243,12 @@ func spherical_interpolate(target: Quaternion<$number_type>, amount: $number_typ
     if cosine > 0.9995 {
         return normalized_interpolate(target, amount)
     }
-    var angle = cosine.arc_cosine()
-    var angle_sine = angle.sine()
+    var angle = cosine.arc_cosine
+    var angle_sine = angle.sine
     var start_angle = (one - amount) * angle
     var end_angle = amount * angle
-    var start_sine = start_angle.sine()
-    var end_sine = end_angle.sine()
+    var start_sine = start_angle.sine
+    var end_sine = end_angle.sine
     var start_weight = start_sine / angle_sine
     var end_weight = end_sine / angle_sine * direction
     var blended = Quaternion<$number_type>()

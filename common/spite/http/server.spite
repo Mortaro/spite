@@ -36,7 +36,7 @@ func next_request(): Http.Request? {
 
 func respond(request: Http.Request, response: Http.Response): Boolean {
     var client = request._connection
-    var waiting_count = _waiting.count()
+    var waiting_count = _waiting.count
     var keep = _keeps_alive(request) and waiting_count < largest_waiting and not _listener.closed
     var with_body = request.method != "HEAD" and response.status != _no_content_status and response.status != _not_modified_status
     var announce = keep and request.version == "HTTP/1.0"
@@ -54,7 +54,7 @@ func respond(request: Http.Request, response: Http.Response): Boolean {
 func close() {
     _listener.close()
     var index = 0
-    while index < _waiting.count() {
+    while index < _waiting.count {
         var waiting = _waiting[index]
         waiting.close()
         index = index + 1
@@ -79,7 +79,7 @@ func _keeps_alive(request: Http.Request): Boolean {
     var asked = ""
     var connection_header = request.header("connection")
     if connection_header {
-        asked = connection_header.lower_case()
+        asked = connection_header.lower_case
     }
     fallback not asked.contains("close")
     return request.version == "HTTP/1.1" or asked.contains("keep-alive")
@@ -97,7 +97,7 @@ func _next_ready_connection(): Tcp.Connection? {
         var handles = List<Long>()
         handles.append(_listener.handle)
         var index = 0
-        while index < _waiting.count() {
+        while index < _waiting.count {
             var waiting = _waiting[index]
             handles.append(waiting.handle)
             index = index + 1
@@ -120,9 +120,9 @@ func _next_ready_connection(): Tcp.Connection? {
 
 func _first_pipelined(): Integer {
     var index = 0
-    while index < _waiting.count() {
+    while index < _waiting.count {
         var waiting = _waiting[index]
-        if not waiting.pending.is_empty() {
+        if not waiting.pending.is_empty {
             return index
         }
         index = index + 1
@@ -141,7 +141,7 @@ func _take_waiting(index: Integer): Tcp.Connection {
 func _close_idle_connections() {
     var now = _clock.elapsed()
     var index = 0
-    while index < _waiting.count() {
+    while index < _waiting.count {
         var since = _waiting_since[index]
         crash since
         var idle_for = now - since
@@ -158,12 +158,12 @@ func _read_request(client: Tcp.Connection): Http.Request? {
     var first_line = client.read_line()
     fallback first_line
     var parts = first_line.split(" ")
-    fallback parts.count() == 3
+    fallback parts.count == 3
     var method = parts[0]
     var path = parts[1]
     var version = parts[2]
     fallback version == "HTTP/1.1" or version == "HTTP/1.0"
-    fallback not method.is_empty() and path.starts_with("/")
+    fallback not method.is_empty and path.starts_with("/")
     var request = Http.Request()
     request._connection = client
     request.method = method
@@ -191,18 +191,18 @@ func _read_headers(client: Tcp.Connection, headers: Dictionary<String, String>):
     while count < _most_header_lines {
         var line = client.read_line()
         fallback line
-        if line.is_empty() {
+        if line.is_empty {
             return true
         }
         var colon = line.index_of(":")
         fallback colon and colon > 0
         var name = line.slice(0, colon)
         crash name
-        var line_length = line.length()
+        var line_length = line.length
         var value = line.slice(colon + 1, line_length)
         crash value
-        var lowered = name.lower_case()
-        var trimmed = value.trim()
+        var lowered = name.lower_case
+        var trimmed = value.trimmed
         headers[lowered] = trimmed
         count = count + 1
     }
@@ -216,13 +216,13 @@ func _refuse(client: Tcp.Connection) {
 }
 
 func _write_response(client: Tcp.Connection, response: Http.Response, with_body: Boolean, closing: Boolean): Boolean {
-    var reason = response.reason()
-    var body_length = response._body.count()
+    var reason = response.reason
+    var body_length = response._body.count
     var status = response.status
     var head = "HTTP/1.1 {status} {reason}\r\n"
-    var names = response.headers.keys()
+    var names = response.headers.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var value = response.headers[name]
         crash value
