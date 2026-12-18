@@ -767,13 +767,13 @@ the code, the way a class name is written for a `Class`:
 | a class, `Monster` or `List<Integer>` | that class, its generic arguments included |
 | `Number` | a class answering a number's operators: every number class, `Byte` to `Double`, and a program's own |
 
-`Number` is the compiler's own `type`, the operators a number answers: `sum`, `subtract`, `multiply`, `divide` and
-`remainder` (`+`, `-`, `*`, `/` and `%`), each taking the class and answering it, and `equals`, `less_than` and
-`greater_than` (`==`, `<` and `>`), each taking the class and answering a `Boolean`. It is broad, so a program's own
-number class fits it the way any class fits a `type`: a fixed-point or big-number class of a custom math library
-with those eight functions satisfies `Number`, and one missing `remainder` does not. A program names it here and
-cannot declare it, nor hold a value typed `Number`; only the library names it in a signature the compiler fills per call,
-`func sum_by(measure: Spite.Function<$element_type, Number>): Number`, whose total is of the class `measure`
+`Number` is the `type` the `Spite` root class declares, the operators a number answers: `sum`, `subtract`, `multiply`, `divide` and
+`remainder` (`+`, `-`, `*`, `/` and `%`), `minimum` and `maximum`, each taking the class and answering it, `absolute`,
+and `equals`, `less_than` and `greater_than` (`==`, `<` and `>`), each taking the class and answering a `Boolean`. A
+program's own number class fits it the way any class fits a `type`: a fixed-point or big-number class of a custom
+math library with those eleven functions satisfies `Number`, and one missing `remainder` does not. A value, a
+parameter and a generic may be typed `Number` ([values_and_types.md](values_and_types.md#a-number-library-declares-the-type-it-needs)),
+and `func sum_by(measure: Spite.Function<$element_type, Number>): Number` totals in the class `measure`
 answers ([collections.md](collections.md#passing-a-function-for-each-element)). It is the one number question: what a class can do, never how it
 is stored, so `$value_type.is_number` is an error naming `$value_type.satisfies_type(Number)`.
 
@@ -1097,6 +1097,7 @@ object, so nothing in it can be called by itself.
 | Member | Answers | Example |
 |---|---|---|
 | `.name` | the function's name | `alive.name` is `alive` |
+| `.owner_class` | the class that declares it, a generic class with its codegen values (`Shelf<Box>`); a function a reopening declares answers the class it reopens | `Monster.functions["roar"].owner_class` is `Monster` |
 | `.arguments` | a `List<Argument>`, in order | `hurt.arguments[0].name` is `amount` |
 | `.returns` | exactly the answer it declares: a `Class` for a class (`Integer?` too), a `Union` for a union and for `Nothing` (the empty union, also when none is declared), a `Type` for a `type`. `.name` and `.name_with_outer_classes` are read on any of them, and `declared.returns == Integer` or `== Nothing` compares it | `alive.returns` is `Boolean` |
 | `.is_resumable` | it can reach a wait (a sleep, a file or socket read), so it is also compiled as a state machine that can pause there and be resumed ([concurrency.md](concurrency.md)) | `load_each.is_resumable` |
@@ -1122,7 +1123,7 @@ An object's `.functions` is a `Dictionary<String, Function>`: each function boun
 |---|---|---|
 | `.declaration` | its `FunctionDeclaration`, which answers `.arguments`, `.returns`, `.is_resumable`, `.returned_literal`, `.reads`, `.writes`, `.source_file` and `.source_line` | `troll.functions["alive"].declaration.returns` |
 | `.name` | its name | `troll.functions["hurt"].name` is `hurt` |
-| `.instance` | on a function value named in the code: the object it runs on | `shout.instance` |
+| `.instance` | on a function value: the object it runs on, of its class when the function is named in the code, otherwise a `Console.Debuggable?` compared with `===` (read from an attribute or a list) | `shout.instance`, `bell.on_ring.instance === hearer` |
 | `call_function()` | calls it on its instance when it takes no arguments, dropping what it answers; on one that takes arguments it halts | `troll.functions["roar"].call_function()` |
 
 A function named without calling it (`troll.alive`) given where a `Function` is wanted is the same bound function.
@@ -1141,8 +1142,10 @@ A function value is an instance of `Function`, so it fits any `type` whose membe
 function above. Read from a place that only holds it at run time, such as an attribute
 `var on_press: Function<Nothing>? = null` walked through `fresh.attributes` with `fresh: Shown`, it is the
 same `Function` as if it were named there: the compiler knows every function the program takes as a value, finds
-the one held by its signature and its address, and answers its declaration. `.instance`, the object it runs on, is answered on a function value
-named in the code (`shout.instance`), where its class is known; a `Function` listed by `.functions` has none, since
+the one held by its signature and its address, and answers its declaration. `.instance`, the object it runs on, is answered on any function value:
+named in the code (`shout.instance`) it has the object's class; read from a place that only holds it at run time
+(`bell.on_ring.instance`, an item of a list of functions) it is found the same way, by its signature and its address,
+and is a `Console.Debuggable?`, compared with `===`, `null` when the value holds no function. A `Function` listed by `.functions` has none, since
 the object whose `.functions` was read is it. `.instance` is the instance a function or an attribute belongs to, as
 `Class.instances` holds the classes' instances; the `.owner` of an `Enum`, a `Union` or a `Type` stays `.owner`, since it is a class. A function's name is its
 declaration's, so `.name` is never empty. A `null` there stays `null`.
@@ -1781,7 +1784,7 @@ first
 
 In the copy a call makes for a class written at it, the class is a type ([above](#known-while-compiling)), so the
 copy may make a list of it, `List<wanted>()`, and fill it with values proven that class. Where every value the copy
-returns is such a list, the call answers it: `find(Gun)` answers a `List<Gun>` when the function is declared to answer
+returns is such a list, the call answers it: `find_all_children(Gun)` answers a `List<Gun>` when the function is declared to answer
 a `List<Piece>` and `Gun` fits `Piece`. Called with a class known only while running, the function cannot make
 `List<wanted>`, and that call is the error `'wanted' is not a class known while compiling, so it cannot be a type here`.
 

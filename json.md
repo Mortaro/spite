@@ -507,6 +507,61 @@ bytes: 25
 4 5 6
 ```
 
+### A class written as its own bytes
+
+A class with `func to_buffer(): Buffer` is written by `BinaryWriter` as what `to_buffer()` answers, framed by its byte
+count as a count, the way a `Buffer` is, alone, in a list or held by another class; its attributes are not walked. The
+way `JsonWriter` uses a class's own `to_json()`, this lets a class choose its bytes, rounding or packing what it holds so
+that every machine reads back exactly what the sender sent. `BinaryReader` reads the count and the bytes and hands
+them to the class's conversion from `Buffer` (`func Stamp(from: Buffer): Stamp?`), and a read fails when the
+conversion answers `null`. A class with `to_buffer()` and no such conversion cannot be read: the reader is refused while
+compiling, naming the conversion to write. Both ends must agree, so a class that writes itself and a program that
+reads it are built from the same `to_buffer()` and conversion.
+
+```gdscript title=own_bytes/stamp.spite
+var minutes = 0
+
+func Stamp(from: Buffer): Stamp? {
+    var read = from.read_unsigned_short_little_endian_at(0)
+    fallback read
+    var made = Stamp()
+    made.minutes = read
+    return made
+}
+
+func to_buffer(): Buffer {
+    var bytes = Buffer()
+    var packed: UnsignedShort? = minutes
+    crash packed
+    bytes.append_unsigned_short_little_endian(packed)
+    return bytes
+}
+```
+```gdscript title=own_bytes/own_bytes.spite entry
+var console = Console()
+
+func OwnBytes() {
+    var stamps = List<Stamp>()
+    var first = Stamp()
+    first.minutes = 90
+    stamps.append(first)
+    var writer = BinaryWriter<List<Stamp>>()
+    var bytes = writer.write(stamps)
+    var size = bytes.count()
+    console.print("bytes:", size)
+    var reader = BinaryReader<List<Stamp>>()
+    var read = reader.read(bytes)
+    crash read
+    var back = read.first()
+    crash back
+    console.print(back.minutes)
+}
+```
+```output
+bytes: 4
+90
+```
+
 ### An object another object holds crosses as a copy
 
 An attribute holding another object is written as that object's own attributes, and read back as a new object: the
@@ -527,7 +582,7 @@ object a number of its own and writes the number.
 | `Boolean` | `true` or `false` | 1 byte, `1` or `0` |
 | an enum | its value's name, as text | its number ([above](#an-enum-crosses-as-its-number)): 1 byte when every number of the enum is 0 to 255, 2 when 0 to 65 535, else 4 |
 | `Class` | | its `.fingerprint`, 8 bytes ([above](#a-class-value-crosses-as-its-fingerprint)) |
-| a class | an object, one key per attribute, or what its own `to_json()` answers | its attributes, one after another in declaration order, with nothing around them |
+| a class | an object, one key per attribute, or what its own `to_json()` answers | its attributes, one after another in declaration order, with nothing around them; or, with a `to_buffer()` of its own, its byte count as a count, then those bytes ([above](#a-class-written-as-its-own-bytes)) |
 | `List<T>` | an array | its count as a count, then each element |
 | `Dictionary<Key, Value>` | an object, one key per entry; a number key as the number in quotes, an enum key as its name | its count as a count, then each key as its type is written (a `String`, or the whole number) and its value |
 | `T?` | `null`, or what `T` becomes | 1 byte, `0` for empty or `1` followed by what `T` becomes |
@@ -698,7 +753,7 @@ true false
 of a text the compiler writes, and which a program never sees: `Point{across:Integer;down:Integer}`, lists as
 `List<...>`, dictionaries as `Dictionary<String, Integer>` (the key's type, then the value's),
 `T?` with a `?`, an enum as its qualified name and its values in brackets (`Holder.Mood(calm,angry)`; an enum that
-numbers its values with each number, `Holder.Role(admin=99,user=100)`), a `Class` as `Class`, a `type` like a class,
+numbers its values with each number, `Holder.Role(admin=99,user=100)`), a class written by its own `to_buffer()` as its name and `(to_buffer)`, `Stamp(to_buffer)`, a `Class` as `Class`, a `type` like a class,
 its name and the attributes it asks for in braces, and a class or `type` already being written, a recursive one, by
 its name alone. Private attributes and attributes holding a singleton are
 not in the text. The same classes give the same hash in
