@@ -6091,10 +6091,12 @@ func _open_library(path: String): Long {
 ```
 
 A Linux program opens only `"kernel"` (through `Linux.Kernel`, which every program reaches for its faults), so
-`_open_library` is `return 1`, `handle` only ever holds 0 or 1, and `_close_library`'s
-`fallback library_handle != 0 and library_handle != _kernel_handle` always returns: none of the ELF loader, the
-system linker or their dictionaries is compiled. Measured on tests/short_text_allocations built for Linux: 1117
-functions and 2 656 392 bytes before, 652 functions after (631 before the loader was written in Spite).
+`_open_library` is `return 1`, `handle` only ever holds 0 or 1, and `_close_library`'s `fallback library_handle != 0
+and library_handle != _kernel_handle` always returns: none of the ELF loader, the system linker or their dictionaries
+is compiled. Measured on tests/short_text_allocations built for Linux: 1117 functions and 2 656 392 bytes before, 716
+functions and 1 080 680 bytes after; the same program with the loader cut out of the library is 656 functions. The
+builder's frame starts ask the same walk which functions can run, so a wait only the loader has does not hold a frame
+(tests/state_machine_keeps_written_order on Linux).
 
 How it works (`high_optimization_passes/passed_constants`, the first whole-program pass): a walk from the entry, the
 functions the compiler calls by name and the functions it cannot follow (see

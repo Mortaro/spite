@@ -1108,13 +1108,17 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   every combination of what its inputs hold runs only that branch. A function nothing that can run reaches is not
   compiled. A condition that calls something keeps both branches, so the call still runs.
 - **Where it cannot see every write**: a parameter of a function taken as a value, called through a shape, a
-  constructor, a variadic one, or one the compiler calls by its name (`drop`, `to_string`, `equals`, the functions
-  of `String`, `Buffer`, `Program`, `Path`, the numbers and `Spite.` classes) holds anything; so does an attribute
-  of those classes, one the lowering writes (`_buffer`, `_length`, `item_count` and the rest), one a write through
-  a shape names, and every attribute of a class handed to C or made without a constructor. Those functions, the
-  entry, and every function the builder's side lists hold (fills, describers, comparers) are where the walk
-  starts. A condition none of whose inputs has been given anything yet runs neither branch while the walk goes on;
-  a function left with one at the end is walked again with both, so nothing is decided on an input nothing gave.
+  constructor, a variadic one, or one the compiler calls by its name (`drop`, `to_string`, `equals`, the functions of
+  `String`, `Buffer`, `Program`, `Path`, the numbers and `Spite.` classes) holds anything; so does an attribute of
+  those classes, one the lowering writes (`_buffer`, `_length`, `item_count` and the rest), one a write through a
+  shape names, and every attribute of a class handed to C or made without a constructor. Those functions, the entry,
+  and every function the builder's side lists hold (fills, describers, comparers) are where the walk starts, but for
+  constructors, which start where an object is made (every making is seen), and the functions the compiler calls by
+  their name on an object (`drop`, `to_string`, the defaults), which start once an object of their class is, and the
+  functions of `String`, `Buffer` and `Path` the compiler never calls by their name (it calls `sum`, `equals`,
+  `_append_text`, the byte reads and writes and the preloaded files), which start where a call is seen. A condition
+  none of whose inputs has been given anything yet runs neither branch, nor what follows it, while the walk goes on; a
+  function left with one at the end is walked again with both, so nothing is decided on an input nothing gave.
 - **Buys**: code only another constant would run is not compiled: a Linux program that only opens `"kernel"`
   carries none of the loader `DynamicLibrary._open_library` holds for other files, and none of what that code
   would have cost the whole-program studies after it (class object reads, the room of a short text, the frame).
@@ -1123,7 +1127,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Falls back**: both branches, as written. A build that holds the program for a reload (`--hot-reload`,
   `--development`, a session) does not run the pass, so a saved change that hands a function a new constant runs
   the branch it asks for (tests/hot_reload_a_new_constant_runs_its_branch).
-- **Lives in**: `high_optimization_passes/passed_constants`, the first of the whole-program passes.
+- **Lives in**: `high_optimization_passes/passed_constants`, the first of the whole-program passes; the builder's
+  frame starts (`building/frame_starts.spite`) ask it, in every build, which functions can run at all.
 - **Checked by**: tests/a_constant_every_call_passes_decides_its_branch,
   tests/an_attribute_of_a_few_constants_decides_its_tests, tests/a_linux_program_carries_no_loader_it_never_opens.
 
@@ -3072,10 +3077,14 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Status**: built.
 - **Rule**: in a loop that sleeps, a call with no arguments and no answer that can wait is started as a
   state machine of the compiler's own, unless either side writes back a value read before a wait
-  ([concurrency.md](../spite_documentation/concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame)).
+  ([concurrency.md](../spite_documentation/concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame)). The study
+  leaves out every function only a constant no call passes would reach
+  ([above](#a-parameter-every-call-passes-the-same-constant-is-that-constant)), in every build, so a Linux program's
+  `"kernel"` opens no loader that reads a file and waits. The builder starts it once reflection is filled and every
+  function it needs is built; it studies decided copies and leaves the bodies as built.
 - **Falls back**: it waits where it is written, listed under "Waits that hold the frame".
 - **Lives in**: `high_intermediary_representation/building/frame_starts.spite`.
-- **Checked by**: tests/frame_waits, tests/frame_waits_kept.
+- **Checked by**: tests/frame_waits, tests/frame_waits_kept, tests/state_machine_keeps_written_order on Linux.
 
 ### Reads in a row are independent
 
