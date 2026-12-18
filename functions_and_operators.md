@@ -346,7 +346,7 @@ value is only shown, walked or kept, the `type` says so: every class answers `to
 A value reflection reads has a type the program names too: `Attribute<Value>.value` is a `Value`, which a
 function taking attributes names ([reflection.md](reflection.md#a-class-and-an-instance-of-it)). Calling `to_string()`
 on a value typed by a `type`, or showing it in a hole, goes through the compiler's `type Printable`
-([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-its-own-to_string)): every class that reaches
+([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)): every class that reaches
 it needs its own, and nothing stands in for a missing one.
 
 A `T?` fits a `type` unnarrowed only when null can answer everything the `type` asks, which is `to_string()` and

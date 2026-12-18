@@ -783,20 +783,50 @@ real zero. Reading with `[]` is the exception: an index or a key that may not be
 ([failure.md](failure.md#reading-with--answers-t)). See [standard_library.md](standard_library.md) for the full
 method table.
 
-#### A hole shows a value through its own `to_string`
+#### A hole shows a value through `String(from:)`
 
-A hole asks the value's own `to_string()`. A value whose class is known only as the program runs, a `T?` of a `type`
-or a value reflection reads (`"{attribute.value}"`), goes through the compiler's `type Printable { to_string:
-Function<String> }`: every class that reaches the hole must have its own `to_string()`, and a null shows `null`.
-A class without one is refused where it reaches the hole: `'Crate' does not fit type 'Printable': it has no function
-'to_string'`. Match the value against a class or a `type` that has one first.
+A value's text is its cast to `String`, `String(from: value)`, written on `String` like every conversion
+([D5010](classes_and_files.md#constructors-conversions-and-presets)): a hole, `console.print` and a `String` place
+all apply it. The library writes one for every class it has, `Null` included, and a program gives its own class a
+text by reopening `String` in the `spite` folder beside it. The cast reads the class from outside, so it uses
+what the class shows (its public attributes and functions):
+
+```gdscript title=spite/string.spite
+func String(from: TextCasts.Crate): String {
+    return "crate of {from.count}"
+}
+```
+```gdscript title=text_casts/crate.spite
+var count = 0
+```
+```gdscript title=text_casts/text_casts.spite entry
+var console = Console()
+
+func TextCasts() {
+    load "../spite"
+    var crate = Crate()
+    crate.count = 12
+    console.print(crate)
+    var label: String = crate
+    console.print("[{label}]")
+}
+```
+```output
+crate of 12
+[crate of 12]
+```
+
+A value whose class is known only as the program runs, a `T?` of a `type` or a value reflection reads
+(`"{attribute.value}"`), goes through the compiler's `Printable`: a value is `Printable` when `String(from:)`
+exists for its class, and a null shows `null` through `String(from: Null)`. A class without one is refused where it
+reaches the hole: `'Crate' does not fit type 'Printable': it has no function 'to_string'`. Write its
+`String(from:)` first.
 
 #### A hole on a nullable value shows null
 
 A hole needs no narrowing: any `T?` in a hole, a `String?`, a number, an enum, a class, a `union` or a `type`, shows
 `null` when it holds none and its value otherwise. Every one goes the same way, through `Printable`, where the null
-takes the stand-in whose `to_string()` answers `null`. `name.to_string()` written out works the same way, since
-`Null` has `to_string()` too ([below](#a-function-every-member-has-is-called-on-the-union)).
+takes the stand-in whose text is `null`, `String(from: Null)`.
 
 ```gdscript title=nullable_holes/nullable_holes.spite entry
 var console = Console()
