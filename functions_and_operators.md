@@ -604,7 +604,17 @@ this value is an Integer, which may not fit in an UnsignedLong: write 'var conve
 A class that declares no `equals` is given one: `a == b` answers whether every attribute of `a` equals the same
 attribute of `b`, each compared with its own `==`, in the order the class declares them, private attributes
 included. Two `Point(1, 2)` are equal, and so are two lists of equal points. An object always equals itself. The
-given `equals` is called like a written one: the right side casts like any argument (`price == "10"` needs
+compiler writes it into the class while it desugars it, as if the class held
+
+```spite
+func equals(other: Point): Boolean {
+    return this === other or attributes["x"].value == other.attributes["x"].value and attributes["y"].value == other.attributes["y"].value
+}
+```
+
+and from then on it is an ordinary function of the class, like the accessors
+([below](#every-attribute-has-a-setter-and-a-getter)): a wrapper on it runs, reflection lists it and
+`--final-classes` prints it. The given `equals` is called like a written one: the right side casts like any argument (`price == "10"` needs
 `Price(from: String)`), and `a.equals(b)` is refused the same way, saying to write `a == b`. Reflection lists it like
 a written one: `Point.functions["equals"]` and `List<Integer>.functions["equals"]` answer it, and an object's
 `.functions` holds it.
@@ -613,7 +623,8 @@ a written one: `Point.functions["equals"]` and `List<Integer>.functions["equals"
   by value like any attribute, so a `deep_copy()` of a tree equals the tree.
 - A cycle (a ring of nodes, a tree whose children point back at their parent) never loops: a comparison already
   under way between the same two objects on the same thread answers `true`, so two rings are equal when every node
-  of one equals the node at the same place in the other.
+  of one equals the node at the same place in the other. This guard is the one part plain Spite cannot write, so the
+  compiler keeps it around the `equals` of any class that can reach itself, the one it writes and one you write.
 - A singleton and an enum compare as they always did: a singleton is one object per value of its arguments, an enum
   by its value.
 - A value typed by a `type` or a union compares through the class it holds: two values of the same class

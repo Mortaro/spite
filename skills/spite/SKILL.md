@@ -125,7 +125,7 @@ Leave the loop only when you need to:
   kept as written, plus what the compiler generates besides it, such as the setter a live block's attribute gets, as
   it is), the library's classes under `library/` for reading; add `--desugar` for the view with no markup and no
   sugar: tags as their calls, live blocks as their `_live_*` members, every operator as the call it makes (`a + b`
-  as `a.sum(b)`, `a[x]` as `a.get_at(x)`) and every attribute's generated `set_`/`get_` accessor (or set `var final_classes = ".spite/final"` and `var desugar = true` in `spite/build.spite`). The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
+  as `a.sum(b)`, `a[x]` as `a.get_at(x)`); both views print the accessors, `equals`, `copy` and `deep_copy` the compiler wrote into each class (or set `var final_classes = ".spite/final"` and `var desugar = true` in `spite/build.spite`). The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
   rewrites nothing (it is printed by the formatter's own printer).
 - A loaded package may reopen `Build` in its own `spite/build.spite`; a field both it and the program declare is the one
   loaded last's (the package's), so a package names its fields after itself (`assets_cooked`, never `production`).
@@ -255,7 +255,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`. The ones the compiler
   writes are functions like written ones: `has_function("set_age")` is true, `.functions` lists `get_age` and `set_age`
   after the written ones and the `equals` the compiler gives, and a call by name (`thing.set_age(3)`, a bare
-  `get_age()`) is fixed to the write or read it stands for, as a written one's is.
+  `get_age()`) is fixed to the write or read it stands for, as a written one's is. The same holds for the `equals`,
+  `copy()` and `deep_copy()` every class is given: the compiler writes them into the class as plain Spite right
+  after reading it, so a wrapper on any of them runs, reflection lists them and `--final-classes` prints them.
 - A value worked out from the object is a computed attribute: `func get_full_name(): String`, read `hero.full_name`.
   Name it for its value, never a verb (`negated`, `trimmed`, `rounded`), and read the library's the same way:
   `list.count`, `text.length`, `names.is_empty`, `vector.normalized`. In a release build the compiler renames a

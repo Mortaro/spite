@@ -573,7 +573,12 @@ its markup is printed as it is: the setter it adds for an attribute a live block
 the storage and runs `_live_0()`) is printed with the type the attribute was given (`func set_shown(value: Boolean)`)
 and its calls, and compiling the printed file gives that setter no second call. A setter that tells another class's
 live piece (`set_name`, ending in `_jsx_tell("name")`) makes its class watched as soon as the printed class is read,
-so it builds even when the program reads the class before the live piece that watches it. The `_live_*` and `_children_of_*`
+so it builds even when the program reads the class before the live piece that watches it. The members every class is
+given are printed as functions of the class too, since the compiler writes them into it right after reading it: an
+attribute's `func set_age(value: Integer)` and `func get_age(): Integer` where the class writes none and no
+`set_attribute` or `get_attribute` template, and `equals`, `copy` and `deep_copy` where it writes none
+([Every attribute has a setter and a getter](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter),
+[Every class has equals](functions_and_operators.md#every-class-has-equals)). The `_live_*` and `_children_of_*`
 members the markup becomes are not printed: compiling the printed markup makes them again, so a printed folder of a
 program with tags and live blocks builds and runs as the same program. `--desugar` is the view with no markup at
 all ([below](#see-the-classes-desugared)).
@@ -620,19 +625,14 @@ spite --final-classes=.spite/final --check
 
 `--desugar`, given beside `--final-classes`, writes the same files in the same folders, with nothing left written
 as sugar: what [Every operator is a function](functions_and_operators.md#every-operator-is-a-function) says each
-operator calls is written as that call, and every accessor the compiler writes for an attribute is printed as a
-function of its class.
+operator calls is written as that call.
 
 - `a + b`, `a - b`, `a * b`, `a / b` and `a % b` are `a.sum(b)`, `a.subtract(b)`, `a.multiply(b)`, `a.divide(b)` and
   `a.remainder(b)`, numbers included, so `count + 1` is `count.sum(1)`;
 - `a == b` is `a.equals(b)` and `a != b` is `not a.equals(b)`; `a < b` and `a > b` are `a.less_than(b)` and
   `a.greater_than(b)`, and `a <= b` and `a >= b` are `not a.greater_than(b)` and `not a.less_than(b)`;
 - `-a` is `a.negated`, the read of `get_negated()` (a written number such as `-1` stays a number);
-- `a[x]` is `a.get_at(x)`, and `a[x] = v` is the statement `a.set_at(x, v)`;
-- an attribute whose class writes no setter or getter for it, and no `set_attribute` or `get_attribute` template,
-  gets the two the compiler writes, `func set_age(value: Integer)` and `func get_age(): Integer`, after the class's own
-  functions and linked to the file of the attribute
-  ([Every attribute has a setter and a getter](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)).
+- `a[x]` is `a.get_at(x)`, and `a[x] = v` is the statement `a.set_at(x, v)`.
 
 What reads no function stays as written: `and`, `or`, `not`, `===` and `!==`, a comparison with `null`, a class test
 (`shape.class == Circle`), and the storage `attributes["age"].value`, which the accessors themselves read and write.

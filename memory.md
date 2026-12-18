@@ -170,6 +170,12 @@ func SharedLeaf() {
 true false changed shared
 ```
 
+A class that declares no `copy()` or `deep_copy()` is given them while the compiler desugars it, written as if the
+class held `func copy(): Box { return _copy_of_this() }` and `func deep_copy(): Box { return _deep_copy_of_this() }`,
+so they are ordinary functions of the class that a wrapper, reflection and `--final-classes` see. The two helpers
+they call are the compiler's: making an object without running its constructor, and the table that keeps one copy
+per object of the original, are the parts plain Spite cannot write.
+
 An attribute typed as a union or a `type` is deep copied as the class it holds when the program runs, so a `Cargo`
 holding a `Crate` gets a new `Crate`, and a union or `type` value answers `deep_copy()` itself. A `String`, a number,
 an enum value and a singleton are shared by the copy, since nothing can change them through it. A class that
