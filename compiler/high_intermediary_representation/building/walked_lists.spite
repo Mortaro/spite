@@ -489,6 +489,7 @@ func walked_declarations_over_a_type_value(
     var passing_arguments = Arguments(context, values)
     var shape = context.program.shape_keyed(shape_type.name)
     crash shape
+    fallback note_the_passed_parameters(template, holder, shape)
     var parameters = passed_parameters_of(template)
     fallback written.count() == parameters.count()
     var place = place_of_the_type(parameters, shape_type)
@@ -511,7 +512,44 @@ func walked_declarations_over_a_type_value(
     return HighIntermediaryRepresentation.Values.ShapeCall(shape, member, walked, passed)
 }
 
+# ../../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
+func note_the_passed_parameters(
+    template: Model.FunctionModel,
+    holder: Model.ClassModel,
+    shape: Model.ShapeModel,
+): Boolean {
+    var fillers = context.program.fillers_of(shape.key)
+    var templates = Templates(context, values)
+    var index = 0
+    while index < fillers.count() {
+        var filler = fillers[index]
+        if filler.kind == 'object' and context.has_a_class(filler) {
+            var filling = context.class_of(filler)
+            var attribute_index = 0
+            while attribute_index < filling.declared_attributes.count() {
+                var attribute = filling.declared_attributes[attribute_index]
+                var is_walked = not attribute.is_made_by_the_compiler() and every_other_class_has(template, attribute.name)
+                if is_walked {
+                    var copy = templates.declaration_copy_for(template, holder, filling, attribute)
+                    var key = template.key()
+                    context.declaration_walk_parameters[key] = copy.parameters
+                    return true
+                }
+                attribute_index = attribute_index + 1
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
 func passed_parameters_of(template: Model.FunctionModel): List<Model.ParameterModel> {
+    var key = template.key()
+    var resolved = context.declaration_walk_parameters[key]
+    if resolved {
+        return resolved
+    }
     var passed = List<Model.ParameterModel>()
     var bound_place = template.template_index()
     var index = 0
