@@ -142,8 +142,9 @@ and the values there: open that line, and do not add logging. The REPL is in
 [docs/repl.md](https://github.com/Spite-Language/spite_documentation/blob/master/repl.md).
 
 Write the plain, readable version first. Do not hand-optimise: the compiler fuses chains, specialises generics,
-places memory, removes what is unused and gives freed memory back to the system on its own (never pool or reuse
-objects by hand to save memory; an empty `List()` costs only the list until its first item, so make lists freely;
+places memory, removes what is unused (a branch only a constant no call passes would run included) and gives freed
+memory back to the system on its own (never pool or reuse objects by hand to save memory; an empty `List()` costs
+only the list until its first item, so make lists freely;
 an object of a class no union or `type` holds and no `.class` test names carries no class word, only its count and
 attributes).
 

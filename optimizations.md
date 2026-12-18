@@ -170,6 +170,30 @@ func points_for(golds: Integer, silvers: Integer): Integer {
 any other mention of the local (a key in a variable, a write, `count`, passing it), to a dictionary held in an
 attribute, or in an inspectable build, which keeps the dictionary a reader can inspect.
 
+### A parameter every call passes the same constant is that constant
+
+When every call of a function hands a parameter the same constant (or one of a few), and when every write of an
+attribute gives it one of a few constants, an `if` that compares them with constants (`==`, `!=`, `and`, `or`,
+`not`, `is present`, two texts compared) is answered while compiling, only the branch it takes is kept, and what
+only the other branch called is not compiled. A Linux program opens the kernel through `Linux.Kernel` for its fault
+reports, and `DynamicLibrary` then holds no other handle, so none of the loader a shared object needs is in the
+program until a `load_file` names one.
+
+```spite
+func greet(kind: String) {
+    if kind == "plain" {
+        console.print("hello")
+        return
+    }
+    shout(kind)
+}
+```
+
+A program that only ever calls `greet("plain")` has no `shout` in it. A function taken as a value, called through a
+shape or by the compiler, a constructor, and a condition that calls something are left as written, and a build
+that holds the program for a reload (`--hot-reload`, `--development`, the REPL) does not do this, so a save that
+calls `greet("loud")` runs `shout`. What you can observe: a smaller executable and the time, and nothing else.
+
 ### A function only a replaced call reached is not compiled
 
 When the compiler replaces a call (a [fused chain](#a-chain-of-filter_-steps-runs-as-one-loop), a loop

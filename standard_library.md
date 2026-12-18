@@ -64,6 +64,7 @@ code when a reload or a REPL line first reaches it.
 | `Udp.Server`, `Udp.Client`, `Udp.Datagram` | UDP datagrams over IPv4 and IPv6 | [below](#udp) |
 | `Http.Server`, `Http.Client`, `Http.Request`, `Http.Response` | HTTP/1.1, connections kept alive | [below](#http) |
 | `WebSocket.Client`, `WebSocket.Server`, `WebSocket.Connection`, `WebSocket.Message` | WebSocket (RFC 6455) over an HTTP upgrade: text and binary messages both ways, ping and close | [below](#websocket) |
+| `Window`, `Window.Event` | a window of the system's desktop (user32 on Windows; Linux is not written yet), its keyboard, pointer and size events, pointer lock and native handles for a graphics package | [below](#window) |
 | `Base64`, `Deflate`, `Zlib`, `Gzip` | bytes as base64 and base64url text; bytes compressed as raw DEFLATE, zlib and gzip | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `Cryptography.Sha256`, `Cryptography.SecureRandom`, `Cryptography.Argon2` | SHA-256 and HMAC-SHA256; bytes from the operating system's secure random source; password hashes as PHC strings, which wait like a sleep | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `DynamicLibrary` | call a native library | [foreign_libraries.md](foreign_libraries.md) |
@@ -1283,7 +1284,7 @@ kind.
 |---|---|
 | `certificate: Tls.Certificate` | the certificate it presents, with its private key; set it before listening |
 | `listen_locally(port)`, `listen_everywhere(port)`, `listen_at(address: IpAddress, port)` | listens as `Tcp.Server` does; `false` when it cannot, and while `certificate` holds no private key |
-| `accept(): Tls.Connection?` | waits for the next client and its handshake; a client whose handshake fails is closed and the wait goes on to the next one; `null` when the server is not listening |
+| `accept(): Tls.Connection?` | waits for the next client and answers it as soon as it connects; the handshake happens on the connection's first read or write, which waits as any read does, so a client that never speaks holds only its own connection; a client whose handshake fails or ends is closed there: its read answers `null` and its write `false`; `null` when the server is not listening |
 | `close()` | stops listening |
 
 | `Tls.Client` | Does |
@@ -1308,17 +1309,18 @@ tells the peer the session ended before it closes the connection.
 
 **The check is the system's.** A client trusts what the operating system trusts (on Windows the machine's and the
 user's root authorities, on Linux OpenSSL's default authorities, the system's `/etc/ssl/certs`) plus what it was told
-to `trust`, and checks the name the way browsers do. Windows checks the certificate once the handshake is over, so a
-server there may accept a connection whose client then refuses it and closes at once: its first read answers `null`,
-and a server reading until it hears a line serves the next one. On Linux the client refuses inside the handshake, so
-`accept()` never hands such a client out. A Linux machine without `libssl.so.3` (Debian's and Ubuntu's `libssl3`)
+to `trust`, and checks the name the way browsers do. Windows checks the certificate once the handshake is over and
+Linux inside it; either way the server's connection to a client that refused it is closed on its first read, which
+answers `null`, and a server reading until it hears a line serves the next one. A Linux machine without `libssl.so.3` (Debian's and Ubuntu's `libssl3`)
 connects nothing (`the TLS handshake with ... failed: this system has no libssl.so.3`) and serves nothing.
 
 **Where the key lives.** On Windows a certificate's private key is kept by the system's key storage provider while
 the `Tls.Certificate` lives, because Schannel signs with it from another process, and it is deleted when the
-certificate goes; a program that halts leaves its key behind in the user's key folder. Windows speaks TLS 1.2 for
-now. On Linux the key stays in the program's memory, in OpenSSL's hands, and goes with the certificate; Linux speaks
-TLS 1.3, or 1.2 with a peer that speaks no newer.
+certificate goes; a program that halts leaves its key behind in the user's key folder. On Linux the key stays in the
+program's memory, in OpenSSL's hands, and goes with the certificate. Both speak TLS 1.3, or 1.2 with a peer that speaks
+no newer, and nothing older; Windows speaks 1.3 where the system has it (Windows 11 and Windows Server 2022 on) and
+1.2 before that. A Windows server hands out no session tickets, so a client that writes and hangs up without reading
+loses nothing it sent.
 
 ## UDP
 
@@ -1533,6 +1535,81 @@ answers `null` with `close_code` set to that code. The codes are the protocol's 
 
 Inside a state machine the compiler writes, `receive()`, `accept` and `connect` wait the way a `Tcp.Connection` does
 ([concurrency.md](concurrency.md#what-the-compiler-does-at-a-wait)).
+
+## Window
+
+A `Window` is a window of the system's own desktop, made with user32 on Windows; on Linux it is not written yet
+(Wayland is next). It is a plain object a
+program makes and keeps; the program draws into it with a graphics package of its own, which reaches the window
+through its native handles. A window opens hidden, so a program can fill it before anyone sees it.
+
+```gdscript
+var console = Console()
+
+func Viewer() {
+    var window = Window("Viewer", 800, 600)
+    window.show()
+    var running = true
+    while running {
+        var events = window.wait_for_events()
+        var index = 0
+        while index < events.count() {
+            var event = events[index]
+            crash event
+            if event.kind == 'close_asked' {
+                running = false
+            } else if event.kind == 'key_pressed' {
+                console.print("pressed", event.key)
+            }
+            index = index + 1
+        }
+    }
+    window.close()
+}
+```
+
+| `Window` | Does |
+|---|---|
+| `Window(title, width, height)` | opens a hidden window whose inside is `width` by `height` pixels |
+| `title: String` | the title bar's text; setting it retitles the window |
+| `width`, `height: Integer` | get-only: the inside's size in pixels now, `0` once closed |
+| `scale: Float` | get-only: the display's scale, `1.0` at 96 dots per inch, `1.5` at 144 |
+| `show()`, `minimize()`, `resize(width, height)` | shows it, minimizes it, sizes its inside |
+| `events(): List<Window.Event>` | what happened since the last ask, never waiting: the form for a program drawing frames |
+| `wait_for_events(): List<Window.Event>` | waits until something happens: the form for a tool that only redraws on input |
+| `lock_pointer()`, `unlock_pointer()`, `is_pointer_locked` | [pointer lock](#pointer-lock) |
+| `close()`, `is_open` | closes it; a window is also closed when the program lets go of it |
+| `native_window`, `native_instance: Long` | Windows: the `HWND` and `HINSTANCE`, for a Vulkan surface (`vkCreateWin32SurfaceKHR`) |
+
+Closing is the program's choice: the system's close button only sends `'close_asked'`, and the window stays until
+`close()`. While the person drags the window's border, Windows runs its own loop until the drag ends; the window
+still hears every size change, and they arrive in the next `events()`.
+
+### Window events
+
+A `Window.Event` says what happened in `kind`, and the attributes that kind fills:
+
+| `kind` | Fills |
+|---|---|
+| `'resized'` | `width`, `height`: the inside's new size in pixels |
+| `'scale_changed'` | `scale`; the window has already been resized for the new display |
+| `'close_asked'` | nothing: the person asked to close it |
+| `'focus_gained'`, `'focus_lost'` | nothing: keys go to it, or stop going to it |
+| `'pointer_moved'` | `x`, `y`: where the pointer is, in pixels from the inside's top left |
+| `'pointer_pressed'`, `'pointer_released'` | `button` (`'left'`, `'right'`, `'middle'`, `'back'`, `'forward'`), `x`, `y` |
+| `'wheel_turned'` | `delta_x`, `delta_y`: notches turned, `1.0` a notch away from the person |
+| `'key_pressed'`, `'key_released'` | `key`, a `Window.Key` (`'letter_a'`, `'digit_1'`, `'f5'`, `'escape'`, `'left'`, ...; `'other'` for the rest), `scan_code`, the key's place on the keyboard, and `is_repeat` when a held key repeats |
+| `'text_typed'` | `text`: what the keys typed, after the keyboard layout and dead keys; one character an event |
+| `'pointer_moved_by'` | `delta_x`, `delta_y`: how far the mouse moved, only while the pointer is locked |
+
+A key press and the text it types are separate events: a game reads `'key_pressed'` and its `key`, which stay the
+same on every layout's place, and a text field reads `'text_typed'`.
+
+### Pointer lock
+
+`lock_pointer()` hides the pointer, keeps it inside the window, and reports the mouse's raw movement as
+`'pointer_moved_by'` events, which keep coming at the screen's edge: what a first-person camera reads.
+`unlock_pointer()` gives the pointer back. The lock holds while the window has focus, and comes back with it.
 
 ## Bytes are a `Buffer`
 
