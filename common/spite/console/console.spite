@@ -9,8 +9,9 @@ type Printable {
     to_string: Spite.Function<String>
 }
 
-type Debuggable {
-    to_debug: Spite.Function<String>
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#console
+type Shown {
+    class: Class
 }
 
 var _escape = 27
@@ -30,12 +31,14 @@ func error(...values: List<Printable>) {
     _write_values('error', "\n", values)
 }
 
-func debug(...values: List<Debuggable>) {
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#console
+func debug(...values: List<Shown>) {
     var line = ""
     var index = 0
     while index < values.count {
         var value = values[index]
-        var text = value.to_debug()
+        var description = Description()
+        var text = description.of(value)
         if index > 0 {
             line = "{line} {text}"
         } else {
