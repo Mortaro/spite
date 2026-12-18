@@ -69,7 +69,9 @@ them, and to go back you add a negative `Duration`: `moment + -hour`. An `Instan
 `'hours'`, and never days: `Duration(1, 'days')` is the error "'days' is not a value of the enum 'Unit', whose values
 are 'nanoseconds', 'microseconds', 'milliseconds', 'seconds', 'minutes', 'hours'", which is how every enum refuses a
 value it does not have. `total(unit)` is the whole length in one unit, and `part(unit)` is one component of it written as
-hours, minutes, seconds and a fraction; both round toward zero and keep the sign.
+hours, minutes, seconds and a fraction; both round toward zero and keep the sign. `fraction(unit)` is the whole
+length in one unit as a `Float`, keeping what `total` drops: 1500 milliseconds is `1.5` seconds, the amount an
+animation or a frame step multiplies by.
 
 ```gdscript title=time_instants/time_instants.spite entry
 var console = Console()

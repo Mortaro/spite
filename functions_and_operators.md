@@ -399,6 +399,9 @@ is compiled once for each type a call hands it: `shown(cat)` with `func shown(na
 Each copy is checked as if it were written for that type, so a body that does not fit a copy is a compile error at
 the line in the body, naming the copy and the call that made it. Copies whose machine code comes out the same are
 one function in the executable ([optimizations.md](optimizations.md#functions-whose-machine-code-is-the-same-are-one)).
+A parameter that is a function answering a `union` or a `type` is copied the same way for a function whose answer fits
+it, taking the same parameters: `places.sort_by(distance_of)` with `func distance_of(place: Place): Float` calls a copy of
+`sort_by(measure: Function<Place, Number>)` whose `measure` answers a `Float`.
 
 ```spite
 type Stocked {
@@ -651,7 +654,7 @@ object, not two equal ones, and `a !== b` is its opposite, the way `!=` is the o
   since they are never the same object: `'===' asks whether two names hold the very same object, and a 'Crate' is
   never the same object as a 'Box'`;
 - on a value typed by a `type` beside a class that has the `type`'s members (a class without them is never the
-  same object: `lamp.node.parent === holder.node`, a `Spite.Tree.Placed` beside a `Node`, is the error above), on a
+  same object: `lamp.node.parent === holder.node`, a `Spite.Tree.Placed` beside a `TreeNode`, is the error above), on a
   function value (the same function on the very same instance), and on a value of a union whose every member is a
   class, beside any value it may hold: `part === wanted` with a `Part` from a `List<Part>`, `held === apple` with a `Fruit`, with no
   `if part.class == Label` first;
@@ -1009,7 +1012,7 @@ func ReadOnlyError() {
 A value worked out from an object's state is read like an attribute, so a function with no parameters that answers
 a value and changes nothing is a getter. The compiler rewrites one written as a function: `func full_name()` becomes
 `func get_full_name()`, and every `full_name()` in the program becomes the read `full_name`, with one `fixed:` line
-for the function. A verb is named for its value: `negate()` becomes `get_negated()`, read `negated`, and so do
+for the function. A verb is named for its value: `negated` becomes `get_negated()`, read `negated`, and so do
 `trim`, `truncate`, `round`, `pluralize` and `singularize` (`trimmed`, `truncated`, `rounded`, `plural`, `singular`).
 
 ```gdscript title=computed_attribute_doc/hero.spite
@@ -1053,7 +1056,7 @@ function stays a function when:
 A value read with parentheses is a call of nothing, so `hero.full_name()` where the class answers `full_name` as a
 getter or an attribute is rewritten to `hero.full_name` (`fixed: 'hero.full_name()' calls what Hero answers as an
 attribute; wrote 'hero.full_name'`), and an old verb is read by its value's name (`text.trim()` becomes
-`text.trimmed`, and `speed.negate()` the operator, `-speed`). Where no fix can be written it is the error `a Hero answers 'full_name' as an attribute, not a
+`text.trimmed`, and `speed.negated` the operator, `-speed`). Where no fix can be written it is the error `a Hero answers 'full_name' as an attribute, not a
 function: write 'hero.full_name', with no parentheses`.
 
 Only the program's own files are rewritten; the standard library's are written as getters already (`list.count`,
@@ -1076,7 +1079,7 @@ form can be written), so every program says the same thing the same way and a re
 | `a.equals(b)` / `not a.equals(b)` | `a == b` / `a != b` |
 | `a.is_same_instance(b)` / `not a.is_same_instance(b)` | `a === b` / `a !== b` |
 | `a.less_than(b)` / `a.greater_than(b)` | `a < b` / `a > b` |
-| `a.get_negated()`, and the old `a.negate()` | `-a` |
+| `a.get_negated()`, and the old `a.negated` | `-a` |
 
 ```gdscript title=operator_by_name/money.spite
 var cents: Integer

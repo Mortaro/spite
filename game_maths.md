@@ -7,7 +7,8 @@ rendering need, and `Random`, the seeded generator a game rolls with. They are p
 nothing else, so each becomes just its numbers as bytes (`var bytes: Buffer = position` makes 12 bytes for a `Vector3<Float>`, 64 for a
 `Matrix4<Float>`), the vectors, matrices and quaternions are fixed size, which a [list](collections.md#one-list) can lay out
 flat, and a program that uses none of them carries none of their code. They are built on the number classes' own
-maths (`square_root`, `sine`, `arc_cosine`, see [values_and_types.md](values_and_types.md#maths-functions))
+maths (`square_root`, `arc_cosine`, see [values_and_types.md](values_and_types.md#maths-functions)) and on
+[angles](#angles) (`sine`)
 and every name is spelled out in full, except the type names themselves.
 
 ## Vectors
@@ -18,18 +19,24 @@ each answering a new vector: `+` is `sum`, `-` `subtract`, `*` and `/` work part
 `==` compares every part. Scaling by a number is `scaled(factor)`, since one name is one function and `*` already
 takes a vector.
 
-A vector holds any number class: `Vector2`, `Vector3` and `Vector4` are generic over a class that fits the
-[`type` each declares](values_and_types.md#a-number-library-declares-the-type-it-needs) (`Vector3Component` in `Vector3`, each with the
+A vector holds any number class: `Vector2`, `Vector3` and `Vector4` are generic over
+[`Number`](values_and_types.md#a-number-library-declares-the-type-it-needs), the type every number class is (the
 operators, `equals`, `minimum`, `maximum` and `absolute`), taken from the parts it is made with, so
 `Vector3(1.0, 2.0, 2.0)` is a `Vector3<Float>`, `Vector2(5, 1)` a `Vector2<Integer>`, and a `Vector3<Double>` keeps
 `Double`'s precision. There is no `Vector3i` or `Vector3d`: the class is written out where a type is named,
 `func move(by: Vector3<Float>)`, and each class is its own packed copy of the code. A class that does not fit is
-refused where the vector is made: `Vector3<String>` is "'String' does not fit type 'Vector3Component', which 'Vector3'
+refused where the vector is made: `Vector3<String>` is "'String' does not fit type 'Number', which 'Vector3'
 requires of $number_type: it has no function 'subtract'", and `Vector3i` is an unknown type.
 
 `linear_interpolate(target, amount)` is this vector at 0 and `target` at 1, and it does not clamp: 2 goes as far
-past `target` as `target` is from the start, and -1 goes backwards. `cross` is for `Vector3` only; a `Vector2` and a
-`Vector4` have no `cross`. `normalized` of the zero vector stays the zero vector rather than becoming
+past `target` as `target` is from the start, and -1 goes backwards. A `Vector3`'s `cross(other)` is the vector square
+to both; a `Vector2`'s is the number `x * other.y - y * other.x`, positive when `other` turns counterclockwise from
+it, and a `Vector4` has none. A `Vector2` also has `perpendicular()`, itself turned a quarter counterclockwise
+(`(-y, x)`), and `rotated(angle)`, itself turned counterclockwise by `angle` radians, a number of its own class
+([angles](#angles)). A `Vector3` reads its parts by index too, `position[1]` being `y` (`null` outside 0 to 2,
+narrowed like any `[ ]`), and `largest_component()` and `smallest_component()` answer its largest and smallest part.
+`point.closest_point_on_segment(start, end)`, on a `Vector2` and a `Vector3`, is the point of the segment nearest
+`point`: an end when `point` lies beyond it, and `start` when the segment is a single point. `normalized` of the zero vector stays the zero vector rather than becoming
 not-a-number, and `length_squared` and `distance_squared_to(other)` skip the square root. `minimum` and `maximum` work part by part and pass not-a-number on, as the number
 classes do: a `nan` part stays `nan` in the answer, it is not ignored in favour of the other vector's part.
 
@@ -163,6 +170,51 @@ func DoublePrecision() {
 kept true
 ```
 
+## Angles
+
+An angle is a `Radians` or a `Degrees`, each holding one `Float`, `amount`, so a number is never guessed to be in
+one unit or the other. Each has a conversion from the other ([classes_and_files.md](classes_and_files.md#constructors-conversions-and-presets)),
+so one is made from the other like any conversion: `var turned: Radians? = Degrees(90.0)` is a quarter turn, narrowed
+before use like any conversion's answer. `sine`, `cosine` and `tangent` are the angle's and
+answer a `Float`, the same digits a `Double`'s answer rounds to; a `Float` has none of them ("a Float has no
+function 'sine': an angle is a Radians or a Degrees, ..."), while a `Double` keeps its own, the base maths. A
+`Float`'s `arc_sine`, `arc_cosine`, `arc_tangent` and `rise.arc_tangent_over(run)` answer a `Radians`. Two
+angles of a unit add and subtract (`+`, `-`), scale by a `Float` (`*`, `/`), negate, and compare (`==`, `<`, `>`);
+its text, `String(from: angle)`, is the amount alone. A vector, matrix or quaternion takes its angles as plain numbers of its own class
+in radians (`set_axis_angle(axis, angle)`, `set_perspective(field_of_view, ...)`), so a `Double` rotation keeps its
+precision: pass `angle.amount`.
+
+```gdscript title=game_angles/game_angles.spite entry
+var console = Console()
+
+func GameAngles() {
+    var right = Degrees(90.0)
+    var turned: Radians? = right
+    crash turned
+    var flat = Degrees(0.0)
+    var level = flat.cosine
+    console.print("{turned} {level}")
+    var ratio = 1.0
+    var arc = ratio.arc_tangent
+    var arc_degrees: Degrees? = arc
+    crash arc_degrees
+    var slope_degrees = Degrees(30.0)
+    var slope: Radians? = slope_degrees
+    crash slope
+    var height = height_of(slope, 2.0)
+    console.print("{arc_degrees} {height}")
+}
+
+func height_of(angle: Radians, length: Float): Float {
+    var sine = angle.sine
+    return sine * length
+}
+```
+```output
+1.5707964 1
+45 1
+```
+
 ## Rotations
 
 A `Quaternion<Float>()` is no rotation, and `set_identity()` sets one back. `set_axis_angle(axis, angle)` turns by
@@ -204,8 +256,12 @@ true true (0, 0, 0, 1)
 
 `AxisAlignedBox(lowest, highest)` is a box along the axes, held as six `Float`s, `lowest_x` to `highest_z`, and read
 back as vectors with `lowest` and `highest`: `contains(point)`, `intersects(other)`,
-`united(other)`, `including(point)`, `center`, `size`, and `transformed(matrix)`, the box that holds the
-turned and moved one. A `Plane()` is set with `set_point_normal(point, normal)` or `set_parts(x, y, z,
+`united(other)`, `including(point)`, `center`, `size`, `expanded(margin)`, the box grown by `margin` on every
+side, `closest_point(point)`, the point of the box nearest `point` (the point itself when it is inside), and
+`transformed(matrix)`, the box that holds the turned and moved one. `AxisAlignedBox.Empty()` is the box of no
+points, its lowest corner at the largest `Float` and its highest at the smallest, so `including` and `united` grow it
+from nothing, and a list of points converts to the box around them, `var around: AxisAlignedBox? = points`, `null`
+for an empty list. A `Plane()` is set with `set_point_normal(point, normal)` or `set_parts(x, y, z,
 distance)`, and `signed_distance_to(point)` says how far in front of it a point is (negative behind it). A plane is its
 `normal_x`, `normal_y`, `normal_z` and `distance`: the points where the normal's dot product with the point, plus
 `distance`, is 0. A new
@@ -218,8 +274,11 @@ matrix`, and culls: `contains_point`, `intersects_sphere(center, radius)` and `i
 farthest along each plane's normal, so it may keep a box that is only near a corner of the frustum, and never drops
 one that is inside. Planes, boxes, rays and frustums work in `Float`: a `Vector3<Double>` handed to one is the error
 "a Vector3<Double> cannot be used where a Vector3<Float> is needed". A `Ray(origin, direction)` picks:
-`hit_plane(plane)`, `hit_box(box)` and `hit_triangle(first, second, third)` answer how far along the ray the hit is,
-as a `Float?` that is `null` when there is none: a miss is an answer, not a failure. The direction does not have to
+`hit_plane(plane)` and `hit_triangle(first, second, third)` answer how far along the ray the hit is, as a `Float?`
+that is `null` when there is none: a miss is an answer, not a failure. `hit_box(box)` and
+`hit_sphere(center, radius)` answer a `RayHit?`, its `along`, how far, and its `normal`, the unit normal of the face
+or the sphere's surface where the ray meets it, pointing out of the box or sphere (for a ray starting inside, the
+face it leaves by; `(0, 0, 0)` for a ray with no direction). The direction does not have to
 be of length 1, and the distance is counted in lengths of it, so a direction of length 2 halves the number. A ray
 parallel to a plane, passing beside a box, or pointing away from a triangle misses; a triangle is hit from either
 side. `origin` and `direction` read the ray back as vectors, `point_at(distance)` is the point that far along,
@@ -239,7 +298,7 @@ func GamePickingBasics() {
     var ray = Ray(origin, forward)
     var hit = ray.hit_box(box)
     if hit {
-        console.print("hit {hit} away, at {ray.point_at(hit)}")
+        console.print("hit {hit.along} away, at {ray.point_at(hit.along)}, facing {hit.normal}")
     }
     var backward = Vector3(0.0, 0.0, 1.0)
     var away = Ray(origin, backward)
@@ -252,7 +311,7 @@ func GamePickingBasics() {
 }
 ```
 ```output
-hit 4 away, at (0, 0, 1)
+hit 4 away, at (0, 0, 1), facing (0, 0, 1)
 nothing behind
 ```
 
@@ -270,7 +329,10 @@ else (a wrong count of digits or numbers, a letter where a number goes, a missin
 `to_hexadecimal_string()`, which adds two digits for alpha when alpha is below 1 (`#33669940`).
 A colour writes itself back as `to_hexadecimal_string()`, `to_rgb_string()` and `to_hsl_string()`, and
 `to_linear()` and `to_standard_rgb()` convert between the sRGB a picker or a texture holds and the linear light a
-shader adds up, leaving alpha alone. The channels are not clamped when set (`Color(2.0, -1.0, 0.5, 1.0)` reads back
+shader adds up, leaving alpha alone. `luminance()` is the brightness the eye sees, `0.2126 * red + 0.7152 * green +
+0.0722 * blue`, of the channels as they are, so it is the relative luminance of a linear colour: ask
+`color.to_linear().luminance()` of an sRGB one. `scaled(factor)` multiplies red, green and blue by `factor` and keeps
+alpha, and `a * b` (`multiply`) multiplies channel by channel, alpha included, as a tint or a light does. The channels are not clamped when set (`Color(2.0, -1.0, 0.5, 1.0)` reads back
 as it was given, and so do the results of `linear_interpolate`); writing clamps each channel, alpha included, to 0 to 1 and rounds it
 to a byte, so that colour is `#ff0080`. Read from text, a channel above 255 or below 0 is held at the end
 (`rgb(300, -5, 0)` is `rgb(255, 0, 0)`) and a hue may be any number of turns, negative or past 360. `==` is exact:

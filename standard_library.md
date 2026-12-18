@@ -37,7 +37,8 @@ code when a reload or a REPL line first reaches it.
 | Class | What it is | Page |
 |---|---|---|
 | `String` | immutable text | [below](#string) |
-| `Integer`, `Long`, `Float`, `Double`, `Boolean`, ... | numbers, as classes, with their maths (`square_root`, `sine`, `Float.Pi()`, ...) | [values_and_types.md](values_and_types.md#numbers-are-classes), [maths](values_and_types.md#maths-functions) |
+| `Integer`, `Long`, `Float`, `Double`, `Boolean`, ... | numbers, as classes, with their maths (`square_root`, `Float.Pi()`, ...) | [values_and_types.md](values_and_types.md#numbers-are-classes), [maths](values_and_types.md#maths-functions) |
+| `Radians`, `Degrees` | angles, each converting to the other, with `sine`, `cosine` and `tangent` | [game_maths.md](game_maths.md#angles) |
 | `Nothing` | the language's one empty union, declared in the library's `Spite` class: it holds no value (what a function that answers nothing returns) | [values_and_types.md](values_and_types.md#nothing) |
 | `List<T>`, `Dictionary<Key, Value>` | containers, and the member templates | [collections.md](collections.md) |
 | `Observer<Value>`, `ListChange<T>`, `DictionaryChange<Key, Value>` | telling readers that something changed, and what a list or a dictionary changed | [collections.md](collections.md#observer-tells-who-subscribed) |
@@ -55,7 +56,7 @@ code when a reload or a REPL line first reaches it.
 | `Reload` | how many reloads a `--hot-reload` program has swapped in, and which classes they rebuilt | [repl.md](repl.md#knowing-what-a-reload-rebuilt) |
 | `Json` | a JSON value: any value converts to one and back, `json["key"]` looks up a field, `json.text` writes JSON text and `Json().parse(text)` reads it | [json.md](json.md) |
 | `Buffer` | bytes, and the numbers and text laid out in them, in either byte order, read at a position; any value converts to bytes and back, for Spite programs talking to each other and for files ([json.md](json.md#write-and-read-bytes)) | [below](#bytes-are-a-buffer) |
-| `Vector2`, `Vector3`, `Vector4`, `Matrix3`, `Matrix4`, `Quaternion`, `AxisAlignedBox`, `Plane`, `Frustum`, `Ray`, `Color`, `CubicBezier`, `Easing`, `Noise` | game maths: points, directions, transforms, rotations, culling and picking, colours in the web's formats, curves, easings and noise | [game_maths.md](game_maths.md) |
+| `Vector2`, `Vector3`, `Vector4`, `Matrix3`, `Matrix4`, `Quaternion`, `AxisAlignedBox`, `Plane`, `Frustum`, `Ray`, `RayHit`, `Color`, `CubicBezier`, `Easing`, `Noise` | game maths: points, directions, transforms, rotations, culling and picking, colours in the web's formats, curves, easings and noise | [game_maths.md](game_maths.md) |
 | `Random`, `Random.Bag<T>` | a seeded generator for games (xoshiro256\*\*, the same sequence for a seed on every machine): numbers in a range, chances, positions, shuffled orders, directions and rotations, and a bag that draws each item once; not for secrets | [game_maths.md](game_maths.md#random-numbers) |
 | `IpAddress` | an IPv4 or IPv6 address, read from text, resolved from a host name, written back as text | [below](#ipaddress) |
 | `Tcp.Server`, `Tcp.Client`, `Tcp.Connection` | TCP over IPv4 and IPv6: listen, accept, connect, lines and bytes | [below](#tcp) |
@@ -67,7 +68,7 @@ code when a reload or a REPL line first reaches it.
 | `Cryptography.Sha256`, `Cryptography.SecureRandom`, `Cryptography.Argon2` | SHA-256 and HMAC-SHA256; bytes from the operating system's secure random source; password hashes as PHC strings, which wait like a sleep | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `DynamicLibrary` | call a native library | [foreign_libraries.md](foreign_libraries.md) |
 | `Windows.Kernel32`, `Linux.Kernel`, ... | the system libraries the standard library calls, one singleton each | [foreign_libraries.md](foreign_libraries.md#the-windows-and-linux-namespaces) |
-| `Node` | a place in a tree of objects a class joins by declaring `var node = Node(this)` (the tree's type is the library's `Spite.Tree.Placed`, or the one a library names): the tags place it, and lookups by class or `type` find the objects above and below | [markup.md](markup.md#a-tree-the-language-keeps) |
+| `TreeNode` | a place in a tree of objects a class joins by declaring `var node = TreeNode(this)` (the tree's type is the library's `Spite.Tree.Placed`, or the one a library names): the tags place it, and lookups by class or `type` find the objects above and below | [markup.md](markup.md#a-tree-the-language-keeps) |
 | `Class`, `Function`, ... | reflection | [reflection.md](reflection.md) |
 
 The other files of the library are the machinery these are built from, such as the time-zone readers, or the code the compiler's own output calls, such as `Spite.Taking` and `Spite.Taken<T>` for tags a running piece takes back ([markup.md](markup.md#a-tag-made-while-a-piece-runs-is-taken-back)). They are ordinary classes a program can read and the REPL can inspect, which a program
@@ -176,6 +177,8 @@ ADA 3 null da d
 | `byte_at(index)` | `Integer` | the byte itself; below 0 or past the end halts, naming the index and the length |
 | `contains(text)`, `starts_with(text)`, `ends_with(text)` | `Boolean` | |
 | `index_of(text)` | `Integer?` | the byte where `text` first starts; `null` when it is absent |
+| `last_index_of(text)` | `Integer?` | the byte where `text` last starts; `null` when it is absent |
+| `runes()` | `List<Rune>` | every character in order, each a [`Rune`](#rune); walk it with `each` or a `while` |
 | `replace(from, to)` | `String` | replaces every occurrence |
 | `trimmed`, `upper_case`, `lower_case` | `String` | |
 | `split(separator)` | `List<String>` | an empty separator, `split("")`, gives one text per character |
@@ -310,12 +313,13 @@ func describe(attribute: Attribute<Console.Printable>) {
 ## Maths
 
 The maths of a game or a renderer are members of the number classes, spelled out in full
-([values_and_types.md](values_and_types.md#maths-functions) teaches them): `square_root`, `sine`, `arc_tangent_over(run)`,
+([values_and_types.md](values_and_types.md#maths-functions) teaches them): `square_root`, `arc_tangent_over(run)`,
 `power(exponent)`, `logarithm`, `ceiling`, `absolute`, `minimum(other)`, `is_not_a_number`. Another language's short
 name called on a number is renamed to the Spite one with a `fixed:` line: `side.sqrt()` becomes `side.square_root`
 ("Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated; renamed it"), and so are `sin`, `cos`, `tan`, `asin`, `acos`, `atan`,
 `atan2`, `pow`, `exp`, `log`, `ln`, `log2`, `log10`, `ceil`, `trunc`, `fabs`, `min`, `max`, `isnan`, `isinf` and
-`isfinite`. There is no `fused_multiply_add`: the compiler assumes no fused multiply-add instruction of the machine
+`isfinite`, except that `sin`, `cos` and `tan` on a `Float` are refused with words naming `Radians`, since a
+`Float` is no angle ([game_maths.md](game_maths.md#angles)). There is no `fused_multiply_add`: the compiler assumes no fused multiply-add instruction of the machine
 it builds for, so it would be a slow exact routine, a cost a reader would not expect from one multiply and add.
 
 Floats keep infinity and not-a-number, so every edge answers the IEEE 754 value (`(-1.0).square_root` is
@@ -338,11 +342,20 @@ What each one answers at its edges, on a `Float` or a `Double`:
 | `rounded` | half away from zero: `2.5` is `3`, `-2.5` is `-3` |
 | `minimum(other)`, `maximum(other)` | not-a-number when either side is it |
 | `clamp(low, high)` | not-a-number when any operand is it; `high` wins when `low` is above it |
+| `distance_to(other)` (a `Float`) | the gap either way, `(other - this).absolute`; not-a-number when either side is it |
+| `linear_interpolate(target, amount)` (a `Float`) | this at `0` and `target` at `1`, not clamped, as a vector's |
+| `sign()` (a `Float`) | `1`, `-1`, or the value itself at `0`, `-0` and not-a-number |
 
-The sine, cosine and tangent take an angle in radians. On a whole number, `clamp(low, high)` also lets `high` win
+Whether two decimals are close is written with the gap, `a.distance_to(b) < tolerance`; there is no `is_near`, so
+there is one way to ask it. A whole number divided rounding up, the pages a count of items fills, is
+`count.divided_rounding_up(per_page)`: `(7).divided_rounding_up(2)` is `4`, `(-7).divided_rounding_up(2)` is `-3` (up,
+toward the larger number), and a divisor of `0` halts like any division by zero.
+
+The sine, cosine and tangent are an angle's, a `Radians` or a `Degrees`, and a `Double`'s
+([game_maths.md](game_maths.md#angles)); a `Float`'s arcs answer a `Radians`. On a whole number, `clamp(low, high)` also lets `high` win
 when `low` is above it, and `minimum(other)` and `maximum(other)` cast `other` to the receiver's type first, like any
 argument, so a `Byte`'s `minimum(300)` is a compile error, and so is an `Integer` the compiler cannot prove fits a `Byte`. A call whose operands
-are all constants, `(0.5).sine` or `Float.Pi().cosine`, is worked out while compiling, with the same answer the
+are all constants, `Radians(0.5).sine` or `Double.Pi().cosine`, is worked out while compiling, with the same answer the
 program would have computed.
 
 ## Paths

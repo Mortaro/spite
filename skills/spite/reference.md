@@ -386,7 +386,9 @@ its read is the error everywhere.
 ## Values
 
 - Numbers: `Integer` (32 bit, the default), `Long`, `Tiny`, `Short`, `Byte`, `UnsignedShort`, `UnsignedInteger`,
-  `UnsignedLong`, `Float` (the default for decimals), `Double`. `Boolean`. `String` (double quotes only; escapes
+  `UnsignedLong`, `Float` (the default for decimals), `Double`. A decimal is always written with its point, never
+  as a whole number: `speed * 2.0`, `half_of(4.0)`, `Vector3(1.0, 2.5, 0.0)`, `1.0..2.5` (a whole number where a
+  `Float` or `Double` is meant is rewritten with `fixed:`; generic code and a walk's copy per attribute keep their `0`). `Boolean`. `String` (double quotes only; escapes
   `\n`, `\t`, `\r`, `\\`, `\"` and `\{` for a literal brace, in any order: `"\\\{"` is a backslash and a brace; a
   text inside a hole keeps its own escapes and holes). One character is a `Rune`: `text[index]` is the `Rune?` starting
   at byte `index` (`null` out of range or inside a character), `rune.unicode` its Unicode number (`"é"` is 233),
@@ -458,11 +460,16 @@ its read is the error everywhere.
   last bits of a decimal result are never a promise: loops may fuse multiply-adds and reorder sums, except a loop
   that compares decimals with `==` or `!=`.
 - Maths is functions on the numbers too, every name in full, never a `Math` class: on a `Float` or `Double`
-  `square_root`, `sine`, `cosine`, `tangent`, `arc_sine`, `arc_cosine`, `arc_tangent`,
+  `square_root`, `arc_sine`, `arc_cosine`, `arc_tangent` (on a `Float` the arcs answer a `Radians`),
   `rise.arc_tangent_over(run)` (C's `atan2(rise, run)`), `power(exponent)`, `exponential`, `logarithm`
   (natural), `logarithm_base_2`, `logarithm_base_10`, `floor`, `ceiling`, `rounded`, `truncated`,
   `absolute`, `minimum(other)`, `maximum(other)`, `clamp(low, high)`, `is_finite`, `is_infinite`,
-  `is_not_a_number`; on a whole number `absolute`, `minimum`, `maximum`, `clamp`. `square_root` is one instruction and
+  `is_not_a_number`, and on a `Float` `distance_to(other)` (closeness is `a.distance_to(b) < tolerance`, no
+  `is_near`), `linear_interpolate(target, amount)` and `sign()`; on a whole number `absolute`, `minimum`, `maximum`,
+  `clamp`, and `divided_rounding_up(by)` on an `Integer`. Angles are `Radians` and `Degrees` (one `Float`,
+  `amount`; each converts to the other, so either is taken where the other is wanted): `sine`, `cosine` and
+  `tangent` are the angle's and a `Double`'s, never a `Float`'s (`var angle = Radians(value)`, then
+  `angle.sine`); vectors, matrices and quaternions take their angles as numbers in radians. `square_root` is one instruction and
   the rest are the standard library's own Spite code, the same bits on every system (no C runtime); do not write your own `sine` or square root from a series. Constants are presets, called on the
   class: `Float.Pi()`, `Float.Tau()`, `EulerNumber()`, `Infinity()`, `NotANumber()`, `Largest()`, `Smallest()` (the most
   negative), and `Integer.Largest()`, `Long.Smallest()` and so on (`angle.pi` and `Float.pi` are rewritten to `Float.Pi()`,
@@ -632,7 +639,8 @@ its read is the error everywhere.
   (`fixed:`). To call a function of yours with each element, pass it: `names.each(say_hello)`,
   `names.filter(is_short)`, and `any`, `all`, `count`, `find` (the first element it is true
   for, a `T?`), `sort_by` and `sum_by` the same way (`sum_by` totals in the number class its function answers,
-  `Float`, `Long` or `Integer`, and a function answering anything else, a `T?` included, is refused), on a list of anything (a `Dictionary` takes only `each`, `filter` and `sum_by`,
+  `Float`, `Long` or `Integer`, and a function answering anything else, a `T?` included, is refused; `sort_by`
+  takes a function answering any number and sorts by that class's own keys), on a list of anything (a `Dictionary` takes only `each`, `filter` and `sum_by`,
   through its values; ask `dictionary.values.any(f)` for the others), chained with the member
   templates or not (`people.filter_active().each(greeter.greet)`). The function takes the element as its only
   argument and is bound to its instance: `greeter.greet` is `greeter`'s, and a library value's works the same:
@@ -644,8 +652,10 @@ its read is the error everywhere.
   `map_with_index(f)` / `each_with_index(f)` hand it the index too, from 0 (`f(name, index)`). A member of the
   element is still collected with `map_<members>()`, and a value computed from the element alone can be a read-only
   attribute (`get_double()`) collected with `map_doubles()`. A value that needs more than the element and its index
-  is collected by a `while`. Ranges: `Range(from, to, step)` is the whole numbers from `from`, `step` apart, `to`
-  included when the walk lands on it (`Range(0, 10, 5)` is 0, 5, 10; `Range(3, 1, -1)` is 3, 2, 1); one that
+  is collected by a `while`. Ranges: `Range(from, to, step)` is the numbers from `from`, `step` apart, `to`
+  included when the walk lands on it (`Range(0, 10, 5)` is 0, 5, 10; `Range(3, 1, -1)` is 3, 2, 1); it is generic
+  over `Number` (`Range(0.0, 2.0, 0.5)` is a `Range<Float>`, `1.0..2.5` too, `1..3` a
+  `Range<Integer>`; `count` stays an `Integer`); one that
   cannot reach `to` is empty (`Range(0, -1, 1)`); a step of 0 written out is an error, computed it halts. `from..to`
   is `Range(from, to, 1)`, both ends included (`1..3` is 1, 2, 3; `0..count - 1` the indices of `count` elements,
   `..` looser than arithmetic, tighter than comparisons); a written `Range(a, b, 1)` is rewritten to `a..b`
@@ -764,14 +774,15 @@ its read is the error everywhere.
   the same way, and a variadic parameter when every value given is of one class (`shout("a", "b")` calls a copy taking a `List<String>`; mixed classes reach it as written); a conversion meets only the exact class it names and a preset takes no argument, so neither has a copy; a parameter the body assigns or copies into an untyped
   local (`var current = node`) keeps its declared type in every copy. A copy calling a function already copied on
   the way to it with bigger types (a recursion that wraps its argument in a list) calls it as written, so copies end.
-- No value or constraint is typed `Number`. Write number code as a generic class that declares the `type` its codegen
-  value needs, listing only what it uses (`generic $number_type: Measure` with `type Measure { sum: Function<Measure, Measure> }`);
-  every number class (`Tiny` to `Double`, not `Boolean`) has the operators' functions, `sum` to `remainder`,
-  `less_than`, `greater_than`, and so may a class of your own (a custom math library). Ask
-  `$value_type.satisfies_type(Number)` (never ten comparisons) to tell a number apart in a walk: it takes any class
-  answering a number's operators (`sum`, `subtract`, `multiply`, `divide`, `remainder` taking and answering the
-  class, `equals`, `less_than`, `greater_than` answering a `Boolean`). There is no `is_number`: Spite code asks what
-  a class can do, never how it is stored.
+- `Number` is the `type` every number class is, declared by the `Spite` root class: `sum`, `subtract`, `multiply`,
+  `divide`, `remainder`, `minimum`, `maximum` taking and answering a number, `absolute`, and `equals`, `less_than`,
+  `greater_than` answering a `Boolean`. Every number class (`Tiny` to `Double`, not `Boolean`) fits it, and so may a
+  class of your own (a custom math library). Write number code generic over it (`generic $number_type: Number`, as
+  `Vector2`/`Vector3`/`Vector4` are) or take a `Number` parameter (`func larger_of(first: Number, second: Number)`),
+  copied per number class it is given, so nothing is boxed; a class may still declare a narrower `type` listing only
+  what it uses. A function passed where a `Function<T, Number>` is wanted may answer any number class (`sort_by`).
+  Ask `$value_type.satisfies_type(Number)` (never ten comparisons) to tell a number apart in a walk. There is no
+  `is_number`: Spite code asks what a class can do, never how it is stored.
   Inside a `type`, its own name in a member means the `type` (any value fitting it), not the class being checked:
   `type Component { render: Function<Component?> }` is met by `render(): Component?` answering any other
   component, and by a `render(): Card?` answering a class that fits. A function's parameters must be exactly the
@@ -991,9 +1002,8 @@ its read is the error everywhere.
   `attribute.name == "health"` and `attribute.class == List<Integer>`, which compares the generic arguments too
   (`List<String>` is false; `attribute.class == List` is any list), so the branch not taken is never compiled.
   `attribute.class.satisfies_type(Number)` folds the same way: whether the class can stand in for a type, given by
-  name (a `type`, a union, a class, or `Number`, the compiler's own type of a number's operators, which
-  every number class `Byte` to `Double` and a program's own number class with them satisfy; `Number` cannot be
-  declared or hold a value). On a named value's class known only at run time (`held.class.satisfies_type(Named)`)
+  name (a `type`, a union, a class, or `Number`, the root class's type of a number's operators, which
+  every number class `Byte` to `Double` and a program's own number class with them satisfy). On a named value's class known only at run time (`held.class.satisfies_type(Named)`)
   it is tested while running against the fitting classes; on the class of something holding a call it is a compile
   error: hold the value in a local first. A test folds however it is
   written: inline, in `and`/`or`/`not`, behind a `fallback`, or through a function of the same class whose body is one
@@ -1147,7 +1157,7 @@ its read is the error everywhere.
   stops the compiler sharing a copy with its original. `===` on a number, `Boolean`, `String` or enum
   is the error `'===' asks whether two names hold the very same object, and a 'Integer' is a value, not
   an object: compare it with '=='`; two classes that are never one object are refused too, and so is a `type`
-  beside a class without its members (`lamp.node.parent === holder.node`: a `Node` is never a `Spite.Tree.Placed`), and
+  beside a class without its members (`lamp.node.parent === holder.node`: a `TreeNode` is never a `Spite.Tree.Placed`), and
   `a.is_same_instance(b)` written is rewritten to `a === b` for you (`fixed: 'a.is_same_instance(b)' is what '===' calls; wrote 'a === b'`). `a == b` is `a.equals(b)`: the right side casts to what `equals` takes (the class itself when it has no
   `equals`) like any argument, so `price == "10"` needs `func Price(from: String): Price?` and without it is the error
   `a String cannot be used where a Price is needed: ... Price declares no 'Price(from: String)'`, never a silent
@@ -1222,14 +1232,14 @@ its read is the error everywhere.
   `Function<String, String>` bound to `shouter`, called as `change(text)`; a nullable one held in an attribute is narrowed through its path like any value: `fallback button.on_press` then `button.on_press()`), and
   `Class.instances` (every class of the program and the packages it loads, from beside its folder too, not the standard library's; a generic class as each copy its code writes with named classes, `Custom<Glow>` reached or not and `Custom<$T>` inside another copy, with `.name` `Custom<Glow>` (its key: `instances["Custom<Glow>"]`; the generic `Custom` is no key, `instances["Custom"]` is `null`, and `var held: Class = Custom` is refused as taking its classes), `.name_with_outer_classes` with the outer classes too and `.generics` its classes, and made at run time like any class (`found()`); not an inferred copy nor one a walk makes), keyed by name (`Nothing.members` is empty). `class`, bare inside a class's function, is the class
   of the instance it answers on, and a class name reads its own class object: `Monster.name` is `"Monster"`.
-  A bound `Function` answers only `.name`, `.instance` (the object it runs on, for a function value named in the code; one listed by `.functions` has none; `.owner`, its old name, is fixed to `.instance`, and stays the name only on an `Enum`, a `Union` or a `Type`, whose owner is a class), `.declaration` and `call_function()`: ask `.arguments`,
+  A bound `Function` answers only `.name`, `.instance` (the object it runs on: of its class for a function value named in the code, a `Console.Debuggable?` compared with `===` for one read from an attribute or a list; one listed by `.functions` has none; `.owner`, its old name, is fixed to `.instance`, and stays the name only on an `Enum`, a `Union` or a `Type`, whose owner is a class), `.declaration` and `call_function()`: ask `.arguments`,
   `.returns`, `.reads` and the rest of `function.declaration` (`a Spite.Function has no 'returns' of its own`). A function value is a `Function` and fits any `type` whose members it has (`Shown`): read only at
   run time (a `Function<Nothing>?` attribute through `fresh.attributes`) it answers the same declaration, name and
   instance as where it was named: `.name` is always its declaration's name. A walk
   over `Monster.attributes` hands `AttributeDeclaration`s and a walk over `troll.attributes` hands
   `Attribute`s; a parameter of the other kind is an error. Neither lists the state the compiler writes for a class's
   tags (`_live_site_box_3`, `_live_reload`), in any build. A declaration answers `.owner_class`, the class that
-  declares the attribute (`Shelf<Box>` for a generic copy), beside `.class`, the class it holds; a bound attribute
+  declares the attribute or function (`Shelf<Box>` for a generic copy, the reopened class for a reopening's function), beside `.class`, the class it holds; a bound attribute
   answers it through `.declaration.owner_class`, and an attribute typed by a union or a `type` answers a `Spite.Class` named after it (`Readout`, `Labeled`). An object literal made for a `type` reports that type as its `.class` (`var shown: Labeled = {label: "a"}`, then `shown.class` is `Labeled`); one with nothing to say its type is named by its members, `{ x: Integer, y: Integer }`.
 - A class whose file starts with a `singleton` line has one instance: `Journal()` always returns it. A
   singleton whose constructor takes arguments has one instance per literal argument list: `Channel(1)` is the same
@@ -1346,34 +1356,36 @@ its read is the error everywhere.
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-local-is-followed-by-what-it-holds)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-live-block-among-the-children)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-constructor-assembles-its-tags)
-- A class joins a tree the language keeps by declaring `var node = Node(this)` (a generic library class in
-  plain Spite, handed its object; a program writes no tree type: every `Node(this)` written without one is a
-  `Node<Spite.Tree.Placed>`, a type the compiler writes, so any such class goes under any other; a library names
-  its own, `Node<Slop.Component>(this)`; nothing gets `node` without
-  declaring it, and a program's own `Node` is not it). In a class that declares it every tag is placed through `node`, and the
-  tag classes declare `node` too: a top-level tag is `node.append(child)`, a nested one `holder.node.append(child)`
-  (nothing passed through `children`, no `parent`), a live block's tags `holder.node.insert(child, at)` and each run
+- A class joins a tree the language keeps by declaring `var node = TreeNode(this)` (a generic library class in
+  plain Spite, handed its object; a program writes no tree type: every `TreeNode(this)` written without one is a
+  `TreeNode<Spite.Tree.Placed>`, a type the compiler writes, so any such class goes under any other; a library names
+  its own, `TreeNode<Slop.Component>(this)`; nothing gets `node` without
+  declaring it, and a program's own `TreeNode` is not it). In a class that declares it every tag is placed through `node`, and the
+  tag classes declare `node` too: a top-level tag is `node.append_child(child)`, a nested one `holder.node.append_child(child)`
+  (nothing passed through `children`, no `parent`), a live block's tags `holder.node.insert_child(child, at)` and each run
   takes the last run's out with `holder.node.remove_children(at, count)`; when it starts, every object the last run made loses the children
   that run placed under it (not those its constructor placed), before the block's own code, so a tag inside an `if`
   keeps the `if`'s narrowing (`if icon { <Box><Image texture={icon} /></Box> }`). Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children`,
-  `root`, `index` (`Integer?`), `siblings`, `next`, `previous`, `inside_tree`, `contains(other)`, `find_key(text)`
-  answer the tree's type; `closest(Kind)` (from the parent up), `find_first(Kind)` answer `Kind?`, and
-  `parents(Kind)`, `children_of(Kind)`, `find(Kind)` a `List<Kind>` in tree order, for a class or a `type` written at
-  the call (they take `Node.Wanted`, the union of `Class` and `Type`, and each call is compiled for its kind with the
-  other branch left out; a class known only while running cannot make the list: error). Build a
-  tree by hand with `append(child)`, `insert(child, index)`, `remove()`, `remove_children(start, count)` (up to `count`
+  `root`, `index` (`Integer?`), `siblings`, `next`, `previous`, `inside_tree`, `has_child(other)` (anywhere below), `find_child_by_key(text)`
+  answer the tree's type; `find_first_parent(Kind)` (from the parent up), `find_first_child(Kind)` answer `Kind?`, and
+  `find_all_parents(Kind)`, `find_direct_children(Kind)`, `find_all_children(Kind)` (anywhere below) a `List<Kind>` in tree order, for a class or a `type` written at
+  the call (they take `TreeNode.Wanted`, the union of `Class` and `Type`, and each call is compiled for its kind with the
+  other branch left out; a class known only while running cannot make the list: error). The class was `Node` and
+  its lookups `closest`, `parents`, `children_of`, `find`, `find_first`, `find_key`, `contains`, `append`, `insert`,
+  `remove` until D4970: rename them by hand, nothing rewrites them, and `Node` is free for a class of your own. Build a
+  tree by hand with `append_child(child)`, `insert_child(child, index)`, `remove_from_parent()`, `remove_children(start, count)` (up to `count`
   children from `start` on); a placed child is moved; placing an object
   under itself halts. Placement is proven while compiling: where every tag placing a class has `Kind` above it up to
-  the top, `node.closest(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven");
+  the top, `node.find_first_parent(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven");
   the steps follow the tags as written (a `<Body />` inside `Arena`'s `<Transform>` goes up through the tags placing
   `Arena`, whatever other `Transform`s are placed elsewhere),
   and a tag whose holder is a root (placed by no tag, or made by code) is `'Gun' is placed here with no Camera above
-  it, and Gun.aim reads node.closest(Camera)`; it stays `Kind?` when the class or one above it is made by code,
+  it, and Gun.aim reads node.find_first_parent(Camera)`; it stays `Kind?` when the class or one above it is made by code,
   placed or removed by hand, placed by a live block, or the lookup is read while the object (or one it is placed under)
   is made, through any function its making reaches (another object's, a function value); a proof that turned out
-  wrong halts at the read, `spite: 'node.closest(Camera)' was proven present by where its class is placed, but it
+  wrong halts at the read, `spite: 'node.find_first_parent(Camera)' was proven present by where its class is placed, but it
   found nothing there: ...`, never a read through `null`. A proven
-  `closest(Kind)` whose `Kind` is the same number of parents up from every placement is read as that many parents (no
+  `find_first_parent(Kind)` whose `Kind` is the same number of parents up from every placement is read as that many parents (no
   walk); write the lookup plainly, and `--optimization-report` lists under "Lookups that walk their parents" each one
   that still walks and why.
 - In such a tree a wrapper writes `{children}` where the children written inside its tag go; `children` is declared
@@ -1391,7 +1403,7 @@ its read is the error everywhere.
   is a local it reads, given again on each run; so does a live brace there
   (`{rows()}`), and a live block inside a passed tag runs for every object made from that tag. A set in which such a
   block made nothing is lost when the object before its brace leaves the tree. A class that writes no `{children}` holds its children itself.
-  `{children}` inside `<Camera>` proves `closest(Camera)` for every child passed there (not from a brace in a live
+  `{children}` inside `<Camera>` proves `find_first_parent(Camera)` for every child passed there (not from a brace in a live
   block, nor when the tag hands them again).
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#children-made-where-the-brace-is)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-tree-the-language-keeps)
@@ -1462,7 +1474,8 @@ the name for HTTP's `host`; `null` when neither), `"example.com".resolve_ip_addr
 address (IPv4 first), `to_string()` writes it as RFC 5952 does, `==` compares; no constructor and no network call
 takes text, so a program writes the literal (`var read: IpAddress = "127.0.0.1"`) or narrows a read `IpAddress?` and passes the `IpAddress`.
 Text has no `to_integer()` or `to_float()`, and there is no `to_ip_address()`: each is a conversion,
-`var count: Integer? = text`, `var address: IpAddress? = text`. `split("")` splits text into characters. `snake_case`,
+`var count: Integer? = text`, `var address: IpAddress? = text`. `split("")` splits text into characters, and
+`runes()` answers them as a `List<Rune>`; `last_index_of(text)` is the last start, an `Integer?`. `snake_case`,
 `camel_case` and `pascal_case` respell a text's words (`"total_count".camel_case` is `totalCount`, `.pascal_case`
 `TotalCount`, `"TotalCount".snake_case` `total_count`); words end at `_`, `-`, `.` and spaces (dropped, so `"_kit"`
 is `kit`), before a capital after a small letter or digit, and before the last capital of a run a small letter follows
@@ -1545,12 +1558,18 @@ run ([concurrency.md](https://github.com/Spite-Language/spite_documentation/blob
 wait is written (an `and`, a function value, a constructor), keeping the written order: in `count + bump()`,
 `count` is read before `bump()` waits.
 `$system_type.functions["update_each"].is_resumable` is decided while compiling (and `phase.is_resumable` for each
-function a walk visits): `true` when the function can reach a wait. A system never says that it does IO. A wait in a frame does not hold the frame: in a `while` that sleeps on a
-`Program` (itself or through its own class's functions), and in its own class's functions it calls, a statement
-`report.fetch()` or `systems[index].update()` (no arguments, answering nothing, on another object of the program)
-whose function can wait is started by the compiler as a state machine of its own and finishes in a later frame,
-with no limit on how many from one call site are unfinished at once (the room grows and is let go as they finish), all
-of them before the program ends. Write the IO plainly in the system's own class.
+function a walk visits): `true` when the function can reach a wait. A system never says that it does IO. A wait in a frame does not hold the frame: in everything a `while` that sleeps on a
+`Program` reaches (itself or through its own class's functions), the nearest call around a wait that answers nothing
+(`report.fetch()`, `socket.listen()`, `client.connect_to(port)`, any receiver, a singleton included, any
+arguments) is started by the compiler as a state machine of its own. It waits where the wait is written, goes on
+with the answer, and finishes in a later frame. A wait with no such call around it
+(`var answer = server.ask(question)` in the loop, a library call, an answer nobody reads) makes the rest of its
+block, up to the frame's sleep, the piece.
+There is no limit on how many from one call site are unfinished at once (the room grows and is let go as they
+finish), and all of them finish before the program ends. A piece waits in place when what follows it in its
+function (or its own object's callers) would see the difference (`save()` then `load()`), when it would let a
+non-counted loop spin, or when a value read before a wait is written back; `--optimization-report` lists each under
+"Waits that hold the frame". Write the IO plainly where it is used.
 `update.arguments[1].is_mutated` (with `var update = $system_type.functions["last_each"]` narrowed by `crash update`)
 is decided while compiling the same way: `true` when the function, or anything it calls, changes what its argument
 number 1 (from 0) is given or anything reached through it (handing it to `each(f)` or another function value
@@ -1645,13 +1664,19 @@ offset`, `matrix.scale = factor`, `matrix.rotation = rotation`),
 `a * b`, `transform(vector)`, `transposed`, `determinant` and `inverse` (a `Matrix3?`). Matrices are column-major,
 parts `column_0_row_0` to `column_3_row_3`, and `matrix.set_at(column, row, value)` sets one (outside 0 to 3 halts). Each answer is a new object, so one step per line:
 `var moved = velocity.scaled(delta)` then `position = position + moved`. Culling and picking: `AxisAlignedBox(lowest,
-highest)`, `Plane()` with `set_point_normal`, `Frustum()` set with `frustum.from_view_projection = matrix` then
-`intersects_box`/`intersects_sphere`, and `Ray(origin, direction)` whose `hit_plane`, `hit_box` and `hit_triangle`
-answer a `Float?` distance, `null` for a miss (`hit_box` hits along a face a ray runs on, a floor it starts on included); planes, boxes, rays and frustums take `Float` only (a `Vector3<Double>`
+highest)` (also `AxisAlignedBox.Empty()` to grow with `including`, `var around: AxisAlignedBox? = points` from a
+list, `expanded(margin)`, `closest_point(point)`), `Plane()` with `set_point_normal`, `Frustum()` set with
+`frustum.from_view_projection = matrix` then `intersects_box`/`intersects_sphere`, and `Ray(origin, direction)` whose
+`hit_plane` and `hit_triangle` answer a `Float?` distance, `null` for a miss, and `hit_box(box)` and
+`hit_sphere(center, radius)` a `RayHit?` with `along` and the outward `normal` (`hit_box` hits along a face a ray
+runs on, a floor it starts on included). Vectors: `Vector2.cross` (a number), `perpendicular()`, `rotated(angle)`
+(radians, a number), `Vector3.largest_component()`, `smallest_component()`, `vector[index]`, and
+`point.closest_point_on_segment(start, end)` on both; planes, boxes, rays and frustums take `Float` only (a `Vector3<Double>`
 is refused). Colours: `Color(0.2, 0.5, 0.9, 1.0)` holds `red`, `green`, `blue`, `alpha` from 0 to 1, its one
 constructor (all four always: `Color(r, g, b)` is an error); text becomes one only through a conversion, `var read: Color? = text`, a `Color?` (a literal needs no narrowing, `var read: Color = "#ff6347"`) (also `rgb()`, `rgba()`, `hsl()`,
 `hsla()` and CSS names; `null` for text naming none, so `crash` it), written with `to_hexadecimal_string()`, `to_rgb_string()`, `to_hsl_string()` (each clamps every channel, alpha too, to 0 to 1), converted with
-`to_linear()` and `to_standard_rgb()`. Animation and shading: `CubicBezier(start, first_handle, second_handle, end)`
+`to_linear()` and `to_standard_rgb()`; `luminance()` (of the channels as they are, so a linear colour's),
+`scaled(factor)` (red, green, blue; alpha kept) and `a * b` channel by channel. Animation and shading: `CubicBezier(start, first_handle, second_handle, end)`
 with `y_at_x(x)`, `var easing = Easing()` then `easing.in_out_cubic(amount)` and the rest, `Noise(seed)` (an `UnsignedInteger` seed) with
 `gradient_2d(x, y)` and `interleaved_gradient`, `Random(seed)` for dice (xoshiro256\*\* seeded through SplitMix64,
 the same sequence for a `Long` seed on every machine and library version; `Random(null)` or `Random.Unpredictable()`
@@ -1726,7 +1751,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `days / 146097`, `x * 3.14159` inside a function | `the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here` / `the number 3.14159 is Float.Pi() or Double.Pi()` | `var _days_in_400_years = 146097` beside the attributes, then `days / _days_in_400_years`; `Float.Pi()` (a whole number of three or more digits that is not a power of ten or two, or a decimal that is a preset; a number compared inside a `crash` of a `test` or `test_...` function, `crash boxes.count == 1001`, stands as written, and so does a number that is a tag attribute's whole value, `width={146}` or `attack_speed={1.2}`, since the prop names it, while `width={146 * scale}` still needs a name; numbers in code the compiler writes itself, such as a `--hot-reload` build's live piece numbers, are never refused; a private attribute read only as one prop's whole value is inlined into the brace for you, `fixed:`; a decimal that is the preset digit for digit in the class it is built as, `3.1415927` as a `Float`, is rewritten to `Float.Pi()` for you, `fixed:`) |
 | `a && b`, `a \|\| b`, `!a` | fixed for you (`fixed: Spite writes 'and' as a word, and has no '&&'; wrote 'and'`) | `a and b`, `a or b`, `not a` |
 | `a << 3`, `a >> 3`, `a & mask`, `a \| mask`, `a ^ mask`, `~a` | fixed for you (`fixed:`) when two plain operands make the whole value of a `var`, an assignment or a `return`; elsewhere `Spite has no '<<': bits are functions on the whole numbers` (each names its function) | `a.shifted_left(3)`, `a.shifted_right(3)`, `a.bits_and(mask)`, `a.bits_or(mask)`, `a.bits_exclusive_or(mask)`, `a.bits_inverted` |
-| `x.sqrt()`, `x.sin()`, `x.atan2(y)`, `x.pow(y)`, `x.abs()`, `a.min(b)`, `x.ceil()`, `x.isnan()`, ... | renamed for you on a number (`fixed: Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated; renamed it`) | every name in full: `square_root`, `sine`, `cosine`, `tangent`, `arc_sine`, `arc_cosine`, `arc_tangent`, `power(y)`, `exponential`, `logarithm`, `logarithm_base_2`, `logarithm_base_10`, `absolute`, `minimum(b)`, `maximum(b)`, `ceiling`, `truncated`, `is_not_a_number`, `is_infinite`, `is_finite`; `floor`, `rounded` and `clamp(low, high)` keep their names |
+| `x.sqrt()`, `x.sin()`, `x.atan2(y)`, `x.pow(y)`, `x.abs()`, `a.min(b)`, `x.ceil()`, `x.isnan()`, ... | renamed for you on a number (`fixed: Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated; renamed it`) | every name in full: `square_root`, `sine`, `cosine`, `tangent` (an angle's: `Radians(x).sine` for a `Float`), `arc_sine`, `arc_cosine`, `arc_tangent`, `power(y)`, `exponential`, `logarithm`, `logarithm_base_2`, `logarithm_base_10`, `absolute`, `minimum(b)`, `maximum(b)`, `ceiling`, `truncated`, `is_not_a_number`, `is_infinite`, `is_finite`; `floor`, `rounded` and `clamp(low, high)` keep their names |
 | `Math.atan2(y, x)`, `atan2f(y, x)` | `'Math' is not a local, an attribute or a function of ...` | `y.arc_tangent_over(x)`: the angle of the point `(x, y)` |
 | `Math.sqrt(x)`, `Math.PI` | `'Math' is not a local, an attribute or a function of ...` | `x.square_root`, `Float.Pi()` |
 | `sqrt(x)`, `sqrtf(x)`, `pow(x, y)` | `this class has no function 'sqrt'` | `x.square_root`, `x.power(y)` |

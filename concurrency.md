@@ -173,11 +173,19 @@ picks the fast way to do it.
 ### A wait in a frame does not hold the frame
 
 A **frame loop** is a `while` whose passes sleep until the next frame: it calls `program.sleep`, itself or through
-a function of its own object. The work such a loop runs often waits, for a file, a socket or a database, and a
-frame should not stop while it does. So, in the loop and in every function of its own object it calls, a call
-that waits and answers nothing, made on another object of the program (`report.fetch()`, `systems[index].update()`),
-is started by the compiler as a state machine of its own: it runs until its first wait, the frame goes on, and
-the rest of it runs while the loop sleeps. Nothing in the program says so.
+a function of its own object. Everything its passes do is frame work: the functions it calls, on any object,
+through a `type` or a function value, however deep. That work often waits for a file, a socket, a server's answer
+or a database, and no wait of it holds the frame. Nothing in the program says so: write the call that waits, and
+use its answer on the next line.
+
+The compiler finds the **piece** of frame work around each wait. That is the nearest call around the wait written
+as a statement of its own, on any object, a singleton included: `report.fetch()`, `systems[index].update()`,
+`socket.listen()`, `client.connect_to(port)`, `log.save()`, or a function of the same object. The piece starts as
+a state machine of its own. It runs until its first wait, and then its caller goes on: the rest of the frame runs,
+and so do the next frames. When the wait ends, the piece goes on from where it waited, with the answer. When the
+wait has no such call around it (its answer is read where it is asked for, or the call answers something nobody
+reads, or it is a call into the standard library), the compiler makes one: the rest of that block, up to the
+frame's sleep, becomes the piece.
 
 ```gdscript title=frame_waits/report_file.spite
 var program = Program()
@@ -221,32 +229,90 @@ loaded 'sales are up' while frames kept running: true
 Written plainly, `report.fetch()` would have held the first frame for a tenth of a second, and the loop would have
 seen the text on its first test. Here it returns at its sleep, and the loop draws frames until the text is there.
 
-- **What stays the same.** The call does everything it did, in the order it is written; only when its waits end
-  has moved, to later frames. A crash inside it halts the program with its own report, at its own line, as a crash
-  anywhere does. A call whose function never waits is the plain call.
-- **What it waits for.** Anything a call waits for: a sleep, a file, a socket. It moves on wherever the program
-  waits, which in a frame loop is the frame's sleep.
-- **How many at once.** As many as the frame starts: a line reached again before its last call finished starts
-  one more, and none waits for another. A frame that starts a one-second fetch every frame, at 60 frames a second,
-  keeps about 60 in flight, and the room for them is let go as they finish.
-- **None is lost.** A started call nobody waits for still runs to its end: the next time its line is reached, the
+The answer can be used right where it is asked for:
+
+```gdscript title=frame_answers/archive.spite
+var program = Program()
+
+func read_slowly(path: String): String {
+    var a_hundred_milliseconds = Duration(100, 'milliseconds')
+    program.sleep(a_hundred_milliseconds)
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var read = file.read_as_string()
+    crash read
+    return read
+}
+```
+```gdscript title=frame_answers/frame_answers.spite entry
+var console = Console()
+var program = Program()
+
+var archive = Archive()
+var frames = 0
+var text = ""
+
+func FrameAnswers() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    var file = File(".spite/documentation_answer.txt")
+    crash file.write_string("forty-two")
+    while text.is_empty {
+        frames = frames + 1
+        if frames == 1 {
+            var read = archive.read_slowly(".spite/documentation_answer.txt")
+            text = read
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print("read '{text}' while frames kept running:", frames > 1)
+}
+```
+```output
+read 'forty-two' while frames kept running: true
+```
+
+- **What stays the same.** A piece does everything it did, in the order it is written. It waits where the wait is
+  written and goes on with the answer. Only when its waits end has moved, to later frames. A crash inside it halts
+  the program with its own report, at its own line, as a crash anywhere does. A call whose function never waits is
+  the plain call.
+- **What it waits for.** Anything a call waits for: a sleep, a file, a socket, a server's answer. It moves on
+  wherever the program waits, which in a frame loop is the frame's sleep.
+- **How many at once.** As many as the frames start: a line reached again before its last piece finished starts one
+  more, and none waits for another. A frame that starts a one-second fetch every frame, at 60 frames a second, keeps
+  about 60 in flight, and the room for them is let go as they finish. A piece that a started piece reaches is
+  started the same way, so a server's `door.open()` that accepts in a loop starts one `socket.listen()` per
+  connection and goes back to accepting.
+- **None is lost.** A started piece nobody waits for still runs to its end: the next time its line is reached, the
   ones that finished are let go, and the program does not end until every one has finished.
-- **The frame's own waits stay.** Only a call on another object is started. The loop's sleep, and anything that
-  waits in a function of the loop's own object, is the frame's pace and waits where it is written, and so does a
-  call whose answer is used.
-- **No write is lost.** The call and the frame now take turns at their waits, so a value one of them read before
-  a wait may be out of date after it. When either side would write such a value back (`var seen = count`, a wait,
-  then `count = seen + 1`), the call is not started: it waits where it is written, as it always did, and
-  `--optimization-report` lists it under "Waits that hold the frame". The value can be a number, a `Boolean`, an
-  enum value or text; a parameter read before the wait and stored after it counts where the caller hands it a value
-  read from that attribute, so does one statement that
-  reads an attribute, waits and writes it (`total = total + waited()`), and so does handing such a value to a change
-  of a list or dictionary. Writing into an object the call made itself is no hazard, since the frame cannot see
-  it. Read the value again after the wait and the call is started.
-- **Which calls are started.** The receiver is an attribute of the frame loop's class, a path of attributes from
-  it, or an item of a list attribute read by a name or a number, and its class is an ordinary class of the program,
-  not a singleton. A call with arguments, or whose answer is used, or made on the loop's own object, waits where it
-  is written. The frame loop may reach `program.sleep` through any depth of calls to functions of its own class.
+- **The frame's own pace stays.** The loop's sleep, and a function of the loop's own object that sleeps, is the
+  frame's pace and waits where it is written.
+- **What follows keeps its order.** Inside a function, `save()` followed by `load()` means the load sees the save.
+  So a piece waits where it is written when what follows it might see the difference. That covers the rest of its
+  function, and the rest of each function of the same object that called it, up to the end of the frame's pass.
+  The piece waits in place if any of that reads or writes an attribute the piece writes, writes one it reads, or
+  uses files or the console as the piece does. The frame loop's own functions are the exception: what they do after
+  a call on another object sees its changes once its waits end, the next frames included.
+- **A loop keeps waiting.** A piece in a loop that is neither the frame loop nor a counted loop (one that steps a
+  counter to a bound) waits where it is written when starting it would leave the loop's pass with nothing to wait
+  for. Otherwise the loop would run again at once without end: a server's `while open { take_one() }` keeps waiting
+  in `accept`.
+- **No write is lost.** The piece and the frame take turns at their waits, so a value one of them read before a
+  wait may be out of date after it. When either side would write such a value back (`var seen = count`, a wait,
+  then `count = seen + 1`), the piece is not started: it waits where it is written. The value can be a number, a
+  `Boolean`, an enum value or text. A parameter read before the wait and stored after it counts where the caller
+  hands it a value read from that attribute. So does one statement that reads an attribute, waits and writes it
+  (`total = total + waited()`), and so does handing such a value to a change of a list or dictionary. Writing into an
+  object the piece made itself is no hazard, since the frame cannot see it. Read the value again after the wait and
+  the piece is started.
+- **Which objects.** Any: an object of the program, a singleton (the compiler gives what it shares with the frame the
+  form that is safe, as for any work running beside it), or one of the standard library, and the call can take any
+  arguments: they are worked out before it starts. A wait with no block the compiler can make a piece of (the rest
+  of the block returns, changes a name declared before it, or declares a name read after it) waits where it is
+  written.
+
+`--optimization-report` lists every piece that waits where it is written, with its reason, under "Waits that hold
+the frame" ([compiler.md](compiler.md#read-what-was-not-optimised)).
 
 ## The REPL answers at the waits
 
