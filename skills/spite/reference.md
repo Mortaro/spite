@@ -838,6 +838,11 @@ its read is the error everywhere.
   a `T?` needs a `Null:` case (`this switch over 'target' has no case for Null`). Three `if`s in a row that each compare one name with one of its enum values and only return become that `switch` for you (`fixed:`) when they name every value (a `return` or `crash` after them goes) or when one statement after them, or their `else`, can be the case of each value they leave out; otherwise they are an error that
   writes the switch, naming the values left to choose for. An `else if` chain of three is the same.
   The subject runs once however many cases there are, whatever it holds (a call, a chain through a call, an index, a getter). A subject holding a call narrows nothing in its cases, since writing it again calls again: `var held = thing.pop().target`, then `switch held`.
+- A condition that is not a `Boolean` is the cast `Boolean(from: value)`: `""`, an empty list or dictionary, `0` and
+  `null` are false; any other class is false only when null. A program gives its class a false value by reopening
+  `Boolean` (`spite/boolean.spite`: `func Boolean(from: Inventory): Boolean`), and that cast may only read. So
+  `if count` on an `Integer?` is false for `0`: ask presence alone with `count is Integer` (also `held is $item_type`
+  in generic code). `x is T` is `x.class == T` written as a sentence, and narrows the same way.
 - `value.class == Monster` is a class test (false for `null`), and `if value.class == Monster { }` narrows `value` inside. An `or` of
   class tests of one value (`if value.class == Monster or value.class == Player { }`, through a union or a `type` too) compiles the block
   once per class, each copy narrowed to its class, so a use is refused only where one of them does not fit, in that
