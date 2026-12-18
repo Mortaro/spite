@@ -1,10 +1,10 @@
 var standard_library = Mapping.StandardLibrary()
-var wraps_functions = false
 var scalars = Model.Scalars()
 var fixes = Fixes()
 var gathering = Diagnostics.Gathering()
 var program = Program()
 
+var wraps_functions = false
 var load_reader = Mapping.LoadReader()
 var map = Mapping.FolderMap()
 var files = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
@@ -165,7 +165,8 @@ func note_a_wrapping(class_file: Mapping.ClassFile, text: String) {
     fallback not wraps_functions
     var library = Mapping.LibraryFile()
     fallback not library.holds_the_class(class_file)
-    wraps_functions = text.contains(".wrappers")
+    var appending = "wrappers.append("
+    wraps_functions = text.contains(".{appending}")
 }
 
 # ../../ARCHITECTURE.md#mentioned-classes-are-read-from-a-stack
@@ -659,7 +660,7 @@ func read_one_preload(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement
         file_name = normal_place.name
     }
     var name = volume_name_of(written, folder)
-    var volume_folder = folder.to_string()
+    var volume_folder: String = folder
     var volume = PreloadedVolume(name, volume_folder, class_file.path, loaded.line, written)
     var named = Validators.Mapping.PreloadedVolume.Validator()
     var named_answer = named.check(preloads, volume)
@@ -740,7 +741,7 @@ func loads_the_standard_library(written: String, loading_folder: String, path: S
 func library_load_of(written: String, loading_folder: String): Mapping.LoadedLibrary {
     var joined: Path? = "{loading_folder}/{written}"
     crash joined
-    var folder = joined.to_string()
+    var folder: String = joined
     var loaded = Mapping.LoadedLibrary(written, folder)
     var parent = folder_of(folder)
     var segment = names.last_segment(folder)
@@ -1260,9 +1261,7 @@ func keep_the_later(place: Integer, replaced: Compiler.Declaration, declaration:
     var written = WrittenMembers()
     var replaces_a_written = written.is_a_written_member(replaced)
     var is_written = written.is_a_written_member(declaration)
-    if is_written and not replaces_a_written {
-        return
-    }
+    fallback not is_written or replaces_a_written
     merged_declarations[place] = declaration
     if replaces_a_written {
         note_an_added_function(declaration)

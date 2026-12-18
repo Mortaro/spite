@@ -49,7 +49,7 @@ func Starts(starting_context: Context, starting_built: List<HighIntermediaryRepr
 func start_the_calls() {
     built.each(note_a_body)
     built.each(find_frame_loops)
-    fallback not owners.is_empty()
+    fallback not owners.is_empty
     value_targets.follow(built, context.program)
     start_what_the_frames_reach()
     value_targets.forget()
@@ -63,8 +63,8 @@ func start_what_the_frames_reach() {
     var may_start = first.may_start_any()
     var rests = Rests(context.program, bodies, built, first)
     rests.make_the_pieces()
-    fallback may_start or not rests.made.is_empty()
-    if not rests.made.is_empty() {
+    fallback may_start or not rests.made.is_empty
+    if not rests.made.is_empty {
         value_targets.follow(built, context.program)
     }
     var reach = Reach(context.program, bodies, loop_bodies, loop_holders, owners, frame_keys)
@@ -89,11 +89,11 @@ func the_frame_keys(): Dictionary<String, Boolean> {
     var keys = Dictionary<String, Boolean>()
     ignores_the_waits = true
     var index = 0
-    while index < owners.count() {
+    while index < owners.count {
         var owner_key = owners[index]
         gather_the_candidates(owner_key)
         var function_index = 0
-        while function_index < frame_functions.count() {
+        while function_index < frame_functions.count {
             var key = frame_functions[function_index]
             keys[key] = true
             function_index = function_index + 1
@@ -105,7 +105,7 @@ func the_frame_keys(): Dictionary<String, Boolean> {
 }
 
 func undo_every_piece(rests: Rests) {
-    var index = rests.calls.count() - 1
+    var index = rests.calls.count - 1
     while index >= 0 {
         rests.undo(index)
         index = index - 1
@@ -113,7 +113,7 @@ func undo_every_piece(rests: Rests) {
 }
 
 func undo_the_unstarted_pieces(rests: Rests, reach: Reach) {
-    var index = rests.calls.count() - 1
+    var index = rests.calls.count - 1
     while index >= 0 {
         var calling = rests.calls[index]
         crash calling
@@ -130,12 +130,12 @@ func hold_the_hazards(reach: Reach) {
     var owner_reasons = Dictionary<String, String>()
     var any_reason = ""
     var index = 0
-    while index < owners.count() {
+    while index < owners.count {
         var owner_key = owners[index]
         gather_the_candidates(owner_key)
         var written = frame_side_write(owner_key)
         owner_reasons[owner_key] = written
-        if any_reason.is_empty() {
+        if any_reason.is_empty {
             any_reason = written
         }
         index = index + 1
@@ -145,9 +145,9 @@ func hold_the_hazards(reach: Reach) {
     while held_more {
         var held_before = held_count(reach)
         var site_index = 0
-        while site_index < reach.sites.count() {
+        while site_index < reach.sites.count {
             var site = reach.sites[site_index]
-            if not site.is_dropped and site.held.is_empty() {
+            if not site.is_dropped and site.held.is_empty {
                 hold_a_hazard(site, reach, order, owner_reasons, any_reason)
             }
             site_index = site_index + 1
@@ -160,9 +160,9 @@ func hold_the_hazards(reach: Reach) {
 func held_count(reach: Reach): Integer {
     var count = 0
     var index = 0
-    while index < reach.sites.count() {
+    while index < reach.sites.count {
         var site = reach.sites[index]
-        if not site.held.is_empty() {
+        if not site.held.is_empty {
             count = count + 1
         }
         index = index + 1
@@ -178,16 +178,16 @@ func hold_a_hazard(
     any_reason: String,
 ) {
     var reason = started_side_reason(site.evaluate.value)
-    if reason.is_empty() {
+    if reason.is_empty {
         var written = owner_written(site, owner_reasons, any_reason)
-        if not written.is_empty() {
+        if not written.is_empty {
             reason = "the frame loop writes `{written}` from a value it read before a wait, and the call could write it while the frame waits"
         }
     }
-    if reason.is_empty() and site.keeps_what_follows and reach.waits_in_place(site) {
+    if reason.is_empty and site.keeps_what_follows and reach.waits_in_place(site) {
         reason = order.reason_for(site)
     }
-    if not reason.is_empty() {
+    if not reason.is_empty {
         site.hold(reason)
     }
 }
@@ -204,11 +204,11 @@ func owner_written(site: Site, owner_reasons: Dictionary<String, String>, any_re
 
 func report_and_start(reach: Reach, rests: Rests) {
     var index = 0
-    while index < reach.sites.count() {
+    while index < reach.sites.count {
         var site = reach.sites[index]
         if site.is_started {
             start(site.evaluate)
-        } else if not site.is_dropped and not site.held.is_empty() and reach.waits_in_place(site) {
+        } else if not site.is_dropped and not site.held.is_empty and reach.waits_in_place(site) {
             note_a_held_site(site, rests)
         }
         index = index + 1
@@ -228,7 +228,7 @@ func note_a_held_site(site: Site, rests: Rests) {
 
 func is_a_made_piece(site: Site, rests: Rests): Boolean {
     var index = 0
-    while index < rests.calls.count() {
+    while index < rests.calls.count {
         var calling = rests.calls[index]
         if calling === site.evaluate {
             return true

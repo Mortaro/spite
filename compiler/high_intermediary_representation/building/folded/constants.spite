@@ -62,7 +62,7 @@ func folded_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Co
 
 # ../../../../../spite_documentation/reflection.md#a-walk-reads-only-what-its-filter-keeps
 func narrowed_first(written: Compiler.Expression): Compiler.Value? {
-    var callee = WrittenReads().read_named(written, "first")
+    var callee = Written.Reads().read_named(written, "first")
     fallback callee and names_a_class_list(callee.target)
     var narrowed = NarrowedReads(context, values, this)
     return narrowed.first_item(callee)
@@ -80,9 +80,9 @@ func folded_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression)
 
 # ../../../../../spite_documentation/reflection.md#known-while-compiling
 func folded_end_of_a_list(written: Compiler.Expression): Compiler.Value? {
-    var callee = WrittenReads().read_named(written, "first")
+    var callee = Written.Reads().read_named(written, "first")
     if not callee {
-        callee = WrittenReads().read_named(written, "last")
+        callee = Written.Reads().read_named(written, "last")
     }
     fallback callee
     var listed = known_reflection_list(callee.target)
@@ -443,7 +443,7 @@ func known_listed_owner(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpr
     var described = walk_copy.known_reflections[target.name]
     fallback described
     var parts = described.split("|")
-    fallback parts.count() == 2
+    fallback parts.count == 2
     var owner_key = parts[0]
     fallback context.program.class_named(owner_key)
     return reflected('class', owner_key)

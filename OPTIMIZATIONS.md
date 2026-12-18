@@ -6778,6 +6778,8 @@ access runs them. A setter that only stores its parameter and a getter that only
 or one the class writes that way (a template's too), are compiled as the plain write and read of the field, and
 `attributes["x"].value` with a name known while compiling is the plain field as well (no `Spite.Attribute` is made).
 A compiler-written accessor is made as a small function only where a `Spite.Call` runs it, and inlined like any other.
+A program none of whose files writes `.wrappers.append(` wraps nothing, so its accessors are inlined; one that does
+keeps every accessor a call, so a wrapper appended to it runs.
 A lookup by a name known while compiling (`Watched.functions["set_{name}"]` in a walk) held in a `var` that only an
 `if` and a `Spite.Call` read is never made at run time: the `if` keeps one branch and the call is direct.
 

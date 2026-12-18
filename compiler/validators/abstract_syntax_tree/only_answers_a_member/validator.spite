@@ -2,6 +2,7 @@ var path = ""
 var class_name = ""
 var function_names = List<String>()
 var parameter_names = List<String>()
+var plain_getters = List<String>()
 var gathered = Validators.Answer()
 var called_by_the_language = ["to_json", "to_string", "to_debug"]
 
@@ -11,6 +12,7 @@ func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validato
     path = walk.file.path
     class_name = starting_class_name
     function_names = walk.function_declarations.map_names()
+    plain_getters = walk.function_declarations.filter(answers_its_storage).map_names()
     walk.function_declarations.each(check_function)
     return gathered
 }
@@ -131,8 +133,19 @@ func reachable_attribute(root: AbstractSyntaxTree.Shapes.Expressions.IdentifierE
     var length = root.name.length
     var public = root.name.slice(1, length)
     crash public
-    fallback function_names.contains("get_{public}")
+    fallback plain_getters.contains("get_{public}")
     return public
+}
+
+# ../../../../../spite_documentation/style.md#a-function-does-not-only-answer-a-member
+func answers_its_storage(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    fallback function.name.starts_with("get_") and function.parameters.is_empty
+    fallback function.body
+    fallback function.body.statements.count == 1
+    var answer = answer_of(function.body.statements[0])
+    fallback answer.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var asked = asked_name_of(function.name)
+    return answer.name == "_{asked}"
 }
 
 func instance_name(): String {

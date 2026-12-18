@@ -413,14 +413,14 @@ func read_a_binary_bound(condition: AbstractSyntaxTree.Shapes.Expressions.Binary
     var left = condition.left
     var counts = condition.operator == 'equal_equal' or condition.operator == 'greater_or_equal'
     counts = counts or condition.operator == 'greater' or condition.operator == 'not_equal'
-    if counts and WrittenReads().reads_a_count(left) {
+    if counts and Written.Reads().reads_a_count(left) {
         crash left
         statements.read_a_count_fact(condition, left)
         return
     }
     var counted = condition.right
     fallback condition.operator == 'less'
-    if WrittenReads().is_a_read(counted) {
+    if Written.Reads().is_a_read(counted) {
         crash counted
         read_a_count(condition, counted)
     }
@@ -455,7 +455,7 @@ func read_a_lowered_count(
 ) {
     fallback lowered.operator == 'minus'
     var counted = lowered.left
-    if WrittenReads().is_a_read(counted) {
+    if Written.Reads().is_a_read(counted) {
         crash counted
         read_a_count(condition, counted)
     }
@@ -542,14 +542,10 @@ func holds_maybes(listing: Model.ClassModel): Boolean {
     return false
 }
 
-func read_a_count(
-    condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    counted: Compiler.Expression,
-) {
-    var callee = WrittenReads().read_named(counted, "count")
-    if callee {
-        read_a_counted_list(condition, callee)
-    }
+func read_a_count(condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, counted: Compiler.Expression) {
+    var callee = Written.Reads().read_named(counted, "count")
+    fallback callee
+    read_a_counted_list(condition, callee)
 }
 
 func read_a_counted_list(

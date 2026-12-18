@@ -510,7 +510,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   null, whatever made it (D1447: a call's answer, a copy of an attribute or another local, a proven `[]` read);
   in a generic class or a walk only a written type or a construction makes it plain, since its type may differ per
   instance. The plain-value refusal judges a local by the type it is declared with (written, or the type of its first
-  value), so a local declared `T?` and narrowed since is refused as narrowed instead.
+  value), so a local declared `T?` and narrowed since is refused as narrowed instead. A value whose class `Boolean`
+  converts from (`String`, a list, a number, a `Sized` value: D5010) is never a plain value: its check asks the cast,
+  emptiness or zero, not presence, so it stays.
 - **Falls back**: the redundant check is refused; a check the compiler cannot prove redundant (two equal checks
   with a statement between, a condition with a call, a stronger check after a weaker one) stays.
 - **Lives in**: the proof `proofs/proven_checks`, judging what `statements.spite` recorded
