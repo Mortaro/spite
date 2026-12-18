@@ -44,6 +44,10 @@ var keeps_the_reads = false
 var current_reads = List<Model.AttributeModel>()
 var reads_of = Dictionary<String, List<Model.AttributeModel>>()
 var pieces_read_now: PiecesReadNow? = null
+var local_drops = LocalDrops()
+var wide_drops = List<String>()
+var apart = List<String>()
+var drops_gone_wide = List<String>()
 
 func Assignments(high: HighProgram) {
     var library_names = Symbols.LibraryNames()
@@ -73,15 +77,108 @@ func read_the_program(high: HighProgram) {
         made_once = MadeOnce(high)
     }
     made_calls = List<String>()
+    local_drops = LocalDrops()
+    local_drops.read(model, high.built_functions)
     high.built_functions.each(read_a_function)
     read_the_calls_on_what_it_made()
     add_a_node("$value", taken_as_values)
-    add_a_node("$drop", drops)
+    wide_drops = List<String>()
+    drops.each(note_a_wide_drop)
+    add_a_node("$drop", wide_drops)
+    add_a_node("$every_drop", drops)
     add_a_node("$foreign", callbacks)
     var no_calls = List<String>()
     var everything = List<String>()
     everything.append(anything)
     add_a_function("$unknown", no_calls, everything)
+    apart = List<String>()
+    add_a_node("$apart", apart)
+    drops_gone_wide = keep_the_local_drops_apart()
+}
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func note_a_wide_drop(key: String) {
+    var local = local_drops.drop_keys()
+    if not local.contains(key) and not wide_drops.contains(key) {
+        wide_drops.append(key)
+    }
+}
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func keep_the_local_drops_apart(): List<String> {
+    var gone = List<String>()
+    var changed = true
+    while changed {
+        changed = false
+        apart.clear()
+        apart.append("$drop")
+        apart.append("$foreign")
+        var started = local_drops.started_work()
+        started.each(apart.append)
+        forget_the_reaches()
+        var classes = List<String>()
+        local_drops.classes.each(classes.append)
+        var index = 0
+        while index < classes.count() {
+            var class_key = classes[index]
+            if not stays_apart(class_key) {
+                local_drops.let_go_everywhere(class_key)
+                gone.append(class_key)
+                var drop_key = local_drops.drop_of(class_key)
+                wide_drops.append(drop_key)
+                changed = true
+            }
+            index = index + 1
+        }
+    }
+    forget_the_reaches()
+    return gone
+}
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func stays_apart(class_key: String): Boolean {
+    var drop_key = local_drops.drop_of(class_key)
+    fallback indices.contains(drop_key)
+    var from_the_drop = reach_of(drop_key)
+    var from_elsewhere = reach_of("$apart")
+    var makers = local_drops.makers_of(class_key)
+    var index = 0
+    while index < makers.count() {
+        var maker = makers[index]
+        fallback stays_out_of(from_the_drop, maker) and stays_out_of(from_elsewhere, maker)
+        fallback stays_out_of(from_the_drop, "{maker}@made") and stays_out_of(from_elsewhere, "{maker}@made")
+        index = index + 1
+    }
+    return true
+}
+
+func stays_out_of(reached: List<Boolean>, key: String): Boolean {
+    if not indices.contains(key) {
+        return true
+    }
+    var at = indices[key]
+    crash at
+    return reached[at] != true
+}
+
+func forget_the_reaches() {
+    var index = 0
+    while index < keys.count() {
+        is_resolved[index] = false
+        index = index + 1
+    }
+    reaches = Dictionary<String, List<Boolean>>()
+}
+
+# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+func note_the_drops_that_may_run(function_key: String) {
+    current_calls.append("$drop")
+    var made_here = local_drops.drops_made_by(function_key)
+    made_here.each(current_calls.append)
+}
+
+func note_every_drop() {
+    current_calls.append("$every_drop")
 }
 
 func add_a_node(key: String, calls: List<String>) {
@@ -148,18 +245,25 @@ func read_a_function(function: HighFunction) {
     if function.function.name == "drop" {
         drops.append(key)
     }
+    var function_key = function.function.key()
+    var made_here = local_drops.drops_made_by(function_key)
+    made_here.each(current_calls.append)
     add_a_function(key, current_calls, current_writes)
 }
 
 # ../../HOT_RELOAD.md#the-studies-read-only-the-rebuilt-functions-again
 func read_again(functions: List<HighFunction>) {
+    drops_gone_wide = local_drops.read_again(functions)
     functions.each(read_a_function_again)
     var index = 0
-    while index < keys.count() {
-        is_resolved[index] = false
+    while index < drops_gone_wide.count() {
+        var class_key = drops_gone_wide[index]
+        var drop_key = local_drops.drop_of(class_key)
+        wide_drops.append(drop_key)
         index = index + 1
     }
-    reaches = Dictionary<String, List<Boolean>>()
+    var apart_since = keep_the_local_drops_apart()
+    apart_since.each(drops_gone_wide.append)
 }
 
 func read_a_function_again(function: HighFunction) {
@@ -235,7 +339,7 @@ func leaves_alone(statements: List<Compiler.Statement>, from: Integer, watched: 
         read_a_statement(statement)
         index = index + 1
     }
-    current_calls.append("$drop")
+    note_every_drop()
     var watched_index = 0
     while watched_index < watched.count() {
         var attribute_key = watched[watched_index]
@@ -268,7 +372,7 @@ func is_touched(attribute_key: String): Boolean {
 func may_assign(called_keys: List<String>, attribute: Model.AttributeModel): Boolean {
     var attribute_key = attribute_key_of(attribute)
     var by_name = "?.{attribute.name}"
-    if reaches_a_writer("$drop", attribute_key, by_name) {
+    if reaches_a_writer("$every_drop", attribute_key, by_name) {
         return true
     }
     var index = 0
@@ -355,7 +459,46 @@ func value_may_assign(value: Compiler.Value, attribute: Model.AttributeModel): B
     read_out_of_any_function()
     read_a_value(value)
     fallback not current_calls.is_empty() or not current_writes.is_empty()
-    current_calls.append("$drop")
+    note_the_drops_that_may_run(logged_function_key)
+    var attribute_key = attribute_key_of(attribute)
+    return is_touched(attribute_key)
+}
+
+# ../../PROOFS.md#an-assignment-lets-go-of-what-it-overwrites
+func let_go_shown(written_keys: List<String>): String {
+    var index = 0
+    while index < current_calls.count() {
+        var key = current_calls[index]
+        var steps = path_to_the_writers(key, written_keys)
+        var shown = steps_shown_past_the_drops(steps)
+        if not shown.is_empty() {
+            return shown
+        }
+        index = index + 1
+    }
+    return "a 'drop()'"
+}
+
+func steps_shown_past_the_drops(steps: List<String>): String {
+    var shown = List<String>()
+    var index = 0
+    while index < steps.count() {
+        var step = steps[index]
+        var step_shown = step_shown_in_a_chain(step)
+        if not step.starts_with("$") and not step_shown.is_empty() {
+            shown.append(step_shown)
+        }
+        index = index + 1
+    }
+    return joined_with_and(shown)
+}
+
+# ../../PROOFS.md#an-assignment-lets-go-of-what-it-overwrites
+func let_go_may_assign(attribute: Model.AttributeModel): Boolean {
+    current_calls = List<String>()
+    current_writes = List<String>()
+    read_out_of_any_function()
+    note_the_drops_that_may_run(logged_function_key)
     var attribute_key = attribute_key_of(attribute)
     return is_touched(attribute_key)
 }
@@ -513,7 +656,7 @@ func first_reached(reached: List<Boolean>, found: List<Integer>): Integer {
 func may_write_items(called_keys: List<String>, list_key: String): Boolean {
     var slots = "[]{list_key}"
     var grown = "[+]{list_key}"
-    if reaches_a_writer("$drop", slots, grown) {
+    if reaches_a_writer("$every_drop", slots, grown) {
         return true
     }
     var index = 0
@@ -1003,7 +1146,20 @@ func value_may_shrink(value: Compiler.Value, watched: List<String>): Boolean {
     read_a_value(value)
     is_reading_a_logged_value = false
     fallback not current_calls.is_empty() or not current_writes.is_empty()
-    current_calls.append("$drop")
+    note_the_drops_that_may_run(logged_function_key)
+    return shrinks_one_of(watched)
+}
+
+# ../../PROOFS.md#an-assignment-lets-go-of-what-it-overwrites
+func let_go_may_shrink(watched: List<String>): Boolean {
+    current_calls = List<String>()
+    current_writes = List<String>()
+    read_out_of_any_function()
+    note_the_drops_that_may_run(logged_function_key)
+    return shrinks_one_of(watched)
+}
+
+func shrinks_one_of(watched: List<String>): Boolean {
     var index = 0
     while index < watched.count() {
         var key = watched[index]
@@ -1152,7 +1308,7 @@ func queue_the_targets(node: Integer, queue: List<Integer>, parents: List<Intege
 }
 
 func step_shown_in_a_chain(key: String): String {
-    if key == "$drop" {
+    if key == "$drop" or key == "$every_drop" {
         return "a 'drop()' that may run"
     }
     if key == "$foreign" {
@@ -1228,7 +1384,7 @@ func writes_nothing_from(statements: List<Compiler.Statement>, from: Integer): B
         index = index + 1
     }
     fallback current_writes.is_empty()
-    current_calls.append("$drop")
+    note_every_drop()
     var calls = current_calls
     return calls.all(reaches_no_writer)
 }
