@@ -1,0 +1,148 @@
+var console = Console()
+var program = Program()
+
+var executable = Buffer()
+var folder = ".spite/system_import_program"
+
+var _header_place = 60
+var _section_count_at = 6
+var _optional_size_at = 20
+var _optional_start = 24
+var _import_directory_at = 120
+var _section_size = 40
+var _section_address_at = 12
+var _section_raw_size_at = 16
+var _section_raw_at = 20
+var _descriptor_size = 20
+var _descriptor_name_at = 12
+
+# ../../../spite_compiler/OPTIMIZATIONS.md#a-call-to-a-system-library-is-an-import
+func ASystemLibraryCallIsAnImport() {
+    remove_the_folder(folder)
+    make_the_folder(".spite")
+    make_the_folder(folder)
+    write_a_file(
+        "{folder}/system_import_program.spite",
+        "var console = Console()\nvar random = Cryptography.SecureRandom()\n\nvar _count = 16\n\nfunc SystemImportProgram() \{\n    var bytes = random.random_buffer(_count)\n    crash bytes\n    console.print(\"\{_count} random bytes: \{bytes.count() == _count}\")\n}\n",
+    )
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var building = Process(compiler, ["--release", "--build"])
+    building.working_directory = folder
+    var built = building.run()
+    console.print("the release build is made: {built == 0}")
+    var built_path = "{folder}/.spite/build/system_import_program.exe"
+    var running = Process(built_path, [])
+    var ran = running.run()
+    crash ran == 0
+    var output = running.read_output_as_string()
+    crash output
+    console.write('output', "", output)
+    var path: Path? = built_path
+    crash path
+    var file = File(path)
+    var read = file.read_as_buffer()
+    crash read
+    executable = read
+    var names = imported_libraries()
+    console.print("the executable imports bcrypt.dll: {names.contains("bcrypt.dll")}")
+    var kernel_count = count_of(names, "kernel32.dll")
+    console.print("it imports kernel32.dll once: {kernel_count == 1}")
+    remove_the_folder(folder)
+}
+
+func make_the_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func remove_the_folder(path: String) {
+    var removed_path: Path? = path
+    crash removed_path
+    var removed = Directory(removed_path)
+    if removed.exists() {
+        crash removed.remove_all()
+    }
+}
+
+func write_a_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func imported_libraries(): List<String> {
+    var names = List<String>()
+    var header = integer_at(_header_place)
+    var directory = integer_at(header + _optional_start + _import_directory_at)
+    var at = place_of(directory)
+    var name_address = integer_at(at + _descriptor_name_at)
+    while name_address != 0 {
+        var name_place = place_of(name_address)
+        var name = text_at(name_place)
+        var lowered = name.lower_case()
+        names.append(lowered)
+        at = at + _descriptor_size
+        name_address = integer_at(at + _descriptor_name_at)
+    }
+    return names
+}
+
+func count_of(names: List<String>, wanted: String): Integer {
+    var count = 0
+    var index = 0
+    while index < names.count() {
+        if names[index] == wanted {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    return count
+}
+
+func place_of(address: Integer): Integer {
+    var header = integer_at(_header_place)
+    var count = short_at(header + _section_count_at)
+    var optional_size = short_at(header + _optional_size_at)
+    var section = header + _optional_start + optional_size
+    var index = 0
+    while index < count {
+        var start = integer_at(section + _section_address_at)
+        var size = integer_at(section + _section_raw_size_at)
+        if address >= start and address < start + size {
+            var raw = integer_at(section + _section_raw_at)
+            return address - start + raw
+        }
+        section = section + _section_size
+        index = index + 1
+    }
+    crash
+    return 0
+}
+
+func integer_at(at: Integer): Integer {
+    var value = executable.read_integer_little_endian_at(at)
+    crash value
+    return value
+}
+
+func short_at(at: Integer): Integer {
+    var value = executable.read_unsigned_short_little_endian_at(at)
+    crash value
+    return value
+}
+
+func text_at(at: Integer): String {
+    var end = at
+    while executable[end] != 0 {
+        end = end + 1
+    }
+    var text = executable.read_string_at(at, end - at)
+    crash text
+    return text
+}
