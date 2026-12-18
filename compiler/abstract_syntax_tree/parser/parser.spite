@@ -1001,7 +1001,7 @@ func binary_of(
     left: Compiler.Expression,
     operator: AbstractSyntaxTree.Tokens.Token.Kind,
     right: Compiler.Expression,
-): Compiler.Expression {
+): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
     var made = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, operator, right)
     made.line = left.line
     made.column = left.column
@@ -1068,9 +1068,10 @@ func comparison_expression(): Compiler.Expression {
         } else {
             step()
             var right = range_expression()
-            value = binary_of(value, operator, right)
+            var made = binary_of(value, operator, right)
+            value = made
             if operator == 'is' {
-                value = type_test_of(value)
+                value = type_test_of(made)
             }
         }
     }
