@@ -21,11 +21,11 @@ func forget() {
 # ../../../DEVELOPMENT_BUILDS.md#a-library-put-back-after-a-crash-goes-to-no-other-process
 func note_a_library(address: String, written: List<String>) {
     var line = written.last
-    crash line
+    crash line is String
     var length = line.length
     var prefix_length = _library_prefix.length
     var path = line.slice(prefix_length, length)
-    crash path
+    crash path is String
     library_paths[address] = path
     before_digests[address] = digest_of_the_host()
     last_address = address
@@ -39,11 +39,11 @@ func notice() {
     var before_path = command_line.beside_the_executable("reload_before")
     fallback not launch.is_a_file(before_path)
     var before = before_digests[last_address]
-    crash before
+    crash before is String
     var now = digest_of_the_host()
     fallback now == before
     var path = library_paths[last_address]
-    crash path
+    crash path is String
     var skipping = written_without_slots(path)
     fallback not skipping.is_empty
     skipping_libraries[last_address] = skipping
@@ -71,11 +71,11 @@ func written_without_slots(path: String): String {
     crash file_path
     var file = File(file_path)
     var bytes = file.read_as_buffer()
-    fallback bytes
+    fallback bytes is Buffer
     var size = bytes.read_integer_little_endian_at(8)
     var slot_count = bytes.read_integer_little_endian_at(12)
-    fallback size
-    fallback slot_count
+    fallback size is Integer
+    fallback slot_count is Integer
     var kept_count = _header_size + size
     var imports_at = kept_count + _slot_pair_size * slot_count
     var total = bytes.filled_bytes

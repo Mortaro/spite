@@ -42,7 +42,7 @@ func study(high: HighIntermediaryRepresentation.HighProgram): Dictionary<String,
         var key = keys[index]
         if closes_a_cycle(key) {
             var component = components[key]
-            crash component
+            crash component is Integer
             capable[key] = component
         }
         index = index + 1
@@ -54,7 +54,7 @@ func study(high: HighIntermediaryRepresentation.HighProgram): Dictionary<String,
 func may_close(capable: Dictionary<String, Integer>, holder: String, value_type: Model.Type): Boolean {
     fallback capable.contains(holder)
     var component = capable[holder]
-    crash component
+    crash component is Integer
     var reached = List<String>()
     add_the_classes_of(value_type, reached)
     var index = 0
@@ -145,7 +145,7 @@ func note_what_it_holds(key: String) {
 
 func add_a_receiver(receiver: String) {
     var reached = holds[_function_value]
-    crash reached
+    crash reached is List<String>
     if receiver == _anything or is_a_node(receiver) {
         add_once(receiver, reached)
     }
@@ -153,7 +153,7 @@ func add_a_receiver(receiver: String) {
 
 func note_who_holds(key: String) {
     var reached = holds[key]
-    crash reached
+    crash reached is List<String>
     var index = 0
     while index < reached.count {
         var target = reached[index]
@@ -162,7 +162,7 @@ func note_who_holds(key: String) {
             held_by[target] = none_yet
         }
         var holders = held_by[target]
-        crash holders
+        crash holders is List<String>
         holders.append(key)
         index = index + 1
     }
@@ -198,7 +198,7 @@ func add_the_members(of_type: Model.Type, reached: List<String>) {
     var parts = of_type.name.split(".")
     var last = parts.count - 1
     var simple = parts[last]
-    crash simple
+    crash simple is String
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = model.class_named(owner_key)
@@ -260,14 +260,14 @@ func add_once(key: String, reached: List<String>) {
 func closes_a_cycle(key: String): Boolean {
     fallback is_a_node(key) and components.contains(key)
     var component = components[key]
-    crash component
+    crash component is Integer
     var size = component_sizes[component]
-    crash size
+    crash size is Integer
     if size > 1 {
         return true
     }
     var reached = holds[key]
-    crash reached
+    crash reached is List<String>
     return reached.contains(key)
 }
 
@@ -285,7 +285,7 @@ func find_the_components() {
     index = finished.count - 1
     while index >= 0 {
         var key = finished[index]
-        crash key
+        crash key is String
         if not components.contains(key) {
             gather_the_component(key, component)
             component = component + 1
@@ -305,8 +305,8 @@ func finish_from(start: String, visited: Dictionary<String, Boolean>, finished: 
         var last = path.count - 1
         var key = path[last]
         var position = next_links[last]
-        crash key
-        crash position
+        crash key is String
+        crash position is Integer
         var reached = held_from(key)
         if position < reached.count {
             next_links[last] = position + 1
@@ -331,9 +331,9 @@ func gather_the_component(start: String, component: Integer) {
     waiting.append(start)
     while not waiting.is_empty {
         var key = waiting.remove_last()
-        crash key
+        crash key is String
         var holders = held_by[key]
-        if holders {
+        if holders is List<String> {
             var index = 0
             while index < holders.count {
                 var holder = holders[index]
@@ -351,7 +351,7 @@ func gather_the_component(start: String, component: Integer) {
 
 func held_from(key: String): List<String> {
     var reached = holds[key]
-    if reached {
+    if reached is List<String> {
         return reached
     }
     return List<String>()

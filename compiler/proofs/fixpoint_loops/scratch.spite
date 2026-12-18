@@ -22,7 +22,7 @@ func proven(): String {
     find_the_restored()
     var no_one = List<String>()
     var pass_key = group.keys[0]
-    crash pass_key
+    crash pass_key is String
     entries[pass_key] = no_one
     group.called_from_outside.each(enter_with_nothing)
     is_settled = false
@@ -40,7 +40,7 @@ func proven(): String {
         var name = candidates[index]
         if group.touched_outside.contains(name) {
             var outside = group.touched_from[name]
-            crash outside
+            crash outside is String
             return "`{name}` is written by a pass and read outside the passes, in `{outside}`"
         }
         if not restored.contains(name) {
@@ -233,7 +233,7 @@ func ends_here(statement: Compiler.Statement): Boolean {
 
 func walk_a_function(key: String) {
     var entered = entries[key]
-    fallback entered
+    fallback entered is List<String>
     current_key = key
     var built = group.bodies[key]
     crash built
@@ -244,7 +244,7 @@ func walk_a_function(key: String) {
 func check_a_function(key: String) {
     fallback reason.is_empty
     var entered = entries[key]
-    fallback entered
+    fallback entered is List<String>
     current_key = key
     var built = group.bodies[key]
     crash built
@@ -387,7 +387,7 @@ func enter_a_callee(value: Compiler.Value, defined: List<String>) {
     var key = group.own_function_reached(value)
     fallback not key.is_empty
     var entered = entries[key]
-    if not entered {
+    if not entered is List<String> {
         var first = defined.copy()
         entries[key] = first
         is_settled = false

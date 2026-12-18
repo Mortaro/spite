@@ -122,7 +122,7 @@ func type_key(of_type: Model.Type): String {
 
 # ../../../OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it
 func known_answer(key: String): Integer {
-    fallback state.program.cycle_answers and state.program.cycle_answers.contains(key)
+    fallback state.program.cycle_answers is Dictionary<String, Boolean> and state.program.cycle_answers.contains(key)
     if state.program.cycle_answers[key] == true {
         return 1
     }
@@ -130,26 +130,26 @@ func known_answer(key: String): Integer {
 }
 
 func keep_an_answer(key: String, answer: Boolean) {
-    if not state.program.cycle_answers {
+    if not state.program.cycle_answers is Dictionary<String, Boolean> {
         var none_yet = Dictionary<String, Boolean>()
         state.program.cycle_answers = none_yet
     }
     var answers = state.program.cycle_answers
-    crash answers
+    crash answers is Dictionary<String, Boolean>
     answers[key] = answer
 }
 
 # ../../../OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it
 func mark_a_register(register: Integer, flag: Integer) {
-    if not state.cycle_registers {
+    if not state.cycle_registers is Dictionary<Integer, Integer> {
         var none_yet = Dictionary<Integer, Integer>()
         state.cycle_registers = none_yet
     }
     var flags = state.cycle_registers
-    crash flags
+    crash flags is Dictionary<Integer, Integer>
     var before = flags[register]
     var marked = flag
-    if before and before != flag {
+    if before is Integer and before != flag {
         marked = _both_marks
     }
     flags[register] = marked
@@ -160,9 +160,9 @@ func mark_frames_only(register: Integer) {
 }
 
 func is_marked(register: Integer, flag: Integer): Boolean {
-    fallback state.cycle_registers
+    fallback state.cycle_registers is Dictionary<Integer, Integer>
     var found = state.cycle_registers[register]
-    fallback found
+    fallback found is Integer
     return found == flag or found == _both_marks
 }
 
@@ -277,15 +277,15 @@ func moved_register(read: HighIntermediaryRepresentation.Values.LocalRead): Inte
         return -1
     }
     var register = state.locals[read.name]
-    crash register
+    crash register is Integer
     var holding = holding_scope(register)
     if holding < 0 or is_a_borrowed_source(read.name) {
         return -1
     }
     var scope = state.scopes[holding]
-    crash scope
+    crash scope is List<Integer>
     var at = scope.index_of(register)
-    crash at
+    crash at is Integer
     scope.remove_at(at)
     var handed = drop_site(register, of_type, "its last use hands it, uncounted, to the place that keeps it")
     state.function.proven_drops.append(handed)
@@ -295,7 +295,7 @@ func moved_register(read: HighIntermediaryRepresentation.Values.LocalRead): Inte
 func holding_scope(register: Integer): Integer {
     var innermost = state.scopes.count - 1
     var scope = state.scopes[innermost]
-    crash scope
+    crash scope is List<Integer>
     if scope.contains(register) {
         return innermost
     }
@@ -303,7 +303,7 @@ func holding_scope(register: Integer): Integer {
         return -1
     }
     var outermost = state.scopes[0]
-    crash outermost
+    crash outermost is List<Integer>
     fallback not outermost.contains(register)
     return -1
 }
@@ -364,7 +364,7 @@ func discard(value: Lowered, of_type: Model.Type) {
 }
 
 func hold(register: Integer) {
-    crash state.scopes.last
+    crash state.scopes.last is List<Integer>
     state.scopes.last.append(register)
 }
 
@@ -373,7 +373,7 @@ func release_every_scope() {
     var index = state.scopes.count - 1
     while index >= 0 {
         var scope = state.scopes[index]
-        crash scope
+        crash scope is List<Integer>
         var place = 0
         while place < scope.count {
             var register = scope[place]
@@ -446,7 +446,7 @@ func written_line(line: Integer): Integer {
 
 func name_of(register: Integer, of_type: Model.Type?): String {
     var named = state.register_names[register]
-    if named {
+    if named is String {
         return "`{named}`"
     }
     var held: Model.Type? = of_type

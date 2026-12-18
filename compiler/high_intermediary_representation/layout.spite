@@ -67,7 +67,7 @@ func seed_the_class_ids(host: Model.ReloadHost) {
     while index < host.class_keys.count {
         var key = host.class_keys[index]
         var id = host.class_ids[key]
-        crash id
+        crash id is Integer
         if program.class_named(key) or host.is_made_by_the_compiler(key) {
             class_ids[key] = id
         }
@@ -81,7 +81,7 @@ func seed_the_class_ids(host: Model.ReloadHost) {
 func described(model: Model.ClassModel): String {
     var size = sizes[model.key]
     var shown_size = "-"
-    if size {
+    if size is Integer {
         shown_size = size
     }
     var parts = List<String>()
@@ -91,11 +91,11 @@ func described(model: Model.ClassModel): String {
         var key = "{model.key}.{attribute.name}"
         var offset = offsets[key]
         var shown_offset = "-"
-        if offset {
+        if offset is Integer {
             shown_offset = offset
         }
         var presence = presence_offsets[key]
-        if presence {
+        if presence is Integer {
             shown_offset = "{shown_offset}+{presence}"
         }
         var nullable_mark = ""
@@ -106,7 +106,7 @@ func described(model: Model.ClassModel): String {
         index = index + 1
     }
     var back = back_offsets[model.key]
-    if back {
+    if back is Integer {
         parts.append("^back@{back}")
     }
     var joined = parts.join("|")
@@ -200,7 +200,7 @@ func lay_out_to_move(model: Model.ClassModel) {
         var key = "{model.key}.{attribute.name}"
         var shown = shown_attribute(attribute)
         var was = running[attribute.name]
-        if not absent.contains(key) and was and was.starts_with("{shown}@") {
+        if not absent.contains(key) and was is String and was.starts_with("{shown}@") {
             end = keep_a_place(key, was, taken, end)
             placed.append(attribute.name)
         }
@@ -219,7 +219,7 @@ func lay_out_to_move(model: Model.ClassModel) {
             var needs_two = is_a_nullable_scalar(attribute.attribute_type)
             if not needs_two and not holes.is_empty {
                 var hole = holes.remove_first()
-                crash hole
+                crash hole is Integer
                 offsets[key] = hole
             } else {
                 end = past_the_back_word(running, end)
@@ -236,10 +236,10 @@ func lay_out_to_move(model: Model.ClassModel) {
     }
     if back_held.contains(model.key) and not shared_back_held.contains(model.key) {
         var running_back = running["^back"]
-        if running_back {
+        if running_back is String {
             var back_text = running_back.replace("@", "")
             var back_offset: Integer? = back_text
-            crash back_offset
+            crash back_offset is Integer
             back_offsets[model.key] = back_offset
         } else {
             back_offsets[model.key] = end
@@ -252,7 +252,7 @@ func lay_out_to_move(model: Model.ClassModel) {
 # ../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
 func past_the_back_word(running: Dictionary<String, String>, end: Integer): Integer {
     var running_back = running["^back"]
-    if running_back {
+    if running_back is String {
         var back_text = running_back.replace("@", "")
         var back_offset: Integer? = back_text
         if back_offset == end {
@@ -273,11 +273,11 @@ func running_places(model: Model.ClassModel): Dictionary<String, String> {
     var places = Dictionary<String, String>()
     fallback program.reload_host
     var described_text = program.reload_host.layouts[model.key]
-    fallback described_text
+    fallback described_text is String
     var parts = described_text.split(";")
     var size_text = parts[0]
     var attributes_text = parts[1]
-    crash size_text and attributes_text
+    crash size_text is String and attributes_text is String
     places["^size"] = size_text
     if attributes_text.is_empty {
         return places
@@ -289,7 +289,7 @@ func running_places(model: Model.ClassModel): Dictionary<String, String> {
         if entry.starts_with("^back") {
             var back_length = entry.length
             var back_place = entry.slice(5, back_length)
-            crash back_place
+            crash back_place is String
             places["^back"] = back_place
         } else {
             note_a_running_place(places, entry)
@@ -301,25 +301,25 @@ func running_places(model: Model.ClassModel): Dictionary<String, String> {
 
 func note_a_running_place(places: Dictionary<String, String>, entry: String) {
     var colon = entry.index_of(":")
-    fallback colon
+    fallback colon is Integer
     var length = entry.length
     var name = entry.slice(0, colon)
     var rest = entry.slice(colon + 1, length)
-    crash name and rest
+    crash name is String and rest is String
     places[name] = rest
 }
 
 func keep_a_place(key: String, was: String, taken: Dictionary<Integer, Boolean>, end: Integer): Integer {
     var at = was.index_of("@")
-    crash at
+    crash at is Integer
     var length = was.length
     var place_text = was.slice(at + 1, length)
-    crash place_text
+    crash place_text is String
     var pieces = place_text.split("+")
     var offset_text = pieces[0]
-    crash offset_text
+    crash offset_text is String
     var offset: Integer? = offset_text
-    crash offset
+    crash offset is Integer
     offsets[key] = offset
     taken[offset] = true
     var reached = end
@@ -329,7 +329,7 @@ func keep_a_place(key: String, was: String, taken: Dictionary<Integer, Boolean>,
     if pieces.count == 2 {
         var presence_text = pieces[1]
         var presence: Integer? = presence_text
-        crash presence
+        crash presence is Integer
         presence_offsets[key] = presence
         taken[presence] = true
         if presence + slot_size > reached {
@@ -346,7 +346,7 @@ func holes_of(running: Dictionary<String, String>, taken: Dictionary<Integer, Bo
     while index < names.count {
         var name = names[index]
         var was = running[name]
-        crash was
+        crash was is String
         if not name.starts_with("^") {
             add_the_holes(was, taken, holes)
         }
@@ -357,16 +357,16 @@ func holes_of(running: Dictionary<String, String>, taken: Dictionary<Integer, Bo
 
 func add_the_holes(was: String, taken: Dictionary<Integer, Boolean>, holes: List<Integer>) {
     var at = was.index_of("@")
-    fallback at
+    fallback at is Integer
     var length = was.length
     var place_text = was.slice(at + 1, length)
-    fallback place_text
+    fallback place_text is String
     var pieces = place_text.split("+")
     var index = 0
     while index < pieces.count {
         var piece = pieces[index]
         var offset: Integer? = piece
-        if offset and not taken.contains(offset) and not holes.contains(offset) {
+        if offset is Integer and not taken.contains(offset) and not holes.contains(offset) {
             holes.append(offset)
         }
         index = index + 1
@@ -380,7 +380,7 @@ func end_of(running: Dictionary<String, String>): Integer {
     while index < names.count {
         var name = names[index]
         var was = running[name]
-        crash was
+        crash was is String
         if not name.starts_with("^") {
             end = reached_by(was, end)
         }
@@ -392,10 +392,10 @@ func end_of(running: Dictionary<String, String>): Integer {
 func reached_by(was: String, end: Integer): Integer {
     var at = was.index_of("@")
     var place_text = was
-    if at {
+    if at is Integer {
         var length = was.length
         var sliced = was.slice(at + 1, length)
-        crash sliced
+        crash sliced is String
         place_text = sliced
     }
     var pieces = place_text.split("+")
@@ -404,7 +404,7 @@ func reached_by(was: String, end: Integer): Integer {
     while index < pieces.count {
         var piece = pieces[index]
         var offset: Integer? = piece
-        if offset and offset + slot_size > reached {
+        if offset is Integer and offset + slot_size > reached {
             reached = offset + slot_size
         }
         index = index + 1
@@ -415,9 +415,9 @@ func reached_by(was: String, end: Integer): Integer {
 # ../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
 func room_for(running: Dictionary<String, String>, end: Integer): Integer {
     var size_text = running["^size"]
-    if size_text {
+    if size_text is String {
         var size: Integer? = size_text
-        if size and end <= size {
+        if size is Integer and end <= size {
             return size
         }
     }
@@ -488,7 +488,7 @@ func place_the_width(model: Model.ClassModel, bytes: List<Boolean>, width: Integ
 
 func bytes_of(class_key: String): List<Boolean> {
     var known = used_bytes[class_key]
-    if known {
+    if known is List<Boolean> {
         return known
     }
     var made = List<Boolean>()
@@ -546,7 +546,7 @@ func width_in_bytes(of_type: Model.Type): Integer {
 func share_a_member(shared: String) {
     var parts = shared.split("|")
     var member = parts.remove_last()
-    crash member
+    crash member is String
     var shape_key = parts.join("|")
     var attributes = filling_attributes(shape_key, member)
     fallback not attributes.is_empty
@@ -615,7 +615,7 @@ func common_offset(attributes: List<Model.AttributeModel>, width: Integer): Inte
     while index < attributes.count {
         var attribute = attributes[index]
         var found = offsets["{attribute.owner}.{attribute.name}"]
-        if found {
+        if found is Integer {
             if placed >= 0 and placed != found {
                 return -1
             }
@@ -653,7 +653,7 @@ func is_free_in_the_others(attributes: List<Model.AttributeModel>, offset: Integ
 
 func shared_offset_of(shape_key: String, member: String): Integer {
     var found = shared_offsets["{shape_key}|{member}"]
-    if found {
+    if found is Integer {
         return found
     }
     return -1
@@ -717,10 +717,10 @@ func running_shared_back_offset(): Integer {
         if model {
             var running = running_places(model)
             var running_back = running["^back"]
-            if running_back {
+            if running_back is String {
                 var back_text = running_back.replace("@", "")
                 var back_offset: Integer? = back_text
-                crash back_offset
+                crash back_offset is Integer
                 if found >= 0 and found != back_offset {
                     return -1
                 }
@@ -746,9 +746,9 @@ func is_past_every_attribute(offset: Integer): Boolean {
                 var attribute = model.declared_attributes[attribute_index]
                 var attribute_key = "{model.key}.{attribute.name}"
                 var at = offsets[attribute_key]
-                fallback not at or at + slot_size <= offset
+                fallback not at is Integer or at + slot_size <= offset
                 var presence = presence_offsets[attribute_key]
-                fallback not presence or presence + slot_size <= offset
+                fallback not presence is Integer or presence + slot_size <= offset
                 attribute_index = attribute_index + 1
             }
         }
@@ -769,23 +769,23 @@ func is_free_in_every_shared(offset: Integer): Boolean {
 
 func is_free_for_the_back_word(key: String, offset: Integer): Boolean {
     var size = sizes[key]
-    crash size
+    crash size is Integer
     if offset >= size {
         return true
     }
     var bytes = used_bytes[key]
-    fallback packs and bytes
+    fallback packs and bytes is List<Boolean>
     return is_free(bytes, offset, slot_size)
 }
 
 func place_a_shared_back_word(key: String) {
     back_offsets[key] = shared_back_offset
     var bytes = used_bytes[key]
-    if packs and bytes {
+    if packs and bytes is List<Boolean> {
         take(bytes, shared_back_offset, slot_size)
     }
     var size = sizes[key]
-    crash size
+    crash size is Integer
     var end = shared_back_offset + slot_size
     if end > size {
         sizes[key] = end
@@ -816,7 +816,7 @@ func is_back_held(class_key: String): Boolean {
 
 func back_offset_of(class_key: String): Integer {
     var found = back_offsets[class_key]
-    crash found
+    crash found is Integer
     return found
 }
 
@@ -856,15 +856,15 @@ func embed(found: Dictionary<String, String>) {
     while index < keys.count {
         var key = keys[index]
         var held = found[key]
-        crash held
+        crash held is String
         var parts = key.split(".")
         var last = parts.count - 1
         var name = parts[last]
-        crash name
+        crash name is String
         var whole = key.length
         var named = name.length
         var holder = key.slice(0, whole - named - 1)
-        crash holder
+        crash holder is String
         var room = size_of(held)
         var start = size_of(holder)
         offsets[key] = start
@@ -893,26 +893,26 @@ func has_a_slot(attribute: Model.AttributeModel): Boolean {
 func offset_of(attribute: Model.AttributeModel): Integer {
     var key = "{attribute.owner}.{attribute.name}"
     var found = offsets[key]
-    crash found
+    crash found is Integer
     return found
 }
 
 func presence_offset_of(attribute: Model.AttributeModel): Integer {
     var found = presence_offsets["{attribute.owner}.{attribute.name}"]
-    crash found
+    crash found is Integer
     return found
 }
 
 func size_of(class_key: String): Integer {
     var found = sizes[class_key]
-    crash found
+    crash found is Integer
     return found
 }
 
 # ../../OPTIMIZATIONS.md#a-lists-objects-sit-inside-its-storage
 func inline_stride_of(list_key: String): Integer {
     var stride = inline_strides[list_key]
-    if stride {
+    if stride is Integer {
         return stride
     }
     return 0
@@ -947,20 +947,20 @@ func holds_texts_whole(): Boolean {
     fallback has_both and offsets.contains("Buffer.filled_bytes")
     var flag = text_flag_offset()
     var buffer_at = offsets["String._buffer"]
-    crash buffer_at
+    crash buffer_at is Integer
     var apart = flag + 1 <= buffer_at or flag >= buffer_at + 8
     return apart and flag + 1 <= size_of("String")
 }
 
 func text_flag_offset(): Integer {
     var length_at = offsets["String._length"]
-    crash length_at
+    crash length_at is Integer
     return length_at + 4
 }
 
 func embedded_flag_offset(): Integer {
     var count_at = offsets["Buffer.filled_bytes"]
-    crash count_at
+    crash count_at is Integer
     return count_at + 4
 }
 
@@ -977,7 +977,7 @@ func box_key_of(filler: Model.Type): String {
 
 func class_id_of(class_key: String): Integer {
     var found = class_ids[class_key]
-    if found {
+    if found is Integer {
         return found
     }
     var made = next_class_id

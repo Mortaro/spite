@@ -140,9 +140,9 @@ func learn_a_passed_site(name: String) {
 
 func site_type_of(name: String): String {
     var place = sites.index_of(name)
-    crash place
+    crash place is Integer
     var tag = site_types[place]
-    crash tag
+    crash tag is String
     return tag
 }
 
@@ -353,7 +353,7 @@ func note_the_writes(printed: String, line: Integer) {
 
 func note_unfollowed(printed: String, line: Integer) {
     var first = unfollowed_texts[0]
-    crash first
+    crash first is String
     file.live_unfollowed.append("{printed}|{first}")
     file.live_unfollowed_lines.append(line)
 }
@@ -458,7 +458,7 @@ func getter_of(name: String): String {
     }
     var name_length = name.length
     var bare = name.slice(1, name_length)
-    crash bare
+    crash bare is String
     return "_get_{bare}"
 }
 
@@ -499,7 +499,7 @@ func read_the_others_given(definer: Compiler.WrittenStatement, name: String) {
     while index < definers.count {
         var other = definers[index]
         var defined = definer_names[index]
-        crash defined
+        crash defined is String
         if other === definer and defined != name {
             read_a_local(defined)
         }
@@ -551,7 +551,7 @@ func read_a_member_of_a_name(
 ) {
     fallback not target.is_a_class_name and not is_a_class_path(target.name)
     var region_value = region_locals[target.name]
-    if in_the_region and region_value {
+    if in_the_region and region_value is String {
         watch("@{target.name}={region_value}", member.name)
         return
     }
@@ -571,7 +571,7 @@ func read_a_member_of_a_name(
 
 func is_a_class_path(name: String): Boolean {
     var first = name.slice(0, 1)
-    fallback first
+    fallback first is String
     return first != first.lower_case
 }
 
@@ -889,7 +889,7 @@ func starts_a_block(statement: Compiler.WrittenStatement): Boolean {
     var printer = Printers.Spite.StatementPrinter(statement)
     var printed = printer.lines_at("")
     var first = printed.first
-    crash first
+    crash first is String
     var opened = first.replace(" \{", "")
     return accepts_a_region(opened, statement.line)
 }
@@ -1001,15 +1001,15 @@ func add_a_region(index: Integer, owner: String, lowered: List<Compiler.WrittenS
     lines.append("")
     var owner_type = file.class_name()
     var place = sites.index_of(owner)
-    if place {
+    if place is Integer {
         var site_type = site_types[place]
-        crash site_type
+        crash site_type is String
         owner_type = site_type
     }
     lines.append("func _live_in_{index}(live_owner_{index}: {owner_type}) \{")
     lines.append("    fallback _live_fixed_{index} >= 0")
     var definitions = region_definitions[index]
-    if definitions and not definitions.is_empty {
+    if definitions is String and not definitions.is_empty {
         lines.append(definitions)
     }
     lines.append("    var live_at_{index} = _live_fixed_{index}{added}")
@@ -1048,7 +1048,7 @@ func add_a_run_over_the_sites(lines: List<String>, index: Integer, owner: String
         var site = region_sites[place]
         var tag = region_site_tags[place]
         var region = region_site_pieces[place]
-        crash site and tag and region
+        crash site and tag is String and region is Integer
         if region == index {
             held.append(site)
             tags.append(tag)
@@ -1060,7 +1060,7 @@ func add_a_run_over_the_sites(lines: List<String>, index: Integer, owner: String
     while place < made_braces.count {
         var made_name = made_braces[place]
         var region = made_brace_regions[place]
-        crash made_name and region
+        crash made_name and region is Integer
         if region == index {
             made.append(made_name)
         }
@@ -1075,8 +1075,8 @@ func add_the_rotations(lines: List<String>, index: Integer) {
         var site = region_sites[place]
         var tag = region_site_tags[place]
         var owner = region_site_pieces[place]
-        crash tag
-        crash owner
+        crash tag is String
+        crash owner is Integer
         if owner == index {
             lines.append("    _live_last_{site} = _live_held_{site}")
             lines.append("    _live_last_{site}.reverse()")
@@ -1142,7 +1142,7 @@ func add_the_region_members(lines: List<String>) {
     while place < region_sites.count {
         var site = region_sites[place]
         var tag = region_site_tags[place]
-        crash tag
+        crash tag is String
         lines.append("var _live_last_{site} = List<{tag}>()")
         lines.append("var _live_held_{site} = List<{tag}>()")
         if handing_sites.contains(site) {
@@ -1160,7 +1160,7 @@ func add_the_takes(lines: List<String>) {
     while place < region_sites.count {
         var site = region_sites[place]
         var tag = region_site_tags[place]
-        crash tag
+        crash tag is String
         lines.append("")
         lines.append("func _live_take_{site}(place: Integer): {tag} \{")
         lines.append("    if place < 0 \{")
@@ -1198,10 +1198,10 @@ func add_the_handing(lines: List<String>, site: String, indent: String) {
 func place_a_piece(declaration: Compiler.Declaration) {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.body
     var line = piece_lines[declaration.name]
-    fallback line
+    fallback line is Integer
     var lines = SourceLines()
     var copied = piece_definers[declaration.name]
-    if copied {
+    if copied is List<Compiler.WrittenStatement> {
         var start = 1
         if declaration.name.starts_with("_live_in_") {
             start = 0
@@ -1248,7 +1248,7 @@ func place_a_site(declaration: Compiler.Declaration) {
     fallback declaration.name.starts_with("_live_site")
     var name = declaration.name.replace("_live_sites_", "").replace("_live_site_", "")
     var line = site_lines[name]
-    fallback line
+    fallback line is Integer
     var lines = SourceLines()
     lines.hold_a_site(file.path, declaration.line, line)
 }
@@ -1277,7 +1277,7 @@ func splice_a_region(declaration: Compiler.Declaration) {
         var index = region_indexes[place]
         var lowered = region_bodies[place]
         crash index
-        crash lowered
+        crash lowered is List<Compiler.WrittenStatement>
         if declaration.name == "_live_in_{index}" {
             splice_the_body(declaration.body, lowered)
         }
@@ -1379,9 +1379,9 @@ func add_the_members() {
     while index < handled.count {
         var name = handled[index]
         var place = sites.index_of(name)
-        crash place
+        crash place is Integer
         var tag = site_types[place]
-        crash tag
+        crash tag is String
         if passed_sites.contains(name) {
             lines.append("var _live_sites_{name} = List<{tag}>()")
             site_regions.add_the_keeping(lines, name)
@@ -1452,7 +1452,7 @@ func add_the_setters(lines: List<String>) {
     while index < watched.count {
         var name = watched[index]
         var written = watched_types[index]
-        crash written
+        crash written is String
         var setter = generated.setter_of(name)
         var calls = setter_calls(name)
         var stays = pings_on_reload and not name.starts_with("_")
@@ -1514,7 +1514,7 @@ func calls_of(name: String): List<String> {
     while index < piece_reads.count {
         var read = piece_reads[index]
         var owner = piece_owners[index]
-        crash owner
+        crash owner is Integer
         if read == name and not called.contains(owner) {
             called.append(owner)
         }
@@ -1578,11 +1578,11 @@ func note_a_passed_list(declaration: Compiler.Declaration) {
     fallback declaration.name.starts_with("_live_passed_")
     var name_length = declaration.name.length
     var owner = declaration.name.slice(13, name_length)
-    crash owner
+    crash owner is String
     var place = sites.index_of(owner)
-    fallback place
+    fallback place is Integer
     var tag = site_types[place]
-    crash tag
+    crash tag is String
     file.live_passed.append(declaration)
     file.live_passed_tags.append(tag)
 }
@@ -1633,7 +1633,7 @@ func definitions_of_the_passed(
         var unfollowed = unfollowed_texts[index]
         var kept_type = local_types[unfollowed]
         var is_kept = false
-        if kept_type and given_in_blocks.contains(unfollowed) {
+        if kept_type is String and given_in_blocks.contains(unfollowed) {
             is_kept = true
         }
         if is_kept and not captured.contains(unfollowed) {
@@ -1790,7 +1790,7 @@ func read_a_passed_statement(child: AbstractSyntaxTree.Shapes.Markup.Child): Str
         var printer = Printers.Spite.StatementPrinter(child.statement)
         var printed = printer.lines_at("")
         var first = printed.first
-        crash first
+        crash first is String
         return first.replace(" \{", "")
     }
     fallback child.expression
@@ -1818,7 +1818,7 @@ func add_the_made_drops(lines: List<String>, index: Integer) {
     while place < made_braces.count {
         var made = made_braces[place]
         var region = made_brace_regions[place]
-        crash region
+        crash region is Integer
         if region == index {
             lines.append("    var live_dropping_{made} = _live_{made}.copy()")
             lines.append("    _live_{made}.clear()")
@@ -1838,7 +1838,7 @@ func is_a_letter_run(text: String): Boolean {
     var index = 0
     while index < text.length {
         var letter = text.slice(index, index + 1)
-        crash letter
+        crash letter is String
         fallback identifier_letters.contains(letter)
         index = index + 1
     }

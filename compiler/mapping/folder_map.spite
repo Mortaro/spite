@@ -359,7 +359,7 @@ func without_suffix(namespace: String, suffix: String): String {
     fallback namespace.ends_with(suffix)
     var end = namespace.length - suffix.length
     var rest = namespace.slice(0, end)
-    crash rest
+    crash rest is String
     return rest
 }
 
@@ -423,7 +423,7 @@ func library_class_files_of(written: String): List<ClassFile> {
 
 func is_a_library_class(namespace: String): Boolean {
     var files = classes_by_namespace[namespace]
-    fallback files
+    fallback files is List<ClassFile>
     var library = LibraryFile()
     var index = 0
     while index < files.count {
@@ -443,13 +443,13 @@ func without_prefix(namespace: String, prefix: String): String {
     var start = prefix.length
     var end = namespace.length
     var rest = namespace.slice(start, end)
-    crash rest
+    crash rest is String
     return rest
 }
 
 func rekey_file(class_file: ClassFile, namespace: String) {
     var known = classes_by_namespace[class_file.namespace]
-    if known {
+    if known is List<ClassFile> {
         var kept = List<ClassFile>()
         var index = 0
         while index < known.count {
@@ -637,7 +637,7 @@ func stays_mapped(folder: MappedFolder): Boolean {
 
 func unmap_class_if_inside(namespace: String) {
     var files = classes_by_namespace[namespace]
-    crash files
+    crash files is List<ClassFile>
     var first = files[0]
     crash first
     if is_inside_the_unmapped(first.path) {
@@ -680,7 +680,7 @@ func resolved(path: String): String {
         var part = parts[index]
         if part == ".." {
             if not kept.is_empty {
-                crash kept.remove_last()
+                crash kept.remove_last() is String
             }
         } else if not part.is_empty and part != "." {
             kept.append(part)
@@ -695,7 +695,7 @@ func map_entries(folder: MappedFolder) {
     crash folder_path
     var directory = Directory(folder_path)
     var entries = directory.entries()
-    crash entries
+    crash entries is List<Directory.Entry>
     var folder_names = entries.filter_directories().map_folder_names()
     var index = 0
     while index < folder_names.count {
@@ -776,7 +776,7 @@ func map_file(folder: MappedFolder, file_name: String) {
     var spite_extension_length = 6
     var name_length = file_name.length
     var base_name = file_name.slice(0, name_length - spite_extension_length)
-    crash base_name
+    crash base_name is String
     var spelled = spelled_file(path, base_name)
     var simple_name = names.class_name_of(spelled)
     var namespace = names.joined(folder.key_prefix, simple_name)
@@ -847,7 +847,7 @@ func makes_a_class(folder: MappedFolder): Boolean {
 # ../../../spite_documentation/packages.md
 func add_to_the_class(namespace: String, mapped: ClassFile) {
     var known = classes_by_namespace[namespace]
-    if known {
+    if known is List<ClassFile> {
         known.append(mapped)
     } else {
         var files = List<ClassFile>()
@@ -862,7 +862,7 @@ func holds_a_spite_file(path: String): Boolean {
     crash folder_path
     var directory = Directory(folder_path)
     var entries = directory.entries()
-    crash entries
+    crash entries is List<Directory.Entry>
     var file_names = entries.filter_files().map_file_names()
     var index = 0
     while index < file_names.count {
@@ -1008,7 +1008,7 @@ func repository_holding(path: String): String {
         if holds_a_repository(folder) {
             return folder
         }
-        crash parts.remove_last()
+        crash parts.remove_last() is String
     }
     return ""
 }
@@ -1023,7 +1023,7 @@ func holds_a_repository(folder: String): Boolean {
     var git_file = File(git_path)
     fallback git_file.exists()
     var pointer = git_file.read_as_string()
-    fallback pointer
+    fallback pointer is String
     return is_pointed_back(folder, pointer)
 }
 
@@ -1033,7 +1033,7 @@ func is_pointed_back(folder: String, pointer: String): Boolean {
     fallback line.starts_with("gitdir:")
     var length = line.length
     var named = line.slice(7, length)
-    fallback named
+    fallback named is String
     var admin = resolved_beside(folder, named)
     fallback not admin.is_empty
     var admin_path: Path? = admin
@@ -1047,7 +1047,7 @@ func is_pointed_back(folder: String, pointer: String): Boolean {
         return is_a_module_folder(admin)
     }
     var back = back_file.read_as_string()
-    fallback back
+    fallback back is String
     var named_back = resolved_beside(admin, back)
     var own = resolved("{folder}/.git")
     var pointed = resolved(named_back)
@@ -1120,13 +1120,13 @@ func is_taken(path: String, entry: String, right_entry: String): Boolean {
     fallback wanted != own
     var forward = path.replace("\\", "/")
     var segments = forward.split("/")
-    crash segments.remove_last()
+    crash segments.remove_last() is String
     var parent = segments.join("/")
     var parent_path: Path? = parent
     crash parent_path
     var directory = Directory(parent_path)
     var entries = directory.entries()
-    crash entries
+    crash entries is List<Directory.Entry>
     var taken = entries.filter_directories().map_folder_names()
     var file_names = entries.filter_files().map_file_names()
     file_names.each(taken.append)
@@ -1175,13 +1175,13 @@ func class_named(namespace: String): ClassFile? {
 # ../../../spite_documentation/programs.md
 func written_class_named(namespace: String): ClassFile? {
     var files = classes_by_namespace[namespace]
-    fallback files
+    fallback files is List<ClassFile>
     return files.last
 }
 
 func class_files_of(namespace: String): List<ClassFile> {
     var files = classes_by_namespace[namespace]
-    if files {
+    if files is List<ClassFile> {
         return files
     }
     var found = List<ClassFile>()

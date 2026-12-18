@@ -16,7 +16,7 @@ func tree_of(parsing: AbstractSyntaxTree, is_on_disk: Boolean): AbstractSyntaxTr
     }
     var key = key_of_the_digest(parsing, digest)
     var kept = cache.entry(key)
-    if kept {
+    if kept is Buffer {
         var reading = FileEntry.TreeReading(kept, parsing.path)
         var entry = reading.entry()
         parsing.tokens = entry.tokens
@@ -69,7 +69,7 @@ func desugared(
         var answers = desugaring.answers_now(record.questions, tree)
         var answered_key = answered_key_of(early_key, record.questions, answers)
         var kept = cache.entry(answered_key)
-        if kept {
+        if kept is Buffer {
             var reading = FileEntry.TreeReading(kept, parsing.path)
             var entry = reading.desugared_entry()
             generated_lines.hold_the_rows(parsing.path, entry.held_rows)
@@ -114,7 +114,7 @@ func answered_key_of(early_key: String, questions: List<String>, answers: List<S
     while index < questions.count {
         var question = questions[index]
         var answer = answers[index]
-        crash answer
+        crash answer is String
         key.add(question)
         key.add(answer)
         index = index + 1

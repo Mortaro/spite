@@ -98,7 +98,7 @@ func study(written: List<String>) {
     keys.changing.append(shape.flag)
     once_functions = group.keys.copy()
     var pass_key = group.keys[0]
-    crash pass_key
+    crash pass_key is String
     once_functions.remove_where(is_never_once)
     var is_settled = false
     round = 0
@@ -165,10 +165,10 @@ func same_summaries(): Boolean {
 }
 
 func same_classes(before: Dictionary<String, List<String>>?, after: Dictionary<String, List<String>>?): Boolean {
-    if not before {
-        return not after
+    if not before is Dictionary<String, List<String>> {
+        return not after is Dictionary<String, List<String>>
     }
-    fallback after
+    fallback after is Dictionary<String, List<String>>
     var named = before.keys
     fallback named.count == after.keys.count
     var index = 0
@@ -181,10 +181,10 @@ func same_classes(before: Dictionary<String, List<String>>?, after: Dictionary<S
 }
 
 func same_facts(before: List<String>?, after: List<String>?): Boolean {
-    if not before {
-        return not after
+    if not before is List<String> {
+        return not after is List<String>
     }
-    fallback after
+    fallback after is List<String>
     return before.join(",") == after.join(",")
 }
 
@@ -199,7 +199,7 @@ func is_not_once(key: String): Boolean {
 
 func find_the_item() {
     var pass_key = group.keys[0]
-    crash pass_key
+    crash pass_key is String
     var built = group.bodies[pass_key]
     crash built
     fallback not built.function.parameters.is_empty
@@ -262,7 +262,7 @@ func walk_a_function(key: String) {
     listed = List<String>()
     exits = List<List<String>>()
     var entered = pre[key]
-    if entered {
+    if entered is List<String> {
         listed = entered.copy()
     }
     walk_a_block(built.body)
@@ -305,7 +305,7 @@ func sum_the_exits(built: HighIntermediaryRepresentation.HighFunction) {
     while index < named.count {
         var name = named[index]
         var summary = class_summary(target, name)
-        if summary {
+        if summary is List<String> {
             by_class[name] = summary
         }
         index = index + 1
@@ -359,7 +359,7 @@ func tested_class(fact: String, tested: String, target: String): String {
     if fact.starts_with(tested) {
         var start = tested.length
         var name = fact.slice(start, end)
-        crash name
+        crash name is String
         return name
     }
     var parts = condition_parts(fact)
@@ -416,7 +416,7 @@ func facts_for_a_class(exit: List<String>, target: String, name: String): List<S
             var start = prefix.length
             var end = fact.length
             var inner = fact.slice(start, end)
-            crash inner
+            crash inner is String
             found.append(inner)
         }
         index = index + 1
@@ -429,23 +429,23 @@ func condition_parts(fact: String): List<String> {
     fallback fact.starts_with("IF|")
     var end = fact.length
     var body = fact.slice(3, end)
-    crash body
+    crash body is String
     var first_cut = body.index_of("|")
-    fallback first_cut
+    fallback first_cut is Integer
     var name = body.slice(0, first_cut)
-    crash name
+    crash name is String
     var after = first_cut + 1
     var body_end = body.length
     var tail = body.slice(after, body_end)
-    crash tail
+    crash tail is String
     var second_cut = tail.index_of("|")
-    fallback second_cut
+    fallback second_cut is Integer
     var target = tail.slice(0, second_cut)
-    crash target
+    crash target is String
     var inner_start = second_cut + 1
     var inner_end = tail.length
     var inner = tail.slice(inner_start, inner_end)
-    crash inner
+    crash inner is String
     found.append(name)
     found.append(target)
     found.append(inner)
@@ -730,7 +730,7 @@ func state_of(receiver: Compiler.Value?): String {
     }
     if receiver.class == HighIntermediaryRepresentation.Values.LocalRead {
         var held = entry_locals[receiver.name]
-        fallback held
+        fallback held is String
         return held
     }
     return whole_state_of(receiver)
@@ -969,7 +969,7 @@ func note_a_call_site(value: Compiler.Value, key: String) {
     }
     var entering = keys.into_the_callee(listed, built.function, passed)
     var known = next_pre[key]
-    if not known {
+    if not known is List<String> {
         next_pre[key] = entering
         return
     }
@@ -1014,7 +1014,7 @@ func whole_symbols(symbols: List<String>): List<String> {
 
 func take_the_facts(key: String, built: HighIntermediaryRepresentation.HighFunction, passed: List<String>) {
     var leaving = post[key]
-    fallback leaving
+    fallback leaving is List<String>
     var taken = keys.out_of_the_callee(leaving, built.function, passed)
     taken.each(add_a_fact)
 }
@@ -1033,7 +1033,7 @@ func take_an_each_result(call: HighIntermediaryRepresentation.Values.Call, key: 
 # ../../../PROOFS.md#a-key-a-pass-reads-under-is-one-it-listed
 func check_the_requirements(value: Compiler.Value, key: String) {
     var needed = requires[key]
-    fallback needed
+    fallback needed is List<String>
     var built = group.bodies[key]
     crash built
     if value.class == HighIntermediaryRepresentation.Values.Function.Value {
@@ -1090,7 +1090,7 @@ func read_an_each(call: HighIntermediaryRepresentation.Values.Call) {
     var key = each_taken_function(call)
     fallback not key.is_empty
     var needed = requires[key]
-    fallback needed
+    fallback needed is List<String>
     var built = group.bodies[key]
     crash built
     var receiver = keys.symbol_of(call.receiver)
@@ -1120,7 +1120,7 @@ func closure(base: List<String>): List<String> {
         return found
     }
     var own = requires[current_key]
-    if own and assumes_requirements {
+    if own is List<String> and assumes_requirements {
         add_new_facts(found, own)
     }
     var index = 0
@@ -1155,21 +1155,21 @@ func add_new_facts(found: List<String>, facts: List<String>) {
 func expand_a_walk(found: List<String>, fact: String) {
     var end = fact.length
     var rest = fact.slice(5, end)
-    crash rest
+    crash rest is String
     var cut = rest.index_of("|")
-    fallback cut
+    fallback cut is Integer
     var walker = rest.slice(0, cut)
-    crash walker
+    crash walker is String
     var after = cut + 1
     var rest_end = rest.length
     var target = rest.slice(after, rest_end)
-    crash target
+    crash target is String
     var name = class_of(target, found)
     fallback not name.is_empty
     var by_class = classes[walker]
-    fallback by_class
+    fallback by_class is Dictionary<String, List<String>>
     var summary = by_class[name]
-    fallback summary
+    fallback summary is List<String>
     var built = group.bodies[walker]
     crash built
     var passed = [target]
@@ -1197,7 +1197,7 @@ func class_of(target: String, facts: List<String>): String {
             var start = tested.length
             var end = fact.length
             var name = fact.slice(start, end)
-            crash name
+            crash name is String
             return name
         }
         index = index + 1
@@ -1236,12 +1236,12 @@ func is_shown(need: String, base: List<String>): Boolean {
 
 func keep_the_own_requirements() {
     var own = requires[current_key]
-    fallback own
-    if not next_requires[current_key] {
+    fallback own is List<String>
+    if not next_requires[current_key] is List<String> {
         next_requires[current_key] = List<String>()
     }
     var kept = next_requires[current_key]
-    crash kept
+    crash kept is List<String>
     var index = 0
     while index < own.count {
         var need = own[index]
@@ -1267,7 +1267,7 @@ func holds(need: String, base: List<String>): Boolean {
     if need.starts_with("LISTED|") {
         var end = need.length
         var symbol = need.slice(7, end)
-        crash symbol
+        crash symbol is String
         return listed_in(facts, symbol)
     }
     return facts.contains(need)
@@ -1302,11 +1302,11 @@ func require(need: String): Boolean {
             chosen = narrowed(widened)
         }
     }
-    if not next_requires[current_key] {
+    if not next_requires[current_key] is List<String> {
         next_requires[current_key] = List<String>()
     }
     var own = next_requires[current_key]
-    crash own
+    crash own is List<String>
     if own.contains(chosen) {
         return true
     }
@@ -1319,7 +1319,7 @@ func is_nested(need: String): Boolean {
     fallback need.starts_with("IF|")
     var end = need.length
     var rest = need.slice(3, end)
-    crash rest
+    crash rest is String
     return rest.contains("IF|")
 }
 
@@ -1341,16 +1341,16 @@ func narrowed(need: String): String {
 func condition_of_a_test(fact: String, need: String): String {
     var end = fact.length
     var rest = fact.slice(6, end)
-    crash rest
+    crash rest is String
     var cut = rest.index_of("|")
-    fallback cut
+    fallback cut is Integer
     var target = rest.slice(0, cut)
-    crash target
+    crash target is String
     fallback target.contains("$p:") and need.contains(target)
     var after = cut + 1
     var rest_end = rest.length
     var name = rest.slice(after, rest_end)
-    crash name
+    crash name is String
     return "IF|{name}|{target}|"
 }
 
@@ -1383,13 +1383,13 @@ func walk_that_shows(need: String): String {
 
 func is_a_tree_walk(walker: String): Boolean {
     var by_class = classes[walker]
-    fallback by_class
+    fallback by_class is Dictionary<String, List<String>>
     var named = by_class.keys
     var index = 0
     while index < named.count {
         var name = named[index]
         var summary = by_class[name]
-        crash summary
+        crash summary is List<String>
         if summary.any(is_a_walk) {
             return true
         }
@@ -1594,7 +1594,7 @@ func count_the_mentions(values: List<Compiler.Value>) {
 func state_named(value: Compiler.Value): String {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
         var held = entry_locals[value.name]
-        fallback held
+        fallback held is String
         return held
     }
     return own_state_attribute(value)
@@ -1637,7 +1637,7 @@ func judge_the_changes() {
     while index < unflagged_names.count {
         var name = unflagged_names[index]
         var place = unflagged_places[index]
-        crash place
+        crash place is String
         if keyed.contains(name) {
             refuse_four(
                 "`{place}` changes `{name}`, which passes read, outside a block that adds the pass's own entry and sets `{shape.flag}`",

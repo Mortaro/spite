@@ -34,10 +34,10 @@ func enter() {
 }
 
 func leave() {
-    crash names.remove_last()
-    crash narrowed.remove_last()
-    crash stamps.remove_last()
-    crash checks.remove_last()
+    crash names.remove_last() is Dictionary<String, String>
+    crash narrowed.remove_last() is Dictionary<String, Compiler.Model.Type>
+    crash stamps.remove_last() is Dictionary<String, Integer>
+    crash checks.remove_last() is Dictionary<String, String>
 }
 
 func clear() {
@@ -71,7 +71,7 @@ func hold_the_narrowings() {
     while index < narrowed.count {
         var own_narrowed = narrowed[index]
         var own_checks = checks[index]
-        crash own_checks
+        crash own_checks is Dictionary<String, String>
         var narrowed_copy = own_narrowed.copy()
         var checks_copy = own_checks.copy()
         kept_narrowed.append(narrowed_copy)
@@ -86,8 +86,8 @@ func hold_the_narrowings() {
 func let_go_of_the_narrowings(block_left: Boolean) {
     var kept_narrowed = held_narrowed.remove_last()
     var kept_checks = held_checks.remove_last()
-    crash kept_narrowed
-    crash kept_checks
+    crash kept_narrowed is List<Dictionary<String, Compiler.Model.Type>>
+    crash kept_checks is List<Dictionary<String, String>>
     fallback block_left
     narrowed = kept_narrowed
     checks = kept_checks
@@ -97,8 +97,8 @@ func let_go_of_the_narrowings(block_left: Boolean) {
 func start_the_other_branch() {
     var before_the_first = held_narrowed.remove_last()
     var checks_before_the_first = held_checks.remove_last()
-    crash before_the_first
-    crash checks_before_the_first
+    crash before_the_first is List<Dictionary<String, Compiler.Model.Type>>
+    crash checks_before_the_first is List<Dictionary<String, String>>
     hold_the_narrowings()
     narrowed = before_the_first
     checks = checks_before_the_first
@@ -108,8 +108,8 @@ func start_the_other_branch() {
 func join_the_branches(first_left: Boolean, other_left: Boolean) {
     var after_the_first = held_narrowed.remove_last()
     var checks_after_the_first = held_checks.remove_last()
-    crash after_the_first
-    crash checks_after_the_first
+    crash after_the_first is List<Dictionary<String, Compiler.Model.Type>>
+    crash checks_after_the_first is List<Dictionary<String, String>>
     if other_left {
         narrowed = after_the_first
         checks = checks_after_the_first
@@ -120,7 +120,7 @@ func join_the_branches(first_left: Boolean, other_left: Boolean) {
     while index < narrowed.count {
         var frame = narrowed[index]
         var kept = after_the_first[index]
-        crash kept
+        crash kept is Dictionary<String, Compiler.Model.Type>
         keep_only_what_both_kept(frame, kept)
         index = index + 1
     }
@@ -147,7 +147,7 @@ func declare(name: String, declared_type: Model.Type): String {
     }
     used_names.append(internal_name)
     types[internal_name] = declared_type
-    crash names.last
+    crash names.last is Dictionary<String, String>
     names.last[name] = internal_name
     return internal_name
 }
@@ -155,7 +155,7 @@ func declare(name: String, declared_type: Model.Type): String {
 func declare_written(name: String, declared_type: Model.Type): String {
     add_written(name, declared_type)
     var internal_name = written_internal_names.last
-    crash internal_name
+    crash internal_name is String
     return internal_name
 }
 
@@ -171,7 +171,7 @@ func visible_written_names(): List<String> {
     while index < written_names.count {
         var name = written_names[index]
         var internal_name = written_internal_names[index]
-        crash internal_name
+        crash internal_name is String
         if names_it(name, internal_name) and not visible.contains(name) {
             visible.append(name)
         }
@@ -191,7 +191,7 @@ func view(): ScopeView {
         while name_index < written.count {
             var name = written[name_index]
             var internal_name = frame[name]
-            crash internal_name
+            crash internal_name is String
             var held_type = type_of(internal_name)
             var declared_type = types[internal_name]
             crash held_type
@@ -207,16 +207,16 @@ func view(): ScopeView {
 func names_it(name: String, internal_name: String): Boolean {
     var found = internal_name_of(name)
     var is_it = false
-    if found {
+    if found is String {
         is_it = found == internal_name
     }
     return is_it
 }
 
 func hidden_by(name: String): String {
-    crash names.last
+    crash names.last is Dictionary<String, String>
     var found = names.last[name]
-    if found {
+    if found is String {
         return found
     }
     return ""
@@ -226,9 +226,9 @@ func internal_name_of(name: String): String? {
     var index = names.count - 1
     while index >= 0 {
         var frame = names[index]
-        crash frame
+        crash frame is Dictionary<String, String>
         var found = frame[name]
-        if found {
+        if found is String {
             return found
         }
         index = index - 1
@@ -245,11 +245,11 @@ func type_of(internal_name: String): Model.Type? {
 }
 
 func narrow(path: String, narrowed_type: Model.Type) {
-    crash narrowed.last
+    crash narrowed.last is Dictionary<String, Compiler.Model.Type>
     narrowed.last[path] = narrowed_type
-    crash stamps.last
+    crash stamps.last is Dictionary<String, Integer>
     stamps.last[path] = stamp
-    crash checks.last
+    crash checks.last is Dictionary<String, String>
     checks.last.remove_at(path)
 }
 
@@ -260,7 +260,7 @@ func stamp_from_the_counts(paths: List<String>, starts: List<Integer>) {
     while index < paths.count {
         var path = paths[index]
         var start = starts[index]
-        crash start
+        crash start is Integer
         if start < stamp_of(path) {
             stamp_from(path, start)
         }
@@ -269,12 +269,12 @@ func stamp_from_the_counts(paths: List<String>, starts: List<Integer>) {
 }
 
 func stamp_from(path: String, start: Integer) {
-    crash stamps.last
+    crash stamps.last is Dictionary<String, Integer>
     stamps.last[path] = start
 }
 
 func note_the_check(path: String, check: String) {
-    crash checks.last
+    crash checks.last is Dictionary<String, String>
     checks.last[path] = check
 }
 
@@ -282,10 +282,10 @@ func check_of(path: String): String? {
     var index = narrowed.count - 1
     while index >= 0 {
         var frame = narrowed[index]
-        crash frame
+        crash frame is Dictionary<String, Compiler.Model.Type>
         if frame[path] {
             var own_checks = checks[index]
-            crash own_checks
+            crash own_checks is Dictionary<String, String>
             return own_checks[path]
         }
         index = index - 1
@@ -394,7 +394,7 @@ func keep_present(path: String, name: String, present: Model.Type) {
     while kept_index < kept.count {
         var frame_index = kept[kept_index]
         var frame = narrowed[frame_index]
-        crash frame
+        crash frame is Dictionary<String, Compiler.Model.Type>
         frame[path] = present
         kept_index = kept_index + 1
     }
@@ -452,7 +452,7 @@ func frame_of(path: String): Integer {
     var index = narrowed.count - 1
     while index >= 0 {
         var frame = narrowed[index]
-        crash frame
+        crash frame is Dictionary<String, Compiler.Model.Type>
         if frame[path] {
             return index
         }
@@ -466,12 +466,12 @@ func stamp_of(path: String): Integer {
     var index = narrowed.count - 1
     while index >= 0 {
         var frame = narrowed[index]
-        crash frame
+        crash frame is Dictionary<String, Compiler.Model.Type>
         if frame[path] {
             var own_stamps = stamps[index]
-            crash own_stamps
+            crash own_stamps is Dictionary<String, Integer>
             var found = own_stamps[path]
-            if found {
+            if found is Integer {
                 return found
             }
             return 0
@@ -485,7 +485,7 @@ func narrowed_type_of(path: String): Model.Type? {
     var index = narrowed.count - 1
     while index >= 0 {
         var frame = narrowed[index]
-        crash frame
+        crash frame is Dictionary<String, Compiler.Model.Type>
         var found = frame[path]
         if found {
             return found

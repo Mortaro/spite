@@ -145,7 +145,7 @@ func refind(index: Integer) {
     var counted = state.context.value_finder_counts[index]
     crash function
     crash value_type
-    crash counted
+    crash counted is Integer
     var finds_the_instance = state.context.value_finder_instances[index]
     var candidates = candidates_of(value_type)
     fallback candidates.count != counted
@@ -530,7 +530,7 @@ func declaration_object(
     made_given["source"] = writing.text(source)
     made_given["arguments"] = arguments_of_a_declaration(declaration_model, declared, argument_type, has_facts)
     var literal = returned_literal_of(declared)
-    if literal {
+    if literal is String {
         made_given["returned_literal"] = writing.text(literal)
     }
     made_given["has_facts"] = writing.flag(has_facts)
@@ -561,7 +561,7 @@ func wrappers_of_a_declaration(declaration_model: Model.ClassModel, declared: Mo
     var listed = writing.collection_of(declaration_model, "_wrappers")
     var key = declared.key()
     var entries = state.context.wrappers_of[key]
-    if not entries {
+    if not entries is List<String> {
         return listed
     }
     state.lists_wrappers = false
@@ -571,8 +571,8 @@ func wrappers_of_a_declaration(declaration_model: Model.ClassModel, declared: Mo
         var parts = entry.split("|")
         var holder_key = parts[0]
         var wrapper_name = parts[1]
-        crash holder_key
-        crash wrapper_name
+        crash holder_key is String
+        crash wrapper_name is String
         var holder = state.context.program.class_named(holder_key)
         crash holder
         var wrapper = holder.function_named(wrapper_name)
@@ -833,7 +833,7 @@ func add_the_calls(
 
 func settled_calls_of(name: String): List<String> {
     var known = state.context.calls_candidates[name]
-    if known {
+    if known is List<String> {
         return known
     }
     return List<String>()
@@ -847,7 +847,7 @@ func fill_the_calls(listed: Compiler.Value, declared: Model.FunctionModel, quest
     var filler = reach_filler(list_model, name)
     var piece_text = slots.join(",")
     var known_slots = state.context.reach_filler_slots[name]
-    crash known_slots
+    crash known_slots is String
     if known_slots != piece_text {
         filler.body = calls_body(list_model, declared, question, slots)
         state.context.reach_filler_slots[name] = piece_text
@@ -930,7 +930,7 @@ func settle_the_calls_of(declared: Model.FunctionModel, facts: Facts): Boolean {
 
 func stored_calls(name: String, found: List<String>): Boolean {
     var known = state.context.calls_candidates[name]
-    if known {
+    if known is List<String> {
         var known_text = known.join(",")
         var found_text = found.join(",")
         fallback known_text != found_text
@@ -948,13 +948,13 @@ func sorted_function_slots(found: List<String>, own: String): List<String> {
         var slot = found[index]
         var owner = attribute_slots.owner_of(slot)
         var listed = by_owner[owner]
-        if not listed {
+        if not listed is List<String> {
             listed = List<String>()
             by_owner[owner] = listed
             var place = place_of_an_owner(owners, owner, own)
             owners.insert(place, owner)
         }
-        crash listed
+        crash listed is List<String>
         listed.append(slot)
         index = index + 1
     }
@@ -963,7 +963,7 @@ func sorted_function_slots(found: List<String>, own: String): List<String> {
     while owner_index < owners.count {
         var owner = owners[owner_index]
         var listed = by_owner[owner]
-        crash listed
+        crash listed is List<String>
         var in_order = listed.sort_by(index_of_a_function_slot)
         in_order.each(sorted.append)
         owner_index = owner_index + 1
@@ -1010,7 +1010,7 @@ func fill_a_reach(
         var filler = reach_filler(list_model, name)
         var piece_text = piece.join(",")
         var known_slots = state.context.reach_filler_slots[name]
-        crash known_slots
+        crash known_slots is String
         if known_slots != piece_text {
             filler.body = reach_body(list_model, declared, question, piece, declaration_type)
             state.context.reach_filler_slots[name] = piece_text
@@ -1082,7 +1082,7 @@ func reach_body(
 
 func settled_slots_of(name: String): List<String> {
     var known = state.context.reach_candidates[name]
-    if known {
+    if known is List<String> {
         return known
     }
     return List<String>()
@@ -1160,7 +1160,7 @@ func settle_a_reach(declared: Model.FunctionModel, facts: Facts): Boolean {
 
 func stored(name: String, found: List<String>): Boolean {
     var known = state.context.reach_candidates[name]
-    if known {
+    if known is List<String> {
         var known_text = known.join(",")
         var found_text = found.join(",")
         fallback known_text != found_text
@@ -1178,13 +1178,13 @@ func sorted_slots(found: List<String>, own: String): List<String> {
         var slot = found[index]
         var owner = attribute_slots.owner_of(slot)
         var listed = by_owner[owner]
-        if not listed {
+        if not listed is List<String> {
             listed = List<String>()
             by_owner[owner] = listed
             var place = place_of_an_owner(owners, owner, own)
             owners.insert(place, owner)
         }
-        crash listed
+        crash listed is List<String>
         listed.append(slot)
         index = index + 1
     }
@@ -1193,7 +1193,7 @@ func sorted_slots(found: List<String>, own: String): List<String> {
     while owner_index < owners.count {
         var owner = owners[owner_index]
         var listed = by_owner[owner]
-        crash listed
+        crash listed is List<String>
         var in_order = listed.sort_by(index_of_a_slot)
         in_order.each(sorted.append)
         owner_index = owner_index + 1
@@ -1216,7 +1216,7 @@ func place_of_an_owner(owners: List<String>, owner: String, own: String): Intege
 
 func index_of_a_slot(slot: String): Integer {
     var known = slot_indexes[slot]
-    if known {
+    if known is Integer {
         return known
     }
     var owner_key = attribute_slots.owner_of(slot)

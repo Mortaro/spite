@@ -3,7 +3,7 @@ var _smallest_signed_32_bit: Long = -2147483648
 
 # ../../../../HOT_RELOAD.md#the-manifest
 func check_a_readable_manifest(path: String, text: String?): Validators.Answer {
-    fallback not text
+    fallback not text is String
     return mistake(
         "'{path}' cannot be read: a reload compiles against the manifest its --hot-reload build wrote beside it",
     )
@@ -48,7 +48,7 @@ func check_a_reach(distance: Long, key: String): Validators.Answer {
 }
 
 func check_a_callee(placed: Integer?, caller: String, callee: String): Validators.Answer {
-    fallback not placed
+    fallback not placed is Integer
     return mistake("'{caller}' calls '{callee}', which neither the running program nor the new code has")
 }
 
@@ -139,12 +139,12 @@ func shown_in(path: String, program_folder: String): String {
     var prefix_length = prefix.length
     var forward_length = forward.length
     var inside = forward.slice(prefix_length, forward_length)
-    crash inside
+    crash inside is String
     return inside
 }
 
 func check_literal_counts(before: Integer?, after: Integer?): Validators.Answer {
-    fallback before and after
+    fallback before is Integer and after is Integer
     fallback before != after
     return mistake(
         "the reload makes {after} object literals of the same attributes in one function where the running program has {before}, and the objects the program holds would take the class of another literal: start the program again, or give the new literal other attributes",
@@ -213,7 +213,7 @@ func attribute_names(described: String): List<String> {
     var names = List<String>()
     var parts = described.split(";")
     var attributes = parts[1]
-    if not attributes or attributes.is_empty {
+    if not attributes is String or attributes.is_empty {
         return names
     }
     var listed = attributes.split("|")
@@ -221,9 +221,9 @@ func attribute_names(described: String): List<String> {
     while index < listed.count {
         var entry = listed[index]
         var colon = entry.index_of(":")
-        if colon {
+        if colon is Integer {
             var name = entry.slice(0, colon)
-            crash name
+            crash name is String
             names.append(name)
         }
         index = index + 1
@@ -259,8 +259,8 @@ func check_enum_numbers(
         var name = names[index]
         var before = running_numbers[name]
         var after = new_numbers[name]
-        crash before
-        if after and after != before {
+        crash before is String
+        if after is String and after != before {
             return mistake(
                 "the reload changes {model.shown}.{enum_name}'s '{name}' from {before} to {after}, and every value the program holds keeps the number it was made with: start the program again, or give '{name}' its number {before} back",
             )
@@ -277,12 +277,12 @@ func enum_numbers(described: String): Dictionary<String, String> {
     while index < values.count {
         var value = values[index]
         var equals = value.index_of("=")
-        if equals {
+        if equals is Integer {
             var name = value.slice(0, equals)
             var length = value.length
             var number = value.slice(equals + 1, length)
-            crash name
-            crash number
+            crash name is String
+            crash number is String
             numbers[name] = number
         } else {
             numbers[value] = ""

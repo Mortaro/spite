@@ -61,7 +61,7 @@ func start_the_batch(writes_the_start: Boolean) {
     var id: String = since
     started_id = id
     var compiler = program.executable_path()
-    crash compiler
+    crash compiler is String
     var compiler_path = compiler.replace("\\", "/")
     var executable = command_line.executable_path().replace("\\", "/")
     var folder = command_line.program_folder.replace("\\", "/")
@@ -106,7 +106,7 @@ func text_of(path: String): String {
     var file = File(file_path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text
+    fallback text is String
     return text.trimmed
 }
 
@@ -128,7 +128,7 @@ func start_hidden(file: String, arguments: String) {
     ]
     var starting = Process("cmd.exe", passed)
     var started = starting.run_attached()
-    crash started
+    crash started is Integer
 }
 
 func arguments_text(): String {
@@ -138,7 +138,7 @@ func arguments_text(): String {
     while index < names.count {
         var name = names[index]
         var value = command_line.flags[name]
-        crash value
+        crash value is String
         var is_left_out = name == "program" or environment.is_left_out_of_a_reload(name)
         if not is_left_out {
             var flag = name.replace("_", "-")
@@ -175,7 +175,7 @@ func argument_words(): List<String> {
     while index < names.count {
         var name = names[index]
         var value = command_line.flags[name]
-        crash value
+        crash value is String
         var is_left_out = name == "program" or environment.is_left_out_of_a_reload(name)
         if not is_left_out {
             var flag = name.replace("_", "-")
@@ -233,7 +233,7 @@ func tell_the_server_it_ended() {
     fallback parts.count == 2 and parts[1] == started_id
     var port_part = parts[0]
     var port: Integer? = port_part
-    fallback port
+    fallback port is Integer
     var socket = Tcp.Client()
     if socket.connect_locally(port) and socket.write_line("ended id={started_id}") {
         socket.close()
@@ -265,7 +265,7 @@ func asked_the_server(line: String): String {
     fallback parts.count == 2
     var port_part = parts[0]
     var port: Integer? = port_part
-    fallback port
+    fallback port is Integer
     var socket = Tcp.Client()
     fallback socket.connect_locally(port)
     var answer: String? = null
@@ -273,7 +273,7 @@ func asked_the_server(line: String): String {
         answer = socket.read_line()
     }
     socket.close()
-    fallback answer
+    fallback answer is String
     return answer.trimmed
 }
 
@@ -287,7 +287,7 @@ func stop_a_listening_server() {
     var stop_path = stop_path_of(id)
     write_a_file(stop_path, id)
     var port: Integer? = port_part
-    fallback port
+    fallback port is Integer
     var socket = Tcp.Client()
     if socket.connect_locally(port) and socket.write_line("stop") {
         socket.close()
@@ -302,7 +302,7 @@ func port_text(): String {
     var file = File(path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text
+    fallback text is String
     return text.trimmed
 }
 
@@ -412,7 +412,7 @@ func watch_the_program_for(id: String) {
     var known = ""
     if watcher.exists() {
         var text = watcher.read_as_string()
-        if text {
+        if text is String {
             known = text
         }
     }

@@ -357,7 +357,7 @@ func lower_the_branches(statement: AbstractSyntaxTree.Shapes.Statements.IfStatem
         var closed = opened[index]
         var outer = outers[index]
         crash closed
-        crash outer
+        crash outer is List<Compiler.WrittenStatement>
         crash closed.else_branch
         closed.else_branch.statements = held
         held = outer
@@ -784,13 +784,13 @@ func tag_name(base: String, line: Integer): String {
     }
     var parent = ""
     var last = tag_paths.last
-    if last {
+    if last is String {
         parent = "{last}_"
     }
     var counted = "{parent}{base}"
     var earlier = tags_named[counted]
     var count = 1
-    if earlier {
+    if earlier is Integer {
         count = earlier + 1
     }
     tags_named[counted] = count
@@ -878,10 +878,10 @@ func built(element: AbstractSyntaxTree.Shapes.Markup.Element): String {
 
 # ../../../../spite_documentation/markup.md#a-reload-keeps-the-passed-children
 func holder_of_a_passed_tag(): String {
-    crash maker_tag_depths.last
+    crash maker_tag_depths.last is Integer
     fallback tag_paths.count != maker_tag_depths.last
     var holder = tag_paths.last
-    crash holder
+    crash holder is String
     return holder
 }
 
@@ -1197,7 +1197,7 @@ func given_lookup(name: String, kept: List<String>): List<String> {
     while index < kept.count {
         var local = kept[index]
         var written = types.local_types[local]
-        crash local and written
+        crash local and written is String
         lines.append("var {local} = _given_{name}_{local}[given_at_{name}]")
         if not written.ends_with("?") {
             lines.append("crash {local}")
@@ -1232,7 +1232,7 @@ func keep_what_is_given(name: String, tag: String, kept: List<String>, line: Int
     while index < kept.count {
         var local = kept[index]
         var written = types.local_types[local]
-        crash local and written
+        crash local and written is String
         given_members.append("var _given_{name}_{local} = List<{written}>()")
         lines.append("_given_{name}_{local}.append({local})")
         index = index + 1

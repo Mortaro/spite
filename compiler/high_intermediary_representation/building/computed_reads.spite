@@ -52,11 +52,11 @@ func read_a_class(model: Model.ClassModel) {
 
 func note_a_class_function(function: Model.FunctionModel) {
     fallback function.parameters.is_empty
-    if not class_functions[function.name] {
+    if not class_functions[function.name] is List<Compiler.Model.FunctionModel> {
         class_functions[function.name] = List<Model.FunctionModel>()
     }
     var known = class_functions[function.name]
-    crash known
+    crash known is List<Compiler.Model.FunctionModel>
     known.append(function)
 }
 
@@ -69,7 +69,7 @@ func note_an_attribute(attribute: Model.AttributeModel) {
 # ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
 func functions_named(name: String): List<Model.FunctionModel> {
     var known = class_functions[name]
-    if known {
+    if known is List<Compiler.Model.FunctionModel> {
         return known
     }
     return List<Model.FunctionModel>()
@@ -113,11 +113,11 @@ func read_a_walk(walk: AbstractSyntaxTree.Walk) {
 func note_a_declaration(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     declaration.parameters.each(note_a_parameter)
     fallback declaration.parameters.is_empty
-    if not declarations[declaration.name] {
+    if not declarations[declaration.name] is List<Compiler.AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration> {
         declarations[declaration.name] = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
     }
     var known = declarations[declaration.name]
-    crash known
+    crash known is List<Compiler.AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>
     known.append(declaration)
 }
 
@@ -161,13 +161,13 @@ func note_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     fallback call.arguments.is_empty and call.generic_arguments.is_empty
     var name = called_name(call.callee)
     fallback not name.is_empty
-    if not calls[name] {
+    if not calls[name] is List<Compiler.AbstractSyntaxTree.Shapes.Expressions.CallExpression> {
         calls[name] = List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>()
         call_paths[name] = List<String>()
     }
     var known = calls[name]
     var known_paths = call_paths[name]
-    crash known and known_paths
+    crash known is List<Compiler.AbstractSyntaxTree.Shapes.Expressions.CallExpression> and known_paths is List<String>
     known.append(call)
     known_paths.append(reading_path)
 }
@@ -250,7 +250,7 @@ func is_named_in_a_text(name: String): Boolean {
 
 func declarations_named(name: String): List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration> {
     var known = declarations[name]
-    if known {
+    if known is List<Compiler.AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration> {
         return known
     }
     return List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
@@ -258,7 +258,7 @@ func declarations_named(name: String): List<AbstractSyntaxTree.Shapes.Declaratio
 
 func calls_named(name: String): List<AbstractSyntaxTree.Shapes.Expressions.CallExpression> {
     var known = calls[name]
-    if known {
+    if known is List<Compiler.AbstractSyntaxTree.Shapes.Expressions.CallExpression> {
         return known
     }
     return List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>()
@@ -266,7 +266,7 @@ func calls_named(name: String): List<AbstractSyntaxTree.Shapes.Expressions.CallE
 
 func call_paths_named(name: String): List<String> {
     var known = call_paths[name]
-    if known {
+    if known is List<String> {
         return known
     }
     return List<String>()

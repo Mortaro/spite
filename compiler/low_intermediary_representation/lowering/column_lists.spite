@@ -64,10 +64,10 @@ func declares_a_part_of(name: String, item: String, room: Model.AttributeModel):
         var part = held.declared_attributes[index]
         var key = "{item}.{room.name}.{part.name}"
         var address = lowering.state.column_addresses[key]
-        crash address
+        crash address is Integer
         lowering.state.column_addresses["{name}.{part.name}"] = address
         var region = lowering.state.column_regions[key]
-        crash region
+        crash region is String
         lowering.state.column_regions["{name}.{part.name}"] = region
         index = index + 1
     }
@@ -101,9 +101,9 @@ func note_an_item(name: String, call: HighIntermediaryRepresentation.Values.Call
     var storage = place[0]
     var capacity = place[1]
     var index = place[2]
-    crash storage
-    crash capacity
-    crash index
+    crash storage is Integer
+    crash capacity is Integer
+    crash index is Integer
     lowering.state.column_items[name] = list_key
     lowering.state.column_storages[name] = storage
     lowering.state.column_capacities[name] = capacity
@@ -131,7 +131,7 @@ func element_of(list_key: String): String {
 func address_of(object: Compiler.Value?, attribute: Model.AttributeModel): Integer {
     var key = column_key_of(object, attribute)
     var known = lowering.state.column_addresses[key]
-    if known {
+    if known is Integer {
         return known
     }
     if is_a_room_of_an_item(object, attribute) {
@@ -169,7 +169,7 @@ func column_key_of_a_part(
 func region_of(object: Compiler.Value?, attribute: Model.AttributeModel): String {
     var key = column_key_of(object, attribute)
     var known = lowering.state.column_regions[key]
-    if known {
+    if known is String {
         return known
     }
     return "{attribute.owner}.{attribute.name}"
@@ -253,9 +253,9 @@ func place_of_a_name(name: String): List<Integer> {
     var storage = lowering.state.column_storages[name]
     var capacity = lowering.state.column_capacities[name]
     var index = lowering.state.column_indices[name]
-    crash storage
-    crash capacity
-    crash index
+    crash storage is Integer
+    crash capacity is Integer
+    crash index is Integer
     var place = List<Integer>()
     place.append(storage)
     place.append(capacity)
@@ -278,9 +278,9 @@ func column_address(element_key: String, attribute: Model.AttributeModel, place:
     var storage = place[0]
     var capacity = place[1]
     var index = place[2]
-    crash storage
-    crash capacity
-    crash index
+    crash storage is Integer
+    crash capacity is Integer
+    crash index is Integer
     var before = bytes_before(element_key, attribute)
     var size = size_of(attribute)
     var before_register = lowering.constant(before)
@@ -467,8 +467,8 @@ func load_a_column_value(element_key: String, attribute: Model.AttributeModel, o
     crash element
     var room_name = names[0]
     var part_name = names[1]
-    crash room_name
-    crash part_name
+    crash room_name is String
+    crash part_name is String
     var room = element.attribute_named(room_name)
     crash room
     var held = lowering.state.layout.program.class_named(room.attribute_type.name)
@@ -489,8 +489,8 @@ func write_the_reserve(list_key: String) {
     crash element_type
     var list = lowering.state.locals["this"]
     var wanted = lowering.state.locals["wanted"]
-    crash list
-    crash wanted
+    crash list is Integer
+    crash wanted is Integer
     var capacity = load_a_field(owner, list, "_capacity", 'bits_32')
     var fits = lowering.new_register()
     var comparing = LowIntermediaryRepresentation.Instructions.Compare(fits, 'less_or_equal', wanted, capacity, true)

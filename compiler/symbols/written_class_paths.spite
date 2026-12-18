@@ -17,7 +17,7 @@ func WrittenClassPaths(starting_word: String, moved: List<Mapping.ClassFile>) {
         var length = file.simple_name.length
         var start = word.length
         var rest = file.simple_name.slice(start, length)
-        crash rest
+        crash rest is String
         if not rest.is_empty {
             old_names.append(file.simple_name)
             new_names.append(rest)
@@ -66,10 +66,10 @@ func rewrite_a_union(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDe
     while index < declaration.member_types.count {
         var named = declaration.member_types[index]
         var written = declaration.member_names[index]
-        crash named and written
+        crash named and written is String
         var segments = written.split(".")
         var path = moved_path(segments)
-        if path and writes {
+        if path is List<String> and writes {
             declaration.member_names[index] = path.join(".")
             named.path = path
         }
@@ -101,7 +101,7 @@ func rewrite_a_type(written: Compiler.Type?) {
 func rewrite_a_named(named: AbstractSyntaxTree.Shapes.Types.NamedType) {
     named.arguments.each(rewrite_an_argument)
     var path = moved_path(named.path)
-    if path and writes {
+    if path is List<String> and writes {
         named.path = path
     }
 }
@@ -138,7 +138,7 @@ func rewrite_an_identifier(identifier: AbstractSyntaxTree.Shapes.Expressions.Ide
     identifier.generic_arguments.each(rewrite_an_argument)
     var segments = identifier.name.split(".")
     var path = moved_path(segments)
-    if path and writes {
+    if path is List<String> and writes {
         identifier.name = path.join(".")
     }
 }
@@ -150,7 +150,7 @@ func rewrite_a_member_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberE
     var segments = written_segments(member)
     fallback not segments.is_empty
     var path = moved_path(segments)
-    fallback path and writes
+    fallback path is List<String> and writes
     var new_last = path.count - 1
     var target = member.target
     crash target
@@ -159,7 +159,7 @@ func rewrite_a_member_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberE
     through.column = member.column
     through.is_a_class_name = member.is_a_class_name
     var renamed = path[new_last]
-    crash renamed
+    crash renamed is String
     member.target = through
     member.name = renamed
 }
@@ -186,9 +186,9 @@ func moved_path(segments: List<String>): List<String>? {
         var old = old_names[index]
         var namespace = namespaces[index]
         var rest = new_names[index]
-        crash old and namespace and rest
+        crash old and namespace is List<String> and rest is String
         var at = segments.index_of(old)
-        if at and ends_the_namespace(segments, at, namespace) {
+        if at is Integer and ends_the_namespace(segments, at, namespace) {
             changed = true
             return path_through_the_word(segments, at, rest)
         }

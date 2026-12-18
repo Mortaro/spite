@@ -48,7 +48,7 @@ func position_of(arguments: List<Held>): Integer? {
 func type_of_access(name: String, prefix_size: Integer): String {
     var ending = name.length - 3
     var inner = name.slice(prefix_size, ending)
-    fallback inner
+    fallback inner is String
     if inner == "byte" {
         return "Byte"
     }
@@ -87,7 +87,7 @@ func read_at(name: String, receiver: Held, arguments: List<Held>): Held? {
     var size = numbers.byte_count_of(type_name)
     var at = position_of(arguments)
     var object = numbers.object_in(receiver)
-    fallback size > 0 and at and object
+    fallback size > 0 and at is Integer and object
     fallback at + size <= object.bytes.count
     var bits = bits_read(object, at, size)
     if numbers.is_decimal_type(type_name) {
@@ -103,7 +103,7 @@ func bits_read(object: HeldObject, at: Integer, size: Integer): Long {
     var index = size - 1
     while index >= 0 {
         var code = object.bytes[at + index]
-        crash code
+        crash code is Integer
         var wide_code: Long = code
         bits = bits.shifted_left(8)
         bits = bits.bits_or(wide_code)
@@ -132,7 +132,7 @@ func written_at(name: String, receiver: Held, arguments: List<Held>): Held? {
     var at = position_of(arguments)
     var object = numbers.object_in(receiver)
     var value = second_of(arguments)
-    fallback size > 0 and at and object and value
+    fallback size > 0 and at is Integer and object and value
     fallback at + size <= object.bytes.count
     fallback value.kind == 'whole' or value.kind == 'decimal'
     var bits = value.whole
@@ -149,7 +149,7 @@ func put_bits(object: HeldObject, at: Integer, size: Integer, bits: Long) {
     while index < size {
         var low_byte = left.bits_and(_byte_mask)
         var code: Integer? = low_byte
-        crash code
+        crash code is Integer
         object.bytes[at + index] = code
         left = left.shifted_right(8)
         index = index + 1
@@ -159,7 +159,7 @@ func put_bits(object: HeldObject, at: Integer, size: Integer, bits: Long) {
 func resized_room(receiver: Held, arguments: List<Held>): Held? {
     var object = numbers.object_in(receiver)
     var size = position_of(arguments)
-    fallback object and size
+    fallback object and size is Integer
     while object.bytes.count < size {
         object.bytes.append(0)
     }
@@ -169,7 +169,7 @@ func resized_room(receiver: Held, arguments: List<Held>): Held? {
 func list_answer(name: String, receiver: Held, arguments: List<Held>): Held? {
     var object = numbers.object_in(receiver)
     var at = position_of(arguments)
-    fallback object and at
+    fallback object and at is Integer
     if name == "_forget_value" {
         return Held('nothing')
     }
@@ -199,12 +199,12 @@ func text_of(object: HeldObject): String {
         var code = bytes_held.bytes[index]
         crash code
         var byte: Byte? = code
-        crash byte
+        crash byte is Byte
         bytes.append(byte)
         index = index + 1
     }
     var made = bytes.read_as_string()
-    fallback made
+    fallback made is String
     return made
 }
 
@@ -258,7 +258,7 @@ func shifted_answer(name: String, owner: String, whole: Long, count: Long): Held
     var size = numbers.byte_count_of(owner)
     fallback size > 0 and count >= 0 and count < size * 8
     var places: Integer? = count
-    crash places
+    crash places is Integer
     if name == "_shifted_left" {
         var raised = whole.shifted_left(places)
         var kept = bits_kept(raised, size, owner)

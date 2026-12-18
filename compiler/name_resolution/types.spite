@@ -121,7 +121,7 @@ func shown_shape(shape: Model.ShapeModel): String {
     if shape.key.ends_with(tail) {
         var owner_length = shape.key.length - tail.length
         var owner_key = shape.key.slice(0, owner_length)
-        crash owner_key
+        crash owner_key is String
         owner = state.program.class_named(owner_key)
     }
     if owner {
@@ -159,7 +159,7 @@ func type_of_a_named(written: AbstractSyntaxTree.Shapes.Types.NamedType): Model.
 # ../../../spite_documentation/classes_and_files.md#an-attribute-takes-the-type-of-its-default
 func attributes_type_of(written: AbstractSyntaxTree.Shapes.Types.NamedType): Model.Type? {
     var name = written.path.first
-    crash name
+    crash name is String
     var defaults = DefaultTypes(state)
     return defaults.attribute_type_in(state.context, name)
 }
@@ -184,7 +184,7 @@ func type_of_a_path(path: List<String>, arguments: List<AbstractSyntaxTree.Shape
     var named_here = written_named
     written_named = null
     var first = path[0]
-    crash first
+    crash first is String
     var written = path.join(".")
     if first.starts_with("$") {
         check_no_arguments(written, arguments, named_here)
@@ -320,7 +320,7 @@ func names_a_class(expression: Compiler.Expression?): Boolean {
 
 func names_a_run_time_class(path: List<String>): Boolean {
     var named = path[0]
-    fallback named and path.count == 1
+    fallback named is String and path.count == 1
     if names_a_value_of_the_function(named) {
         return true
     }
@@ -449,7 +449,7 @@ func place_it_moved_to(path: List<String>): String {
         var shorter = path.copy()
         shorter.truncate(kept)
         var last = path.last
-        crash last
+        crash last is String
         shorter.append(last)
         var declared = declared_type_of(shorter)
         if declared {
@@ -481,7 +481,7 @@ func walked_name_type(): Model.Type {
 
 func bound_type_of(path: List<String>): Model.Type {
     var first = path[0]
-    crash first
+    crash first is String
     var bound = state.context.bound_types[first]
     var codegen_line = Validators.NameResolution.CodegenLine.Validator()
     var codegen_line_answer = codegen_line.check(state.context.file.path, state.line, state.context.shown, first, bound)
@@ -491,7 +491,7 @@ func bound_type_of(path: List<String>): Model.Type {
         return bound
     }
     var member = path[1]
-    crash member
+    crash member is String
     if member == "value_type" and bound.is_nullable {
         return bound.present()
     }
@@ -531,7 +531,7 @@ func bound_type_of(path: List<String>): Model.Type {
 func asked_type_of(written: AbstractSyntaxTree.Shapes.Types.NamedType): Model.Type {
     var question = written.path.last
     var bound_path = written.path.copy()
-    crash bound_path.remove_last()
+    crash bound_path.remove_last() is String
     var bound = bound_type_of(bound_path)
     var shown = written.path.join(".")
     var rule = Validators.NameResolution.TypeMember.Validator()
@@ -539,8 +539,8 @@ func asked_type_of(written: AbstractSyntaxTree.Shapes.Types.NamedType): Model.Ty
     rule_answer.tell()
     var function_text = written.asked[0]
     var place_text = written.asked[1]
-    crash function_text
-    crash place_text
+    crash function_text is String
+    crash place_text is String
     var function_name = function_text.replace("\"", "")
     var place: Integer? = place_text
     var outer_context = state.context
@@ -564,7 +564,7 @@ func asked_type_of(written: AbstractSyntaxTree.Shapes.Types.NamedType): Model.Ty
     )
     rule_answer.tell()
     crash function
-    crash place
+    crash place is Integer
     var parameter = function.parameters[place]
     var count = function.parameters.count
     rule_answer = rule.check_a_parameter(
@@ -589,7 +589,7 @@ func generic_of(described: Model.Type, written: String, prefix: String): Model.T
     var prefix_length = prefix.length
     var written_length = written.length
     var name = written.slice(prefix_length, written_length - 2)
-    crash name
+    crash name is String
     var bound = model.bound_types["${name}"]
     var member_rule = Validators.NameResolution.TypeMember.Validator()
     var shown_described = shown_type(described)
@@ -658,7 +658,7 @@ func check_no_arguments(
 func declared_type_of(path: List<String>): Model.Type? {
     var owner = state.context
     var name = path[0]
-    crash name
+    crash name is String
     if path.count >= 2 {
         var whole = declared_as_a_file(path)
         if whole {
@@ -666,7 +666,7 @@ func declared_type_of(path: List<String>): Model.Type? {
         }
         var owner_path = path.copy()
         var last_name = owner_path.remove_last()
-        crash last_name
+        crash last_name is String
         var owner_name = owner_path.join(".")
         var owner_file = state.symbols.find(owner_name, state.context.file.namespace)
         fallback owner_file
@@ -747,7 +747,7 @@ func declared_as_a_file(path: List<String>): Model.Type? {
     var found = state.symbols.find(dotted, state.context.file.namespace)
     fallback found
     var last_name = path.last
-    crash last_name
+    crash last_name is String
     return declared_by_its_file(found, last_name)
 }
 
@@ -803,7 +803,7 @@ func declared_type_in(path: List<String>, model: Model.ClassModel): Model.Type? 
 # ../../../spite_documentation/packages.md
 func check_a_class_member(path: List<String>, named: AbstractSyntaxTree.Shapes.Types.NamedType?): String {
     var last_name = path.last
-    crash last_name
+    crash last_name is String
     var owners = List<String>()
     var namespace_name = ""
     if path.count == 1 {
@@ -812,7 +812,7 @@ func check_a_class_member(path: List<String>, named: AbstractSyntaxTree.Shapes.T
     } else {
         var owner_path = path.copy()
         var dropped = owner_path.remove_last()
-        crash dropped
+        crash dropped is String
         var written_owner = owner_path.join(".")
         var folder = namespace_folder_named(written_owner)
         fallback folder
@@ -838,14 +838,14 @@ func check_a_class_member(path: List<String>, named: AbstractSyntaxTree.Shapes.T
     var naming = ""
     if owners.count == 1 {
         var only = namings[0]
-        crash only
+        crash only is String
         naming = only
     }
     var naming_answer = unknown.check_a_naming(naming, named, state)
     if naming_answer.is_fixable() and named {
         var fixing = Fixes.AfterBuilding.EveryFix()
         var owner = owners[0]
-        crash owner
+        crash owner is String
         var said = "'{written}' is declared by the class '{owner}' and belongs to it"
         fixing.fixed_a_suggested_type(state, named, naming, here, said)
         return naming

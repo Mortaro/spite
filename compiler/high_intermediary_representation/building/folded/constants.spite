@@ -33,7 +33,7 @@ func folded(expression: Compiler.Expression): Compiler.Value? {
 
 func read_of_a_known_name(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): Compiler.Value? {
     var walk_copy = context.current_function.walk_copy_or_empty()
-    fallback walk_copy.known_arguments or not context.known_locals.is_empty
+    fallback walk_copy.known_arguments is Dictionary<String, Compiler.Model.KnownValue> or not context.known_locals.is_empty
     var known = known_local_named(identifier.name)
     fallback known
     return value_of_any(known)
@@ -110,7 +110,7 @@ func folded_item_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression
     var listed = known_reflection_list(index.target)
     fallback listed
     var name = values.known_key_name_of(index.index)
-    if name {
+    if name is String {
         return folded_item_named(index, listed, name)
     }
     fallback values.is_a_number_literal(index.index)
@@ -118,7 +118,7 @@ func folded_item_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression
     fallback position and position.kind == 'number'
     fallback position.number >= 0 and position.number < listed.items.count
     var at: Integer? = position.number
-    crash at
+    crash at is Integer
     var item = listed.items[at]
     crash item
     return value_of_any(item)
@@ -275,11 +275,11 @@ func known_list_literal(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiter
 
 func known_local_named(name: String): Model.KnownValue? {
     var internal_name = context.scope.internal_name_of(name)
-    if internal_name {
+    if internal_name is String {
         return context.known_locals[internal_name]
     }
     var walk_copy = context.current_function.walk_copy_or_empty()
-    fallback walk_copy.known_arguments
+    fallback walk_copy.known_arguments is Dictionary<String, Compiler.Model.KnownValue>
     return walk_copy.known_arguments[name]
 }
 
@@ -291,7 +291,7 @@ func known_name(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
     var function = context.current_function
     var walk_copy = function.walk_copy_or_empty()
     fallback walk_copy.binds_a_class and identifier.name == function.bound_parameter()
-    fallback not context.scope.internal_name_of(identifier.name)
+    fallback not context.scope.internal_name_of(identifier.name) is String
     return known_object_named_by(identifier)
 }
 
@@ -302,7 +302,7 @@ func known_described_by_a_name(
     if known {
         return known
     }
-    fallback not context.scope.internal_name_of(identifier.name)
+    fallback not context.scope.internal_name_of(identifier.name) is String
     var names_a_class = identifier.is_a_class_name or identifier.name.starts_with("$") or identifier.name == "class"
     fallback names_a_class
     return known_object_named_by(identifier)
@@ -318,7 +318,7 @@ func known_object_named_by(expression: Compiler.Expression): Model.KnownValue? {
         fallback not declared or declared.kind != 'enumeration'
     }
     var class_key = questions.constant_class_of(expression)
-    fallback class_key
+    fallback class_key is String
     return reflected('class', class_key)
 }
 
@@ -336,7 +336,7 @@ func known_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpress
     }
     fallback literal.kind == 'integer_literal'
     var number: Long? = literal.text
-    fallback number
+    fallback number is Long
     return Model.KnownValue('number', "", number, false)
 }
 
@@ -344,7 +344,7 @@ func known_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpress
 func known_text_literal(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Model.KnownValue? {
     var zero: Long = 0
     var plain = values.plain_text_of(literal)
-    if plain {
+    if plain is String {
         return Model.KnownValue('text', plain, zero, false)
     }
     var pieces = List<String>()
@@ -428,7 +428,7 @@ func known_listed_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpre
     fallback member.name == "name" and target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var walk_copy = context.current_function.walk_copy_or_empty()
     var described = walk_copy.known_reflections[target.name]
-    fallback described
+    fallback described is String
     var parts = described.split("|")
     fallback parts.count == 2
     var function_name = parts[1]
@@ -441,7 +441,7 @@ func known_listed_owner(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpr
     fallback member.name == "owner_class" and target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var walk_copy = context.current_function.walk_copy_or_empty()
     var described = walk_copy.known_reflections[target.name]
-    fallback described
+    fallback described is String
     var parts = described.split("|")
     fallback parts.count == 2
     var owner_key = parts[0]
@@ -522,7 +522,7 @@ func member_of_a_class(described: String, name: String): Model.KnownValue? {
     fallback model
     if name == "name_with_outer_classes" {
         var dotted = described_names.dotted_name_of(model)
-        if dotted {
+        if dotted is String {
             return reflected('text', dotted)
         }
         return reflected('text', model.shown)
@@ -830,7 +830,7 @@ func known_answer_compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
     fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and asked.name == "returns"
     var target = asked.target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    fallback not context.scope.internal_name_of(target.name)
+    fallback not context.scope.internal_name_of(target.name) is String
     fallback context.current_function.wrapping and target.name == context.current_function.wrapping.wrapped_name
     var named = binary.right
     fallback named.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression

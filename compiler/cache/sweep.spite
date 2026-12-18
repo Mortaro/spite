@@ -48,7 +48,7 @@ func sweep_the_trees() {
     fallback root_path
     var holder = Directory(root_path)
     var found = holder.entries()
-    fallback found
+    fallback found is List<Directory.Entry>
     var unused = Duration(_unused_hours, 'hours')
     var index = 0
     while index < found.count {
@@ -73,7 +73,7 @@ func sweep_the_folder(path: String) {
     fallback folder_path
     var holder = Directory(folder_path)
     var found = holder.entries()
-    fallback found
+    fallback found is List<Directory.Entry>
     var day = Duration(_swept_hours, 'hours')
     var unused = Duration(_unused_hours, 'hours')
     var limit = unused
@@ -97,7 +97,7 @@ func sweep_the_objects() {
     fallback objects_path
     var objects = Directory(objects_path)
     var groups = objects.entries()
-    fallback groups
+    fallback groups is List<Directory.Entry>
     groups.each(list_a_group)
     var total: Long = 0
     var index = 0
@@ -121,7 +121,7 @@ func sweep_the_objects() {
 func list_a_group(group: Directory.Entry) {
     fallback group.class == Directory
     var found = group.entries()
-    fallback found
+    fallback found is List<Directory.Entry>
     found.each(list_an_entry)
 }
 
@@ -129,11 +129,11 @@ func list_an_entry(entry: Directory.Entry) {
     fallback entry.class == File
     var counted = entry.byte_count()
     var written = entry.last_written()
-    fallback counted and written
+    fallback counted is Long and written
     var since = written.since_1970
     var minutes = since.total('minutes')
     var narrowed: Integer? = minutes
-    crash narrowed
+    crash narrowed is Integer
     var listed = StoredEntry(entry.path, counted, narrowed)
     stored.append(listed)
 }

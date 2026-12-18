@@ -64,7 +64,7 @@ func find_the_impure() {
         while index < program.lowered_functions.count {
             var lowered = program.lowered_functions[index]
             var called = callees[lowered.key]
-            crash called
+            crash called is List<String>
             if never_pure[lowered.key] != true and calls_the_impure(called) {
                 never_pure[lowered.key] = true
                 changed = true
@@ -157,7 +157,7 @@ func is_impure(instruction: Compiler.Instruction): Boolean {
 
 func is_constant_data(label: Integer): Boolean {
     fallback label >= 0 and label < machine.read_only.count
-    if machine.program.constant_text_buffers[label] {
+    if machine.program.constant_text_buffers[label] is Integer {
         return true
     }
     return machine.read_only[label] == true
@@ -235,7 +235,7 @@ func reevaluate(index: Integer, clone: LowIntermediaryRepresentation.LowFunction
     var snapshot = clone_states[index]
     var arguments = clone_arguments[index]
     crash snapshot
-    crash arguments
+    crash arguments is List<Integer>
     var total = operands.most_register_of(clone)
     machine.register_totals[clone.key] = total
     flow.start_from(snapshot, arguments)
@@ -252,8 +252,8 @@ func specialize(index: Integer) {
     crash called
     crash snapshot
     crash caller
-    crash block_index
-    crash place
+    crash block_index is Integer
+    crash place is Integer
     var callee = machine.known_functions[called.function]
     crash callee
     var plain = not callee.is_resumable and callee.key != caller.key and not callee.key.contains("$cold")
@@ -295,7 +295,7 @@ func specialize(index: Integer) {
 # ../../../ARCHITECTURE.md#a-walk-stops-where-it-passed-before
 func origin_of(key: String): String {
     var origin = clone_origins[key]
-    if origin {
+    if origin is String {
         return origin
     }
     return key
@@ -304,7 +304,7 @@ func origin_of(key: String): String {
 # ../../../ARCHITECTURE.md#a-walk-stops-where-it-passed-before
 func chain_of(key: String): List<String> {
     var chain = clone_chains[key]
-    if chain {
+    if chain is List<String> {
         return chain
     }
     return List<String>()
@@ -315,8 +315,8 @@ func forget_candidates_from(count: Integer) {
         crash flow.candidate_calls.remove_last()
         crash flow.candidate_states.remove_last()
         crash flow.candidate_callers.remove_last()
-        crash flow.candidate_blocks.remove_last()
-        crash flow.candidate_places.remove_last()
+        crash flow.candidate_blocks.remove_last() is Integer
+        crash flow.candidate_places.remove_last() is Integer
     }
 }
 
@@ -528,8 +528,8 @@ func known_loads_replaced(
         var position = called.known_positions[known]
         var region = called.known_regions[known]
         var value = called.known_values[known]
-        crash position
-        crash value
+        crash position is Integer
+        crash value is Long
         if not is_written(clone, position) {
             replaced = replaced + loads_replaced(clone, position, region, value)
         }

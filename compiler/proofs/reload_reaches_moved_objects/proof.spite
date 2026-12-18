@@ -10,7 +10,7 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     while index < high.model.order.count {
         var model = high.model.order[index]
         var running = high.model.reload_host.layouts[model.key]
-        if running {
+        if running is String {
             var now = layout.described(model)
             var reload_answer = rules.check_a_layout(model, running, now)
             reload_answer.tell()
@@ -53,10 +53,10 @@ func literal_counts(keys: List<String>): Dictionary<String, Integer> {
         if key.starts_with("Literal_") {
             var parts = key.split("_")
             var layout = parts[1]
-            crash layout
+            crash layout is String
             var seen = counts[layout]
             var count = 1
-            if seen {
+            if seen is Integer {
                 count = seen + 1
             }
             counts[layout] = count
@@ -72,7 +72,7 @@ func judge_the_enums(host: Model.ReloadHost, model: Model.ClassModel) {
         var enumeration = model.enums[index]
         var key = "{model.key}.{enumeration.name}"
         var running = host.enums[key]
-        if running {
+        if running is String {
             var now = enumeration.described()
             var reload_answer = rules.check_enum_values(model, enumeration.name, running, now)
             reload_answer.tell()

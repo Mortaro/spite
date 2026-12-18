@@ -75,7 +75,7 @@ func note_the_defines(block_index: Integer) {
         var defined = operands.defines[index]
         crash defined
         var count = definitions[defined]
-        crash count
+        crash count is Integer
         definitions[defined] = count + 1
         defining_blocks[defined] = block_index
         index = index + 1
@@ -106,10 +106,10 @@ func number_in_order() {
         var top = waiting.count - 1
         var block = waiting[top]
         var child = next_child[top]
-        crash block
-        crash child
+        crash block is Integer
+        crash child is Integer
         var leaving = flow.successors[block]
-        crash leaving
+        crash leaving is List<Integer>
         if child < leaving.count {
             next_child[top] = child + 1
             var successor = leaving[child]
@@ -117,14 +117,14 @@ func number_in_order() {
             visit(successor, visited, waiting, next_child)
         } else {
             finished.append(block)
-            crash waiting.remove_last()
-            crash next_child.remove_last()
+            crash waiting.remove_last() is Integer
+            crash next_child.remove_last() is Integer
         }
     }
     index = finished.count - 1
     while index >= 0 {
         var block = finished[index]
-        crash block
+        crash block is Integer
         order_of[block] = order.count
         order.append(block)
         index = index - 1
@@ -172,7 +172,7 @@ func meet_of_the_predecessors(block: Integer): Integer {
         var predecessor = coming[index]
         crash predecessor
         var known = dominators[predecessor]
-        crash known
+        crash known is Integer
         if known >= 0 and found < 0 {
             found = predecessor
         } else if known >= 0 {
@@ -189,15 +189,15 @@ func intersected(first: Integer, second: Integer): Integer {
     while left != right {
         var left_order = order_of[left]
         var right_order = order_of[right]
-        crash left_order
-        crash right_order
+        crash left_order is Integer
+        crash right_order is Integer
         if left_order > right_order {
             var up = dominators[left]
-            crash up
+            crash up is Integer
             left = up
         } else {
             var up = dominators[right]
-            crash up
+            crash up is Integer
             right = up
         }
     }
@@ -209,7 +209,7 @@ func dominates(above: Integer, below: Integer): Boolean {
     while block != above {
         fallback block != 0
         var up = dominators[block]
-        crash up
+        crash up is Integer
         crash up >= 0
         block = up
     }
@@ -261,9 +261,9 @@ func decide_the_branch(block_index: Integer) {
     var holder = block_index
     while holder != 0 {
         var fact = fact_keys[holder]
-        crash fact
+        crash fact is String
         var tested = dominators[holder]
-        crash tested
+        crash tested is Integer
         if not fact.is_empty {
             var value = fact_values[holder] == true
             if fact == key_of(tested, false) {
@@ -306,7 +306,7 @@ func take_the_branch(block_index: Integer, value: Boolean) {
 func compare_of(condition: Integer, branch_block: Integer): Boolean {
     fallback is_stable(condition)
     var made_in = defining_blocks[condition]
-    crash made_in
+    crash made_in is Integer
     fallback made_in == branch_block or dominates(made_in, branch_block)
     var block = function.blocks[made_in]
     crash block
@@ -367,6 +367,6 @@ func settled_before(register: Integer, tested_block: Integer): Boolean {
         return true
     }
     var made_in = defining_blocks[register]
-    crash made_in
+    crash made_in is Integer
     return dominates(made_in, tested_block)
 }

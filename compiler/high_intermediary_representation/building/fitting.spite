@@ -359,7 +359,7 @@ func note_a_literal_conversion(
     var literal = shown_literal_of(value)
     var segments = wanted.name.split(".")
     var made_name = segments.last
-    crash made_name
+    crash made_name is String
     var given_shown = context.shown(value.value_type)
     var conversion = "{made_name}(from: {given_shown})"
     var site = LiteralSite(context, conversion_call, literal, conversion)
@@ -434,7 +434,7 @@ func receiver_of_a_function(given: Compiler.Value): Compiler.Value? {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
         var named = context.function_locals[value.name]
         var held = context.function_receivers[value.name]
-        if named and held {
+        if named and held is String {
             var held_type = context.scope.types[held]
             crash held_type
             return HighIntermediaryRepresentation.Values.LocalRead(held_type, held)
@@ -739,7 +739,7 @@ func judging_starts(given: Model.Type, shape: Model.ShapeModel) {
 }
 
 func judging_ends() {
-    crash values.members_being_compared.remove_last()
+    crash values.members_being_compared.remove_last() is String
 }
 
 func debugged_when_asked(filler: Model.ClassModel, shape: Model.ShapeModel) {
@@ -754,7 +754,7 @@ func debugged_when_asked(filler: Model.ClassModel, shape: Model.ShapeModel) {
 # ../../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
 func need_the_type_walks(filler: Model.ClassModel, shape: Model.ShapeModel) {
     var walks = context.type_walks[shape.key]
-    fallback walks
+    fallback walks is List<Compiler.Model.FunctionModel>
     var walking = WalkedLists(context, values)
     var index = 0
     while index < walks.count {
@@ -1016,7 +1016,7 @@ func fill_a_held_type(found: Model.Type, needed: Model.Type) {
     if found.is_nullable {
         fill_with_null(needed_present)
     }
-    crash values.members_being_compared.remove_last()
+    crash values.members_being_compared.remove_last() is String
 }
 
 func judge_the_function_types(
@@ -1184,7 +1184,7 @@ func has_the_members(found: Model.Type, shape: Model.ShapeModel): Boolean {
     }
     values.members_being_compared.append(pair)
     var answer = has_each_member(found, model, shape)
-    crash values.members_being_compared.remove_last()
+    crash values.members_being_compared.remove_last() is String
     return answer
 }
 
@@ -1373,7 +1373,7 @@ func union_model_of(union_type: Model.Type): Model.UnionModel {
     var owner_length = owner_key.length
     var name_length = union_type.name.length
     var simple = union_type.name.slice(owner_length + 1, name_length)
-    crash simple
+    crash simple is String
     var made = owner.union_named(simple)
     crash made
     return made
@@ -1461,7 +1461,7 @@ func number_read_into_an_enum(receiver: Compiler.Value, found: Model.Type): Comp
     while index < enumeration.values.count {
         var value_name = enumeration.values[index]
         var number = enumeration.numbers[index]
-        crash number
+        crash number is Long
         var compared = HighIntermediaryRepresentation.Values.WholeNumber(held.value_type, number, false)
         var tested = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', held, compared, null)
         var value = literals.enum_value(value_name, found)
@@ -1563,14 +1563,14 @@ func null_answer(name: String): Compiler.Value {
 func fits_the_pattern(name: String, pattern: String): Boolean {
     var opening = pattern.index_of("<")
     var closing = pattern.index_of(">")
-    if not opening or not closing or closing < opening {
+    if not opening is Integer or not closing is Integer or closing < opening {
         return name == pattern
     }
     var pattern_length = pattern.length
     var prefix = pattern.slice(0, opening)
-    crash prefix
+    crash prefix is String
     var suffix = pattern.slice(closing + 1, pattern_length)
-    crash suffix
+    crash suffix is String
     var prefix_length = prefix.length
     var suffix_length = suffix.length
     var name_length = name.length

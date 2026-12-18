@@ -40,9 +40,9 @@ func make_relative(statement: Compiler.WrittenStatement) {
 
 func make_a_load_relative(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement) {
     var written = reader.text_of(loaded)
-    fallback written
+    fallback written is String
     var working = program.working_directory()
-    fallback working
+    fallback working is String
     relative_rule.keyword = loaded.keyword
     var answer = relative_rule.check_a_rewrite(written, walked.file.path, working)
     fallback answer.is_fixable()
@@ -70,7 +70,7 @@ func written_loads(statements: List<Compiler.WrittenStatement>): List<String> {
         var statement = statements[index]
         if statement.class == AbstractSyntaxTree.Shapes.Statements.LoadStatement and not statement.preloads {
             var text = reader.text_of(statement)
-            if text {
+            if text is String {
                 written.append(text)
             } else {
                 written.append("")
@@ -88,7 +88,7 @@ func remove_the_load(
     written: List<String>,
 ) {
     var inner_text = written[inner]
-    crash inner_text
+    crash inner_text is String
     var counted = -1
     var index = 0
     while index < statements.count {

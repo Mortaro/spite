@@ -32,7 +32,7 @@ func enum_value_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression)
     var enumeration = values.enum_model_of(declared)
     var named = enumeration.values[place]
     var maybe = declared.nullable()
-    if not named {
+    if not named is String {
         return HighIntermediaryRepresentation.Values.NullConstant(maybe)
     }
     var found = literals.enum_value(named, declared)
@@ -99,7 +99,7 @@ func gathered_list_by_class(list_type: Model.Type, written: List<Compiler.Expres
     var placed = 0
     while placed < given.count {
         var piece = pieces[placed]
-        crash piece
+        crash piece is List<Compiler.Statement>
         piece.each(context.pending.append)
         var value = given[placed]
         var entry = written[start + placed]
@@ -890,7 +890,7 @@ func note_the_named_value(
     instance: Compiler.Value?,
 ) {
     var name = values.key_name_of(index.index)
-    fallback name and not name.starts_with("_")
+    fallback name is String and not name.starts_with("_")
     note_the_value_of(index, listed_of, name, instance)
 }
 
@@ -919,7 +919,7 @@ func shown_class(key: String): String {
 func checked_attribute_name(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): String {
     var listed = index.target
     var name = values.key_name_of(index.index)
-    fallback name
+    fallback name is String
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         return checked_in_the_listing(listed, name)
     }
@@ -930,7 +930,7 @@ func checked_in_the_listing(listed: AbstractSyntaxTree.Shapes.Expressions.Member
     var questions = Questions(context, values)
     fallback listed.name == "attributes"
     var described = questions.constant_class_of(listed.target)
-    fallback described
+    fallback described is String
     var model = context.program.class_named(described)
     fallback model
     var unknown_attribute_name = Validators.HighIntermediaryRepresentation.UnknownAttributeName.Validator()
@@ -948,7 +948,7 @@ func known_generic_of(
     fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     fallback listed.name == "generics"
     var name = values.key_name_of(index.index)
-    fallback name
+    fallback name is String
     fallback target.class == HighIntermediaryRepresentation.Values.Call
     fallback target.receiver
     fallback target.receiver.class == HighIntermediaryRepresentation.Values.Class.Object
@@ -1030,7 +1030,7 @@ func note_an_item_read(value: Compiler.Value, path: String) {
     var library = Mapping.LibraryFile()
     var file_path = context.path()
     fallback not library.holds(file_path)
-    fallback not context.resolver.state.symbols.generated_texts[file_path]
+    fallback not context.resolver.state.symbols.generated_texts[file_path] is String
     var start = context.scope.stamp_of(path)
     var end = context.logged_calls.count
     fallback start < end or not context.loop_bases.is_empty
@@ -1109,7 +1109,7 @@ func checked_item(read: Compiler.Value, path: String): Compiler.Value {
 func name_index_of(written: Compiler.Expression?): Compiler.Value? {
     var literals = Literals(context, values)
     var name = values.key_name_of(written)
-    fallback name
+    fallback name is String
     literals.need_text_constants()
     var value_type = context.text()
     return HighIntermediaryRepresentation.Values.TextConstant(name, value_type, false)
@@ -1130,9 +1130,9 @@ func absent_function_of(
     var questions = Questions(context, values)
     fallback listed.name == "functions"
     var name = values.key_name_of(written)
-    fallback name
+    fallback name is String
     var described = questions.constant_class_of(listed.target)
-    fallback described
+    fallback described is String
     var model = context.program.class_named(described)
     fallback model
     var matching = values.matching_functions(model, name)

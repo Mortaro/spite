@@ -249,7 +249,7 @@ func unsigned_answer(
     var left = left_bits.bits_as_unsigned
     var right = right_bits.bits_as_unsigned
     var answer = unsigned_operated(operator, left, right)
-    fallback answer
+    fallback answer is UnsignedLong
     var bits = answer.bits_as_signed
     return whole_held(bits)
 }
@@ -279,7 +279,7 @@ func whole_operated(
         return unsigned_answer(operator, left, right)
     }
     var answer = long_answer(operator, left, right)
-    fallback answer and fits(answer, answer_type)
+    fallback answer is Long and fits(answer, answer_type)
     return whole_held(answer)
 }
 
@@ -351,17 +351,17 @@ func decimal_operated(
     if answer_type == "Float" {
         fallback fits_a_float(left) and fits_a_float(right)
         var left_float: Float? = left
-        crash left_float
+        crash left_float is Float
         var right_float: Float? = right
-        crash right_float
+        crash right_float is Float
         var narrow_answer = float_answer(operator, left_float, right_float)
-        fallback narrow_answer
+        fallback narrow_answer is Float
         var widened: Double = narrow_answer
         fallback not widened.is_not_a_number
         return decimal_held(widened)
     }
     var answer = decimal_answer(operator, left, right)
-    fallback answer and not answer.is_not_a_number
+    fallback answer is Double and not answer.is_not_a_number
     return decimal_held(answer)
 }
 
@@ -376,7 +376,7 @@ func whole_of_a_decimal(number: Double, type_name: String): Held? {
     fallback number < _limit_of_a_whole and number > lowest
     var truncated = number.truncated
     var whole: Long? = truncated
-    crash whole
+    crash whole is Long
     fallback fits(whole, type_name)
     return whole_held(whole)
 }
@@ -397,7 +397,7 @@ func decimal_as(number: Double, type_name: String): Held? {
     }
     fallback type_name == "Float" and fits_a_float(number)
     var narrow: Float? = number
-    crash narrow
+    crash narrow is Float
     var widened: Double = narrow
     return decimal_held(widened)
 }
@@ -421,19 +421,19 @@ func cast(held: Held, given_type: String, wanted_type: String): Held? {
 func read_a_decimal(written: String, type_name: String): Held? {
     if type_name == "Float" {
         var narrow: Float? = written
-        fallback narrow
+        fallback narrow is Float
         var widened: Double = narrow
         return decimal_held(widened)
     }
     var wide: Double? = written
-    fallback wide
+    fallback wide is Double
     return decimal_held(wide)
 }
 
 func bits_of_a_decimal(number: Double, type_name: String): Long {
     if type_name == "Float" {
         var narrow: Float? = number
-        crash narrow
+        crash narrow is Float
         return narrow.bits
     }
     return number.bits
@@ -443,7 +443,7 @@ func decimal_of_bits(bits: Long, type_name: String): Double {
     if type_name == "Float" {
         var masked = bits.bits_and(_low_32_bits_mask)
         var narrow_bits: UnsignedInteger? = masked
-        crash narrow_bits
+        crash narrow_bits is UnsignedInteger
         return narrow_bits.bits_as_float
     }
     return bits.bits_as_double

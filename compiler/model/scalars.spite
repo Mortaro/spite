@@ -28,7 +28,7 @@ func of(name: String): Scalar? {
     }
     fallback not not_numbers.contains(name)
     var files = map.classes_by_namespace[name]
-    fallback files
+    fallback files is List<Compiler.Mapping.ClassFile>
     read_the_class(name, files)
     return known[name]
 }
@@ -60,7 +60,7 @@ func read_a_file(name: String, class_file: Mapping.ClassFile) {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    fallback text and text.contains("func set_this(")
+    fallback text is String and text.contains("func set_this(")
     var parsing = AbstractSyntaxTree(class_file.path, class_file.namespace, text)
     var tree = file_reading.tree_of(parsing, true)
     declared_attributes = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
@@ -206,7 +206,7 @@ func size_of(is_signed: Boolean): Integer {
 func whole_part(text: String): String {
     var parts = text.split(".")
     var whole = parts[0]
-    crash whole
+    crash whole is String
     return whole
 }
 

@@ -143,7 +143,7 @@ func judge_a_lent_write(written: HighIntermediaryRepresentation.Statements.Assig
         return
     }
     var known = lists_of[key]
-    if known and known != list {
+    if known is String and known != list {
         refused.append(key)
     }
     lists_of[key] = list
@@ -179,7 +179,7 @@ func list_attribute_of_this(list: HighIntermediaryRepresentation.Values.Attribut
     fallback on_this and list.attribute.owner == current_owner
     var list_key = key_of(list.attribute)
     var known = list_classes_of[list_key]
-    fallback not known or known == list_class
+    fallback not known is String or known == list_class
     list_classes_of[list_key] = list_class
     return list_key
 }
@@ -378,16 +378,16 @@ func rule_out_the_class(class_key: String) {
 
 func is_lent_safely(key: String): Boolean {
     var list = lists_of[key]
-    crash list
+    crash list is String
     var list_class = list_classes_of[list]
-    crash list_class
+    crash list_class is String
     fallback not written_attributes.contains(list) and writes_only_its_own_slots(key, list, list_class)
     var parts = key.split(".")
     var name = parts.last
-    crash name
+    crash name is String
     var list_parts = list.split(".")
     var list_name = list_parts.last
-    crash list_name
+    crash list_name is String
     fallback not written_attributes.contains("?.{name}") and not written_attributes.contains("?.{list_name}")
     return is_never_read_unwritten(key)
 }
@@ -661,7 +661,7 @@ func note_a_site(called_key: String) {
         sites_of[called_key] = none_yet
     }
     var known = sites_of[called_key]
-    crash known
+    crash known is List<String>
     if written_here {
         known.append("")
     } else {
@@ -746,7 +746,7 @@ func every_unwritten_read_is_covered(): Boolean {
 
 func has_an_uncovered_site(function_key: String, covered: Dictionary<String, Boolean>): Boolean {
     var sites = sites_of[function_key]
-    if not sites {
+    if not sites is List<String> {
         return true
     }
     var index = 0

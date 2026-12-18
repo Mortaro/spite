@@ -194,7 +194,7 @@ func emit_the_carried_functions() {
     while call_index < system_calls.count {
         var call_name = system_calls[call_index]
         var number = system_call_numbers[call_name]
-        crash call_name and number
+        crash call_name and number is Integer
         bodies[call_name] = system_call_body(number)
         carried_names.append(call_name)
         call_index = call_index + 1
@@ -237,7 +237,7 @@ func hexadecimal_byte(value: Integer): String {
     var digits = "0123456789ABCDEF"
     var high_digit = digits.slice(value / 16, value / 16 + 1)
     var low_digit = digits.slice(value % 16, value % 16 + 1)
-    crash high_digit and low_digit
+    crash high_digit is String and low_digit is String
     return "{high_digit}{low_digit}"
 }
 
@@ -247,7 +247,7 @@ func emit_a_carried_body(name: String, bodies: Dictionary<String, String>) {
         return
     }
     var body = bodies[name]
-    crash body
+    crash body is String
     code(body)
 }
 
@@ -272,8 +272,8 @@ func emit_the_function_finding() {
     while index < carried_names.count {
         var label = carried_name_labels[index]
         var offset = carried_offsets[index]
-        crash label
-        crash offset
+        crash label is Integer
+        crash offset is Integer
         at_label("48 8D 3D", label)
         code("48 89 D6")
         call_at(comparing_routine)
@@ -339,7 +339,7 @@ func carried(): List<String> {
 # ../../../ARCHITECTURE.md#the-linux-target
 func answers(name: String): Boolean {
     var simple = simple_body(name)
-    if simple {
+    if simple is String {
         return true
     }
     var written = written_routines()
@@ -395,7 +395,7 @@ func emit_a_routine(name: String) {
 
 func emit_the_body(name: String) {
     var simple = simple_body(name)
-    if simple {
+    if simple is String {
         code(simple)
     } else if name == "LoadLibraryA" {
         emit_the_library_opening()
@@ -968,7 +968,7 @@ func resumable_table(): Integer {
         var start = state.resumable_starts[index]
         var end = state.resumable_ends[index]
         var outgoing = state.resumable_rooms[index]
-        crash start and end and outgoing
+        crash start and end is Integer and outgoing is Integer
         append_a_dword(room, start)
         append_a_dword(room, end)
         append_a_dword(room, outgoing)
@@ -985,7 +985,7 @@ func append_a_dword(room: Buffer, value: Integer) {
     var index = 0
     while index < 4 {
         var low: Byte? = rest % 256
-        crash low
+        crash low is Byte
         room.append(low)
         rest = rest / 256
         index = index + 1
@@ -1043,7 +1043,7 @@ func constant_label(text: String): Integer {
         var high = digit_of(high_code)
         var low = digit_of(low_code)
         var value: Byte? = high * 16 + low
-        crash value
+        crash value is Byte
         room.append(value)
         index = index + 3
     }

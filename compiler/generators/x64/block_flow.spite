@@ -59,7 +59,7 @@ func only_stops(block_index: Integer): Boolean {
 func next_deferred(placed: List<Boolean>): Integer {
     while not state.deferred_blocks.is_empty {
         var block = state.deferred_blocks.remove_last()
-        crash block
+        crash block is Integer
         if placed[block] != true {
             return block
         }
@@ -145,7 +145,7 @@ func find_the_vector_loops() {
         var block = state.function.blocks[block_index]
         crash block
         var head = state.block_heads[block_index]
-        crash head
+        crash head is Integer
         var position = head
         var index = 0
         while index < block.instructions.count {
@@ -180,7 +180,7 @@ func find_the_edges() {
     while block_index < state.function.blocks.count {
         var block = state.function.blocks[block_index]
         var leaving = state.successors[block_index]
-        crash leaving
+        crash leaving is List<Integer>
         var falls_through = true
         var index = 0
         while index < block.instructions.count {
@@ -216,9 +216,9 @@ func find_the_reachable() {
     state.reachable[0] = true
     while not waiting.is_empty {
         var taken = waiting.remove_last()
-        crash taken
+        crash taken is Integer
         var leaving = state.successors[taken]
-        crash leaving
+        crash leaving is List<Integer>
         var index = 0
         while index < leaving.count {
             var next = leaving[index]
@@ -233,12 +233,12 @@ func find_the_reachable() {
 
 func add_the_arrivals(block_index: Integer) {
     var leaving = state.successors[block_index]
-    crash leaving
+    crash leaving is List<Integer>
     var leaving_index = 0
     while leaving_index < leaving.count {
         var successor = leaving[leaving_index]
         var arriving = state.predecessors[successor]
-        crash arriving
+        crash arriving is List<Integer>
         arriving.append(block_index)
         leaving_index = leaving_index + 1
     }
@@ -260,14 +260,14 @@ func find_the_depths() {
     var block_index = 0
     while block_index < block_count {
         var leaving = state.successors[block_index]
-        crash leaving
+        crash leaving is List<Integer>
         var from_position = state.layout_positions[block_index]
-        crash from_position
+        crash from_position is Integer
         var leaving_index = 0
         while leaving_index < leaving.count {
             var successor = leaving[leaving_index]
             var to_position = state.layout_positions[successor]
-            crash to_position
+            crash to_position is Integer
             if to_position <= from_position {
                 deepen(to_position, from_position)
             }
@@ -281,9 +281,9 @@ func deepen(from_position: Integer, to_position: Integer) {
     var position = from_position
     while position <= to_position {
         var block = state.layout[position]
-        crash block
+        crash block is Integer
         var depth = state.depths[block]
-        crash depth
+        crash depth is Integer
         state.depths[block] = depth + 1
         position = position + 1
     }

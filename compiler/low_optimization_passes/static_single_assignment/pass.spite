@@ -109,22 +109,22 @@ func place_the_joins() {
 func place_the_joins_of(register: Integer, marks: List<Integer>) {
     var waiting = List<Integer>()
     var defining = lives.defining_blocks[register]
-    crash defining
+    crash defining is List<Integer>
     defining.each(waiting.append)
     if register < function.parameter_count {
         waiting.append(0)
     }
     while not waiting.is_empty {
         var block = waiting.remove_last()
-        crash block
+        crash block is Integer
         var frontier = dominance.frontiers[block]
-        crash frontier
+        crash frontier is List<Integer>
         var index = 0
         while index < frontier.count {
             var meeting = frontier[index]
             crash meeting
             var marked = marks[meeting]
-            crash marked
+            crash marked is Integer
             if marked != register {
                 marks[meeting] = register
                 waiting.append(meeting)
@@ -149,13 +149,13 @@ func walk_the_tree() {
         var top = waiting.count - 1
         var block = waiting[top]
         var mark = marks[top]
-        crash block
-        crash mark
+        crash block is Integer
+        crash mark is Integer
         if mark < 0 {
             marks[top] = logged_registers.count
             rename_the_block(block)
             var below = dominance.children[block]
-            crash below
+            crash below is List<Integer>
             var index = 0
             while index < below.count {
                 var child = below[index]
@@ -166,8 +166,8 @@ func walk_the_tree() {
             }
         } else {
             restore_to(mark)
-            crash waiting.remove_last()
-            crash marks.remove_last()
+            crash waiting.remove_last() is Integer
+            crash marks.remove_last() is Integer
         }
     }
 }
@@ -176,15 +176,15 @@ func restore_to(mark: Integer) {
     while logged_registers.count > mark {
         var register = logged_registers.remove_last()
         var version = logged_versions.remove_last()
-        crash register
-        crash version
+        crash register is Integer
+        crash version is Integer
         current[register] = version
     }
 }
 
 func push_a_version(register: Integer, version: Integer) {
     var previous = current[register]
-    crash previous
+    crash previous is Integer
     logged_registers.append(register)
     logged_versions.append(previous)
     current[register] = version
@@ -213,7 +213,7 @@ func rename_the_block(block_index: Integer) {
         index = index + 1
     }
     var leaving = edges.successors[block_index]
-    crash leaving
+    crash leaving is List<Integer>
     index = 0
     while index < leaving.count {
         var successor = leaving[index]
@@ -234,7 +234,7 @@ func rename_the_instruction(instruction: Compiler.Instruction) {
         crash register
         if versioned[register] == true {
             var version = current[register]
-            crash version
+            crash version is Integer
             crash version >= 0
             renaming.renames[register] = version
             any = true
@@ -263,7 +263,7 @@ func rename_the_instruction(instruction: Compiler.Instruction) {
         var register = defines[index]
         crash register
         var version = renaming.definition_renames[register]
-        crash version
+        crash version is Integer
         if version >= 0 {
             push_a_version(register, version)
             renaming.definition_renames[register] = -1
@@ -283,7 +283,7 @@ func fill_the_joins(from_block: Integer, to_block: Integer) {
     while index < block.joins.count {
         var joining = block.joins[index]
         var version = current[joining.original]
-        crash version
+        crash version is Integer
         crash version >= 0
         joining.sources.append(version)
         joining.blocks.append(from_block)

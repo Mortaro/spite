@@ -190,7 +190,7 @@ func walked_own_attributes(
     listed: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
 ): Compiler.Value? {
     var literals = Literals(context, values)
-    fallback listed.name == "attributes" and not context.scope.internal_name_of("attributes")
+    fallback listed.name == "attributes" and not context.scope.internal_name_of("attributes") is String
     var argument = call.arguments[0]
     var walker = walker_written_as(argument)
     fallback walker
@@ -443,11 +443,11 @@ func type_walk_member(
     walker: Model.FunctionModel,
     holder: Model.ClassModel,
 ): Model.FunctionModel {
-    if not context.type_walks[shape.key] {
+    if not context.type_walks[shape.key] is List<Compiler.Model.FunctionModel> {
         context.type_walks[shape.key] = List<Model.FunctionModel>()
     }
     var walks = context.type_walks[shape.key]
-    crash walks
+    crash walks is List<Compiler.Model.FunctionModel>
     var name = type_walk_name(walker, holder)
     var index = 0
     while index < walks.count {

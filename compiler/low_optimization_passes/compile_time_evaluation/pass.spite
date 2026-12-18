@@ -56,7 +56,7 @@ func find_the_impure() {
         while index < program.lowered_functions.count {
             var lowered = program.lowered_functions[index]
             var called = callees[lowered.key]
-            crash called
+            crash called is List<String>
             if never_pure[lowered.key] != true and calls_the_impure(called) {
                 never_pure[lowered.key] = true
                 changed = true
@@ -149,7 +149,7 @@ func is_impure(instruction: Compiler.Instruction): Boolean {
 
 func is_constant_data(label: Integer): Boolean {
     fallback label >= 0 and label < machine.read_only.count
-    if machine.program.constant_text_buffers[label] {
+    if machine.program.constant_text_buffers[label] is Integer {
         return true
     }
     return machine.read_only[label] == true
@@ -159,7 +159,7 @@ func evaluate_the_function(lowered: LowIntermediaryRepresentation.LowFunction) {
     fallback not lowered.is_resumable and remaining_steps > 0
     function = lowered
     var total = machine.register_totals[lowered.key]
-    crash total
+    crash total is Integer
     next_register = total
     note_the_seeds(total)
     seed_the_frame(total)
@@ -340,7 +340,7 @@ func note_the_seeds(total: Integer) {
     index = 0
     while index < total {
         var count = definitions[index]
-        crash count
+        crash count is Integer
         if count != 1 or index < function.parameter_count {
             seeded[index] = false
         }
@@ -354,7 +354,7 @@ func note_a_seed(instruction: Compiler.Instruction, definitions: List<Integer>) 
     while index < operands.defines.count {
         var register = operands.defines[index]
         var count = definitions[register]
-        crash count
+        crash count is Integer
         definitions[register] = count + 1
         index = index + 1
     }
@@ -370,7 +370,7 @@ func seed_the_frame(total: Integer) {
     while index < seeded.count {
         if seeded[index] == true {
             var value = seed_values[index]
-            crash value
+            crash value is Long
             frame.set(index, value, -1)
         }
         index = index + 1
@@ -381,7 +381,7 @@ func seed_the_frame(total: Integer) {
 func evaluate_the_block(block: LowIntermediaryRepresentation.LowBlock) {
     machine.reset()
     var total = machine.register_totals[function.key]
-    crash total
+    crash total is Integer
     frame.back_to_the_start(total)
     evaluate_the_instructions(block)
 }
@@ -637,7 +637,7 @@ func materialized(call: LowIntermediaryRepresentation.Instructions.Call): Boolea
     while index < reached.count {
         var object = reached[index]
         var room = machine.sizes[object]
-        crash room
+        crash room is Integer
         bytes = bytes + room
         index = index + 1
     }
@@ -654,7 +654,7 @@ func materialized(call: LowIntermediaryRepresentation.Instructions.Call): Boolea
     while index < reached.count {
         var object = reached[index]
         var made = registers[index]
-        crash made
+        crash made is Integer
         var label = machine.untouched_text_label(object)
         if label < 0 {
             fill_the_object(object, made, reached, registers)
@@ -676,7 +676,7 @@ func reached_from(start: Integer, reached: List<Integer>): Boolean {
         var object = reached[index]
         fallback object >= machine.watermark and machine.is_live(object)
         var held_tags = machine.word_tags[object]
-        crash held_tags
+        crash held_tags is List<Integer>
         var slot = 0
         while slot < held_tags.count {
             var tag = held_tags[slot]
@@ -715,7 +715,7 @@ func made_or_addressed(object: Integer): Integer {
 
 func allocation_of(object: Integer): Integer {
     var room = machine.sizes[object]
-    crash room
+    crash room is Integer
     var size_register = new_register()
     var size_made = LowIntermediaryRepresentation.Instructions.Constant(size_register, room)
     emit(size_made)
@@ -729,7 +729,7 @@ func allocation_of(object: Integer): Integer {
 
 func fill_the_object(object: Integer, made: Integer, reached: List<Integer>, registers: List<Integer>) {
     var room = machine.sizes[object]
-    crash room
+    crash room is Integer
     var slot = 0
     while slot * 8 < room {
         var word = machine.word_of(object, slot)
@@ -812,9 +812,9 @@ func pointer_register(tag: Integer, offset: Long, reached: List<Integer>, regist
 func base_register(tag: Integer, reached: List<Integer>, registers: List<Integer>): Integer {
     if machine.is_object(tag) {
         var position = reached.index_of(tag)
-        crash position
+        crash position is Integer
         var register = registers[position]
-        crash register
+        crash register is Integer
         return register
     }
     var made = new_register()
@@ -826,7 +826,7 @@ func base_register(tag: Integer, reached: List<Integer>, registers: List<Integer
     }
     var index = machine.function_of(tag)
     var name = machine.function_names[index]
-    crash name
+    crash name is String
     var found = LowIntermediaryRepresentation.Instructions.FunctionAddress(made, name)
     emit(found)
     return made

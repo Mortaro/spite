@@ -163,7 +163,7 @@ func check_a_pair(
     fallback second_marks.contains(next.kind)
     fallback next.line == token.line and next.column == token.column + 1
     var second = next.lexeme.slice(0, 1)
-    crash second
+    crash second is String
     var pair = "{token.lexeme}{second}"
     fallback two_mark_forms.contains(pair)
     var text = unreadable_text(pair)
@@ -181,12 +181,12 @@ func check_a_number(path: String, token: AbstractSyntaxTree.Tokens.Token, found:
     var digits = written
     var exponent = ""
     var marker = exponent_marker_of(written)
-    if marker {
+    if marker is Integer {
         var length = written.length
         var before = written.slice(0, marker)
-        crash before
+        crash before is String
         var after = written.slice(marker, length)
-        crash after
+        crash after is String
         digits = before
         exponent = after
     }
@@ -201,7 +201,7 @@ func check_a_number(path: String, token: AbstractSyntaxTree.Tokens.Token, found:
 
 func exponent_marker_of(written: String): Integer? {
     var marker = written.index_of("e")
-    if marker {
+    if marker is Integer {
         return marker
     }
     return written.index_of("E")
@@ -296,7 +296,7 @@ func unreadable_other(written: String): String {
     var is_compound = written.length == 2 and written.ends_with("=")
     if is_compound {
         var operator = written.slice(0, 1)
-        crash operator
+        crash operator is String
         return "Spite has no '{written}': write 'count = count {operator} value'"
     }
     return "'{written}' is not something Spite reads: write it in words"
@@ -309,27 +309,27 @@ func exponent_text(written: String): String {
 
 func plain_digits(written: String): String {
     var marker = written.index_of("e")
-    if not marker {
+    if not marker is Integer {
         marker = written.index_of("E")
     }
-    crash marker
+    crash marker is Integer
     var length = written.length
     var mantissa = written.slice(0, marker)
-    crash mantissa
+    crash mantissa is String
     var exponent_written = written.slice(marker + 1, length)
-    crash exponent_written
+    crash exponent_written is String
     var unsigned_exponent = exponent_written.replace("+", "")
     var exponent_value: Integer? = unsigned_exponent
-    crash exponent_value
+    crash exponent_value is Integer
     var whole = mantissa
     var fraction = ""
     var point = mantissa.index_of(".")
-    if point {
+    if point is Integer {
         var mantissa_length = mantissa.length
         var before = mantissa.slice(0, point)
-        crash before
+        crash before is String
         var after = mantissa.slice(point + 1, mantissa_length)
-        crash after
+        crash after is String
         whole = before
         fraction = after
     }
@@ -346,9 +346,9 @@ func plain_digits(written: String): String {
     }
     var digit_count = digits.length
     var integer_part = digits.slice(0, point_at)
-    crash integer_part
+    crash integer_part is String
     var fraction_part = digits.slice(point_at, digit_count)
-    crash fraction_part
+    crash fraction_part is String
     integer_part = without_leading_zeros(integer_part)
     fraction_part = without_trailing_zeros(fraction_part)
     var grouped = grouped_digits(integer_part)
@@ -363,7 +363,7 @@ func without_leading_zeros(digits: String): String {
     while kept.length > 1 and kept.starts_with("0") {
         var kept_length = kept.length
         var shorter = kept.slice(1, kept_length)
-        crash shorter
+        crash shorter is String
         kept = shorter
     }
     return kept
@@ -374,7 +374,7 @@ func without_trailing_zeros(digits: String): String {
     while kept.ends_with("0") {
         var last = kept.length - 1
         var shorter = kept.slice(0, last)
-        crash shorter
+        crash shorter is String
         kept = shorter
     }
     return kept

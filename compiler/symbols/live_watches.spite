@@ -66,7 +66,7 @@ func type_the_passed_lists(reader: AbstractSyntaxTree.Shapes.SourceFile) {
     while index < reader.live_passed.count {
         var declaration = reader.live_passed[index]
         var tag = reader.live_passed_tags[index]
-        crash tag
+        crash tag is String
         type_a_passed_list(reader, declaration, tag)
         index = index + 1
     }
@@ -94,7 +94,7 @@ func compare_the_keys(reader: AbstractSyntaxTree.Shapes.SourceFile) {
     while index < reader.live_keys.count {
         var compared = reader.live_keys[index]
         var tag = reader.live_key_tags[index]
-        crash tag
+        crash tag is String
         if keys_an_object(reader, tag) {
             compared.operator = 'equal_equal_equal'
         }
@@ -120,7 +120,7 @@ func watch_for(reader: AbstractSyntaxTree.Shapes.SourceFile) {
         var entry = reader.live_watches[index]
         var parts = entry.split("|")
         var piece = parts[0]
-        crash piece
+        crash piece is String
         if not pieces.contains(piece) {
             pieces.append(piece)
         }
@@ -154,9 +154,9 @@ func watch_a_piece(
         var owner = parts[0]
         var root = parts[1]
         var member = parts[2]
-        crash owner
-        crash root
-        crash member
+        crash owner is String
+        crash root is String
+        crash member is String
         if owner == piece {
             roots.append(root)
             members.append(member)
@@ -309,12 +309,12 @@ func follow_a_local(
     heard: List<String>,
 ) {
     var equals = root.index_of("=")
-    crash equals
+    crash equals is Integer
     var root_length = root.length
     var name = root.slice(1, equals)
     var written_value = root.slice(equals + 1, root_length)
-    crash name
-    crash written_value
+    crash name is String
+    crash written_value is String
     var value = generated.parsed_expression(written_value, generated.next_line)
     found_type = ""
     found_in = null
@@ -427,7 +427,7 @@ func follow_inside(
 func is_a_node(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
     var parts = written.split("<")
     var bare_class = parts[0]
-    crash bare_class
+    crash bare_class is String
     var class_file = class_file_of(bare_class, where)
     fallback class_file
     var path = class_file.path.replace("\\", "/")
@@ -438,12 +438,12 @@ func is_a_node(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Bo
 # ../../../spite_documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
 func node_written(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
     var start = written.index_of("<")
-    if not start {
+    if not start is Integer {
         return "Spite.TreeNode<Spite.Tree.Placed>"
     }
     var length = written.length
     var given = written.slice(start + 1, length - 1)
-    crash given
+    crash given is String
     var qualified = qualified_of(given, where)
     return "Spite.TreeNode<{qualified}>"
 }
@@ -558,7 +558,7 @@ func type_of(value: Compiler.Expression?, reader: AbstractSyntaxTree.Shapes.Sour
     fallback not pair.is_empty
     var parts = pair.split(", ")
     var last = parts.last
-    crash last
+    crash last is String
     found_type = "{last}?"
 }
 
@@ -581,7 +581,7 @@ func bare(written: String): String {
     }
     var written_length = written.length
     var sliced = written.slice(0, written_length - 1)
-    crash sliced
+    crash sliced is String
     return sliced
 }
 
@@ -590,7 +590,7 @@ func item_of(written: String, opening: String): String {
     var written_length = written.length
     var start = opening.length
     var item = written.slice(start, written_length - 1)
-    crash item
+    crash item is String
     return item
 }
 
@@ -642,10 +642,10 @@ func names_read(
     while index < roots.count {
         var other = roots[index]
         var member = members[index]
-        crash member
+        crash member is String
         if other == root {
             var place = attributes.index_of(member)
-            if place {
+            if place is Integer {
                 add_once(names, member)
             } else {
                 attributes.each(names.append)
@@ -658,7 +658,7 @@ func names_read(
     while index < names.count {
         var name = names[index]
         var place = attributes.index_of(name)
-        if place and not heard.contains(name) {
+        if place is Integer and not heard.contains(name) {
             heard.append(name)
         }
         index = index + 1
@@ -793,9 +793,9 @@ func tell_from_the_setter(
     var told_name = "_jsx_tell(\"{name}\")"
     fallback not call_at_the_end(watched, generated, setter, told_name)
     var place = attributes.index_of(name)
-    crash place
+    crash place is Integer
     var written = typed[place]
-    crash written
+    crash written is String
     lines.append("")
     lines.append("func {setter}(value: {written}) \{")
     lines.append("    attributes[\"{name}\"].value = value")

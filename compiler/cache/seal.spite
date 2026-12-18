@@ -20,9 +20,9 @@ func opened(bytes: Buffer): Buffer? {
     var count = bytes.filled_bytes - _trailer_bytes
     fallback count >= 0
     var length = bytes.read_long_little_endian_at(count)
-    fallback length and length == count
+    fallback length is Long and length == count
     var digest = bytes.read_unsigned_long_little_endian_at(count + _word_bytes)
-    fallback digest and digest == digest_of(bytes, count)
+    fallback digest is UnsignedLong and digest == digest_of(bytes, count)
     bytes.truncate(count)
     return bytes
 }
@@ -32,13 +32,13 @@ func digest_of(bytes: Buffer, count: Integer): UnsignedLong {
     var at = 0
     while at + _word_bytes <= count {
         var word = bytes.read_unsigned_long_little_endian_at(at)
-        crash word
+        crash word is UnsignedLong
         mixed = mixed_word(mixed, word)
         at = at + _word_bytes
     }
     while at < count {
         var read = bytes[at]
-        crash read
+        crash read is Byte
         mixed = mixed_with(mixed, read)
         at = at + 1
     }
@@ -47,7 +47,7 @@ func digest_of(bytes: Buffer, count: Integer): UnsignedLong {
 
 func mixed_with(mixed: UnsignedLong, value: Integer): UnsignedLong {
     var word: UnsignedLong? = value
-    crash word
+    crash word is UnsignedLong
     return mixed_word(mixed, word)
 }
 

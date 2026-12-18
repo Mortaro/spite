@@ -46,7 +46,7 @@ func link_a_declaration(
     var supplied_by = supplier_of(declaration)
     fallback not supplied_by.is_empty
     var link = links[supplied_by]
-    crash link
+    crash link is String
     if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
         link_a_function(declaration, link, kept_comments, kept_names)
         return
@@ -117,7 +117,7 @@ func restore(kept_comments: List<List<String>>, kept_names: List<List<String>>) 
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and not supplied_by.is_empty {
             var comments = kept_comments[place]
             var names = kept_names[place]
-            crash comments and names
+            crash comments is List<String> and names is List<String>
             declaration.comments = comments
             restore_the_names(declaration, names)
             place = place + 1
@@ -131,7 +131,7 @@ func restore_the_names(function: AbstractSyntaxTree.Shapes.Declarations.Function
     while index < function.parameters.count {
         var parameter = function.parameters[index]
         var name = names[index]
-        crash name
+        crash name is String
         parameter.name = name
         index = index + 1
     }
@@ -145,7 +145,7 @@ func loads_moved_by_link(written: String): String {
     while index < supplied.count {
         var supplier = supplied[index]
         var link = links[supplier]
-        crash link
+        crash link is String
         suppliers["# {link}"] = supplier
         index = index + 1
     }
@@ -156,9 +156,9 @@ func loads_moved_by_link(written: String): String {
     while index < printed_lines.count {
         var line = printed_lines[index]
         var named = suppliers[line]
-        if named {
+        if named is String {
             var segments = named.replace("\\", "/").split("/")
-            crash segments.remove_last()
+            crash segments.remove_last() is String
             supplier_folder = segments.join("/")
         }
         var kept = line
@@ -184,15 +184,15 @@ func load_moved(line: String, supplier_folder: String): String {
     var length = trimmed.length
     var keyword_length = keyword.length
     var loaded = trimmed.slice(keyword_length + 2, length - 1)
-    crash loaded
+    crash loaded is String
     var is_relative = not loaded.contains(":") and not loaded.contains("\{") and not loaded.starts_with("/")
     if not is_relative {
         return line
     }
     var indent_length = line.index_of(keyword)
-    crash indent_length
+    crash indent_length is Integer
     var indent = line.slice(0, indent_length)
-    crash indent
+    crash indent is String
     var target = "{supplier_folder}/{loaded}"
     var linked = paths.link(place, target)
     return "{indent}{keyword} \"{linked}\""

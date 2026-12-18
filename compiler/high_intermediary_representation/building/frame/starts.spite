@@ -196,7 +196,7 @@ func owner_written(site: Site, owner_reasons: Dictionary<String, String>, any_re
     var high = bodies[site.holder]
     fallback high
     var known = owner_reasons[high.function.owner]
-    if known {
+    if known is String {
         return known
     }
     return any_reason
@@ -354,7 +354,7 @@ func settle_the_functions_reached_from(first_key: String) {
         var key = reached[index]
         note_the_calls_of(key)
         var callees = own_callees[key]
-        crash callees
+        crash callees is List<String>
         var callee_index = 0
         while callee_index < callees.count {
             var callee = callees[callee_index]
@@ -414,7 +414,7 @@ func spread_the_sleep(reached: List<String>) {
 
 func calls_a_sleeper(key: String): Boolean {
     var callees = own_callees[key]
-    crash callees
+    crash callees is List<String>
     var index = 0
     while index < callees.count {
         var callee = callees[index]
@@ -456,7 +456,7 @@ func gather_the_candidates(owner_key: String) {
 
 func is_owned_by(loop_index: Integer, owner_key: String): Boolean {
     var owner = loop_owners[loop_index]
-    crash owner
+    crash owner is String
     return owner == owner_key
 }
 
@@ -480,7 +480,7 @@ func collect_the_candidates(owner_key: String) {
     while index < loop_bodies.count {
         var body = loop_bodies[index]
         var holder = loop_holders[index]
-        crash holder
+        crash holder is String
         var is_its_own = is_owned_by(index, owner_key) and not frame_functions.contains(holder)
         if is_its_own {
             collect_in(body)
@@ -709,7 +709,7 @@ func frame_side_write(owner_key: String): String {
     while body_index < loop_bodies.count {
         var body = loop_bodies[body_index]
         var holder = loop_holders[body_index]
-        crash holder
+        crash holder is String
         var is_its_own = is_owned_by(body_index, owner_key)
         if is_its_own and not keys.contains(holder) {
             keys.append(holder)
@@ -806,7 +806,7 @@ func reach_from(keys: List<String>): List<String> {
     append_all(keys, pending)
     while not pending.is_empty {
         var key = pending.remove_last()
-        crash key
+        crash key is String
         if not reached.contains(key) and is_a_built_function(key) {
             reached.append(key)
             var called = callees_of(key)
@@ -824,7 +824,7 @@ func is_a_built_function(key: String): Boolean {
 
 func callees_of(key: String): List<String> {
     var known = callee_lists[key]
-    if known {
+    if known is List<String> {
         return known
     }
     var high = bodies[key]
@@ -962,7 +962,7 @@ func walk_naming(name: String, value: Compiler.Value?) {
     derived.remove_at(name)
     carried.remove_at(name)
     var made_at = made_locals.index_of(name)
-    if made_at {
+    if made_at is Integer {
         made_locals.remove_at(made_at)
     }
     crash value
@@ -998,11 +998,11 @@ func derive(name: String, seen: Mentions) {
 
 func source_of(local: String): String {
     var from_carried = carried[local]
-    if from_carried {
+    if from_carried is String {
         return from_carried
     }
     var from_derived = derived[local]
-    if from_derived {
+    if from_derived is String {
         return from_derived
     }
     return ""
@@ -1014,7 +1014,7 @@ func answered_source(seen: Mentions): String {
         var call = seen.calls[index]
         var called_key = call.function.key()
         var source = returns_carried[called_key]
-        if source {
+        if source is String {
             var answered = passed_source(call, source)
             if not answered.is_empty {
                 return answered
@@ -1069,7 +1069,7 @@ func carries_a_parameter(locals: List<String>): Boolean {
     while index < locals.count {
         var local = locals[index]
         var source = carried[local]
-        if source and is_from_a_parameter(source) {
+        if source is String and is_from_a_parameter(source) {
             return true
         }
         index = index + 1
@@ -1083,7 +1083,7 @@ func note_a_parameter_write(attribute: String) {
         parameter_writes[current_key] = List<String>()
     }
     var written = parameter_writes[current_key]
-    crash written
+    crash written is List<String>
     if not written.contains(attribute) {
         written.append(attribute)
         parameter_writes_grew = true
@@ -1096,7 +1096,7 @@ func walk_a_return(value: Compiler.Value?) {
     while index < seen.locals.count {
         var local = seen.locals[index]
         var source = carried[local]
-        if source {
+        if source is String {
             returns_carried[current_key] = source
         }
         index = index + 1
@@ -1108,7 +1108,7 @@ func carries_into(locals: List<String>, attribute: String): Boolean {
     while index < locals.count {
         var local = locals[index]
         var source = carried[local]
-        if source and matches(source, attribute) {
+        if source is String and matches(source, attribute) {
             return true
         }
         index = index + 1
@@ -1139,7 +1139,7 @@ func carry_everything() {
     while index < names.count {
         var name = names[index]
         var source = derived[name]
-        crash source
+        crash source is String
         carried[name] = source
         index = index + 1
     }
@@ -1165,7 +1165,7 @@ func check_a_passing(call: HighIntermediaryRepresentation.Values.Call) {
 func check_a_handed_value(call: HighIntermediaryRepresentation.Values.Call, seen: Mentions) {
     var key = call.function.key()
     var written = parameter_writes[key]
-    fallback written
+    fallback written is List<String>
     var handed = handed_sources(seen)
     var index = 0
     while index < written.count {
@@ -1199,7 +1199,7 @@ func carried_source_in(locals: List<String>): String {
     while index < locals.count {
         var local = locals[index]
         var source = carried[local]
-        if source {
+        if source is String {
             return source
         }
         index = index + 1
@@ -1232,7 +1232,7 @@ func add_the_writes(key: String, into: List<String>, visited: List<String>) {
     gather_once(key)
     var written_here = gathered_writes[key]
     var called_here = gathered_callees[key]
-    crash written_here and called_here
+    crash written_here is List<String> and called_here is List<String>
     append_all(written_here, into)
     var index = 0
     while index < called_here.count {
@@ -1285,7 +1285,7 @@ func attribute_written_by(key: String, source: String, seen: List<String>): Stri
     gather_once(key)
     var written_here = gathered_writes[key]
     var called_here = gathered_callees[key]
-    crash written_here and called_here
+    crash written_here is List<String> and called_here is List<String>
     var index = 0
     while index < written_here.count {
         var attribute = written_here[index]

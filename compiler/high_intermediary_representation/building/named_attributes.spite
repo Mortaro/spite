@@ -41,7 +41,7 @@ func named_attribute_object(index: AbstractSyntaxTree.Shapes.Expressions.IndexEx
             return values.unbuilt()
         }
     } else if listed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        fallback listed.name == "attributes" and not context.scope.internal_name_of("attributes")
+        fallback listed.name == "attributes" and not context.scope.internal_name_of("attributes") is String
         fallback item.value_type.kind == 'object'
     } else {
         return null
@@ -69,7 +69,7 @@ func named_attribute_object(index: AbstractSyntaxTree.Shapes.Expressions.IndexEx
 func is_a_declaration_local(written: Compiler.Expression?): Boolean {
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var internal_name = context.scope.internal_name_of(written.name)
-    fallback internal_name
+    fallback internal_name is String
     var local_type = context.scope.type_of(internal_name)
     fallback local_type
     return local_type.name == "Spite.AttributeDeclaration"
@@ -132,7 +132,7 @@ func attribute_name_of_an_index(index: AbstractSyntaxTree.Shapes.Expressions.Ind
     var known = KnownCalls(context, values)
     var written = index.index
     var literal = values.key_name_of(written)
-    if literal {
+    if literal is String {
         return literal
     }
     if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and written.name == "name" {

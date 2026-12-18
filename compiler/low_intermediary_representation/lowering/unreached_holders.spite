@@ -102,7 +102,7 @@ func note_a_definition_maker(name: String, plain: Compiler.Value?) {
         makers_of[key] = none_yet
     }
     var makers = makers_of[key]
-    crash makers
+    crash makers is List<String>
     makers.append(maker)
 }
 
@@ -112,7 +112,7 @@ func mark_the_frame_only_locals() {
     while index < declarations.count {
         var declared = declarations[index]
         var key = declaration_keys[index]
-        crash key
+        crash key is String
         if is_held_only_by_frames(key, declared.name) {
             declared.holds_only_frames = true
         }
@@ -123,7 +123,7 @@ func mark_the_frame_only_locals() {
 func is_held_only_by_frames(key: String, name: String): Boolean {
     var makers = makers_of["{key}|{name}"]
     var found = occurrences[key]
-    fallback makers and found
+    fallback makers is List<String> and found is List<Occurrence>
     var index = 0
     while index < makers.count {
         var maker = makers[index]
@@ -228,7 +228,7 @@ func makes_an_unheld_object(value: Compiler.Value?): Boolean {
 
 func forget(name: String) {
     var group = together[name]
-    if group {
+    if group is List<String> {
         group.each(leave_open)
         return
     }
@@ -237,7 +237,7 @@ func forget(name: String) {
 
 func leave_open(name: String) {
     var at = open.index_of(name)
-    fallback at
+    fallback at is Integer
     open.remove_at(at)
 }
 
@@ -251,7 +251,7 @@ func copies_an_unheld(name: String, source: String): Boolean {
         together[source] = started
     }
     var group = together[source]
-    crash group
+    crash group is List<String>
     group.append(name)
     together[name] = group
     open.append(name)
@@ -301,7 +301,7 @@ func note_a_maker(stored_mark: String, made: HighIntermediaryRepresentation.Valu
         made_by[stored_mark] = none_yet
     }
     var makers = made_by[stored_mark]
-    crash makers
+    crash makers is List<String>
     var constructor_key = made.constructor.key()
     makers.append(constructor_key)
 }
@@ -469,7 +469,7 @@ func note_a_reader(read_mark: String) {
         readers[read_mark] = none_yet
     }
     var found = readers[read_mark]
-    crash found
+    crash found is List<String>
     if not found.contains(current_key) {
         found.append(current_key)
     }
@@ -584,7 +584,7 @@ func note_a_site(key: String, call: HighIntermediaryRepresentation.Values.Call, 
         callers[key] = none_yet
     }
     var sites = callers[key]
-    crash sites
+    crash sites is List<CallSite>
     sites.append(site)
 }
 
@@ -705,20 +705,20 @@ func only_its_owner_holds(holder_mark: String, attribute: Model.AttributeModel):
     fallback owns_attributes
     fallback not stored_otherwise.contains(holder_mark) and not shape_members.contains(attribute.name)
     var makers = made_by[holder_mark]
-    if makers {
+    if makers is List<String> {
         fallback not makers.any(keeps_its_object)
     }
     var copy_key = "{attribute.owner}.copy"
     fallback not built.contains(copy_key)
     var reading = readers[holder_mark]
-    if not reading {
+    if not reading is List<String> {
         return true
     }
     var index = 0
     while index < reading.count {
         var reader_key = reading[index]
         var found = occurrences[reader_key]
-        crash found
+        crash found is List<Occurrence>
         var aliases = aliases_of(holder_mark, found)
         fallback not holds_any(aliases, found)
         index = index + 1
@@ -741,7 +741,7 @@ func is_kept(key: String, index: Integer): Boolean {
         return false
     }
     var found_occurrences = occurrences[key]
-    if not found_occurrences {
+    if not found_occurrences is List<Occurrence> {
         return true
     }
     keeping[memo_key] = true
@@ -770,7 +770,7 @@ func keeps_its_object(constructor_key: String): Boolean {
 func is_written_in_place(key: String): Boolean {
     var parts = key.split(".")
     var last = parts.last
-    fallback last
+    fallback last is String
     return last.starts_with("_")
 }
 
@@ -780,8 +780,8 @@ func mark_the_parameter_stores() {
         var stored = pending_stores[index]
         var key = pending_store_keys[index]
         var at = pending_store_parameters[index]
-        crash key
-        crash at
+        crash key is String
+        crash at is Integer
         if parameter_is_unreached(key, at) {
             stored.closes_no_cycle = true
         }
@@ -792,8 +792,8 @@ func mark_the_parameter_stores() {
         var call = pending_calls[index]
         var key = pending_call_keys[index]
         var at = pending_call_parameters[index]
-        crash key
-        crash at
+        crash key is String
+        crash at is Integer
         if parameter_is_unreached(key, at) {
             call.closes_no_cycle = true
         }
@@ -814,7 +814,7 @@ func parameter_is_unreached(key: String, index: Integer): Boolean {
         return true
     }
     var sites = callers[key]
-    fallback sites and not sites.is_empty
+    fallback sites is List<CallSite> and not sites.is_empty
     reaching[memo_key] = true
     var outer_assumed = assumed
     assumed = false
@@ -832,7 +832,7 @@ func every_site_passes_an_unheld(sites: List<CallSite>, index: Integer): Boolean
     while site_index < sites.count {
         var site = sites[site_index]
         var passed = site.passed[index - 1]
-        fallback passed and passed >= 0
+        fallback passed is Integer and passed >= 0
         if passed > 0 {
             fallback parameter_is_unreached(site.caller, passed)
         }

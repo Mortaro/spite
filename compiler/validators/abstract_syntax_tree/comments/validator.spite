@@ -43,7 +43,7 @@ func check_comment(comment: AbstractSyntaxTree.Shapes.Comment) {
     }
     var parts = comment.text.split("#")
     var linked = parts[0]
-    crash linked
+    crash linked is String
     if linked.starts_with("https://") or linked.starts_with("http://") {
         check_an_absolute_link(comment, linked, parts)
         return
@@ -91,7 +91,7 @@ func check_an_absolute_link(comment: AbstractSyntaxTree.Shapes.Comment, linked: 
         return
     }
     fallback not links.unchecked.contains(linked)
-    if not links.contents[linked] {
+    if not links.contents[linked] is String {
         refuse(
             "this comment links to '{linked}', which does not exist in the repository's folder found beside this file",
         )
@@ -129,7 +129,7 @@ func note_if_between(start_line: Integer, end_line: Integer) {
 
 func check_the_link(comment: AbstractSyntaxTree.Shapes.Comment, linked: String, parts: List<String>) {
     var content = links.contents[linked]
-    if not content {
+    if not content is String {
         refuse(
             "this comment links to '{linked}', which does not exist (the path is relative to the folder of the file the comment is in, like load)",
         )
@@ -144,7 +144,7 @@ func check_the_link(comment: AbstractSyntaxTree.Shapes.Comment, linked: String, 
 
 func anchors_of_the_page(linked: String, content: String): List<String> {
     var known = page_anchors[linked]
-    if known {
+    if known is List<String> {
         return known
     }
     var found = anchors_of(content)
@@ -188,7 +188,7 @@ func anchor_of(heading: String): String {
     while text.starts_with("#") {
         var text_length = text.length
         var sliced_text = text.slice(1, text_length)
-        crash sliced_text
+        crash sliced_text is String
         text = sliced_text
     }
     var lowered = text.trimmed
@@ -219,7 +219,7 @@ func anchor_letter(letter: String): String {
 
 func folder_of(path: String): String {
     var segments = path.replace("\\", "/").split("/")
-    crash segments.remove_last()
+    crash segments.remove_last() is String
     return segments.join("/")
 }
 

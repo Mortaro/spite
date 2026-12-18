@@ -29,7 +29,7 @@ func object_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): 
     fallback index
     var listed = index.target
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        fallback listed.name == "attributes" and not context.scope.internal_name_of("attributes")
+        fallback listed.name == "attributes" and not context.scope.internal_name_of("attributes") is String
         var own = literals.this_value()
         fallback own.value_type.kind == 'object'
         return own
@@ -38,7 +38,7 @@ func object_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): 
         fallback listed.name == "attributes"
         var instance = listed.target
         fallback instance.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-        fallback context.scope.internal_name_of(instance.name)
+        fallback context.scope.internal_name_of(instance.name) is String
         var item = values.value_of(instance, null)
         fallback item.value_type.kind == 'object' and not item.value_type.is_nullable
         return item
@@ -66,7 +66,7 @@ func attribute_of(
     fallback index
     fallback context.has_a_class(object.value_type)
     var name = values.known_key_name_of(index.index)
-    fallback name
+    fallback name is String
     var model = context.class_of(object.value_type)
     fallback not model.attribute_named("attributes") and not model.function_named("get_attributes")
     var is_outside = model.key != context.current_class.key

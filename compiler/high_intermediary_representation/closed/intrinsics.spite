@@ -96,7 +96,7 @@ func worked(
         right = arguments.first.number
     }
     var result = numbers.unchecked(operation, receiver.number, right)
-    if not result {
+    if not result is Long {
         return nothing()
     }
     var worked_out = number_of(result)
@@ -125,10 +125,10 @@ func read_at(
 ): Value? {
     var storage = storage_of(receiver)
     var at = position_of(arguments)
-    fallback storage and at
+    fallback storage and at is Integer
     var size = numbers.size_of_width(loaded.width)
     var little = storage.little_bytes(at, size)
-    if not little {
+    if not little is Long {
         return nothing()
     }
     var read = numbers.loaded(loaded.width, loaded.is_signed, loaded.is_swapped, little)
@@ -149,7 +149,7 @@ func written_at(
     var storage = storage_of(receiver)
     var at = position_of(arguments)
     var value = arguments[1]
-    fallback storage and at and value and is_writable(receiver)
+    fallback storage and at is Integer and value and is_writable(receiver)
     var size = numbers.size_of_width(stored.width)
     var held = Value('unknown')
     if value.kind == 'number' {
@@ -164,7 +164,7 @@ func written_at(
 func resized(receiver: Value, arguments: List<Value>): Value? {
     var storage = storage_of(receiver)
     var room = position_of(arguments)
-    fallback storage and room and is_writable(receiver)
+    fallback storage and room is Integer and is_writable(receiver)
     storage.resized(room)
     return nothing()
 }
@@ -179,7 +179,7 @@ func items_of(receiver: Value): Value? {
 func item_read(element: Model.Type, receiver: Value, arguments: List<Value>): Value? {
     var buffer = items_of(receiver)
     var index = position_of(arguments)
-    fallback buffer and index
+    fallback buffer and index is Integer
     var storage = storage_of(buffer)
     fallback storage
     var size = meanings.item_size_of(element)
@@ -194,7 +194,7 @@ func item_written(element: Model.Type, receiver: Value, arguments: List<Value>):
     var buffer = items_of(receiver)
     var index = position_of(arguments)
     var value = arguments[1]
-    fallback buffer and index and value and is_writable(receiver) and is_writable(buffer)
+    fallback buffer and index is Integer and value and is_writable(receiver) and is_writable(buffer)
     var storage = storage_of(buffer)
     fallback storage
     var size = meanings.item_size_of(element)
@@ -213,7 +213,7 @@ func item_forgotten(element: Model.Type, receiver: Value, arguments: List<Value>
     }
     var buffer = items_of(receiver)
     var index = position_of(arguments)
-    fallback buffer and index and is_writable(receiver) and is_writable(buffer)
+    fallback buffer and index is Integer and is_writable(receiver) and is_writable(buffer)
     var storage = storage_of(buffer)
     fallback storage
     var size = meanings.item_size_of(element)

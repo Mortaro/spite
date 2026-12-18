@@ -82,7 +82,7 @@ func read_a_definition(instruction: Compiler.Instruction) {
     while index < operands.defines.count {
         var defined = operands.defines[index]
         var count = definitions[defined]
-        crash count
+        crash count is Integer
         definitions[defined] = count + 1
         if not keeps_the_sign(instruction) {
             never_negative[defined] = false
@@ -210,12 +210,12 @@ func same_value_of(register: Integer): Integer {
             return current
         }
         var source = copied_from[current]
-        crash source
+        crash source is Integer
         if source < 0 {
             return current
         }
         var written = definitions[source]
-        crash written
+        crash written is Integer
         if written != 1 {
             return current
         }
@@ -304,8 +304,8 @@ func proven_by_a_signed_test(block_index: Integer, before: Integer, left: Intege
 func is_made_in_the_chain(register: Integer, chain: List<Integer>, block_index: Integer, before: Integer): Boolean {
     var made_in = defined_in[register]
     var made_at = defined_at[register]
-    crash made_in
-    crash made_at
+    crash made_in is Integer
+    crash made_at is Integer
     fallback chain.contains(made_in)
     return made_in != block_index or made_at < before
 }
@@ -314,11 +314,11 @@ func is_a_step(register: Integer): Boolean {
     fallback register >= function.parameter_count and register < register_total and definitions[register] == 1
     var to = added_to[register]
     var by = added_by[register]
-    crash to
-    crash by
+    crash to is Integer
+    crash by is Integer
     fallback to >= 0 and by >= 0 and by < register_total and definitions[by] == 1
     var step = constant_values[by]
-    crash step
+    crash step is Long
     return is_constant[by] == true and step >= 0
 }
 
@@ -327,16 +327,16 @@ func base_of(register: Integer): Integer {
         return register
     }
     var left = added_to[register]
-    crash left
+    crash left is Integer
     return same_value_of(left)
 }
 
 func offset_of(register: Integer): Long {
     fallback is_a_step(register)
     var by = added_by[register]
-    crash by
+    crash by is Integer
     var step = constant_values[by]
-    crash step
+    crash step is Long
     return step
 }
 
@@ -391,8 +391,8 @@ func proven_through_a_zero_test(
     fallback answer >= function.parameter_count and answer < register_total and definitions[answer] == 1
     var made_in = defined_in[answer]
     var made_at = defined_at[answer]
-    crash made_in
-    crash made_at
+    crash made_in is Integer
+    crash made_at is Integer
     fallback made_in == predecessor
     var earlier = function.blocks[predecessor]
     crash earlier
@@ -434,8 +434,8 @@ func proven_by_the_compare(
 func is_made_before(register: Integer, predecessor: Integer, at: Integer, base: Integer): Boolean {
     var made_in = defined_in[register]
     var made_at = defined_at[register]
-    crash made_in
-    crash made_at
+    crash made_in is Integer
+    crash made_at is Integer
     fallback made_in == predecessor and made_at < at
     var next = made_at + 1
     return not writes_between(predecessor, next, at, base, base)

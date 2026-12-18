@@ -88,7 +88,7 @@ func tested_one_before_its_loop(): Boolean {
     var latch = 0
     while latch < block_count {
         var leaving = flow.successors[latch]
-        crash leaving
+        crash leaving is List<Integer>
         var index = 0
         while index < leaving.count {
             var target = leaving[index]
@@ -365,13 +365,13 @@ func count_the_definitions() {
 
 func count_a_definition(register: Integer) {
     var count = definitions[register]
-    crash count
+    crash count is Integer
     definitions[register] = count + 1
 }
 
 func hoist_the_loops_ending_at(latch: Integer) {
     var leaving = flow.successors[latch]
-    crash leaving
+    crash leaving is List<Integer>
     var index = 0
     while index < leaving.count {
         var target = leaving[index]
@@ -463,8 +463,8 @@ func places_overlap(first: Integer, second: Integer): Boolean {
     var second_start = region_offsets[second]
     var first_width = region_widths[first]
     var second_width = region_widths[second]
-    crash first_start
-    crash second_start
+    crash first_start is Integer
+    crash second_start is Integer
     crash first_width
     crash second_width
     var first_bytes = bits_in(first_width) / 8
@@ -474,7 +474,7 @@ func places_overlap(first: Integer, second: Integer): Boolean {
 
 func is_promotable(index: Integer): Boolean {
     var region = regions[index]
-    crash region
+    crash region is String
     fallback region_refused[index] != true
     fallback not crosses_any or no_other_thread_writes(region)
     return region_stored[index] == true or crosses_any
@@ -482,7 +482,7 @@ func is_promotable(index: Integer): Boolean {
 
 func was_promoted(index: Integer): Boolean {
     var region = regions[index]
-    crash region
+    crash region is String
     var position = 0
     while position < promoted_regions.count {
         if promoted_headers[position] == header and promoted_regions[position] == region {
@@ -513,7 +513,7 @@ func find_the_cold_blocks() {
 
 func warm_the_inner_loops_ending_at(source: Integer) {
     var leaving = flow.successors[source]
-    crash leaving
+    crash leaving is List<Integer>
     var index = 0
     while index < leaving.count {
         var target = leaving[index]
@@ -537,7 +537,7 @@ func warm_the_inner_loop(inner_header: Integer, inner_latch: Integer) {
     waiting.append(inner_latch)
     while not waiting.is_empty {
         var taken = waiting.remove_last()
-        crash taken
+        crash taken is Integer
         if seen[taken] != true {
             seen[taken] = true
             cold[taken] = false
@@ -689,13 +689,13 @@ func note_a_place(
     }
     var every_pass = dominates(noting_block, latch_block)
     var found = entry_named(named)
-    if not found {
+    if not found is Integer {
         found = entry_at(address, offset)
-        if found {
+        if found is Integer {
             join_the_entry(found, named, plain, every_pass)
         }
     }
-    if not found {
+    if not found is Integer {
         regions.append(named)
         region_bases.append(address)
         region_offsets.append(offset)
@@ -726,17 +726,17 @@ func note_a_place(
 
 func entry_named(named: String): Integer? {
     var found = regions.index_of(named)
-    if found {
+    if found is Integer {
         return found
     }
     var alias = alias_names.index_of(named)
-    fallback alias
+    fallback alias is Integer
     return alias_entries[alias]
 }
 
 func rule_out_the_entry_at(address: Integer, offset: Integer) {
     var other = entry_at(address, offset)
-    fallback other
+    fallback other is Integer
     region_refused[other] = true
 }
 
@@ -785,7 +785,7 @@ func may_hold_in_a_register(region: String): Boolean {
     if named.ends_with("?") {
         var length = named.length
         var sliced_named = named.slice(0, length - 1)
-        crash sliced_named
+        crash sliced_named is String
         named = sliced_named
     }
     var parts = named.split(".")
@@ -806,7 +806,7 @@ func leaves_only_into_its_own_exits(): Boolean {
 
 func exits_cleanly(block_index: Integer): Boolean {
     var leaving = flow.successors[block_index]
-    crash leaving
+    crash leaving is List<Integer>
     var index = 0
     while index < leaving.count {
         var next = leaving[index]
@@ -845,7 +845,7 @@ func only_stops(block_index: Integer): Boolean {
 # ../../../OPTIMIZATIONS.md#every-loop-after-lowering-settles-with-no-round-limit
 func has_a_safe_base(index: Integer): Boolean {
     var address = region_bases[index]
-    crash address
+    crash address is Integer
     if not is_tested_inside(address) {
         return true
     }
@@ -937,9 +937,9 @@ func promote_a_region(index: Integer) {
     var offset = region_offsets[index]
     var width = region_widths[index]
     var signed = region_signs[index] == true
-    crash region
-    crash address
-    crash offset
+    crash region is String
+    crash address is Integer
+    crash offset is Integer
     crash width
     var held = fresh_register()
     var loaded_region = ""
@@ -1247,7 +1247,7 @@ func find_the_body(latch: Integer) {
     waiting.append(latch)
     while not waiting.is_empty {
         var taken = waiting.remove_last()
-        crash taken
+        crash taken is Integer
         if inside[taken] != true {
             inside[taken] = true
             var coming = flow.predecessors_of(taken)
@@ -1275,7 +1275,7 @@ func find_the_preheader(): Boolean {
     }
     fallback found >= 0
     var onward = flow.successors[found]
-    crash onward
+    crash onward is List<Integer>
     fallback onward.count == 1
     preheader = found
     return true
@@ -1370,7 +1370,7 @@ func no_other_thread_writes(region: String): Boolean {
     if named.ends_with("?") {
         var length = named.length
         var sliced_named = named.slice(0, length - 1)
-        crash sliced_named
+        crash sliced_named is String
         named = sliced_named
     }
     var parts = named.split(".")
@@ -1539,7 +1539,7 @@ func hoist(instruction: Compiler.Instruction) {
     moved_in_the_round = true
     operands.read(instruction)
     var target = operands.defines[0]
-    crash target
+    crash target is Integer
     defined_inside[target] = false
     var block = function.blocks[preheader]
     crash block

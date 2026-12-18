@@ -62,7 +62,7 @@ func is_trusted(key: String): Boolean {
     fallback called_keys.contains(key) and not untrusted_keys.contains(key)
     var parts = key.split(".")
     var name = parts.last
-    crash name
+    crash name is String
     var spoken_by_the_compiler = name == "drop" or name == "to_string" or name == "to_debug" or name == "deep_copy"
     return not spoken_by_the_compiler and not shape_members.contains(name)
 }
@@ -167,7 +167,7 @@ func note_the_steady_attributes(model: Model.ClassModel) {
         var name = "{model.key}.{attribute.name}"
         if is_steady(name, attribute) {
             var place = leading_writes[name]
-            crash place
+            crash place is Integer
             names.append(attribute.name)
             places.append(place)
         }
@@ -260,7 +260,7 @@ func note_a_fact(name: String, known: String) {
         return
     }
     var held = facts[name]
-    crash held
+    crash held is String
     fallback held != known and held != unknown
     facts[name] = unknown
     changed = true
@@ -382,10 +382,10 @@ func annotate(call: HighIntermediaryRepresentation.Values.Call, position: Intege
         var sides = pair.split("=")
         var region = sides.first
         var written = sides.last
-        crash region
-        crash written
+        crash region is String
+        crash written is String
         var number: Long? = written
-        crash number
+        crash number is Long
         call.known_positions.append(position)
         call.known_regions.append(region)
         call.known_values.append(number)
@@ -452,14 +452,14 @@ func known_of_a_making(made: HighIntermediaryRepresentation.Values.MakeObject): 
     var class_key = made.value_type.name
     var names = steady_names[class_key]
     var places = steady_parameters[class_key]
-    fallback names
-    fallback places
+    fallback names is List<String>
+    fallback places is List<Integer>
     var pairs = List<String>()
     var index = 0
     while index < names.count {
         var name = names[index]
         var place = places[index]
-        crash place
+        crash place is Integer
         var argument = made.arguments[place]
         if argument and argument.class == HighIntermediaryRepresentation.Values.WholeNumber {
             pairs.append("{class_key}.{name}={argument.number}")
@@ -473,14 +473,14 @@ func known_of_a_making(made: HighIntermediaryRepresentation.Values.MakeObject): 
 func is_steady(name: String, attribute: Model.AttributeModel): Boolean {
     fallback leading_writes.contains(name) and writes.contains(name)
     var count = writes[name]
-    crash count
+    crash count is Integer
     return count == 1 and holds_a_number(attribute)
 }
 
 func fact_of(name: String): String {
     if facts.contains(name) {
         var held = facts[name]
-        crash held
+        crash held is String
         return held
     }
     return bottom
@@ -493,11 +493,11 @@ func keys_holding_a_known_value(): List<String> {
     while index < names.count {
         var name = names[index]
         var known = facts[name]
-        crash known
+        crash known is String
         if known != unknown and known != bottom {
             var parts = name.split("|")
             var key = parts.first
-            crash key
+            crash key is String
             add_once(holding, key)
         }
         index = index + 1

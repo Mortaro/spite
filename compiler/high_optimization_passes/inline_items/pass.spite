@@ -58,7 +58,7 @@ func found(): Dictionary<String, Integer> {
 func keep_if_clean(kept: Dictionary<String, Integer>, list_key: String) {
     fallback not refused.contains(list_key)
     var element_key = elements[list_key]
-    crash element_key
+    crash element_key is String
     var size = layout.made_size_of(element_key)
     var stride = (size + 7) / 8 * 8
     var element = high.model.class_named(element_key)
@@ -148,7 +148,7 @@ func rule_out_the_lists_of(element_key: String) {
     while index < keys.count {
         var list_key = keys[index]
         var element = elements[list_key]
-        if element and element == element_key {
+        if element is String and element == element_key {
             rule_out(list_key)
         }
         index = index + 1
@@ -427,15 +427,15 @@ func check_an_item_local(name: String) {
     var read = read_counts[name]
     var allowed = allowed_counts[name]
     var found_read = 0
-    if read {
+    if read is Integer {
         found_read = read
     }
     var found_allowed = 0
-    if allowed {
+    if allowed is Integer {
         found_allowed = allowed
     }
     var element = made_locals[name]
-    crash element
+    crash element is String
     if found_read != found_allowed or reassigned.contains(name) {
         rule_out(element)
     }
@@ -589,7 +589,7 @@ func count_a_value_left_link_of(
 func count_a_local(read: HighIntermediaryRepresentation.Values.LocalRead) {
     var before = read_counts[read.name]
     var now = 1
-    if before {
+    if before is Integer {
         now = before + 1
     }
     read_counts[read.name] = now
@@ -622,7 +622,7 @@ func count_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
 func allow(name: String) {
     var before = allowed_counts[name]
     var now = 1
-    if before {
+    if before is Integer {
         now = before + 1
     }
     allowed_counts[name] = now
@@ -665,7 +665,7 @@ func walk_a_declare(
     }
     walk_a_proven_read(declare.value)
     var element = elements[list_key]
-    crash element
+    crash element is String
     made_locals[declare.name] = list_key
     item_locals.append(declare.name)
     crash assignments
@@ -885,7 +885,7 @@ func keep_a_receiver_out_of_columns(receiver: Compiler.Value?) {
     }
     if receiver.class == HighIntermediaryRepresentation.Values.LocalRead {
         var held_from = made_locals[receiver.name]
-        if held_from and elements.contains(held_from) {
+        if held_from is String and elements.contains(held_from) {
             keep_out_of_columns(held_from)
         }
     }
@@ -927,7 +927,7 @@ func walk_an_appended(call: HighIntermediaryRepresentation.Values.Call, list_key
     var appended = call.arguments[0]
     crash appended
     var element = elements[list_key]
-    crash element
+    crash element is String
     if appended.class == HighIntermediaryRepresentation.Values.MakeObject and appended.value_type.name == element {
         appended.arguments.each(walk_a_present)
         return
@@ -943,7 +943,7 @@ func walk_an_appended(call: HighIntermediaryRepresentation.Values.Call, list_key
 func check_a_fresh_local(name: String, element: String, list_key: String) {
     var made = made_locals[name]
     var reads = read_counts[name]
-    var is_fresh = made and made == element and reads and reads == 1
+    var is_fresh = made is String and made == element and reads is Integer and reads == 1
     if not is_fresh or reassigned.contains(name) {
         rule_out(list_key)
     }

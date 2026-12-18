@@ -161,7 +161,7 @@ func stays_out_of(reached: List<Boolean>, key: String): Boolean {
         return true
     }
     var at = indices[key]
-    crash at
+    crash at is Integer
     return reached[at] != true
 }
 
@@ -212,7 +212,7 @@ func note_a_writer(attribute_key: String, index: Integer) {
         writers[attribute_key] = none_yet
     }
     var known = writers[attribute_key]
-    crash known
+    crash known is List<Integer>
     known.append(index)
 }
 
@@ -274,17 +274,17 @@ func read_a_function_again(function: HighFunction) {
     var key = function.function.key()
     var old_index = indices[key]
     read_a_function(function)
-    fallback old_index
+    fallback old_index is Integer
     var new_index = keys.count - 1
     var calls = called[new_index]
-    crash calls
+    crash calls is List<String>
     called[old_index] = calls
     var attributes = writers.keys
     var attribute_index = 0
     while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
         var known = writers[attribute]
-        crash known
+        crash known is List<Integer>
         var kept = List<Integer>()
         var writer_index = 0
         while writer_index < known.count {
@@ -311,13 +311,13 @@ func read_a_function_again(function: HighFunction) {
 func written_directly_by(key: String): List<String> {
     var found = List<String>()
     var index = indices[key]
-    fallback index
+    fallback index is Integer
     var attributes = writers.keys
     var attribute_index = 0
     while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
         var known = writers[attribute]
-        if known and known.contains(index) {
+        if known is List<Integer> and known.contains(index) {
             found.append(attribute)
         }
         attribute_index = attribute_index + 1
@@ -357,7 +357,7 @@ func is_touched(attribute_key: String): Boolean {
     var parts = attribute_key.split(".")
     var last = parts.count - 1
     var name = parts[last]
-    crash name
+    crash name is String
     var by_name = "?.{name}"
     if current_writes.contains(attribute_key) or current_writes.contains(by_name) or current_writes.contains(anything) {
         return true
@@ -408,7 +408,7 @@ func may_have_an_effect(key: String): Boolean {
     }
     var reached = reach_of(key)
     var foreign = indices["$foreign"]
-    crash foreign
+    crash foreign is Integer
     if reached[foreign] == true {
         return true
     }
@@ -433,7 +433,7 @@ func attributes_read_by(key: String): List<Model.AttributeModel> {
     while index < keys.count {
         var reached_key = keys[index]
         var read = reads_of[reached_key]
-        if reached[index] == true and read {
+        if reached[index] == true and read is List<Compiler.Model.AttributeModel> {
             add_the_new_attributes(read, found, found_keys)
         }
         index = index + 1
@@ -564,9 +564,9 @@ func chain_from(key: String, attribute_key: String, by_name: String): String {
 # ../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
 func step_shown_after(steps: List<String>, index: Integer): String {
     var step = steps[index]
-    crash step
+    crash step is String
     var before = steps[index - 1]
-    crash before
+    crash before is String
     if step == "$value" {
         var set_after = set_value_shown(steps, index + 1)
         fallback set_after.is_empty
@@ -589,13 +589,13 @@ func set_value_shown(steps: List<String>, index: Integer): String {
     fallback taken_as_values.contains(step)
     var holder_index = index - 1
     var before = steps[holder_index]
-    crash before
+    crash before is String
     if before == "$value" {
         holder_index = index - 2
     }
     fallback holder_index >= 0
     var holder = steps[holder_index]
-    crash holder
+    crash holder is String
     var held = value_held_in(holder)
     fallback not held.is_empty
     var places = WhereFunctionValuesAreSet(model)
@@ -608,7 +608,7 @@ func set_value_shown(steps: List<String>, index: Integer): String {
 
 func value_held_in(key: String): String {
     var held = held_value_names[key]
-    fallback held
+    fallback held is String
     return held
 }
 
@@ -632,11 +632,11 @@ func writer_reached_from(key: String, attribute_key: String, by_name: String): S
     while key_index < written_keys.count {
         var written_key = written_keys[key_index]
         var found = writers[written_key]
-        if found {
+        if found is List<Integer> {
             var writer = first_reached(reached, found)
             if writer >= 0 {
                 var writer_key = keys[writer]
-                crash writer_key
+                crash writer_key is String
                 return writer_key
             }
         }
@@ -683,7 +683,7 @@ func reaches_a_writer(key: String, attribute_key: String, by_name: String): Bool
 
 func any_written(reached: List<Boolean>, attribute_key: String): Boolean {
     var found = writers[attribute_key]
-    fallback found
+    fallback found is List<Integer>
     var index = 0
     while index < found.count {
         var writer = found[index]
@@ -700,7 +700,7 @@ func reach_of(key: String): List<Boolean> {
         record_the_reach(key)
     }
     var known = reaches[key]
-    crash known
+    crash known is List<Boolean>
     return known
 }
 
@@ -712,13 +712,13 @@ func record_the_reach(key: String) {
         filling = filling + 1
     }
     var start = indices[key]
-    crash start
+    crash start is Integer
     var pending = List<Integer>()
     pending.append(start)
     while not pending.is_empty {
         var last = pending.count - 1
         var node = pending[last]
-        crash node
+        crash node is Integer
         pending.remove_at(last)
         if reached[node] != true {
             reached[node] = true
@@ -734,20 +734,20 @@ func targets_of(node: Integer): List<Integer> {
         resolve(node)
     }
     var known = resolved[node]
-    crash known
+    crash known is List<Integer>
     return known
 }
 
 func resolve(node: Integer) {
     var targets = List<Integer>()
     var calls = called[node]
-    crash calls
+    crash calls is List<String>
     var index = 0
     while index < calls.count {
         var callee = calls[index]
         if indices.contains(callee) {
             var target = indices[callee]
-            crash target
+            crash target is Integer
             targets.append(target)
         }
         index = index + 1
@@ -853,7 +853,7 @@ func read_an_assignment(assigned: Statements.Assign) {
         calls_only_its_parameters = false
     }
     var place = fresh_locals.index_of(assigned.name)
-    if place {
+    if place is Integer {
         fresh_locals.remove_at(place)
     }
     read_a_value(assigned.value)
@@ -873,7 +873,7 @@ func hand_on(value: Compiler.Value?) {
     }
     if value.class == Values.LocalRead {
         var place = fresh_locals.index_of(value.name)
-        if place {
+        if place is Integer {
             fresh_locals.remove_at(place)
         }
     }
@@ -1257,7 +1257,7 @@ func path_to_the_writers(key: String, written_keys: List<String>): List<String> 
         return path
     }
     var start = indices[key]
-    crash start
+    crash start is Integer
     var parents = List<Integer>()
     var seen = List<Boolean>()
     while parents.count < keys.count {
@@ -1281,10 +1281,10 @@ func path_to_the_writers(key: String, written_keys: List<String>): List<String> 
     var step = found
     while step >= 0 {
         var step_key = keys[step]
-        crash step_key
+        crash step_key is String
         path.insert(0, step_key)
         var parent = parents[step]
-        crash parent
+        crash parent is Integer
         step = parent
     }
     return path
@@ -1292,7 +1292,7 @@ func path_to_the_writers(key: String, written_keys: List<String>): List<String> 
 
 func add_the_writers(writing: List<Integer>, written_key: String) {
     var found = writers[written_key]
-    fallback found
+    fallback found is List<Integer>
     found.each(writing.append)
 }
 
@@ -1373,7 +1373,7 @@ func call_shown(key: String): String {
     }
     var parts = key.split(".")
     var last = parts.last
-    crash last
+    crash last is String
     return "'{last}(...)'"
 }
 
@@ -1410,7 +1410,7 @@ func reaches_no_writer(key: String): Boolean {
     while index < written_keys.count {
         var written_key = written_keys[index]
         var found = writers[written_key]
-        crash found
+        crash found is List<Integer>
         var writer = first_reached(reached, found)
         fallback writer < 0
         index = index + 1
@@ -1504,7 +1504,7 @@ func read_a_function_value_call(call: Values.Function.ValueCall) {
     }
     current_calls.append("$value")
     if skips_fresh_objects {
-        crash current_calls.remove_last()
+        crash current_calls.remove_last() is String
         call_a_value(call.called)
     }
     read_a_value(call.called)
@@ -1675,7 +1675,7 @@ func writes_none_of(key: String, class_keys: List<String>, names: List<String>):
     var clean = true
     while clean and not pending.is_empty {
         var next = pending.remove_last()
-        crash next
+        crash next is String
         if not seen.contains(next) {
             seen.append(next)
             clean = writes_none_in(next, class_keys, names, pending)
@@ -1715,21 +1715,21 @@ func touches_one_of(attribute_key: String, class_keys: List<String>, names: List
     var length = attribute_key.length
     if attribute_key.starts_with("[]") {
         var listed = attribute_key.slice(2, length)
-        crash listed
+        crash listed is String
         return class_keys.contains(listed)
     }
     if attribute_key.starts_with("[+]") {
         var grown = attribute_key.slice(3, length)
-        crash grown
+        crash grown is String
         return class_keys.contains(grown)
     }
     if attribute_key.starts_with("?.") {
         var named = attribute_key.slice(2, length)
-        crash named
+        crash named is String
         return names.contains(named)
     }
     var parts = attribute_key.split(".")
-    crash parts.remove_last()
+    crash parts.remove_last() is String
     var owner = parts.join(".")
     return owner.is_empty or class_keys.contains(owner)
 }

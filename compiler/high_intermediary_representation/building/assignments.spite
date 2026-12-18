@@ -50,7 +50,7 @@ func assign_a_name(
     var known = KnownCalls(state.context, state.values)
     known.forget_a_declaration(target.name)
     var internal_name = state.context.scope.internal_name_of(target.name)
-    if internal_name {
+    if internal_name is String {
         var declared_type = state.context.scope.types[internal_name]
         crash declared_type
         fitting.is_on_its_own_line = true
@@ -416,7 +416,7 @@ func forget_the_printed_path(path: String) {
     fallback path.starts_with("this.")
     var length = path.length
     var printed = path.slice(5, length)
-    crash printed
+    crash printed is String
     state.context.scope.forget(printed)
 }
 
@@ -431,7 +431,7 @@ func may_be_null(value: Compiler.Value): Boolean {
 # ../../../PROOFS.md#assigning-undoes-a-proof
 func note_an_undone_loop_check(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, path: String) {
     var site = CheckSite("undone in the loop", state.context)
-    if state.context.loop_bases.last {
+    if state.context.loop_bases.last is Integer {
         var frame = state.context.scope.frame_of(path)
         site.has_a_loop = true
         site.is_narrowed_outside = frame >= 0 and frame < state.context.loop_bases.last
@@ -445,7 +445,7 @@ func note_an_undone_loop_check(statement: AbstractSyntaxTree.Shapes.Statements.A
 
 # ../../../PROOFS.md#assigning-undoes-a-proof
 func note_an_undone_loop_proof(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, path: String) {
-    fallback state.context.loop_bases.last
+    fallback state.context.loop_bases.last is Integer
     var frame = state.context.scope.frame_of(path)
     fallback frame >= 0 and frame < state.context.loop_bases.last
     fallback state.context.loop_reads.contains(path)
@@ -464,7 +464,7 @@ func note_what_the_loop_left_undone() {
     var index = state.context.undone_paths.count - 1
     while index >= 0 {
         var undone_depth = state.context.undone_depths[index]
-        crash undone_depth
+        crash undone_depth is Integer
         if undone_depth == depth {
             note_an_undone_path(index)
             state.context.undone_paths.remove_at(index)
@@ -478,11 +478,11 @@ func note_what_the_loop_left_undone() {
 
 func note_an_undone_path(index: Integer) {
     var path = state.context.undone_paths[index]
-    crash path
+    crash path is String
     var line = state.context.undone_lines[index]
     var written = state.context.undone_texts[index]
-    crash line
-    crash written
+    crash line is Integer
+    crash written is String
     var site = CheckSite("left undone", state.context)
     if state.context.scope.narrowed_type_of(path) {
         site.is_still_narrowed = true

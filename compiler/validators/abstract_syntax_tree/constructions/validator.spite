@@ -11,7 +11,7 @@ func check(file: AbstractSyntaxTree.Shapes.SourceFile, starting_class_name: Stri
     path = file.path
     var segments = starting_class_name.split(".")
     var simple = segments.last
-    crash simple
+    crash simple is String
     class_name = simple
     own_name = own_name_of(file)
     sources = List<String>()
@@ -45,7 +45,7 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
 func check_conversion(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     var made = result_name(function)
     var unqualified = made.split(".").last
-    crash unqualified
+    crash unqualified is String
     var answered = function.name
     if function.name == class_name {
         answered = own_name
@@ -116,7 +116,7 @@ func check_a_conversion_parameter(
 ): Validators.Answer {
     var segments = starting_class_name.split(".")
     var simple = segments.last
-    fallback simple and function.name == simple and function.result and function.body
+    fallback simple is String and (function.name == simple) is String and function.result and function.body
     fallback function.parameters.count == 1 and not function.is_a_conversion()
     var only = function.parameters[0]
     fallback not walk.function_named("from") and not walk.function_named(only.name)

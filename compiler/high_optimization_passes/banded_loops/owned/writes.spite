@@ -201,9 +201,9 @@ func give_up(reason: String) {
 
 func studied_place(): String {
     var last = studying_names.last
-    fallback last
+    fallback last is String
     var programs = studying_the_programs.last
-    if programs and programs != last {
+    if programs is String and programs != last {
         return " (in `{last}`, reached from `{programs}`)"
     }
     return " (in `{last}`)"
@@ -212,7 +212,7 @@ func studied_place(): String {
 func shown_name(function: Model.FunctionModel): String {
     var parts = function.owner.split(".")
     var owner = parts.last
-    crash owner
+    crash owner is String
     return "{owner}.{function.name}"
 }
 
@@ -314,7 +314,7 @@ func study(
     var key = context_key(function, this_origin, argument_origins, bindings)
     if answers.contains(key) {
         var known = answers[key]
-        crash known
+        crash known is Integer
         return known
     }
     if studying.contains(key) {
@@ -351,11 +351,11 @@ func study(
         current.changed = false
         read_block(current, built.body)
     }
-    crash studying_names.remove_last()
+    crash studying_names.remove_last() is String
     if is_the_programs {
-        crash studying_the_programs.remove_last()
+        crash studying_the_programs.remove_last() is String
     }
-    crash studying.remove_last()
+    crash studying.remove_last() is String
     answers[key] = current.answer
     return current.answer
 }
@@ -393,7 +393,7 @@ func supplied(
     }
     write_through(this_origin, receiver, function.owner)
     if name == "_write_value" {
-        crash argument_origins.last
+        crash argument_origins.last is Integer
         store(items_key, argument_origins.last)
     }
     return 0
@@ -402,7 +402,7 @@ func supplied(
 func stored_at(key: String): Integer {
     fallback stored.contains(key)
     var known = stored[key]
-    crash known
+    crash known is Integer
     return known
 }
 
@@ -942,7 +942,7 @@ func add_the_reached(reached: List<String>) {
         var context = keys[index]
         var parts = context.split("|")
         var key = parts.first
-        crash key
+        crash key is String
         if not reached.contains(key) {
             reached.append(key)
         }

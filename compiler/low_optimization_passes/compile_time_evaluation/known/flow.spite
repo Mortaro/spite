@@ -131,8 +131,8 @@ func enter_a_parameter(start: State, index: Integer) {
         var value = start_values[index]
         var tag = start_tags[index]
         crash kind
-        crash value
-        crash tag
+        crash value is Long
+        crash tag is Integer
         start.place_register(index, kind, value, tag)
         return
     }
@@ -188,7 +188,7 @@ func registers_of_the_function(): Registers {
     index = 0
     while index < total {
         var count = counts[index]
-        crash count
+        crash count is Integer
         if index < function.parameter_count {
             count = count + 1
         }
@@ -288,8 +288,8 @@ func note_a_use(instruction: Compiler.Instruction, block_index: Integer) {
         var register = operands.uses[index]
         if register < total and registers.slot_of(register) == -1 {
             var users = use_blocks[register]
-            crash users
-            if not users.last or users.last != block_index {
+            crash users is List<Integer>
+            if not users.last is Integer or users.last != block_index {
                 users.append(block_index)
             }
         }
@@ -365,7 +365,7 @@ func wake_the_users() {
         var register = registers.changed[index]
         crash register
         var users = use_blocks[register]
-        crash users
+        crash users is List<Integer>
         var position = 0
         while position < users.count {
             var user = users[position]
@@ -749,7 +749,7 @@ func forget_loaded(loaded: LowIntermediaryRepresentation.Instructions.Load, insi
         return
     }
     var place: Integer? = at
-    crash place
+    crash place is Integer
     var word_tag = state.word_tag_at(tag, place / 8)
     var pointee = state.word_base(word_tag)
     if word_tag == state.plain_tag {
@@ -865,7 +865,7 @@ func copy_bytes_step(copying: LowIntermediaryRepresentation.Instructions.CopyByt
         var object = state.tag_of(destination)
         var base = state.value_of(destination)
         var room = state.sizes[object]
-        crash room
+        crash room is Integer
         var count: Long = room
         if state.holds_a_number(copying.count) {
             count = state.value_of(copying.count)
@@ -1168,8 +1168,8 @@ func simulated(key: String, arguments: List<Integer>): Boolean {
 func remembered(memo_key: String): Boolean {
     var answer = known_answers[memo_key]
     var presence = known_presences[memo_key]
-    crash answer
-    crash presence
+    crash answer is Long
+    crash presence is Long
     machine.answer = answer
     machine.answer_tag = -1
     machine.presence = presence
@@ -1281,7 +1281,7 @@ func called_name(called: LowIntermediaryRepresentation.Instructions.CallAt): Str
     fallback machine.is_function(tag)
     var index = machine.function_of(tag)
     var name = machine.function_names[index]
-    crash name
+    crash name is String
     return name
 }
 
@@ -1416,7 +1416,7 @@ func note_the_single_constants() {
     index = 0
     while index < total {
         var count = counts[index]
-        crash count
+        crash count is Integer
         if count != 1 or index < function.parameter_count {
             single_constants[index] = false
         }
@@ -1621,7 +1621,7 @@ func arrived_in_trip(successor: Integer, position: Integer, header: Integer, pla
         return true
     }
     var place = places[successor]
-    crash place
+    crash place is Integer
     fallback place > position
     if trip_reached[place] == true {
         var there = trip_locals[place]

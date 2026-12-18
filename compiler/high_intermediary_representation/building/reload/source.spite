@@ -22,7 +22,7 @@ func point_source(): String {
     var program_folder = absolute_of(folder)
     var working_folder = literal_of(program_folder)
     var executable = program.executable_path()
-    crash executable
+    crash executable is String
     var compiler = literal_of(executable)
     var given = arguments_text()
     var arguments = literal_of(given)
@@ -36,7 +36,7 @@ func point_source(): String {
     var reads_the_console = context.build_flags["repl"] == "true"
     var port = "0"
     var asked_port = context.build_flags["repl_port"]
-    if asked_port {
+    if asked_port is String {
         port = asked_port
     }
     lines.append("var reloader = Spite.HotReload()")
@@ -299,7 +299,7 @@ func choose_the_watches() {
             }
             if cut > 1 {
                 var holder = path.slice(0, cut - 1)
-                crash holder
+                crash holder is String
                 var absolute = absolute_of(holder)
                 add_the_folder(absolute)
             }
@@ -331,9 +331,9 @@ func add_the_folder(folder: String) {
 
 func absolute_of(given: String?): String {
     var directory = program.working_directory()
-    crash directory
+    crash directory is String
     var working = directory.replace("\\", "/")
-    if not given {
+    if not given is String {
         return working
     }
     var forward = given.replace("\\", "/")
@@ -354,7 +354,7 @@ func arguments_text(): String {
     while index < names.count {
         var name = names[index]
         var value = context.build_flags[name]
-        crash value
+        crash value is String
         if not is_left_out(name) {
             var flag = name.replace("_", "-")
             if value == "true" {

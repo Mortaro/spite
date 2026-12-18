@@ -16,7 +16,7 @@ func CallCycles(calling: Dictionary<String, List<String>>) {
     var index = finished.count - 1
     while index >= 0 {
         var name = finished[index]
-        crash name
+        crash name is String
         if not cycle_of.contains(name) {
             cycle = cycle + 1
             gather_a_cycle(name, cycle)
@@ -28,13 +28,13 @@ func CallCycles(calling: Dictionary<String, List<String>>) {
 func are_in_one_cycle(first: String, second: String): Boolean {
     var first_cycle = cycle_of[first]
     var second_cycle = cycle_of[second]
-    fallback first_cycle and second_cycle
+    fallback first_cycle is Integer and second_cycle is Integer
     return first_cycle == second_cycle
 }
 
 func note_the_callees_of(called: String) {
     var calling = callers[called]
-    crash calling
+    crash calling is List<String>
     var index = 0
     while index < calling.count {
         var caller = calling[index]
@@ -45,7 +45,7 @@ func note_the_callees_of(called: String) {
 
 func add_a_callee(caller: String, called: String) {
     var known = callees[caller]
-    if known {
+    if known is List<String> {
         known.append(called)
         return
     }
@@ -65,17 +65,17 @@ func finish_from(start: String) {
         var last = path.count - 1
         var name = path[last]
         var position = positions[last]
-        crash name
-        crash position
+        crash name is String
+        crash position is Integer
         var called = callees[name]
-        if called and position < called.count {
+        if called is List<String> and position < called.count {
             positions[last] = position + 1
             var next = called[position]
             visit(next, path, positions)
         } else {
             finished.append(name)
-            crash path.remove_last()
-            crash positions.remove_last()
+            crash path.remove_last() is String
+            crash positions.remove_last() is Integer
         }
     }
 }
@@ -93,9 +93,9 @@ func gather_a_cycle(start: String, cycle: Integer) {
     waiting.append(start)
     while not waiting.is_empty {
         var name = waiting.remove_last()
-        crash name
+        crash name is String
         var calling = callers[name]
-        if calling {
+        if calling is List<String> {
             join_the_cycle(calling, cycle, waiting)
         }
     }

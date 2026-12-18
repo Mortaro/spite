@@ -122,7 +122,7 @@ func names_an_attribute(written: Compiler.Expression?): Boolean {
     if written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
         var listed = written.target
         var symbol = values.key_name_of(written.index)
-        if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and symbol {
+        if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and symbol is String {
             return listed.name == "attributes" and not symbol.is_empty
         }
     }
@@ -192,7 +192,7 @@ func record_the_literal(
     }
     var canonical = pieces.join("\n")
     var known = context.folded_key_maps[place]
-    if known {
+    if known is String {
         if known != canonical and has_a_table(attribute) {
             read_live(place, shown_place)
         }
@@ -207,7 +207,7 @@ func record_the_literal(
     while position < names.count {
         var name = names[position]
         var key = keys[position]
-        crash key
+        crash key is String
         context.folded_keys["{place}|{name}"] = key
         position = position + 1
     }
@@ -226,7 +226,7 @@ func attribute_named_by(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpres
     var listed = index.target
     var name = ""
     var symbol = values.key_name_of(index.index)
-    if symbol {
+    if symbol is String {
         name = symbol
     }
     var rules_answer = rules.check_an_attributes_read(context, listed, name, shown_place)
@@ -529,7 +529,7 @@ func named_attribute_key(
 ): Compiler.Value? {
     var listed = index.target
     var symbol = values.key_name_of(index.index)
-    fallback symbol
+    fallback symbol is String
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and listed.name == "attributes" {
         check_the_attribute(listed.target, symbol)
         var found = values.value_of(index, null)
@@ -599,7 +599,7 @@ func folded_read(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
 }
 
 func folded_attribute_read(name: String, function: Model.FunctionModel): Compiler.Value? {
-    fallback not context.scope.internal_name_of(name)
+    fallback not context.scope.internal_name_of(name) is String
     var attribute = context.current_class.attribute_named(name)
     fallback attribute
     fallback is_a_key_map(attribute.attribute_type)
@@ -617,7 +617,7 @@ func folded_attribute_read(name: String, function: Model.FunctionModel): Compile
     var nullable_text = key_type.nullable()
     var binding = function.binding_or_empty()
     var key = context.folded_keys["{place}|{binding.member}"]
-    if key {
+    if key is String {
         var constant = values.described_text(key)
         return HighIntermediaryRepresentation.Values.Conversion(nullable_text, 'nullable', constant, "")
     }

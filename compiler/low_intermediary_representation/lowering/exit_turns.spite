@@ -114,11 +114,11 @@ func reads(order: ExitOrder, reader: String, read: String): Boolean {
 
 func class_of(slot_key: String): String {
     var cut = slot_key.index_of("(")
-    if not cut {
+    if not cut is Integer {
         return slot_key
     }
     var class_key = slot_key.slice(0, cut)
-    crash class_key
+    crash class_key is String
     return class_key
 }
 
@@ -136,7 +136,7 @@ func let_go_first_of(record: Integer) {
     while index < turned.count {
         var slot_key = turned[index]
         var label = lowering.state.singleton_slots[slot_key]
-        crash label
+        crash label is Integer
         var slot = here.data_at(label)
         var same = here.compared('equal', record, slot)
         var after = here.opened_when(same)
@@ -156,7 +156,7 @@ func write_the_turns() {
 
 func write_a_turn(slot_key: String) {
     var first = going_first[slot_key]
-    crash first
+    crash first is List<String>
     var key = turn_key_of(slot_key)
     machine.begin(key, 0)
     first.each(let_go_early)
@@ -166,13 +166,13 @@ func write_a_turn(slot_key: String) {
 
 func turn_key_of(slot_key: String): String {
     var label = lowering.state.singleton_slots[slot_key]
-    crash label
+    crash label is Integer
     return "_let_go_before_{label}"
 }
 
 func let_go_early(slot_key: String) {
     var label = lowering.state.singleton_slots[slot_key]
-    crash label
+    crash label is Integer
     var slot = machine.data_at(label)
     var turn = machine.loaded(slot, 16)
     var is_made = machine.compared_to('equal', turn, 2)

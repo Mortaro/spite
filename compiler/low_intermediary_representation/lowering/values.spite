@@ -26,11 +26,11 @@ func lower_decimal_number(number: HighIntermediaryRepresentation.Values.DecimalN
     var bits: Long = 0
     if number.value_type.name == "Float" {
         var parsed_float: Float? = number.written
-        crash parsed_float
+        crash parsed_float is Float
         bits = parsed_float.bits
     } else {
         var parsed: Double? = number.written
-        crash parsed
+        crash parsed is Double
         bits = parsed.bits
     }
     var register = lowering.constant(bits)
@@ -50,7 +50,7 @@ func lower_null(null_type: Model.Type): Lowered {
 func lower_this(): Lowered {
     var lowering = FunctionLowering(state)
     var this_register = state.locals["this"]
-    crash this_register
+    crash this_register is Integer
     return lowering.single(this_register)
 }
 
@@ -62,9 +62,9 @@ func lower_local(read: HighIntermediaryRepresentation.Values.LocalRead): Lowered
         return columns.handed_out_whole(read.value_type.name)
     }
     var register = state.locals[read.name]
-    crash register
+    crash register is Integer
     var presence = state.local_presences[read.name]
-    if presence and read.value_type.is_nullable {
+    if presence is Integer and read.value_type.is_nullable {
         return Lowered(register, presence)
     }
     return lowering.single(register)
@@ -121,7 +121,7 @@ func lower_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead):
 func read_first_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Lowered? {
     fallback read.object and read.object.class == HighIntermediaryRepresentation.Values.ThisRead
     var register = state.read_first["{read.attribute.owner}.{read.attribute.name}"]
-    fallback register
+    fallback register is Integer
     var lowering = FunctionLowering(state)
     return lowering.single(register)
 }
@@ -382,7 +382,7 @@ func static_object_of(class_key: String): Integer {
     var lowering = FunctionLowering(state)
     var known = state.program.static_objects[class_key]
     var label = 0
-    if known {
+    if known is Integer {
         label = known
     } else {
         label = static_object_label(class_key)

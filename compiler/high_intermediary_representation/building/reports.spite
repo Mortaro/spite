@@ -159,7 +159,7 @@ func held_name(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpre
     if is_a_value_name(identifier.name) {
         note_a_shown_part(identifier.name, identifier)
         var local = state.context.scope.internal_name_of(identifier.name)
-        if not local {
+        if not local is String {
             state.reads_before = true
         }
     }
@@ -384,7 +384,7 @@ func note_a_shown_part(text: String, value: Compiler.Expression) {
 
 func is_a_value_name(name: String): Boolean {
     var local = state.context.scope.internal_name_of(name)
-    if local {
+    if local is String {
         return true
     }
     var attribute = state.context.current_class.attribute_named(name)
@@ -1010,7 +1010,7 @@ func show_the_attributes(mentioned: List<String>, names: List<String>) {
 func show_a_named_value(name: String) {
     var identifier = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(name)
     var internal_name = state.context.scope.internal_name_of(name)
-    if internal_name {
+    if internal_name is String {
         var local_type = state.context.scope.type_of(internal_name)
         crash local_type
         var present = local_type.present()
@@ -1028,7 +1028,7 @@ func named_value_of(identifier: AbstractSyntaxTree.Shapes.Expressions.Identifier
     var is_its_own = accessors.is_its_own_accessor(state.context.current_function, identifier.name)
     var own = literals.this_value()
     var is_an_object = own.value_type.kind == 'object'
-    if attribute and is_its_own and is_an_object and not state.context.scope.internal_name_of(identifier.name) {
+    if attribute and is_its_own and is_an_object and not state.context.scope.internal_name_of(identifier.name) is String {
         return HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
     }
     return state.values.value_of(identifier, null)
@@ -1081,7 +1081,7 @@ func shown_name_left_link_of(
 
 func note_a_shown_name(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression, names: List<String>) {
     var is_known = state.context.scope.internal_name_of(identifier.name)
-    fallback is_known and not names.contains(identifier.name)
+    fallback is_known is String and not names.contains(identifier.name)
     names.append(identifier.name)
     var place = place_of(identifier)
     state.name_places.append(place)

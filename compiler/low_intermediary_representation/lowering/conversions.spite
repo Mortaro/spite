@@ -275,7 +275,7 @@ func lower_enum_from_text(read: HighIntermediaryRepresentation.Values.EnumFromTe
     while index < read.enumeration.values.count {
         var name = read.enumeration.values[index]
         var number = read.enumeration.numbers[index]
-        crash number
+        crash number is Long
         var value_type = Model.Type('object', "String")
         var named = HighIntermediaryRepresentation.Values.TextConstant(name, value_type, false)
         var lowered_name = values.lower_text(named)
@@ -324,7 +324,7 @@ func enum_text_of(number: Integer, enumeration: Model.EnumModel, string_type: Mo
     while index < enumeration.values.count {
         var name = enumeration.values[index]
         var value = enumeration.numbers[index]
-        crash value
+        crash value is Long
         var wanted = lowering.constant(value)
         var matches = lowering.new_register()
         var compared = LowIntermediaryRepresentation.Instructions.Compare(matches, 'equal', number, wanted, true)
@@ -735,7 +735,7 @@ func compare_a_held_class(
 ) {
     var lowering = FunctionLowering(state)
     var other = arguments[0]
-    crash other
+    crash other is Integer
     var filler_key = state.layout.box_key_of(filler)
     var wanted = state.layout.class_id_of(filler_key)
     var wanted_register = lowering.constant(wanted)
@@ -812,7 +812,7 @@ func enum_model_of(enum_key: String): Model.EnumModel {
     var parts = enum_key.split(".")
     var last = parts.count - 1
     var simple = parts[last]
-    crash simple
+    crash simple is String
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = state.layout.program.class_named(owner_key)
@@ -1255,7 +1255,7 @@ func low_bound_bits(smallest: String): Long {
 
 func decimal_bits_of(bound: String): Long {
     var read: Double? = bound
-    crash read
+    crash read is Double
     return read.bits
 }
 

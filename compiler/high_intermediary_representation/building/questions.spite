@@ -78,13 +78,13 @@ func folded_text_question(receiver: Compiler.Value, name: String, written: List<
     var asks = name == "starts_with" or name == "ends_with"
     fallback asks and written.count == 1
     var known = known_text_of(receiver)
-    fallback known
+    fallback known is String
     var argument = written[0]
     var piece: String? = null
     if argument.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
         piece = values.plain_text_of(argument)
     }
-    fallback piece
+    fallback piece is String
     var holds = known.ends_with(piece)
     if name == "starts_with" {
         holds = known.starts_with(piece)
@@ -97,7 +97,7 @@ func folded_casing(receiver: Compiler.Value, name: String, written: List<Compile
     var casing = name == "snake_case" or name == "camel_case" or name == "pascal_case"
     fallback casing and written.is_empty
     var known = known_text_of(receiver)
-    fallback known
+    fallback known is String
     var cased = known.pascal_case
     if name == "snake_case" {
         cased = known.snake_case
@@ -301,7 +301,7 @@ func reflection_question(
     var lists = question == "has_function" or question == "argument_count" or question == "function_waits"
     fallback lists or question == "function_writes_parameter"
     var described = constant_class_of(callee.target)
-    fallback described
+    fallback described is String
     var model = context.program.class_named(described)
     fallback model
     var printer = Printers.Spite.ExpressionPrinter(callee.target)
@@ -310,7 +310,7 @@ func reflection_question(
     var rule = Validators.HighIntermediaryRepresentation.FunctionQuestion.Validator()
     var rule_answer = rule.check_a_written_pattern(context, pattern, asked, question)
     context.tell(rule_answer)
-    if not pattern {
+    if not pattern is String {
         return values.unbuilt()
     }
     var bound_pattern = pattern_of_the_walk(pattern)
@@ -382,7 +382,7 @@ func folded_name_filter(
     if argument.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
         text = values.plain_text_of(argument)
     }
-    fallback text
+    fallback text is String
     var listing = callee.target
     if listing.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         return folded_listing_by_a_name(listing, text, is_a_suffix)
@@ -408,7 +408,7 @@ func folded_listed_count(
 ): Compiler.Value? {
     fallback member.name == "functions"
     var key = constant_class_of(member.target)
-    fallback key
+    fallback key is String
     var model = context.program.class_named(key)
     fallback model
     var equality = Equality(context, values)
@@ -446,7 +446,7 @@ func constant_class_of(target: Compiler.Expression?): String? {
 }
 
 func constant_class_named(name: String, arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>): String? {
-    fallback not context.scope.internal_name_of(name)
+    fallback not context.scope.internal_name_of(name) is String
     var function = context.current_function
     var binding = function.binding_or_empty()
     var walk_copy = function.walk_copy_or_empty()
@@ -554,7 +554,7 @@ func union_named_in_code(target: Compiler.Expression?): Model.UnionModel? {
     }
     if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         var owner_key = constant_class_of(target.target)
-        fallback owner_key
+        fallback owner_key is String
         var owner = context.program.class_named(owner_key)
         fallback owner
         return owner.union_named(target.name)
@@ -583,7 +583,7 @@ func codegen_type_of(target: Compiler.Expression?): Model.Type? {
 
 func union_named_by_a_name(name: String): Model.UnionModel? {
     fallback not name.starts_with("$")
-    fallback not context.scope.internal_name_of(name)
+    fallback not context.scope.internal_name_of(name) is String
     fallback not context.current_class.attribute_named(name)
     return context.current_class.union_named(name)
 }
@@ -617,7 +617,7 @@ func constant_class_type_of(target: Compiler.Expression?): Model.Type? {
         return walked
     }
     var key = constant_class_of(target)
-    fallback key
+    fallback key is String
     if values.scalars.is_a_scalar(key) {
         return Model.Type('scalar', key)
     }
@@ -774,9 +774,9 @@ func asked_fact(
 
 func base_name_of(shown: String): String {
     var opening = shown.index_of("<")
-    if opening and opening > 0 {
+    if opening is Integer and opening > 0 {
         var sliced = shown.slice(0, opening)
-        crash sliced
+        crash sliced is String
         return sliced
     }
     return shown

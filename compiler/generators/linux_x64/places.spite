@@ -11,7 +11,7 @@ func note_the_place(start: Integer, place: String) {
     var count = state.place_texts.count
     if count > 0 {
         var last = state.place_texts[count - 1]
-        crash last
+        crash last is String
         fallback last != place
     }
     state.place_starts.append(start)
@@ -43,7 +43,7 @@ func note_a_call_site(line: Integer, frames: List<String>, inlined_place: String
 func number_of_a_call_text(text: String): Integer {
     if state.call_numbers.contains(text) {
         var known = state.call_numbers[text]
-        crash known
+        crash known is Integer
         return known
     }
     var number = state.call_texts.count
@@ -67,7 +67,7 @@ func call_table_of(offsets: List<Integer>, numbers: List<Integer>): Buffer {
     while index < offsets.count {
         var offset = offsets[index]
         var number = numbers[index]
-        crash number
+        crash number is Integer
         var start: Long = offset
         var numbered: Long = number
         var high = numbered.shifted_left(32)
@@ -117,9 +117,9 @@ func call_table_of(offsets: List<Integer>, numbers: List<Integer>): Buffer {
         var line_index = 0
         while line_index < line_count {
             var line_number = line_numbers[next_line]
-            crash line_number
+            crash line_number is Integer
             var line_at = placed_lines[line_number]
-            crash line_at
+            crash line_at is Integer
             var line_offset: Long = line_at
             texts.append_long_little_endian(line_offset)
             next_line = next_line + 1
@@ -131,7 +131,7 @@ func call_table_of(offsets: List<Integer>, numbers: List<Integer>): Buffer {
     var byte_index = 0
     while byte_index < texts.filled_bytes {
         var copied = texts[byte_index]
-        crash copied
+        crash copied is Byte
         table.append(copied)
         byte_index = byte_index + 1
     }
@@ -146,7 +146,7 @@ func write_the_places() {
     while placed_index < state.place_texts.count {
         var place = state.place_texts[placed_index]
         var offset = state.place_starts[placed_index]
-        crash offset
+        crash offset is Integer
         var start: Long = offset
         entries.add(start, place)
         placed_index = placed_index + 1

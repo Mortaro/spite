@@ -66,7 +66,7 @@ func is_followed(function_key: String, parameter: String): Boolean {
         return true
     }
     var index = places[key]
-    crash index
+    crash index is Integer
     return is_unknown[index] != true
 }
 
@@ -75,9 +75,9 @@ func held_by(function_key: String, parameter: String): List<String> {
     var key = "{function_key}|{parameter}"
     fallback places.contains(key)
     var index = places[key]
-    crash index
+    crash index is Integer
     var keys = held[index]
-    crash keys
+    crash keys is List<String>
     return keys.copy()
 }
 
@@ -200,9 +200,9 @@ func gather_a_place(key: String, found: List<String>, found_keys: Dictionary<Str
         return true
     }
     var index = places[key]
-    crash index
+    crash index is Integer
     var keys = held[index]
-    crash keys
+    crash keys is List<String>
     add_the_new(keys, found, found_keys)
     return is_unknown[index] != true
 }
@@ -225,7 +225,7 @@ func add_a_new(key: String, found: List<String>, found_keys: Dictionary<String, 
 # ../../PROOFS.md#a-call-through-a-function-value-reaches-what-flows-into-it
 func fallback_for(signature: String): List<String> {
     var same = taken_by_signature[signature]
-    if same {
+    if same is List<String> {
         return same
     }
     return taken_as_values
@@ -238,7 +238,7 @@ func is_a_function(of_type: Model.Type): Boolean {
 func place(key: String): Integer {
     if places.contains(key) {
         var known = places[key]
-        crash known
+        crash known is Integer
         return known
     }
     var index = held.count
@@ -267,10 +267,10 @@ func flow(from: Integer, into: Integer) {
     fallback not edges.contains(edge)
     edges[edge] = true
     var successors = flows_to[from]
-    crash successors
+    crash successors is List<Integer>
     successors.append(into)
     var keys = held[from]
-    crash keys
+    crash keys is List<String>
     var index = 0
     while index < keys.count {
         var key = keys[index]
@@ -287,7 +287,7 @@ func add_a_key(index: Integer, key: String) {
     fallback not holds.contains(mark)
     holds[mark] = true
     var keys = held[index]
-    crash keys
+    crash keys is List<String>
     keys.append(key)
     wake(index)
 }
@@ -307,7 +307,7 @@ func wake(index: Integer) {
 func solve() {
     while not pending.is_empty {
         var index = pending.remove_last()
-        crash index
+        crash index is Integer
         is_waiting[index] = false
         spread(index)
     }
@@ -315,13 +315,13 @@ func solve() {
 
 func spread(index: Integer) {
     var keys = held[index]
-    crash keys
+    crash keys is List<String>
     var successors = flows_to[index]
-    crash successors
+    crash successors is List<Integer>
     var sites = sites_at[index]
-    crash sites
+    crash sites is List<Integer>
     var position = spread_counts[index]
-    crash position
+    crash position is Integer
     var count = keys.count
     spread_counts[index] = count
     while position < count {
@@ -355,7 +355,7 @@ func hand_a_key(successors: List<Integer>, sites: List<Integer>, key: String) {
 # ../../PROOFS.md#a-call-through-a-function-value-reaches-what-flows-into-it
 func bind_the_fallback(site: Integer) {
     var signature = site_signatures[site]
-    crash signature
+    crash signature is String
     var every = fallback_for(signature)
     var index = 0
     while index < every.count {
@@ -370,10 +370,10 @@ func bind(site: Integer, key: String) {
     fallback not bound.contains(mark)
     bound[mark] = true
     var arguments = site_arguments[site]
-    crash arguments
+    crash arguments is List<Integer>
     bind_the_parameters(key, arguments)
     var result = site_results[site]
-    crash result
+    crash result is Integer
     if result >= 0 and bodies.contains(key) {
         var answered = place("return:{key}")
         flow(answered, result)
@@ -638,7 +638,7 @@ func visit_a_taken_function(taken: Values.Function.Value) {
         taken_by_signature[signature] = none_yet
     }
     var same = taken_by_signature[signature]
-    crash same
+    crash same is List<String>
     if not same.contains(key) {
         same.append(key)
     }
@@ -668,7 +668,7 @@ func visit_a_call(call: Values.Call) {
     if call.function.name == "_write_value" {
         var stored = arguments.last
         var items = place("items:{call.function.owner}")
-        if stored {
+        if stored is Integer {
             flow(stored, items)
         }
     } else {
@@ -747,7 +747,7 @@ func visit_a_value_call(call: Values.Function.ValueCall) {
     }
     site_results.append(result)
     var sites = sites_at[called_place]
-    crash sites
+    crash sites is List<Integer>
     sites.append(site)
     wake(called_place)
     visited = result
@@ -840,7 +840,7 @@ func hand_a_parameter(function_key: String, index: Integer, handed: String) {
         handed_parameters[into] = none_yet
     }
     var known = handed_parameters[into]
-    crash known
+    crash known is List<String>
     known.append(handed)
 }
 
@@ -864,9 +864,9 @@ func spread_the_called_parameters() {
     var waiting_parameters = called_parameters.keys
     while not waiting_parameters.is_empty {
         var called = waiting_parameters.remove_last()
-        crash called
+        crash called is String
         var handing = handed_parameters[called]
-        if handing {
+        if handing is List<String> {
             var index = 0
             while index < handing.count {
                 var handed = handing[index]

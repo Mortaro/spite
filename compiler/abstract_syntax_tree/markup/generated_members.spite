@@ -271,10 +271,10 @@ func made_type_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): S
     var printer = Printers.Spite.ExpressionPrinter(call.callee)
     var printed = printer.text()
     var first = printed.slice(0, 1)
-    fallback first and first != first.lower_case
+    fallback first is String and first != first.lower_case
     var last = last_name_of(call.callee)
     var last_first = last.slice(0, 1)
-    fallback last_first and last_first != last_first.lower_case
+    fallback last_first is String and last_first != last_first.lower_case
     if printed.contains("<") or call.generic_arguments.is_empty {
         return printed
     }
@@ -322,7 +322,7 @@ func setter_of(name: String): String {
     }
     var name_length = name.length
     var bare = name.slice(1, name_length)
-    crash bare
+    crash bare is String
     return "_set_{bare}"
 }
 
@@ -399,7 +399,7 @@ func take_the_attribute_type(setter: AbstractSyntaxTree.Shapes.Declarations.Func
     var written = parameter.declared_type
     fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.path.count == 1
     var name = written.path.first
-    crash name
+    crash name is String
     fallback setter.name == setter_of(name) and is_an_untyped_attribute(name)
     written.names_an_attributes_type = true
 }

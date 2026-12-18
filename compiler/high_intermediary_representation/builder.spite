@@ -350,19 +350,19 @@ func write_a_session_file(path: String, text: String) {
 func typed_session(): String {
     var executable = context.build_flags["executable_path"]
     var reloads = context.build_flags.contains("reload_at")
-    fallback reloads and executable
+    fallback reloads and executable is String
     var stem = executable
     if executable.ends_with(".exe") {
         var length = executable.length
         var sliced_stem = executable.slice(0, length - 4)
-        crash sliced_stem
+        crash sliced_stem is String
         stem = sliced_stem
     }
     var session_path: Path? = "{stem}.reload_session"
     crash session_path
     var file = File(session_path)
     var text = file.read_as_string()
-    fallback text
+    fallback text is String
     if context.build_flags.contains("compile_server") {
         var kept = without_the_line(text)
         return without_new_functions(kept, stem)
@@ -373,7 +373,7 @@ func typed_session(): String {
 # ../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
 func without_new_functions(text: String, stem: String): String {
     var running = running_typed_lines(stem)
-    if not running {
+    if not running is String {
         return text
     }
     var kept = List<String>()
@@ -386,9 +386,9 @@ func without_new_functions(text: String, stem: String): String {
         if line.starts_with("func\t") {
             var length = line.length
             var counted = line.slice(5, length)
-            crash counted
+            crash counted is String
             var count: Integer? = counted
-            crash count
+            crash count is Integer
             var end = index + count
             while index < end and index < written.count {
                 var held = written[index]
@@ -409,9 +409,9 @@ func without_new_functions(text: String, stem: String): String {
 func running_typed_lines(stem: String): String? {
     var forward = stem.replace("\\", "/")
     var cut = forward.index_of("/.spite/build/")
-    fallback cut
+    fallback cut is Integer
     var folder = forward.slice(0, cut)
-    crash folder
+    crash folder is String
     var running_path: Path? = "{folder}/.spite/build/spite/typed_lines.spite"
     crash running_path
     var running_file = File(running_path)
@@ -431,9 +431,9 @@ func without_the_line(text: String): String {
         } else if line.starts_with("line\t") {
             var length = line.length
             var counted = line.slice(5, length)
-            crash counted
+            crash counted is String
             var count: Integer? = counted
-            crash count
+            crash count is Integer
             skipped = count
         } else {
             kept.append(line)
@@ -472,7 +472,7 @@ func start_the_frame_calls() {
 
 func folder_of(path: String): String {
     var segments = path.replace("\\", "/").split("/")
-    crash segments.remove_last()
+    crash segments.remove_last() is String
     return segments.join("/")
 }
 
@@ -505,7 +505,7 @@ func fill_the_reflection() {
     while index < context.filled.count {
         var known = context.filled[index]
         var counted = context.filled_counts[index]
-        crash counted
+        crash counted is Integer
         var now = functions_counted(known)
         if now != counted {
             refill(known)
@@ -514,7 +514,7 @@ func fill_the_reflection() {
     }
     while not context.unfilled.is_empty {
         var waiting_fill = context.unfilled.remove_first()
-        crash waiting_fill
+        crash waiting_fill is String
         fill_one(waiting_fill)
     }
     var reaches_settled_again = reflection.wrappers.settle_the_reaches(program.built_functions)
@@ -550,12 +550,12 @@ func refill(known: String) {
 func functions_counted(known: String): Integer {
     var parts = known.split(":")
     var described = parts.last
-    crash described
+    crash described is String
     var base = described
     if base.ends_with("?") {
         var base_length = base.length
         var sliced_base = base.slice(0, base_length - 1)
-        crash sliced_base
+        crash sliced_base is String
         base = sliced_base
     }
     var model = context.program.class_named(base)
@@ -666,8 +666,8 @@ func follow_the_shape_links() {
             var ends = link.split(">")
             var given_name = ends[0]
             var wanted_name = ends[1]
-            crash given_name
-            crash wanted_name
+            crash given_name is String
+            crash wanted_name is String
             var given = Model.Type('shape', given_name)
             var wanted = Model.Type('shape', wanted_name)
             var only_the_fitting = ends.count == 3
@@ -681,7 +681,7 @@ func go_to_the_link(link: String) {
     var linked_class = context.shape_link_classes[link]
     var linked_function = context.shape_link_functions[link]
     var linked_line = context.shape_link_lines[link]
-    fallback linked_class and linked_function and linked_line
+    fallback linked_class and linked_function and linked_line is Integer
     context.current_class = linked_class
     context.current_function = linked_function
     context.line = linked_line
@@ -1112,7 +1112,7 @@ func nothing_yet(attribute: Model.AttributeModel): Compiler.Statement {
 
 func owner_is_the_build(attribute: Model.AttributeModel): Boolean {
     var given = context.build_value_given(attribute.name)
-    if given {
+    if given is String {
         return attribute.owner == "Build"
     }
     return false
@@ -1121,7 +1121,7 @@ func owner_is_the_build(attribute: Model.AttributeModel): Boolean {
 func flag_value_of(attribute: Model.AttributeModel, declared: Compiler.Value, values: Building.Values): Compiler.Value {
     var literals = Building.Literals(values.context, values)
     var given = context.build_value_given(attribute.name)
-    crash given
+    crash given is String
     var attribute_type = attribute.attribute_type
     if attribute_type.name == "Boolean" {
         var flag = 0
@@ -1133,7 +1133,7 @@ func flag_value_of(attribute: Model.AttributeModel, declared: Compiler.Value, va
     }
     if attribute_type.name == "Integer" {
         var number: Long? = given
-        crash number
+        crash number is Long
         return Values.WholeNumber(attribute_type, number, false)
     }
     if attribute_type.name == "String" {

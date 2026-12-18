@@ -125,12 +125,12 @@ func unrolled_by(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     var filter: Model.FunctionModel? = null
     if walks_functions {
         var class_key = known_list_class(callee.target)
-        fallback class_key
+        fallback class_key is String
         listed_functions(class_key, descriptions, names)
         filter = known_list_filter(callee.target, walker)
     } else {
         var described = known_function_of(callee.target)
-        fallback described
+        fallback described is String
         listed_arguments(described, descriptions, names)
     }
     walk_each(callee, walker, descriptions, names, filter)
@@ -180,7 +180,7 @@ func known_list_filter(listed: Compiler.Expression?, walker: Model.FunctionModel
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         filter_name = known_local_filter(listed.name)
     }
-    fallback filter_name
+    fallback filter_name is String
     var filter = context.current_class.function_named(filter_name)
     fallback filter and filter.declaration
     fallback filter.parameters.count == 1 and filter.template_index() < 0
@@ -196,13 +196,13 @@ func answers_nothing(function: Model.FunctionModel): Boolean {
 
 func known_local_filter(name: String): String? {
     var internal_name = context.scope.internal_name_of(name)
-    fallback internal_name
+    fallback internal_name is String
     return context.known_function_filters[internal_name]
 }
 
 func known_local_list(name: String): String? {
     var internal_name = context.scope.internal_name_of(name)
-    fallback internal_name
+    fallback internal_name is String
     return context.known_function_lists[internal_name]
 }
 
@@ -218,7 +218,7 @@ func known_name_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpressio
 func known_name_named(name: String): Compiler.Value? {
     var walk_copy = context.current_function.walk_copy_or_empty()
     var described = walk_copy.known_reflections[name]
-    fallback described
+    fallback described is String
     var parts = described.split("|")
     if parts.count == 2 {
         var function_name = parts[1]
@@ -227,10 +227,10 @@ func known_name_named(name: String): Compiler.Value? {
     fallback parts.count == 3
     var position_text = parts[2]
     var position: Integer? = position_text
-    crash position
+    crash position is Integer
     var function_length = described.length - position_text.length - 1
     var function_key = described.slice(0, function_length)
-    crash function_key
+    crash function_key is String
     var function = described_function(function_key)
     var parameter = function.parameters[position]
     crash parameter
@@ -248,7 +248,7 @@ func known_parameter(target: Compiler.Expression?): String? {
     var walk_copy = context.current_function.walk_copy_or_empty()
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var described = walk_copy.known_reflections[target.name]
-        fallback described
+        fallback described is String
         var parts = described.split("|")
         fallback parts.count == 2
         return described
@@ -291,8 +291,8 @@ func described_function(described: String): Model.FunctionModel {
     var parts = described.split("|")
     var class_key = parts[0]
     var function_name = parts[1]
-    crash class_key
-    crash function_name
+    crash class_key is String
+    crash function_name is String
     var model = context.program.class_named(class_key)
     crash model
     var function = model.function_named(function_name)
@@ -429,7 +429,7 @@ func walk_each(
     while index < descriptions.count {
         var described = descriptions[index]
         var name = names[index]
-        crash name
+        crash name is String
         walk_one(walker, listed_name, listed_type, position_name, described, name, index, walk_count, filter)
         index = index + 1
     }
@@ -587,15 +587,15 @@ func call_with_a_known(
     if passed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         described = known_argument_of(passed.name)
     }
-    fallback described
+    fallback described is String
     var parts = described.split("|")
     var position_text = parts[2]
-    crash position_text
+    crash position_text is String
     var position: Integer? = position_text
-    crash position
+    crash position is Integer
     var function_length = described.length - position_text.length - 1
     var function_key = described.slice(0, function_length)
-    crash function_key
+    crash function_key is String
     var described_owner = described_function(function_key)
     var parameter = described_owner.parameters[position]
     crash parameter
@@ -626,7 +626,7 @@ func call_with_a_known(
 func known_argument_of(name: String): String? {
     var walk_copy = context.current_function.walk_copy_or_empty()
     var described = walk_copy.known_reflections[name]
-    fallback described
+    fallback described is String
     var parts = described.split("|")
     fallback parts.count == 3
     return described

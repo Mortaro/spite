@@ -16,7 +16,7 @@ func reads_a_false_field(
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var holder = context.current_class.attribute_named(target.name)
         var settings = context.program.class_named("Build")
-        fallback holder and settings and not context.scope.internal_name_of(target.name)
+        fallback holder and settings and not context.scope.internal_name_of(target.name) is String
         fallback holder.attribute_type.kind == 'object' and holder.attribute_type.name == "Build"
         var field = settings.attribute_named(member.name)
         fallback field
@@ -28,7 +28,7 @@ func reads_a_false_field(
 
 func build_field_holds(context: HighIntermediaryRepresentation.Building.Context, field: Model.AttributeModel): Boolean {
     var given = context.build_value_given(field.name)
-    if given {
+    if given is String {
         return given == "true"
     }
     if not field.declaration {
@@ -60,7 +60,7 @@ func walked_place_of(function: Model.FunctionModel): String {
     if walk_copy.binds_a_class and binding.member_type {
         return " over {binding.member_type.name}"
     }
-    fallback walk_copy.known_arguments
+    fallback walk_copy.known_arguments is Dictionary<String, Compiler.Model.KnownValue>
     var values = walk_copy.known_arguments.values
     var place = ""
     var index = 0

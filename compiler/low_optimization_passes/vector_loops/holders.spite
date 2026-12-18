@@ -74,7 +74,7 @@ func make_the_sets(function: LowIntermediaryRepresentation.LowFunction, function
         var parameter = 0
         while parameter < function.parameter_count {
             var unknown = sets[parameter]
-            crash unknown
+            crash unknown is List<Integer>
             unknown.append(-1)
             parameter = parameter + 1
         }
@@ -107,7 +107,7 @@ func place_key(function_index: Integer, block_index: Integer, place: Integer): S
 
 func set_of(function_index: Integer, register: Integer): List<Integer> {
     var sets = holding[function_index]
-    crash sets
+    crash sets is List<List<Integer>>
     if register < 0 or register >= sets.count {
         var unknown = List<Integer>()
         unknown.append(-1)
@@ -224,7 +224,7 @@ func hold_unknowns(instruction: Compiler.Instruction) {
 func hold_a_site(target: Integer, block_index: Integer, place: Integer) {
     var key = place_key(current, block_index, place)
     var site = sites[key]
-    crash site
+    crash site is Integer
     var held = set_of(current, target)
     var adding = List<Integer>()
     adding.append(site)
@@ -282,7 +282,7 @@ func cell_of(key: String): List<Integer> {
         heap[key] = made
     }
     var cell = heap[key]
-    crash cell
+    crash cell is List<Integer>
     return cell
 }
 
@@ -313,7 +313,7 @@ func hold_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
         return
     }
     var called = indexes[call.function]
-    crash called
+    crash called is Integer
     var callee = program.lowered_functions[called]
     crash callee
     if callee.parameter_count != call.arguments.count {
@@ -330,14 +330,14 @@ func hold_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
         index = index + 1
     }
     var answered = answers[called]
-    crash answered
+    crash answered is List<Integer>
     add_into(target, answered)
 }
 
 func hold_an_answer(source: Integer) {
     if not source < 0 {
         var answered = answers[current]
-        crash answered
+        crash answered is List<Integer>
         var adding = set_of(current, source)
         add_into(answered, adding)
     }
@@ -362,7 +362,7 @@ func link_the_buffers(function: LowIntermediaryRepresentation.LowFunction) {
 func link_a_buffer(stored: LowIntermediaryRepresentation.Instructions.Store) {
     var length = stored.region.length
     var owner = stored.region.slice(0, length - 8)
-    crash owner
+    crash owner is String
     var region = "{owner}.[]"
     var buffers = set_of(current, stored.source)
     var lists = set_of(current, stored.address)
@@ -391,7 +391,7 @@ func link(first: String, second: String) {
         links[first] = made
     }
     var linked = links[first]
-    crash linked
+    crash linked is List<String>
     if not linked.contains(second) {
         linked.append(second)
     }
@@ -442,7 +442,7 @@ func keys_of(
         keys.append(key)
         if reading and links.contains(key) {
             var linked = links[key]
-            crash linked
+            crash linked is List<String>
             linked.each(keys.append)
         }
         index = index + 1
@@ -471,7 +471,7 @@ func read_the_definitions(function: LowIntermediaryRepresentation.LowFunction) {
                 var target = operands.defines[defined]
                 crash target
                 var places_of = definition_lists[target]
-                crash places_of
+                crash places_of is List<Compiler.Instruction>
                 places_of.append(instruction)
                 defined = defined + 1
             }

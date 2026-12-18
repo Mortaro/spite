@@ -7,7 +7,7 @@ var on_master = "/blob/master/"
 # ../../ARCHITECTURE.md#validators
 func LinkedFiles(file: AbstractSyntaxTree.Shapes.SourceFile) {
     var segments = file.path.replace("\\", "/").split("/")
-    crash segments.remove_last()
+    crash segments.remove_last() is String
     var folder = segments.join("/")
     var index = 0
     while index < file.comments.count {
@@ -21,7 +21,7 @@ func read_a_link(folder: String, text: String) {
     fallback not text.contains(" ") and not text.is_empty
     var parts = text.split("#")
     var linked = parts[0]
-    crash linked
+    crash linked is String
     if linked.starts_with(repositories) {
         read_an_absolute_link(folder, linked)
         return
@@ -35,7 +35,7 @@ func read_a_link(folder: String, text: String) {
     crash linked_path
     var linked_file = File(linked_path)
     var content = linked_file.read_as_string()
-    fallback content
+    fallback content is String
     contents[linked] = content
 }
 
@@ -65,7 +65,7 @@ func without_climbs(path: String): String {
 func keep_a_piece(kept: List<String>, piece: String) {
     fallback piece != "."
     if climbs_back(kept, piece) {
-        crash kept.remove_last()
+        crash kept.remove_last() is String
         return
     }
     kept.append(piece)
@@ -74,7 +74,7 @@ func keep_a_piece(kept: List<String>, piece: String) {
 func climbs_back(kept: List<String>, piece: String): Boolean {
     fallback piece == ".." and kept.count > 1
     var last = kept.last
-    crash last
+    crash last is String
     return last != ".."
 }
 
@@ -84,24 +84,24 @@ func read_an_absolute_link(folder: String, linked: String) {
     var after = linked.length
     var start = repositories.length
     var rest = linked.slice(start, after)
-    crash rest
+    crash rest is String
     var place = rest.index_of(on_master)
-    fallback place
+    fallback place is Integer
     var repository = rest.slice(0, place)
-    crash repository
+    crash repository is String
     var path_start = place + on_master.length
     var rest_length = rest.length
     var path = rest.slice(path_start, rest_length)
-    crash path
+    crash path is String
     var path_segments = path.split("/")
-    crash path_segments.remove_last()
+    crash path_segments.remove_last() is String
     var page_folder = repository
     if not path_segments.is_empty {
         var inside = path_segments.join("/")
         page_folder = "{repository}/{inside}"
     }
     var holder = holder_of(folder, page_folder)
-    if not holder {
+    if not holder is String {
         unchecked.append(linked)
         return
     }
@@ -109,7 +109,7 @@ func read_an_absolute_link(folder: String, linked: String) {
     fallback linked_path
     var linked_file = File(linked_path)
     var content = linked_file.read_as_string()
-    fallback content
+    fallback content is String
     contents[linked] = content
 }
 
@@ -126,7 +126,7 @@ func holder_of(folder: String, page_folder: String): String? {
                 return holder
             }
         }
-        crash segments.remove_last()
+        crash segments.remove_last() is String
     }
     return null
 }

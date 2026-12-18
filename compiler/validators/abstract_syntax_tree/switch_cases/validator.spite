@@ -87,10 +87,10 @@ func check_one_exception(statement: AbstractSyntaxTree.Shapes.Statements.SwitchS
     fallback not reads_the_subject(shared)
     var exception = case_names[exception_index]
     var exception_body = case_bodies[exception_index]
-    crash exception and exception_body
+    crash exception is String and exception_body is String
     var compared = "{subject} == {exception}"
     var first = exception.slice(0, 1)
-    if first and first != first.lower_case {
+    if first is String and first != first.lower_case {
         compared = "{subject}.class == {exception}"
     }
     refuse(
@@ -151,7 +151,7 @@ func read_case(
         return
     }
     var earlier = case_names.index_of(name)
-    if earlier {
+    if earlier is Integer {
         var shown = quoted(name)
         var earlier_body = case_bodies[earlier]
         if earlier_body == body {
@@ -203,7 +203,7 @@ func check_repeated_bodies(statement: AbstractSyntaxTree.Shapes.Statements.Switc
     while index < case_bodies.count {
         var body = case_bodies[index]
         var name = case_names[index]
-        crash name
+        crash name is String
         if rest_seen and body == rest_body {
             refuse(
                 statement.line,
@@ -218,10 +218,10 @@ func check_a_single_case(statement: AbstractSyntaxTree.Shapes.Statements.SwitchS
     fallback rest_seen and case_names.count == 1
     var name = case_names[0]
     var body = case_bodies[0]
-    crash body
+    crash body is String
     var compared = "{subject} == {name}"
     var first = name.slice(0, 1)
-    if first and first != first.lower_case {
+    if first is String and first != first.lower_case {
         compared = "{subject}.class == {name}"
     }
     var asks_true = body == "return true" and rest_body == "return false"
@@ -332,7 +332,7 @@ func check_an_early_if(
     read_the_cases(statement, file_path)
     fallback reads_plainly and rest_seen and case_names.count == 1
     var body = case_bodies[0]
-    crash body
+    crash body is String
     fallback body.starts_with("return") and rest_body.starts_with("return")
     fallback body != "return true" or rest_body != "return false"
     var fixable = Validators.Answer()
@@ -439,7 +439,7 @@ func repeated_case_index(statement: AbstractSyntaxTree.Shapes.Statements.SwitchS
         var name = printed_expression(switch_case.value)
         var body = printed_body(switch_case)
         var earlier = names.index_of(name)
-        if earlier {
+        if earlier is Integer {
             var earlier_body = bodies[earlier]
             if earlier_body == body {
                 return index

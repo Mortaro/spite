@@ -52,7 +52,7 @@ func check_a_removal(
 func is_removable(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
     var naming_their_proof = ["proven check", "proven read", "repeated check", "proven divisor"]
     if naming_their_proof.contains(site.kind) {
-        fallback site.check
+        fallback site.check is String
         return true
     }
     return site.kind == "proven value" or site.kind == "always holds" or site.kind == "plain value"
@@ -95,7 +95,7 @@ func check_a_known_if(
 ): Validators.Answer {
     var why = what_narrowed_it(site)
     var statement = if_at_the_site(site)
-    if why and statement {
+    if why is String and statement {
         crash statement.condition
         var printer = Printers.Spite.ExpressionPrinter(statement.condition)
         var condition = printer.text()
@@ -115,7 +115,7 @@ func check_an_answered_class_test(
     var statement = if_at_the_site(site)
     if statement {
         crash statement.condition
-        crash site.source
+        crash site.source is String
         var printer = Printers.Spite.ExpressionPrinter(statement.condition)
         var condition = printer.text()
         if condition == site.whole_test {
@@ -266,7 +266,7 @@ func default_value(result: Compiler.Type): Compiler.Expression? {
         return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
     }
     var last = result.path.last
-    crash last
+    crash last is String
     if whole_number_names.contains(last) {
         return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('integer_literal', "0")
     }
@@ -301,7 +301,7 @@ func copy_at_the_site(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ): AbstractSyntaxTree.Walk.Found.Statement? {
-    crash site.source
+    crash site.source is String
     crash context.current_function.declaration
     var holder = AbstractSyntaxTree.Shapes.SourceFile("", "")
     holder.declarations.append(context.current_function.declaration)
@@ -338,7 +338,7 @@ func mistake_of(
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ): Validators.Answer {
     var text = words_of(context, site)
-    fallback text
+    fallback text is String
     return every_rule.mistake(context, text)
 }
 
@@ -347,11 +347,11 @@ func words_of(
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ): String? {
     if site.kind == "proven check" {
-        crash site.check
+        crash site.check is String
         return "'{site.written}' is already narrowed by {site.check}: remove this check"
     }
     if site.kind == "proven read" {
-        crash site.check
+        crash site.check is String
         return "'{site.written}' is already proven by {site.check}, so this '{site.keyword}' proves nothing: remove it"
     }
     if site.kind == "plain value" {
@@ -363,15 +363,15 @@ func words_of(
         return "'{site.written}' is already narrowed by the proof that every value it can hold is present: remove this check"
     }
     if site.kind == "copy" {
-        crash site.source
+        crash site.source is String
         return "'{site.written}' only copies '{site.source}' so it can be narrowed: narrow '{site.source}' itself ('fallback {site.source}') and use it directly"
     }
     if site.kind == "repeated check" {
-        crash site.check
+        crash site.check is String
         return "'{site.written}' was already checked on line {site.check}, and nothing between could change it: remove this check"
     }
     if site.kind == "proven divisor" {
-        crash site.check
+        crash site.check is String
         return "'{site.written}' is already proven by {site.check}: remove this check"
     }
     if site.kind == "always holds" {
@@ -393,10 +393,10 @@ func words_of_an_answered_class_test(
 ): String {
     var shown = context.shown(site.checked_type)
     var article = every_rule.article_of(shown)
-    if site.check {
+    if site.check is String {
         return "'{site.written}' is already {article} {shown}, narrowed by {site.check}: remove this test"
     }
-    crash site.source
+    crash site.source is String
     if shown == site.source {
         return "'{site.written}' is {article} {shown} here, so this test is decided while compiling: remove it"
     }
@@ -410,7 +410,7 @@ func words_of_a_decided_condition(site: HighIntermediaryRepresentation.Building.
     if site.holds {
         known = "'{keyword} {site.written}' is decided while compiling and is always true here"
     }
-    if site.source {
+    if site.source is String {
         known = "{known}, since {site.source}"
     }
     if keyword == "if" and site.holds {

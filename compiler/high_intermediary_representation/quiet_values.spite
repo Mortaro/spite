@@ -137,7 +137,7 @@ func is_a_quiet_making(made: Values.MakeObject, bound: Dictionary<String, Long>)
     fallback for_dropped_defaults
     first_uses.truncate(uses_before)
     var singletons_used = closed.runs_to_its_end(made)
-    fallback singletons_used
+    fallback singletons_used is List<Values.MakeObject>
     note_first_uses(singletons_used)
     return true
 }
@@ -175,7 +175,7 @@ func is_a_quiet_function(key: String, arguments: List<Compiler.Value>, outer: Di
     fallback function and not functions_not_quiet.contains(key)
     if visiting.contains(key) {
         var visited_at = visiting.index_of(key)
-        crash visited_at
+        crash visited_at is Integer
         note_a_recursion_to(visited_at)
         return false
     }
@@ -187,7 +187,7 @@ func is_a_quiet_function(key: String, arguments: List<Compiler.Value>, outer: Di
         var parameter = function.function.parameters[index]
         var argument = arguments[index]
         var known = constant_of(argument, outer)
-        if known {
+        if known is Long {
             bound[parameter.name] = known
             question = "{question} {parameter.name}={known}"
         }
@@ -198,7 +198,7 @@ func is_a_quiet_function(key: String, arguments: List<Compiler.Value>, outer: Di
         index = index + 1
     }
     var answered = answers[question]
-    if answered {
+    if answered is List<Values.MakeObject> {
         note_first_uses(answered)
         return true
     }
@@ -382,7 +382,7 @@ func is_a_quiet_if(branch: Statements.If, bound: Dictionary<String, Long>): Bool
     var index = uses_before.count - 1
     while index >= 0 {
         var before = uses_before[index]
-        crash before
+        crash before is Integer
         quiet = quiet and first_uses.count == before
         index = index - 1
     }
@@ -411,7 +411,7 @@ func folded_condition(condition: Compiler.Value?, bound: Dictionary<String, Long
 func folded_comparison(operation: Values.MachineOperation, bound: Dictionary<String, Long>): Integer {
     var left = constant_of(operation.left, bound)
     var right = constant_of(operation.right, bound)
-    if not left or not right {
+    if not left is Long or not right is Long {
         return -1
     }
     var holds = false

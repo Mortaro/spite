@@ -21,7 +21,7 @@ func FinalClasses(starting_folder: String, starting_symbols: Symbols.SymbolTable
 
 func run() {
     var working_folder = program.working_directory()
-    crash working_folder
+    crash working_folder is String
     paths = RelativePaths(working_folder)
     var segments = paths.absolute_segments(folder)
     folder = paths.absolute_text(segments)
@@ -97,9 +97,9 @@ func type_a_getter(model: Model.ClassModel, declaration: AbstractSyntaxTree.Shap
 # ../../../spite_documentation/compiler.md#inspect-merged-classes
 func write_the_template_of(model: Model.ClassModel) {
     var cut = model.shown.index_of("<")
-    fallback cut
+    fallback cut is Integer
     var shown_key = model.shown.slice(0, cut)
-    crash shown_key
+    crash shown_key is String
     var template_key = model.file.namespace
     if template_key.is_empty {
         template_key = shown_key
@@ -133,7 +133,7 @@ func write_a_class_file(model: Model.ClassModel, key: String, path: String) {
     var start = folder.length
     var end = path.length
     var inside = path.slice(start, end)
-    crash inside
+    crash inside is String
     write_a_file(model, model_file, "{folder}/library{inside}")
     fallback not patches.declarations.is_empty
     write_a_file(model, patches, path)
@@ -266,7 +266,7 @@ func tree_as_written(path: String): AbstractSyntaxTree.Shapes.SourceFile? {
     var file_path: Path? = path
     fallback file_path
     var text = File(file_path).read_as_string()
-    fallback text
+    fallback text is String
     var reading = AbstractSyntaxTree.TextReading(built.path, built.namespace)
     var tree = reading.tree_of(text)
     tree.take_the_singleton_marks(built)
@@ -285,7 +285,7 @@ func with_paths_shortened(
     var tokens = lexer.tokens_of()
     var segments = model.key.split(".")
     var class_name = segments.last
-    crash class_name
+    crash class_name is String
     var own_namespace = Fixes.AbstractSyntaxTree.OwnNamespace.Fix(symbols, written, class_name)
     return own_namespace.shortened(tokens, text)
 }
@@ -343,7 +343,7 @@ func path_of(key: String): String {
     }
     if symbols.is_a_folder_class(key) {
         var own = written.last
-        crash own
+        crash own is String
         written.append(own)
     }
     var joined = written.join("/")
@@ -403,7 +403,7 @@ func upper_case_of(code: Integer): Integer {
 
 func folder_of(path: String): String {
     var segments = path.split("/")
-    crash segments.remove_last()
+    crash segments.remove_last() is String
     return segments.join("/")
 }
 

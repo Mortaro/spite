@@ -127,7 +127,7 @@ func reaches_a_write_of(owner_key: String, key: String): Boolean {
     var callbacks_added = false
     while not waiting.is_empty {
         var next = waiting.remove_last()
-        crash next
+        crash next is String
         if not seen.contains(next) {
             seen.append(next)
             if writes(next, owner_key) {
@@ -148,7 +148,7 @@ func writes(key: String, owner_key: String): Boolean {
         return true
     }
     var written = written_by[key]
-    fallback written
+    fallback written is List<String>
     return written.contains(owner_key)
 }
 
@@ -178,7 +178,7 @@ func touch_what_calls_itself_twice() {
 func touching_own_calls(key: String): Integer {
     var count = 0
     var sites = own_call_sites[key]
-    if not sites {
+    if not sites is List<String> {
         return count
     }
     var index = 0
@@ -198,7 +198,7 @@ func is_reading_first(key: String): Boolean {
 
 func own_reads_of(key: String): List<String> {
     var read = own_reads[key]
-    if read {
+    if read is List<String> {
         return read
     }
     return List<String>()
@@ -218,7 +218,7 @@ func find_the_shared_classes() {
     }
     while not waiting.is_empty {
         var key = waiting.remove_last()
-        crash key
+        crash key is String
         if not seen.contains(key) {
             seen.append(key)
             var owner_key = owner_of(key)
@@ -238,7 +238,7 @@ func lock_once(class_key: String) {
 # ../../PROOFS.md#no-attribute-is-read-past-the-lock
 func lock_what_it_touches_from_outside(high: HighProgram, key: String) {
     var touched = touched_owners[key]
-    fallback touched
+    fallback touched is List<String>
     var own = owner_of(key)
     var index = 0
     while index < touched.count {
@@ -274,13 +274,13 @@ func share(class_key: String) {
 
 func share_the_touched(key: String) {
     var touched = touched_owners[key]
-    fallback touched
+    fallback touched is List<String>
     touched.each(share)
 }
 
 func add_the_callees(key: String, waiting: List<String>) {
     var called = callees[key]
-    fallback called
+    fallback called is List<String>
     var index = 0
     while index < called.count {
         var callee = called[index]
@@ -292,7 +292,7 @@ func add_the_callees(key: String, waiting: List<String>) {
 func is_a_band(key: String): Boolean {
     var parts = key.split(".")
     var last = parts.last
-    crash last
+    crash last is String
     return last.starts_with("_each_range_") or last.ends_with("$band_split")
 }
 
@@ -330,7 +330,7 @@ func find_the_held_atomics_in(coarse: CoarseLoops, statement: Compiler.Statement
     if statement.class == Statements.While {
         var held = coarse.singleton_held_by(statement)
         var at = atomic_singletons.index_of(held)
-        if at {
+        if at is Integer {
             atomic_singletons.remove_at(at)
             locked.append(held)
             return
@@ -387,7 +387,7 @@ func holds_through(key: String, holder: String, seen: List<String>): Boolean {
     var owner_key = owner_of(key)
     fallback owner_key == holder or not is_locked(key)
     var called = callees[key]
-    if not called {
+    if not called is List<String> {
         return true
     }
     var index = 0
@@ -428,7 +428,7 @@ func reach_from_a_band(key: String) {
     fallback not reached_in_parallel.contains(key) and not deferred_keys.contains(key)
     reached_in_parallel.append(key)
     var called = callees[key]
-    fallback called
+    fallback called is List<String>
     called.each(reach_from_a_band)
 }
 
@@ -488,7 +488,7 @@ func reach_in_parallel(key: String) {
     fallback not reached_in_parallel.contains(key)
     reached_in_parallel.append(key)
     var called = callees[key]
-    fallback called
+    fallback called is List<String>
     called.each(reach_in_parallel)
 }
 
@@ -520,7 +520,7 @@ func touch_what_reads_a_changing_attribute(high: HighProgram) {
     while index < keys.count {
         var key = keys[index]
         var read = own_reads[key]
-        crash read
+        crash read is List<String>
         var changing = reads_any(read, forms.attributes_assigned_after_making)
         if changing and not touching.contains(key) {
             touching.append(key)
@@ -635,14 +635,14 @@ func is_reached_from_started_work(key: String): Boolean {
     started_in_parallel.each(waiting.append)
     while not waiting.is_empty {
         var next = waiting.remove_last()
-        crash next
+        crash next is String
         if next == key {
             return true
         }
         if not seen.contains(next) {
             seen[next] = true
             var called = callees[next]
-            if called {
+            if called is List<String> {
                 called.each(waiting.append)
             }
         }
@@ -677,7 +677,7 @@ func waits_through(key: String, seen: Dictionary<String, Boolean>): Boolean {
     fallback not seen.contains(key)
     seen[key] = true
     var called = callees[key]
-    fallback called
+    fallback called is List<String>
     var index = 0
     while index < called.count {
         var callee = called[index]
@@ -694,7 +694,7 @@ func make_resumable(key: String) {
     fallback not resumable.contains(key) and waits(key) and not is_locked(key)
     resumable.append(key)
     var called = callees[key]
-    fallback called
+    fallback called is List<String>
     called.each(make_resumable)
 }
 
@@ -893,7 +893,7 @@ func read_a_making(made: Values.MakeObject) {
     }
     var listed = List<String>()
     var known = constructors[class_key]
-    if known {
+    if known is List<String> {
         listed = known
     }
     fallback not listed.contains(constructor_key)
@@ -926,7 +926,7 @@ func circle_of(class_key: String): String {
         var parts = path.split("|")
         var last_index = parts.count - 1
         var last = parts[last_index]
-        crash last
+        crash last is String
         var reached = singletons_made_by(last)
         var reached_index = 0
         while reached_index < reached.count {
@@ -948,9 +948,9 @@ func circle_of(class_key: String): String {
 
 func circle_text(parts: List<String>): String {
     var first = parts[0]
-    crash first
+    crash first is String
     var second = parts[1]
-    crash second
+    crash second is String
     var text = "'{first}' binds '{second}'"
     var index = 2
     while index < parts.count {
@@ -984,7 +984,7 @@ func follow_the_pending() {
     while not pending_keys.is_empty {
         var last = pending_keys.count - 1
         var key = pending_keys[last]
-        crash key
+        crash key is String
         pending_keys.remove_at(last)
         follow_a_function(key)
     }
@@ -993,7 +993,7 @@ func follow_the_pending() {
 func add_the_making(class_key: String) {
     pending_keys.append("{class_key}._attribute_defaults")
     var known = constructors[class_key]
-    fallback known
+    fallback known is List<String>
     known.each(add_a_pending_key)
 }
 
@@ -1005,11 +1005,11 @@ func follow_a_function(key: String) {
     fallback not seen_keys.contains(key)
     seen_keys.append(key)
     var called = callees[key]
-    if called {
+    if called is List<String> {
         called.each(add_a_pending_key)
     }
     var made_here = makes[key]
-    fallback made_here
+    fallback made_here is List<String>
     made_here.each(note_a_made_class)
 }
 
@@ -1151,7 +1151,7 @@ func locks_only_itself(key: String): Boolean {
     add_the_callees(key, waiting)
     while not waiting.is_empty {
         var next = waiting.remove_last()
-        crash next
+        crash next is String
         if not seen.contains(next) {
             seen.append(next)
             fallback not is_locked(next) and not next.starts_with("$value") and not starts_itself.contains(next)

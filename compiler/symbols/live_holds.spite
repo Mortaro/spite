@@ -70,7 +70,7 @@ func run_on_every_write(
     while index < reader.live_attributes.count {
         var name = reader.live_attributes[index]
         var written = reader.live_attribute_types[index]
-        crash written
+        crash written is String
         var setter = generated.setter_of(name)
         if not watches.call_at_the_end(reader, generated, setter, call) {
             lines.append("")
@@ -88,13 +88,13 @@ func local_of(root: String): String {
     fallback root.starts_with("%")
     var length = root.length
     var text = root.slice(1, length)
-    crash text
+    crash text is String
     var dot = text.index_of(".")
-    if not dot {
+    if not dot is Integer {
         return text
     }
     var local = text.slice(0, dot)
-    crash local
+    crash local is String
     return local
 }
 
@@ -109,12 +109,12 @@ func hold_a_local(
     lines: List<String>,
 ): Boolean {
     var colon = local.index_of(":")
-    crash colon
+    crash colon is Integer
     var length = local.length
     var function_name = local.slice(0, colon)
     var name = local.slice(colon + 1, length)
-    crash function_name
-    crash name
+    crash function_name is String
+    crash name is String
     var function = function_holding(reader, function_name, name, piece)
     found_type = ""
     found_in = null
@@ -285,7 +285,7 @@ func next_member(root: String, other: String): String {
     var start = root.length + 1
     var length = other.length
     var rest = other.slice(start, length)
-    crash rest
+    crash rest is String
     fallback not rest.contains(".")
     return rest
 }
@@ -520,7 +520,7 @@ func type_an_entry() {
     fallback not pair.is_empty
     var parts = pair.split(", ")
     var last = parts.last
-    crash last
+    crash last is String
     found_type = "{last}?"
 }
 
@@ -701,7 +701,7 @@ func count_around(
     var index = starting.count - 1
     while index >= 0 {
         var text = starting[index]
-        crash text
+        crash text is String
         var started = statement_of(generated, text, function.line)
         body.statements.insert(place, started)
         index = index - 1

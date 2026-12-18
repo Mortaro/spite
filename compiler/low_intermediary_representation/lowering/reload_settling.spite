@@ -74,8 +74,8 @@ func settle_the_changes(settled_label: Integer, generation: Long): Boolean {
         var key = reading.found_keys[index]
         var written = now[key]
         var running = host.defaults[key]
-        crash written
-        if running and running != written and not written.starts_with(_text_prefix) {
+        crash written is String
+        if running is String and running != written and not written.starts_with(_text_prefix) {
             add_a_changed(key)
         }
         index = index + 1
@@ -112,12 +112,12 @@ func called_alone(key: String) {
 func refill_a_reflected_object(fill_key: String) {
     var marker = "._fill_"
     var at = fill_key.index_of(marker)
-    crash at
+    crash at is Integer
     var kind = fill_key.slice(0, at)
     var key_length = fill_key.length
     var marker_length = marker.length
     var described = fill_key.slice(at + marker_length, key_length)
-    crash kind and described
+    crash kind is String and described is String
     var singletons = Singletons(lowering.state)
     var label = singletons.slot_label_of("{kind}:{described}")
     var slot = machine.data_at(label)
@@ -139,7 +139,7 @@ func add_a_changed(key: String) {
             var length = key.length
             var prefix_length = prefix.length
             var name = key.slice(prefix_length, length)
-            crash name
+            crash name is String
             var attribute = model.attribute_named(name)
             if attribute and machine.layout.class_ids.contains(model.key) {
                 changed.append(attribute)
@@ -312,7 +312,7 @@ func move_an_object(object: Integer, class_number: Integer, class_key: String) {
     var model = machine.layout.program.class_named(class_key)
     var fill = fills[class_key]
     var id = machine.layout.class_ids[class_key]
-    crash model and fill and id
+    crash model and fill is String and id is Integer
     var places = machine.layout.running_places(model)
     var is_of = machine.compared_to('equal', class_number, id)
     var inside = machine.opened_when(is_of)
@@ -321,7 +321,7 @@ func move_an_object(object: Integer, class_number: Integer, class_key: String) {
         var attribute = model.declared_attributes[index]
         var shown = machine.layout.shown_attribute(attribute)
         var was = places[attribute.name]
-        var is_kept = was and was.starts_with("{shown}@")
+        var is_kept = was is String and was.starts_with("{shown}@")
         var is_read_again = read_again.contains("{class_key}.{attribute.name}")
         if not is_kept or is_read_again {
             clear_a_place(object, attribute)
@@ -337,7 +337,7 @@ func move_an_object(object: Integer, class_number: Integer, class_key: String) {
 func settle_the_texts(object: Integer, class_number: Integer, class_key: String) {
     var settle = texts[class_key]
     var id = machine.layout.class_ids[class_key]
-    crash settle and id
+    crash settle is String and id is Integer
     var is_of = machine.compared_to('equal', class_number, id)
     var inside = machine.opened_when(is_of)
     var handed = machine.one_listed(object)
@@ -348,10 +348,10 @@ func settle_the_texts(object: Integer, class_number: Integer, class_key: String)
 func clear_a_place(object: Integer, attribute: Model.AttributeModel) {
     var key = "{attribute.owner}.{attribute.name}"
     var offset = machine.layout.offsets[key]
-    fallback offset
+    fallback offset is Integer
     machine.stored_number(object, offset, 0)
     var presence = machine.layout.presence_offsets[key]
-    fallback presence
+    fallback presence is Integer
     machine.stored_number(object, presence, 0)
 }
 
@@ -359,17 +359,17 @@ func settle_an_attribute(object: Integer, class_number: Integer, attribute: Mode
     var key = "{attribute.owner}.{attribute.name}"
     var running = host.defaults[key]
     var written = now[key]
-    crash running and written
+    crash running is String and written is String
     var running_parts = running.split("\t")
     var written_parts = written.split("\t")
     var old_text = running_parts[0]
     var new_text = written_parts[0]
-    crash old_text and new_text
+    crash old_text is String and new_text is String
     var old: Long? = old_text
     var fresh: Long? = new_text
-    crash old and fresh
+    crash old is Long and fresh is Long
     var id = machine.layout.class_ids[attribute.owner]
-    crash id
+    crash id is Integer
     var place = machine.layout.offset_of(attribute)
     var width = lowering.width_of(attribute.attribute_type)
     var is_of = machine.compared_to('equal', class_number, id)

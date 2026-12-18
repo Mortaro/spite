@@ -18,7 +18,7 @@ func read_from(program_folder: String) {
     var file = File(file_path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text
+    fallback text is String
     var lines = text.split("\n")
     lines.each(keep_a_line)
 }
@@ -40,11 +40,11 @@ func digest_of(path: String, text: String, is_on_disk: Boolean): String {
         stamp = stamp_of(path, text)
     }
     var known = kept[path]
-    if not stamp.is_empty and known and known.starts_with("{stamp}\t") {
+    if not stamp.is_empty and known is String and known.starts_with("{stamp}\t") {
         var start = stamp.length + 1
         var end = known.length
         var digest = known.slice(start, end)
-        crash digest
+        crash digest is String
         seen[path] = known
         return digest
     }
@@ -83,12 +83,12 @@ func write_into(program_folder: String) {
     while index < paths.count {
         var path = paths[index]
         var stamped = seen[path]
-        crash stamped
+        crash stamped is String
         var parts = stamped.split("\t")
         var size = parts[0]
         var modified = parts[1]
         var digest = parts[2]
-        crash size and modified and digest
+        crash size is String and modified is String and digest is String
         lines.append("{digest}\t{size}\t{modified}\t{path}\n")
         index = index + 1
     }

@@ -40,12 +40,12 @@ func asks(): Boolean {
     remove_a_left_call(call_path)
     var manifest_path = command_line.beside_the_executable("reload_host")
     var manifest = text_of(manifest_path)
-    fallback manifest
+    fallback manifest is String
     var lines = manifest.split("\n")
     fallback files_are_unchanged(lines)
     var session_path = command_line.beside_the_executable("reload_session")
     var session = text_of(session_path)
-    fallback session
+    fallback session is String
     fallback reads_one_call(session)
     answer = matching_answer(lines)
     return not answer.is_empty
@@ -72,7 +72,7 @@ func lets_the_server_answer(): Boolean {
         return true
     }
     var session = text_of(session_path)
-    fallback session
+    fallback session is String
     var reading = HighIntermediaryRepresentation.Building.Reload.SessionFile()
     reading.read(session)
     if reading.line_lines.is_empty and reading.loaded.is_empty {
@@ -81,7 +81,7 @@ func lets_the_server_answer(): Boolean {
     fallback reading.loaded.is_empty
     var manifest_path = command_line.beside_the_executable("reload_host")
     var manifest = text_of(manifest_path)
-    if manifest and reads_one_call(session) {
+    if manifest is String and reads_one_call(session) {
         var lines = manifest.split("\n")
         answer = matching_answer(lines)
     }
@@ -170,7 +170,7 @@ func file_is_unchanged(line: String): Boolean {
     var file = File(file_path)
     var bytes = file.read_as_buffer()
     var now = "missing"
-    if bytes {
+    if bytes is Buffer {
         var digest = Model.Digest()
         var bytes_count = bytes.filled_bytes
         digest.add_bytes(bytes, 0, bytes_count)
@@ -201,12 +201,12 @@ func reads_one_call(text: String): Boolean {
 
 func parsed(text: String): Boolean {
     var opening = text.index_of("(")
-    fallback opening
+    fallback opening is Integer
     fallback text.ends_with(")")
     var length = text.length
     var named = text.slice(0, opening)
     var inside = text.slice(opening + 1, length - 1)
-    fallback named and inside
+    fallback named is String and inside is String
     line_name = named.trimmed
     fallback is_a_name(line_name)
     given = List<String>()
@@ -254,7 +254,7 @@ func split_at_commas(text: String): List<String> {
             in_text = not in_text
         } else if code == _comma and not in_text {
             var piece = text.slice(start, index)
-            crash piece
+            crash piece is String
             pieces.append(piece)
             start = index + 1
         }
@@ -262,7 +262,7 @@ func split_at_commas(text: String): List<String> {
     }
     var length = text.length
     var last = text.slice(start, length)
-    crash last
+    crash last is String
     pieces.append(last)
     return pieces
 }
@@ -297,7 +297,7 @@ func read_a_text(text: String): Boolean {
             fallback is_kept or escaped == _opening_brace or escaped == _closing_brace
         }
         var kept = text.slice(index, index + 1)
-        crash kept
+        crash kept is String
         value = value + kept
         index = index + 1
     }
@@ -360,10 +360,10 @@ func answer_of(line: String): String {
     fallback parts.count == 4 or parts.count == 5
     var kinds_text = parts[2]
     var answered = parts[3]
-    crash kinds_text and answered
+    crash kinds_text is String and answered is String
     reads = ""
     var read = parts[4]
-    if read {
+    if read is String {
         reads = read
     }
     var kinds = List<String>()
@@ -375,7 +375,7 @@ func answer_of(line: String): String {
     while index < kinds.count {
         var kind = kinds[index]
         var written = given_kinds[index]
-        crash kind and written
+        crash kind and written is String
         fallback takes(kind, written)
         index = index + 1
     }

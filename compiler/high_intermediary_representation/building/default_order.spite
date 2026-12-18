@@ -33,7 +33,7 @@ func judge(program: HighIntermediaryRepresentation.HighProgram) {
         var owner = waiting_owners[index]
         var groups = waiting_groups[index]
         var body = waiting_bodies[index]
-        crash owner and groups and body
+        crash owner and groups is List<Compiler.HighIntermediaryRepresentation.Statements.Block> and body
         judge_a_class(owner, groups, body)
         index = index + 1
     }
@@ -118,16 +118,16 @@ func order_of_the_defaults(names: List<String>, reads: List<List<String>>): List
 
 func place(names: List<String>, reads: List<List<String>>, position: Integer, order: List<Integer>) {
     var name = names[position]
-    crash name
+    crash name is String
     fallback not placed.contains(name) and not placing.contains(name)
     placing.append(name)
     var needs = reads[position]
-    crash needs
+    crash needs is List<String>
     var index = 0
     while index < needs.count {
         var needed = needs[index]
         var needed_position = names.index_of(needed)
-        if needed_position {
+        if needed_position is Integer {
             place(names, reads, needed_position, order)
         }
         index = index + 1
@@ -160,7 +160,7 @@ func reads_ahead(names: List<String>, reads: List<List<String>>): Boolean {
         while later < group_reads.count {
             var name = group_reads[later]
             var position = names.index_of(name)
-            if position and position > index {
+            if position is Integer and position > index {
                 return true
             }
             later = later + 1
@@ -317,7 +317,7 @@ func read_an_attribute(read_value: HighIntermediaryRepresentation.Values.Attribu
             found.append(name)
         }
         var written_at = written.index_of(name)
-        if written_at {
+        if written_at is Integer {
             written.remove_at(written_at)
         }
         follow_what_it_holds(name)

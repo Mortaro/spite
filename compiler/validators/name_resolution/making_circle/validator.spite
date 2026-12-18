@@ -30,8 +30,8 @@ func visit(model: Model.ClassModel, through: Integer) {
     reached_through.append(through)
     var links = links_of(model)
     links.each(follow)
-    crash making.remove_last()
-    crash reached_through.remove_last()
+    crash making.remove_last() is String
+    crash reached_through.remove_last() is Integer
     made.append(model.key)
 }
 
@@ -102,7 +102,7 @@ func simple_name_of(model: Model.ClassModel): String {
     }
     var parts = namespace.split(".")
     var last = parts.last
-    crash last
+    crash last is String
     return last
 }
 
@@ -215,9 +215,9 @@ func path_of(expression: Compiler.Expression?): List<String> {
 
 func follow(link: Integer) {
     var made_key = link_made[link]
-    crash made_key
+    crash made_key is String
     var start = making.index_of(made_key)
-    if start {
+    if start is Integer {
         add_a_circle(link, start)
     }
     var bound = program.class_named(made_key)
@@ -239,7 +239,7 @@ func add_a_circle(closing: Integer, start: Integer) {
     var opening = closing
     if start + 1 < making.count {
         var reached = reached_through[start + 1]
-        crash reached
+        crash reached is Integer
         opening = reached
     }
     var first = circle[0]
@@ -264,15 +264,15 @@ func add_a_mistake(model: Model.ClassModel, opening: Integer, circle: List<Model
     var text = "{chain}: objects that make each other in a circle never finish being made, so one of them has to be handed in through a constructor or made only where it is needed"
     var opening_bracket = model.shown.index_of("<")
     var class_name = model.shown
-    if opening_bracket {
+    if opening_bracket is Integer {
         var sliced_class_name = model.shown.slice(0, opening_bracket)
-        crash sliced_class_name
+        crash sliced_class_name is String
         class_name = sliced_class_name
     }
     var path = link_paths[opening]
     var line = link_lines[opening]
     var function_name = link_functions[opening]
-    crash path and line and function_name
+    crash path is String and line is Integer and function_name is String
     var problem = Diagnostics.Problem(path, line, text)
     problem.class_name = class_name
     problem.function_name = function_name

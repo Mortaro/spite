@@ -238,11 +238,11 @@ func check_the_handed_calls() {
         var calls = calls_of[key]
         var handed = program.handed_calls[key]
         var made = 0
-        if calls {
+        if calls is Integer {
             made = calls
         }
         var given = 0
-        if handed {
+        if handed is Integer {
             given = handed
         }
         var hands_the_count_it_keeps = made == given
@@ -279,7 +279,7 @@ func count_a_call(called: String): Boolean {
     }
     fallback taken.takes_any(base)
     var known = calls_of[base]
-    if known {
+    if known is Integer {
         calls_of[base] = known + 1
     } else {
         calls_of[base] = 1
@@ -290,7 +290,7 @@ func count_a_call(called: String): Boolean {
 func note_a_quiet_singleton(class_key: String) {
     if singleton_slots.contains(class_key) {
         var label = singleton_slots[class_key]
-        crash label
+        crash label is Integer
         program.quiet_singletons.append(label)
     }
 }
@@ -302,7 +302,7 @@ func note_the_steady_singletons() {
     while index < forms.steady.count {
         var class_key = forms.steady[index]
         var label = singleton_slots[class_key]
-        crash label
+        crash label is Integer
         program.steady_singletons.append(label)
         index = index + 1
     }
@@ -471,7 +471,7 @@ func lower_the_trimmed_defaults() {
     while index < high.trimmed_defaults.count {
         var variant = high.trimmed_defaults[index]
         var constructor_key = high.trimmed_keys[index]
-        crash constructor_key
+        crash constructor_key is String
         var owner = high.model.class_named(variant.function.owner)
         crash owner
         var lowering_state = FunctionLoweringState()
@@ -505,7 +505,7 @@ func changed_reflection_fills(): List<String> {
     while index < program.lowered_functions.count {
         var function = program.lowered_functions[index]
         var running = layout.program.reload_host.lowered_digests[function.key]
-        if running and fill_keys.contains(function.key) {
+        if running is String and fill_keys.contains(function.key) {
             digests.note_a_digest(function)
             if program.lowered_digests[function.key] != running {
                 changed.append(function.key)
@@ -556,7 +556,7 @@ func lower_a_reload_fill(
     var owner = high.model.class_named(function.function.owner)
     fallback owner
     var running = host.layouts[owner.key]
-    fallback running
+    fallback running is String
     var now = layout.described(owner)
     fallback running != now or reads_one_again(owner, again)
     var places = layout.running_places(owner)
@@ -569,10 +569,10 @@ func lower_a_reload_fill(
         var attribute = owner.declared_attributes[index]
         var shown = layout.shown_attribute(attribute)
         var was = places[attribute.name]
-        var is_kept = was and was.starts_with("{shown}@")
+        var is_kept = was is String and was.starts_with("{shown}@")
         var is_read_again = again.contains("{owner.key}.{attribute.name}")
         var span = spans[index]
-        crash span
+        crash span is List<Compiler.Statement>
         if not is_kept or is_read_again {
             span.each(body.statements.append)
         }
@@ -645,11 +645,11 @@ func lower_a_text_settle(
     while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
         var span = spans[index]
-        crash span
+        crash span is List<Compiler.Statement>
         var key = "{owner.key}.{attribute.name}"
         var running = host.defaults[key]
         var written = now[key]
-        if running and written and running != written {
+        if running is String and written is String and running != written {
             settle_a_text(owner, attribute, running, span, equals, body)
         }
         index = index + 1
@@ -683,7 +683,7 @@ func settle_a_text(
     var prefix_length = prefix.length
     var length = running.length
     var raw = running.slice(prefix_length, length)
-    fallback raw
+    fallback raw is String
     var no_hole: Compiler.Expression? = null
     var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(raw, no_hole)
     var old_text = piece.value()
@@ -839,7 +839,7 @@ func copy_for_a_band(
 func copy_the_defaults(name: String, reaching: Dictionary<String, Integer>) {
     var constructor_key = name.replace("$defaults", "")
     var index = trimmed_keys.index_of(constructor_key)
-    crash index
+    crash index is Integer
     var variant = high.trimmed_defaults[index]
     crash variant
     var owner = high.model.class_named(variant.function.owner)
@@ -1280,7 +1280,7 @@ func lower_the_vectored_handler() {
     var handling = fault_handling("_fault_handler")
     var parameters = parameters_of(handling, 1)
     var pointers = parameters[0]
-    crash pointers
+    crash pointers is Integer
     var record = loaded_at(handling, pointers, 0)
     var code = code_of(handling, record)
     var watching = handling.new_block()
@@ -1362,8 +1362,8 @@ func lower_the_frame_handler() {
     var parameters = parameters_of(handling, 4)
     var record = parameters[0]
     var context = parameters[2]
-    crash record
-    crash context
+    crash record is Integer
+    crash context is Integer
     var flags = handling.new_register()
     var loaded_flags = LowIntermediaryRepresentation.Instructions.Load(flags, record, 4, 'bits_32', false, "", false)
     handling.emit(loaded_flags)
@@ -1402,7 +1402,7 @@ func lower_the_unhandled_fault() {
     var handling = fault_handling("_unhandled_fault")
     var parameters = parameters_of(handling, 1)
     var pointers = parameters[0]
-    crash pointers
+    crash pointers is Integer
     var record = loaded_at(handling, pointers, 0)
     var code = code_of(handling, record)
     var reporting = handling.new_block()
@@ -1428,7 +1428,7 @@ func lower_the_site_texts() {
     while index < program.foreign_sites.count {
         var written = program.foreign_sites[index]
         var site_number = program.foreign_site_numbers[index]
-        crash site_number
+        crash site_number is Long
         var number = texts.constant(site_number)
         var matches = texts.new_register()
         var compared = LowIntermediaryRepresentation.Instructions.Compare(matches, 'equal', site, number, true)

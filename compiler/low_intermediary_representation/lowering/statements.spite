@@ -132,7 +132,7 @@ func clear_the_closing_slot(register: Integer) {
     fallback slot
     var name = state.closing_names[register]
     var held_type = state.held_types[register]
-    crash name
+    crash name is String
     crash held_type
     var object = HighIntermediaryRepresentation.Values.LocalRead(held_type, name)
     var nothing = HighIntermediaryRepresentation.Values.NullConstant(slot.attribute_type)
@@ -143,10 +143,10 @@ func clear_the_closing_slot(register: Integer) {
 func let_go_of_the_hidden(hidden: String) {
     var counting = Counting(state)
     var register = state.locals[hidden]
-    fallback register
-    crash state.scopes.last
+    fallback register is Integer
+    crash state.scopes.last is List<Integer>
     var at = state.scopes.last.index_of(register)
-    fallback at
+    fallback at is Integer
     state.scopes.last.remove_at(at)
     counting.release_held_because(register, "a new declaration of its name hides it")
 }
@@ -506,7 +506,7 @@ func lower_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
     state.line = assign.line
     var value = counting.lower_a_kept_value(assign.value)
     var register = state.locals[assign.name]
-    crash register
+    crash register is Integer
     crash assign.value
     var assigned_type = assign.value.value_type
     counting.kept(value, assigned_type)
@@ -520,7 +520,7 @@ func lower_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
         counting.release_overwritten(old, assigned_type, "`{assign.name}`")
     }
     var presence = state.local_presences[assign.name]
-    fallback presence
+    fallback presence is Integer
     var copied_presence = LowIntermediaryRepresentation.Instructions.Copy(presence, value.presence)
     lowering.emit(copied_presence)
 }
@@ -657,7 +657,7 @@ func is_a_fresh_slot(assign: HighIntermediaryRepresentation.Statements.Assign.At
         return false
     }
     var at = state.fresh_attributes.index_of(assign.attribute.name)
-    fallback at
+    fallback at is Integer
     state.fresh_attributes.remove_at(at)
     return lowering.is_a_pointer(assign.attribute.attribute_type) and not lowering.is_a_nullable_scalar(assign.attribute.attribute_type)
 }
@@ -1102,10 +1102,10 @@ func lower_a_reported_stop(stop: HighIntermediaryRepresentation.Statements.Stop)
     }
     var last_index = pieces.count - 1
     var last = pieces[last_index]
-    crash last
+    crash last is String
     pieces[last_index] = "{last}\n"
     var first_text = pieces[0]
-    crash first_text
+    crash first_text is String
     var opening = lowering.text_label(first_text)
     var continues = false
     if stop.then {

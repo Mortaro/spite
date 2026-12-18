@@ -75,7 +75,7 @@ func attributes_of_a_type(member: AbstractSyntaxTree.Shapes.Expressions.MemberEx
 func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): Compiler.Value {
     var literals = Literals(context, values)
     var internal_name = context.scope.internal_name_of(identifier.name)
-    if internal_name {
+    if internal_name is String {
         note_a_copy_read(internal_name)
         var local_type = context.scope.type_of(internal_name)
         crash local_type
@@ -305,7 +305,7 @@ func class_declaring_a_shape_member(shape: Model.ShapeModel, member: Model.Funct
     var name_length = shape.name.length
     fallback shape.key.ends_with(".{shape.name}")
     var class_key = shape.key.slice(0, key_length - name_length - 1)
-    crash class_key
+    crash class_key is String
     return context.program.class_named(class_key)
 }
 
@@ -534,9 +534,9 @@ func read_since_its_check(
 func note_a_copy_read(internal_name: String) {
     note_a_copied_getter_read(internal_name)
     var attributes = context.scope.copied_attributes[internal_name]
-    fallback attributes
+    fallback attributes is List<Compiler.Model.AttributeModel>
     var start = context.scope.copied_stamps[internal_name]
-    crash start
+    crash start is Integer
     var end = context.logged_calls.count
     fallback start < end or not context.loop_bases.is_empty
     var index = 0
@@ -551,7 +551,7 @@ func note_a_copy_read(internal_name: String) {
 # ../../../PROOFS.md#a-copy-made-to-narrow-is-an-error
 func note_a_copied_getter_read(internal_name: String) {
     var getter = context.scope.copied_getters[internal_name]
-    fallback getter and not getter.is_empty
+    fallback getter is String and not getter.is_empty
     var no_type = Model.Type('nothing', "")
     var no_attribute = Model.AttributeModel("", "", no_type, null, false)
     var read = copy_read_of(internal_name, no_attribute)
@@ -561,11 +561,11 @@ func note_a_copied_getter_read(internal_name: String) {
 
 func copy_read_of(internal_name: String, attribute: Model.AttributeModel): HighIntermediaryRepresentation.NarrowedRead {
     var start = context.scope.copied_stamps[internal_name]
-    crash start
+    crash start is Integer
     var line = context.scope.copied_lines[internal_name]
-    crash line
+    crash line is Integer
     var frame = context.scope.copied_frames[internal_name]
-    crash frame
+    crash frame is Integer
     var read = HighIntermediaryRepresentation.NarrowedRead(internal_name, attribute)
     read.calls = context.logged_calls
     read.function_key = context.current_function.key()
@@ -1012,7 +1012,7 @@ func walked_object_read(function: Model.FunctionModel): Compiler.Value {
     var walk_copy = function.walk_copy_or_empty()
     crash walk_copy.walked_object
     var internal_name = context.scope.internal_name_of("_walked")
-    crash internal_name
+    crash internal_name is String
     return HighIntermediaryRepresentation.Values.LocalRead(walk_copy.walked_object, internal_name)
 }
 
@@ -1242,7 +1242,7 @@ func judge_a_function_of_a_named_class(
     target: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
 ) {
     fallback target.is_a_class_name
-    fallback not context.scope.internal_name_of(target.name)
+    fallback not context.scope.internal_name_of(target.name) is String
     var found = context.resolver.state.symbols.find(target.name, context.current_class.file.namespace)
     fallback found
     var class_path = List<String>()
@@ -1279,7 +1279,7 @@ func member_of(element_class: Model.ClassModel, written: String, is_plural: Bool
     var length = written.length
     if written.ends_with("ies") {
         var stem = written.slice(0, length - 3)
-        crash stem
+        crash stem is String
         var found = values.member_named(element_class, "{stem}y")
         if not found.is_empty {
             return found
@@ -1287,7 +1287,7 @@ func member_of(element_class: Model.ClassModel, written: String, is_plural: Bool
     }
     if written.ends_with("s") {
         var without_s = written.slice(0, length - 1)
-        crash without_s
+        crash without_s is String
         var found_without_s = values.member_named(element_class, without_s)
         if not found_without_s.is_empty {
             return found_without_s
@@ -1295,7 +1295,7 @@ func member_of(element_class: Model.ClassModel, written: String, is_plural: Bool
     }
     if written.ends_with("es") {
         var without_es = written.slice(0, length - 2)
-        crash without_es
+        crash without_es is String
         var found_without_es = values.member_named(element_class, without_es)
         if not found_without_es.is_empty {
             return found_without_es
@@ -1361,9 +1361,9 @@ func kept_value_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpress
     var kept = member.target
     fallback kept.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var internal_name = context.scope.internal_name_of(kept.name)
-    fallback internal_name
+    fallback internal_name is String
     var hidden = context.kept_attribute_values[internal_name]
-    fallback hidden
+    fallback hidden is String
     var kept_type = context.scope.type_of(internal_name)
     var narrowed_kept = context.scope.narrowed_type_of(kept.name)
     if narrowed_kept {
@@ -1705,7 +1705,7 @@ func known_function_of(written: Compiler.Expression?, given: Compiler.Value): Mo
 
 func known_local_function(name: String): Model.FunctionModel? {
     var internal_name = context.scope.internal_name_of(name)
-    fallback internal_name
+    fallback internal_name is String
     return context.function_locals[internal_name]
 }
 

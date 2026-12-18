@@ -10,7 +10,7 @@ func add_the_classes(host: Model.ReloadHost, high: HighIntermediaryRepresentatio
     while index < high.model.order.count {
         var model = high.model.order[index]
         var id = layout.class_ids[model.key]
-        if id {
+        if id is Integer {
             var text = layout.described(model)
             host.add_a_class(model.key, id, text)
         }
@@ -27,7 +27,7 @@ func add_the_compilers_classes(host: Model.ReloadHost, layout: HighIntermediaryR
     while index < keys.count {
         var key = keys[index]
         var id = layout.class_ids[key]
-        crash id
+        crash id is Integer
         if not host.class_ids.contains(key) {
             host.add_a_class(key, id, host.made_by_the_compiler)
         }
@@ -72,7 +72,7 @@ func add_a_file(host: Model.ReloadHost, written: String) {
 # ../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
 func built_digest_of(path: String): String {
     var built = built_digests[path]
-    if built {
+    if built is String {
         return built
     }
     return digest_of_file(path)
@@ -83,7 +83,7 @@ func digest_of_file(path: String): String {
     crash file_path
     var file = File(file_path)
     var bytes = file.read_as_buffer()
-    if not bytes {
+    if not bytes is Buffer {
         return "missing"
     }
     var digest = Model.Digest()
@@ -99,7 +99,7 @@ func add_the_lowered(host: Model.ReloadHost, low: LowIntermediaryRepresentation.
     while index < keys.count {
         var key = keys[index]
         var digest = low.lowered_digests[key]
-        crash digest
+        crash digest is String
         host.add_a_lowered(key, digest)
         if low.compiled_on_first_call.contains(key) {
             host.add_a_waiting(key)
@@ -125,7 +125,7 @@ func add_the_quick_calls(host: Model.ReloadHost, high: HighIntermediaryRepresent
         var call = high.quick_calls[index]
         var parts = call.split("\t")
         var name = parts[0]
-        crash name
+        crash name is String
         var read = reads.read_from("{high.model.entry}.{name}")
         var joined = read.join(",")
         host.quick_calls.append("{call}\t{joined}")
