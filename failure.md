@@ -826,7 +826,10 @@ would (`null` from a function returning a `T?`, an empty collection made on the 
 collection, `0`, `false`, `""`, an object made with no arguments, or a bare `return` from one returning nothing) is a
 guard spelled the long way, wherever it stands, inside a loop or a nested `if` included. It has exactly one fix,
 so the compiler makes it: it writes the `fallback` of the opposite condition in the `if`'s place, says
-so, and compiles the fixed file:
+so, and compiles the fixed file. The opposite is written short where the cast says the same: `if name == "" { return }`
+becomes `fallback name`, since a text is false only when it is empty
+([control_flow.md](control_flow.md#a-condition-is-the-cast-to-boolean)), and the opposite of `value is Class` is
+`not value is Class`:
 
 ```gdscript title=default_guard_error/default_guard_error.spite entry
 var console = Console()
