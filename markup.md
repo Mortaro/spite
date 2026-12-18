@@ -728,6 +728,42 @@ above: each is one child. The tag's `children` must take a `String`; one that do
 Text beside nested tags is the `content` attribute, as before: the run of text between two tags is assigned to
 `content`. A `{` or `<` cannot be written in text; put such text in an attribute, `content="a < b"`.
 
+### A comment among the children
+
+A `#` followed by a space, written right after a tag or as the first thing on a line among a tag's children, starts a
+comment, not text: the rest of the line is the comment, and it is refused the way any comment inside a function is,
+at its line, with nothing else read differently. A `#` that a `<` follows on the same line, or that text runs into
+(`<Label>#1</Label>`, `<Label>rank # 1</Label>`), stays text.
+
+```gdscript title=a_comment_among_the_children/a_comment_among_the_children.spite entry
+var console = Console()
+
+func ACommentAmongTheChildren() {
+    var panel = Panel()
+    console.print(panel.node.children.count())
+}
+```
+```gdscript title=a_comment_among_the_children/panel.spite
+var node = TreeNode(this)
+
+func Panel() {
+    <Box>                       # the outer box
+        <Label text="Hello" />
+    </Box>
+}
+```
+```gdscript title=a_comment_among_the_children/box.spite
+var node = TreeNode(this)
+var children = List<Label>()
+```
+```gdscript title=a_comment_among_the_children/label.spite
+var node = TreeNode(this)
+var text = ""
+```
+```diagnostic
+a comment may not appear inside a function or a declaration body: a line that needs explaining becomes a named function instead.
+```
+
 ## A lowercase tag calls a function
 
 `<health_bar filled={health} missing={missing} />` calls `health_bar` of the same class, written in the same
