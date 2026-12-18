@@ -1416,7 +1416,8 @@ func read_a_negated_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
         return
     }
     var left = binary.left
-    if left.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+    if WrittenReads().reads_a_count(left) {
+        crash left
         read_a_negated_count(binary, left)
         return
     }
@@ -1458,7 +1459,7 @@ func read_a_sum_at_most(sum: AbstractSyntaxTree.Shapes.Expressions.BinaryExpress
 
 func read_a_negated_count(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    counted: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    counted: Compiler.Expression,
 ) {
     var opposite: AbstractSyntaxTree.Tokens.Token.Kind = 'equal_equal'
     switch binary.operator {
@@ -1756,7 +1757,7 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     var counted = binary.left
     var counts = binary.operator == 'equal_equal' or binary.operator == 'greater_or_equal' or binary.operator == 'greater'
     counts = counts or binary.operator == 'not_equal'
-    if counts and WrittenReads().is_a_read(counted) {
+    if counts and WrittenReads().reads_a_count(counted) {
         crash counted
         read_a_count_fact(binary, counted)
         return
