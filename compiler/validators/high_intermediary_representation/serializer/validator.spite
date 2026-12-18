@@ -32,7 +32,8 @@ func refuse(serializer: String, written: String, problem: String): Validators.An
     if serializer.ends_with("Reader") {
         verb = "read"
     }
-    var handles = "{serializer} handles classes, lists, dictionaries, enums, numbers, Boolean, String and 'T?'"
+    var shown_walk = shown_walk_of(serializer)
+    var handles = "{shown_walk} handles classes, lists, dictionaries, enums, numbers, Boolean, String and 'T?'"
     if serializer.starts_with("Binary") {
         handles = "the bytes hold classes, lists, dictionaries, enums, numbers, Boolean, String, 'T?', Class values and types of attributes"
     }
@@ -42,7 +43,6 @@ func refuse(serializer: String, written: String, problem: String): Validators.An
     var advice = "so keep what it sees to those, or give it a class of its own that holds only them"
     var path = context.path()
     var function_name = context.current_function.name
-    var shown_walk = shown_walk_of(serializer)
     var text = "{shown_walk} cannot {verb} '{written}': {problem}. {handles}, {advice}"
     var mistake = Diagnostics.Problem(path, context.line, text)
     mistake.class_name = plain_class_name(context.current_class.shown)
