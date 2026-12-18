@@ -647,6 +647,8 @@ object, not two equal ones, and `a !== b` is its opposite, the way `!=` is the o
   function value (the same function on the very same instance), and on a value of a union whose every member is a
   class, beside any value it may hold: `part === wanted` with a `Part` from a `List<Part>`, `held === apple` with a `Fruit`, with no
   `if part.class == Label` first;
+- between values of two `type`s it compares the objects they hold: `value === target`, with `value` a `Component` and
+  `target` a `Region`, answers whether both hold the very same object, whichever class fits the two (below);
 - on a `T?` side: two missing values are the same, a missing one is never the same as an object, so a list read
   (`child === root.children[0]`) needs no narrowing.
 
@@ -697,6 +699,39 @@ func place_of(parts: List<Part>, wanted: Part): Integer {
 ```
 ```output
 1 true false true
+```
+
+Two `type`s compare the same way, by the object each value holds:
+
+```gdscript title=same_instance_between_types_doc/panel.spite
+var name = "panel"
+var width = 40
+```
+```gdscript title=same_instance_between_types_doc/same_instance_between_types_doc.spite entry
+type Component {
+    name: String
+}
+
+type Region {
+    width: Integer
+}
+
+var console = Console()
+
+func SameInstanceBetweenTypesDoc() {
+    var panel = Panel()
+    var other = Panel()
+    var same = is_the_region(panel, panel)
+    var separate = is_the_region(panel, other)
+    console.print(same, separate)
+}
+
+func is_the_region(value: Component, target: Region): Boolean {
+    return value === target
+}
+```
+```output
+true false
 ```
 
 `a.is_same_instance(b)` written by name is rewritten like every operator's function: `fixed:
