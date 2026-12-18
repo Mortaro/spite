@@ -90,7 +90,7 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
             var joined_read = values.result_of_handle(handle_read)
             return HighIntermediaryRepresentation.Values.Conversion(local_type, 'present', joined_read, "")
         }
-        var is_boxed = declared_type.kind == 'shape' and values.is_held_in_a_box(local_type)
+        var is_boxed = values.holds_boxes(declared_type) and values.is_held_in_a_box(local_type)
         if is_boxed {
             var boxed = HighIntermediaryRepresentation.Values.LocalRead(declared_type, internal_name)
             return HighIntermediaryRepresentation.Values.Conversion(local_type, 'unbox', boxed, "")
@@ -443,7 +443,7 @@ func narrowed(value: Compiler.Value, path: String): Compiler.Value {
     if narrowed_type {
         note_a_loop_read(path)
         note_a_narrowed_read(value, path, narrowed_type)
-        var is_boxed = value.value_type.kind == 'shape' and values.is_held_in_a_box(narrowed_type)
+        var is_boxed = values.holds_boxes(value.value_type) and values.is_held_in_a_box(narrowed_type)
         if is_boxed {
             return HighIntermediaryRepresentation.Values.Conversion(narrowed_type, 'unbox', value, "")
         }

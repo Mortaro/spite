@@ -262,8 +262,14 @@ func is_held_in_a_box(of_type: Model.Type): Boolean {
     return of_type.kind == 'scalar' or of_type.kind == 'enumeration'
 }
 
+# A shape or a union holds a number, a Boolean or an enum value in a box that names its class (D5014).
+# ../../../../spite_documentation/values_and_types.md#unions
+func holds_boxes(of_type: Model.Type): Boolean {
+    return of_type.kind == 'shape' or of_type.kind == 'union'
+}
+
 func proven_read(read: Compiler.Value, narrowed_type: Model.Type, path: String): Compiler.Value {
-    var is_boxed = read.value_type.kind == 'shape' and is_held_in_a_box(narrowed_type)
+    var is_boxed = holds_boxes(read.value_type) and is_held_in_a_box(narrowed_type)
     if is_boxed {
         var present = read.value_type.present()
         var held = HighIntermediaryRepresentation.Values.Conversion(present, 'proven', read, path)

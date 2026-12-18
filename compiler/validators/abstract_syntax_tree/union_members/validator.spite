@@ -1,5 +1,3 @@
-var scalars = Model.Scalars()
-
 var path = ""
 var class_name = ""
 var gathered = Validators.Answer()
@@ -32,27 +30,8 @@ func check_union(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclar
             gathered.mistakes.append(problem)
         }
         seen.append(member)
-        refuse_a_value(declaration, member, line)
         index = index + 1
     }
-}
-
-func refuse_a_value(
-    declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration,
-    member: String,
-    line: Integer,
-) {
-    var is_a_value = member == "String" or scalars.is_a_scalar(member)
-    fallback is_a_value
-    var reason = "a {member} is a value"
-    if member.starts_with("I") or member.starts_with("U") {
-        reason = "an {member} is a value"
-    }
-    var text = "'{member}' cannot be a member of union '{declaration.name}': a union holds objects whose class a switch tests, and {reason}; make the member a class of your own that keeps it in an attribute"
-    var problem = Diagnostics.Problem(path, line, text)
-    problem.class_name = class_name
-    problem.is_among_the_attributes = true
-    gathered.mistakes.append(problem)
 }
 
 # ../../../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
