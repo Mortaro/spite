@@ -20,8 +20,7 @@ func write_into(tree: AbstractSyntaxTree.Shapes.SourceFile) {
         index = index + 1
     }
     fallback not holds_a_singleton_marker(written)
-    var scalars = Model.Scalars()
-    fallback not scalars.is_a_scalar(tree.namespace)
+    fallback not declares(written, "set_this")
     var first_line = first_line_of(written)
     if not declares(written, "equals") {
         var equality = equals_of(tree, written, first_line)
@@ -38,14 +37,17 @@ func write_into(tree: AbstractSyntaxTree.Shapes.SourceFile) {
 }
 
 # A tree kept from an earlier build holds the members written then; they are written again from what it holds now.
+# A value class (one that writes set_this, a number, a Boolean or a Rune) and a singleton get no equals or copies: a
+# value compares and copies as itself, and a singleton is one object.
 func remove_the_written(tree: AbstractSyntaxTree.Shapes.SourceFile) {
-    var index = tree.declarations.count - 1
-    while index >= 0 {
+    var index = 0
+    while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if is_a_written_member(declaration) {
             tree.remove_declaration_at(index)
+        } else {
+            index = index + 1
         }
-        index = index - 1
     }
 }
 
