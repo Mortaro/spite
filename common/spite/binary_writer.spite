@@ -61,9 +61,17 @@ func _append(value: $value_type, bytes: Buffer) {
         _write_list(value)
     } else if $value_type == Dictionary {
         _write_dictionary(value)
+    } else if $value_type.has_function("to_buffer") {
+        _write_own_buffer(value)
     } else {
         write_attributes(value)
     }
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-written-as-its-own-bytes
+func _write_own_buffer(value: $value_type) {
+    var own = value.to_buffer()
+    _write_buffer(own)
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#an-enum-crosses-as-its-number

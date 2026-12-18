@@ -1,15 +1,4 @@
-generic $number_type: Vector2Component
-
-type Vector2Component {
-    sum: Spite.Function<Vector2Component, Vector2Component>
-    subtract: Spite.Function<Vector2Component, Vector2Component>
-    multiply: Spite.Function<Vector2Component, Vector2Component>
-    divide: Spite.Function<Vector2Component, Vector2Component>
-    minimum: Spite.Function<Vector2Component, Vector2Component>
-    maximum: Spite.Function<Vector2Component, Vector2Component>
-    equals: Spite.Function<Vector2Component, Boolean>
-    absolute: Spite.Function<Vector2Component>
-}
+generic $number_type: Number
 
 var x: $number_type
 var y: $number_type
@@ -120,8 +109,53 @@ func absolute(): Vector2<$number_type> {
     return Vector2<$number_type>(x_part, y_part)
 }
 
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func cross(other: Vector2<$number_type>): $number_type {
+    return x * other.y - y * other.x
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func perpendicular(): Vector2<$number_type> {
+    var turned_x = -y
+    return Vector2<$number_type>(turned_x, x)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func rotated(angle: $number_type): Vector2<$number_type> {
+    var cosine = _turned_part(angle, 0)
+    var sine = _turned_part(angle, 1)
+    var x_part = x * cosine - y * sine
+    var y_part = x * sine + y * cosine
+    return Vector2<$number_type>(x_part, y_part)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func closest_point_on_segment(start: Vector2<$number_type>, end: Vector2<$number_type>): Vector2<$number_type> {
+    var along = end - start
+    var squared = along.length_squared()
+    if squared == 0 {
+        return start
+    }
+    var from_start = Vector2<$number_type>(x, y) - start
+    var share = from_start.dot(along) / squared
+    var clamped = share.maximum(0).minimum(1)
+    var reached = along.scaled(clamped)
+    return start + reached
+}
+
 func to_string(): String {
     return "({x}, {y})"
+}
+
+func _turned_part(angle: $number_type, which: Integer): $number_type {
+    var wide: Double = angle
+    var answer = wide.cosine()
+    if which == 1 {
+        answer = wide.sine()
+    }
+    var fitted: $number_type? = answer
+    crash fitted
+    return fitted
 }
 
 func _square_root(squared: $number_type): $number_type {
