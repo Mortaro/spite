@@ -85,7 +85,8 @@ short form is made the only form the compiler accepts. In the same spirit:
 A file holds, in this order: the `singleton` line, `generic` lines, enums, unions, types, variables, the
 constructor, then functions ([classes_and_files.md](classes_and_files.md#what-a-file-holds)). The variables come in
 three groups: those holding a singleton (a class whose file starts with `singleton`, whatever the variable's own
-name), then public ones, then private ones (`_name`); inside each, one with a default comes before one without, and
+name; a class of another system's standard library, like `Windows.Kernel32` in a Linux build, counts as that library
+makes it, so a file is grouped the same for every target), then public ones, then private ones (`_name`); inside each, one with a default comes before one without, and
 otherwise the order written is kept. One blank line stands between two groups that both have variables, and none
 inside a group. The functions after the constructor, conversions and presets are the public ones, then the private
 ones, each in the order written. A file of yours that is out of order is put back in order by the compiler, which

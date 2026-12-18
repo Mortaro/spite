@@ -234,7 +234,8 @@ spite --repl-port=4000
 
 The same lines, sent over a socket instead of typed: a tool, a test or an AI on the same machine drives the running
 program with them. Every development build listens (a plain `spite`, `--hot-reload`, `--repl`). With no
-`--repl-port` the program takes the first free port from 41000 and says so on its error output, `spite: repl
+`--repl-port` the program listens on the first free port from 41000, keeping the one it holds, so programs
+started together each get their own (D4857), and says so on its error output, `spite: repl
 listening on 127.0.0.1:41000 (pick one with --repl-port=N); send it a line with spite --connect --command="..." in
 this folder`. Before the constructor runs the program listens on `127.0.0.1` **only**, takes one client
 at a time, and there is **no authentication**: anyone who can reach that port on that machine can run any code in

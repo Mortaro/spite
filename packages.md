@@ -351,7 +351,8 @@ loaded folder follows, with no exception for the library.
 
 - A `spite/` folder inside the program's folder is a folder like any other, so the compiler moves it beside the
   program's folder and adds the `load`, each with a `fixed:` line (and what it holds goes into a `spite/` already
-  there):
+  there). A `load "spite"` the entry already writes is rewritten to `load "../spite"` rather than joined by a second
+  `load`, so the moved folder is the one it loads:
 
       game/spite: fixed: 'spite' inside the program's folder is a folder like any other, and the standard library is reopened from a 'spite' folder beside the program's folder, loaded with 'load "../spite"'; moved it to '../spite'
       game/game.spite:3: fixed: added 'load "../spite"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded
@@ -363,6 +364,11 @@ loaded folder follows, with no exception for the library.
   found after reading it ([markup.md](markup.md#how-it-is-written)), so the load cannot be added, and the error
   says so: `... 'game.spite' holds markup, which is never rewritten, so the load cannot be added to it: move it to
   '../spite' and load it from 'game.spite' with 'load "../spite"'`.
+- When other programs sit beside the program's folder (a folder beside it holds a file named like it, as
+  `checks/clock/clock.spite` beside `checks/game/`), the `spite/` is an error and stays where it is: a `spite/` beside
+  them would reopen the library for every one of them that loads it, which is theirs to choose, not a fix's:
+  `... and other programs are beside 'game' ('clock'), which a 'spite' folder there reopens the library for too: move
+  it to '../spite' if they should share it, and load it from 'game.spite' with 'load "../spite"'`.
 - A program whose folder is its repository's top folder (the folder holding `.git`) has nothing beside it inside the
   repository, so its `spite/` is an error that says to move the program's source down into a folder of its own:
   `... and beside 'game' is outside its repository: move the program's source down into a folder of its own
