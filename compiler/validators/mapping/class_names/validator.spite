@@ -12,6 +12,10 @@ var moved_relatives = List<String>()
 var moved_words = List<String>()
 var moved_sharing = List<List<Mapping.ClassFile>>()
 var moved_answers = List<Validators.Answer>()
+var collects_the_reopenings = false
+var reopened_from = List<String>()
+var reopening_paths = List<String>()
+var reopening_texts = List<String>()
 
 func Validator(starting_map: Mapping.FolderMap) {
     map = starting_map
@@ -43,6 +47,28 @@ func find_the_moves(symbols: Symbols.SymbolTable) {
     has_read_the_program = false
     forget_the_moves()
     map.roots.each(check_the_prefixes_below)
+}
+
+# ../../../../../spite_documentation/packages.md#replacing-a-loaded-class
+func find_the_reopenings(symbols: Symbols.SymbolTable) {
+    table = symbols
+    answer = Validators.Answer()
+    has_read_the_program = false
+    reopened_from = List<String>()
+    reopening_paths = List<String>()
+    reopening_texts = List<String>()
+    collects_the_reopenings = true
+    var every = map.every_class()
+    var index = 0
+    while index < every.count() {
+        var class_file = every[index]
+        var is_unchosen = table.is_unchosen(class_file.path)
+        if not is_unchosen and not class_file.is_implicit and not library.holds(class_file.path) {
+            check_hidden(class_file)
+        }
+        index = index + 1
+    }
+    collects_the_reopenings = false
 }
 
 func forget_the_moves() {
@@ -515,9 +541,34 @@ func add_a_reopening_one_folder_off(class_file: Mapping.ClassFile, hidden: Mappi
     var root_folder = names.snake_case_of(root)
     var class_path = standard_library.shown(class_file.path)
     var reopening_shown = standard_library.shown(reopening)
+    if collects_the_reopenings {
+        note_a_reopening(class_file, hidden, reopening)
+        return
+    }
     add_a_mistake(
         hidden.path,
         "this file makes a second class '{hidden.namespace}' beside the one in {class_path}, since '{root}' keeps its classes in its folder '{root_folder}': to reopen {hidden.namespace}, write it at {reopening_shown}",
+    )
+}
+
+# ../../../../../spite_documentation/packages.md#replacing-a-loaded-class
+func note_a_reopening(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile, reopening: String) {
+    fallback table.may_move(hidden.path) and map.is_in_the_programs_repository(hidden.path)
+    fallback not reopened_from.contains(hidden.path)
+    fallback not reopening_paths.contains(reopening)
+    var target: Path? = reopening
+    crash target
+    fallback not File(target).exists()
+    var segments = class_file.namespace.split(".")
+    var root = segments.first()
+    crash root
+    var root_folder = names.snake_case_of(root)
+    var class_path = standard_library.shown(class_file.path)
+    var reopening_shown = standard_library.shown(reopening)
+    reopened_from.append(hidden.path)
+    reopening_paths.append(reopening)
+    reopening_texts.append(
+        "this file made a second class '{hidden.namespace}' beside the one in {class_path}, since '{root}' keeps its classes in its folder '{root_folder}'; moved it to {reopening_shown}, which reopens {hidden.namespace}",
     )
 }
 
