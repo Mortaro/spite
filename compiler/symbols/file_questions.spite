@@ -73,6 +73,34 @@ func mark(tree: AbstractSyntaxTree.Shapes.SourceFile) {
 }
 
 # ../cache/contract.md#the-fixed-entry
+func mark_from_the_answers(tree: AbstractSyntaxTree.Shapes.SourceFile, questions: List<String>, answers: List<String>) {
+    var marked = Dictionary<String, String>()
+    var index = 0
+    while index < questions.count() {
+        var question = questions[index]
+        var parts = question.split("\t")
+        var answer = answers[index]
+        if parts.count() == 2 and answer {
+            var written = parts[1]
+            crash written
+            marked[written] = answer
+        }
+        index = index + 1
+    }
+    var looking = SingletonAttributes(symbols)
+    var declarations = tree.declarations
+    var place = 0
+    while place < declarations.count() {
+        var declaration = declarations[place]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+            var held = looking.class_held_by(declaration)
+            declaration.holds_a_singleton = not held.is_empty() and marked[held] == "yes"
+        }
+        place = place + 1
+    }
+}
+
+# ../cache/contract.md#the-fixed-entry
 func look_from(tree: AbstractSyntaxTree.Shapes.SourceFile) {
     var looking = SingletonAttributes(symbols)
     looking.look_from(tree)

@@ -160,8 +160,10 @@ is rewritten relative to the file; its answer depends on the working folder, whi
   same four facts of the file's place as the checked entry. No path is in a key.
 - It is used only when the tree is the parse of that text: a file the path fixes (`doubled_path`, `own_namespace`)
   or the token fixes changed runs every fix.
-- The entry is written only when those fixes found nothing; on a hit the singleton marks are not written on the tree,
-  since desugaring marks them again before anything reads them.
+- The entry is written only when those fixes found nothing. On a hit the singleton marks are written on the tree from
+  today's answers to the record's `singleton <class>` questions (`FileQuestions.mark_from_the_answers`): the printer
+  orders the attributes by them when it compares the file with its printed form, and the record holds a question for
+  every attribute that holds a class, since the text is in the key.
 - A file the read rewrote (formatted, or fixed by the tag fixes) is read again as written; when the first fixes found
   nothing and the written text's file entry is kept, the same read runs those fixes on that entry's tree
   (`keep_the_formatted`) and keeps the fixed entry of the written text, so the next build adds no entry
