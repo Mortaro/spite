@@ -209,7 +209,6 @@ func count_the_definitions(instruction: Compiler.Instruction, counts: List<Integ
         var register = operands.defines[index]
         if register < counts.count {
             var count = counts[register]
-            crash count is Integer
             counts[register] = count + weight
         }
         index = index + 1
@@ -1052,7 +1051,6 @@ func unknown_call(arguments: List<Integer>) {
     var index = 0
     while index < arguments.count {
         var argument = arguments[index]
-        crash argument is Integer
         if state.may_point(argument) and not reaches_known_objects(argument, reached) {
             poison()
             return
@@ -1072,7 +1070,6 @@ func arguments_are_known(arguments: List<Integer>): Boolean {
     var index = 0
     while index < arguments.count {
         var argument = arguments[index]
-        crash argument is Integer
         fallback state.holds(argument)
         index = index + 1
     }
@@ -1089,7 +1086,6 @@ func memo_key_of(key: String, arguments: List<Integer>): String {
     var index = 0
     while index < arguments.count {
         var argument = arguments[index]
-        crash argument is Integer
         fallback state.tag_of(argument) == -1
         var value = state.value_of(argument)
         var written: String = value
@@ -1120,7 +1116,6 @@ func simulated(key: String, arguments: List<Integer>): Boolean {
     var index = 0
     while index < arguments.count {
         var argument = arguments[index]
-        crash argument is Integer
         var value = state.value_of(argument)
         var tag = state.tag_of(argument)
         values.append(value)
@@ -1237,16 +1232,7 @@ func call_step(called: LowIntermediaryRepresentation.Instructions.Call): Boolean
 }
 
 func passes_a_known_closure(arguments: List<Integer>): Boolean {
-    var index = 0
-    while index < arguments.count {
-        var argument = arguments[index]
-        crash argument is Integer
-        if is_a_known_closure(argument) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+    return arguments.any(is_a_known_closure)
 }
 
 func is_a_known_closure(register: Integer): Boolean {
@@ -1429,7 +1415,6 @@ func note_a_definition(instruction: Compiler.Instruction, counts: List<Integer>)
         var register = operands.defines[index]
         if register < counts.count {
             var count = counts[register]
-            crash count is Integer
             counts[register] = count + 1
         }
         index = index + 1
@@ -1472,7 +1457,6 @@ func full_state(source: State, listed: List<Integer>): State {
     var index = 0
     while index < listed.count {
         var block_index = listed[index]
-        crash block_index is Integer
         var block = function.blocks[block_index]
         crash block
         block.instructions.each(make_its_definitions_local)
@@ -1512,7 +1496,6 @@ func entry_state(header: Integer, outside: List<Integer>): State? {
     var index = 0
     while index < outside.count {
         var predecessor = outside[index]
-        crash predecessor is Integer
         var after = state_after(predecessor, header)
         if after {
             if any {
@@ -1574,7 +1557,6 @@ func one_trip(header: Integer, current: State, listed: List<Integer>, places: Li
     while position < listed.count {
         if trip_reached[position] == true {
             var block_index = listed[position]
-            crash block_index is Integer
             var went = walked_in_trip(block_index, position, header, places)
             if not went {
                 return -1
@@ -1659,7 +1641,6 @@ func is_outside(block_index: Integer, places: List<Integer>): Boolean {
         return true
     }
     var place = places[block_index]
-    crash place is Integer
     return place < 0
 }
 
