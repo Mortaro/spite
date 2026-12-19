@@ -341,7 +341,8 @@ value of a union passed where a `type` is wanted brings the union's members into
 members share can be called on it. An enum value's text is its name (`String(from:)`), which makes it
 `Printable`, and `.class` read through the shape names the value's real class (`Integer`, the enum). Where a
 value is only shown, walked or kept, the `type` says so: every value has a `class`, so
-`type Shown { class: Class }` takes any object, numbers included.
+`type Shown { class: Class }` takes any object, numbers included, as a parameter's type or as a generic's
+constraint; `attributes` and `functions` are met the same way ([reflection.md](reflection.md#the-names-reflection-gives-every-object)).
 
 A value reflection reads has a type the program names too: `Attribute<Value>.value` is a `Value`, which a
 function taking attributes names ([reflection.md](reflection.md#a-class-and-an-instance-of-it)). Making text of a
