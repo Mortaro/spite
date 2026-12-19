@@ -735,7 +735,7 @@ comment, not text: the rest of the line is the comment, and it is refused the wa
 at its line, with nothing else read differently. A `#` that a `<` follows on the same line, or that text runs into
 (`<Label>#1</Label>`, `<Label>rank # 1</Label>`), stays text.
 
-```gdscript title=a_comment_among_the_children/a_comment_among_the_children.spite entry
+```gdscript title=a_comment_among_the_children/a_comment_among_the_children.spite entry error
 var console = Console()
 
 func ACommentAmongTheChildren() {
