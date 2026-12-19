@@ -3105,7 +3105,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Falls back**: the call is studied as any other, so a write into the singleton refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/memo_singletons.spite`, `owned/writes.spite`
   (`is_a_memo_call`).
-- **Checked by**: tests/band_passes_ask_a_memo_and_read_files.
+- **Checked by**: tests/band_passes_ask_a_memo_and_read_files, which lands with the rest of spite_compiler#788: today the memo refuses a text the band made, so this pass still runs in order.
 
 ### A call that only changes a singleton waits for the join
 
