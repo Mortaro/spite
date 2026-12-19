@@ -56,6 +56,11 @@ free and copy functions and its text literals. A program that never makes a `Tcp
 `FileSystemWatcher` has none of their code, and a native symbol is looked up only when a function that calls it
 survived.
 
+In a release build, a class of your program that nothing makes is never told apart: `value.class == LootRoll` is
+false, a branch it guards goes with what only that branch calls, and a call through a `type`, or through a list of a
+`type`, never reaches that class's functions. So a class made only under a build flag (`if build.network_server {
+... }`) leaves none of its code in the build where the flag is false, bindings over `Class.instances` included.
+
 A function nobody calls, outside a generic class, is still compiled and checked in every build, `--check` included,
 so a mistake in it is still reported; it just is not in the executable, and nothing it would make (a class, a copy
 function, a shape filler) reaches the executable either
