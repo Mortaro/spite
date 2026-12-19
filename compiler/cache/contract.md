@@ -97,6 +97,14 @@ nothing (`Diagnostics.Gathering.raised` unchanged: no problem added, told or not
 nothing, so a hit stands for a reading that told nothing; a text with a mistake is read again on every build and
 tells its mistakes as before.
 
+A file the read rewrote (formatted, or fixed) is parsed once more, not twice: `Fixes.write` reads the new text back
+under the read's own settings (`AbstractSyntaxTree.again`) for its safety check, which prints that tree again and
+compares (`check_it_reads_back`), and the read goes on with that tree (`Fixes.read_back_of`). `keep_the_read_back`
+keeps it as the new text's file entry, under the key the next build asks with, when that parse raised nothing and
+fixed nothing, as `tree_of` would; nothing is read from disk after saving. The safety check writes the singleton
+marks of the fixed tree on the read-back tree to print it in the same order, and takes them off again, so the read
+goes on with the plain parse of the saved text, as a hit would give it (spite_compiler#967).
+
 The file checks ask other classes, so they run after the entry on every build. The declaration index of
 spite_compiler#872 (the classes, parents, shapes, attributes and signatures a file declares) will be the file
 entry's next part, read without the tree: it goes ahead of the tree with its length, and the format's version goes
@@ -164,9 +172,10 @@ is rewritten relative to the file; its answer depends on the working folder, whi
   today's answers to the record's `singleton <class>` questions (`FileQuestions.mark_from_the_answers`): the printer
   orders the attributes by them when it compares the file with its printed form, and the record holds a question for
   every attribute that holds a class, since the text is in the key.
-- A file the read rewrote (formatted, or fixed by the tag fixes) is read again as written; when the first fixes found
-  nothing and the written text's file entry is kept, the same read runs those fixes on that entry's tree
-  (`keep_the_formatted`) and keeps the fixed entry of the written text, so the next build adds no entry
+- A file the read rewrote (formatted, or fixed by the tag fixes) goes on with the tree read back from the written
+  text (above); when the first fixes found nothing and that tree was kept as the file entry, the same read runs those
+  fixes on a tree decoded from the entry's bytes still in memory, so the build's own tree is left as parsed
+  (`keep_the_formatted`), and keeps the fixed entry of the written text, so the next build adds no entry
   (`tests/a_formatted_file_is_cached_as_written`).
 - The tag fixes (`fixed_with_the_tags`: `same_tag_branches`, `default_prop`) read the tag's class and run on every
   read.
