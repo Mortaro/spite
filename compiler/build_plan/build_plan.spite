@@ -131,7 +131,7 @@ func low_passes(): LowOptimizationPasses {
 }
 
 # ../../ARCHITECTURE.md#the-lowering-is-given-its-settings
-func lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
+func get_lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
     var settings = LowIntermediaryRepresentation.LoweringSettings()
     settings.shares_the_empty_room = not swaps
     settings.follows_parameters = not swaps
@@ -145,7 +145,7 @@ func lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
 }
 
 # ../../ARCHITECTURE.md#the-plan-chooses-what-a-build-writes
-func program_writing(): Outputs.ProgramWriting {
+func get_program_writing(): Outputs.ProgramWriting {
     if reloads {
         return Outputs.ReloadWriting()
     }
@@ -156,7 +156,7 @@ func program_writing(): Outputs.ProgramWriting {
 }
 
 # ../../ARCHITECTURE.md#the-plan-chooses-which-files-are-read
-func program_reading(): Symbols.ProgramReading {
+func get_program_reading(): Symbols.ProgramReading {
     var lines_meet_the_files_as_loaded = has_a_session and not watches_the_folders
     if not is_lowered or lines_meet_the_files_as_loaded {
         return Symbols.EveryFile()
@@ -165,7 +165,7 @@ func program_reading(): Symbols.ProgramReading {
 }
 
 # ../../../spite_documentation/repl.md#how-it-works
-func reloading(): Development.Reloading {
+func get_reloading(): Development.Reloading {
     if swaps {
         return Development.AddedReloader()
     }
@@ -202,7 +202,7 @@ func live_settings(): AbstractSyntaxTree.Markup.LiveSettings {
 }
 
 # ../../ARCHITECTURE.md#the-lowering-is-given-what-a-development-build-adds
-func lowering_additions(): LowIntermediaryRepresentation.LoweringAdditions {
+func get_lowering_additions(): LowIntermediaryRepresentation.LoweringAdditions {
     if swaps {
         return Development.ReloadAdditions(this)
     }
@@ -259,13 +259,13 @@ func linux_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generat
     var allocating = value_allocation()
     var keeping = block_keeping(low)
     var generator = Generators.LinuxX64(low, shape, allocating, keeping)
-    generator.crash_rescuing = linux_crash_rescuing()
+    generator.crash_rescuing = linux_crash_rescuing
     generator.carries_every_routine = swaps
     return generator
 }
 
 # ../../HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
-func linux_crash_rescuing(): Generators.LinuxX64.CrashRescuing {
+func get_linux_crash_rescuing(): Generators.LinuxX64.CrashRescuing {
     if swaps {
         return Generators.LinuxX64.RescuedCrashes()
     }

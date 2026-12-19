@@ -161,9 +161,8 @@ func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
         return
     }
     var dropping = own_written.filter(drops_with_work)
-    var first_dropping = dropping.first
-    if first_dropping is String {
-        give_up("its passes write `{first_dropping}`, whose values may run a `drop` when a copy lets go of them")
+    if dropping.first is String {
+        give_up("its passes write `{dropping.first}`, whose values may run a `drop` when a copy lets go of them")
         return
     }
     var order = OwnCopyOrder(built_by_key, own_written)
@@ -175,9 +174,8 @@ func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
     if not sometimes.is_empty {
         var life = OwnCopyLife(high, built_by_key, model)
         var kept = sometimes.filter(life.is_read_after_the_passes)
-        var first_kept = kept.first
-        if first_kept is String {
-            give_up("a pass may leave `{first_kept}` unwritten, and it is read after the loop")
+        if kept.first is String {
+            give_up("a pass may leave `{kept.first}` unwritten, and it is read after the loop")
             return
         }
     }
@@ -220,13 +218,11 @@ func give_up(reason: String) {
 }
 
 func studied_place(): String {
-    var studied = studying_names.last
-    fallback studied is String
-    var reaching = studying_the_programs.last
-    if reaching is String and reaching != studied {
-        return " (in `{studied}`, reached from `{reaching}`)"
+    fallback studying_names.last is String
+    if studying_the_programs.last is String and studying_the_programs.last != studying_names.last {
+        return " (in `{studying_names.last}`, reached from `{studying_the_programs.last}`)"
     }
-    return " (in `{studied}`)"
+    return " (in `{studying_names.last}`)"
 }
 
 func shown_name(function: Model.FunctionModel): String {
@@ -414,12 +410,11 @@ func supplied(
     }
     write_through(this_origin, receiver, function.owner)
     if name == "_write_value" {
-        var value_origin = argument_origins.last
-        crash value_origin is Integer
-        if has(value_origin, own_copy) {
+        crash argument_origins.last is Integer
+        if has(argument_origins.last, own_copy) {
             give_up("it keeps its own object in a list")
         }
-        store(items_key, value_origin)
+        store(items_key, argument_origins.last)
     }
     return 0
 }
