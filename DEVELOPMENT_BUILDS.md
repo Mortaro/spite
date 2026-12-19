@@ -305,7 +305,10 @@ before, and asks for nothing. It writes nothing when the program ends (D4760): o
 a run started again within a minute waited for. Until then the kept build leaves functions to their first calls,
 so a run starts it only by taking the resting server, which answers them, and builds again otherwise. A save or a typed line forgets the
 start's lowering (a reload answered `unchanged` keeps it); then a first call lowers its functions again as a save
-does, and the kept build stays as it is.
+does, and the kept build stays as it is. A server writes nothing either when the kept build on disk is no longer
+the one it holds (its manifest and key digest to another mark: a later build of the same folder, with its own
+server, wrote them since): it logs `left the kept build alone: a later build wrote it since` and ends, so an
+older server never puts its program back over a newer one (spite_compiler#961).
 
 ### What waits for the first call
 
