@@ -1,0 +1,42 @@
+var console = Console()
+
+var heard = List<String>()
+
+func AListTellsItsSubscriberTheSameInADevelopmentBuild() {
+    var numbers = List<Integer>()
+    numbers.append(1)
+    numbers.subscribe(listen)
+    numbers.append(2)
+    numbers.insert(0, 7)
+    numbers.insert(9, 8)
+    numbers[1] = 5
+    numbers.remove_at(0)
+    crash numbers.remove_last()
+    numbers.swap(0, 1)
+    numbers.clear()
+    numbers.unsubscribe(listen)
+    numbers.append(3)
+    var ages = Dictionary<String, Integer>()
+    ages["ada"] = 36
+    ages.subscribe(listen_to_ages)
+    ages["alan"] = 41
+    ages["ada"] = 37
+    ages.remove_at("alan")
+    ages.clear()
+    heard.each(show)
+    var numbers_left = numbers.count()
+    var ages_left = ages.count()
+    console.print(numbers_left, ages_left)
+}
+
+func show(line: String) {
+    console.print(line)
+}
+
+func listen(change: ListChange<Integer>) {
+    heard.append("{change.kind} {change.index} {change.item}")
+}
+
+func listen_to_ages(change: DictionaryChange<String, Integer>) {
+    heard.append("{change.kind} {change.key} {change.value}")
+}

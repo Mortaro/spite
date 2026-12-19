@@ -127,6 +127,15 @@ No test writes where a compiler sits, nor a command of one system's shell: folde
 removed with `Directory` and `File`, and a built program is run by the path its build wrote, so the test runs on Windows
 and on Linux alike.
 
+### A rule is checked in every function
+
+A build refuses and fixes only what the program reaches; `--check` checks every function, called or not
+(spite_compiler#872, D4540). A `conformance/` test or a program of the documentation shows a rule, which holds in a
+function nothing calls too, and it is built, so the runner compiles it with `SPITE_CHECKS_EVERY_FUNCTION=true` set,
+which makes that build check every function as `--check` does (`every_function_checked`). A `tests/` program is
+compiled without it, as a program is. The variable is a bridge for this runner alone: it lasts only until #872
+part 4 names the flag that validates the whole codebase, which then replaces it here.
+
 ### The same answers in both builds
 
 A development build may be slower or faster than a release build, never answer differently (D4530,
