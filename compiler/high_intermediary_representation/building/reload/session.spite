@@ -334,12 +334,12 @@ func write_the_quick_calls() {
     lines.append("")
     lines.append("func _quick_call(): List<String> \{")
     lines.append("    var executable = _process.executable_path()")
-    lines.append("    fallback executable")
+    lines.append("    fallback executable is String")
     lines.append("    var stem = executable")
     lines.append("    if executable.ends_with(\".exe\") \{")
     lines.append("        var length = executable.length")
     lines.append("        var sliced_stem = executable.slice(0, length - 4)")
-    lines.append("        fallback sliced_stem")
+    lines.append("        fallback sliced_stem is String")
     lines.append("        stem = sliced_stem")
     lines.append("    }")
     lines.append("    var path: Path? = \"\{stem}.reload_call\"")
@@ -349,13 +349,13 @@ func write_the_quick_calls() {
     lines.append("    var text = file.read_as_string()")
     lines.append("    var removed = file.remove()")
     lines.append("    crash removed")
-    lines.append("    fallback text")
+    lines.append("    fallback text is String")
     lines.append("    return text.split(\"\\n\")")
     lines.append("}")
     lines.append("")
     lines.append("func _run_the_quick_call(call: List<String>): String? \{")
     lines.append("    var name = call[0]")
-    lines.append("    crash name")
+    lines.append("    crash name is String")
     var index = 0
     while index < quick_calls.count {
         var entry = quick_calls[index]
@@ -412,13 +412,19 @@ func write_the_set_checks(entry: Model.ClassModel) {
 
 func keep_a_variable(name: String, shown: String) {
     var may_be_null = shown.ends_with("?")
+    var present = shown
+    if may_be_null {
+        var sliced = shown.slice(0, shown.length - 1)
+        crash sliced is String
+        present = sliced
+    }
     lines.append("")
     lines.append("func get_{name}(): {shown} \{")
     lines.append("    var held = _loop.kept(\"{name}\")")
     if may_be_null {
-        lines.append("    fallback held")
+        lines.append("    fallback held is {present}")
     } else {
-        lines.append("    crash held")
+        lines.append("    crash held is {present}")
     }
     lines.append("    return held")
     lines.append("}")

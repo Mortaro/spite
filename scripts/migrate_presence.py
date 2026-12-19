@@ -57,6 +57,10 @@ def main():
     by_hand = []
     rewritten = 0
     for path, wanted in sorted(by_file.items()):
+        if not os.path.isfile(path):
+            # a file the compiler wrote while building, such as .spite/build/...: its source is elsewhere
+            by_hand.extend(f"{path}:{number}: [{expression}] is {sorted(types)} (written by the compiler)" for number, expression, types in sorted(wanted))
+            continue
         text = open(path, encoding="utf-8", newline="", errors="surrogateescape").read()
         lines = text.split("\n")
         generic = re.search(r"(?::\s*|<|,\s*)\$[a-z]\w*", text) is not None
