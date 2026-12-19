@@ -1709,6 +1709,24 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
 }
 
 # ../../../../spite_documentation/control_flow.md#value-is-class
+func read_a_presence_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var class_path = state.values.class_test_path_of(binary)
+    fallback not class_path.is_empty
+    var type_arguments = state.values.type_arguments_of(binary.right)
+    var member = state.context.resolver.types.class_type_in(
+        class_path,
+        type_arguments,
+        state.context.current_class,
+        state.context.line,
+    )
+    var tested_written = class_tested_expression(binary.left)
+    fallback not holds_a_call(tested_written)
+    crash tested_written
+    fallback asks_presence(tested_written, member)
+    read_a_fact(tested_written)
+}
+
+# ../../../../spite_documentation/control_flow.md#value-is-class
 func asks_presence(tested_written: Compiler.Expression, member: Model.Type): Boolean {
     var tested = state.values.value_of(tested_written, null)
     fallback tested.value_type.is_nullable
