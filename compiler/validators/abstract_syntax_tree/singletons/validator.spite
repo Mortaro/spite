@@ -2,6 +2,7 @@ var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
 var no_folders = Mapping.FolderMap()
 var symbols = Symbols.SymbolTable(no_folders)
+var questions = Symbols.FileQuestions(symbols, "")
 var names = Mapping.Names()
 var class_name = ""
 var function_name = ""
@@ -31,12 +32,12 @@ var gathered = Validators.Answer()
 func check(
     starting_walk: AbstractSyntaxTree.Walk,
     starting_class_name: String,
-    starting_symbols: Symbols.SymbolTable,
+    starting_questions: Symbols.FileQuestions,
 ): Validators.Answer {
     gathered = Validators.Answer()
     walk = starting_walk
     class_name = starting_class_name
-    symbols = starting_symbols
+    questions = starting_questions
     walk.function_declarations.each(check_the_singleton_function)
     function_name = ""
     walk.attribute_declarations.each(check_attribute)
@@ -275,7 +276,7 @@ func is_a_singleton(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression):
     var made_name = constructed_name(call)
     fallback not made_name.is_empty()
     fallback call.generic_arguments.all(is_a_plain_type)
-    return symbols.is_a_singleton(made_name, walk.file.namespace)
+    return questions.is_a_singleton(made_name, walk.file.namespace)
 }
 
 func is_a_plain_type(argument: AbstractSyntaxTree.Shapes.Types.GenericArgument): Boolean {
@@ -327,7 +328,7 @@ func check_a_local_binding(
 ): Validators.Answer {
     walk = starting_walk
     class_name = starting_class_name
-    symbols = starting_symbols
+    questions = Symbols.FileQuestions(starting_symbols, walk.file.path)
     fallback binds_its_singletons_at_the_top()
     fallback not value_classes.contains(class_name) and not classes_called_on_no_object.contains(walk.file.namespace)
     var made = local.value
@@ -351,7 +352,7 @@ func check_an_inline_binding(
 ): Validators.Answer {
     walk = starting_walk
     class_name = starting_class_name
-    symbols = starting_symbols
+    questions = Symbols.FileQuestions(starting_symbols, walk.file.path)
     fallback binds_its_singletons_at_the_top()
     fallback not value_classes.contains(class_name) and not classes_called_on_no_object.contains(walk.file.namespace)
     fallback is_a_singleton(made)

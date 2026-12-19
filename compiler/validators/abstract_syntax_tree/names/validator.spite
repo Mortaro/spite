@@ -16,14 +16,15 @@ var underscore = 95
 var gathered = Validators.Answer()
 var no_folders = Mapping.FolderMap()
 var symbols = Symbols.SymbolTable(no_folders)
+var questions = Symbols.FileQuestions(symbols, "")
 
 func check(
     walk: AbstractSyntaxTree.Walk,
     starting_class_name: String,
-    starting_symbols: Symbols.SymbolTable,
+    starting_questions: Symbols.FileQuestions,
 ): Validators.Answer {
     gathered = Validators.Answer()
-    symbols = starting_symbols
+    questions = starting_questions
     path = walk.file.path
     namespace = walk.file.namespace
     class_name = starting_class_name
@@ -114,7 +115,7 @@ func check_value_name(name: String, what: String) {
 func waits_for_a_rename(name: String, what: String): Boolean {
     var is_a_member = what == "attribute" or what == "function" or what == "enum value"
     fallback is_a_member and waiting.is_open
-    fallback symbols.may_fix_later(path)
+    fallback questions.may_fix_later()
     var spelled = respelled(name)
     fallback spelled != name and is_a_good_value_name(spelled)
     var text = "the {what} '{name}' must be written in snake_case: lowercase words joined by one underscore each, with at most one '_' in front to make it private"

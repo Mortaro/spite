@@ -524,7 +524,7 @@ The read also found inconsistencies the plan removes by construction: `split_cla
 
 | file:line | what it reads | made explicit as |
 |---|---|---|
-| `symbols/symbol_table.spite:106-123`, `:143`, `:188` | fixes and validators of one file get the whole symbol table | the file entry is the parse alone; the checks that ask other classes are a later stage whose answers are recorded |
+| `symbols/symbol_table.spite:106-123`, `:143`, `:188` | fixes and validators of one file get the whole symbol table | the file entry is the parse alone; the file rules ask through `Symbols.FileQuestions`, recorded in the checked entry (D4888); the fixes still get the table |
 | `symbols/desugaring.spite:10-18`, `singleton_attributes.spite:51-55` | desugaring asks whether other classes are singletons and which tags take children | recorded answers in the file's entry |
 | `symbols/desugaring.spite:13` | the mode | gone (E above) |
 | `symbols/live_watches.spite:30` | rewrites declarations after every class is read | a stage after interfaces, from summaries |
@@ -615,19 +615,16 @@ A warm build takes as long as a cold one today: the file and desugared entries s
 program spite_compiler#963 is the lever; on a program the size of the compiler the typed bodies, the back references
 (a whole-program answer from summaries) and the judges are, in that order.
 
-The file rules (`Validators.AbstractSyntaxTree.EveryRule.check`) and the fixes that ask the symbols run again for
-every unchanged file. Their result can be kept with recorded answers like the desugared entry's, but they ask more
-than the desugarer does, and not only through the symbol table:
-
-- the symbol table: `find`, `class_files_of`, `is_a_singleton`, `may_fix_later`, `may_rewrite`, `generated_texts`,
-  `typed_texts`, `map.is_implicit`, `map.is_in_the_programs_repository`;
-- the file's place, through objects the rules make themselves: `Mapping.LibraryFile` (`holds`,
-  `is_written_by_the_compiler`, `is_typed_lines`), `Outputs.FinalClassesFolder`, `Mapping.StandardLibrary`;
-- other classes' contents: `Model.Scalars` (union members) and the linked files the comment rule reads from disk.
-
-An answer missed by the record would keep a stale result, which is a result that differs (D4530). So the rules get
-one asking object that records every question, and nothing else to ask, before their result is kept; the comment
-rule stays outside the entry, since its answers are files on disk.
+The file rules (`Validators.AbstractSyntaxTree.EveryRule.check`) ran again for every unchanged file. They ask other
+classes and the file's place, and not only through the symbol table: `find`, `is_a_singleton`, `may_fix_later`,
+`may_rewrite` and the regrouping facts; `Mapping.LibraryFile`, `Mapping.StandardLibrary` and
+`Outputs.FinalClassesFolder` about the file's own path; `Model.Scalars` about union members; the linked files the
+comment rule reads from disk. An answer missed by a record would keep a stale result, a result that differs (D4530).
+So the rules that ask another class now ask through one object, `Symbols.FileQuestions`, which records every
+question; the facts of the file's own place go into the key; and a file whose rules found nothing is kept as the
+checked entry (`cache/contract.md`, "The checked entry", D4888). The comment rule stays outside it and runs on every
+read. The fixes that ask the symbols (`Fixes.AbstractSyntaxTree.EveryFix.fixed_with_the_symbols`, 5% of the
+compiler's warm check) still run on every read; they are next, the same way.
 
 ### File budgets
 

@@ -1,11 +1,17 @@
-var scalars = Model.Scalars()
-
+var no_folders = Mapping.FolderMap()
+var symbols = Symbols.SymbolTable(no_folders)
+var questions = Symbols.FileQuestions(symbols, "")
 var path = ""
 var class_name = ""
 var gathered = Validators.Answer()
 
-func check(file: AbstractSyntaxTree.Shapes.SourceFile, starting_class_name: String): Validators.Answer {
+func check(
+    file: AbstractSyntaxTree.Shapes.SourceFile,
+    starting_class_name: String,
+    starting_questions: Symbols.FileQuestions,
+): Validators.Answer {
     gathered = Validators.Answer()
+    questions = starting_questions
     path = file.path
     class_name = starting_class_name
     file.declarations.each(check_declaration)
@@ -42,7 +48,7 @@ func refuse_a_value(
     member: String,
     line: Integer,
 ) {
-    var is_a_value = member == "String" or scalars.is_a_scalar(member)
+    var is_a_value = member == "String" or questions.is_a_scalar(member)
     fallback is_a_value
     var reason = "a {member} is a value"
     if member.starts_with("I") or member.starts_with("U") {

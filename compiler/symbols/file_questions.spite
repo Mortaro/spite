@@ -1,0 +1,126 @@
+# ../cache/contract.md#the-checked-entry
+
+var scalars = Model.Scalars()
+
+var asked = Cache.Record()
+var symbols: SymbolTable
+var path: String
+
+# ../cache/contract.md#the-checked-entry
+func FileQuestions(starting_symbols: SymbolTable, starting_path: String) {
+    symbols = starting_symbols
+    path = starting_path
+}
+
+# ../cache/contract.md#the-checked-entry
+func is_a_singleton(written: String, namespace: String): Boolean {
+    var answer = symbols.is_a_singleton(written, namespace)
+    note("singleton\t{written}\t{namespace}", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-checked-entry
+func find(written: String, namespace: String): Mapping.ClassFile? {
+    var found = symbols.find(written, namespace)
+    var name = name_of(found)
+    asked.add("find\t{written}\t{namespace}", name)
+    return found
+}
+
+# ../cache/contract.md#the-checked-entry
+func may_fix_later(): Boolean {
+    var answer = symbols.may_fix_later(path)
+    note("fixes later\t\t", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-checked-entry
+func may_regroup(): Boolean {
+    var is_generated = symbols.generated_texts.contains(path) or symbols.map.is_implicit(path)
+    var regrouping = RegroupedFiles(symbols)
+    var answer = regrouping.may_regroup(path, is_generated)
+    note("regroups\t\t", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-checked-entry
+func is_a_scalar(name: String): Boolean {
+    var answer = scalars.is_a_scalar(name)
+    note("scalar\t{name}\t", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-checked-entry
+func is_among_the_final_classes(): Boolean {
+    var printed = Outputs.FinalClassesFolder()
+    var segments = path.replace("\\", "/").split("/")
+    crash segments.remove_last()
+    var folder = segments.join("/")
+    var answer = printed.holds(folder)
+    note("final classes\t\t", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-checked-entry
+func answers_now(questions: List<String>): List<String> {
+    var again = FileQuestions(symbols, path)
+    var answers = List<String>()
+    var index = 0
+    while index < questions.count() {
+        var question = questions[index]
+        var answer = again.answer_now(question)
+        answers.append(answer)
+        index = index + 1
+    }
+    return answers
+}
+
+func answer_now(question: String): String {
+    var parts = question.split("\t")
+    crash parts.count() == 3
+    var kind = parts[0]
+    var written = parts[1]
+    var namespace = parts[2]
+    if kind == "singleton" {
+        var is_one = is_a_singleton(written, namespace)
+        return yes_or_no(is_one)
+    }
+    if kind == "find" {
+        var found = find(written, namespace)
+        return name_of(found)
+    }
+    if kind == "fixes later" {
+        var fixes = may_fix_later()
+        return yes_or_no(fixes)
+    }
+    if kind == "regroups" {
+        var regroups = may_regroup()
+        return yes_or_no(regroups)
+    }
+    if kind == "final classes" {
+        var is_final = is_among_the_final_classes()
+        return yes_or_no(is_final)
+    }
+    crash kind == "scalar"
+    var is_a_number = is_a_scalar(written)
+    return yes_or_no(is_a_number)
+}
+
+func note(question: String, answer: Boolean) {
+    var written = yes_or_no(answer)
+    asked.add(question, written)
+}
+
+func name_of(found: Mapping.ClassFile?): String {
+    if found {
+        return "{found.namespace}.{found.simple_name}"
+    }
+    return ""
+}
+
+func yes_or_no(answer: Boolean): String {
+    if answer {
+        return "yes"
+    }
+    return "no"
+}

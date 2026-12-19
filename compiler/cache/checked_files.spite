@@ -1,0 +1,71 @@
+# contract.md#the-checked-entry
+
+var cache = Cache()
+var standard_library = Mapping.StandardLibrary()
+
+var library = Mapping.LibraryFile()
+var clean = "clean"
+
+var _version = 1
+
+# contract.md#the-checked-entry
+func checked(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    class_name: String,
+    symbols: Symbols.SymbolTable,
+    links: Symbols.LinkedFiles,
+    desugared_key: String,
+): AbstractSyntaxTree.Walk {
+    var rules = Validators.AbstractSyntaxTree.EveryRule()
+    var questions = Symbols.FileQuestions(symbols, tree.path)
+    if desugared_key.is_empty() {
+        return rules.check(tree, class_name, symbols, questions, links)
+    }
+    var early_key = early_key_of(tree, class_name, desugared_key)
+    var record = cache.record_of(early_key)
+    if record {
+        var answers = questions.answers_now(record.questions)
+        var answered_key = answered_key_of(early_key, record.questions, answers)
+        var kept = cache.entry(answered_key)
+        if kept {
+            var walk = AbstractSyntaxTree.Walk(tree)
+            rules.check_the_comments(walk, class_name, links, symbols)
+            return walk
+        }
+    }
+    var walk = rules.check(tree, class_name, symbols, questions, links)
+    if rules.is_clean {
+        var asked = questions.asked
+        var key = answered_key_of(early_key, asked.questions, asked.answers)
+        var bytes = clean.to_buffer()
+        cache.keep(key, bytes)
+        if not record {
+            cache.keep_record(early_key, asked)
+        }
+    }
+    return walk
+}
+
+# contract.md#the-checked-entry
+func early_key_of(tree: AbstractSyntaxTree.Shapes.SourceFile, class_name: String, desugared_key: String): String {
+    var key = Key("checked", _version)
+    key.add(desugared_key)
+    key.add(class_name)
+    var in_a_library = library.holds(tree.path)
+    key.add_flag(in_a_library)
+    var written_by_the_compiler = library.is_written_by_the_compiler(tree.path)
+    key.add_flag(written_by_the_compiler)
+    var typed = library.is_typed_lines(tree.path)
+    key.add_flag(typed)
+    var in_the_standard_library = standard_library.holds(tree.path)
+    key.add_flag(in_the_standard_library)
+    return key.text()
+}
+
+# contract.md#the-checked-entry
+func answered_key_of(early_key: String, questions: List<String>, answers: List<String>): String {
+    var key = Key("checked answers", _version)
+    key.add(early_key)
+    key.add_the_answers(questions, answers)
+    return key.text()
+}

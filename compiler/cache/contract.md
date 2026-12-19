@@ -38,6 +38,7 @@ whether its output came from here. No stage tests the build mode to use it, and 
   file; a session that loses an entry to the sweep builds it again.
 - `folders.spite`: makes a folder, touches a file, removes one.
 - `file_reading.spite` and `file_entry/`: the file entry and the desugared entry, below.
+- `checked_files.spite`: the checked entry, below.
 
 ## A cache folder can be sent
 
@@ -125,3 +126,22 @@ children) and `library <name>` (`Taking` or `Spite.Taking`, as the namespace see
   (`LiveRead.Validator.check`, from the tree's `live_unfollowed`). A hit tells them again from the read tree
   (`Desugaring.tell_again`), so a cached build prints what a fresh one does.
 - As for the file entry, it is written only when desugaring raised nothing.
+
+## The checked entry
+
+`CheckedFiles.checked` keeps that a desugared file met every file rule (`Validators.AbstractSyntaxTree.EveryRule.check`)
+with nothing to tell, so a build that reads the file again does not run them (spite_compiler#868 box 1, D4888). The
+rules ask other classes and the file's place only through `Symbols.FileQuestions`, which records each question with
+its answer: `singleton <class> <namespace>`, `find <class> <namespace>` (the class a name finds, by namespace and
+name), `fixes later` and `regroups` (whether the compiler may rewrite or regroup this file), `final classes` (whether
+the file sits in a folder marked `.final-classes`) and `scalar <class>` (whether a union member is a number class).
+
+- Its early key is the stage `checked`, its format's version, the desugared entry's key (the tree and every answer
+  desugaring was given), the class name the rules check it as, and four facts of the file's place that the rules read
+  from `Mapping`: whether the library holds it, whether the compiler wrote it, whether it is typed lines, and whether
+  the standard library holds it. No path is in a key.
+- A build asks the record's questions again (`FileQuestions.answers_now`) and looks for the entry under the early key
+  and every question with today's answer. When it is there, only the comment rule runs: its answers are files on disk
+  that no key names, so it runs on every read.
+- The entry is written only when every rule but the comment rule answered fine with no note and no rename waits
+  (`EveryRule.is_clean`); a file with a mistake, a fix or a note runs its rules on every build, as before.

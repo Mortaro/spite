@@ -131,6 +131,7 @@ func read_one_class(class_file: Mapping.ClassFile) {
     var tokens = parsing.tokens
     var is_read_from_disk = parsing === first_parsing and not is_generated and not typed_texts.contains(class_file.path)
     tree = file_reading.desugared(parsing, tree, is_read_from_disk, this)
+    var desugared_key = file_reading.desugared_key
     if tree.held_markup {
         var forward = class_file.path.replace("\\", "/")
         markup_paths.append(forward)
@@ -140,8 +141,8 @@ func read_one_class(class_file: Mapping.ClassFile) {
         var outer_goes_on = gathering.goes_on
         gathering.goes_on = true
         var links = LinkedFiles(tree)
-        var rules = Validators.AbstractSyntaxTree.EveryRule()
-        var walk = rules.check(tree, class_file.simple_name, this, links)
+        var checks = Cache.CheckedFiles()
+        var walk = checks.checked(tree, class_file.simple_name, this, links, desugared_key)
         gathering.goes_on = outer_goes_on
         walks.append(walk)
         walked_classes.append(class_file.simple_name)
