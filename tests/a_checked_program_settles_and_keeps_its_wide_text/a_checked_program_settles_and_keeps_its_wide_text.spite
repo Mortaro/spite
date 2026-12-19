@@ -1,0 +1,96 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/a_checked_program_settles_and_keeps_its_wide_text"
+
+func ACheckedProgramSettlesAndKeepsItsWideText() {
+    write_the_program()
+    var first = checked()
+    console.print("the first check", first)
+    var entry_text = read("wide.spite")
+    var named_text = read("named.spite")
+    var has_the_check = entry_text.contains("crash address")
+    console.print("the check on the proven address is gone", not has_the_check)
+    var second = checked()
+    console.print("the second check", second)
+    var entry_again = read("wide.spite")
+    var named_again = read("named.spite")
+    var is_the_same = entry_again == entry_text and named_again == named_text
+    console.print("the second check changed nothing", is_the_same)
+    var keeps_the_class = named_again.contains("var text: DynamicLibrary.CWideString")
+    console.print("the wide text keeps its class", keeps_the_class)
+}
+
+func checked(): Integer {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var arguments = ["--check", "--release"]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = "{folder}/wide"
+    checking.keeps_errors_apart = true
+    var code = checking.run()
+    crash code
+    return code
+}
+
+func read(file_name: String): String {
+    var file_path: Path? = "{folder}/wide/{file_name}"
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text
+    return text
+}
+
+func write_the_program() {
+    var entry = List<String>()
+    entry.append("type Label \{")
+    entry.append("    length: UnsignedShort")
+    entry.append("    text: DynamicLibrary.CWideString")
+    entry.append("}")
+    entry.append("")
+    entry.append("var console = Console()")
+    entry.append("")
+    entry.append("func Wide() \{")
+    entry.append("    var label: Label = Named(\"C:\\\\Windows\")")
+    entry.append("    console.print(\"the label holds\", label.length, \"bytes\")")
+    entry.append("    var address: IpAddress? = \"127.0.0.1\"")
+    entry.append("    crash address")
+    entry.append("    var is_version_4 = address.is_ipv4()")
+    entry.append("    console.print(\"the address is a version 4 one\", is_version_4)")
+    entry.append("}")
+    write_lines("wide.spite", entry)
+    var named = List<String>()
+    named.append("var length: UnsignedShort = 0")
+    named.append("var text: DynamicLibrary.CWideString")
+    named.append("")
+    named.append("var _wide_unit = 2")
+    named.append("")
+    named.append("func Named(path: String) \{")
+    named.append("    text = path")
+    named.append("    var bytes = path.length() * _wide_unit")
+    named.append("    var held_length: UnsignedShort? = bytes")
+    named.append("    crash held_length")
+    named.append("    length = held_length")
+    named.append("}")
+    write_lines("named.spite", named)
+}
+
+func write_lines(file_name: String, lines: List<String>) {
+    make(folder)
+    make("{folder}/wide")
+    var file_path: Path? = "{folder}/wide/{file_name}"
+    crash file_path
+    var file = File(file_path)
+    var joined = lines.join("\n")
+    crash file.write_string("{joined}\n")
+}
+
+func make(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
