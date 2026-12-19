@@ -1344,10 +1344,11 @@ what they call, so it runs in every build.
   wrapped, when a `type` lists it as a function, when its name is a conversion (`to_*`), an accessor, a tag, a local
   or a parameter in its file, or an attribute or getter of its class, and when another class keeps a function or a
   function attribute of that name.
-- **How**: the proof `computed_attributes` (release builds, after every other proof) groups the built copies by
-  declaration, asks `validators/high_intermediary_representation/computed_attribute` of each alone and then against
-  every class of the program, and hands each that passes to `fixes/after_building/computed_attribute`, which reads
-  the program's files as written (`building/computed_reads.spite`), markup included.
+- **How**: the proof `computed_attributes` (every build, after every other proof, so a development build renames
+  what a release build renames) groups the built copies by declaration, asks
+  `validators/high_intermediary_representation/computed_attribute` of each alone and then against every class of the
+  program, and hands each that passes to `fixes/after_building/computed_attribute`, which reads the program's files
+  as written (`building/computed_reads.spite`), markup included.
 
 ### What a function reads and writes
 
