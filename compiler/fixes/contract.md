@@ -11,6 +11,7 @@ What the compiler changes in a program's own files instead of refusing them, and
   server (`leave_a_changed_file_to_the_next_reload`) leaves the new text to the next reload instead of restarting (#807). `SPITE_EDIT_BEFORE_WRITING` names a file whose text the first compile
   writes over the file just before that read, standing in for an editor in spite_spec's test `a_file_edited_during_the_compile_is_kept`.
 - `move.spite`: a file or folder `run` renames once every file is written, through a passing name when only the case changes.
+- `whole_program.spite` and `changed_files.spite`: which files a fix may write (`FixedFiles`): every file, or after a reload only the files the reload changed ([repl.md](../../../spite_documentation/repl.md#what-a-reload-can-change)).
 - `later_change.spite`, `renaming.spite`: what `fixes.spite` does for a fix found while the proofs still read the blocks, a statement replaced (by statements the fix wrote, then statements moved out of it, which leave their old block) or a name renamed; a rename only changes names, every use of the name included, a path an earlier rename wrote from it too, and the tree it leaves is for printing.
 - `tokens`, `abstract_syntax_tree`, `symbols`, `after_building`: the layers, by when their facts exist.
 

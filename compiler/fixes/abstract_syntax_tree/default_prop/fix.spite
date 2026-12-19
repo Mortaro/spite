@@ -1,0 +1,109 @@
+var rule = Validators.AbstractSyntaxTree.DefaultProp.Validator()
+var no_folders = Mapping.FolderMap()
+var symbols = Symbols.SymbolTable(no_folders)
+var file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var class_name = ""
+var function_name = ""
+var found = List<Diagnostics.Problem>()
+
+# ../../../../../spite_documentation/markup.md#a-prop-that-gives-the-default-is-removed
+func fixed(
+    starting_file: AbstractSyntaxTree.Shapes.SourceFile,
+    starting_class_name: String,
+    starting_symbols: Symbols.SymbolTable,
+): List<Diagnostics.Problem> {
+    found = List<Diagnostics.Problem>()
+    file = starting_file
+    class_name = starting_class_name
+    symbols = starting_symbols
+    file.declarations.each(fix_in_a_declaration)
+    return found
+}
+
+func fix_in_a_declaration(declaration: Compiler.Declaration) {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    function_name = declaration.name
+    fix_in_a_block(declaration.body)
+}
+
+func fix_in_a_block(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
+    fallback block
+    block.statements.each(fix_in_a_statement)
+}
+
+func fix_in_a_statement(statement: Compiler.WrittenStatement) {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
+        fix_in_an_element(statement.markup)
+        return
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        fix_in_an_element(statement.markup)
+        return
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
+        fix_in_an_element(statement.markup)
+        return
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+        fix_in_a_block(statement.then_branch)
+        fix_in_a_block(statement.else_branch)
+        return
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
+        fix_in_a_block(statement.body)
+        return
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
+        statement.cases.each(fix_in_a_case)
+        return
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.Block {
+        fix_in_a_block(statement)
+    }
+}
+
+func fix_in_a_case(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase) {
+    fix_in_a_block(switch_case.body)
+}
+
+# ../../../../../spite_documentation/markup.md#a-prop-that-gives-the-default-is-removed
+func fix_in_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
+    fallback element
+    var index = 0
+    while index < element.written_attributes.count() {
+        var prop = element.written_attributes[index]
+        var answer = rule.check(element, prop, symbols, file.namespace)
+        if answer.is_fixable() {
+            element.written_attributes.remove_at(index)
+            tell_the_removal(element, prop)
+        } else {
+            index = index + 1
+        }
+    }
+    element.children.each(fix_in_a_child)
+}
+
+func tell_the_removal(
+    element: AbstractSyntaxTree.Shapes.Markup.Element,
+    prop: AbstractSyntaxTree.Shapes.Markup.Attribute,
+) {
+    var printer = Printers.Spite.MarkupPrinter()
+    var written = printer.attribute_text(prop)
+    var text = "'{written}' gives '{prop.name}' the default '{element.tag}' already has; removed it"
+    var problem = Diagnostics.Problem(file.path, prop.line, text)
+    problem.class_name = class_name
+    problem.function_name = function_name
+    problem.is_fix = true
+    found.append(problem)
+}
+
+func fix_in_a_child(child: AbstractSyntaxTree.Shapes.Markup.Child) {
+    if child.kind == 'element' {
+        fix_in_an_element(child.element)
+        return
+    }
+    if child.kind == 'statement' {
+        fallback child.statement
+        fix_in_a_statement(child.statement)
+    }
+}

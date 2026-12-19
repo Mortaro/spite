@@ -106,9 +106,11 @@ func HighPassList(plan: BuildPlan) {
     var trimmed_buffers = HighOptimizationPasses.TrimmedBuffers.Pass()
     passes.register(trimmed_buffers)
     register_what_a_function_alone_cannot_know()
-    var reload_reaches_moved_objects = Proofs.ReloadReachesMovedObjects.Proof()
-    var proving_moved_objects = HighOptimizationPasses.Proving(reload_reaches_moved_objects)
-    passes.register(proving_moved_objects)
+    if plan.has_a_running_program {
+        var reload_reaches_moved_objects = Proofs.ReloadReachesMovedObjects.Proof()
+        var proving_moved_objects = HighOptimizationPasses.Proving(reload_reaches_moved_objects)
+        passes.register(proving_moved_objects)
+    }
     if whole {
         var steady_singleton_attributes = Proofs.SteadySingletonAttributes.Proof()
         var proving_steady_attributes = HighOptimizationPasses.Proving(steady_singleton_attributes)

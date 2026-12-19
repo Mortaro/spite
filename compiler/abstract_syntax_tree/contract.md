@@ -10,7 +10,7 @@ The step from a file's text to its tree, once per class file.
   on at the next safe point. A text's holes are read by a parser of their own, kept as a `Hole`.
 - `shapes`: the tree, data only (declarations, expressions, statements, types), and the `Unfit` pieces.
 - `walk`: the walks over a tree that rules and fixes share.
-- `markup`: tags (JSX, D2300). `desugar` (after the file's reading fixes are written) hands the tree to
+- `markup`: tags (JSX, D2300). What a reloading build adds to the desugared code is the plan's `LiveSettings` (`markup/live_settings.spite`, [ARCHITECTURE.md](../../ARCHITECTURE.md#markup-is-given-its-live-hooks-by-the-plan)). `desugar` (after the file's reading fixes are written) hands the tree to
   `validators/abstract_syntax_tree/markup`, then `Desugarer` replaces every tag with the statements it stands for, so no
   stage after this one meets a tag. `VisibleTypes` reads what the file declares; `Children` splits a tag's children into
   runs. The parser keeps a tag on its `return` or `var` statement (`markup`); the lexer marks a tag's tokens

@@ -389,7 +389,8 @@ one per write and joined again once copies are read through); then direct calls 
 and the cleaning again on the functions it changed; then, on every function again, leaving out the counts of data
 constants, releasing in place, vector loops,
 and the last shaping of blocks, live values and copy coalescing. A build that swaps code (`--hot-reload`, `--repl`,
-`--repl-port`) runs none of them (`LowOptimizationPasses.run`, D3746, extending D3624): the lowered code goes straight
+`--repl-port`), and a held development build (`--development --hot-reload=false`, spite_compiler#946), runs none of
+them (`LowPassList`, D3746, extending D3624): the lowered code goes straight
 to the generator, so it starts fast and a reload can tell a function unchanged from its lowered code
 ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-writes-only-the-functions-whose-lowered-code-changed)).
 
@@ -438,6 +439,42 @@ primitives, a switch or another concern makes one over the same state as a local
 a singleton, and `conversions` the conversions, boxing, shape calls and the checks of decimals and ranges. The
 collaborators that write one kind of function (`working`, `settling`, `callbacks`, `list_reads` and the rest) take the
 `FunctionLowering` they write into and reach its fields through `lowering.state`.
+
+### The lowering is given its settings
+
+Where a build that swaps code lowers a program differently, the lowering reads a setting the plan gives it, never the
+mode: `BuildPlan.lowering_settings()` fills a `LowIntermediaryRepresentation.LoweringSettings`, which the lowering keeps
+on the program (`program.settings`; D4531, spite_compiler#863). Each is what a plan that swaps code needs, since a reload
+replaces code and state the build cannot see:
+
+| setting | read by | a plan that swaps code |
+|---|---|---|
+| `shares_the_empty_room` | `values.spite`, `statements.spite`, `intrinsics.spite` ([an empty list holds no room of its own](OPTIMIZATIONS.md#an-empty-list-holds-no-room-of-its-own)) | false: each list makes its own |
+| `follows_parameters` | `unreached_holders.spite` ([a store into an object no object holds closes no cycle](OPTIMIZATIONS.md#a-store-into-an-object-no-object-holds-closes-no-cycle)) | false: a reload makes calls this build does not see |
+| `marks_every_suspect` | `lowering.spite` | true: every closing store marks its suspect |
+| `frees_every_cycle_at_the_end` | `lowering.spite` | true |
+| `passes_foreign_faults` | `lowering.spite` (the fault handler) | false: a fault is reported, never passed back to a foreign caller |
+| `names_its_state` | `lowered_program.spite` (`name_state`, [the manifest](HOT_RELOAD.md#the-manifest)) | true |
+| `settles_after_a_reload` | `intrinsics.spite` (the call of `_reload_settle`) | true |
+
+`checks_the_memory` is not the mode but the `--debug-memory` option: the lowering counts and checks every allocation and
+reports the memory at the end.
+
+### The lowering is given what a development build adds
+
+What only a build that swaps code lowers is a `LowIntermediaryRepresentation.LoweringAdditions` the plan hands the
+lowering (`BuildPlan.lowering_additions()`, D4531, spite_compiler#864). `development/reload_additions.spite` counts
+every allocation in a very large program, and otherwise lays out the blocks a reload walks
+([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)) and, in a build
+with a session or one whose code reads its live allocations, counts in each thread's allocator state
+([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-session-counts-its-memory-in-each-threads-state)). A release build counts
+every allocation when its code reads its live allocations. It lays out the
+reload point (the prompt's flag and objects, the check point, the crash rescue rooms, the stop of every thread); in
+`_start` it starts the reloader and its alarm thread before the entry, serves the prompt after it in a build with a
+session, stops the check points before the entry object is let go, and ends the pieces through `_ends`, which a
+reload can swap; and after the fault handler it writes the stack guard and the settling a reload runs, with the fills, texts and defaults it
+reads again ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes)).
+`low_intermediary_representation/no_additions.spite` adds nothing. The lowering does not ask which one it was given.
 
 ## A checked operation is two instructions
 
@@ -508,8 +545,9 @@ classes are read and merged in the order nested calls took. Every step moves an 
 files, and a reading is added only for a file not yet read, so the steps end without a cap.
 
 Only what a reading names is read (#694), unless `--check` asks for everything (#702). `read_the_program` and
-`read_the_packages` go through `read_or_note`: a file of the program's folder, of a folder it loads or of a package
-is read when `reads_every_file` (`--check`, or a session without hot reload) or when it reopens a class declared outside its root; any
+`read_the_packages` go through the plan's reading's `read_or_note`: a file of the program's folder, of a folder it loads
+or of a package is read when the reading is `EveryFile` (`--check`, or a session without hot reload) or when it reopens
+a class declared outside its root; any
 other one is left unread, and when the entry's loads are judged its tokens are lexed for the mentions alone, so the
 judgement stays the one a reading would give. `follow_the_root` lexes a root's files and
 parses only the ones that write a `load`, and applies those loads. When a build leaves files unread, it does this for
@@ -715,7 +753,7 @@ call keeps (in the order values take them), the scratch registers a value may ho
 calls, the first decimal register a call keeps (16 when none is kept), and the room a caller leaves above its
 arguments (the shadow space).
 
-`x64/allocation.spite` is the allocator's entry: its lists live in one object, `AllocationState` (`allocation_state.spite`), and
+`x64/allocation/allocation.spite` is the allocator's entry: its lists live in one object, `AllocationState` (`allocation_state.spite`), and
 `allocate` calls the phases by name, each a class of its own that reads and fills those lists through the state it is given:
 `lay_out_the_blocks` and `find_the_flow` (`block_flow.spite`: block layout, positions, edges, reachability, loop depths),
 `read_the_operands` (`operand_readings.spite`: counts, constants, decimals), `fold_the_addresses` (`address_folds.spite`: fused
@@ -726,6 +764,92 @@ what the emitter asks once the registers are placed (`home_of`, `moves_on_the_ed
 `NoAllocation` (`no_allocation.spite`) is the state a phase holds until its constructor is given the real one, so making a phase
 builds no lists. Each phase reads what the ones before it filled. The layout runs first because the emitter reads it for a function
 the rest skips, and liveness runs after the flow because it walks the blocks in layout order.
+
+### A call shape and a value allocation are chosen by the plan
+
+Two things a build that swaps code writes differently are implementations of one contract each, declared in
+`generators/x64/x64.spite`, and the plan hands the target the one it chose (`BuildPlan.call_shape()` and
+`value_allocation()`, D4531, spite_compiler#863); no emitter, executable writer or allocator asks the mode:
+
+- **`CallShape`**: how a function starts and how a call of a shared routine is noted. `x64/direct/` starts a function
+  aligned to 16 bytes, notes nothing and keeps the constants in a read-only section. `x64/slotted/` aligns each
+  function to 32 bytes and starts it with `jmp [slot]`, a slot of eight bytes of data it names `slot.<key>`, and
+  keeps the slots and body offsets the executable fills and a reload library writes
+  ([HOT_RELOAD.md](HOT_RELOAD.md#the-parts)); it notes each call of a routine so a reload can find it, and keeps
+  every label writable. A target writes a reload host when the shape wrote slots.
+- **`ValueAllocation`**: `x64/allocation/registers.spite` allocates registers (`Allocation.allocate`);
+  `x64/allocation/own_slots.spite` gives each value its own frame slot and stops there
+  (`Allocation.give_each_value_its_slot`, [HOT_RELOAD.md](HOT_RELOAD.md#a-development-build-keeps-each-value-in-its-own-frame-slot)),
+  as `allocate` does for a resumable function.
+
+A plan that swaps code chooses `Slotted` and `OwnSlots`, a held development build `Direct` and `OwnSlots` (it is
+the same plain translation, spite_compiler#946), and every other plan `Direct` and `Registers`, which write the bytes
+a release build wrote before.
+
+### The allocator keeps its blocks plainly or walkably
+
+The small-block allocator each target writes (`small_blocks.spite`) keeps its chunks and large blocks through a
+`Generators.X64.BlockKeeping` (`generators/x64/x64.spite`) the plan picks from the lowered program
+(`BuildPlan.block_keeping(low)`, D4531, spite_compiler#864). `x64/plain_blocks.spite` lays out the allocator's state
+itself and lists nothing. `x64/walked_blocks.spite`, for a lowering that laid out blocks to walk, takes the state the
+lowering made, keeps each block's class tag, and links every chunk and large block into lists a reload walks to find
+the running program's objects ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)).
+A plain keeping also says whether each allocation is counted (`counts_each_allocation`, for a lowering that counts the memory: the tracked routines, no inlined blocks, the class id in the header). Both write their code through `x64/routine_code.spite`. The allocator itself never asks which it was given.
+
+### Markup is given its live hooks by the plan
+
+The markup desugarer writes plain code; what a build that reloads adds to it is a set of settings the plan hands it
+(`BuildPlan.live_settings()`, an `AbstractSyntaxTree.Markup.LiveSettings`, D4531, spite_compiler#864): tags named by
+their place so a reload finds them again (`names_tags_by_place`), every brace kept as a piece a reload runs again
+(`keeps_every_brace_live`), every setter kept (`keeps_every_setter`), the writes dispatched through `_live_written`
+(`dispatches_the_writes`), an assembling constructor run again when the tags change (`assembles_again`), tags a
+maker passes kept (`passes_tags_again`), and the `_live_reload` pings and their listeners (`listens_to_reloads`)
+([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-that-changes-the-tags)). A `--hot-reload` or `--repl` build turns them all
+on; every other build none, and writes the code a release build wrote before. The desugared entry of the cache is
+kept under them.
+
+### The plan chooses which files are read
+
+Which of the program's files the symbols stage reads is a `Symbols.ProgramReading` the plan hands it
+(`BuildPlan.program_reading()`, D4531, spite_compiler#864). `symbols/reached_files.spite` starts from the program's
+root, follows the loads, and reads a file only once something names it or it reopens a class from outside; the
+rest is only noted for its mentions. `symbols/every_file.spite`, for `--check` and for a session without hot reload
+(`--repl --hot-reload=false`, whose lines are compiled against the files as the program loaded them), reads every file
+of the program; a hot-reload build, a session included, reads as a release build does (D4855, #926).
+
+### The plan chooses what a build writes
+
+Once the generator has run, `outputs/outputs.spite` hands the program to an `Outputs.ProgramWriting` the plan chose
+(`BuildPlan.program_writing()`, D4531, spite_compiler#864). `outputs/executable_writing.spite` writes the crash map,
+the executable and its class names and runs the program when asked. `outputs/hosted_executable_writing.spite`, for a
+plan that swaps code on Windows, also writes the reload host and keeps the build for the compile server
+([HOT_RELOAD.md](HOT_RELOAD.md#the-manifest)). `outputs/reload_writing.spite`, for the reload plan, writes the reload
+library and tells what it changed ([HOT_RELOAD.md](HOT_RELOAD.md#the-parts)). Whether the sources are kept after
+lowering is the writing's answer too (`reads_the_sources`): the two that write a host or a reload read them.
+
+### A session is wired in by the plan
+
+A build that swaps code adds the reloader (`Spite.ReloadPoint`) to the program once the builder is quiet, through the
+`Development.Reloading` the plan picks (`BuildPlan.reloading()`: `development/added_reloader.spite`, or
+`development/no_reloader.spite`, which adds nothing); the builder does not ask whether the build swaps. Whether the
+program also takes lines at a console or a port is a `Development.SessionWiring` (`development/development.spite`)
+the plan hands the builder (`BuildPlan.session()`, D4531, spite_compiler#864). `development/session.spite` writes the
+typed session and its typed lines, holds the program in `start`, starts the loop on the console or on a port (the one
+asked, or one it chooses and leaves in `<program>.repl_port`), and makes `serve` the program's prompt;
+`development/no_session.spite` writes a `start` with no program and nothing else. The builder and the reload point's
+source writer (`building/reload/source.spite`) never ask whether there is a session.
+
+### A class layout is packed or movable
+
+Where a class's attributes sit is decided by `high_intermediary_representation/layout/layout.spite` (`Layout`, made
+by the `layouts_by_use` pass) through a `Layout.ClassPlacing` the plan hands it (`BuildPlan.class_layout()`, D4531,
+spite_compiler#863). `layout/packed.spite` lays out every class in place and seeds no class id. `layout/movable.spite`,
+for a plan that swaps code, seeds the class ids from the running program and lays out each of the program's own
+classes to move ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes)): an attribute keeps the
+place the running program gave it, a new one takes a hole or the end, and the size leaves room to grow. The running
+layouts it reads are those of the running program's host (`ProgramModel.running`, an empty host when nothing runs
+yet, [HOT_RELOAD.md](HOT_RELOAD.md#a-reload-reaches-only-what-the-running-program-has)). No other line of
+the layout asks the mode.
 
 ### The Linux target
 

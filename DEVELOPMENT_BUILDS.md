@@ -129,10 +129,10 @@ with and the next build hits it (spite_compiler#889).
 
 ### Where it lives
 
-Per user, per machine, one tree per compiler digest:
-
-- Windows: `%LOCALAPPDATA%\Spite\cache\<compiler digest>\`
-- Linux: `$XDG_CACHE_HOME/spite/<compiler digest>/`, else `~/.cache/spite/<compiler digest>/`
+In the folder `--cache-path` names, one tree per compiler digest (D5009, spite_compiler#897): the program's own
+`.spite/cache/` by default, or a folder several programs name, which they then share. The flag, `CACHE_PATH` in the
+environment or the program's `.env` set it, like any other setting. The sweep removes only a compiler's tree (a folder
+holding `last_used`), so a folder named for the cache that holds other things keeps them.
 
 Inside a compiler's tree:
 
@@ -547,6 +547,34 @@ The read also found inconsistencies the plan removes by construction: `split_cla
 | `building/context.spite:4`, `:376`; `building/reload/source.spite:4`, `:176` | `Environment` | settings from the plan |
 | `builder.spite:98-121`, `building/checkpoint.spite`, `model_checkpoint.spite` | the check of unreached functions mutates shared state and puts it back | unneeded once building one function writes only its own entry; both files go |
 
+### A function's lowering writes only its own unit
+
+Step 5 (spite_compiler#867). Lowering one built function writes a `LoweredUnit`
+(`low_intermediary_representation/lowered_unit.spite`), never the program:
+
+- its data, under labels of its own (`-2 - index`), and the pointers, constant marks, text sizes and state names on them;
+- what is made once per program, asked by name: a text, a class object, a singleton's slot, the empty room
+  (looked up in the unit, then in what the program held before any function was lowered);
+- the functions it writes, with each function made once per program (a settling check, a held owner's entry, the
+  callback place taker) and everything written while making it;
+- the singletons' makers it calls, by name only (`WantedMaker`): a maker is lowered once for the program after the
+  units are joined, not once per function that asks for its singleton;
+- its notes (handed calls, foreign sites, logged calls, unguarded keys) and flags.
+
+`Lowering` lowers every built function into its unit (`map`), then `UnitJoin` joins the units in the order of the
+built functions: each label gets the next program label unless the program already holds what it names, a function
+made once that the program already holds is left out with what its making wrote, and the instructions are relabelled.
+Then every maker a joined unit wanted, first wanted first, is lowered in a unit of its own and joined the same way;
+a maker that calls another singleton's maker adds it to the end of that list.
+The labels come out as one function after the other would have given them, with the makers after every built
+function, whichever thread lowered which unit.
+Names the lowering makes up are the function's own: `_parallel_<function>$<n>`, `_called_from_c_<function>$<n>`,
+`_make_<singleton slot>` (in every build).
+
+The builder numbers per function as well: its temporaries and its literal classes' first names start again for each
+function, a crash site is kept with its function and the crash map is sorted, and a copy knowing its values or a walk
+of a `type` is named by a digest of what it is, not by how many came before.
+
 ### File budgets
 
 - New: `build_plan/` about 4 files under 300 lines; `cache/` about 6 files under 400; `development/` about 10
@@ -572,7 +600,7 @@ The read also found inconsistencies the plan removes by construction: `split_cla
    `development`, `swaps`, `holds`, `translates_alone` and the names the stages hold the mode in, outside
    `build_plan/` and `command_line/` (its header has the rule). The count may only go down; by the script's rule it
    starts at 260 (the appendix's 228 plus the predicates wrapping `Inspection` and lines the read missed), is 188
-   after step 2a, and ends at 0.
+   after step 2a, and reads 0 since train nr6 (spite_compiler#864).
 4. **Cache on equals cache off.** Each check above runs once with an empty cache and once with a warm one.
 
 ## 10. Steps
@@ -618,7 +646,7 @@ Still needed and not changed by #860 (as the issue's list says, with corrections
    check the rest after start, as D4439 did for the judging proofs until D4671. Then a mistake only one copy makes is
    told on the console after start (or stops the program at that copy's first call) instead of before it. The design
    takes the first choice: no result differs, ever. With the cache, it costs once per content.
-2. **Generated names in release executables change once** (needs him). Step 5 numbers temporaries and literal names
+2. **Generated names in release executables change once** (settled as D4870, to confirm). Step 5 numbers temporaries and literal names
    per function instead of per program. Release programs behave the same, but their bytes and `.functions` names
    change once, so step 5's identity check compares behaviour, and the byte check starts again from it.
 

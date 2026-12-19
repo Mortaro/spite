@@ -199,8 +199,8 @@ before it reads a `reload_call`. `Spite.ReadEvaluatePrintLoop` then keeps the li
 ## A reload writes only the functions whose lowered code changed
 
 A build that swaps code runs no low pass (D3746), so a function's machine code follows from its lowered code alone.
-Every such build digests each lowered function (`UnchangedFunctions`: the printed low representation, its flags and
-its place) and the manifest keeps the digest (`lowered <key> <digest>`). A reload still builds and lowers the whole
+Every such build digests each lowered function (`UnchangedFunctions`, run by the driver and the compile server only
+for such a plan: the printed low representation, its flags and its place) and the manifest keeps the digest (`lowered <key> <digest>`). A reload still builds and lowers the whole
 program, then leaves out of the emission every function whose digest equals the running one: the program already
 runs that code, so only the rest is allocated, emitted and compared. A call into a function left out is resolved
 through the manifest like any call into the running program (`Fixups.fix_a_call` leaves it to the reload library),
@@ -497,7 +497,8 @@ as a full compile does, so a question that breaks the quick path still gets the 
 The first build of a development run (a plain `spite`, `--hot-reload`, `--repl` or `--repl-port`, and of such a `--build`) prints one line on the
 error stream as it enters each phase, with the seconds since the compile started: `spite --hot-reload: reading the
 program (0 s)`, then `resolving names`, `building`, `proving`, `cleaning the built code`, `lowering`, `noting what a
-reload compares` and `writing the executable` (`Diagnostics.Progress`, spite_compiler#803). While it builds, a line
+reload compares` and `writing the executable` (`Diagnostics.Progress` through the `ShownProgress` the plan picks for a
+development start, `QuietProgress` otherwise; spite_compiler#803, #864). While it builds, a line
 at most every 10 seconds says how many functions are built, how many wait and the last one built
 (`spite --hot-reload: building, 5120 functions built, 312 waiting, last Game.Hero.update (95 s)`), so a stuck build
 can be told from a slow one, and a build that keeps making new functions shows which (spite_compiler#857). A big program's first build
@@ -529,7 +530,9 @@ on (spite_compiler#742, D4160). A build that swaps code keeps two rescue records
 that armed it, the stack pointer and the address to go on at, and the registers a call keeps (`rbx`, `rbp`, `rsi`,
 `rdi`, `r12` to `r15`, `xmm6` to `xmm15`). Every way a crash ends the program (the stop routine, a stop written in
 place, a library that cannot be opened, a native fault after its report) calls the routine `_crash_rescue` instead
-of `ExitProcess` in such a build (`RuntimeRoutines.exit_after_a_crash`). It takes the armed record of the crashing
+of `ExitProcess` in such a build (`RuntimeRoutines.exit_after_a_crash` asks the generator's `CrashRescuing`, which the plan
+chooses: `RescuedCrashes` writes the rescue routines and calls `_crash_rescue`, `StoppedCrashes` writes none and calls
+`ExitProcess`, `BuildPlan.crash_rescuing()` for Windows and `linux_crash_rescuing()` for Linux, each generator its own pair). It takes the armed record of the crashing
 thread whose stack pointer is the deepest, opens the crash gate the thread holds (`crash.gate`, so other threads go
 on), disarms it, puts the kept registers back and goes on at its address; with no such record it ends the program
 as before. Other builds write none of this: their code is unchanged (identity).
@@ -567,6 +570,11 @@ as before. Other builds write none of this: their code is unchanged (identity).
   code it ran before: save again to reload`. The program then goes on after that check point with the code it ran
   before. What the crashed code already wrote stays written. The compile server built the new code, so the next
   save is compiled in full.
+
+The lowering reaches the rescue through `LowIntermediaryRepresentation.CrashRescue`, held on the lowered program:
+`NoRescue` unless the development additions lay out the rescue rooms, which put `Development.RescuedCrashes` there.
+The fault report, a `crash` statement, a function value's call, the reload check point and the list of written
+functions ask it, so no stage tests whether the rooms are there.
 
 ## A compile server answers a typed line
 
@@ -636,6 +644,12 @@ call of a written function must go to a function the reload writes or the progra
 but the program's build left out (nothing called it) lowers that function too, and so on for what it calls
 (`QuickReload.wrote_the_reload`); a call that still goes nowhere is answered `full`, naming the function, instead of
 ending the server while it answers.
+
+What the running program has reaches the stages as `ProgramModel.running`, a `RunningProgram` the command line gives
+(`CommandLine.running_program()`): `RunningHost` holds the manifest the program wrote, `NoRunningProgram` stands for
+a build with nothing running, whose host is empty (no stubs, layouts, defaults, digests or unread defaults, so the
+reload fills, the text settles and the settling find nothing to do) and which proves every attribute
+([PROOFS.md](PROOFS.md#a-reload-keeps-only-what-the-running-program-proved)). No stage asks whether a program runs.
 
 ## A save of the same bytes is unchanged
 
@@ -828,7 +842,11 @@ evaluate. So the checks after the swap accept what the plain build accepts.
 ## A development build runs no optimisation pass
 
 A build that swaps code runs no low pass over any function, the standard library's included (D3746, D4433: a
-development build is a plain translation and answers at once; only a release build takes the time to optimise).
+development build is a plain translation and answers at once; only a release build takes the time to optimise). A
+development build that does not swap (`--development --hot-reload=false`) runs none either: it holds every function,
+since a program that asks for functions by name (`Seat.functions["spend"]`) may reach any, and optimising each of
+them took a program with one `FunctionDeclaration` 560 s and 20 MB, where its release build took 7 s
+(spite_compiler#946). `LowPassList` registers the passes only when the build does not hold its functions.
 D3751's cleaning of the library functions after the digests is gone with it: it cost about a tenth of a first build
 (4 s of 37 on Slop's hot_reload_check) for library code that runs fast enough unoptimised while a program is being
 written. The digest is of the lowered code, so a reload compares unoptimised code and leaves out every function the
@@ -836,8 +854,8 @@ program already runs.
 
 ## A development build keeps each value in its own frame slot
 
-A build that swaps code gives every value of a function its own frame slot and finds no lives
-(`Allocation.keep_each_value_in_its_slot`, set by the emitter for `program.hot_reload`), as a resumable function
+A build that swaps code, and a held development build, gives every value of a function its own frame slot and finds
+no lives (`Allocation.OwnSlots`, which the plan chooses for a build that holds its functions, [ARCHITECTURE.md](ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan)), as a resumable function
 always has: no register allocation, no live sets, no shared slots (D4439, spite_compiler#810). The live sets were sets
 of register and block pairs, and an unoptimised generated body of a big program (a slice of 69 pods) grew one past
 268 million entries. Each instruction now reads its operands from the frame and writes its answer back, so

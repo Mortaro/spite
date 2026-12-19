@@ -1388,7 +1388,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   object's attributes as its defaults and functions write them; a text constant as the `String` and `Buffer` the
   lowering writes, its length and bytes, marked never to be written); a decimal and anything read through an object
   it did not make are not. It follows `if`s and loops by their conditions and calls into a function of an object it
-  made or a text constant, the library's included. A compiler intrinsic (a library function with no body) is
+  made or a text constant, the library's included; a call through a `type` on such an object runs the function of
+  the class it holds (spite_compiler#864). A compiler intrinsic (a library function with no body) is
   answered by `closed/intrinsics.spite` from what the lowering makes of it, `LowIntermediaryRepresentation.Lowering.Meanings`
   (the one `Arithmetic` a number intrinsic is, the `Load` or `Store` a buffer access is, a list's item size, the
   bounds a narrowing checks, the numbers a text constant holds), which the lowering itself emits from, worked out by
@@ -1415,7 +1416,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `value.spite`, `object.spite` and `cell.spite`), reading `low_intermediary_representation/lowering/meanings.spite`
   and `low_intermediary_representation/numbers.spite`; asked by `quiet_values.spite` for the defaults `replaced_defaults` drops, when a making is not
   quiet by [the rules above](#a-quiet-value-changes-nothing-handed-in-and-never-halts).
-- **Checked by**: tests/default_replaced_runs_on_what_it_makes, tests/default_replaced_runs_through_its_own_buffer,
+- **Checked by**: tests/default_replaced_runs_on_what_it_makes, tests/default_replaced_runs_through_a_shape_call, tests/default_replaced_runs_through_its_own_buffer,
   tests/default_kept_runs_into_a_crash.
 
 ### The one class a `type` admits
@@ -2017,7 +2018,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   holds an object, a union or a `type` (the only ones the rule above picks): any other is answered from
   [the proof below](#children-that-never-outlive-their-owner-point-back-without-a-count) alone, so a `--check` whose
   deep copies ask only about lists and numbers never reads them; the shared back word in
-  `high_intermediary_representation/layout.spite` (`place_the_shared_back_words`).
+  `high_intermediary_representation/layout/layout.spite` (`place_the_shared_back_words`).
 - **Checked by**: tests/parent_back_reference, tests/back_reference_two_functions, tests/back_reference_calls,
   tests/back_reference_two_levels, tests/a_back_reference_found_many_calls_down (73 calls down),
   tests/back_reference_other_way_six_parts_deep, tests/back_reference_six_parts_deep,
@@ -2225,7 +2226,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   value) is the next rule's.
 - **Lives in**: `high_intermediary_representation/building/function_comparers.spite`, `building/calls.spite`
   (`observer_intrinsic`), `high_optimization_passes/unsubscribed_observers/held_subscribers.spite`,
-  `low_intermediary_representation/lowering/held_owner_entries.spite`, `high_intermediary_representation/layout.spite`.
+  `low_intermediary_representation/lowering/held_owner_entries.spite`, `high_intermediary_representation/layout/layout.spite`.
 - **Checked by**: tests/an_observer_reader_holding_its_list_is_freed, tests/an_observer_lets_go_of_freed_readers,
   tests/an_observer_reader_subscribing_its_attribute_is_freed, tests/an_observer_reader_subscribing_a_local_is_freed,
   tests/an_observer_reader_subscribing_from_a_list_is_freed, tests/an_observer_reader_kept_by_a_function_is_freed.
@@ -2261,6 +2262,24 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `building/assignments.spite`, `building/calls.spite`.
 - **Checked by**: tests/an_observer_reader_subscribing_from_a_list_is_freed,
   tests/an_observer_reader_kept_by_a_function_is_freed.
+
+### An if on a late answer builds only the branch it keeps
+
+`function_waits`, `function_writes_parameter` and `is_stateful` asked of a class the compiler knows are late answers:
+they depend on every built body (D673). An `if` whose condition asks one builds only the branch the answer keeps, as
+`has_function` and `argument_count` already do (D4800, D4875, spite_compiler#165 and #166), so a branch that can never run
+for a class need not compile for it. `$kind.is_stateful` is folded where it is read, to the same answer the class
+object's fill gives.
+
+- A function whose `if` asks a late answer waits until the rest of the program is built (`Building.LateAnswers`, as a
+  reader of a key map waits for the key maps). Each monomorphised copy waits on its own: only copies that ask wait.
+- When the building is quiet, the waiting functions are built once on a checkpoint, with every mistake held, only to
+  find what they ask about (`find_the_late_questions`); everything is put back and the asked functions are built.
+- At the next quiet point the answers come from the bodies built so far (`decide_the_late_answers`, the same study the
+  compile-time facts proof makes), and the waiting functions are built with each such `if` decided. A function that
+  asks about another waiting function waits for it.
+- The compile-time facts proof answers every question again once every function is built. An answer that differs
+  from the one that chose a branch is refused: the branches it decides change the answer.
 
 ### A function taken only as a replaced default is never compared
 
@@ -2880,8 +2899,10 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   the loop runs as one band, in order, so the bands never make one (D4908). In a walk its making is followed as any
   other, and it is refused when its end at exit may run a `drop` (the bands could make two singletons in another
   order, and they end in the reverse order).
-  Refused: a write into a singleton, a foreign call, a function value, a call
-  through a shape, a wait or a handle, recursion, and a function the compiler supplies outside that list. A block
+  A call through a shape is a call to each class that fills it, and a pass may turn an object it made into a shape
+  ([a shape is a call to each class that fills it](#a-shape-is-a-call-to-each-class-that-fills-it)).
+  Refused: a write into a singleton, a foreign call, a function value, a shape filled by a function the compiler
+  supplies, a wait or a handle, recursion, and a function the compiler supplies outside that list. A block
   that only ends the program (a `crash` and its report) is not studied: the pass may halt (D1747).
   A `contains` of a shared list stays a read: [a list used only as a set](#a-list-used-only-as-a-set) keeps no
   index for a list that code run at once searches, unless the pass made that list itself. In a loop over a list's
@@ -3058,10 +3079,11 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Status**: built for loops over a list's positions (spite_compiler#788, D4902).
 - **Rule**: a pass may write attributes of the object whose function holds the loop (its own object, not a
   singleton) when every attribute it writes there is written before it is read on every path through a pass,
-  following calls on the same object. Each band then works on a copy of the object: a copy is made once before the
-  split, each band copies it again and runs its passes on that copy, and the band that runs the list's last
-  position writes the attributes back into the object, so after the loop the object holds what the last pass left
-  there. An attribute a pass may leave unwritten is allowed only when nothing reads it after the loop before
+  following calls on the same object. When the loop splits into bands, each band works on a copy of the object: a
+  copy is made once before the split, each band copies it again and runs its passes on that copy, and the band that
+  runs the list's last position writes the attributes back into the object, so after the loop the object holds what
+  the last pass left there. A loop that runs as one band (a short list, or a guarded singleton not yet made) runs its
+  passes on the object itself and makes no copy, so a short loop called often costs what the loop as written costs. An attribute a pass may leave unwritten is allowed only when nothing reads it after the loop before
   writing it again: no other object reads it, and no function of the class reached from outside reads it first.
   The own object is not handed on (passed, kept, compared or answered), the attributes it writes are read only
   through it, and neither its class nor what those attributes hold has a `drop` that does work, so the copies are
@@ -3079,6 +3101,24 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   `banded_loops/own_copies.spite`, `banded_loops/position_loops.spite` (`claim_the_chunks`, `driver`).
 - **Checked by**: tests/band_own_object_copied, tests/band_own_object_read_first_runs_in_order,
   tests/band_own_object_keeps_a_number_nothing_writes.
+
+### A shape is a call to each class that fills it
+
+- **Status**: built for the band proof (spite_compiler#860 box 3, train nr6, D4882).
+- **Rule**: the program is whole, so every class that fills a shape is known (`ProgramModel.fillers_of`, the list the
+  lowering dispatches over). A call through a shape is studied as a call of that member on each filling class, with
+  the receiver's and the arguments' origins, and its answer joins theirs; a class that fills the member with an
+  attribute is a read of that attribute on the receiver. It is refused when no class fills the shape, a class fills it
+  with a function the compiler supplies, or an attribute fills a member that is handed arguments. Turning an object the pass made
+  into a shape keeps it the pass's own (`into_shape` of a fresh object is fresh); an object the pass did not make is
+  refused when it becomes a shape, since its shape may reach what the bands share.
+- **Buys**: bands for passes whose objects hold a shape chosen when they are made, such as a `LoweredProgram`'s
+  `header`, `rescue` and `check_pointing`, which the plan picks once (D4531) and the low passes read per function.
+- **Missing**: a shape value the pass did not make; a member a function the compiler supplies fills.
+- **Falls back**: the pass runs in order, and the optimization report names the shape member or the conversion.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_shape_call`,
+  `origin_of_a_shaped_object`).
+- **Checked by**: tests/band_passes_call_through_a_shape.
 
 ### A singleton that remembers answers is read under its lock
 
@@ -3609,7 +3649,8 @@ texts in at most 3, so the other limits never stopped a loop.
   keep the code the program runs.
 - **When it does not apply**: the whole program is still compiled to find which functions changed: compiling only
   the changed classes against the manifest's facts is to build.
-- **Lives in**: `proofs/reload_changed_classes`.
+- **Lives in**: `proofs/reload_changed_classes`, listed only by a plan with a running program
+  (`BuildPlan.has_a_running_program`, D4872).
 - **Checked by**: tests/hot_reload_swaps_a_function (a save that changed nothing answers `unchanged`), hot_reload_watches_saved_files.
 
 ### A reload reaches every object whose attributes it changes
@@ -3630,6 +3671,6 @@ texts in at most 3, so the other limits never stopped a loop.
   move first, or the reload is refused and the program keeps all of its code.
 - **When it does not apply**: a build without `--hot-reload` has no reload.
 - **Lives in**: `proofs/reload_reaches_moved_objects`, registered after `lent_attributes` through
-  `HighOptimizationPasses.Proving`.
+  `HighOptimizationPasses.Proving`, only by a plan with a running program (`BuildPlan.has_a_running_program`, D4872).
 - **Checked by**: tests/hot_reload_takes_new_attributes, tests/hot_reload_moves_objects_to_new_attributes,
   tests/hot_reload_refuses_attributes_past_the_room.

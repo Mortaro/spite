@@ -45,7 +45,18 @@ func has_the_same_members(members: List<String>, others: List<String>): Boolean 
     return true
 }
 
+# ../../../spite_documentation/classes_and_files.md#a-union-or-type-two-classes-declare
 func written_members_of(declared: Model.Type): List<String> {
+    var known = state.written_members[declared.name]
+    if known {
+        return known
+    }
+    var members = members_as_written(declared)
+    state.written_members[declared.name] = members
+    return members
+}
+
+func members_as_written(declared: Model.Type): List<String> {
     var members = List<String>()
     var parts = declared.name.split(".")
     var simple = parts.remove_last()
@@ -62,7 +73,7 @@ func written_members_of(declared: Model.Type): List<String> {
             add_the_written_members(members, declaration, owner)
         }
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration and declaration.name == simple {
-            add_the_written_signatures(members, declaration)
+            add_the_written_signatures(members, declaration, owner)
         }
         index = index + 1
     }
@@ -90,6 +101,7 @@ func add_the_written_members(
 func add_the_written_signatures(
     members: List<String>,
     declaration: AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration,
+    owner: Model.ClassModel,
 ) {
     var index = 0
     while index < declaration.members.count() {
@@ -98,12 +110,12 @@ func add_the_written_signatures(
         var parameter_index = 0
         while parameter_index < member.parameters.count() {
             var parameter = member.parameters[parameter_index]
-            var parameter_text = written_type_text(parameter.declared_type)
+            var parameter_text = resolved_type_text(parameter.declared_type, owner)
             written.append(parameter_text)
             parameter_index = parameter_index + 1
         }
         var joined = written.join(", ")
-        var answer = written_type_text(member.result)
+        var answer = resolved_type_text(member.result, owner)
         var signature = "{member.name}({joined}): {answer}"
         if member.is_an_attribute {
             signature = "{member.name}: {answer}"
@@ -119,4 +131,42 @@ func written_type_text(written: Compiler.Type?): String {
     var printer = Printers.Spite.TypePrinter(written)
     var text = printer.text()
     return text.replace("Spite.", "")
+}
+
+# ../../../spite_documentation/classes_and_files.md#a-union-or-type-two-classes-declare
+func resolved_type_text(written: Compiler.Type?, owner: Model.ClassModel): String {
+    var text = written_type_text(written)
+    if not written or written.class != AbstractSyntaxTree.Shapes.Types.NamedType {
+        return text
+    }
+    var path = written.path.join(".")
+    var found = state.symbols.find(path, owner.file.namespace)
+    var name = path
+    if found {
+        name = found.namespace
+    }
+    if not written.arguments.is_empty() {
+        var arguments = List<String>()
+        var index = 0
+        while index < written.arguments.count() {
+            var argument = written.arguments[index]
+            if argument.is_type and argument.type_reference {
+                var inner = resolved_type_text(argument.type_reference, owner)
+                arguments.append(inner)
+            } else {
+                arguments.append(argument.text)
+            }
+            index = index + 1
+        }
+        var joined = arguments.join(", ")
+        name = "{name}<{joined}>"
+    }
+    if not written.asked.is_empty() {
+        var listed = written.asked.join(", ")
+        name = "{name}({listed})"
+    }
+    if written.is_nullable {
+        return "{name}?"
+    }
+    return name
 }

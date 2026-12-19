@@ -3,27 +3,27 @@
 var rules = Validators.CommandLine.HotReload.Validator()
 
 func check(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.model.reload_host
+    var host = high.model.reload_host
+    crash host
     crash high.layout
     var layout = high.layout
     var index = 0
     while index < high.model.order.count() {
         var model = high.model.order[index]
-        var running = high.model.reload_host.layouts[model.key]
+        var running = host.layouts[model.key]
         if running {
             var now = layout.described(model)
             var reload_answer = rules.check_a_layout(model, running, now)
             reload_answer.tell()
         }
-        judge_the_enums(high.model.reload_host, model)
+        judge_the_enums(host, model)
         index = index + 1
     }
-    judge_the_literals(high)
+    judge_the_literals(high, host)
 }
 
-func judge_the_literals(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.model.reload_host
-    var running_keys = high.model.reload_host.class_ids.keys()
+func judge_the_literals(high: HighIntermediaryRepresentation.HighProgram, host: Model.ReloadHost) {
+    var running_keys = host.class_ids.keys()
     var running = literal_counts(running_keys)
     var now_keys = List<String>()
     var index = 0

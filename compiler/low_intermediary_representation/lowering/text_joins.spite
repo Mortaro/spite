@@ -142,8 +142,7 @@ func constant_text(text: String): Lowered {
 }
 
 func constant_text_label(text: String): Integer {
-    var program = lowering.state.program
-    var known = program.constant_texts[text]
+    var known = lowering.state.known_text(text)
     if known {
         return known
     }
@@ -183,13 +182,12 @@ func constant_text_label(text: String): Integer {
         bytes[bytes_at + index] = code
         index = index + 1
     }
-    var label = lowering.data_label(bytes)
+    var label = lowering.state.data_label(bytes)
     var buffer_slot = string_offset("_buffer")
-    program.note_a_pointer(label, buffer_slot, text_size)
+    lowering.state.note_a_pointer(label, buffer_slot, text_size)
     var storage_slot = text_size + layout.storage_offset
-    program.note_a_pointer(label, storage_slot, bytes_at)
-    program.constant_texts[text] = label
-    program.constant_text_buffers[label] = text_size
+    lowering.state.note_a_pointer(label, storage_slot, bytes_at)
+    lowering.state.keep_a_text(text, label, text_size)
     return label
 }
 

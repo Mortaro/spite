@@ -1,0 +1,36 @@
+# ../../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
+
+var library = Mapping.LibraryFile()
+
+# ../../../../spite_documentation/repl.md#how-it-works
+func seed_the_class_ids(layout: Layout) {
+    var host = running_host(layout)
+    var index = 0
+    while index < host.class_keys.count() {
+        var key = host.class_keys[index]
+        var id = host.class_ids[key]
+        crash id
+        if layout.program.class_named(key) or host.is_made_by_the_compiler(key) {
+            layout.class_ids[key] = id
+        }
+        index = index + 1
+    }
+    var largest = host.largest_class_id()
+    layout.next_class_id = largest + 1
+}
+
+# ../../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
+func moves(layout: Layout, model: Model.ClassModel): Boolean {
+    fallback not layout.keeps_its_declared_layout(model)
+    fallback not model.file.path.is_empty()
+    return not library.holds(model.file.path)
+}
+
+func running_layout(layout: Layout, class_key: String): String? {
+    var host = running_host(layout)
+    return host.layouts[class_key]
+}
+
+func running_host(layout: Layout): Model.ReloadHost {
+    return layout.program.running.host()
+}

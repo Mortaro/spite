@@ -32,7 +32,7 @@ func serve() {
     var launch = Launch(command_line)
     fallback not launch.is_stopped(id)
     launch.watch_the_program_for(id)
-    gathering.serves = true
+    gathering.failure_telling = Diagnostics.ToldAtOnce()
     fixes.go_on_after_a_fix()
     fixes.leave_a_changed_file_to_the_next_reload()
     var plan = BuildPlan(command_line.flags)
@@ -60,8 +60,7 @@ func serve() {
     if holds_the_program and not plan.writes_the_start {
         var kept = kept_program(outputs, quick)
         fallback kept
-        var counts_memory = command_line.flags["debug_memory"] == "true"
-        var lowering = LowIntermediaryRepresentation(kept, counts_memory)
+        var lowering = LowIntermediaryRepresentation(kept)
         var whole = lowering.run()
         quick.keep_the_routines(whole)
         var low_passes = command_line.plan.low_passes()
@@ -94,8 +93,7 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     fixes.run()
     quick.take_the_fixed_files(fixes.saved_paths, fixes.read_texts)
     var built = clock.now()
-    var counts_memory = command_line.flags["debug_memory"] == "true"
-    var lowering = LowIntermediaryRepresentation(kept, counts_memory)
+    var lowering = LowIntermediaryRepresentation(kept)
     var whole = lowering.run()
     quick.keep_the_routines(whole)
     var plan = BuildPlan(command_line.flags)
@@ -106,7 +104,7 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var lowered = clock.now()
     first_calls.link(low, kept)
     var linked = clock.now()
-    var generator = Generators.WindowsX64(low)
+    var generator = command_line.plan.windows_generator(low)
     outputs.write_the_started_program(kept, low, generator)
     var launch = Launch(command_line)
     var id = command_line.flags["compile_server"]
@@ -178,6 +176,7 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
     quick.keep_the_skeletons(model)
     command_line.take_the_build(model)
     model.reload_host = command_line.reload_host
+    model.running = command_line.running_program()
     outputs.take_the_sources(symbols, model)
     var building = HighIntermediaryRepresentation(model, resolution.resolver, command_line.flags, command_line.plan)
     var proofs = command_line.plan.proofs()

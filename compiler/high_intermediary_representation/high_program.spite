@@ -10,7 +10,6 @@ var first_call_answer: Model.FunctionModel? = null
 var reload_changed_files = List<String>()
 var reload_changed_classes = List<String>()
 var reload_is_unchanged = false
-var prompt_runs_the_console = false
 var session_variables = List<String>()
 var session_loads = List<String>()
 var quick_calls = List<String>()
@@ -42,10 +41,10 @@ var deferred_functions = List<Model.FunctionModel>()
 var confined_deferrals = List<String>()
 var unconfined_deferrals = List<String>()
 var memo_functions = List<String>()
+var unproven_memo_functions = List<String>()
 var memo_made_singletons = Dictionary<String, List<String>>()
 var list_makings = Dictionary<String, Values.MakeObject>()
 var list_makings_found = false
-var refused_memo_functions = List<String>()
 var absent_attributes = List<String>()
 var unsubscribed_observers = List<String>()
 var shared_members = List<String>()
@@ -57,6 +56,7 @@ var numbers_nothing_writes = Dictionary<String, Compiler.Value>()
 var narrowed_reads = List<NarrowedRead>()
 var narrowing_sites = List<NarrowingSite>()
 var crash_sites = List<String>()
+var preloads = Symbols.Preloads()
 var setup_list_walks = List<SetupListWalk>()
 var replaced_functions = List<Model.FunctionModel>()
 var literal_dictionaries = List<LiteralDictionary>()
@@ -109,7 +109,6 @@ func is_an_ordinary_class(class_key: String): Boolean {
     var found = model.class_named(class_key)
     fallback found and not found.is_singleton
     fallback not entry or entry.owner != class_key
-    fallback not prompt or prompt.owner != class_key
     return not class_key.starts_with("Spite.")
 }
 

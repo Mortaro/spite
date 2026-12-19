@@ -80,12 +80,19 @@ func made_copy_back(name: String, written: List<String>): Model.FunctionModel {
     return made
 }
 
-func made_the_template(block: HighIntermediaryRepresentation.Statements.Block) {
+# ../../../PROOFS.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band
+func made_the_template(block: HighIntermediaryRepresentation.Statements.Block, several_bands: Compiler.Value) {
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
-    var no_arguments = List<Compiler.Value>()
-    var copying = HighIntermediaryRepresentation.Values.Call(copy, own, no_arguments, "", "")
-    var declared = HighIntermediaryRepresentation.Statements.Declare("band$template", own_type, copying, 0, "")
+    var declared = HighIntermediaryRepresentation.Statements.Declare("band$template", own_type, own, 0, "")
     block.statements.append(declared)
+    var copied_from = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var no_arguments = List<Compiler.Value>()
+    var copying = HighIntermediaryRepresentation.Values.Call(copy, copied_from, no_arguments, "", "")
+    var copied = HighIntermediaryRepresentation.Statements.Assign("band$template", copying, 0)
+    var copying_block = HighIntermediaryRepresentation.Statements.Block(0)
+    copying_block.statements.append(copied)
+    var only_when_several = HighIntermediaryRepresentation.Statements.If(several_bands, copying_block, null, 0, "")
+    block.statements.append(only_when_several)
 }
 
 func template(): Compiler.Value {

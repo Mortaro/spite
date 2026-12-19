@@ -1,0 +1,156 @@
+# ../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+
+var data = List<Buffer>()
+var data_owners = List<Integer>()
+var unit_functions = List<LowFunction>()
+var function_owners = List<Integer>()
+var constant_labels = List<Integer>()
+var pointer_labels = List<Integer>()
+var pointer_places = List<Integer>()
+var pointer_target_labels = List<Integer>()
+var pointer_targets = List<Integer>()
+var text_buffers = Dictionary<Integer, Integer>()
+var state_names = Dictionary<Integer, String>()
+var interned = Dictionary<String, Integer>()
+var interned_kinds = Dictionary<Integer, String>()
+var interned_names = Dictionary<Integer, String>()
+var once_keys = List<String>()
+var once_kinds = List<String>()
+var once_parents = List<Integer>()
+var made_once = Dictionary<String, Integer>()
+var open_once = List<Integer>()
+var unguarded_keys = List<String>()
+var handed_callees = List<String>()
+var handed_owners = List<Integer>()
+var foreign_sites = List<String>()
+var foreign_site_numbers = List<Long>()
+var foreign_owners = List<Integer>()
+var logged_root_calls = List<Instructions.Call>()
+var logged_owners = List<Integer>()
+var cycle_answers = Dictionary<String, Boolean>()
+var wanted_makers = List<WantedMaker>()
+var uses_threads = false
+var uses_the_pool = false
+var enters_the_cycles = false
+var marks_suspects = false
+
+# ../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+func label_at(index: Integer): Integer {
+    return -2 - index
+}
+
+func index_of(label: Integer): Integer {
+    return -2 - label
+}
+
+func is_its_own(label: Integer): Boolean {
+    return label <= -2
+}
+
+func owner(): Integer {
+    if open_once.is_empty() {
+        return -1
+    }
+    var innermost = open_once.last()
+    crash innermost
+    return innermost
+}
+
+func data_label(bytes: Buffer): Integer {
+    data.append(bytes)
+    var owned_by = owner()
+    data_owners.append(owned_by)
+    var index = data.count() - 1
+    return label_at(index)
+}
+
+func bytes_at(label: Integer): Buffer? {
+    var index = index_of(label)
+    return data[index]
+}
+
+func add_a_function(function: LowFunction) {
+    unit_functions.append(function)
+    var owned_by = owner()
+    function_owners.append(owned_by)
+}
+
+func note_a_pointer_to(label: Integer, place: Integer, target_label: Integer, target: Integer) {
+    pointer_labels.append(label)
+    pointer_places.append(place)
+    pointer_target_labels.append(target_label)
+    pointer_targets.append(target)
+}
+
+func known(kind: String, name: String): Integer? {
+    return interned["{kind}\t{name}"]
+}
+
+func intern(kind: String, name: String, label: Integer) {
+    interned["{kind}\t{name}"] = label
+    interned_kinds[label] = kind
+    interned_names[label] = name
+}
+
+# ../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+func begin_once(key: String, kind: String) {
+    once_keys.append(key)
+    once_kinds.append(kind)
+    var parent = owner()
+    once_parents.append(parent)
+    var index = once_keys.count() - 1
+    made_once[key] = index
+    open_once.append(index)
+}
+
+func end_once() {
+    crash open_once.remove_last()
+}
+
+func has_made(key: String): Boolean {
+    return made_once.contains(key)
+}
+
+# ../../DEVELOPMENT_BUILDS.md#a-functions-lowering-writes-only-its-own-unit
+func want_a_maker(wanted: WantedMaker) {
+    fallback not wants_the_maker(wanted.key)
+    wanted.owner = owner()
+    wanted_makers.append(wanted)
+}
+
+func wants_the_maker(key: String): Boolean {
+    var index = 0
+    while index < wanted_makers.count() {
+        var wanted = wanted_makers[index]
+        if wanted.key == key {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func note_an_unguarded_key(key: String) {
+    if not unguarded_keys.contains(key) {
+        unguarded_keys.append(key)
+    }
+}
+
+func note_a_handed_call(callee: String) {
+    handed_callees.append(callee)
+    var owned_by = owner()
+    handed_owners.append(owned_by)
+}
+
+func note_a_foreign_site(text: String, number: Long) {
+    foreign_sites.append(text)
+    foreign_site_numbers.append(number)
+    var owned_by = owner()
+    foreign_owners.append(owned_by)
+}
+
+func note_a_logged_root_call(call: Instructions.Call) {
+    logged_root_calls.append(call)
+    var owned_by = owner()
+    logged_owners.append(owned_by)
+}

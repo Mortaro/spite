@@ -11,7 +11,7 @@ flags=(--check); [ -n "$library" ] && flags+=(--standard-library-path="$library"
 mkdir -p "$work/here/cache" "$work/there"
 cp -r "$root" "$work/here/program"
 checked() { # checked PROGRAM CACHE OUT
-  (cd "$1/$check" && SPITE_CACHE="$2" timeout 1800 "$compiler" "${flags[@]}" > "$3" 2>&1; echo "exit $?" >> "$3")
+  (cd "$1/$check" && CACHE_PATH="$2" timeout 1800 "$compiler" "${flags[@]}" > "$3" 2>&1; echo "exit $?" >> "$3")
   sed -i "s#$1/##g; s#$(cygpath -m "$1" 2>/dev/null || echo "$1")/##g" "$3"
 }
 entries() { find "$1" -path "*/objects/*" -type f | wc -l; }
