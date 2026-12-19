@@ -102,7 +102,7 @@ func reload_now(): String {
     }
     var address = next_address
     var executable = program.executable_path()
-    if not executable {
+    if not executable is String {
         return refused("the program's own path could not be read (GetModuleFileNameA)")
     }
     var answered = asked_the_server(executable, address)
@@ -140,22 +140,22 @@ func reload_now(): String {
         var plain_length = plain.length
         if plain.starts_with("library ") {
             var sliced_library_path = plain.slice(8, plain_length)
-            crash sliced_library_path
+            crash sliced_library_path is String
             library_path = sliced_library_path
         } else if plain.starts_with("manifest ") {
             var sliced_manifest_path = plain.slice(9, plain_length)
-            crash sliced_manifest_path
+            crash sliced_manifest_path is String
             manifest_path = sliced_manifest_path
         } else if plain.starts_with("session ") {
             var fact = plain.slice(8, plain_length)
-            crash fact
+            crash fact is String
             session_facts.append(fact)
         } else if not plain.is_empty {
             said.append(plain)
         }
         if plain.starts_with("rebuilt ") {
             var names = plain.slice(8, plain_length)
-            crash names
+            crash names is String
             var parts = names.split(", ")
             parts.each(rebuilt.append)
         }
@@ -192,7 +192,7 @@ func asked_the_server(executable: String, address: Long): Boolean {
     if executable.ends_with(".exe") {
         var length = executable.length
         var sliced = executable.slice(0, length - 4)
-        crash sliced
+        crash sliced is String
         stem = sliced
     }
     var port_text = text_of("{stem}.compile_server")
@@ -200,7 +200,7 @@ func asked_the_server(executable: String, address: Long): Boolean {
     fallback parts.count == 2
     var port_part = parts[0]
     var port: Integer? = port_part
-    fallback port
+    fallback port is Integer
     var id = parts[1]
     var asked_path: Path? = "{stem}.compile_server_asks"
     crash asked_path
@@ -211,7 +211,7 @@ func asked_the_server(executable: String, address: Long): Boolean {
     fallback socket.connect_locally(port)
     var sent = socket.write_line("program {address} id={id}")
     var line = socket.read_line()
-    if not sent or not line {
+    if not sent or not line is String {
         socket.close()
         _started_a_server = false
         return false
@@ -226,13 +226,13 @@ func asked_the_server(executable: String, address: Long): Boolean {
     if line.starts_with("stopped ") {
         var length = line.length
         var status_text = line.slice(8, length)
-        crash status_text
+        crash status_text is String
         var status: Integer? = status_text
-        crash status
+        crash status is Integer
         _compiler_status = status
         told = socket.read_line()
     }
-    while told and told != "end" {
+    while told is String and told != "end" {
         lines.append(told)
         told = socket.read_line()
     }
@@ -247,7 +247,7 @@ func text_of(path: String): String {
     var file = File(file_path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text
+    fallback text is String
     return text.trimmed
 }
 
@@ -257,7 +257,7 @@ func keep_the_manifest(pending: String) {
     var kept = false
     if stem_length > 0 and pending.ends_with(".reload_pending") {
         var stem = pending.slice(0, stem_length)
-        crash stem
+        crash stem is String
         var host_path = "{stem}.reload_host"
         var host_file_path: Path? = host_path
         crash host_file_path
@@ -290,11 +290,11 @@ func refused(why: String): String {
 # https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#typing-spite-into-a-running-program
 func session_path(): String {
     var executable = program.executable_path()
-    crash executable
+    crash executable is String
     if executable.ends_with(".exe") {
         var length = executable.length
         var stem = executable.slice(0, length - 4)
-        crash stem
+        crash stem is String
         return "{stem}.reload_session"
     }
     return "{executable}.reload_session"
@@ -353,7 +353,7 @@ func _put_back_the_swap() {
         var slot = _put_back_slots[index]
         var value = _put_back_values[index]
         crash slot
-        crash value
+        crash value is Long
         _write_a_slot(slot, value)
         index = index + 1
     }
@@ -383,11 +383,11 @@ func _put_back_the_manifest() {
 
 func _executable_stem(): String {
     var executable = program.executable_path()
-    crash executable
+    crash executable is String
     if executable.ends_with(".exe") {
         var length = executable.length
         var stem = executable.slice(0, length - 4)
-        crash stem
+        crash stem is String
         return stem
     }
     return executable
@@ -402,7 +402,7 @@ func _tell_what_the_server_said() {
     fallback said.exists()
     var text = said.read_as_string()
     fallback said.remove()
-    fallback text
+    fallback text is String
     var trimmed = text.trimmed
     fallback not trimmed.is_empty
     console.error(trimmed)
@@ -420,7 +420,7 @@ func _server_listens(): Boolean {
 # https://github.com/Spite-Language/spite_compiler/blob/master/HOT_RELOAD.md#a-program-started-alone-starts-its-compile-server
 func _runs_alone(): Boolean {
     var started_by_a_run = program.environment("SPITE_COMPILE_SERVER")
-    fallback not started_by_a_run
+    fallback not started_by_a_run is String
     return true
 }
 
@@ -447,7 +447,7 @@ func _waits_for_the_server_now(): String {
     _waits_for_the_server = true
     last_answer = "the compile server is not listening yet, so the save reloads once it listens"
     var started_by_a_run = program.environment("SPITE_COMPILE_SERVER")
-    if not _said_it_waits and not quiet and started_by_a_run {
+    if not _said_it_waits and not quiet and started_by_a_run is String {
         console.error("spite: {last_answer}")
     }
     _said_it_waits = true

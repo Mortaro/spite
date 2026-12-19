@@ -38,16 +38,16 @@ func _watch_file(file_path: Path): Boolean {
     }
     var path_length = path.length
     var name = path.slice(cut, path_length)
-    crash name
+    crash name is String
     var lower_name = name.lower_case
     var folder = "."
     if cut > 1 {
         var sliced_folder = path.slice(0, cut - 1)
-        crash sliced_folder
+        crash sliced_folder is String
         folder = sliced_folder
     } else if cut == 1 {
         var sliced_folder = path.slice(0, 1)
-        crash sliced_folder
+        crash sliced_folder is String
         folder = sliced_folder
     }
     return _open_watch(folder, path, lower_name)
@@ -100,11 +100,11 @@ func _request(watching: Integer): Boolean {
     var handle = handles[watching]
     var buffer = buffers[watching]
     var overlap = overlaps[watching]
-    crash event
-    crash file_name
-    crash handle
-    crash buffer
-    crash overlap
+    crash event is Long
+    crash file_name is String
+    crash handle is Long
+    crash buffer is Buffer
+    crash overlap is Buffer
     _reset_event(event)
     var subtree = 0
     if file_name.is_empty {
@@ -128,9 +128,9 @@ func _collect_from(watching: Integer, transferred: Buffer) {
     var handle = handles[watching]
     var overlap = overlaps[watching]
     var root = roots[watching]
-    crash handle
-    crash overlap
-    crash root
+    crash handle is Long
+    crash overlap is Buffer
+    crash root is String
     fallback handle != -1
     transferred.write_long_little_endian_at(0, 0)
     var result = _overlapped_result(handle, overlap, transferred, 0)
@@ -143,7 +143,7 @@ func _collect_from(watching: Integer, transferred: Buffer) {
         return
     }
     var length = transferred.read_integer_little_endian_at(0)
-    crash length
+    crash length is Integer
     if length == 0 {
         _note(root)
     } else {
@@ -156,7 +156,7 @@ func _collect_from(watching: Integer, transferred: Buffer) {
 
 func _read_notices(watching: Integer, length: Integer) {
     var buffer = buffers[watching]
-    crash buffer
+    crash buffer is Buffer
     buffer._take_written(length)
     var offset = 0
     var more = true
@@ -164,16 +164,16 @@ func _read_notices(watching: Integer, length: Integer) {
         var next = buffer.read_integer_little_endian_at(offset)
         var action = buffer.read_integer_little_endian_at(offset + 4)
         var name_bytes = buffer.read_integer_little_endian_at(offset + 8)
-        crash next
-        crash action
-        crash name_bytes
+        crash next is Integer
+        crash action is Integer
+        crash name_bytes is Integer
         var read_name = buffer._read_wide_string_at(offset + 12, name_bytes / 2)
-        if read_name {
+        if read_name is String {
             var name = read_name.replace("\\", "/")
             _note_notice(watching, name, action)
         } else {
             var root = roots[watching]
-            crash root
+            crash root is String
             _note(root)
         }
         offset = offset + next
@@ -184,8 +184,8 @@ func _read_notices(watching: Integer, length: Integer) {
 func _note_notice(watching: Integer, name: String, action: Integer) {
     var root = roots[watching]
     var file_name = file_names[watching]
-    crash root
-    crash file_name
+    crash root is String
+    crash file_name is String
     if not file_name.is_empty {
         var lower_name = name.lower_case
         if lower_name == file_name {
@@ -216,7 +216,7 @@ func _wait_for_event(waiting_at_most: Duration?) {
         crash handle
         if handle != -1 {
             var event = events[index]
-            crash event
+            crash event is Long
             waiting.append_long_little_endian(event)
             count = count + 1
         }

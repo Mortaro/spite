@@ -177,15 +177,15 @@ func _take_over(accepted: Long, peer: Buffer) {
 
 func _read_line_now(): String? {
     var newline = pending.index_of("\n")
-    if not newline and not closed {
+    if not newline is Integer and not closed {
         var room = Buffer(4096)
         var received = _receive_now(room, 4096)
-        while not newline and received > 0 {
+        while not newline is Integer and received > 0 {
             room._take_written(received)
             var more = _text_of(room, received)
             pending = "{pending}{more}"
             newline = pending.index_of("\n")
-            if not newline {
+            if not newline is Integer {
                 received = _receive_now(room, 4096)
             }
         }
@@ -193,7 +193,7 @@ func _read_line_now(): String? {
             closed = true
         }
     }
-    fallback newline
+    fallback newline is Integer
     var line = _take_line(newline)
     var bytes: Buffer = line
     return bytes.read_as_string()

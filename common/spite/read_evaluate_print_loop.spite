@@ -68,7 +68,7 @@ func listen_on_a_free_port() {
     var first = _first_free_port
     var last = _last_free_port
     var left = _left_port()
-    if left {
+    if left is Integer {
         first = left
         last = left
     }
@@ -77,7 +77,7 @@ func listen_on_a_free_port() {
         fallback not _holds(candidate)
         candidate = candidate + 1
     }
-    fallback not left
+    fallback not left is Integer
     console.error("spite: no port from {_first_free_port} to {_last_free_port} is free on 127.0.0.1, so this run takes no lines: pick one with --repl-port=N")
 }
 
@@ -94,7 +94,7 @@ func _left_port(): Integer? {
     var said = _served_port_file()
     fallback said and said.exists()
     var text = said.read_as_string()
-    fallback text
+    fallback text is String
     return text.trimmed
 }
 
@@ -133,12 +133,12 @@ func _served_by_another_run(port: Integer): Boolean {
 
 func _served_port_file(): File? {
     var executable = program.executable_path()
-    fallback executable
+    fallback executable is String
     var stem = executable
     if executable.ends_with(".exe") {
         var length = executable.length
         var cut = executable.slice(0, length - 4)
-        crash cut
+        crash cut is String
         stem = cut
     }
     var path: Path? = "{stem}.repl_port"
@@ -163,7 +163,7 @@ func check_point() {
     }
     if reads_the_console {
         var line = _ready_line()
-        if line {
+        if line is String {
             hear_at_the_console(line)
         }
     }
@@ -206,7 +206,7 @@ func serve_the_port_now() {
     }
     fallback client
     var line = client._read_line_now()
-    if not line {
+    if not line is String {
         if client.closed {
             client = null
         }
@@ -214,7 +214,7 @@ func serve_the_port_now() {
     }
     reloader.check_point()
     var whole = whole_line_of(typed_remotely, line)
-    if not whole {
+    if not whole is String {
         write_remotely("\{\"ok\":true,\"value\":\"\",\"type\":\"\",\"continues\":true}")
         return
     }
@@ -247,7 +247,7 @@ func write_remotely(text: String) {
 
 func hear_at_the_console(line: String) {
     var whole = whole_line_of(typed_at_the_console, line)
-    if not whole {
+    if not whole is String {
         console.write('output', "", "...> ")
         return
     }
@@ -288,7 +288,7 @@ func run_the_held_line() {
         fallback serving
         answer = "'{held_name}' is not set yet at this point"
         answered_well = false
-    } else if _shown_now {
+    } else if _shown_now is String {
         answer = _shown_now
     }
     held_line = ""
@@ -346,7 +346,7 @@ func opens_more_than_it_closes(text: String): Boolean {
 
 func run(line: String) {
     var compiled = compiled_with(function_entries, "", line)
-    fallback compiled
+    fallback compiled is String
     last_line = line
     line_reads = List<String>()
     var facts = reloader.session_facts
@@ -356,14 +356,14 @@ func run(line: String) {
         if fact.starts_with("reads\t") {
             var read_parts = fact.split("\t")
             var read = read_parts[1]
-            crash read
+            crash read is String
             line_reads = read.split(",")
         } else if fact.starts_with("var\t") {
             take_a_variable(fact)
         } else if fact.starts_with("value\t") {
             var parts = fact.split("\t")
             var shown = parts[1]
-            crash shown
+            crash shown is String
             answered_class = shown
         }
         index = index + 1
@@ -374,16 +374,16 @@ func run(line: String) {
         held_line = line
         return
     }
-    fallback _shown_now
+    fallback _shown_now is String
     answer = _shown_now
 }
 
 func take_a_variable(fact: String) {
     var parts = fact.split("\t")
     var name = parts[1]
-    crash name
+    crash name is String
     var at = variable_names.index_of(name)
-    if at {
+    if at is Integer {
         variable_names.remove_at(at)
         variable_entries.remove_at(at)
     }
@@ -401,7 +401,7 @@ func declare_a_function(text: String) {
     while index < function_names.count {
         var each_name = function_names[index]
         var each = function_entries[index]
-        crash each_name and each
+        crash each_name and each is String
         if each_name != name {
             others_names.append(each_name)
             others.append(each)
@@ -413,7 +413,7 @@ func declare_a_function(text: String) {
     others.append(entry)
     others_names.append(name)
     var compiled = compiled_with(others, "", last_line)
-    fallback compiled
+    fallback compiled is String
     function_names = others_names
     function_entries = others
 }
@@ -421,30 +421,30 @@ func declare_a_function(text: String) {
 func function_name_of(text: String): String {
     var trimmed = text.trimmed
     var opening = trimmed.index_of("(")
-    fallback opening
+    fallback opening is Integer
     var name = trimmed.slice(5, opening)
-    crash name
+    crash name is String
     return name.trimmed
 }
 
 func load_a_file(text: String) {
     var length = text.length
     var rest = text.slice(5, length)
-    crash rest
+    crash rest is String
     var path = rest.trimmed
     if path.starts_with("\"") and path.ends_with("\"") and path.length >= 2 {
         var path_length = path.length
         var unquoted = path.slice(1, path_length - 1)
-        crash unquoted
+        crash unquoted is String
         path = unquoted
     }
     var compiled = compiled_with(function_entries, path, last_line)
-    if not compiled and not last_line.is_empty {
+    if not compiled is String and not last_line.is_empty {
         last_line = ""
         answered_well = true
         compiled = compiled_with(function_entries, path, last_line)
     }
-    fallback compiled
+    fallback compiled is String
     answer = compiled
 }
 
@@ -498,12 +498,12 @@ func json_escaped(text: String): String {
         } else if code < _space {
             var high = digits.slice(code / 16, code / 16 + 1)
             var low = digits.slice(code % 16, code % 16 + 1)
-            crash high and low
+            crash high is String and low is String
             escape = "\\u00{high}{low}"
         }
         if not escape.is_empty {
             var kept = text.slice(copied_from, index)
-            crash kept
+            crash kept is String
             written = "{written}{kept}{escape}"
             copied_from = index + 1
         }
@@ -511,7 +511,7 @@ func json_escaped(text: String): String {
     }
     var length = text.length
     var rest = text.slice(copied_from, length)
-    crash rest
+    crash rest is String
     return "{written}{rest}"
 }
 
@@ -543,7 +543,7 @@ func _crashed_calling(called: Spite.Function<Nothing>): Boolean
 # https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#typing-spite-into-a-running-program
 func _ready_line(): String? {
     var line = _held_line()
-    if line {
+    if line is String {
         return line
     }
     fallback not ended
@@ -588,14 +588,14 @@ func _taken(end: Integer, after: Integer): String {
     var length = end
     if length > 0 {
         var byte = held[length - 1]
-        crash byte
+        crash byte is Byte
         var last: Integer = byte
         if last == 13 {
             length = length - 1
         }
     }
     var line = held.read_string_at(0, length)
-    crash line
+    crash line is String
     var rest = Buffer(0)
     var rest_count = held.filled_bytes - after
     rest.append_buffer(held, after, rest_count)
