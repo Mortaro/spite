@@ -2061,6 +2061,9 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
     if value.value_type.is_nullable {
         return HighIntermediaryRepresentation.Values.PresenceTest(value)
     }
+    if cast {
+        return cast_to_a_boolean(cast, value)
+    }
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
         var checked = proven_check_of(value)
         if checked {
@@ -2070,9 +2073,6 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead and context.proven_locals.contains(value.name) {
         var boolean = context.boolean()
         return HighIntermediaryRepresentation.Values.WholeNumber(boolean, 1, false)
-    }
-    if cast {
-        return cast_to_a_boolean(cast, value)
     }
     var condition_rule = Validators.HighIntermediaryRepresentation.NotACondition.Validator()
     var condition_rule_answer = condition_rule.check(context, value.value_type)

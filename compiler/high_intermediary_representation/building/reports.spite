@@ -291,7 +291,7 @@ func held_binary(
         crash link
         crash link.right
         var right = held_for_the_report(link.right, mode, -1, false)
-        held = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(held, link.operator, right)
+        held = rebuilt(link, held, right)
         index = index - 1
     }
     return held
@@ -339,11 +339,22 @@ func held_one_binary(
     if asked {
         var held = held_for_the_report(asked, mode, side_failure, false)
         var held_class = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(held, "class")
-        return AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(held_class, binary.operator, written_right)
+        return rebuilt(binary, held_class, written_right)
     }
     var left = held_for_the_report(written_left, mode, side_failure, false)
     var right = held_for_the_report(written_right, right_mode, side_failure, false)
-    return AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, binary.operator, right)
+    return rebuilt(binary, left, right)
+}
+
+# ../../../../spite_documentation/control_flow.md#value-is-class
+func rebuilt(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    left: Compiler.Expression,
+    right: Compiler.Expression,
+): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+    var made = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, binary.operator, right)
+    made.is_a_type_test = binary.is_a_type_test
+    return made
 }
 
 func lower_of(first_mode: Integer, second_mode: Integer): Integer {
