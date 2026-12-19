@@ -623,8 +623,17 @@ comment rule reads from disk. An answer missed by a record would keep a stale re
 So the rules that ask another class now ask through one object, `Symbols.FileQuestions`, which records every
 question; the facts of the file's own place go into the key; and a file whose rules found nothing is kept as the
 checked entry (`cache/contract.md`, "The checked entry", D4888). The comment rule stays outside it and runs on every
-read. The fixes that ask the symbols (`Fixes.AbstractSyntaxTree.EveryFix.fixed_with_the_symbols`, 5% of the
-compiler's warm check) still run on every read; they are next, the same way.
+read. The fixes that ask the symbols (`Fixes.AbstractSyntaxTree.EveryFix.fixed_with_the_answers`, 4% of the
+compiler's warm check) ask through the same object: the singleton marks of the file's attributes, the singletons it
+binds as locals, the conversions a hoisted constructor may be, and whether an absolute `load` is rewritten; a file
+they leave alone is kept as the fixed entry (`cache/contract.md`, "The fixed entry", D4890). The tag fixes, which read
+a tag's class, run on every read. Asking a kept file's questions again costs about half of what the rules or fixes
+cost, almost all of it class lookups (spite_compiler#963 makes them cheap).
+
+The back-reference study (`Model.BackReferences.learn`, 15% of the compiler's warm check) reads functions round after
+round until no summary grows. A function waiting in a round is now read again only when a summary or a made object's
+class it asked changed since its last reading (PROOFS.md, "A function is read again only when what it asked changed",
+D4889).
 
 ### File budgets
 

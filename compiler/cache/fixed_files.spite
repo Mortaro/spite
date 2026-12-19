@@ -1,0 +1,72 @@
+# contract.md#the-fixed-entry
+
+var cache = Cache()
+var standard_library = Mapping.StandardLibrary()
+
+var library = Mapping.LibraryFile()
+var nothing = "nothing"
+
+var _version = 1
+
+# contract.md#the-fixed-entry
+func fixed(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    text: String,
+    class_name: String,
+    symbols: Symbols.SymbolTable,
+    is_its_parse: Boolean,
+): List<Diagnostics.Problem> {
+    var fixing = Fixes.AbstractSyntaxTree.EveryFix()
+    var questions = Symbols.FileQuestions(symbols, tree.path)
+    var early_key = early_key_of(tree, text, class_name)
+    var record: Record? = null
+    if is_its_parse {
+        record = cache.record_of(early_key)
+    }
+    if record {
+        questions.look_from(tree)
+        var answers = questions.answers_now(record.questions)
+        var answered_key = answered_key_of(early_key, record.questions, answers)
+        var kept = cache.entry(answered_key)
+        if kept {
+            return fixing.fixed_with_the_tags(tree, class_name, symbols)
+        }
+    }
+    var found = fixing.fixed_with_the_answers(tree, class_name, questions)
+    if is_its_parse and found.is_empty() {
+        var asked = questions.asked
+        var key = answered_key_of(early_key, asked.questions, asked.answers)
+        var bytes = nothing.to_buffer()
+        cache.keep(key, bytes)
+        if not record {
+            cache.keep_record(early_key, asked)
+        }
+    }
+    var tagged = fixing.fixed_with_the_tags(tree, class_name, symbols)
+    tagged.each(found.append)
+    return found
+}
+
+# contract.md#the-fixed-entry
+func early_key_of(tree: AbstractSyntaxTree.Shapes.SourceFile, text: String, class_name: String): String {
+    var key = Key("fixed", _version)
+    key.add(text)
+    key.add(class_name)
+    var in_a_library = library.holds(tree.path)
+    key.add_flag(in_a_library)
+    var written_by_the_compiler = library.is_written_by_the_compiler(tree.path)
+    key.add_flag(written_by_the_compiler)
+    var typed = library.is_typed_lines(tree.path)
+    key.add_flag(typed)
+    var in_the_standard_library = standard_library.holds(tree.path)
+    key.add_flag(in_the_standard_library)
+    return key.text()
+}
+
+# contract.md#the-fixed-entry
+func answered_key_of(early_key: String, questions: List<String>, answers: List<String>): String {
+    var key = Key("fixed answers", _version)
+    key.add(early_key)
+    key.add_the_answers(questions, answers)
+    return key.text()
+}

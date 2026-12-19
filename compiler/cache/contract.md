@@ -39,6 +39,7 @@ whether its output came from here. No stage tests the build mode to use it, and 
 - `folders.spite`: makes a folder, touches a file, removes one.
 - `file_reading.spite` and `file_entry/`: the file entry and the desugared entry, below.
 - `checked_files.spite`: the checked entry, below.
+- `fixed_files.spite`: the fixed entry, below.
 
 ## A cache folder can be sent
 
@@ -145,3 +146,21 @@ the file sits in a folder marked `.final-classes`) and `scalar <class>` (whether
   that no key names, so it runs on every read.
 - The entry is written only when every rule but the comment rule answered fine with no note and no rename waits
   (`EveryRule.is_clean`); a file with a mistake, a fix or a note runs its rules on every build, as before.
+
+## The fixed entry
+
+`FixedFiles.fixed` keeps that the fixes asking other classes (`Fixes.AbstractSyntaxTree.EveryFix.fixed_with_the_answers`)
+left a file as written, so a build that reads it again does not run them (D4890). They ask through the same
+`Symbols.FileQuestions` as the rules, which adds: `singleton <class>` (the mark of an attribute holding a singleton,
+looked up in the folders the file's own loads name too), `conversion <class> <namespace>` (whether a constructor
+passed as the only argument may be a conversion) and `load rewrites <folder> <keyword>` (whether an absolute `load`
+is rewritten relative to the file; its answer depends on the working folder, which no key names).
+
+- Its early key is the stage `fixed`, its format's version, the file's text, the class name it is fixed as, and the
+  same four facts of the file's place as the checked entry. No path is in a key.
+- It is used only when the tree is the parse of that text: a file the path fixes (`doubled_path`, `own_namespace`)
+  or the token fixes changed runs every fix.
+- The entry is written only when those fixes found nothing; on a hit the singleton marks are not written on the tree,
+  since desugaring marks them again before anything reads them.
+- The tag fixes (`fixed_with_the_tags`: `same_tag_branches`, `default_prop`) read the tag's class and run on every
+  read.

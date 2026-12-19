@@ -2,6 +2,8 @@ var program = Program()
 
 var reader = Mapping.LoadReader()
 var no_folders = Mapping.FolderMap()
+var table = Symbols.SymbolTable(no_folders)
+var questions = Symbols.FileQuestions(table, "")
 var overlapping_rule = Validators.Mapping.OverlappingLoad.Validator(no_folders)
 var relative_rule = Validators.Mapping.RelativeLoad.Validator()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
@@ -41,11 +43,10 @@ func make_relative(statement: Compiler.WrittenStatement) {
 func make_a_load_relative(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement) {
     var written = reader.text_of(loaded)
     fallback written
+    fallback questions.rewrites_a_load(loaded.keyword, written)
     var working = program.working_directory()
-    fallback working
+    crash working
     relative_rule.keyword = loaded.keyword
-    var answer = relative_rule.check_a_rewrite(written, walked.file.path, working)
-    fallback answer.is_fixable()
     var relative = relative_rule.relative_of(written, walked.file.path, working)
     var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(relative, null)
     var pieces = [piece]

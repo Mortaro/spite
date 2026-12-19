@@ -220,7 +220,7 @@ func check_a_hoist(
     function_name: String,
     made: Compiler.Expression?,
     taken: List<String>,
-    symbols: Symbols.SymbolTable,
+    questions: Symbols.FileQuestions,
 ): Validators.Answer {
     fallback not function_name.is_empty()
     var library = Mapping.LibraryFile()
@@ -228,11 +228,11 @@ func check_a_hoist(
     fallback made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     var made_class = constructed_class(made)
     fallback not made_class.is_empty()
-    fallback made.arguments.count() != 1 or not may_be_a_conversion(symbols, walk, made)
     crash made.callee
     var callee_printer = Printers.Spite.ExpressionPrinter(made.callee)
     var made_written = callee_printer.text()
-    fallback not symbols.is_a_singleton(made_written, walk.file.namespace)
+    fallback made.arguments.count() != 1 or not questions.may_be_a_conversion(made_written, walk.file.namespace)
+    fallback not questions.is_a_singleton(made_written, walk.file.namespace)
     var named = names.snake_case_of(made_class)
     fallback not taken.contains(named) and not walk.function_named(named)
     var attribute = walk.attribute_declarations.find_by_name(named)
@@ -267,15 +267,9 @@ func declares_in(walk: AbstractSyntaxTree.Walk, function_name: String, named: St
     return false
 }
 
-func may_be_a_conversion(
-    symbols: Symbols.SymbolTable,
-    walk: AbstractSyntaxTree.Walk,
-    made: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
-): Boolean {
-    crash made.callee
-    var printer = Printers.Spite.ExpressionPrinter(made.callee)
-    var written = printer.text()
-    var found = symbols.class_files_of(written, walk.file.namespace)
+# ../../../cache/contract.md#the-fixed-entry
+func may_be_a_conversion(symbols: Symbols.SymbolTable, written: String, namespace: String): Boolean {
+    var found = symbols.class_files_of(written, namespace)
     var index = 0
     while index < found.count() {
         var class_file = found[index]

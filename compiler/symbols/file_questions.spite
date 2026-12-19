@@ -1,8 +1,11 @@
 # ../cache/contract.md#the-checked-entry
 
 var scalars = Model.Scalars()
+var program = Program()
 
 var asked = Cache.Record()
+var marking: SingletonAttributes? = null
+var namespace = ""
 var symbols: SymbolTable
 var path: String
 
@@ -61,9 +64,57 @@ func is_among_the_final_classes(): Boolean {
     return answer
 }
 
+# ../cache/contract.md#the-fixed-entry
+func mark(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    look_from(tree)
+    crash marking
+    marking.asked = asked
+    marking.mark(tree)
+}
+
+# ../cache/contract.md#the-fixed-entry
+func look_from(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    var looking = SingletonAttributes(symbols)
+    looking.look_from(tree)
+    marking = looking
+    namespace = tree.namespace
+}
+
+# ../cache/contract.md#the-fixed-entry
+func names_a_singleton(written: String): Boolean {
+    crash marking
+    var answer = marking.names_a_singleton(written, namespace)
+    note("singleton\t{written}", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-fixed-entry
+func may_be_a_conversion(written: String, written_in: String): Boolean {
+    var rule = Validators.AbstractSyntaxTree.CallArgument.Validator()
+    var answer = rule.may_be_a_conversion(symbols, written, written_in)
+    note("conversion\t{written}\t{written_in}", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-fixed-entry
+func rewrites_a_load(keyword: String, written: String): Boolean {
+    var answer = false
+    var working = program.working_directory()
+    if working {
+        var rule = Validators.Mapping.RelativeLoad.Validator()
+        rule.keyword = keyword
+        var rewrite = rule.check_a_rewrite(written, path, working)
+        answer = rewrite.is_fixable()
+    }
+    note("load rewrites\t{written}\t{keyword}", answer)
+    return answer
+}
+
 # ../cache/contract.md#the-checked-entry
 func answers_now(questions: List<String>): List<String> {
     var again = FileQuestions(symbols, path)
+    again.marking = marking
+    again.namespace = namespace
     var answers = List<String>()
     var index = 0
     while index < questions.count() {
@@ -77,17 +128,31 @@ func answers_now(questions: List<String>): List<String> {
 
 func answer_now(question: String): String {
     var parts = question.split("\t")
+    if parts.count() == 2 {
+        crash parts[0] == "singleton"
+        var marked = parts[1]
+        var is_marked = names_a_singleton(marked)
+        return yes_or_no(is_marked)
+    }
     crash parts.count() == 3
     var kind = parts[0]
     var written = parts[1]
-    var namespace = parts[2]
+    var written_in = parts[2]
     if kind == "singleton" {
-        var is_one = is_a_singleton(written, namespace)
+        var is_one = is_a_singleton(written, written_in)
         return yes_or_no(is_one)
     }
     if kind == "find" {
-        var found = find(written, namespace)
+        var found = find(written, written_in)
         return name_of(found)
+    }
+    if kind == "conversion" {
+        var converts = may_be_a_conversion(written, written_in)
+        return yes_or_no(converts)
+    }
+    if kind == "load rewrites" {
+        var rewrites = rewrites_a_load(written_in, written)
+        return yes_or_no(rewrites)
     }
     if kind == "fixes later" {
         var fixes = may_fix_later()
