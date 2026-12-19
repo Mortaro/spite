@@ -581,6 +581,54 @@ The builder numbers per function as well: its temporaries and its literal classe
 function, a crash site is kept with its function and the crash map is sorted, and a copy knowing its values or a walk
 of a `type` is named by a digest of what it is, not by how many came before.
 
+### What a function's build shares with other functions
+
+Step 6's typed-body entry (spite_compiler#868) can keep a function's high IR only when building it writes its own
+entry and reads nothing but answers it records. `Builder.start` sets 61 of the building context's attributes afresh
+for each function; about 145 outlive one function, in four groups:
+
+| group | attributes (`building/context.spite`) | in an entry |
+|---|---|---|
+| what the function made | sites (vector, switch, statement, guard, presence, check, loop, literal, recorded), crash sites, narrowed reads, site judges, in-flight sites, reported texts, work texts, decimal places, text and other holes | kept with the function's entry; crash sites already are (step 5) |
+| what it asked to be built | `waiting`, `queued`, made classes, synthetic functions, fills, unfilled and filled, shape links, type walks | the entry's list of needs, asked again when the entry is used |
+| answers about other functions, found while the program builds | copies by argument (known copies, retyped parameters, copied originals and fits), compared flows and function comparers, value finders, describers, written calls, reach and calls settling, late answers and their askers, folded key maps, presence facts, made anew, singleton arguments | answers settled first or from summaries (section 4), recorded with their digests |
+| the program built again on purpose | the checkpoints of the unreached check and of finding late questions | gone once a build writes only its entry (the table above) |
+
+The third group decides the order of the work. Those answers grow while the program builds: a comparer is built again
+when another flow reaches it, a late question builds its askers again, a copy is minted when a new argument type
+arrives. A body kept under its own text would miss the answer a later function adds, so a typed body is cached only
+after its family of answers is settled first or read from summaries, one family at a time, each with its own proof
+that a release build is unchanged (D4530).
+
+Where a development build spends its time, measured with batch_nr6b on 2026-12-19 (D4887), in samples of the
+main thread:
+
+| | spec runner, cold `--development --build` (5.3 s) | spec runner, warm `--check` (4.8 s) | the compiler's own source, warm `--development --check` (cold: 81 s, 2.1 GB) |
+|---|---|---|---|
+| frame starts (`Frame.Starts.start_what_the_frames_reach`, spite_compiler#963) | 49% | 58% | under 1% |
+| building the bodies | 10.5% | 14% | 28% |
+| back references learned from every body (`Model.BackReferences.learn`) | under 1% | under 1% | 15% |
+| symbols stage | 13.5% (desugared reading 4.5%) | 14% | 26% (file rules 8%, fixes asking the symbols 5%) |
+| proofs | 4% | 7% | 19% |
+
+A warm build takes as long as a cold one today: the file and desugared entries skip only the reading. On a small
+program spite_compiler#963 is the lever; on a program the size of the compiler the typed bodies, the back references
+(a whole-program answer from summaries) and the judges are, in that order.
+
+The file rules (`Validators.AbstractSyntaxTree.EveryRule.check`) and the fixes that ask the symbols run again for
+every unchanged file. Their result can be kept with recorded answers like the desugared entry's, but they ask more
+than the desugarer does, and not only through the symbol table:
+
+- the symbol table: `find`, `class_files_of`, `is_a_singleton`, `may_fix_later`, `may_rewrite`, `generated_texts`,
+  `typed_texts`, `map.is_implicit`, `map.is_in_the_programs_repository`;
+- the file's place, through objects the rules make themselves: `Mapping.LibraryFile` (`holds`,
+  `is_written_by_the_compiler`, `is_typed_lines`), `Outputs.FinalClassesFolder`, `Mapping.StandardLibrary`;
+- other classes' contents: `Model.Scalars` (union members) and the linked files the comment rule reads from disk.
+
+An answer missed by the record would keep a stale result, which is a result that differs (D4530). So the rules get
+one asking object that records every question, and nothing else to ask, before their result is kept; the comment
+rule stays outside the entry, since its answers are files on disk.
+
 ### File budgets
 
 - New: `build_plan/` about 4 files under 300 lines; `cache/` about 6 files under 400; `development/` about 10
