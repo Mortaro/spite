@@ -189,7 +189,10 @@ A name that resolves to no class is `unknown type 'X'`, with `did you mean
 'Component.Eye'?` when a class ends the same way: an environment's folder (`server/`) is not part of the name. With
 exactly one such class, the compiler writes it in your file for you (`fixed:`), in a type, in a call and in an
 attribute's default (`Server.Component.Eye()` becomes `Component.Eye()`, `var request = Request()` becomes
-`Http.Request()`); in a loaded folder's file, which is never rewritten, it stays the error.
+`Http.Request()`); in a loaded folder's file, which is never rewritten, it stays the error. A name written with
+codegen values (`Node<Item>`) is written only as a class taking as many; a renamed library class is never written in
+for you. A fix that would leave the file as it was stops the compile with
+`this fix leaves the file as it was, so it is not made again and the compile stops: ...` instead of restarting.
 A program's settings and arguments reach it as typed, from bash, PowerShell or `cmd` alike:
 `/Game/Legacy/` stays `/Game/Legacy/`, so do not work around Git for Windows' path rewriting.
 
