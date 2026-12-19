@@ -695,7 +695,8 @@ a `Class`, false for another class or for `null`, and it narrows `value` the sam
 it asks only whether the value is there: `count is Integer`, on an `Integer?`, is true for `0` too, and `if count`
 is not (`0` is false, [Conditions](#a-condition-is-the-cast-to-boolean)). The same holds for a `type` the value is
 held as: `value is Console.Shown`, on a `Console.Shown?`, asks presence, in every copy of a function, since whatever
-class a copy holds fits it. It is the one way to ask for presence in
+class a copy holds fits it. It narrows in an `if`, a `fallback`, a `crash` and a `while`, whether it asks a name, a
+member such as `names.first` or a keyed read such as `scores[name]`. It is the one way to ask for presence in
 generic code, where `$value_type` may be a `Boolean` or a number:
 
 ```gdscript title=is_doc/is_doc.spite entry
