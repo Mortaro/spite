@@ -1,0 +1,43 @@
+var console = Console()
+var build = Build()
+
+var _item_count = 20000
+
+func BandOwnObjectCopied() {
+    var items = List<Item>()
+    var index = 0
+    while index < _item_count {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    var prover = Prover()
+    prover.prove_all(items)
+    var total = 0
+    index = 0
+    while index < items.count() {
+        var item = items[index]
+        total = total + item.sum
+        index = index + 1
+    }
+    console.print("total:", total, "latest:", prover.latest)
+    print_report()
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    var lines = report.split("\n")
+    var in_order = 0
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.contains("/prover.spite:") and line.contains("a loop over the positions") {
+            in_order = in_order + 1
+        }
+        index = index + 1
+    }
+    console.print("prover loops run in order:", in_order)
+}

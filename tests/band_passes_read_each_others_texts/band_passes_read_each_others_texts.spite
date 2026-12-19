@@ -1,0 +1,55 @@
+var console = Console()
+var build = Build()
+
+var words = List<String>()
+
+var _word_count = 3000
+var _first_kinds = 97
+var _second_kinds = 13
+
+func BandPassesReadEachOthersTexts() {
+    var index = 0
+    while index < _word_count {
+        var word = "w{index % _first_kinds}x{index % _second_kinds}"
+        words.append(word)
+        index = index + 1
+    }
+    var counts = words.map(sharing_its_start)
+    var total = counts.sum()
+    var first = counts.first()
+    var last = counts.last()
+    console.print("shared starts:", total, first, last)
+    print_report()
+}
+
+func sharing_its_start(word: String): Integer {
+    var count = 0
+    var index = 0
+    while index < words.count() {
+        var other = words[index]
+        if other.starts_with(word) {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    return count
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    var lines = report.split("\n")
+    var in_order = 0
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.contains("/band_passes_read_each_others_texts.spite:") and line.contains("a `map` over") {
+            in_order = in_order + 1
+            console.print(line)
+        }
+        index = index + 1
+    }
+    console.print("loops run in order:", in_order)
+}
