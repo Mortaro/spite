@@ -39,7 +39,7 @@ func lowered(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 
 func stepped(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var frame_value = call.arguments[0]
-    crash frame_value
+    crash frame_value is Integer
     var frame = lowering.lower_value(frame_value)
     var address = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(address, frame.value, 32, 'bits_64', true, "", false)
@@ -54,7 +54,7 @@ func stepped(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 
 func frame_result(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var frame_value = call.arguments[0]
-    crash frame_value
+    crash frame_value is Integer
     var frame = lowering.lower_value(frame_value)
     if lowering.travels_as_two_words(call.value_type) {
         var two_words = TwoWordValues(lowering.state)
@@ -72,7 +72,7 @@ func frame_result(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 
 func joined_thread(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var frame_value = call.arguments[0]
-    crash frame_value
+    crash frame_value is Integer
     var frame = lowering.lower_value(frame_value)
     var thread = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(thread, frame.value, 32, 'bits_64', true, "", false)
@@ -84,7 +84,7 @@ func joined_thread(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 
 func frame_done(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var frame_value = call.arguments[0]
-    crash frame_value
+    crash frame_value is Integer
     var frame = lowering.lower_value(frame_value)
     var done = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(done, frame.value, 8, 'bits_64', true, "", false)
@@ -106,7 +106,7 @@ func foreign_slot_read(offset: Integer): Lowered {
 func foreign_site_text(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var lowering_counting = Counting(lowering.state)
     var site_value = call.arguments[0]
-    crash site_value
+    crash site_value is Integer
     var site = lowering.lower_value(site_value)
     var arguments = List<Integer>()
     arguments.append(site.value)
@@ -141,7 +141,7 @@ func read_memory(
     width: LowIntermediaryRepresentation.Instructions.Load.Width,
 ): Lowered {
     var address_value = call.arguments[0]
-    crash address_value
+    crash address_value is Integer
     var address = lowering.lower_value(address_value)
     var value = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(value, address.value, 0, width, false, "", false)
@@ -487,7 +487,7 @@ func settled_reload(): Lowered {
 func crashed_calling(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var counting = Counting(lowering.state)
     var called_value = call.arguments[0]
-    crash called_value
+    crash called_value is Integer
     var called = lowering.lower_value(called_value)
     var address = lowering.new_register()
     var loaded_address = LowIntermediaryRepresentation.Instructions.Load(
@@ -640,7 +640,7 @@ func crash_gate(): Lowered {
 
 func freed_frame(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var frame_value = call.arguments[0]
-    crash frame_value
+    crash frame_value is Integer
     var frame = lowering.lower_value(frame_value)
     var freed = LowIntermediaryRepresentation.Instructions.Free(frame.value)
     lowering.emit(freed)

@@ -36,7 +36,7 @@ func lowered_call_arguments(call: HighIntermediaryRepresentation.Values.Call): L
 func compared_constant_texts(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var values = Values(state)
     var compared = call.arguments[0]
-    crash compared
+    crash compared is Integer
     crash call.receiver
     var same = HighIntermediaryRepresentation.Values.MachineOperation(
         call.value_type,
@@ -53,8 +53,8 @@ func compared_constant_keys(call: HighIntermediaryRepresentation.Values.Call): L
     var values = Values(state)
     var held = call.arguments[0]
     var asked = call.arguments[1]
-    crash held
-    crash asked
+    crash held is Integer
+    crash asked is Integer
     var same = HighIntermediaryRepresentation.Values.MachineOperation(call.value_type, 'equal', held, asked, null)
     return values.lower_operation(same)
 }
@@ -64,7 +64,7 @@ func hashed_by_address(call: HighIntermediaryRepresentation.Values.Call): Lowere
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var text = call.arguments[0]
-    crash text
+    crash text is Integer
     var address = lowering.lower_value(text)
     var multiplier = lowering.constant(_address_hash_multiplier)
     var target = lowering.new_register()
@@ -302,7 +302,7 @@ func sleep_answering_the_prompt(call: HighIntermediaryRepresentation.Values.Call
 func sleep_milliseconds(call: HighIntermediaryRepresentation.Values.Call): Integer {
     var lowering = FunctionLowering(state)
     var duration_value = call.arguments[0]
-    crash duration_value
+    crash duration_value is Integer
     var duration_model = state.layout.program.class_named("Duration")
     crash duration_model
     var total = duration_model.function_named("total")
@@ -901,7 +901,7 @@ func passed_as_declared(
     structs: ForeignStructs,
 ): Integer {
     var argument = call.arguments[index]
-    crash argument
+    crash argument is Integer
     if call.is_by_value(index) {
         return structs.passed_by_value(argument)
     }
