@@ -1,0 +1,280 @@
+# ../../../OPTIMIZATIONS.md#a-change-is-made-only-for-an-observer-someone-subscribed-to
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var quiet = HighIntermediaryRepresentation.QuietValues(program)
+var library = Mapping.LibraryFile()
+var boolean = Model.Type('scalar', "Boolean")
+var declared = Dictionary<String, HighIntermediaryRepresentation.Statements.Declare>()
+var declared_twice = List<String>()
+var assigned = List<String>()
+var read_counts = Dictionary<String, Integer>()
+var told_counts = Dictionary<String, Integer>()
+var chosen = List<String>()
+var passed_names = Dictionary<String, List<String>>()
+var passed_types = Dictionary<String, List<Model.Type>>()
+
+# ../../../OPTIMIZATIONS.md#a-change-is-made-only-for-an-observer-someone-subscribed-to
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.is_optimized()
+    crash high.context
+    program = high
+    quiet = HighIntermediaryRepresentation.QuietValues(high)
+    high.built_functions.each(tell_only_when_subscribed)
+}
+
+func tell_only_when_subscribed(function: HighIntermediaryRepresentation.HighFunction) {
+    declared = Dictionary<String, HighIntermediaryRepresentation.Statements.Declare>()
+    declared_twice = List<String>()
+    assigned = List<String>()
+    read_counts = Dictionary<String, Integer>()
+    told_counts = Dictionary<String, Integer>()
+    note_a_block(function.body)
+    fallback not told_counts.is_empty()
+    var counting = HighOptimizationPasses.Rewriting(this)
+    counting.rewrite_block(function.body)
+    chosen = List<String>()
+    passed_names = Dictionary<String, List<String>>()
+    passed_types = Dictionary<String, List<Model.Type>>()
+    told_counts.keys().each(choose_a_change)
+    fallback not chosen.is_empty()
+    guard_a_block(function.body)
+}
+
+func note_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(note_a_statement)
+}
+
+func note_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: note_a_declaration(statement)
+        HighIntermediaryRepresentation.Statements.Assign: assigned.append(statement.name)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
+        HighIntermediaryRepresentation.Statements.Evaluate: note_a_telling(statement)
+        HighIntermediaryRepresentation.Statements.If: note_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: note_a_block(statement.body)
+        HighIntermediaryRepresentation.Statements.Return: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+        HighIntermediaryRepresentation.Statements.Block: note_a_block(statement)
+    }
+}
+
+func note_a_declaration(declaration: HighIntermediaryRepresentation.Statements.Declare) {
+    if declared.contains(declaration.name) {
+        declared_twice.append(declaration.name)
+    } else {
+        declared[declaration.name] = declaration
+    }
+}
+
+# ../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+func note_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        note_a_block(current.then_branch)
+        link = current.else_if()
+        if not link {
+            note_a_block(current.else_branch)
+        }
+    }
+}
+
+func note_a_telling(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
+    var told = told_name(evaluated)
+    fallback told
+    var count = told_counts[told]
+    if count {
+        told_counts[told] = count + 1
+    } else {
+        told_counts[told] = 1
+    }
+}
+
+# ../../../OPTIMIZATIONS.md#a-change-is-made-only-for-an-observer-someone-subscribed-to
+func told_name(statement: Compiler.Statement): String? {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    fallback not statement.waited
+    fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
+    fallback statement.value.function.name == "notify" and statement.value.arguments.count() == 1
+    fallback is_a_library_observer(statement.value.function.owner)
+    fallback statement.value.receiver and copied(statement.value.receiver)
+    var told = statement.value.arguments[0]
+    fallback told.class == HighIntermediaryRepresentation.Values.LocalRead
+    return told.name
+}
+
+func is_a_library_observer(key: String): Boolean {
+    var owner = program.model.class_named(key)
+    fallback owner and owner.shown.starts_with("Observer<") and library.holds(owner.file.path)
+    var count = owner.attribute_named("_count")
+    fallback count
+    return true
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        var count = read_counts[value.name]
+        if count {
+            read_counts[value.name] = count + 1
+        } else {
+            read_counts[value.name] = 1
+        }
+    }
+    return value
+}
+
+# ../../../OPTIMIZATIONS.md#a-change-is-made-only-for-an-observer-someone-subscribed-to
+func choose_a_change(name: String) {
+    fallback not declared_twice.contains(name) and not assigned.contains(name)
+    fallback read_counts[name] == told_counts[name]
+    var declaration = declared[name]
+    fallback declaration and declaration.value
+    var made = declaration.value
+    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback made.constructor and made.foreign_place.is_empty()
+    var made_class = program.model.class_named(made.value_type.name)
+    fallback made_class and library.holds(made_class.file.path)
+    var no_bound = Dictionary<String, Long>()
+    fallback quiet.is_quiet(made, no_bound)
+    chosen.append(name)
+}
+
+# ../../../OPTIMIZATIONS.md#a-change-is-made-only-for-an-observer-someone-subscribed-to
+func passed_ahead(declaration: HighIntermediaryRepresentation.Statements.Declare): List<Compiler.Statement> {
+    crash declaration.value and declaration.value.class == HighIntermediaryRepresentation.Values.MakeObject
+    var ahead = List<Compiler.Statement>()
+    var names = List<String>()
+    var types = List<Model.Type>()
+    var index = 0
+    while index < declaration.value.arguments.count() {
+        var argument = declaration.value.arguments[index]
+        if argument.class == HighIntermediaryRepresentation.Values.LocalRead and not assigned.contains(argument.name) {
+            names.append(argument.name)
+        } else {
+            var held = "{declaration.name}$told{index}"
+            var holding = HighIntermediaryRepresentation.Statements.Declare(
+                held,
+                argument.value_type,
+                argument,
+                declaration.line,
+                "",
+            )
+            ahead.append(holding)
+            names.append(held)
+        }
+        types.append(argument.value_type)
+        index = index + 1
+    }
+    passed_names[declaration.name] = names
+    passed_types[declaration.name] = types
+    return ahead
+}
+
+func guard_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var kept = List<Compiler.Statement>()
+    var index = 0
+    while index < block.statements.count() {
+        var statement = block.statements[index]
+        var told = told_name(statement)
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and chosen.contains(statement.name) {
+            passed_ahead(statement).each(kept.append)
+        } else if told and chosen.contains(told) {
+            var guarding = guarded(statement, told)
+            kept.append(guarding)
+        } else {
+            guard_inside(statement)
+            kept.append(statement)
+        }
+        index = index + 1
+    }
+    block.statements = kept
+}
+
+func guard_inside(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        guard_a_block(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        guard_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        guard_an_if(statement)
+    }
+}
+
+# ../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+func guard_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        guard_a_block(current.then_branch)
+        link = current.else_if()
+        if not link {
+            guard_a_block(current.else_branch)
+        }
+    }
+}
+
+# ../../../OPTIMIZATIONS.md#a-change-is-made-only-for-an-observer-someone-subscribed-to
+func guarded(statement: Compiler.Statement, told: String): Compiler.Statement {
+    crash statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    crash statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
+    var observer = program.model.class_named(statement.value.function.owner)
+    crash observer
+    var count = observer.attribute_named("_count")
+    crash count
+    var receiver = copied(statement.value.receiver)
+    crash receiver
+    var counted = HighIntermediaryRepresentation.Values.AttributeRead(receiver, count)
+    var no_link = HighIntermediaryRepresentation.Values.WholeNumber(count.attribute_type, 0, false)
+    var subscribed = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'greater', counted, no_link, null)
+    statement.value.arguments = [made_again(told)]
+    var telling = HighIntermediaryRepresentation.Statements.Block(statement.line)
+    telling.statements.append(statement)
+    return HighIntermediaryRepresentation.Statements.If(subscribed, telling, null, statement.line, "")
+}
+
+func made_again(told: String): Compiler.Value {
+    var declaration = declared[told]
+    crash declaration
+    crash declaration.value and declaration.value.class == HighIntermediaryRepresentation.Values.MakeObject
+    var names = passed_names[told]
+    var types = passed_types[told]
+    crash names and types
+    var arguments = List<Compiler.Value>()
+    var index = 0
+    while index < names.count() {
+        var passed_type = types[index]
+        crash passed_type
+        var passed = HighIntermediaryRepresentation.Values.LocalRead(passed_type, names[index])
+        arguments.append(passed)
+        index = index + 1
+    }
+    var making = HighIntermediaryRepresentation.Values.MakeObject(
+        declaration.value.value_type,
+        declaration.value.constructor,
+        arguments,
+        "",
+        declaration.value.skips_the_defaults,
+    )
+    making.trimmed_defaults_key = declaration.value.trimmed_defaults_key
+    making.is_written_by_the_compiler = declaration.value.is_written_by_the_compiler
+    return making
+}
+
+# ../../../OPTIMIZATIONS.md#a-change-is-made-only-for-an-observer-someone-subscribed-to
+func copied(value: Compiler.Value?): Compiler.Value? {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return HighIntermediaryRepresentation.Values.ThisRead(value.value_type)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead and not assigned.contains(value.name) {
+        return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, value.name)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var object = copied(value.object)
+    fallback object
+    return HighIntermediaryRepresentation.Values.AttributeRead(object, value.attribute)
+}

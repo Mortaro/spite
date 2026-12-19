@@ -4044,6 +4044,28 @@ observer the same way: a call through a function value inside it reaches nothing
 (`HighIntermediaryRepresentation.UntoldObservers`), so a list that tells nobody does not make its callers wait or
 lose their proofs.
 
+## A change is made only for an observer someone subscribed to
+
+```spite
+func append(value: $element_type) {
+    var change = ListChange<$element_type>('appended', _length, value)
+    _write_value(_length, value)
+    _length = _length + 1
+    _observer.notify(change)
+}
+```
+
+A build that inspects the running program (`--hot-reload`, `--repl`, `--development`) keeps every observer, since a
+save or a typed line may subscribe later. There, `unsubscribed_observers/told_when_subscribed.spite` makes the change
+only when someone will hear it (spite_compiler#965). Each `notify` of a library `Observer`, read without effects, that
+tells a local made from a library class whose making does nothing else, and that only such tellings read, becomes
+`if observer._count > 0 { observer.notify(<the making>) }`. The making's arguments are still read where the making
+was (each in a local of its own, unless it is a local nothing assigns), so `append` tells the length it had before
+the write. With no link, `notify` calls nobody, so the program does the same, minus one object made and freed and one
+call for every list or dictionary change nobody hears. Before, that was about a quarter of a naive compile of
+console_error. It is a plain rewrite of one function at a time, so a naive build stays a translation. A production
+build has no need of it: there an observer class nothing subscribes to is never told at all (above).
+
 ## An observer finds an equal subscriber by its hash
 
 `Observer.subscribe` keeps an equal function bound to an equal owner once (D2614), and `unsubscribe` finds it, without

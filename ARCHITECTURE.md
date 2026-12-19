@@ -172,7 +172,10 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    are absent, and the observer and change classes no kept code names leave `HighProgram.model.order`
    ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#an-observer-nothing-subscribes-to-is-never-told)); before that it marks each
    function value handed to an observer to hold its owner back
-   ([PROOFS.md](PROOFS.md#a-function-subscribed-to-an-observer-holds-its-owner-back)). `FunctionBuilding` runs the
+   ([PROOFS.md](PROOFS.md#a-function-subscribed-to-an-observer-holds-its-owner-back)). A build that inspects the
+   running program keeps every observer, so there `told_when_subscribed` only makes a change once its observer has
+   a link, and tells it then
+   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-change-is-made-only-for-an-observer-someone-subscribed-to)). `FunctionBuilding` runs the
    same leaving out over the functions a later pass builds, and it runs once more right before `untouched_attributes`, for the classes a pass made since (`indexed_lists` makes a `Dictionary` for its index).
    Then `folded_runs`: in a loop whose body is setter calls and locals, a setter that stores and then calls functions
    that only store what nothing in the loop reads stores in the loop, and those calls run once after it, when it

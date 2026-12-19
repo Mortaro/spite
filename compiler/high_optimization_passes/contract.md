@@ -6,7 +6,7 @@ the build's plan; no pass tests the mode itself.
 - `high_optimization_passes.spite`: the entry, whose `register` the plan's list calls and whose `run` runs the passes in order.
 - `<pass>/pass.spite`: one pass, class `Pass`, with `optimized(HighIntermediaryRepresentation.HighProgram)`. A pass
   that a plan runs differently has a second entry beside it, which the plan registers instead
-  (`unsubscribed_observers/held_owners.spite`, `constant_texts/made_each_time.spite`,
+  (`unsubscribed_observers/held_owners.spite` with `unsubscribed_observers/told_when_subscribed.spite`, `constant_texts/made_each_time.spite`,
   `taken_parameters/nothing_taken.spite`), or is handed a setting when it is made: `folded_lookups`
   (`folds_the_steps`), `banded_loops` (`follows_element_passes`), `untouched_attributes` (`shrinks_every_class`) and
   `replaced_defaults` (`trims_each_constructor_alone`, `reads_every_attribute`), as `build_plan/contract.md` lists.
