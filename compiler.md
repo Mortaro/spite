@@ -489,8 +489,10 @@ change. Which optimisation applies in which build is in [optimizations.md](optim
 
 ### Every function is checked
 
-Every build, `--check` and `--build` alike, compiles every function of your classes outside a generic class, called
-or not, so a mistake in one nobody calls is reported like any other. For `--build` and running, your classes are the
+`--check` compiles every function of your classes outside a generic class, called or not, so a mistake in one nobody
+calls is reported like any other. Every other build, `--build`, a run and a development build alike, checks and fixes
+only what the program reaches: a mistake in a function nothing calls waits until something calls it, as a mistake in
+a file nothing names does (spite_compiler#872). For `--build` and running, your classes are the
 ones the program names, from the entry on: a file nothing names, in the program's folder, a folder it loads or a
 package ([packages.md](packages.md#a-loaded-package-is-read-as-far-as-it-is-used)), is only looked through for the
 `load`s it writes, which apply as if it were read, so skipping it never changes what builds. It is not checked or
@@ -512,15 +514,16 @@ func never_called(): Integer {
 ```
 
 ```
+$ spite --check
 game.spite:9: error: this class has no function 'missing_function' (in Game.never_called)
 ```
 
-A production build compiles them after the functions the program reaches and then sets aside everything they made, so
-the executable is exactly the one the reached functions make: a class only they make, a copy function, a shape they
-fill or the order objects are numbered in never reaches it. The rules a function is built against refuse in every
-function; the proofs that need the whole program (that a value is present, that an attribute is read) prove the
-reached functions. Every inspectable build does the same, and in a build that swaps code a reload or REPL line that
-reaches one builds it then. A function that takes
+`--check` compiles them after the functions the program reaches and then sets aside everything they made, so what it
+says of the program is what the reached functions make: a class only they make, a copy function, a shape they fill or
+the order objects are numbered in never changes it. The rules a function is built against refuse in every function;
+the proofs that need the whole program (that a value is present, that an attribute is read) prove the reached
+functions, and an attribute read only in a function nobody calls still counts as read. In a build that swaps code, a
+reload or REPL line that reaches one builds it then, and refuses it then if it is wrong. A function that takes
 a reflection object a walk or a constant argument hands it (a `Class`, a folder's included, or a declaration) is
 checked in the copies made for what it is handed, never on its own.
 

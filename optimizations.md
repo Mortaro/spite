@@ -56,11 +56,11 @@ free and copy functions and its text literals. A program that never makes a `Tcp
 `FileSystemWatcher` has none of their code, and a native symbol is looked up only when a function that calls it
 survived.
 
-A function nobody calls, outside a generic class, is still compiled and checked in every build, `--check` included,
-so a mistake in it is still reported; it just is not in the executable, and nothing it would make (a class, a copy
-function, a shape filler) reaches the executable either
-([compiler.md](compiler.md#every-function-is-checked)). A `--development` build does the same; a `--hot-reload`, `--repl` or `--repl-port` build compiles one when a
-reload or a REPL line first calls it ([compiler.md](compiler.md#development-builds-and-tree-shaking)).
+A function nobody calls, outside a generic class, is compiled and checked by `--check`, so a mistake in it is
+reported there; another build leaves it out, and nothing it would make (a class, a copy function, a shape filler)
+reaches the executable either ([compiler.md](compiler.md#every-function-is-checked)). A `--hot-reload`, `--repl` or
+`--repl-port` build compiles one when a reload or a REPL line first calls it
+([compiler.md](compiler.md#development-builds-and-tree-shaking)).
 
 ### A setter's calls run once after a loop of writes
 
