@@ -65,7 +65,9 @@ func note_a_satisfied_type(
     var calls = InnerCalls()
     var tested_written = value_asked_to_fit(asked)
     fallback tested_written and not calls.holds_a_call(tested_written)
-    var wanted = type_it_may_be_narrowed_to(asked)
+    var asked_type = type_it_may_be_narrowed_to(asked)
+    fallback asked_type
+    var wanted = own_type_kept(tested_written, asked_type)
     fallback wanted
     var printer = Printers.Spite.ExpressionPrinter(tested_written)
     var path = printer.text()
@@ -78,6 +80,22 @@ func note_a_satisfied_type(
     }
     paths.append(path)
     types.append(wanted)
+}
+
+# ../../../../spite_documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit
+func own_type_kept(tested_written: Compiler.Expression, wanted: Model.Type): Model.Type? {
+    var tested = values.value_of(tested_written, null)
+    var present = tested.value_type.present()
+    var is_a_class = present.kind == 'object' or present.kind == 'scalar' or present.kind == 'enumeration'
+    if wanted.kind != 'shape' or not is_a_class {
+        return wanted
+    }
+    var fitting = Fitting(context, values)
+    if not fitting.satisfies(present, wanted) {
+        return wanted
+    }
+    fallback tested.value_type.is_nullable
+    return present
 }
 
 # ../../../../spite_documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit

@@ -179,8 +179,15 @@ func placed_decimal_value(
 
 func decimal_value(written: String, expected: Model.Type?): Compiler.Value {
     var decimal_type = context.scalar_type("Float")
+    var double_type = context.scalar_type("Double")
     if expected and expected.name == "Double" {
-        decimal_type = context.scalar_type("Double")
+        decimal_type = double_type
+    }
+    if expected and expected.kind == 'union' {
+        var united = expected.present()
+        if values.is_a_member_of(double_type, united) and not values.is_a_member_of(decimal_type, united) {
+            decimal_type = double_type
+        }
     }
     var too_large = Validators.HighIntermediaryRepresentation.DecimalTooLarge.Validator()
     var too_large_answer = too_large.check(context, written, decimal_type.name)

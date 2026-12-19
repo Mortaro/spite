@@ -642,8 +642,10 @@ func fits_as_an_enum(shape: Model.ShapeModel, shown: String) {
     var index = 0
     while index < shape.members.count {
         var member = shape.members[index]
-        var rule_answer = rule.check_an_enum_member(context, shown, shape.name, member.name, values)
-        context.tell(rule_answer)
+        if not member.is_met_by_every_value {
+            var rule_answer = rule.check_an_enum_member(context, shown, shape.name, member.name, values)
+            context.tell(rule_answer)
+        }
         index = index + 1
     }
     literals.need_text_constants()
@@ -682,6 +684,7 @@ func meet_an_attribute_member(
     shape: Model.ShapeModel,
     shown: String,
 ) {
+    fallback not member.is_met_by_every_value
     var attribute = filler.attribute_named(member.name)
     var getter = getter_meeting(filler, member, attribute)
     if getter {
@@ -960,14 +963,7 @@ func assigned_attribute_of(given: Model.Type, assigned: String): Model.Attribute
 # ../../../PROOFS.md#a-value-fits-a-type
 func is_a_written_member(member: Model.FunctionModel): Boolean {
     fallback not member.name.starts_with("_") and not values.is_a_copy_name(member.name)
-    return member.name != "to_debug" and not is_met_by_every_value(member)
-}
-
-# ../../../../spite_documentation/standard_library.md#console
-func is_met_by_every_value(member: Model.FunctionModel): Boolean {
-    fallback member.name == "class" and member.is_an_attribute
-    fallback member.answer
-    return member.answer.name == "Spite.Class" or member.answer.name == "Class"
+    return member.name != "to_debug" and not member.is_met_by_every_value
 }
 
 func judge_an_attribute_type(
@@ -1172,6 +1168,9 @@ func has_the_shape_members(found: Model.Type, needed: Model.Type): Boolean {
 
 # ../../../../spite_documentation/values_and_types.md#what-fits-a-type
 func has_the_members(found: Model.Type, shape: Model.ShapeModel): Boolean {
+    if shape.is_met_by_every_value {
+        return true
+    }
     if found.kind == 'enumeration' or found.is_a_walked_name {
         return answers_only_text(shape)
     }
@@ -1494,7 +1493,7 @@ func absent_answers(shape: Model.ShapeModel) {
     var index = 0
     while index < shape.members.count {
         var member = shape.members[index]
-        if not absent.function_named(member.name) {
+        if not member.is_met_by_every_value and not absent.function_named(member.name) {
             answer_null(absent, member.name)
         }
         index = index + 1

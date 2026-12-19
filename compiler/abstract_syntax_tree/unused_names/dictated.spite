@@ -26,7 +26,7 @@ func is_dictated(
     if is_a_template(function) {
         return true
     }
-    if is_a_conversion_from_null(function) {
+    if function.is_a_conversion() {
         return true
     }
     var names = Model.AccessorNames()
@@ -34,20 +34,6 @@ func is_dictated(
     var is_a_setter = not attribute.is_empty and function.parameters.count == 1
     if is_a_setter {
         return attribute_names.contains(attribute)
-    }
-    return false
-}
-
-# ../../../../spite_documentation/values_and_types.md#a-number-that-may-be-null-is-zeroed-on-its-own-line
-func is_a_conversion_from_null(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
-    fallback function.is_a_conversion()
-    var only = function.parameters[0]
-    crash only
-    var written = only.declared_type
-    if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        var names = Model.LanguageNames()
-        var path = written.path.join(".")
-        return path == names.null_class
     }
     return false
 }

@@ -442,7 +442,22 @@ func tested_class_path_of(expression: Compiler.Expression?): List<String> {
         path.append(expression.name)
         return path
     }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return codegen_member_path_of(expression)
+    }
     return class_path_of(expression)
+}
+
+# ../../../../spite_documentation/reflection.md#known-while-compiling
+func codegen_member_path_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): List<String> {
+    var path = List<String>()
+    var target = member.target
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target.name.starts_with("$") {
+        path.append(target.name)
+        path.append(member.name)
+        return path
+    }
+    return class_path_of(member)
 }
 
 # ../../../../spite_documentation/reflection.md#known-while-compiling

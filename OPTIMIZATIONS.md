@@ -726,7 +726,7 @@ program where no function keeps a text's `Buffer` (none stores, answers or retai
 `return`, or handed to a call that keeps it, a text in a program that hands a text's `Buffer` out, and a text in a
 function that waits. There it is a heap text made in one block, exactly as before. A text longer than 47 bytes is
 made on the heap even where it could live in the frame. A foreign call handed a text in the frame reads its bytes
-where they are, as it reads a heap text's, and `to_buffer()` copies them into a `Buffer` of its own.
+where they are, as it reads a heap text's, and `Buffer(from: text)` copies them into a `Buffer` of its own.
 
 **What a program can observe:** fewer allocations under `--debug-memory`, `program.live_allocations()` and
 `program.live_bytes()`, and the time. Text, comparisons, hashing and every function on `String` answer the same.
@@ -984,7 +984,7 @@ overlap end as the loop leaves them; the compiler's own copies of whole objects,
 run backwards when the target is after the source. A loop of that shape is one that reads one byte of a buffer at
 a start plus the index, writes it to a buffer at a start plus the index, and steps the index by one up to an end,
 where the buffers, the starts and the end are names the loop does not assign. `String`'s `_append_text`, `slice`, `sum`,
-`replace`, `split`, `trim`, `to_buffer`, `upper_case` and `lower_case`, and `Buffer`'s `append_buffer`, `copy`,
+`replace`, `split`, `trim`, `Buffer(from: text)`, `upper_case` and `lower_case`, and `Buffer`'s `append_buffer`, `copy`,
 `read_buffer_at` and `read_string_at` are each one copy per run instead of a call per byte. `equals`, `starts_with`, `ends_with`,
 `contains`, `index_of`, `split` and `replace` compare eight bytes at a time (one 64-bit load from each side), and
 look for a match only where the first byte matches. A number's `to_string()` counts its digits, makes room once
@@ -4049,7 +4049,7 @@ func half_of(value: Float): Float {
 `divide` reads both operands with `get_this()`, and each read is the register that holds the number. Before, every
 `get_this()` allocated a `Buffer` of four bytes, stored the number in it and loaded it again, so every library
 function of a number (`sum`, `minimum`, `to_string`, `bits`, the maths) paid an allocation per operand. When it does
-not apply: a read at another offset or of another width, and `to_buffer()`, which still copies the bytes into a
+not apply: a read at another offset or of another width, and `Buffer(from: value)`, which still copies the bytes into a
 `Buffer` the caller keeps. What a user can observe: the time, and no allocation under `--debug-memory`.
 
 ## The stack guard is a call of the system

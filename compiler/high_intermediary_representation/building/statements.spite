@@ -1694,8 +1694,8 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         state.context.current_class,
         state.context.line,
     )
-    var tested_written = class_tested_expression(binary.left)
-    fallback not holds_a_call(tested_written)
+    var tested_written = tested_of_a_test(binary)
+    fallback not holds_an_untested_call(tested_written)
     crash tested_written
     if binary.is_a_type_test and asks_presence(tested_written, member) {
         read_a_fact(tested_written)
@@ -1719,8 +1719,8 @@ func read_a_presence_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
         state.context.current_class,
         state.context.line,
     )
-    var tested_written = class_tested_expression(binary.left)
-    fallback not holds_a_call(tested_written)
+    var tested_written = tested_of_a_test(binary)
+    fallback not holds_an_untested_call(tested_written)
     crash tested_written
     fallback asks_presence(tested_written, member)
     read_a_fact(tested_written)
@@ -1728,10 +1728,18 @@ func read_a_presence_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
 
 # ../../../../spite_documentation/control_flow.md#value-is-class
 func asks_presence(tested_written: Compiler.Expression, member: Model.Type): Boolean {
+    var operators = Operators(state.values.context, state.values)
     var tested = state.values.value_of(tested_written, null)
-    fallback tested.value_type.is_nullable
-    var present = tested.value_type.present()
-    return present.is_the_same_as(member)
+    return operators.asks_its_own_type(tested, member)
+}
+
+# ../../../../spite_documentation/control_flow.md#value-is-class
+func tested_of_a_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
+    var left = binary.left
+    if binary.is_a_type_test and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return left.target
+    }
+    return class_tested_expression(left)
 }
 
 # ../../../../spite_documentation/values_and_types.md#unions

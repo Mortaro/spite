@@ -4,37 +4,125 @@ var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
 var found = List<Diagnostics.Problem>()
 var class_name = ""
+var written_directly = List<Compiler.Expression>()
 
 # ../../../../../spite_documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
 func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
     found = List<Diagnostics.Problem>()
+    written_directly = List<Compiler.Expression>()
     walked = walk
     class_name = starting_class_name
+    walk.statements.each(fix_a_statement)
+    walk.expressions.each(fix_the_arguments)
     walk.expressions.each(fix_found)
     return found
 }
 
+# ../../../../../spite_documentation/values_and_types.md#values-in-text
+func fix_a_statement(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
+    crash statement_found.statement
+    if statement_found.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        fix_a_declaration(statement_found.statement, statement_found.function_name)
+    } else if statement_found.statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+        write_directly(statement_found.statement.value, statement_found.statement.line, statement_found.function_name)
+    } else if statement_found.statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
+        write_directly(statement_found.statement.value, statement_found.statement.line, statement_found.function_name)
+    }
+}
+
+func fix_a_declaration(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement, function_name: String) {
+    fallback is_a_text_call(statement.value) and is_written_present(statement.value, function_name)
+    if not statement.declared_type {
+        var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+        statement.declared_type = AbstractSyntaxTree.Shapes.Types.NamedType(["String"], no_arguments)
+    }
+    write_directly(statement.value, statement.line, function_name)
+}
+
+# ../../../../../spite_documentation/values_and_types.md#values-in-text
+func fix_the_arguments(expression_found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var call = expression_found.expression
+    fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        write_directly(argument, expression_found.line, expression_found.function_name)
+        index = index + 1
+    }
+}
+
+func write_directly(value: Compiler.Expression?, line: Integer, function_name: String) {
+    var target = text_call_target(value)
+    fallback target and is_written_present(value, function_name)
+    crash value
+    var written = written_text(value)
+    replacements.add(value, target)
+    written_directly.append(value)
+    var target_printer = Printers.Spite.ExpressionPrinter(target)
+    var shown = target_printer.text()
+    tell(written, shown, line, function_name)
+}
+
+# ../../../../../spite_documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
+func is_written_present(value: Compiler.Expression?, function_name: String): Boolean {
+    var target = text_call_target(value)
+    var present = LoneHole.SurelyPresent()
+    return present.is_surely_present(walked, function_name, target)
+}
+
+func is_a_text_call(value: Compiler.Expression?): Boolean {
+    var target = text_call_target(value)
+    fallback target
+    return true
+}
+
+func text_call_target(value: Compiler.Expression?): Compiler.Expression? {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and value.arguments.is_empty
+    var callee = value.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.name == "to_string"
+    return callee.target
+}
+
 func fix_found(expression_found: AbstractSyntaxTree.Walk.Found.Expression) {
     var call = expression_found.expression
-    fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and call.arguments.is_empty
-    var callee = call.callee
-    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.name == "to_string"
-    crash callee.target
-    var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece("", callee.target)
+    var target = text_call_target(call)
+    fallback target and call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback not was_written_directly(call)
+    var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece("", target)
     var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
     pieces.append(piece)
     var text = AbstractSyntaxTree.Shapes.Expressions.TextLiteral(pieces)
     text.line = call.line
     text.column = call.column
+    var written = written_text(call)
     replacements.add(call, text)
-    var call_printer = Printers.Spite.ExpressionPrinter(call)
-    var written = call_printer.text()
-    var target_printer = Printers.Spite.ExpressionPrinter(callee.target)
+    var target_printer = Printers.Spite.ExpressionPrinter(target)
     var shown = target_printer.text()
-    var said = "'{written}' asks for its text the old way, and a value's text is String(from: value), which a hole applies; wrote '\"\{{shown}}\"'"
-    var problem = Diagnostics.Problem(walked.file.path, expression_found.line, said)
+    tell(written, "\"\{{shown}}\"", expression_found.line, expression_found.function_name)
+}
+
+func was_written_directly(call: Compiler.Expression): Boolean {
+    var index = 0
+    while index < written_directly.count {
+        var written = written_directly[index]
+        if written === call {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func written_text(call: Compiler.Expression): String {
+    var call_printer = Printers.Spite.ExpressionPrinter(call)
+    return call_printer.text()
+}
+
+func tell(written: String, shown: String, line: Integer, function_name: String) {
+    var said = "'{written}' asks for its text the old way, and a value's text is String(from: value), which the place it goes to applies; wrote '{shown}'"
+    var problem = Diagnostics.Problem(walked.file.path, line, said)
     problem.class_name = class_name
-    problem.function_name = expression_found.function_name
+    problem.function_name = function_name
     problem.is_fix = true
     found.append(problem)
 }

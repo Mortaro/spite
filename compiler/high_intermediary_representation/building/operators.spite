@@ -2146,9 +2146,10 @@ func unary_value(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression, e
     }
     var operand = values.value_of(unary.operand, expected)
     if operand.value_type.kind == 'object' {
-        judge_an_operator_function(operand, "get_negated", "'-'", "get_negated()", 0)
+        var negating = negation_of(operand)
+        judge_an_operator_function(operand, negating, "'-'", "get_negated()", 0)
         var no_arguments = List<Compiler.Value>()
-        return calls.method_call(operand, "get_negated", no_arguments)
+        return calls.method_call(operand, negating, no_arguments)
     }
     if operand.class == HighIntermediaryRepresentation.Values.WholeNumber {
         var zero: Long = 0
@@ -2181,4 +2182,21 @@ func unary_value(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression, e
         operand,
         written,
     )
+}
+
+# ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func negation_of(operand: Compiler.Value): String {
+    var negated = "get_negated"
+    if not context.has_a_class(operand.value_type) {
+        return negated
+    }
+    var model = context.class_of(operand.value_type)
+    if model.function_named(negated) {
+        return negated
+    }
+    var verb = model.function_named("negate")
+    if verb and verb.parameters.is_empty {
+        return "negate"
+    }
+    return negated
 }

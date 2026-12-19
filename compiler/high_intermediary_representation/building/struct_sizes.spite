@@ -87,7 +87,12 @@ func c_scalar_of(held: Model.Type): Model.Type? {
     fallback held.kind == 'object' and held.name.starts_with("DynamicLibrary.")
     fallback context.has_a_class(held)
     var model = context.class_of(held)
-    fallback model.held_by_c
-    fallback model.held_by_c.attribute_type.kind == 'scalar'
-    return model.held_by_c.attribute_type
+    return scalar_held_by(model.held_by_c)
+}
+
+# ../../../../spite_documentation/foreign_libraries.md#c-classes
+func scalar_held_by(held_by_c: Model.AttributeModel?): Model.Type? {
+    fallback held_by_c is Model.AttributeModel
+    fallback held_by_c.attribute_type.kind == 'scalar'
+    return held_by_c.attribute_type
 }

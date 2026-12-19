@@ -397,8 +397,10 @@ func write_the_set_checks(entry: Model.ClassModel) {
     while index < entry.declared_attributes.count {
         var attribute = entry.declared_attributes[index]
         if reads.waits_for(attribute) {
+            var present_type = attribute.attribute_type.present()
+            var shown_present = context.shown(present_type)
             lines.append("    if name == \"{attribute.name}\" \{")
-            lines.append("        if running.{attribute.name} \{")
+            lines.append("        if running.{attribute.name} is {shown_present} \{")
             lines.append("            return true")
             lines.append("        }")
             lines.append("        return false")

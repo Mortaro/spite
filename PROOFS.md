@@ -561,7 +561,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   literal cannot reach a run.
 - **Falls back**: the evaluator (`proofs/literal_conversions/evaluator.spite`) walks the high representation over its
   own model of objects, and reads a decimal itself where the library reads one (`Double._decimal_of`, `Float._decimal_of`,
-  which each system's folder implements, D4802), so it never asks a system library; it stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
+  which each system's folder implements, D4802), so it never asks a system library. An `equals` the builder guards
+  against a cycle (D5031) runs as its `_equals_unguarded`, since no comparison is under way while it folds a literal.
+  It stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
   a foreign call, a singleton, a write through a `this` it did not
   make, a function value, a reflected class, a `stop`, an arithmetic that would halt or overflow, a read past a
   buffer, or more than 1 000 000 steps for one literal (20 000 000 for all the literals written in the program's own
