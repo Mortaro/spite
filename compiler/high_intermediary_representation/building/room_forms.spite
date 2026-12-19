@@ -19,6 +19,14 @@ func is_a_buffer(model: Model.ClassModel): Boolean {
     return true
 }
 
+# ../../../OPTIMIZATIONS.md#a-buffer-grows-where-its-count-does
+func room_name_of(owner: Model.ClassModel): String {
+    if is_a_buffer(owner) {
+        return "reserved_bytes"
+    }
+    return "_capacity"
+}
+
 func is_a_list(model: Model.ClassModel): Boolean {
     var forms = HeldOnceForms(context, values)
     fallback forms.is_a_list(model)
@@ -145,7 +153,7 @@ func reserve_of(owner: Model.ClassModel): Model.FunctionModel {
     var growing = grown_room(owner)
     var own_type = owner.type_of_an_instance()
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
-    var capacity = owner.attribute_named("reserved_bytes")
+    var capacity = owner.attribute_named(room_name_of(owner))
     crash capacity
     place_at(made, capacity)
     var boolean = context.boolean()
@@ -167,7 +175,7 @@ func reserve_of(owner: Model.ClassModel): Model.FunctionModel {
 func grown_room(owner: Model.ClassModel): HighIntermediaryRepresentation.Statements.Block {
     var integer = context.scalar_type("Integer")
     var own_type = owner.type_of_an_instance()
-    var capacity = owner.attribute_named("reserved_bytes")
+    var capacity = owner.attribute_named(room_name_of(owner))
     crash capacity
     var block = HighIntermediaryRepresentation.Statements.Block(0)
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
