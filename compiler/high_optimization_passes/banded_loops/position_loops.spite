@@ -633,7 +633,7 @@ func made_held_alone(
     var made = function_named(names.held, boolean)
     parameter(made, "band$start", integer)
     parameter(made, "band$end", integer)
-    free_parameters(made)
+    free_parameters_but_the_tables(made)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var start = read("band$start", integer)
     declare(body, "band$index", start)
@@ -720,7 +720,7 @@ func driver(
         var checked = HighIntermediaryRepresentation.Statements.Block(0)
         var held_start = read(index_name, integer)
         var held_end = read(length_name, integer)
-        var held_once = call_with_free(held, held_start, held_end)
+        var held_once = call_with_free_but_the_tables(held, held_start, held_end)
         var shared = HighIntermediaryRepresentation.Values.Negation(held_once)
         one_band_when(checked, bands_name, shared)
         var several_bands = read(bands_name, integer)
@@ -788,6 +788,30 @@ func call_with_free(
     return call_passing_free(function, arguments)
 }
 
+# ../../../PROOFS.md#a-list-the-function-made-is-appended-to-by-chunks
+func call_with_free_but_the_tables(
+    function: Model.FunctionModel,
+    start: Compiler.Value,
+    end: Compiler.Value,
+): HighIntermediaryRepresentation.Values.Call {
+    var arguments = List<Compiler.Value>()
+    arguments.append(start)
+    arguments.append(end)
+    var index = 0
+    while index < free_names.count() {
+        var name = free_names[index]
+        var free_type = free_types[index]
+        crash free_type
+        if not is_a_table(name) {
+            var passed = read(name, free_type)
+            arguments.append(passed)
+        }
+        index = index + 1
+    }
+    var own = this_value()
+    return HighIntermediaryRepresentation.Values.Call(function, own, arguments, "", "")
+}
+
 func call_with_bands(
     function: Model.FunctionModel,
     start: Compiler.Value,
@@ -848,6 +872,34 @@ func free_parameters(function: Model.FunctionModel) {
         parameter(function, name, free_type)
         index = index + 1
     }
+}
+
+# ../../../PROOFS.md#a-list-the-function-made-is-appended-to-by-chunks
+func free_parameters_but_the_tables(function: Model.FunctionModel) {
+    var index = 0
+    while index < free_names.count() {
+        var name = free_names[index]
+        var free_type = free_types[index]
+        crash free_type
+        if not is_a_table(name) {
+            parameter(function, name, free_type)
+        }
+        index = index + 1
+    }
+}
+
+func is_a_table(name: String): Boolean {
+    fallback appends
+    var index = 0
+    while index < appends.parted.names.count() {
+        var listed = appends.parted.names[index]
+        var table = appends.parted.table_name(listed)
+        if table == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func function_named(name: String, answer: Model.Type?): Model.FunctionModel {

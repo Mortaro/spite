@@ -1078,14 +1078,40 @@ func is_a_parted_append(call: HighIntermediaryRepresentation.Values.Call): Boole
 func is_a_memo_call(call: HighIntermediaryRepresentation.Values.Call, argument_origins: List<Integer>): Boolean {
     var model = high.model.class_named(call.function.owner)
     fallback model and model.is_singleton
+    var texts = List<Model.Type>()
+    var made_or_shared = joined(fresh, shared)
     var index = 0
     while index < argument_origins.count() {
         var origin = argument_origins[index]
-        fallback origin == 0 or origin == shared
+        var argument = call.arguments[index]
+        crash argument
+        var is_a_made_text = (origin == fresh or origin == made_or_shared) and is_a_text(argument)
+        fallback origin == 0 or origin == shared or is_a_made_text
+        if is_a_made_text {
+            texts.append(argument.value_type)
+        }
         index = index + 1
     }
     var memos = MemoSingletons(high, built_by_key)
-    return memos.is_a_memo(call.function)
+    fallback memos.is_a_memo(call.function)
+    var function_key = call.function.key()
+    var made_singletons = high.memo_made_singletons[function_key]
+    if made_singletons and not made_singletons.is_empty() {
+        fallback guards_made_singletons
+        made_singletons.each(guard_a_made_singleton)
+    }
+    texts.each(hold)
+    return true
+}
+
+func guard_a_made_singleton(class_key: String) {
+    add_once(guarded_singletons, class_key)
+    add_once(read_singletons, class_key)
+}
+
+func is_a_text(value: Compiler.Value): Boolean {
+    var of_type = value.value_type
+    return of_type.kind == 'object' and of_type.name == "String"
 }
 
 func note_a_singleton_read(class_key: String) {

@@ -3089,9 +3089,12 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   pass on a fresh object whose caches are fresh and whose other attributes are shared: it may write the singleton's
   attributes, its caches and what it makes, and read files; it may not write what a cache already held or anything
   else. Every other attribute it writes is written before it is read by whatever calls the singleton from outside, so
-  no call sees what another left. The pass hands it nothing of its own (each argument is a number or shared). The
-  answer for a key is then the same whichever band asks first, and the bands reach the singleton, so it takes its lock
-  and two bands never run its functions at once.
+  no call sees what another left. The pass hands it nothing of its own that can change: each argument is a number,
+  shared, or a text the pass made (a text never changes, and the singleton may keep it as a key, so its class is
+  counted as one other threads hold). A singleton the function makes for itself (the system's, reached when it reads
+  a file) is guarded as one the pass makes: the loop runs in bands only once it exists. The answer for a key is then
+  the same whichever band asks first, and the bands reach the singleton, so it takes its lock and two bands never run
+  its functions at once.
 - **Buys**: bands for passes that ask a memo, as the compiler's lookups do.
 - **Missing**: a copy of the cache per band when it holds only plain values (no lock); a miss whose work has effects
   outside the singleton, such as the content cache's notes (D4909 notes the limit: logged in-order replay would put
@@ -3114,7 +3117,8 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   make, may be appended to the same way when the loop only appends to it and the function never assigns the local;
   then any list of its type the passes read could be it, so every such read must be of a list a pass made, or of a
   place outside the loop (a local, `this` or an attribute of one that no pass writes), and at run time the loop runs
-  as one band when one of those places holds the very list it appends to (D4912).
+  as one band when one of those places holds the very list it appends to (D4912). The check that each object is
+  held once, which runs before the tables are made, is not handed the tables.
 - **Buys**: bands for loops that gather texts or objects into a list.
 - **Missing**: lists held by attributes; appends made by a function the pass calls.
 - **Falls back**: the append is studied as any write into a list the pass does not own, and refuses the band.
