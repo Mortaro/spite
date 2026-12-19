@@ -233,6 +233,11 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    as a queue (`Call.is_on_a_queue`), and the pass `queued_lists`, right after `indexed_lists`, calls the functions
    it writes for them (`remove_first$queue` and the rest), which keep where the list starts in a slot of their own
    ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-list-used-as-a-queue-keeps-where-it-starts)).
+   It also marks each take of the smallest item of a list used only as a priority queue (`While.takes_the_smallest`)
+   and each `append`, `clear` and taking `remove_at` of it (`Call.smallest_by`), and the pass `smallest_lists`,
+   right after `queued_lists`, turns the take's loop into `chosen = 0` and calls the functions it writes for them
+   (`append$smallest_by_<key>` and the rest), which keep the list as a heap
+   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap)).
 6. `untouched_attributes`: attributes nothing reads have no slot, and attributes nothing writes are rebuilt where
    they are read, from the walk `AttributeUses` that `ranges` ran too, run again over what passes built since. It hands each attribute of a class it shrinks, with whether it left it out, to
    `validators/high_intermediary_representation/recursive_default`, which decides whether a kept attribute of

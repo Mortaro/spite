@@ -2654,6 +2654,36 @@ refuses nothing (D1781).
 - **Checked by**: tests/a_list_used_as_a_queue_takes_from_its_front (a million pops take linear time, a queue of
   objects lets go of each, and a list read by `each` or held in another list answers as before).
 
+### A list used only as a priority queue
+
+- **Status**: built for whole-number keys (spite_compiler#900).
+- **Rule**: the walk of [a list used only as a set](#a-list-used-only-as-a-set), with its families of places, also
+  looks for a take of the smallest: two declarations, `chosen = 0` and a counter from `0` or `1`, then
+  `while counter < list.count()` whose body only reads `list[counter]` and `list[chosen]` into names, crashes on
+  them, steps the counter by one and holds one `if` that sets `chosen = counter` when the key of the item read at
+  the counter is less than the key of the item read at `chosen` (`<`, or `>` the other way round: the first of
+  equal keys stays chosen). The key is one attribute of a whole-number type (`Integer`, `Long`, `Short`, `Byte` and
+  the unsigned ones) of the list's item class; the item class is not nullable. After the loop the block may read
+  `list[chosen]` into names, crash on them and call `list.remove_at(chosen)` once; past those, nothing in the block
+  reads `chosen` or the counter again. A family is used only as a priority queue when some take is found on it,
+  when every take on it compares the same key, when every other call on its lists is `append`, `count`,
+  `is_empty` or `clear` (a `get_at` or `remove_at` outside a take, and any other function of `List`, reads or
+  writes items by position), when none of its lists is a copy (`copy`, `filter`, `sort_by` and the other reads
+  that answer a list), tainted, held as an item or written from code run at once (the same rules as for a
+  queue), and when the key is steady: every write of the key attribute is one of the first writes of a
+  constructor of its class to its own `this`, from a value that does not read `this`, and no write through a
+  shape names it. A steady key cannot change while its item is in a list.
+- **Buys**: [a list used as a priority queue is kept as a heap](OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap):
+  it marks the loop of each take (`While.takes_the_smallest`) and each `append`, `clear` and taking `remove_at`
+  of the family with its key (`Call.smallest_by`).
+- **Falls back**: the list as written, each take walking every item; nothing is refused. A decimal key is not
+  taken: `nan` compares false with everything, so which item a scan picks depends on where the `nan` sits, and
+  a heap cannot answer that.
+- **Lives in**: `proofs/set_lists` (`SmallestTake`, `SteadyKeys`, `Places.smallest_key_of`,
+  `Proof.note_a_smallest_take`), read by the high pass `smallest_lists` right after `queued_lists`.
+- **Checked by**: tests/a_list_used_as_a_priority_queue_takes_its_smallest_quickly (a pathfinding open list
+  takes its smallest in logarithmic time and answers each take as the plain scan does, ties included).
+
 ## Threads and locks
 
 The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, for the counts,

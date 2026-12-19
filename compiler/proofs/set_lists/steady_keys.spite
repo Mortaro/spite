@@ -1,0 +1,82 @@
+# ../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var unsteady = List<String>()
+
+func read_the_program(high: HighIntermediaryRepresentation.HighProgram) {
+    unsteady = List<String>()
+    high.built_functions.each(read_a_function)
+}
+
+# ../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func is_steady(attribute: Model.AttributeModel): Boolean {
+    fallback not unsteady.contains("{attribute.owner}.{attribute.name}")
+    return not unsteady.contains("shape {attribute.name}")
+}
+
+func read_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    var model = function.function
+    fallback model.name != "_attribute_defaults"
+    var statements = function.body.statements
+    var leading = 0
+    if model.is_a_constructor() {
+        leading = leading_writes(model, statements)
+    }
+    var index = leading
+    while index < statements.count() {
+        var statement = statements[index]
+        read_a_statement(statement)
+        index = index + 1
+    }
+}
+
+func leading_writes(model: Model.FunctionModel, statements: List<Compiler.Statement>): Integer {
+    var index = 0
+    while index < statements.count() {
+        var statement = statements[index]
+        if not is_a_leading_write(model, statement) {
+            return index
+        }
+        index = index + 1
+    }
+    return index
+}
+
+func is_a_leading_write(model: Model.FunctionModel, statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback statement.object and statement.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback statement.attribute.owner == model.owner
+    return not reads_this(statement.value)
+}
+
+func reads_this(value: Compiler.Value?): Boolean {
+    fallback value
+    var found = List<Compiler.Value>()
+    walk.add_deep(found, value)
+    var index = 0
+    while index < found.count() {
+        var inner = found[index]
+        if inner.class == HighIntermediaryRepresentation.Values.ThisRead {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func read_a_statement(statement: Compiler.Statement) {
+    var held = HighIntermediaryRepresentation.Statements.Block(0)
+    held.statements.append(statement)
+    var statements = walk.statements_in(held)
+    statements.each(note_a_write)
+}
+
+func note_a_write(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+        var attribute = statement.attribute
+        unsteady.append("{attribute.owner}.{attribute.name}")
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign.ThroughShape {
+        unsteady.append("shape {statement.member}")
+    }
+}

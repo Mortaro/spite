@@ -3159,6 +3159,64 @@ queue of a million numbers in at most three times what ten queues of a hundred t
 the plain list took 85 seconds for the long one, and checks that a list read by `each` or held in another list
 answers as before.
 
+## A list used as a priority queue is kept as a heap
+
+A `List` the program appends to and takes its smallest item from, by a plain scan for the first smallest key, is
+kept as a binary heap: the take reads the item at the root and moves at most a branch of the heap, instead of
+walking every item and then moving every item behind it. The open list of a pathfinding search is the plain form:
+
+```spite
+func cheapest(open: List<Step>): Step {
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var step = open[index]
+        var best = open[chosen]
+        crash best
+        if step.estimate < best.estimate {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+```
+
+**When it applies:** to every list the proof [a list used only as a priority queue](PROOFS.md#a-list-used-only-as-a-priority-queue)
+finds: the take is that loop (the first item with the smallest key wins), the key is a whole-number attribute that
+only the constructor of the item's class writes, and the lists are otherwise only appended to, counted, tested for
+emptiness and cleared; and when the list class has its `_read_value`, `_write_value`, `_shrink_to`, `remove_at` and
+`clear`, and `Buffer` its long reads and writes. The build is not inspectable.
+
+**What runs instead:** the list holds two more slots: a `Buffer` of one `Long` per item, the order in which each
+item was appended, and the next order to give. `append$smallest_by_<key>` writes the item after the last one,
+gives it the next order and moves it up while it comes before its parent; an item comes before another when its
+key is less, or when the keys are equal and it was appended earlier, which is the item the scan would have chosen.
+The loop of the take becomes `chosen = 0`, so `list[chosen]` reads the root. `remove_at$smallest_by_<key>` moves
+the last item to the root and moves it down while a child comes before it; on an empty list it calls the plain
+`remove_at`, which stops the program as written. `clear$smallest_by_<key>` empties both and starts the orders
+again from 0. The helpers `_before$smallest_by_<key>` and `_swap$smallest` compare and swap two items with their
+orders.
+
+**What a program can observe:** only time and memory. Each take answers the item the scan would have answered,
+ties included, and nothing else reads the items by position. The list tells no change to an observer: nothing
+subscribes to it, since `subscribe` is a call the proof does not know.
+
+**Not built:** a decimal key (`Float`, `Double`): a `nan` key makes the scan's answer depend on where the item sits,
+which a heap does not keep. A take written another way (a key kept in a name beside `chosen`, `<=` that lets the
+last of equal keys win, a key read through a function) walks the list as written.
+
+It is proven by `proofs/set_lists` and made by the high pass `high_optimization_passes/smallest_lists`, which
+writes `append$smallest_by_<key>`, `remove_at$smallest_by_<key>`, `clear$smallest_by_<key>`,
+`_before$smallest_by_<key>` and `_swap$smallest` for each list class kept as a heap; they are in the function map.
+`tests/a_list_used_as_a_priority_queue_takes_its_smallest_quickly` searches a 600 by 600 grid around a wall with
+such an open list and checks the path, the order of every take, and that the search takes at most a third of the
+time the same search with a plain scan takes (plus 30 ms); there the search takes 61 to 71 ms, where the plain scan
+took 648 to 741 ms.
+
 ## A local list of known size lives in the frame
 
 A list literal kept in a local (`var weights = [4, 3, 2, 1]`) that the function only counts and reads by index is
