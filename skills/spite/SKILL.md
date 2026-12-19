@@ -73,10 +73,11 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed, or its compile server is gone while functions still wait for their first calls).
    Its compile server rests when the program ends and the next run of the same build takes it, so the first typed
    line after a restart answers in seconds; an unused server ends by itself after five quiet minutes.
-   Every build on the machine shares one cache of what it read (`%LOCALAPPDATA%\Spite\cache` on Windows,
-   `~/.cache/spite` on Linux, `SPITE_CACHE` to point elsewhere), so a library or engine another program already
-   loaded is read again only when its files change; it never changes a result, and deleting it only costs time.
-   The folder can be copied to another machine (Windows or Linux, same compiler version) and named by `SPITE_CACHE`.
+   Each build keeps a cache of what it read in the program's `.spite/cache`; `--cache-path=<folder>` (or `CACHE_PATH`
+   in the environment or the program's `.env`) names another, and programs naming the same folder share it, so a
+   library or engine another program already loaded is read again only when its files change; it never changes a
+   result, and deleting it only costs time. The folder can be copied to another machine (Windows or Linux, same
+   compiler version) and named by `--cache-path`.
    That server writes the machine code of what the program reaches, and of a function nothing calls (one a typed
    line or reflection may call) at its first call; behaviour is the same as a full build's. Never run `.spite/build/<program>.exe` of a plain `spite`
    run alone: it needs its server (use `--build` for an executable that runs alone).
@@ -228,7 +229,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `Mods.Package.Monster`, it is the hiding error naming both, so a folder meant as a class of its own takes a name no
   loaded root has), and so does a
   loaded folder named like the root itself (`load "patches/physics_3_d"` after `load "physics_3_d"` reopens
-  `Physics3D`'s classes). The last load wins: where several loads declare one member, the one loaded last stays, with no
+  `Physics3D`'s classes); a repository keeping its classes in a folder named like it (`slop/slop/`) is reopened by
+  mirroring that folder (`patches/slop/slop/texture.spite`), and a file one folder off is moved there for you, `fixed:`. The last load wins: where several loads declare one member, the one loaded last stays, with no
   error, two versions or pinned commits of one package included; members it does not declare stay. A folder matches in
   either order (loaded first it still reopens, and loses where both declare a name), and `load "fixes/game"` reopens
   the program's own classes, its entry class too. Nesting is naming only (no outer object, no shared attributes). Inside a class,
@@ -362,6 +364,11 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (`attack_speed={1.2}`, `width={146}`, `key={146}`: the prop names it, in a `--hot-reload` build too; `width={146 * scale}`
   still needs a name, and a private attribute read only as one prop's whole value is inlined into the brace for you, `fixed:`),
   and so does a number that is the whole value written to an attribute (`sword.width = 146`, `length = 321`): the attribute names it.
+- A tag prop that gives an attribute the constant its class already declares as the default (`top={0}` on a class
+  with `var top = 0`, no `set_top` and no function writing `top`) is removed for you, `fixed:`; leave it out.
+- Branches (`if`/`else if`/`else`) that each make the same tag, differing only in prop values, make a new object on
+  every change of branch: write one tag whose prop reads a computed attribute (`background={box_background}` with
+  `func get_box_background(): Color`). The fixer does it for you and names it from the tag and the prop; rename it.
 - Never write defensive code: a check on a value the compiler already proves is removed, and says so.
 - A local or attribute nothing reads is an error (or removed for you when making it does nothing); a function nobody
   calls and a `type` member nothing reads are not, since other code or packages may use them. Never add a read only
@@ -403,7 +410,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   refused (write in a handler). See the markup section of [reference.md](reference.md).
 - A comment is one line outside functions and nothing but a link to a markdown heading, relative or
   `https://github.com/Spite-Language/<repository>/blob/master/<page>.md#<anchor>`. Function bodies hold no
-  blank lines: name the part and call it.
+  blank lines: name the part and call it. A `# ` after a tag or on its own line among a tag's children is a comment
+  too, refused there like any comment in a function (`<Label>#1</Label>` stays text).
 - Every object is a reference counted by the compiler. Two objects that hold each other (a parent and its
   children) are plain references: the compiler finds the back reference and frees the cycle. Keep the back
   attribute nullable (`var parent: Parent? = null`), set where the child is made or stored (through any number of
@@ -516,7 +524,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   not), and only where that is truly meant (a copy is a new object, a back reference points at this very node): it
   pins the object, so the compiler can no longer share a copy with its original. `===` works on objects of one class,
   on a `type` value and on a union of classes with no narrowing first (`part === wanted` with a `Part`
-  from a list), and a `T?` side needs none (two missing are the same); on a number, `Boolean`, `String` or enum it
+  from a list), between values of two `type`s (it compares the objects they hold), and a `T?` side needs none (two missing are the same); on a number, `Boolean`, `String` or enum it
   is an error naming `==`, and `a.is_same_instance(b)` written is refused naming `a === b`. A `Dictionary` keyed by an object still keys by identity.
 - Only a generic class takes `<Type>`: `Phase<Integer>` on an enum, a union, a `type` or a number is an error. The
   entry class is never generic; put what needs `generic` lines in a class it makes.

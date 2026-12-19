@@ -763,7 +763,9 @@ default is quiet: a constant, a text, or an object whose making assigns only its
 no `drop()`. A making that does more is quiet too when the compiler can run it to its end while compiling, on what it
 makes itself: `var layout = Layout(no_program)` beside `var no_program = ProgramModel()` loops over the program's
 classes, writes its own dictionaries and holds a `crash`, but the program it is handed was just made empty, so every
-loop stops at once and the `crash` is never reached. The run follows the standard library's own code for lists,
+loop stops at once and the `crash` is never reached. A call through a `type` on an object the making made runs the
+function of the class it holds, so a layout handed the placing its default made (`placing.seed_the_class_ids(this)`)
+is followed into that placing's function. The run follows the standard library's own code for lists,
 dictionaries, texts and buffers as it follows yours, so a class of your own that keeps its items in a `Buffer` is
 followed the same way; it knows a text literal's length and bytes. The run gives up, and the default is made, at a
 condition it cannot decide, a write or call on anything it did not make, a write into a text literal, a `crash` it
@@ -1569,6 +1571,20 @@ and writes back only its own slot. It may read anything no pass writes, and call
 passes down (`seen.each(note)`); a pass that takes a `fallback` runs in order. The body moves into a function of its own that each band runs
 over its positions; the counter ends at the list's count, as the loop leaves it.
 
+A pass may also keep its working state in the object whose function holds the loop, as a proof keeps what it learns
+about one function in its own attributes before going on to the next. That runs in bands when every attribute a pass
+writes there is written before the pass reads it, through every call on the same object: each band then works on a
+copy of the object, and the band that runs the list's last position writes those attributes back, so after the loop
+the object holds what the last pass left, as running in order leaves it. An attribute that some pass may leave
+unwritten must not be read after the loop before it is written again. The object must not be handed on (passed,
+kept or compared), and neither it nor what those attributes hold may have a `drop` that does work; otherwise the
+loop runs in order, and the optimization report names the attribute.
+
+A pass may read the list's other items when no pass changes an item, as a pass that counts how many of a list's
+texts start with its own reads them all. It may also name a singleton it only reads, as an object it makes often
+does in an attribute default, when the singleton's end at exit runs no `drop` and no call on it waits for the loop
+to end.
+
 **What is checked when it runs.** Two items may share a list a pass writes, so the loop first walks every item and
 everything a pass writes through it (only along attributes and items that can lead there) and checks each is held
 exactly once. Anything held twice runs the whole loop in order. Below the count at which bands pay, it runs in order
@@ -1637,6 +1653,41 @@ The singleton is written plainly; the compiler picks this form, and
 What you can observe: the time and the same output. A `--trace-fallbacks` build prints a banded loop's fallback
 lines when the loop ends, in the same order. A crash inside a band may report a ring without the fallbacks of the
 positions before it, as a banded crash may already be a later position's.
+
+### A pass may ask a singleton that remembers answers, and read files
+
+```spite
+singleton
+
+var known = Dictionary<String, Integer>()
+
+func length_of(name: String): Integer {
+    var found = known[name]
+    if found {
+        return found
+    }
+    var file_path: Path? = "shelf/{name}.txt"
+    crash file_path
+    var text = File(file_path).read_as_string()
+    crash text
+    var length = text.length()
+    known[name] = length
+    return length
+}
+```
+
+A pass in bands may call a function like `length_of`: one of a singleton that keeps earlier answers in a list or
+dictionary only its own functions make and use, by a key the function was given. Whatever the function writes, apart
+from those caches, it writes before reading it on each call, so the answer for a key is the same whichever band asks
+first. Bands reach the singleton, so it takes its lock, and two bands never run its functions at once. A pass may
+also read files (`read_as_string`, `read_as_buffer`, `read_buffer_at`, `byte_count`, `exists`, `last_written`):
+nothing in the bands writes them, and a band waits on a read as on any other wait. A pass that writes, removes or
+moves a file, or whose remembered answer has another effect, runs in order.
+
+A loop whose passes name a singleton runs in bands only when that singleton is already made as the loop starts;
+otherwise it runs in order, so the bands never make one.
+
+What you can observe: the time and the same output. Not in `--hot-reload`, `--repl` or `--development` builds.
 
 ### Calls in a row that only compute a number run at once
 

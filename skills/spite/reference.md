@@ -33,7 +33,7 @@ spite --repl                            run with a console of Spite lines (a REP
 spite --repl-port=4000                  listen on that port, and stay up after the constructor returns until a line ends it
 spite --check                           format and compile: the errors, if any (builds nothing, keeps an old executable)
 spite --build                           build .spite/build/program.exe without running it (--release --build: the optimised one) (on Linux: .spite/build/program, no ending, already executable)
-spite --check --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lookups that walk their parents), each with its line and why, linked relative to the report (absolute when on another drive); a build also lists every drop place (what goes and why)
+spite --check --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lookups that walk their parents), each with its line and why, linked relative to the report (absolute when on another drive); with --check it runs every optimisation but the machine code, so it lists what a build would; a build also lists every drop place (what goes and why)
 spite --low-ir                          also write .spite/build/program.low_ir.txt; each drop, free and retain ends with | site: the name, line and why (scope end, overwrite, last use, the proof that frees it); threads show as named instructions (a thread running _pool_worker, lock, unlock, wait on the condition, wake, pause), never a system's function
 spite --high-ir                         also write .spite/build/program.high_ir.txt: each function as the compiler holds it; a folded operation reads (6 folded from cut subtract 1), a check it dropped (index add 1, proven to fit)
 spite --final-classes=.spite/final --check   write every class as it ended up, merged, in the project's folder structure (as written, summed: markup kept as written, plus the setters the compiler adds, as they are; a program class where its file sits, a class loaded from outside under its root's folder, the library's classes whole under `library/` and the program's patches to them at the top)
@@ -604,6 +604,9 @@ its read is the error everywhere.
   value.id`, in a function returning `Integer?`, compiles for every `Slot<T>`, answering `null` where `T` is not
   `Entity`, with no run-time test (in one returning `Integer`, write `if $slot_type != Entity { return 0 }`);
   `crash $component_type.is_fixed_size` halts every call in an instance whose type does not fit.
+- `if $kind.function_waits("fetch") { made.rest() }` (and `function_writes_parameter`, `$kind.is_stateful`) keeps only
+  the branch the class takes too, so the other may call what the class lacks; the copy is built after the rest of the
+  program, since the answer reads every built function.
 - Do not hand-optimise: the compiler folds `Build` fields and codegen tests, fuses chains, appends to text in
   place, puts short-lived buffers in the frame, keeps only the branch a constant every call passes takes and shakes
   out what is unused, on its own. Every such optimisation,
@@ -1034,7 +1037,8 @@ its read is the error everywhere.
   the body says it). `func show_attribute(attribute: AttributeDeclaration, label:
   Label)` answers `show_text(label)` and `show_copies(label)`, reading the member as
   `label.attributes[attribute].value` (`label[attribute]` is `label.get_at(attribute)`, as every `[ ]` is; a member that is a function taking nothing is called); the class walked is the class of
-  the value the body reads it on. `func set_attribute(attribute: AttributeDeclaration, value: attribute.class) {
+  the value the body reads it on (read on several classes, the attributes they all have; read on a value held as a
+  `type` and on a class, each class filling the type gets a copy over its attributes the class has too). `func set_attribute(attribute: AttributeDeclaration, value: attribute.class) {
   attributes[attribute].value = value }` makes `person.age = 2` and `person.name = "x"` work. An exact function
   always wins. A parameter that is not a word of its name makes an ordinary function a walk calls, and a template
   whose only parameter is its word's (`show_function(function: FunctionDeclaration)`), handed to `each` over a
@@ -1529,7 +1533,7 @@ a `Tcp.Connection` and a value's bytes are a `Buffer`.
 `read_as_buffer()`, on a `File`, a `Tcp.Connection`, a `WebSocket.Message`, a datagram, an HTTP body and a `Process`'s
 output, so nothing that carries bytes forces them through a `String`.
 `Udp.Server()` opens on a known port with `open_locally(port)`, `open_everywhere(port)`, or `open_at(address, port)`, and `Udp.Client()` on a port the system picks with `open()`; both send one `Buffer` datagram per `send_to(address, port, buffer)` and receive one `Udp.Datagram?` per `receive()` (`read_as_string()`, `read_as_buffer()`, `sender_address: IpAddress`, `sender_port`); `Http.Server` (`next_request(): Http.Request?`, `respond(request, response)`) and `Http.Client` (`send(address, port, request): Http.Response?`) speak HTTP/1.1 and keep connections alive on their own; a body is bytes, `read_body_as_string(): String?`, `read_body_as_buffer()`, `write_body_string(text)`, `write_body_buffer(buffer)`.
-`Window(title, width, height)` opens a hidden desktop window (user32; Linux not written yet): `show()`, `minimize()`, `resize(w, h)`, `close()`, `title` (settable), get-only `width`, `height`, `scale`, `is_open`, `native_window`/`native_instance` (HWND/HINSTANCE for a Vulkan surface); `events()` never waits and `wait_for_events()` waits, both answering `List<Window.Event>` whose `kind` is `'resized'`, `'scale_changed'`, `'close_asked'` (the window stays until `close()`), `'focus_gained'`/`'focus_lost'`, `'pointer_moved'`, `'pointer_pressed'`/`'pointer_released'` (`button`, `x`, `y`), `'wheel_turned'` (`delta_x`, `delta_y` in notches), `'key_pressed'`/`'key_released'` (`key: Window.Key` such as `'letter_a'`, `'digit_1'`, `'escape'`, plus `scan_code`, `is_repeat`), `'text_typed'` (`text`) or `'pointer_moved_by'` (raw `delta_x`, `delta_y` while `lock_pointer()` holds the pointer).
+`Window(title, width, height)` opens a hidden desktop window (user32 on Windows, Wayland with xdg-shell on Linux): `show()`, `minimize()`, `resize(w, h)`, `close()`, `title` (settable), get-only `width`, `height`, `scale`, `is_open`, `native_window`/`native_instance` (Windows: HWND/HINSTANCE) or `native_display`/`native_surface` (Linux: `wl_display*`/`wl_surface*`) for a Vulkan surface; on Linux sizes are in the desktop's pixels and `scale_changed` keeps them, `scan_code` is the Linux key code, and key repeat is done by the library; `events()` never waits and `wait_for_events()` waits, both answering `List<Window.Event>` whose `kind` is `'resized'`, `'scale_changed'`, `'close_asked'` (the window stays until `close()`), `'focus_gained'`/`'focus_lost'`, `'pointer_moved'`, `'pointer_pressed'`/`'pointer_released'` (`button`, `x`, `y`), `'wheel_turned'` (`delta_x`, `delta_y` in notches), `'key_pressed'`/`'key_released'` (`key: Window.Key` such as `'letter_a'`, `'digit_1'`, `'escape'`, plus `scan_code`, `is_repeat`), `'text_typed'` (`text`) or `'pointer_moved_by'` (raw `delta_x`, `delta_y` while `lock_pointer()` holds the pointer).
 WebSocket (RFC 6455, `ws`) is a folder's class: a server is `var sockets = WebSocket.Server(http)` over the program's own
 `Http.Server`; in the program's HTTP loop, `if sockets.asks_to_upgrade(request)` then
 `sockets.accept(request): WebSocket.Connection?` (`null` after it refused a malformed upgrade itself), and every other
@@ -1553,7 +1557,12 @@ the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when 
 holding a function), and `map` still answers in order; a pass may take `fallback`s and call a singleton's
 function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
 calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
-order); bands take small chunks of the list in turn, so uneven
+order); a `while` pass may also write attributes of the
+object that holds the loop when it writes each before reading it (each band works on a copy, and the band with the
+last position writes them back; one a pass may skip must not be read after the loop); a pass may read the other
+items when no pass changes one, read a singleton it names (bands run only when that singleton is already made as
+the loop starts), call a singleton that remembers answers by key in a list or dictionary only it uses (under its
+lock), and read files; bands take small chunks of the list in turn, so uneven
 passes balance across the threads; what it runs at once prints what running in order prints, and the first crash stops
 the program. Counts are atomic only in code a band or other work runs; the code around the bands counts plainly.
 There is no lock, atomic or thread-local class to name: keep per-thread data in locals and shared data
