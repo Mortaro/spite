@@ -268,31 +268,13 @@ func is_plain(of_type: Model.Type?): Boolean {
 }
 
 func may_hold_an_element(of_type: Model.Type): Boolean {
-    switch of_type.kind {
-        'object': return of_type.name == element_class
-        'shape': return a_filler_may_hold_an_element(of_type)
-        'union': return true
-        'function': return true
-        'nothing': return of_type.members.any(may_hold_an_element)
-        'scalar': return of_type.members.any(may_hold_an_element)
-        'enumeration': return of_type.members.any(may_hold_an_element)
-        'handle': return of_type.members.any(may_hold_an_element)
-        'parameters': return of_type.members.any(may_hold_an_element)
-        'pattern': return of_type.members.any(may_hold_an_element)
+    if of_type.kind == 'object' {
+        return of_type.name == element_class
     }
-}
-
-# ../../../../PROOFS.md#a-shape-is-a-call-to-each-class-that-fills-it
-func a_filler_may_hold_an_element(shape: Model.Type): Boolean {
-    var fillers = high.model.fillers_of(shape.name)
-    if fillers.is_empty() or fillers.any(is_a_shape_type) {
+    if of_type.kind == 'union' or of_type.kind == 'shape' or of_type.kind == 'function' {
         return true
     }
-    return fillers.any(may_hold_an_element)
-}
-
-func is_a_shape_type(of_type: Model.Type): Boolean {
-    return of_type.kind == 'shape'
+    return of_type.members.any(may_hold_an_element)
 }
 
 func checked(origin: Integer, of_type: Model.Type?): Integer {
