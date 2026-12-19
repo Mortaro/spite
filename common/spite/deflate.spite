@@ -254,7 +254,7 @@ func _integers(count: Integer): Buffer {
 
 func _get(room: Buffer, index: Integer): Integer {
     var held = room.read_integer_little_endian_at(index * 4)
-    crash held
+    crash held is Integer
     return held
 }
 
@@ -270,13 +270,13 @@ func _get_long(room: Buffer, index: Integer): Long {
 
 func _byte_of(room: Buffer, index: Integer): Integer {
     var held = room[index]
-    crash held
+    crash held is Byte
     return held
 }
 
 func _entry(table: List<Integer>, index: Integer): Integer {
     var held = table[index]
-    crash held
+    crash held is Integer
     return held
 }
 
@@ -820,7 +820,7 @@ func _read_bits(bits: Integer): Integer {
     var mask = one.shifted_left(bits) - 1
     var masked = _bit_buffer.bits_and(mask)
     var value: Integer? = masked
-    crash value
+    crash value is Integer
     _bit_buffer = _bit_buffer.shifted_right(bits)
     _bit_count = _bit_count - bits
     return value
@@ -830,7 +830,7 @@ func _decode_symbol(table: Buffer, mask: Long): Integer {
     _refill()
     var wide_index = _bit_buffer.bits_and(mask)
     var index: Integer? = wide_index
-    crash index
+    crash index is Integer
     var entry = _get(table, index)
     var bits = entry.bits_and(15)
     if bits == 0 {
@@ -899,7 +899,7 @@ func _decode_symbols() {
         fallback not _failed
         if symbol < 256 {
             var literal: Byte? = symbol
-            crash literal
+            crash literal is Byte
             _result.append(literal)
         } else if symbol > 256 {
             _copy_match(symbol)
@@ -932,7 +932,7 @@ func _copy_match(symbol: Integer) {
     while copied < match_length {
         var value = _byte_of(_result, from + copied)
         var held: Byte? = value
-        crash held
+        crash held is Byte
         _result.append(held)
         copied = copied + 1
     }

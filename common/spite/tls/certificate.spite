@@ -39,7 +39,7 @@ func _as_text(): String {
             end = encoded_length
         }
         var line = encoded.slice(at, end)
-        crash line
+        crash line is String
         text = "{text}{line}\n"
         at = end
     }
@@ -48,16 +48,16 @@ func _as_text(): String {
 
 func _read_block(block: String): Boolean {
     var label_end = block.index_of("-----")
-    fallback label_end
+    fallback label_end is Integer
     var label = block.slice(0, label_end)
-    crash label
+    crash label is String
     var end_marker = block.index_of("-----END {label}-----")
-    fallback end_marker
+    fallback end_marker is Integer
     var body = block.slice(label_end + 5, end_marker)
-    crash body
+    crash body is String
     var joined = body.replace("\r", "").replace("\n", "").replace(" ", "")
     var bytes = _base64.decode(joined)
-    fallback bytes
+    fallback bytes is Buffer
     if label == "CERTIFICATE" {
         _chain.append(bytes)
     } else if label == "PRIVATE KEY" {

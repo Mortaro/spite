@@ -8,7 +8,7 @@ func Server(http: Http.Server) {
 
 func asks_to_upgrade(request: Http.Request): Boolean {
     var upgrade = request.header("upgrade")
-    fallback upgrade
+    fallback upgrade is String
     var lowered = upgrade.lower_case
     return lowered == "websocket"
 }
@@ -28,7 +28,7 @@ func accept(request: Http.Request): WebSocket.Connection? {
         return null
     }
     var key = request.header("sec-websocket-key")
-    crash key
+    crash key is String
     var accepted = connection._accept_value(key)
     var answer = "HTTP/1.1 101 Switching Protocols\r\nupgrade: websocket\r\nconnection: Upgrade\r\n"
     answer = "{answer}sec-websocket-accept: {accepted}\r\n\r\n"

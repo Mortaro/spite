@@ -62,7 +62,7 @@ func _transition_offset_seconds_at(unix_seconds: Long): Integer {
     var count = _times.count
     var last_time = _times.last
     var after_last = true
-    if last_time {
+    if last_time is Long {
         after_last = unix_seconds >= last_time
     }
     if _follows_yearly_rule and after_last {
@@ -72,7 +72,7 @@ func _transition_offset_seconds_at(unix_seconds: Long): Integer {
         return _first_offset
     }
     var first_time = _times.first
-    crash first_time
+    crash first_time is Long
     if unix_seconds < first_time {
         return _first_offset
     }
@@ -81,7 +81,7 @@ func _transition_offset_seconds_at(unix_seconds: Long): Integer {
     while low < high {
         var middle = (low + high + 1) / 2
         var middle_time = _times[middle]
-        crash middle_time
+        crash middle_time is Long
         if middle_time <= unix_seconds {
             low = middle
         } else {
@@ -89,7 +89,7 @@ func _transition_offset_seconds_at(unix_seconds: Long): Integer {
         }
     }
     var offset = _offsets[low]
-    crash offset
+    crash offset is Integer
     return offset
 }
 
@@ -107,7 +107,7 @@ func _yearly_offset_seconds_at(unix_seconds: Long): Integer {
     var first_day = Date(_unix_epoch_year, 1, 1)
     var days_long = (local_seconds - second_of_day) / _seconds_per_day
     var days: Integer? = days_long
-    crash days
+    crash days is Integer
     var date = first_day + Period(days, 'days')
     var year = date.year
     var start_local = _change_local_seconds_in(
@@ -179,7 +179,7 @@ func _read_tzif(data: Buffer): Boolean {
         var first_block = _tzif_block_bytes(data, 0, 4)
         fallback first_block <= 100000000
         var first_block_integer: Integer? = first_block
-        crash first_block_integer
+        crash first_block_integer is Integer
         header = first_block_integer + 44
         time_bytes = 8
         fallback _is_tzif_header_at(data, header)
@@ -192,16 +192,16 @@ func _read_tzif(data: Buffer): Boolean {
     var length: Long = data.filled_bytes
     fallback type_count != 0 and block_end_long <= length
     var block_end: Integer? = block_end_long
-    crash block_end
+    crash block_end is Integer
     var times = header + 44
     var time_count_integer: Integer? = time_count
-    crash time_count_integer
+    crash time_count_integer is Integer
     var indices = time_count_integer * time_bytes + times
     var time_count_integer: Integer? = time_count
-    crash time_count_integer
+    crash time_count_integer is Integer
     var types = time_count_integer + indices
     var first_offset = _tzif_offset_of_type(data, types)
-    fallback first_offset
+    fallback first_offset is Integer
     _first_offset = first_offset
     var index = 0
     while time_count > index {
@@ -210,7 +210,7 @@ func _read_tzif(data: Buffer): Boolean {
         fallback type_count > type_index
         var type_start = types + type_index * 6
         var offset = _tzif_offset_of_type(data, type_start)
-        fallback offset
+        fallback offset is Integer
         _times.append(time)
         _offsets.append(offset)
         index = index + 1
@@ -228,7 +228,7 @@ func _read_tzif(data: Buffer): Boolean {
         return true
     }
     var footer = data.read_string_at(footer_start, footer_end - footer_start)
-    fallback footer
+    fallback footer is String
     return _read_posix_rule(footer)
 }
 
@@ -258,7 +258,7 @@ func _tzif_offset_of_type(data: Buffer, type_start: Integer): Integer? {
 
 func _tzif_byte_at(data: Buffer, position: Integer): Integer {
     var held = data[position]
-    crash held
+    crash held is Byte
     return held
 }
 
@@ -286,12 +286,12 @@ func _read_posix_rule(rule: String): Boolean {
     var parts = rule.split(",")
     fallback parts.count == 1 or parts.count == 3
     var head = parts[0]
-    crash head
+    crash head is String
     var standard_name_end = _posix_name_end(head, 0)
-    fallback standard_name_end
+    fallback standard_name_end is Integer
     var standard_offset_end = _posix_offset_end(head, standard_name_end)
     var standard_offset = _posix_offset_between(head, standard_name_end, standard_offset_end)
-    fallback standard_offset
+    fallback standard_offset is Integer
     _follows_yearly_rule = true
     _standard_offset = -standard_offset
     _daylight_offset = -standard_offset
@@ -299,12 +299,12 @@ func _read_posix_rule(rule: String): Boolean {
         return parts.count == 1
     }
     var daylight_name_end = _posix_name_end(head, standard_offset_end)
-    fallback daylight_name_end
+    fallback daylight_name_end is Integer
     var daylight_offset = _standard_offset + _seconds_per_hour
     if daylight_name_end < head.length {
         var daylight_offset_end = _posix_offset_end(head, daylight_name_end)
         var read_offset = _posix_offset_between(head, daylight_name_end, daylight_offset_end)
-        fallback read_offset and daylight_offset_end == head.length
+        fallback read_offset is Integer and daylight_offset_end == head.length
         daylight_offset = -read_offset
     }
     fallback parts.count == 3
@@ -365,7 +365,7 @@ func _posix_offset_between(text: String, start: Integer, end: Integer): Integer?
         sign = -1
     }
     var written = text.slice(position, end)
-    crash written
+    crash written is String
     var pieces = written.split(":")
     fallback pieces.count <= 3
     var seconds = 0
@@ -374,7 +374,7 @@ func _posix_offset_between(text: String, start: Integer, end: Integer): Integer?
     while index < pieces.count {
         var piece = pieces[index]
         var number = _posix_number(piece)
-        fallback number
+        fallback number is Integer
         seconds = seconds + number * scale
         scale = scale / 60
         index = index + 1
@@ -386,13 +386,13 @@ func _read_posix_change(text: String, is_start: Boolean): Boolean {
     var pieces = text.split("/")
     fallback pieces.count <= 2
     var day = pieces[0]
-    crash day
+    crash day is String
     var time_seconds = _default_change_time
     if pieces.count == 2 {
         var time = pieces[1]
         var time_end = _posix_offset_end(time, 0)
         var read_time = _posix_offset_between(time, 0, time_end)
-        fallback read_time and time_end == time.length
+        fallback read_time is Integer and time_end == time.length
         time_seconds = read_time
     }
     fallback not day.is_empty
@@ -405,7 +405,7 @@ func _read_posix_change(text: String, is_start: Boolean): Boolean {
     }
     var day_length = day.length
     var number_text = day.slice(number_start, day_length)
-    crash number_text
+    crash number_text is String
     var week = 0
     var weekday = 0
     var number: Integer? = null
@@ -419,19 +419,19 @@ func _read_posix_change(text: String, is_start: Boolean): Boolean {
         var month = _posix_number(month_text)
         var read_week = _posix_number(week_text)
         var read_weekday = _posix_number(weekday_text)
-        fallback month and read_week and read_weekday
+        fallback month is Integer and read_week is Integer and read_weekday is Integer
         fallback month >= 1 and month <= 12 and read_week >= 1 and read_week <= 5 and read_weekday <= 6
         number = month
         week = read_week
         weekday = read_weekday
     } else {
         var day_number = _posix_number(number_text)
-        fallback day_number
+        fallback day_number is Integer
         fallback letter != 74 or day_number >= 1 and day_number <= _largest_posix_day_number
         fallback day_number <= _largest_posix_day_number
         number = day_number
     }
-    crash number
+    crash number is Integer
     if is_start {
         _start_letter = letter
         _start_number = number

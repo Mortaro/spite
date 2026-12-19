@@ -531,14 +531,14 @@ func _json_text(): String {
         var escape = _json_escape_of(code)
         if not escape.is_empty {
             var kept = slice(start, index)
-            crash kept
+            crash kept is String
             made = "{made}{kept}{escape}"
             start = index + 1
         }
         index = index + 1
     }
     var rest = slice(start, _length)
-    crash rest
+    crash rest is String
     return "\"{made}{rest}\""
 }
 
@@ -914,7 +914,7 @@ func _as_instant(): Instant? {
     fallback offset_start < annotations_start
     var local = _date_time_between(0, offset_start)
     var offset_seconds = _offset_between(offset_start, annotations_start)
-    fallback local and offset_seconds
+    fallback local and offset_seconds is Integer
     var date = local.date
     var time = local.time
     var second_of_day: Long = time.second_of_day
@@ -935,7 +935,7 @@ func _as_instant(): Instant? {
             name_start = name_start + 1
         }
         var annotation = slice(name_start, close)
-        crash annotation
+        crash annotation is String
         var agrees = annotation._annotation_agrees(is_first, instant, offset_seconds, offset_is_unknown)
         fallback agrees
         is_first = false
@@ -981,7 +981,7 @@ func _date_between(start: Integer, end: Integer): Date? {
     var year = _digits_at(year_start, month_start - 1 - year_start)
     var month = _digits_at(month_start, 2)
     var day = _digits_at(month_start + 3, 2)
-    fallback year and month and day
+    fallback year is Integer and month is Integer and day is Integer
     fallback _code_at(month_start - 1) == 45 and _code_at(month_start + 2) == 45
     fallback month >= 1 and month <= 12 and day >= 1
     var signed_year = year
@@ -999,17 +999,17 @@ func _time_between(start: Integer, end: Integer): Time? {
     fallback size == 5 or size >= 8
     var hour = _digits_at(start, 2)
     var minute = _digits_at(start + 3, 2)
-    fallback hour and minute and _code_at(start + 2) == 58
+    fallback hour is Integer and minute is Integer and _code_at(start + 2) == 58
     var second = 0
     var nanosecond = 0
     if size >= 8 {
         var read_second = _digits_at(start + 6, 2)
-        fallback read_second and _code_at(start + 5) == 58
+        fallback read_second is Integer and _code_at(start + 5) == 58
         second = read_second
     }
     if size > 8 {
         var fraction = _fraction_between(start + 8, end)
-        fallback fraction
+        fallback fraction is Integer
         nanosecond = fraction
     }
     fallback hour <= 23 and minute <= 59 and second <= 59
@@ -1022,7 +1022,7 @@ func _fraction_between(start: Integer, end: Integer): Integer? {
     var count = end - start - 1
     fallback count >= 1 and count <= 9
     var digits = _digits_at(start + 1, count)
-    fallback digits
+    fallback digits is Integer
     var value = digits
     var index = count
     while index < 9 {
@@ -1058,11 +1058,11 @@ func _offset_between(start: Integer, end: Integer): Integer? {
     fallback end == start + 6 or end == start + 9
     var hours = _digits_at(start + 1, 2)
     var minutes = _digits_at(start + 4, 2)
-    fallback hours and minutes and _code_at(start + 3) == 58
+    fallback hours is Integer and minutes is Integer and _code_at(start + 3) == 58
     var seconds = 0
     if end == start + 9 {
         var read_seconds = _digits_at(start + 7, 2)
-        fallback read_seconds and _code_at(start + 6) == 58
+        fallback read_seconds is Integer and _code_at(start + 6) == 58
         seconds = read_seconds
     }
     fallback hours <= 23 and minutes <= 59 and seconds <= 59
@@ -1085,7 +1085,7 @@ func _annotation_agrees(
     fallback is_first
     if _code_at(0) == 43 or _code_at(0) == 45 {
         var named_offset = _offset_between(0, _length)
-        fallback named_offset
+        fallback named_offset is Integer
         return offset_is_unknown or named_offset == offset_seconds
     }
     var zones = TimeZones()

@@ -16,7 +16,7 @@ func Color(new_red: Float, new_green: Float, new_blue: Float, new_alpha: Float) 
 func Color(from: String): Color? {
     var reader = Color(0.0, 0.0, 0.0, 1.0)
     var channels = reader._channels_of(from)
-    fallback channels
+    fallback channels is List<Float>
     crash channels.count == 4
     var read_red = channels[0]
     var read_green = channels[1]
@@ -413,7 +413,7 @@ func named_hex(name: String): String {
         var candidate = names[index]
         if candidate == name {
             var value = values[index]
-            crash value
+            crash value is String
             return value
         }
         index = index + 1
@@ -484,7 +484,7 @@ func _byte_of(channel: Float): Integer {
     var held = channel.clamp(0.0, 1.0)
     var stretched = held * 255.0
     var fitted: Integer? = stretched.rounded
-    crash fitted
+    crash fitted is Integer
     return fitted
 }
 
@@ -532,7 +532,7 @@ func _channels_of(text: String): List<Float>? {
 func _read_hex(text: String): List<Float>? {
     var text_length = text.length
     var digits = text.slice(1, text_length)
-    crash digits
+    crash digits is String
     var count = digits.length
     fallback count == 3 or count == 4 or count == 6 or count == 8
     var valid = _all_hex(digits)
@@ -596,16 +596,16 @@ func _from_bytes(red_byte: Integer, green_byte: Integer, blue_byte: Integer, alp
 
 func _read_function(text: String): List<Float>? {
     var open = text.index_of("(")
-    fallback open
+    fallback open is Integer
     var closed = text.ends_with(")")
     fallback closed
     var function_name = text.slice(0, open)
-    crash function_name
+    crash function_name is String
     var is_hue = function_name == "hsl" or function_name == "hsla"
     fallback is_hue or function_name == "rgb" or function_name == "rgba"
     var text_length = text.length
     var inside = text.slice(open + 1, text_length - 1)
-    crash inside
+    crash inside is String
     var commas_removed = inside.replace(",", " ")
     var spaced = commas_removed.replace("/", " ")
     var parts = _pieces(spaced)
@@ -614,15 +614,15 @@ func _read_function(text: String): List<Float>? {
     var first = parts[0]
     var second = parts[1]
     var third = parts[2]
-    crash first
-    crash second
-    crash third
+    crash first is String
+    crash second is String
+    crash third is String
     var alpha_read = 1.0
     if part_count == 4 {
         var fourth = parts[3]
-        crash fourth
+        crash fourth is String
         var alpha_share = _fraction(fourth, 1.0)
-        fallback alpha_share
+        fallback alpha_share is Float
         var alpha_value: Float = alpha_share
         alpha_read = alpha_value
     }
@@ -630,9 +630,9 @@ func _read_function(text: String): List<Float>? {
         var hue = _number_of(first)
         var saturation = _fraction(second, 100.0)
         var lightness = _fraction(third, 100.0)
-        fallback hue
-        fallback saturation
-        fallback lightness
+        fallback hue is Float
+        fallback saturation is Float
+        fallback lightness is Float
         var hue_degrees: Float = hue
         var saturation_share: Float = saturation
         var lightness_share: Float = lightness
@@ -641,9 +641,9 @@ func _read_function(text: String): List<Float>? {
     var red_read = _fraction(first, 255.0)
     var green_read = _fraction(second, 255.0)
     var blue_read = _fraction(third, 255.0)
-    fallback red_read
-    fallback green_read
-    fallback blue_read
+    fallback red_read is Float
+    fallback green_read is Float
+    fallback blue_read is Float
     var red_share: Float = red_read
     var green_share: Float = green_read
     var blue_share: Float = blue_read
@@ -669,12 +669,12 @@ func _without_unit(part: String): String {
     var part_length = part.length
     if part.ends_with("%") {
         var sliced = part.slice(0, part_length - 1)
-        crash sliced
+        crash sliced is String
         return sliced
     }
     if part.ends_with("deg") {
         var sliced = part.slice(0, part_length - 3)
-        crash sliced
+        crash sliced is String
         return sliced
     }
     return part
@@ -686,7 +686,7 @@ func _number_of(part: String): Float? {
 
 func _fraction(part: String, whole: Float): Float? {
     var value = _number_of(part)
-    fallback value
+    fallback value is Float
     var share = value / whole
     if part.ends_with("%") {
         share = value / 100.0

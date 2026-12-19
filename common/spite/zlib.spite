@@ -28,12 +28,12 @@ func decompress(bytes: Buffer): Buffer? {
     fallback (method * 256 + flags) % 31 == 0
     fallback flags.bits_and(32) == 0
     var body = bytes.read_buffer_at(2, total - 6)
-    fallback body
+    fallback body is Buffer
     var deflate = Deflate()
     var output = deflate.decompress(body)
-    fallback output
+    fallback output is Buffer
     var expected = bytes.read_unsigned_integer_big_endian_at(total - 4)
-    fallback expected
+    fallback expected is UnsignedInteger
     var computed = _adler32(output)
     fallback expected == computed
     return output
@@ -41,7 +41,7 @@ func decompress(bytes: Buffer): Buffer? {
 
 func _byte_at(room: Buffer, at: Integer): Integer {
     var held = room[at]
-    crash held
+    crash held is Byte
     return held
 }
 
@@ -55,7 +55,7 @@ func _adler32(bytes: Buffer): UnsignedInteger {
         var chunk_end = chunk_limit.minimum(total)
         while index < chunk_end {
             var value: UnsignedInteger? = _byte_at(bytes, index)
-            crash value
+            crash value is UnsignedInteger
             low = low + value
             high = high + low
             index = index + 1

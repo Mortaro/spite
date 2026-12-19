@@ -67,26 +67,26 @@ func decompress(bytes: Buffer): Buffer? {
     fallback position + 8 <= total
     var body_count = total - 8 - position
     var body = bytes.read_buffer_at(position, body_count)
-    fallback body
+    fallback body is Buffer
     var deflate = Deflate()
     var output = deflate.decompress(body)
-    fallback output
+    fallback output is Buffer
     var expected = bytes.read_unsigned_integer_little_endian_at(total - 8)
-    fallback expected
+    fallback expected is UnsignedInteger
     var output_count = output.filled_bytes
     var computed = _crc32(output, 0, output_count)
     fallback expected == computed
     var expected_size = bytes.read_unsigned_integer_little_endian_at(total - 4)
-    fallback expected_size
+    fallback expected_size is UnsignedInteger
     var size: UnsignedInteger? = output_count
-    crash size
+    crash size is UnsignedInteger
     fallback expected_size == size
     return output
 }
 
 func _byte_at(room: Buffer, at: Integer): Integer {
     var held = room[at]
-    crash held
+    crash held is Byte
     return held
 }
 
@@ -120,12 +120,12 @@ func _crc32(bytes: Buffer, from: Integer, total: Integer): UnsignedInteger {
     var index = from
     while index < total {
         var byte_value: UnsignedInteger? = _byte_at(bytes, index)
-        crash byte_value
+        crash byte_value is UnsignedInteger
         var mixed = crc.bits_exclusive_or(byte_value)
         var slot_value = mixed.bits_and(_low_byte_mask)
         var slot: Integer = slot_value
         var looked = table.read_unsigned_integer_little_endian_at(slot * 4)
-        crash looked
+        crash looked is UnsignedInteger
         var shifted = crc.shifted_right(8)
         crc = shifted.bits_exclusive_or(looked)
         index = index + 1

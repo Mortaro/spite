@@ -40,10 +40,10 @@ func read_as_buffer(): Buffer? {
 
 func read_as_string(): String? {
     var bytes = read_as_buffer()
-    fallback bytes
+    fallback bytes is Buffer
     var text = bytes.read_as_string()
     var missing = _missing_from_last_character(bytes)
-    while not text and missing > 0 and not closed {
+    while not text is String and missing > 0 and not closed {
         var more = _chunk(true, missing)
         var more_count = more.filled_bytes
         fallback more_count > 0
@@ -123,7 +123,7 @@ func _missing_from_last_character(bytes: Buffer): Integer {
     var lead = 0
     while at >= 0 and at >= oldest and lead == 0 {
         var read = bytes[at]
-        crash read
+        crash read is Byte
         var code: Integer = read
         fallback code >= 128
         if code >= _first_lead_byte {
@@ -141,7 +141,7 @@ func _missing_from_last_character(bytes: Buffer): Integer {
         length = 3
     }
     var before = bytes.read_string_at(0, at)
-    fallback before
+    fallback before is String
     return length - (count - at)
 }
 
@@ -273,13 +273,13 @@ func _take_pending(count: Integer): Buffer {
     while index < taken {
         var code = pending.byte_at(index)
         var narrow_code: Byte? = code
-        crash narrow_code
+        crash narrow_code is Byte
         bytes.append(narrow_code)
         index = index + 1
     }
     if taken > 0 {
         var sliced_pending = pending.slice(taken, pending_length)
-        crash sliced_pending
+        crash sliced_pending is String
         pending = sliced_pending
     }
     return bytes
