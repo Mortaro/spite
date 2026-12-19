@@ -1697,11 +1697,23 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     var tested_written = class_tested_expression(binary.left)
     fallback not holds_a_call(tested_written)
     crash tested_written
+    if binary.is_a_type_test and asks_presence(tested_written, member) {
+        read_a_fact(tested_written)
+        return
+    }
     var printer = Printers.Spite.ExpressionPrinter(tested_written)
     var path = printer.text()
     var fact_path = path_of(tested_written, path)
     state.facts_paths.append(fact_path)
     state.facts_types.append(member)
+}
+
+# ../../../../spite_documentation/control_flow.md#value-is-class
+func asks_presence(tested_written: Compiler.Expression, member: Model.Type): Boolean {
+    var tested = state.values.value_of(tested_written, null)
+    fallback tested.value_type.is_nullable
+    var present = tested.value_type.present()
+    return present.is_the_same_as(member)
 }
 
 # ../../../../spite_documentation/values_and_types.md#unions

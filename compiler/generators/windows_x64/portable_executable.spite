@@ -141,13 +141,13 @@ func laid_out_the_imports(): Integer {
     address_tables_size = offset - address_table_offset
     if not emitter.state.library_imports.is_empty {
         var library_table = group_tables[1]
-        crash library_table
+        crash library_table is Integer
         library_address_table_offset = library_table
     }
     var index = 0
     while index < count {
         var names = group_names[index]
-        crash names
+        crash names is List<String>
         var hints = List<Integer>()
         offset = laid_out_hints(names, hints, offset)
         group_hints.append(hints)
@@ -178,7 +178,7 @@ func gather_the_groups() {
     while index < emitter.state.system_libraries.count {
         var library = emitter.state.system_libraries[index]
         var names = emitter.state.system_imports[index]
-        crash names
+        crash names is List<String>
         group_libraries.append(library)
         group_names.append(names)
         index = index + 1
@@ -336,12 +336,12 @@ func fill_a_group(group: Integer) {
     var lookup = group_lookups[group]
     var table = group_tables[group]
     var name_offset = group_name_offsets[group]
-    crash library
-    crash names
-    crash hints
-    crash lookup
-    crash table
-    crash name_offset
+    crash library is String
+    crash names is List<String>
+    crash hints is List<Integer>
+    crash lookup is Integer
+    crash table is Integer
+    crash name_offset is Integer
     var at = _descriptor_size * group
     data.write_integer_little_endian_at(at, data_address + lookup)
     data.write_integer_little_endian_at(at + _descriptor_name_at, data_address + name_offset)
@@ -476,10 +476,10 @@ func fix_a_system_import(fixup: Generators.X64.Fixup) {
     var group = first_system_group + fixup.index
     var names = group_names[group]
     var table = group_tables[group]
-    crash names
-    crash table
+    crash names is List<String>
+    crash table is Integer
     var place = names.index_of(fixup.target)
-    crash place
+    crash place is Integer
     var distance = relative(fixup.at, data_address + table + _address_size * place)
     code.write_integer_little_endian_at(fixup.at, distance)
 }

@@ -1038,12 +1038,12 @@ func load_from_data(
         return failure()
     }
     var place: Integer? = at
-    crash place
+    crash place is Integer
     var value: Long = 0
     var index = 0
     while index < size {
         var read = bytes[place + index]
-        crash read
+        crash read is Byte
         var wide: Long = read
         var placed = wide.shifted_left(8 * index)
         value = value.bits_or(placed)
@@ -1216,11 +1216,11 @@ func data_bytes(label: Integer, base: Long, count: Integer): List<Long> {
         return bytes
     }
     var place: Integer? = base
-    crash place
+    crash place is Integer
     var index = 0
     while index < count {
         var read = held[place + index]
-        crash read
+        crash read is Byte
         var wide: Long = read
         bytes.append(wide)
         index = index + 1
@@ -1252,7 +1252,7 @@ func constant_text(address: LowIntermediaryRepresentation.Instructions.DataAddre
     class_ids[object] = program.text_class_id
     var word_size = 8
     var slot = 0
-    while slot * word_size < held.count {
+    while slot * word_size < held.filled_bytes {
         var word = held.read_long_little_endian_at(slot * word_size)
         crash word
         put_word(object, slot, word, -1)
