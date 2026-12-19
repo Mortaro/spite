@@ -2050,6 +2050,29 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   comparison was false for it; a store it finds is compared as before; and the stores of one key are visited in the
   order the old pass met them, so every link, slot and summary entry is noted in the same order.
 
+### A function is read again only when what it asked changed
+
+- **Status**: built (D4889 to confirm).
+- **Rule**: the back-reference study's rounds give the same summaries, links and slots as reading every waiting
+  function again; a function waiting in a round whose reading would come out as its last one is not read.
+- **How**: while the rounds run, each reading notes what it asks of the rest of the study: the summary of each
+  function it calls (found or not) and the class of each made object its keys start from (`#Team:sign:1`). Each
+  summary and each made object's class is stamped with a step when its content changes: a summary whose stores
+  differ from the one it replaces (holder, attribute, value and folding, in order), a class that differs from the
+  one held. A function waiting in a round whose last reading started after every stamp of what it asked is not read
+  again; its summary stays, and it counts as grown exactly when its last reading's count differs from the summary
+  held, as a reading would.
+- **Why it is the same answer**: a reading starts from nothing of its own (its stores, folded stores, names and made
+  count are reset) and asks the rest of the study only for summaries and made objects' classes; everything else it
+  reads (constructors kept, names counted, the classes, the cycles of calls) is settled before the rounds. So two
+  readings that get the same answers to the same questions make the same stores, the same summary and the same
+  classes of their own made objects, which only their own readings write. A function not read again would only
+  have written again what it holds.
+- **Falls back**: every function asked again is read, as before, when anything it asked changed.
+- **Lives in**: `model/back_references.spite` (`reads_the_same`, `note_asked`, `note_a_change`).
+- **Checked by**: the back-reference tests of [the rule above](#a-back-reference-is-picked-from-how-the-program-links-its-objects)
+  and the compiler's own build to a fixed point.
+
 ### Children that never outlive their owner point back without a count
 
 - **Status**: built (#26, Mortaro 2026-11-18, D2598; reach D2601 to D2604 to confirm).
