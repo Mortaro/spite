@@ -130,8 +130,9 @@ func gather_the_writes(library: Compiler.Value, holder: Compiler.Expression, key
     loaded_file = ""
     var holder_name = name_of_a_holder(holder)
     fallback not holder_name.is_empty
-    if library.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        var owner = context.program.class_named(library.attribute.owner)
+    var owner_key = owner_of_a_holder(library, holder_name)
+    if not owner_key.is_empty {
+        var owner = context.program.class_named(owner_key)
         fallback owner
         var simple = owner.file.class_name()
         var index = 0
@@ -148,6 +149,17 @@ func gather_the_writes(library: Compiler.Value, holder: Compiler.Expression, key
     fallback context.current_function.declaration
     fallback context.current_function.declaration.body
     gather_in(context.current_function.declaration.body, holder_name, key, true)
+}
+
+# ../../../../spite_documentation/foreign_libraries.md#declaring-a-foreign-function
+func owner_of_a_holder(library: Compiler.Value, holder_name: String): String {
+    if library.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return library.attribute.owner
+    }
+    fallback library.class == HighIntermediaryRepresentation.Values.Call
+    var owner = context.program.class_named(library.function.owner)
+    fallback owner and owner.attribute_named(holder_name)
+    return library.function.owner
 }
 
 func name_of_a_holder(holder: Compiler.Expression?): String {
