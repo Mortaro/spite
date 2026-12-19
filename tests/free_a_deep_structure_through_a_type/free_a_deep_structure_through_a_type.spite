@@ -1,0 +1,75 @@
+var console = Console()
+var program = Program()
+
+var _depth = 1000000
+
+type Chained {
+    is_the_end(): Boolean
+}
+
+type Showing {
+    is_loud(): Boolean
+}
+
+func FreeADeepStructureThroughAType() {
+    chain_let_go()
+    console.print("the chain is freed")
+    holders_let_go()
+    console.print("the holders are freed")
+    var text = functions_text()
+    var pairs_wait = text.contains("\t_free_onto_FreeADeepStructureThroughAType.Pair")
+    var holders_wait = text.contains("\t_free_onto_FreeADeepStructureThroughAType.Holder")
+    console.print("pairs wait on a list:", pairs_wait)
+    console.print("holders wait on a list:", holders_wait)
+}
+
+func chain_let_go() {
+    var first = Pair()
+    var count = 1
+    while count < _depth {
+        var pair = Pair()
+        pair.rest = first
+        first = pair
+        count = count + 1
+    }
+    var rest = first.rest
+    var tag = first.tag
+    var rest_ends = rest.is_the_end()
+    var tag_ends = tag.is_the_end()
+    console.print("made a chain", count, "deep through a type, its rest ends:", rest_ends, "its tag ends:", tag_ends)
+}
+
+func holders_let_go() {
+    var holders = List<Holder>()
+    var count = 0
+    while count < 3 {
+        var holder = Holder()
+        if count == 1 {
+            holder.shown = Loud()
+        }
+        holders.append(holder)
+        count = count + 1
+    }
+    var loud = 0
+    var index = 0
+    while index < holders.count() {
+        var holder = holders[index]
+        if holder.shown.is_loud() {
+            loud = loud + 1
+        }
+        index = index + 1
+    }
+    console.print("made", count, "holders,", loud, "loud")
+}
+
+func functions_text(): String {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var functions_path = "{stem}.functions"
+    var text_path: Path? = functions_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text
+    return text
+}
