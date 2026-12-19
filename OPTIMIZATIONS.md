@@ -4093,6 +4093,26 @@ Windows calls the C runtime's `_resetstkoflw` through the import table (`generat
 holds the name, so the executable imports the C runtime only when it re-arms the guard); Linux answers it with a
 routine of its own. When it does not apply: a program that is no REPL build never re-arms the guard. What a user
 can observe: nothing but the time.
+
+## A call to a system library is an import
+
+A declared call through a `DynamicLibrary` whose file is a library every Windows system has (`kernel32.dll`,
+`ntdll.dll`, `user32.dll`, `gdi32.dll`, `advapi32.dll`, `bcrypt.dll`, `crypt32.dll`, `ncrypt.dll`, `secur32.dll`,
+`ws2_32.dll`, `ucrtbase.dll`; the list is `_system_libraries` in `low_intermediary_representation/lowering/calls.spite`)
+reads the function's address from the executable's import table, filled by Windows when the program starts, instead
+of asking `GetProcAddress` at the call's first run and keeping the answer in a slot (spite_compiler#893). The
+`Windows.*` singletons of the standard library (D4802) are all such calls, so `Windows.Kernel32().close_handle(h)`
+costs what a call of the C library costs. The generator (`generators/windows_x64/instructions/foreign_address.spite`)
+gives every library its own import descriptor (`portable_executable.spite`: `laid_out_the_imports`), and folds
+`kernel32.dll` and `ucrtbase.dll` into the two it already has.
+
+**When it does not apply:** a development or hot-reload build (it keeps looking each address up, so a reload library
+needs nothing new from its host), a Linux build (`Linux.Kernel` already makes its system calls directly), a call
+through an address, and a library that may be missing (`icu.dll`, any other file): that one keeps D4190's lazy
+loading, with no error until its first call. The fault site of the call and the error code it keeps are written as
+before, so a fault inside a system function reports the same. **What a user can observe:** nothing but the time; a
+program whose system library is missing does not start, which Windows never does for these.
+
 ## A count taken and let go with nothing between is never taken
 
 A `retain` of an object followed, on the only path from it, by a release of the same object (through any copy of
@@ -6158,6 +6178,49 @@ and the optimisation report lists it under "Chains run step by step" (`tests/fus
 
 **Not built:** a `filter_` or `find_by_` after a `map_`, a passed function (`filter(f)`), chains on a
 `Dictionary`'s values.
+
+## A parameter every call passes the same constant is that constant
+
+A function every call of which hands a parameter the same constant runs as if the constant were written there,
+and so does an attribute every write of which is one of a few constants: an `if` the constant decides runs only
+its branch, and a function only the other branch called is not compiled (D4930, spite_compiler#930).
+
+```spite
+func load_file(path: String): Boolean {
+    _close_library(handle)
+    handle = _open_library(path)
+    return handle != 0
+}
+
+func _open_library(path: String): Long {
+    if path == "kernel" {
+        return _kernel_handle
+    }
+    var located = _located(path)
+    ...
+}
+```
+
+A Linux program opens only `"kernel"` (through `Linux.Kernel`, which every program reaches for its faults), so
+`_open_library` is `return 1`, `handle` only ever holds 0 or 1, and `_close_library`'s `fallback library_handle != 0
+and library_handle != _kernel_handle` always returns: none of the ELF loader, the system linker or their dictionaries
+is compiled. Measured on tests/short_text_allocations built for Linux: 1117 functions and 2 656 392 bytes before, 716
+functions and 1 080 680 bytes after; the same program with the loader cut out of the library is 656 functions. The
+builder's frame starts ask the same walk which functions can run, so a wait only the loader has does not hold a frame
+(tests/state_machine_keeps_written_order on Linux).
+
+How it works (`high_optimization_passes/passed_constants`, the first whole-program pass): a walk from the entry, the
+functions the compiler calls by name and the functions it cannot follow (see
+[PROOFS.md](PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant)) follows only the branches
+that can run, joining into each callee's parameters what each call hands it, into each attribute what each write
+gives it, and into each function's answer what each `return` gives, at most 8 constants each, re-walking a function
+when something it reads grows. Then each decided `if` is replaced by its branch (what follows a branch that
+returns goes too), and the functions the walk never reached leave `HighProgram.built_functions`.
+
+**When it does not apply:** a build that holds the program for a reload (`--hot-reload`, `--development`, a
+session), a parameter of a function taken as a value, called through a shape or by the compiler, and a condition
+that calls something. **What a program can observe:** a smaller executable, the studies after it finding more, and
+nothing else.
 
 ## A function only a replaced call reached is not compiled
 

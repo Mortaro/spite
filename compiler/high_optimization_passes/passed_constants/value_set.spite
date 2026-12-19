@@ -1,0 +1,62 @@
+# ../../../OPTIMIZATIONS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+
+var is_any = false
+var items = List<String>()
+
+var _most = 8
+
+func holds(item: String): Boolean {
+    return is_any or items.contains(item)
+}
+
+func is_unknown(): Boolean {
+    return not is_any and items.is_empty()
+}
+
+func added(item: String): Boolean {
+    fallback not is_any and not items.contains(item)
+    if items.count() >= _most {
+        return made_any()
+    }
+    items.append(item)
+    return true
+}
+
+func make_any() {
+    is_any = true
+    items = List<String>()
+}
+
+func add(item: String) {
+    fallback added(item)
+}
+
+func made_any(): Boolean {
+    fallback not is_any
+    is_any = true
+    items = List<String>()
+    return true
+}
+
+func joined(other: ValueSet): Boolean {
+    if other.is_any {
+        return made_any()
+    }
+    var changed = false
+    var index = 0
+    while index < other.items.count() {
+        var item = other.items[index]
+        if added(item) {
+            changed = true
+        }
+        index = index + 1
+    }
+    return changed
+}
+
+func copied(): ValueSet {
+    var copy = ValueSet()
+    copy.is_any = is_any
+    copy.items = items.copy()
+    return copy
+}

@@ -1,0 +1,106 @@
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+
+var open_functions = Dictionary<String, Boolean>()
+var shape_members = Dictionary<String, Boolean>()
+var open_classes = Dictionary<String, Boolean>()
+var open_attribute_names = Dictionary<String, Boolean>()
+
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func note_the_functions(built: List<HighIntermediaryRepresentation.HighFunction>) {
+    built.each(note_a_function)
+}
+
+func note_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    var function = built.function
+    if not has_only_plain_parameters(function) {
+        open_functions[function.key()] = true
+    }
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(built.body)
+    note_a_block(built.body)
+}
+
+func has_only_plain_parameters(function: Model.FunctionModel): Boolean {
+    var index = 0
+    while index < function.parameters.count() {
+        var parameter = function.parameters[index]
+        fallback not parameter.is_variadic
+        index = index + 1
+    }
+    return true
+}
+
+func note_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(note_a_statement)
+}
+
+func note_a_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign.ThroughShape {
+        open_attribute_names[statement.member] = true
+        var setter = "set_{statement.member}"
+        shape_members[setter] = true
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        note_an_if(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        note_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        note_a_block(statement)
+    }
+}
+
+# ../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+func note_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        note_a_block(current.then_branch)
+        link = current.else_if()
+        if not link {
+            note_a_block(current.else_branch)
+        }
+    }
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        open_a_function(value.function)
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        note_a_shape_call(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.ForeignCall {
+        open_what_c_is_handed(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        note_a_making(value)
+    }
+    return value
+}
+
+func open_a_function(function: Model.FunctionModel) {
+    open_functions[function.key()] = true
+}
+
+func note_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
+    shape_members[call.member.name] = true
+    if call.member.is_an_attribute {
+        var getter = "get_{call.member.name}"
+        shape_members[getter] = true
+    }
+}
+
+func open_what_c_is_handed(call: HighIntermediaryRepresentation.Values.ForeignCall) {
+    var index = 0
+    while index < call.arguments.count() {
+        var argument = call.arguments[index]
+        if argument.value_type.kind == 'object' {
+            open_classes[argument.value_type.name] = true
+        }
+        index = index + 1
+    }
+}
+
+func note_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    var has_no_constructor = not made.constructor and not made.arguments.is_empty()
+    if has_no_constructor or not made.foreign_place.is_empty() {
+        open_classes[made.value_type.name] = true
+    }
+}

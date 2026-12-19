@@ -1,0 +1,320 @@
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+
+var no_opening = Opening()
+var known = HeldValues(no_opening)
+var inputs = List<String>()
+var input_sets = List<ValueSet>()
+var chosen = List<String>()
+var is_unsupported = false
+var occurrence = 0
+
+var _most_combinations = 64
+
+func Evaluation(starting_held: HeldValues) {
+    known = starting_held
+}
+
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func values_of(value: Compiler.Value?): ValueSet {
+    var answer = ValueSet()
+    inputs = List<String>()
+    input_sets = List<ValueSet>()
+    is_unsupported = false
+    occurrence = 0
+    collect(value)
+    if is_unsupported or not value {
+        answer.make_any()
+        return answer
+    }
+    var combinations = 1
+    var index = 0
+    while index < input_sets.count() {
+        var set = input_sets[index]
+        if set.is_any {
+            answer.make_any()
+            return answer
+        }
+        if set.items.is_empty() {
+            return answer
+        }
+        combinations = combinations * set.items.count()
+        if combinations > _most_combinations {
+            answer.make_any()
+            return answer
+        }
+        index = index + 1
+    }
+    enumerate(value, answer)
+    return answer
+}
+
+func enumerate(value: Compiler.Value, answer: ValueSet) {
+    var positions = List<Integer>()
+    var index = 0
+    while index < input_sets.count() {
+        positions.append(0)
+        index = index + 1
+    }
+    var going = true
+    while going {
+        choose(positions)
+        occurrence = 0
+        var item = evaluated(value)
+        if item.is_empty() {
+            answer.make_any()
+            return
+        }
+        answer.add(item)
+        going = advanced(positions)
+    }
+}
+
+func choose(positions: List<Integer>) {
+    chosen = List<String>()
+    var index = 0
+    while index < positions.count() {
+        var set = input_sets[index]
+        var position = positions[index]
+        crash set and position
+        var item = set.items[position]
+        crash item
+        chosen.append(item)
+        index = index + 1
+    }
+}
+
+func advanced(positions: List<Integer>): Boolean {
+    var index = 0
+    while index < positions.count() {
+        var set = input_sets[index]
+        var position = positions[index]
+        crash set and position
+        if position + 1 < set.items.count() {
+            positions[index] = position + 1
+            return true
+        }
+        positions[index] = 0
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func is_pure(value: Compiler.Value?): Boolean {
+    fallback value
+    if is_a_constant(value) or value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback value.object
+        return value.object.class == HighIntermediaryRepresentation.Values.ThisRead or is_pure(value.object)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Negation {
+        return is_pure(value.negated)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.PresenceTest {
+        return is_pure(value.tested)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        return is_a_comparison(value) and is_pure(value.left) and is_pure(value.right)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call and is_a_text_comparison(value) {
+        var compared_value = value.arguments[0]
+        return is_pure(value.receiver) and is_pure(compared_value)
+    }
+    return false
+}
+
+func is_a_constant(value: Compiler.Value): Boolean {
+    var is_a_number = value.class == HighIntermediaryRepresentation.Values.WholeNumber
+    var is_a_text = value.class == HighIntermediaryRepresentation.Values.TextConstant
+    return is_a_number or is_a_text or value.class == HighIntermediaryRepresentation.Values.NullConstant
+}
+
+func is_a_comparison(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    var operator = operation.operator
+    var is_an_equality = operator == 'equal' or operator == 'not_equal'
+    return is_an_equality or operator == 'and' or operator == 'or'
+}
+
+func is_a_text_comparison(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var function = call.function
+    var is_equals = function.owner == "String" and function.name == "equals"
+    return is_equals and call.receiver and call.arguments.count() == 1
+}
+
+func collect(value: Compiler.Value?) {
+    fallback value
+    fallback not is_a_constant(value)
+    if value.class == HighIntermediaryRepresentation.Values.Negation {
+        collect(value.negated)
+    } else if value.class == HighIntermediaryRepresentation.Values.PresenceTest {
+        collect(value.tested)
+    } else if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        collect_an_operation(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.Call and is_a_text_comparison(value) {
+        var compared_value = value.arguments[0]
+        collect(value.receiver)
+        collect(compared_value)
+    } else {
+        collect_an_input(value)
+    }
+}
+
+func collect_an_operation(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
+    if not is_a_comparison(operation) {
+        is_unsupported = true
+        return
+    }
+    collect(operation.left)
+    collect(operation.right)
+}
+
+func collect_an_input(value: Compiler.Value) {
+    var key = input_key(value)
+    if key.is_empty() {
+        is_unsupported = true
+        return
+    }
+    fallback not inputs.contains(key)
+    inputs.append(key)
+    var set = values_of_an_input(value)
+    input_sets.append(set)
+}
+
+func input_key(value: Compiler.Value): String {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return "local {value.name}"
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var key = known.attribute_key(value.attribute)
+        if value.object and value.object.class == HighIntermediaryRepresentation.Values.ThisRead {
+            return "this {key}"
+        }
+        return unique_key()
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return unique_key()
+    }
+    return ""
+}
+
+func unique_key(): String {
+    occurrence = occurrence + 1
+    return "#{occurrence}"
+}
+
+func values_of_an_input(value: Compiler.Value): ValueSet {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return known.local_set(value.name)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return known.read_attribute_set(value.attribute)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return known.answer_set(value.function)
+    }
+    var unknown = ValueSet()
+    unknown.make_any()
+    return unknown
+}
+
+func evaluated(value: Compiler.Value?): String {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return "n:{value.number}"
+    }
+    if value.class == HighIntermediaryRepresentation.Values.TextConstant {
+        return "t:{value.text}"
+    }
+    if value.class == HighIntermediaryRepresentation.Values.NullConstant {
+        return "null"
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Negation {
+        var negated = evaluated(value.negated)
+        return turned(negated)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.PresenceTest {
+        var tested = evaluated(value.tested)
+        return presence_of(tested)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        var left = evaluated(value.left)
+        var right = evaluated(value.right)
+        return compared(value.operator, left, right)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call and is_a_text_comparison(value) {
+        var receiver = evaluated(value.receiver)
+        var compared_text = value.arguments[0]
+        var argument = evaluated(compared_text)
+        return texts_compared(receiver, argument)
+    }
+    var key = input_key(value)
+    var position = inputs.index_of(key)
+    fallback position
+    var item = chosen[position]
+    crash item
+    return item
+}
+
+func turned(item: String): String {
+    if item == "n:0" {
+        return "n:1"
+    }
+    if item == "n:1" {
+        return "n:0"
+    }
+    return ""
+}
+
+func presence_of(item: String): String {
+    fallback not item.is_empty()
+    if item == "null" {
+        return "n:0"
+    }
+    return "n:1"
+}
+
+func texts_compared(left: String, right: String): String {
+    fallback left.starts_with("t:") and right.starts_with("t:")
+    if left == right {
+        return "n:1"
+    }
+    return "n:0"
+}
+
+# ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
+func compared(
+    operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator,
+    left: String,
+    right: String,
+): String {
+    fallback not left.is_empty() and not right.is_empty()
+    if operator == 'and' or operator == 'or' {
+        return joined_truths(operator == 'and', left, right)
+    }
+    fallback left.starts_with("n:") and right.starts_with("n:")
+    var is_equal = left == right
+    if operator == 'not_equal' {
+        is_equal = not is_equal
+    }
+    if is_equal {
+        return "n:1"
+    }
+    return "n:0"
+}
+
+func joined_truths(is_and: Boolean, left: String, right: String): String {
+    var left_true = left == "n:1"
+    var right_true = right == "n:1"
+    var both_truths = (left_true or left == "n:0") and (right_true or right == "n:0")
+    fallback both_truths
+    var answer = left_true or right_true
+    if is_and {
+        answer = left_true and right_true
+    }
+    if answer {
+        return "n:1"
+    }
+    return "n:0"
+}
