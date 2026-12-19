@@ -633,12 +633,11 @@ went from 4.0% of the samples to 2.2%, below what the wall time shows (75.5 s be
 the spec runner's warm check 5.36 s and 5.32 s, ten runs each).
 
 The back-reference study (`Model.BackReferences.learn`, 17% of the compiler's warm check) reads functions round after
-round until no summary grows. A function waiting in a round is now read again only when a summary or a made object's
-class it asked changed since its last reading (PROOFS.md, "A function is read again only when what it asked changed",
-D4889). It gives the same compiler, byte for byte, and no measurable time: a function waits in a round because a
-function it calls grew after its last reading, so almost every waiting function has to be read again. What would pay
-is fewer rounds (callees before callers) or placing only what a callee added; both change the order of a summary's
-stores, which the closing slots read, so neither is proven to give the same answer yet.
+round until no summary grows. Reading a waiting function again only when a summary or made object's class it asked
+had changed since its last reading was tried and dropped (D4889): it gave the same compiler byte for byte and no
+measurable time, since a function waits in a round because a function it calls grew after its last reading. What
+would pay is fewer rounds (callees before callers) or placing only what a callee added; both change the order of a
+summary's stores, so the closing-slot study has to stop depending on that order first.
 
 ### File budgets
 
