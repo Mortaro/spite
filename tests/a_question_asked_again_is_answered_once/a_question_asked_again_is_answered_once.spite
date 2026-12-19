@@ -1,0 +1,39 @@
+var console = Console()
+var program = Program()
+
+var graph = Graph()
+
+func AQuestionAskedAgainIsAnsweredOnce() {
+    graph.mark_waiting("sleep")
+    graph.connect("a", "b")
+    graph.connect("b", "c")
+    graph.connect("c", "a")
+    graph.connect("d", "e")
+    graph.connect("e", "late")
+    ask("a")
+    ask("a")
+    ask("d")
+    ask("d")
+    graph.connect("c", "d")
+    ask("a")
+    ask("b")
+    ask("f")
+    graph.connect("f", "x")
+    ask("f")
+    graph.mark_waiting("x")
+    ask("f")
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var functions_path: Path? = "{stem}.functions"
+    crash functions_path
+    var text = File(functions_path).read_as_string()
+    crash text
+    var remembers = text.contains("$asked")
+    console.print("answers from memory", remembers)
+}
+
+func ask(key: String) {
+    var answer = graph.waits(key)
+    console.print(key, answer)
+}
