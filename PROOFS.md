@@ -2630,40 +2630,6 @@ refuses nothing (D1781).
   band makes keeps its index, read from the high representation), tests/set_shared_between_bands (a set made
   before the loop and searched by every band keeps its plain `contains`).
 
-### A question asked again reads only its own state
-
-- **Status**: built (spite_compiler#963, D5081, to confirm).
-- **Rule**: a question is a call `f(key, made)` on `this`, written as a `return` or a named value, where `f` is a
-  function of the same class answering a `Boolean`, a whole number or a `String`, `key` is one `String`, `Integer`
-  or `Long`, and every other argument is a list or a dictionary made empty on the line before and read nowhere
-  else. Its answer can be kept for its key when the walk of `f` and everything it calls on `this`, along every path
-  before its first write, (1) reads only attributes of `this` and what it made itself (the made arguments, and lists
-  and dictionaries it makes empty), (2) calls only functions of its class on `this`, functions of `String`, lists'
-  and dictionaries' own functions and `Spite.Asserts.failed` (a taken `fallback`), never a foreign function, a
-  function value or a call through a `type`, (3) makes nothing but empty lists and dictionaries, and (4) writes
-  first, if it writes at all, an attribute of `this` or a list or dictionary it reached through one; the path ends
-  there, since a question that writes is never kept. `f` must loop or call itself (a short question costs less than
-  its lookup).
-  The class must keep that state to itself: every list and dictionary attribute the walk reads or writes, with the
-  lists and dictionaries held in it (its family), is read only on `this` in the class's own functions, is given only
-  a list made empty there or one of the family, hands out no list it holds (`values()`, `copy()` of a dictionary of
-  lists), and goes nowhere else (not to another function, not as an answer, not into another collection). No
-  function of the class may run at once with other code
-  ([what runs at once](#a-list-used-only-as-a-set)), the class must keep an `_attribute_defaults`, and the program
-  may not copy it, compare it or show it (`copy`, `deep_copy`, `equals`, `to_debug`, `to_json`).
-  Then every write that can change what the question reads is seen: each write of an attribute of the class
-  (wherever it is, on `this` or a named object) and each write of the family (always in the class's own functions,
-  on `this`) counts one more change of that object. An answer kept while the object's count of changes is the
-  same is the answer the walk would give again: it would read the same state, take the same path and write
-  nothing. An answer is kept only when the count did not move during the walk, so a walk that wrote (a first
-  `study_everything()`) is not kept, and is walked again next time.
-- **Buys**: [a question asked again is answered once](OPTIMIZATIONS.md#a-question-asked-again-is-answered-once).
-- **Falls back**: the question walks as written each time; nothing is refused.
-- **Lives in**: `high_optimization_passes/asked_again` (`CleanPaths` walks the question, `Confinement` proves the
-  family and counts the changes), registered among the whole-program high passes right before
-  [a list used only as a set](#a-list-used-only-as-a-set).
-- **Checked by**: tests/a_question_asked_again_is_answered_once.
-
 ### A list used only as a queue
 
 - **Status**: built (spite_compiler#828).
