@@ -1123,9 +1123,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   only its taken branch; only what survives is compiled
   ([metaprogramming.md](../spite_documentation/metaprogramming.md)).
 - **Buys**: generic code compiles only the branch its class takes.
-- **Missing**: `function_waits` and `function_writes_parameter` are answered after every function is built, so both
-  branches are built and checked (D673), and the high pass `answered_facts` then keeps only the taken one; a codegen number compared with a literal folds only when one side is a
-  call. `x and $flag` and `x or $flag` fold whatever `x` is (in
+- **Missing**: a codegen number compared with a literal folds only when one side is a call. `function_waits`,
+  `function_writes_parameter` and `is_stateful` keep one branch since D4875 (see
+  [An if on a late answer builds only the branch it keeps](#an-if-on-a-late-answer-builds-only-the-branch-it-keeps)). `x and $flag` and `x or $flag` fold whatever `x` is (in
   plain code a condition that folds is refused, D1746): one
   that only reads names, attributes and tests is left out (D1143), and one that calls something is run on its own,
   once, before the statement, and its answer dropped (D1513).
