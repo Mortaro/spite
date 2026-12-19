@@ -186,7 +186,7 @@ var _fifteenth_word_offset = 112
 
 func hash(password: String): String? {
     var salt = random.random_buffer(16)
-    fallback salt
+    fallback salt is Buffer
     var secret: Buffer = password
     var tag = derive(secret, salt, 3, 65536, 1, 32)
     return _encoded(salt, tag, 3, 65536, 1)
@@ -212,7 +212,7 @@ func verify(password: String, encoded: String): Boolean? {
     var found_memory_cost = _cost(memory_field, "m=")
     var found_time_cost = _cost(time_field, "t=")
     var found_lanes = _cost(lanes_field, "p=")
-    fallback found_memory_cost and found_time_cost and found_lanes
+    fallback found_memory_cost is Integer and found_time_cost is Integer and found_lanes is Integer
     var memory_cost: Integer = found_memory_cost
     var time_cost: Integer = found_time_cost
     var lanes: Integer = found_lanes
@@ -221,7 +221,7 @@ func verify(password: String, encoded: String): Boolean? {
     fallback memory_cost >= 8 * lanes
     var salt = _unpadded(salt_field)
     var expected = _unpadded(tag_field)
-    fallback salt and expected
+    fallback salt is Buffer and expected is Buffer
     fallback expected.filled_bytes >= 4 and salt.filled_bytes >= 8
     var secret: Buffer = password
     var nothing = Buffer(0)
@@ -258,9 +258,9 @@ func _cost(field: String, prefix: String): Integer? {
     fallback field.starts_with(prefix)
     var field_length = field.length
     var digits = field.slice(2, field_length)
-    crash digits
+    crash digits is String
     var parsed: Long? = digits
-    fallback parsed
+    fallback parsed is Long
     fallback parsed >= 0 and parsed <= _largest_parsed_cost
     var plain: Long = parsed
     return plain
@@ -397,13 +397,13 @@ func _zeroed(size: Integer): Buffer {
 
 func _byte_at(room: Buffer, at: Integer): Integer {
     var held = room[at]
-    crash held
+    crash held is Byte
     return held
 }
 
 func _long_at(room: Buffer, at: Integer): Long {
     var held = room.read_long_little_endian_at(at)
-    crash held
+    crash held is Long
     return held
 }
 
@@ -421,7 +421,7 @@ func _copy(source: Buffer, source_at: Integer, target: Buffer, target_at: Intege
     var index = 0
     while index < count {
         var held = source[source_at + index]
-        crash held
+        crash held is Byte
         target[target_at + index] = held
         index = index + 1
     }
@@ -501,10 +501,10 @@ func _fill_segment(
         if pass > 0 or slice > 0 {
             var upper = high.shifted_right(32)
             var wide_lanes: UnsignedLong? = lanes
-            crash wide_lanes
+            crash wide_lanes is UnsignedLong
             var picked = upper % wide_lanes
             var narrow_picked: Integer? = picked
-            crash narrow_picked
+            crash narrow_picked is Integer
             reference_lane = narrow_picked
         }
         var same_lane = reference_lane == lane
@@ -514,11 +514,11 @@ func _fill_segment(
         var squared = low * low
         squared = squared.shifted_right(32)
         var wide_area: UnsignedLong? = area
-        crash wide_area
+        crash wide_area is UnsignedLong
         var scaled = wide_area * squared
         scaled = scaled.shifted_right(32)
         var scaled_count: Integer? = scaled
-        crash scaled_count
+        crash scaled_count is Integer
         var relative = area - 1 - scaled_count
         var start: Long = 0
         if pass > 0 and slice < 3 {
@@ -721,7 +721,7 @@ func _blake2b(
     var index = 0
     while index < 8 {
         var initial = _blake_initial[index]
-        crash initial
+        crash initial is Long
         state.write_long_little_endian_at(index * 8, initial)
         index = index + 1
     }
@@ -753,7 +753,7 @@ func _blake_compress(state: Buffer, block: Buffer, counter: Long, last: Boolean)
     var index = 0
     while index < 8 {
         var initial = _blake_initial[index]
-        crash initial
+        crash initial is Long
         work.write_long_little_endian_at(64 + index * 8, initial)
         index = index + 1
     }
@@ -801,7 +801,7 @@ func _blake_mix(
 ) {
     var x_index = _blake_order[order]
     var y_index = _blake_order[order + 1]
-    crash x_index and y_index
+    crash x_index is Integer and y_index is Integer
     var message_x = _unsigned_at(block, x_index * 8)
     var message_y = _unsigned_at(block, y_index * 8)
     var word_a = _unsigned_at(work, first * 8)
