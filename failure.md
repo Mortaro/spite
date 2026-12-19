@@ -499,8 +499,8 @@ ada is 36
 ```
 
 A read kept in a local is narrowed like any other value, so a `Dictionary` is looked up once: `var age =
-ages[name]` reads the key, and `if age` or `fallback age` narrows the local. This is not a copy made only to narrow
-it, since the local holds what the read answered, not a second name for the path:
+ages[name]` reads the key, and `if age is Integer` or `fallback age is Integer` narrows the local. This is not a copy
+made only to narrow it, since the local holds what the read answered, not a second name for the path:
 
 ```gdscript title=kept_read/kept_read.spite entry
 var console = Console()
@@ -514,7 +514,7 @@ func KeptRead() {
 
 func show_next_year(ages: Dictionary<String, Integer>, name: String) {
     var age = ages[name]
-    if age {
+    if age is Integer {
         console.print(name, "turns", age + 1)
     } else {
         console.print(name, "is not listed")
