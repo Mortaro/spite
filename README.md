@@ -65,8 +65,9 @@ A test whose `runs_on.txt` names another system than the one the runner was buil
 `--target-operating-system=linux` in its `flags.txt`) is built like any test, and passes when its executable is
 there; it is not run, since this machine cannot run it. The suite on Linux runs it.
 A test whose `runs_on.txt` says `windows` runs on Windows as any test and is counted as refused by the suite on Linux
-(`runner.exe --linux` and `runner/suite_on_linux.sh`), without being built: a test that starts a development build
-with live reload, which Linux does not have yet (spite_compiler#297).
+(`runner.exe --linux` and `runner/suite_on_linux.sh`), without being built: a test whose subject is Windows itself
+(its libraries, the `Windows` namespace, `cmd.exe` or PowerShell). A test of the same subject on Linux is its twin, the
+same name with `_on_linux` (or `linux_namespace` for `windows_namespace`), with `runs_on.txt` saying `linux`.
 
 ### A test on Windows listens only on loopback
 
