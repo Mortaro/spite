@@ -1,0 +1,183 @@
+var rule = Validators.AbstractSyntaxTree.SameTagBranches.Validator()
+var no_folders = Mapping.FolderMap()
+var symbols = Symbols.SymbolTable(no_folders)
+var file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var class_name = ""
+var function_name = ""
+var taken = List<String>()
+var found = List<Diagnostics.Problem>()
+
+# ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
+func fixed(
+    starting_file: AbstractSyntaxTree.Shapes.SourceFile,
+    starting_class_name: String,
+    starting_symbols: Symbols.SymbolTable,
+): List<Diagnostics.Problem> {
+    found = List<Diagnostics.Problem>()
+    file = starting_file
+    class_name = starting_class_name
+    symbols = starting_symbols
+    taken = List<String>()
+    file.declarations.each(take_a_name)
+    var functions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+    var index = 0
+    while index < file.declarations.count() {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+            functions.append(declaration)
+        }
+        index = index + 1
+    }
+    functions.each(fix_in_a_function)
+    return found
+}
+
+func take_a_name(declaration: Compiler.Declaration) {
+    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+        taken.append(declaration.name)
+    }
+    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+        taken.append(declaration.name)
+    }
+}
+
+# ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
+func fix_in_a_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    function_name = function.name
+    fallback function.body
+    var index = 0
+    while index < function.body.statements.count() {
+        var statement = function.body.statements[index]
+        fallback not rule.narrows_what_follows(statement)
+        var made = one_tag_for(statement)
+        if made {
+            function.body.statements[index] = made
+        } else {
+            fix_in_an_element(statement)
+        }
+        index = index + 1
+    }
+}
+
+func fix_in_an_element(statement: Compiler.WrittenStatement) {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
+        fix_among_the_children(statement.markup)
+    }
+}
+
+func fix_among_the_children(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
+    fallback element
+    var index = 0
+    while index < element.children.count() {
+        var child = element.children[index]
+        if child.kind == 'element' {
+            fix_among_the_children(child.element)
+        }
+        if child.kind == 'statement' and child.statement {
+            var made = one_tag_for(child.statement)
+            if made {
+                var placed = AbstractSyntaxTree.Shapes.Markup.Child('element')
+                placed.line = child.line
+                placed.element = made.markup
+                element.children[index] = placed
+            }
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
+func one_tag_for(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Shapes.Statements.ExpressionStatement? {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
+    var answer = rule.check(statement, file, symbols, taken, class_name, function_name)
+    if answer.is_a_mistake() {
+        answer.tell()
+    }
+    fallback answer.is_fixable()
+    crash statement.then_branch
+    var kept = statement.then_branch.statements[0]
+    crash kept.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
+    crash kept.markup
+    var index = 0
+    while index < rule.differing.count() {
+        var prop = rule.differing[index]
+        var name = rule.names[index]
+        var type_text = rule.type_texts[index]
+        crash prop and name and type_text
+        add_the_getter(prop, name, type_text, statement.line)
+        var written = kept.markup.written_attributes.find_by_name(prop)
+        crash written
+        var read = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(name)
+        read.line = written.line
+        written.value = read
+        taken.append(name)
+        taken.append("get_{name}")
+        var text = "the branches made the same '{kept.markup.tag}', differing only in '{prop}'; wrote one tag whose '{prop}' reads '{name}', computed by 'get_{name}': '{name}' is only made up from the tag and the prop, so give it a name that says what it is"
+        var problem = Diagnostics.Problem(file.path, statement.line, text)
+        problem.class_name = class_name
+        problem.function_name = function_name
+        problem.is_fix = true
+        found.append(problem)
+        index = index + 1
+    }
+    kept.line = statement.line
+    return kept
+}
+
+# ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
+func add_the_getter(prop: String, name: String, type_text: String, line: Integer) {
+    var lines = ["func get_{name}(): {type_text} \{"]
+    var last = rule.elements.count() - 1
+    var index = 0
+    while index < last {
+        var condition = rule.conditions[index]
+        var element = rule.elements[index]
+        crash condition and element
+        var shown_condition = expression_text(condition)
+        var shown_value = value_text(element, prop)
+        lines.append("    if {shown_condition} \{")
+        lines.append("        return {shown_value}")
+        lines.append("    }")
+        index = index + 1
+    }
+    var otherwise = rule.elements[last]
+    crash otherwise
+    var shown_last = value_text(otherwise, prop)
+    lines.append("    return {shown_last}")
+    lines.append("}")
+    var text = lines.join("\n")
+    var lexer = AbstractSyntaxTree.Lexer(text, line)
+    var made_tokens = lexer.tokens_of()
+    var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
+    var parsed = parser.parse_file()
+    var getter = parsed.declarations.first()
+    crash getter
+    place_the_getter(getter)
+}
+
+func expression_text(expression: Compiler.Expression): String {
+    var printer = Printers.Spite.ExpressionPrinter(expression)
+    return printer.text()
+}
+
+func value_text(element: AbstractSyntaxTree.Shapes.Markup.Element, prop: String): String {
+    var written = rule.value_of(element, prop)
+    if not written {
+        return "true"
+    }
+    return expression_text(written)
+}
+
+# ../../../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
+func place_the_getter(getter: Compiler.Declaration) {
+    var index = 0
+    while index < file.declarations.count() {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name.starts_with("_") {
+            file.declarations.insert(index, getter)
+            return
+        }
+        index = index + 1
+    }
+    file.declarations.append(getter)
+}

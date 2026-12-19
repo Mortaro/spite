@@ -1,0 +1,62 @@
+# ../../../OPTIMIZATIONS.md#a-test-of-a-class-nothing-makes-is-false
+
+var no_program = Model.ProgramModel()
+var program = no_program
+var made = Dictionary<String, Boolean>()
+var is_known = false
+
+# ../../../OPTIMIZATIONS.md#a-test-of-a-class-nothing-makes-is-false
+func read_the_made(high: HighIntermediaryRepresentation.HighProgram) {
+    crash high.context
+    var plan = high.context.plan
+    is_known = not plan.holds
+    fallback is_known
+    program = high.context.program
+    var index = 0
+    while index < high.context.made_classes.count() {
+        var key = high.context.made_classes[index]
+        made[key] = true
+        index = index + 1
+    }
+}
+
+# ../../../OPTIMIZATIONS.md#a-test-of-a-class-nothing-makes-is-false
+func is_never_made(key: String): Boolean {
+    fallback is_known
+    fallback not made.contains(key)
+    var model = program.class_named(key)
+    fallback model
+    var library = Mapping.LibraryFile()
+    fallback not library.holds(model.file.path) and not library.is_written_by_the_compiler(model.file.path)
+    return not model.is_singleton
+}
+
+# ../../../OPTIMIZATIONS.md#a-test-of-a-class-nothing-makes-is-false
+func tests_a_class_never_made(condition: Compiler.Value): Boolean {
+    if condition.class == HighIntermediaryRepresentation.Values.Class.Membership {
+        var member = condition.member
+        fallback member.kind == 'object' and not member.is_nullable and is_a_plain_read(condition.tested)
+        return is_never_made(member.name)
+    }
+    fallback condition.class == HighIntermediaryRepresentation.Values.MachineOperation and condition.operator == 'equal'
+    return is_a_class_never_made(condition.left, condition.right) or is_a_class_never_made(condition.right, condition.left)
+}
+
+func is_a_class_never_made(described: Compiler.Value?, other: Compiler.Value?): Boolean {
+    fallback described and other
+    fallback described.class == HighIntermediaryRepresentation.Values.Class.Object
+    fallback described.reflection_kind == "Spite.Class"
+    fallback other.class == HighIntermediaryRepresentation.Values.Class.OfValue
+    fallback is_a_plain_read(other.described)
+    return is_never_made(described.described)
+}
+
+# ../../../OPTIMIZATIONS.md#a-test-of-a-class-nothing-makes-is-false
+func is_a_plain_read(value: Compiler.Value?): Boolean {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead or value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return true
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    return is_a_plain_read(value.object)
+}

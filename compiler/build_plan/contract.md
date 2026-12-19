@@ -26,7 +26,7 @@ A pass or proof never tests the mode itself.
   ([HOT_RELOAD.md](../../HOT_RELOAD.md#a-build-that-swaps-code-translates-each-function-on-its-own)); a build that
   swaps code leaves out `alone_counts`.
 - `low_pass_list.spite`: the low passes, in order ([ARCHITECTURE.md](../../ARCHITECTURE.md#the-low-passes-in-order));
-  a build that swaps code runs none.
+  a build that holds its functions (a development build, swapping or not) runs none.
 
 ## The settings each stage is given
 
@@ -57,7 +57,7 @@ A pass or proof never tests the mode itself.
 | contract | given to | every other plan | a plan that swaps code |
 |---|---|---|---|
 | `Generators.X64.CallShape` (`call_shape()`) | the target's generator, its emitter, small blocks and vector kernels | functions aligned to 16, called directly, constants read-only | `jmp [slot]` at each start, aligned to 32, routine calls noted, every label writable |
-| `Generators.X64.ValueAllocation` (`value_allocation()`) | the target's emitter | registers allocated | each value in its own frame slot |
+| `Generators.X64.ValueAllocation` (`value_allocation()`) | the target's emitter | registers allocated, except a held development build, which keeps each value in its own frame slot too | each value in its own frame slot |
 | `Generators.X64.BlockKeeping` (`block_keeping(low)`, from what the lowering laid out) | the target's small blocks | the allocator's own state, nothing listed | the lowering's walked state, class tags kept, chunks and large blocks listed for a reload's walk |
 | `Development.SessionWiring` (`session()`) | the builder and the reload point's source writer | (no reloader is added) | `Development.Session` when the build has a session (`reads_the_console`, `repl_port`, `continues_a_session`, `answers_in_the_server`), else `Development.NoSession` |
 | `Outputs.ProgramWriting` (`program_writing()`) | outputs | `ExecutableWriting` | `HostedExecutableWriting` on Windows; `ReloadWriting` for the reload plan |

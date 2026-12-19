@@ -389,7 +389,8 @@ one per write and joined again once copies are read through); then direct calls 
 and the cleaning again on the functions it changed; then, on every function again, leaving out the counts of data
 constants, releasing in place, vector loops,
 and the last shaping of blocks, live values and copy coalescing. A build that swaps code (`--hot-reload`, `--repl`,
-`--repl-port`) runs none of them (`LowOptimizationPasses.run`, D3746, extending D3624): the lowered code goes straight
+`--repl-port`), and a held development build (`--development --hot-reload=false`, spite_compiler#946), runs none of
+them (`LowPassList`, D3746, extending D3624): the lowered code goes straight
 to the generator, so it starts fast and a reload can tell a function unchanged from its lowered code
 ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-writes-only-the-functions-whose-lowered-code-changed)).
 
@@ -781,8 +782,9 @@ Two things a build that swaps code writes differently are implementations of one
   (`Allocation.give_each_value_its_slot`, [HOT_RELOAD.md](HOT_RELOAD.md#a-development-build-keeps-each-value-in-its-own-frame-slot)),
   as `allocate` does for a resumable function.
 
-A plan that swaps code chooses `Slotted` and `OwnSlots`; every other plan `Direct` and `Registers`, which write the
-bytes a release build wrote before.
+A plan that swaps code chooses `Slotted` and `OwnSlots`, a held development build `Direct` and `OwnSlots` (it is
+the same plain translation, spite_compiler#946), and every other plan `Direct` and `Registers`, which write the bytes
+a release build wrote before.
 
 ### The allocator keeps its blocks plainly or walkably
 

@@ -843,7 +843,11 @@ evaluate. So the checks after the swap accept what the plain build accepts.
 ## A development build runs no optimisation pass
 
 A build that swaps code runs no low pass over any function, the standard library's included (D3746, D4433: a
-development build is a plain translation and answers at once; only a release build takes the time to optimise).
+development build is a plain translation and answers at once; only a release build takes the time to optimise). A
+development build that does not swap (`--development --hot-reload=false`) runs none either: it holds every function,
+since a program that asks for functions by name (`Seat.functions["spend"]`) may reach any, and optimising each of
+them took a program with one `FunctionDeclaration` 560 s and 20 MB, where its release build took 7 s
+(spite_compiler#946). `LowPassList` registers the passes only when the build does not hold its functions.
 D3751's cleaning of the library functions after the digests is gone with it: it cost about a tenth of a first build
 (4 s of 37 on Slop's hot_reload_check) for library code that runs fast enough unoptimised while a program is being
 written. The digest is of the lowered code, so a reload compares unoptimised code and leaves out every function the
@@ -851,8 +855,8 @@ program already runs.
 
 ## A development build keeps each value in its own frame slot
 
-A build that swaps code gives every value of a function its own frame slot and finds no lives
-(`Allocation.OwnSlots`, which the plan chooses for such a build, [ARCHITECTURE.md](ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan)), as a resumable function
+A build that swaps code, and a held development build, gives every value of a function its own frame slot and finds
+no lives (`Allocation.OwnSlots`, which the plan chooses for a build that holds its functions, [ARCHITECTURE.md](ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan)), as a resumable function
 always has: no register allocation, no live sets, no shared slots (D4439, spite_compiler#810). The live sets were sets
 of register and block pairs, and an unoptimised generated body of a big program (a slice of 69 pods) grew one past
 268 million entries. Each instruction now reads its operands from the frame and writes its answer back, so
