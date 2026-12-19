@@ -493,7 +493,7 @@ Price declares no 'Price(from: String)'`. A text is no exception: `rune == "/"` 
 casts to the right, the refusal names the fixes, swapping the sides or comparing the text written out: `tag == "cost"`
 with a `Tag` that has a `String(from: Tag)` and no `Tag(from: String)` is `this value is a String, which cannot be cast to a
 Tag, since Tag declares no 'Tag(from: String)': swap the sides ('"cost" == tag')`, or compare its text
-(`var tag_text: String = tag`, then `tag_text == "cost"`), and `"cost" == tag` casts `tag` to text through its `String(from:)`.
+(`var text: String = tag`, then `text == "cost"`), and `"cost" == tag` casts `tag` to text through its `String(from:)`.
 Number arithmetic is done in the left side's type, so a wider right side is an error that says to write the wider
 operand first ([Wider arithmetic goes wider operand first](values_and_types.md#wider-arithmetic-goes-wider-operand-first));
 a comparison is a call on its left side like any other operator ([below](#a-comparison-is-a-call-on-its-left-side)).
