@@ -24,6 +24,13 @@ var parent_folder = ""
 var copies_folder = ".copies"
 var elsewhere_folder = ".copies_elsewhere/in/another/folder"
 var linux_folder = ".linux_suite"
+var cache_folder = ".suite_cache"
+var cache_tests = [
+    "a_broken_cache_entry_is_read_again"
+    "a_formatted_file_is_cached_as_written"
+    "a_markup_file_is_lowered_again_when_an_answer_changes"
+    "the_cache_folder_is_a_setting"
+]
 var refused_for_linux = 0
 var runners_folder = ".spite/runner"
 var runner_folder = ""
@@ -972,7 +979,20 @@ func compiling_in(copy: String, flags: String): String {
     var windows_compiler = compiler.replace("/", "\\")
     var library_given = library_flag(working, flags)
     var release_given = release_flag(flags)
-    return "cd /d \"{working}\\{windows_copy}\" && \"{working}\\{windows_compiler}\"{library_given}{release_given}"
+    var cache_given = cache_flag(working, copy, flags)
+    return "cd /d \"{working}\\{windows_copy}\" && \"{working}\\{windows_compiler}\"{library_given}{release_given}{cache_given}"
+}
+
+# ../README.md#one-cache-for-every-test
+func cache_flag(working: String, copy: String, flags: String): String {
+    fallback not flags.contains("--cache-path")
+    var place = copy.replace("\\", "/")
+    var segments = place.split("/")
+    var name = segments.last()
+    crash name
+    fallback not cache_tests.contains(name)
+    var forward = working.replace("\\", "/")
+    return " \"--cache-path={forward}/{cache_folder}\""
 }
 
 # ../README.md#which-build-a-test-is
