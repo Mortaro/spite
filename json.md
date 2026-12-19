@@ -189,7 +189,7 @@ potion 30 1
 
 A class that needs more than its attributes filled writes its own `func Temperature(from: Json): Temperature?`, in
 its own file, as any conversion lives in the class it builds; it then reads any `Json` it likes, and the compiler
-writes none for it. A class made with arguments, which the compiler's conversion cannot make, writes one this way.
+writes none for it.
 
 ```gdscript title=json_value/temperature.spite
 var celsius = 0.0
@@ -230,6 +230,58 @@ func JsonValue() {
 ```output
 Lisbon 21.5
 kettle 100
+```
+
+### A class made with arguments converts through its first conversion
+
+A class whose constructor takes arguments cannot be made empty and filled, so the conversion the compiler writes
+reads it through the first conversion the class declares: it reads from the `Json` the value that conversion takes,
+then converts it, and a `Json` holding another kind, or a conversion that answers `null`, makes it `null`. The value
+can be any the compiler reads from a `Json`: a class with `func Level(from: Integer): Level?` converts from a JSON
+number, one with `func Version(from: String): Version?` from a JSON text. A class made without arguments converts
+this way too when its first conversion takes a number, a `Boolean`, a text, a list or a dictionary. A class with
+several conversions converts through the first one it declares, so a JSON text where that one takes a number is
+`null` even when a later conversion takes text.
+
+```gdscript title=json_converted/version.spite
+var major: Integer
+var minor: Integer
+
+func Version(starting_major: Integer, starting_minor: Integer) {
+    major = starting_major
+    minor = starting_minor
+}
+
+func Version(from: String): Version? {
+    var parts = from.split(".")
+    fallback parts.count == 2
+    var major_text = parts[0]
+    var minor_text = parts[1]
+    var read_major: Integer? = major_text
+    var read_minor: Integer? = minor_text
+    fallback read_major is Integer and read_minor is Integer
+    return Version(read_major, read_minor)
+}
+```
+```gdscript title=json_converted/release.spite
+var name = ""
+var version = Version(0, 1)
+```
+```gdscript title=json_converted/json_converted.spite entry
+var console = Console()
+
+func JsonConverted() {
+    var release: Release? = null
+    var release_json = Json().parse("\{\"name\": \"spite\", \"version\": \"2.7\"}")
+    if release_json is Json {
+        release = release_json
+    }
+    crash release is Release
+    console.print(release.name, release.version.major, release.version.minor)
+}
+```
+```output
+spite 2 7
 ```
 
 ## A class converts to JSON
