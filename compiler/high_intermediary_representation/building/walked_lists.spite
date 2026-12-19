@@ -497,7 +497,7 @@ func walked_declarations_over_a_type_value(
         return null
     }
     var parameters = passed_parameters_of(template)
-    fallback written.count() == parameters.count()
+    fallback written.count == parameters.count
     var place = place_of_the_type(parameters, shape_type)
     fallback place >= 0
     var shown = "{template.owner}.{template.name}"
@@ -508,7 +508,7 @@ func walked_declarations_over_a_type_value(
     var passed = List<Compiler.Value>()
     passed.append(receiver)
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
         if index != place {
             passed.append(argument)
@@ -527,12 +527,12 @@ func note_the_passed_parameters(
     var fillers = context.program.fillers_of(shape.key)
     var templates = Templates(context, values)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         if filler.kind == 'object' and context.has_a_class(filler) {
             var filling = context.class_of(filler)
             var attribute_index = 0
-            while attribute_index < filling.declared_attributes.count() {
+            while attribute_index < filling.declared_attributes.count {
                 var attribute = filling.declared_attributes[attribute_index]
                 var is_walked = not attribute.is_made_by_the_compiler() and every_other_class_has(template, attribute.name)
                 if is_walked {
@@ -553,7 +553,7 @@ func note_the_passed_parameters(
 func has_a_known_filler(shape: Model.ShapeModel): Boolean {
     var fillers = context.program.fillers_of(shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         if filler.kind == 'object' and context.has_a_class(filler) {
             return true
@@ -594,13 +594,13 @@ func tell_a_walk_of_nothing(template: Model.FunctionModel) {
 func passed_parameters_of(template: Model.FunctionModel): List<Model.ParameterModel> {
     var key = template.key()
     var resolved = context.declaration_walk_parameters[key]
-    if resolved {
+    if resolved is List<Compiler.Model.ParameterModel> {
         return resolved
     }
     var passed = List<Model.ParameterModel>()
     var bound_place = template.template_index()
     var index = 0
-    while index < template.parameters.count() {
+    while index < template.parameters.count {
         var parameter = template.parameters[index]
         if index != bound_place {
             passed.append(parameter)
@@ -612,7 +612,7 @@ func passed_parameters_of(template: Model.FunctionModel): List<Model.ParameterMo
 
 func place_of_the_type(parameters: List<Model.ParameterModel>, shape_type: Model.Type): Integer {
     var index = 0
-    while index < parameters.count() {
+    while index < parameters.count {
         var parameter = parameters[index]
         var taken = parameter.parameter_type
         if taken.kind == 'shape' and taken.name == shape_type.name and not taken.is_nullable {
@@ -630,14 +630,14 @@ func declaration_walk_member(
     holder: Model.ClassModel,
     place: Integer,
 ): Model.FunctionModel {
-    if not context.type_walks[shape.key] {
+    if not context.type_walks[shape.key] is List<Compiler.Model.FunctionModel> {
         context.type_walks[shape.key] = List<Model.FunctionModel>()
     }
     var walks = context.type_walks[shape.key]
-    crash walks
+    crash walks is List<Compiler.Model.FunctionModel>
     var name = type_walk_name(template, holder)
     var index = 0
-    while index < walks.count() {
+    while index < walks.count {
         var known = walks[index]
         if known.name == name {
             return known
@@ -659,7 +659,7 @@ func declaration_walk_member(
 func add_the_passed_parameters(made: Model.FunctionModel, template: Model.FunctionModel, place: Integer) {
     var parameters = passed_parameters_of(template)
     var index = 0
-    while index < parameters.count() {
+    while index < parameters.count {
         var parameter = parameters[index]
         if index != place {
             made.parameters.append(parameter)
@@ -672,7 +672,7 @@ func need_the_fillers_walks(shape: Model.ShapeModel) {
     var fitting = Fitting(context, values)
     var fillers = context.program.fillers_of(shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         var is_a_class = filler.kind == 'object' or filler.kind == 'scalar'
         if is_a_class and context.has_a_class(filler) {
@@ -695,19 +695,19 @@ func walk_the_declarations(
     var parameters = passed_parameters_of(template)
     var place = context.declaration_walk_places[name]
     var holder = context.type_walk_holders[name]
-    crash place and holder
+    crash place is Integer and holder
     var holder_type = holder.type_of_an_instance()
     var holder_read = HighIntermediaryRepresentation.Values.LocalRead(holder_type, "walker_holder")
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var index = 0
-    while index < filler.declared_attributes.count() {
+    while index < filler.declared_attributes.count {
         var attribute = filler.declared_attributes[index]
         var is_walked = not attribute.is_made_by_the_compiler() and every_other_class_has(template, attribute.name)
         if is_walked {
             var copy = templates.declaration_copy_for(template, holder, filler, attribute)
             var arguments = List<Compiler.Value>()
             var parameter_index = 0
-            while parameter_index < parameters.count() {
+            while parameter_index < parameters.count {
                 var parameter = parameters[parameter_index]
                 if parameter_index == place {
                     var fitted = fitting.fitted(own, parameter.parameter_type)
@@ -732,7 +732,7 @@ func walk_the_declarations(
 
 func every_other_class_has(template: Model.FunctionModel, name: String): Boolean {
     var index = 0
-    while index < template.narrowed_classes.count() {
+    while index < template.narrowed_classes.count {
         var other = template.narrowed_classes[index]
         if other.kind == 'object' and context.has_a_class(other) {
             var model = context.class_of(other)
@@ -787,7 +787,7 @@ func type_walk_of(filler: Model.ClassModel, name: String): Model.FunctionModel {
     made.parameters.append(parameter)
     var walks_declarations = context.declaration_walk_places.contains(name)
     var place = context.declaration_walk_places[name]
-    if place {
+    if place is Integer {
         add_the_passed_parameters(made, walker, place)
     }
     filler.declared_functions.append(made)

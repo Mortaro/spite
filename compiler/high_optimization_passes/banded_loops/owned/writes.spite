@@ -121,7 +121,7 @@ func proves_a_loop(
         shared_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
         ending_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
         var this_origin = shared
-        if not own_class.is_empty() {
+        if not own_class.is_empty {
             this_origin = own
         }
         var current = Study(this_origin)
@@ -139,7 +139,7 @@ func proves_a_loop(
     }
     give_up_on_a_read_element_a_pass_writes()
     give_up_on_a_singleton_a_call_changes()
-    if not gave_up and not own_written.is_empty() {
+    if not gave_up and not own_written.is_empty {
         check_the_own_copy(body)
     }
     return not gave_up
@@ -147,7 +147,7 @@ func proves_a_loop(
 
 # ../../../../PROOFS.md#passes-that-write-only-what-they-alone-reach
 func give_up_on_a_read_element_a_pass_writes() {
-    if element_written and not shared_element_read.is_empty() {
+    if element_written and not shared_element_read.is_empty {
         give_up(shared_element_read)
     }
 }
@@ -161,8 +161,8 @@ func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
         return
     }
     var dropping = own_written.filter(drops_with_work)
-    var first_dropping = dropping.first()
-    if first_dropping {
+    var first_dropping = dropping.first
+    if first_dropping is String {
         give_up("its passes write `{first_dropping}`, whose values may run a `drop` when a copy lets go of them")
         return
     }
@@ -172,11 +172,11 @@ func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
         return
     }
     var sometimes = own_written.filter(order.is_sometimes_written)
-    if not sometimes.is_empty() {
+    if not sometimes.is_empty {
         var life = OwnCopyLife(high, built_by_key, model)
         var kept = sometimes.filter(life.is_read_after_the_passes)
-        var first_kept = kept.first()
-        if first_kept {
+        var first_kept = kept.first
+        if first_kept is String {
             give_up("a pass may leave `{first_kept}` unwritten, and it is read after the loop")
             return
         }
@@ -280,7 +280,7 @@ func may_hold_an_element(of_type: Model.Type): Boolean {
 func checked(origin: Integer, of_type: Model.Type?): Integer {
     fallback not is_plain(of_type)
     crash of_type
-    if has(origin, shared) and may_hold_an_element(of_type) and shared_element_read.is_empty() {
+    if has(origin, shared) and may_hold_an_element(of_type) and shared_element_read.is_empty {
         var place = studied_place()
         shared_element_read = "it reads a `{of_type.name}` it does not own, which could be another pass's element{place}"
     }
@@ -584,7 +584,7 @@ func read_an_evaluation(current: Study, evaluated: HighIntermediaryRepresentatio
         if is_the_walked_slot(current, value) {
             element_written = true
         }
-        var slot_value = value.arguments.last()
+        var slot_value = value.arguments.last
         fallback reads(current, slot_value)
         return
     }
@@ -800,12 +800,12 @@ func origin_of_a_shape_call(current: Study, call: HighIntermediaryRepresentation
     var receiver_origin = origin_of(current, call.receiver)
     var argument_origins = origins_of(current, call.arguments)
     var fillers = high.model.fillers_of(call.shape.key)
-    if fillers.is_empty() {
+    if fillers.is_empty {
         return given_up_origin("it calls through the shape `{call.shape.name}`, which no class fills")
     }
     var answer = 0
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         var filled = origin_of_a_filling(current, call, filler, receiver_origin, argument_origins)
         answer = joined(answer, filled)
@@ -828,7 +828,7 @@ func origin_of_a_filling(
         return study(member, receiver_origin, argument_origins, no_bindings)
     }
     var attribute = filled_attribute(filler, call.member.name)
-    if attribute and call.arguments.is_empty() {
+    if attribute and call.arguments.is_empty {
         crash call.receiver
         var read = HighIntermediaryRepresentation.Values.AttributeRead(call.receiver, attribute)
         return origin_of_an_attribute(current, read)
@@ -1070,7 +1070,7 @@ func origin_of_a_singleton(
     model: Model.ClassModel,
     argument_origins: List<Integer>,
 ): Integer {
-    if guards_made_singletons and made.arguments.is_empty() {
+    if guards_made_singletons and made.arguments.is_empty {
         add_once(guarded_singletons, model.key)
         add_once(read_singletons, model.key)
         return shared
@@ -1091,7 +1091,7 @@ func is_a_memo_call(call: HighIntermediaryRepresentation.Values.Call, argument_o
     var model = high.model.class_named(call.function.owner)
     fallback model and model.is_singleton
     var index = 0
-    while index < argument_origins.count() {
+    while index < argument_origins.count {
         var origin = argument_origins[index]
         fallback origin == 0 or origin == shared
         index = index + 1
@@ -1117,7 +1117,7 @@ func drops_at_exit(of_type: Model.Type, seen: List<String>): Boolean {
             return true
         }
         var index = 0
-        while index < model.declared_attributes.count() {
+        while index < model.declared_attributes.count {
             var attribute = model.declared_attributes[index]
             if drops_at_exit(attribute.attribute_type, seen) {
                 return true
@@ -1126,7 +1126,7 @@ func drops_at_exit(of_type: Model.Type, seen: List<String>): Boolean {
         }
     }
     var member_index = 0
-    while member_index < of_type.members.count() {
+    while member_index < of_type.members.count {
         var member = of_type.members[member_index]
         if drops_at_exit(member, seen) {
             return true
@@ -1138,13 +1138,13 @@ func drops_at_exit(of_type: Model.Type, seen: List<String>): Boolean {
 
 # ../../../../PROOFS.md#passes-that-write-only-what-they-alone-reach
 func give_up_on_a_singleton_a_call_changes() {
-    fallback not deferred.is_empty() and not read_singletons.is_empty()
+    fallback not deferred.is_empty and not read_singletons.is_empty
     touched_singletons = List<String>()
     walked_deferred = List<String>()
     touches_any_singleton = false
     deferred.each(touch_from_a_deferred)
     var index = 0
-    while index < read_singletons.count() {
+    while index < read_singletons.count {
         var key = read_singletons[index]
         if touches_any_singleton or touched_singletons.contains(key) {
             var model = high.model.class_named(key)

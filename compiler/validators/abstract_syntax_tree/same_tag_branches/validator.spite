@@ -29,17 +29,17 @@ func check(
     names = List<String>()
     type_texts = List<String>()
     fallback gathers_one_tag_per_branch(chain)
-    fallback elements.count() > 1
+    fallback elements.count > 1
     fallback has_one_shape()
     find_the_differing()
-    fallback not differing.is_empty() and not differing.contains("key")
+    fallback not differing.is_empty and not differing.contains("key")
     fallback reads_only_what_a_function_of_the_class_reads()
     fallback finds_the_types()
     var first = elements[0]
     var tag_segment = first.last_segment()
-    var tag_word = tag_segment.snake_case()
+    var tag_word = tag_segment.snake_case
     var index = 0
-    while index < differing.count() {
+    while index < differing.count {
         var prop = differing[index]
         var name = "{tag_word}_{prop}"
         if taken.contains(name) or taken.contains("get_{name}") or taken.contains("set_{name}") {
@@ -77,7 +77,7 @@ func gathers_one_tag_per_branch(chain: AbstractSyntaxTree.Shapes.Statements.IfSt
 
 func takes_one_tag(branch: AbstractSyntaxTree.Shapes.Statements.Block?): Boolean {
     fallback branch
-    fallback branch.statements.count() == 1
+    fallback branch.statements.count == 1
     var only = branch.statements[0]
     fallback only.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
     fallback only.markup
@@ -91,10 +91,10 @@ func has_one_shape(): Boolean {
     crash first
     var first_children = children_text(first)
     var index = 1
-    while index < elements.count() {
+    while index < elements.count {
         var other = elements[index]
         fallback other.tag == first.tag
-        fallback other.written_attributes.count() == first.written_attributes.count()
+        fallback other.written_attributes.count == first.written_attributes.count
         fallback same_prop_names(first, other)
         fallback children_text(other) == first_children
         index = index + 1
@@ -107,7 +107,7 @@ func same_prop_names(
     other: AbstractSyntaxTree.Shapes.Markup.Element,
 ): Boolean {
     var index = 0
-    while index < first.written_attributes.count() {
+    while index < first.written_attributes.count {
         var mine = first.written_attributes[index]
         var theirs = other.written_attributes[index]
         crash mine and theirs
@@ -129,12 +129,12 @@ func find_the_differing() {
     var first = elements[0]
     crash first
     var place = 0
-    while place < first.written_attributes.count() {
+    while place < first.written_attributes.count {
         var prop = first.written_attributes[place]
         var shown = prop_text(prop)
         var index = 1
         var differs = false
-        while index < elements.count() {
+        while index < elements.count {
             var other = elements[index]
             var theirs = other.written_attributes[place]
             crash theirs
@@ -169,10 +169,10 @@ func reads_only_what_a_function_of_the_class_reads(): Boolean {
     reads_only_the_class = true
     conditions.each(read_a_present)
     var index = 0
-    while index < elements.count() {
+    while index < elements.count {
         var element = elements[index]
         var place = 0
-        while place < differing.count() {
+        while place < differing.count {
             var prop = differing[place]
             var value = value_of(element, prop)
             read_names(value)
@@ -191,9 +191,9 @@ func know_a_declaration(declaration: Compiler.Declaration) {
     if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
         known_names.append(declaration.name)
         if declaration.name.starts_with("get_") {
-            var length = declaration.name.length()
+            var length = declaration.name.length
             var computed = declaration.name.slice(4, length)
-            crash computed
+            crash computed is String
             known_names.append(computed)
         }
     }
@@ -204,8 +204,8 @@ func is_known(name: String): Boolean {
         return true
     }
     var initial = name.slice(0, 1)
-    crash initial
-    return not name.is_empty() and initial != initial.lower_case()
+    crash initial is String
+    return not name.is_empty and initial != initial.lower_case
 }
 
 func read_a_present(expression: Compiler.Expression) {
@@ -253,12 +253,12 @@ func finds_the_types(): Boolean {
     var first = elements[0]
     crash first
     var class_files = symbols.class_files_of(first.tag, file.namespace)
-    fallback not class_files.is_empty()
+    fallback not class_files.is_empty
     var index = 0
-    while index < differing.count() {
+    while index < differing.count {
         var prop = differing[index]
         var shown = type_text_of(class_files, prop)
-        fallback not shown.is_empty()
+        fallback not shown.is_empty
         type_texts.append(shown)
         index = index + 1
     }
@@ -267,10 +267,10 @@ func finds_the_types(): Boolean {
 
 func type_text_of(class_files: List<Mapping.ClassFile>, prop: String): String {
     var index = 0
-    while index < class_files.count() {
+    while index < class_files.count {
         var class_file = class_files[index]
         var shown = type_text_in(class_file, prop)
-        if not shown.is_empty() {
+        if not shown.is_empty {
             return shown
         }
         index = index + 1
@@ -285,7 +285,7 @@ func type_text_in(class_file: Mapping.ClassFile, prop: String): String {
     }
     fallback tree
     var index = 0
-    while index < tree.declarations.count() {
+    while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == prop {
             var written = written_type_of(declaration)
@@ -309,7 +309,7 @@ func written_type_of(attribute: AbstractSyntaxTree.Shapes.Declarations.Attribute
         return constructed
     }
     var literal = inference.literal_type_of(attribute.value)
-    fallback not literal.is_empty()
+    fallback not literal.is_empty
     var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     var path = [literal]
     return AbstractSyntaxTree.Shapes.Types.NamedType(path, no_arguments)
@@ -321,10 +321,10 @@ func reads_alike(written: Compiler.Type, namespace: String): Boolean {
     var name = written.path.join(".")
     var there = symbols.class_files_of(name, namespace)
     var here = symbols.class_files_of(name, file.namespace)
-    if there.is_empty() and here.is_empty() {
+    if there.is_empty and here.is_empty {
         return true
     }
-    fallback there.count() == here.count() and not there.is_empty()
+    fallback there.count == here.count and not there.is_empty
     var first_there = there[0]
     var first_here = here[0]
     crash first_here
@@ -345,7 +345,7 @@ func narrows_what_follows(statement: Compiler.WrittenStatement): Boolean {
 
 func ends_with_a_return(branch: AbstractSyntaxTree.Shapes.Statements.Block?): Boolean {
     fallback branch
-    var last = branch.statements.last()
+    var last = branch.statements.last
     fallback last
     return last.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
 }

@@ -27,11 +27,11 @@ func waits_for_the_late_answers(function: Model.FunctionModel): Boolean {
 func asks_in_a_condition(body: AbstractSyntaxTree.Shapes.Statements.Block): Boolean {
     var blocks = List<AbstractSyntaxTree.Shapes.Statements.Block>()
     blocks.append(body)
-    while not blocks.is_empty() {
+    while not blocks.is_empty {
         var block = blocks.remove_last()
         crash block
         var index = 0
-        while index < block.statements.count() {
+        while index < block.statements.count {
             var statement = block.statements[index]
             if asks_in_its_condition(statement, blocks) {
                 return true
@@ -60,7 +60,7 @@ func asks_in_its_condition(
     }
     if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
         var index = 0
-        while index < statement.cases.count() {
+        while index < statement.cases.count {
             var case = statement.cases[index]
             if case.body {
                 blocks.append(case.body)
@@ -77,7 +77,7 @@ func asks_in_its_condition(
 func asks_a_late_question(condition: Compiler.Expression?): Boolean {
     var parts = List<Compiler.Expression?>()
     parts.append(condition)
-    while not parts.is_empty() {
+    while not parts.is_empty {
         var part = parts.remove_last()
         if part.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
             parts.append(part.operand)
@@ -106,7 +106,7 @@ func decided(asked: Compiler.Value): Compiler.Value {
         var asker = context.current_function.key()
         if facts and context.builds_an_if_condition and context.settled_late_askers.contains(asker) {
             var proof = Proofs.CompileTimeFacts.Proof()
-            if asked.path.is_empty() {
+            if asked.path.is_empty {
                 asked.path = context.path()
                 asked.line = context.line
                 asked.owner_shown = context.current_class.shown
@@ -123,13 +123,13 @@ func decided(asked: Compiler.Value): Compiler.Value {
 
 func note_the_asked(asked: HighIntermediaryRepresentation.Values.Function.Fact) {
     var asker = context.current_function.key()
-    if not context.late_asked[asker] {
+    if not context.late_asked[asker] is List<String> {
         context.late_asked[asker] = List<String>()
     }
     var keys = context.late_asked[asker]
-    crash keys
+    crash keys is List<String>
     var index = 0
-    while index < asked.asked_functions.count() {
+    while index < asked.asked_functions.count {
         var function = asked.asked_functions[index]
         context.late_asked_functions.append(function)
         var key = function.key()
@@ -142,7 +142,7 @@ func note_the_asked(asked: HighIntermediaryRepresentation.Values.Function.Fact) 
 func ready_askers(): List<Model.FunctionModel> {
     var waiting_keys = List<String>()
     var index = 0
-    while index < context.late_askers.count() {
+    while index < context.late_askers.count {
         var asker = context.late_askers[index]
         var asker_key = asker.key()
         waiting_keys.append(asker_key)
@@ -150,16 +150,16 @@ func ready_askers(): List<Model.FunctionModel> {
     }
     var ready = List<Model.FunctionModel>()
     var asker_index = 0
-    while asker_index < context.late_askers.count() {
+    while asker_index < context.late_askers.count {
         var asker = context.late_askers[asker_index]
         var asker_key = asker.key()
         var asked = context.late_asked[asker_key]
-        if not asked or not asked.any(waiting_keys.contains) {
+        if not asked is List<String> or not asked.any(waiting_keys.contains) {
             ready.append(asker)
         }
         asker_index = asker_index + 1
     }
-    if ready.is_empty() {
+    if ready.is_empty {
         return context.late_askers.copy()
     }
     return ready

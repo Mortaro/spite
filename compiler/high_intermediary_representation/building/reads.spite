@@ -736,8 +736,7 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         values.note_a_maybe_null("member", target, member.name, target.value_type)
         target = values.as_present(target)
     }
-    var walks_an_enum = target.value_type.kind == 'enumeration' and member.name == "attributes"
-    if walks_an_enum and walker_written {
+    if target.value_type.kind == 'enumeration' and member.name == "attributes" and walker_written {
         var walked_lists = WalkedLists(context, values)
         return walked_lists.listing_told_by_its_rule(member, written_target.value_type, walker_written)
     }
@@ -769,8 +768,7 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     }
     if reads_through_a_getter and getter {
         var getter_printer = Printers.Spite.ExpressionPrinter(member)
-        var getter_path = getter_printer.text()
-        return getter_read(getter, target, getter_path)
+        return getter_read(getter, target, getter_printer.text())
     }
     var lists_its_attributes = not attribute and member.name == "attributes"
     var is_stored_inline = target.value_type.kind == 'scalar' or target.value_type.name == "String"
@@ -1461,7 +1459,7 @@ func bound_member_of(item: Compiler.Value, function: Model.FunctionModel): Compi
 }
 
 func bound_member_value(given: Compiler.Value, function: Model.FunctionModel): Compiler.Value {
-    var binding = function.binding_or_empty()
+    var binding = function.binding_or_empty
     var calls = Calls(context, values)
     var item = given
     if given.value_type.kind == 'handle' {
@@ -1498,12 +1496,12 @@ func bound_member_value(given: Compiler.Value, function: Model.FunctionModel): C
 
 # ../../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
 func held_as_the_bound_class(given: Compiler.Value, binding: Model.TemplateBinding): Compiler.Value? {
-    fallback not binding.member_owner.is_empty()
+    fallback not binding.member_owner.is_empty
     var model = context.program.class_named(binding.member_owner)
     fallback model
     var fillers = context.program.fillers_of(given.value_type.name)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         if filler.kind == 'object' and filler.name == model.key {
             var own_type = model.type_of_an_instance()

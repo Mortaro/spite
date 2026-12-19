@@ -21,7 +21,7 @@ func fixed(
     file.declarations.each(take_a_name)
     var functions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
             functions.append(declaration)
@@ -46,7 +46,7 @@ func fix_in_a_function(function: AbstractSyntaxTree.Shapes.Declarations.Function
     function_name = function.name
     fallback function.body
     var index = 0
-    while index < function.body.statements.count() {
+    while index < function.body.statements.count {
         var statement = function.body.statements[index]
         fallback not rule.narrows_what_follows(statement)
         var made = one_tag_for(statement)
@@ -68,7 +68,7 @@ func fix_in_an_element(statement: Compiler.WrittenStatement) {
 func fix_among_the_children(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
     fallback element
     var index = 0
-    while index < element.children.count() {
+    while index < element.children.count {
         var child = element.children[index]
         if child.kind == 'element' {
             fix_among_the_children(child.element)
@@ -90,20 +90,20 @@ func fix_among_the_children(element: AbstractSyntaxTree.Shapes.Markup.Element?) 
 func one_tag_for(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Shapes.Statements.ExpressionStatement? {
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
     var answer = rule.check(statement, file, symbols, taken, class_name, function_name)
-    if answer.is_a_mistake() {
+    if answer.is_a_mistake {
         answer.tell()
     }
-    fallback answer.is_fixable()
+    fallback answer.is_fixable
     crash statement.then_branch
     var kept = statement.then_branch.statements[0]
     crash kept.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
     crash kept.markup
     var index = 0
-    while index < rule.differing.count() {
+    while index < rule.differing.count {
         var prop = rule.differing[index]
         var name = rule.names[index]
         var type_text = rule.type_texts[index]
-        crash prop and name and type_text
+        crash prop and name is String and type_text is String
         add_the_getter(prop, name, type_text, statement.line)
         var written = kept.markup.written_attributes.find_by_name(prop)
         crash written
@@ -127,7 +127,7 @@ func one_tag_for(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Shape
 # ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
 func add_the_getter(prop: String, name: String, type_text: String, line: Integer) {
     var lines = ["func get_{name}(): {type_text} \{"]
-    var last = rule.elements.count() - 1
+    var last = rule.elements.count - 1
     var index = 0
     while index < last {
         var condition = rule.conditions[index]
@@ -150,7 +150,7 @@ func add_the_getter(prop: String, name: String, type_text: String, line: Integer
     var made_tokens = lexer.tokens_of()
     var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
     var parsed = parser.parse_file()
-    var getter = parsed.declarations.first()
+    var getter = parsed.declarations.first
     crash getter
     place_the_getter(getter)
 }
@@ -171,7 +171,7 @@ func value_text(element: AbstractSyntaxTree.Shapes.Markup.Element, prop: String)
 # ../../../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
 func place_the_getter(getter: Compiler.Declaration) {
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name.starts_with("_") {
             file.declarations.insert(index, getter)
