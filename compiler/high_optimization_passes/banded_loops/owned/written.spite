@@ -1,0 +1,37 @@
+# ../../../../PROOFS.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band
+
+var names: List<String>
+var goes_on: Boolean
+
+func Written(starting_names: List<String>, starting_goes_on: Boolean) {
+    names = starting_names
+    goes_on = starting_goes_on
+}
+
+func holds(name: String): Boolean {
+    return not goes_on or names.contains(name)
+}
+
+func holds_all(wanted: List<String>): Boolean {
+    return not goes_on or wanted.all(names.contains)
+}
+
+func with(name: String): Written {
+    if not goes_on or names.contains(name) {
+        return this
+    }
+    var more = names.copy()
+    more.append(name)
+    return Written(more, true)
+}
+
+func met(other: Written): Written {
+    if not goes_on {
+        return other
+    }
+    if not other.goes_on {
+        return this
+    }
+    var both = names.filter(other.names.contains)
+    return Written(both, true)
+}

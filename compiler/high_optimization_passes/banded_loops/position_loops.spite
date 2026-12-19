@@ -30,6 +30,14 @@ var work_per_band_start = 1000000
 var chunks_per_band = 8
 var walk_shown = ""
 var answer_slot: Compiler.Value? = null
+var copies: OwnCopies? = null
+var guarded = List<String>()
+var appends: ChunkedAppends? = null
+var passed_instead = Dictionary<String, String>()
+var enclosing_body: HighIntermediaryRepresentation.Statements.Block? = null
+var loose_guards = List<Compiler.Value>()
+var loose_parted = PartedLists()
+var own_written = List<String>()
 var passed_walks: PassedWalks
 
 func PositionLoops(
@@ -71,6 +79,7 @@ func walk_the_loops(function: HighIntermediaryRepresentation.HighFunction) {
     fallback found
     owner = found
     enclosing = function.function
+    enclosing_body = function.body
     band_in_block(function.body)
 }
 
@@ -201,11 +210,31 @@ func banded_loop(
     }
     var proof = Owned.Writes(program, built_by_key)
     proof.answer_slot = answer_slot
+    proof.guards_made_singletons = true
+    if not owner.is_singleton {
+        proof.own_class = owner.key
+    }
+    guarded = proof.guarded_singletons
+    own_written = proof.own_written
+    var parted = PartedLists()
+    parted.candidates_in(program, middle, enclosing_body, names.names)
+    proof.parted_lists = parted.names
+    proof.loose_lists = parted.loose_types()
     if not proof.proves_a_loop(element.name, middle, item_name, index_name, loop.condition.right.receiver) {
         var reason = proof.why_refused()
         note_in_order(loop, list_class, reason)
         return null
     }
+    if places.reads_one_of(loop.condition.right.receiver, owner.key, proof.own_written) {
+        note_in_order(loop, list_class, "its passes write the attribute that holds its list")
+        return null
+    }
+    if proof.guarded_places.any(is_written_by_the_passes) {
+        note_in_order(loop, list_class, "its passes write an attribute that holds a list like the one they append to")
+        return null
+    }
+    loose_guards = proof.guarded_places
+    loose_parted = parted
     if is_collecting {
         proof.add_the_reached(reached_in_bands)
         return null
@@ -234,10 +263,20 @@ func banded_loop(
     }
     declared = names.names
     note_the_free_names(body, index_name)
+    appends = null
+    if not parted.names.is_empty() {
+        var appending = ChunkedAppends(program, owner, parted)
+        appending.add_the_tables(free_names, free_types)
+        appends = appending
+    }
     banded_count = banded_count + 1
     var stem = "{enclosing.name}$band{banded_count}"
     var band_names = BandNames(stem)
     var band = made_band(band_names, loop, index_name)
+    copies = null
+    if not proof.own_written.is_empty() {
+        copies = OwnCopies(program, boolean, owner, stem, proof.own_written)
+    }
     var split = made_split(band_names, band)
     var split_key = split.key()
     program.band_fresh_classes[split_key] = proof.fresh_classes
@@ -358,6 +397,9 @@ func made_split(names: BandNames, band: Model.FunctionModel): Model.FunctionMode
     parameter(made, "band$bands", integer)
     parameter(made, "band$claims", integer)
     parameter(made, "band$per", integer)
+    if copies {
+        parameter(made, "band$template", copies.own_type)
+    }
     free_parameters(made)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var alone = HighIntermediaryRepresentation.Statements.Block(0)
@@ -426,6 +468,11 @@ func made_split(names: BandNames, band: Model.FunctionModel): Model.FunctionMode
 
 # ../../../OPTIMIZATIONS.md#a-band-that-finishes-early-takes-the-next-chunk
 func claim_the_chunks(block: HighIntermediaryRepresentation.Statements.Block, band: Model.FunctionModel) {
+    var receiver: Compiler.Value = this_value()
+    if copies {
+        copies.made_for_a_band(block)
+        receiver = copies.band_copy()
+    }
     var first = claimed_start()
     declare(block, "band$chunk", first)
     var made_log = intrinsic_call("_log_room")
@@ -444,9 +491,24 @@ func claim_the_chunks(block: HighIntermediaryRepresentation.Statements.Block, ba
     opened.arguments.append(opened_log)
     var opening = HighIntermediaryRepresentation.Statements.Evaluate(opened, 0)
     taking.statements.append(opening)
-    var running = call_with_free(band, from, to)
+    var band_arguments = List<Compiler.Value>()
+    band_arguments.append(from)
+    band_arguments.append(to)
+    if appends {
+        appends.make_the_parts(taking, passed_instead)
+    }
+    var running = call_passing_free_to(band, receiver, band_arguments)
+    passed_instead = Dictionary<String, String>()
     var ran = HighIntermediaryRepresentation.Statements.Evaluate(running, 0)
     taking.statements.append(ran)
+    if appends {
+        keep_the_parts(taking, appends)
+    }
+    if copies {
+        var reached = read("band$chunk_end", integer)
+        var last = read("band$end", integer)
+        copies.copied_back_after(taking, reached, last)
+    }
     close_the_log(taking)
     var next = claimed_start()
     var stepped = HighIntermediaryRepresentation.Statements.Assign("band$chunk", next, 0)
@@ -456,6 +518,17 @@ func claim_the_chunks(block: HighIntermediaryRepresentation.Statements.Block, ba
     var more = operation('less', reached, end, boolean)
     var loop = HighIntermediaryRepresentation.Statements.While(more, taking, 0)
     block.statements.append(loop)
+}
+
+# ../../../PROOFS.md#a-list-the-function-made-is-appended-to-by-chunks
+func keep_the_parts(block: HighIntermediaryRepresentation.Statements.Block, appending: ChunkedAppends) {
+    var chunk = read("band$chunk", integer)
+    var start = read("band$start", integer)
+    var offset = operation('subtract', chunk, start, integer)
+    var per = read("band$per", integer)
+    var place = operation('divide', offset, per, integer)
+    declare(block, "band$place", place)
+    appending.keep_the_parts(block, "band$place")
 }
 
 # ../../../OPTIMIZATIONS.md#a-call-that-only-changes-a-singleton-waits-for-the-join
@@ -636,6 +709,13 @@ func driver(
     var least_number = number(least)
     var too_few = operation('less', too_few_span, least_number, boolean)
     one_band_when(block, bands_name, too_few)
+    guard_the_loose_lists(block, bands_name, place)
+    var guard_index = 0
+    while guard_index < guarded.count() {
+        var key = guarded[guard_index]
+        one_band_unless_made(block, bands_name, key)
+        guard_index = guard_index + 1
+    }
     if held {
         var checked = HighIntermediaryRepresentation.Statements.Block(0)
         var held_start = read(index_name, integer)
@@ -652,6 +732,9 @@ func driver(
     var per_name = "{index_name}$per"
     var claims_name = "{index_name}$claims"
     chunk_size(block, bands_name, span_name, per_name)
+    if appends {
+        appends.make_the_tables(block, per_name, span_name)
+    }
     var room = intrinsic("_claim_room")
     var no_room_values = List<Compiler.Value>()
     var room_owner = this_value()
@@ -662,6 +745,9 @@ func driver(
     var split_bands = read(bands_name, integer)
     var split_claims = read(claims_name, integer)
     var split_per = read(per_name, integer)
+    if copies {
+        copies.made_the_template(block)
+    }
     var splitting = call_with_bands(split, split_start, split_end, split_bands, split_claims, split_per)
     var running = HighIntermediaryRepresentation.Statements.Evaluate(splitting, 0)
     block.statements.append(running)
@@ -670,6 +756,9 @@ func driver(
     replayed.arguments.append(replayed_claims)
     var replaying = HighIntermediaryRepresentation.Statements.Evaluate(replayed, 0)
     block.statements.append(replaying)
+    if appends {
+        appends.drain_the_parts(block)
+    }
     var ended = read(length_name, integer)
     var leaving = HighIntermediaryRepresentation.Statements.Assign(index_name, ended, 0)
     block.statements.append(leaving)
@@ -713,6 +802,10 @@ func call_with_bands(
     arguments.append(bands)
     arguments.append(claims)
     arguments.append(per)
+    if copies {
+        var template = copies.template()
+        arguments.append(template)
+    }
     return call_passing_free(function, arguments)
 }
 
@@ -720,16 +813,29 @@ func call_passing_free(
     function: Model.FunctionModel,
     arguments: List<Compiler.Value>,
 ): HighIntermediaryRepresentation.Values.Call {
+    var own = this_value()
+    return call_passing_free_to(function, own, arguments)
+}
+
+func call_passing_free_to(
+    function: Model.FunctionModel,
+    own: Compiler.Value,
+    arguments: List<Compiler.Value>,
+): HighIntermediaryRepresentation.Values.Call {
     var index = 0
     while index < free_names.count() {
         var name = free_names[index]
         var free_type = free_types[index]
         crash free_type
-        var passed = read(name, free_type)
+        var passed_name = name
+        var instead = passed_instead[name]
+        if instead {
+            passed_name = instead
+        }
+        var passed = read(passed_name, free_type)
         arguments.append(passed)
         index = index + 1
     }
-    var own = this_value()
     return HighIntermediaryRepresentation.Values.Call(function, own, arguments, "", "")
 }
 
@@ -787,6 +893,75 @@ func lower_to(block: HighIntermediaryRepresentation.Statements.Block, name: Stri
     lowering.statements.append(lowered)
     var capped = HighIntermediaryRepresentation.Statements.If(above, lowering, null, 0, "")
     block.statements.append(capped)
+}
+
+# ../../../PROOFS.md#passes-that-write-only-what-they-alone-reach
+func one_band_unless_made(block: HighIntermediaryRepresentation.Statements.Block, name: String, class_key: String) {
+    var asking = intrinsic("_singleton_is_made")
+    var text = Model.Type('object', "String")
+    var named = HighIntermediaryRepresentation.Values.TextConstant(class_key, text, false)
+    var asked = List<Compiler.Value>()
+    asked.append(named)
+    var own = this_value()
+    var made = HighIntermediaryRepresentation.Values.Call(asking, own, asked, "", "")
+    var unmade_number = number(0)
+    var unmade = operation('equal', made, unmade_number, boolean)
+    one_band_when(block, name, unmade)
+}
+
+func is_written_by_the_passes(place: Compiler.Value): Boolean {
+    return places.reads_one_of(place, owner.key, own_written)
+}
+
+# ../../../PROOFS.md#a-list-the-function-made-is-appended-to-by-chunks
+func guard_the_loose_lists(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    bands_name: String,
+    place: Compiler.Value,
+) {
+    var index = 0
+    while index < loose_parted.loose_names.count() {
+        var name = loose_parted.loose_names[index]
+        var list_type = loose_parted.loose_type_of(name)
+        var others = loose_guards.copy()
+        if place.value_type.name == list_type.name {
+            others.append(place)
+        }
+        var later = index + 1
+        while later < loose_parted.loose_names.count() {
+            var other_name = loose_parted.loose_names[later]
+            var other_type = loose_parted.loose_type_of(other_name)
+            var other = read(other_name, other_type)
+            others.append(other)
+            later = later + 1
+        }
+        var other_index = 0
+        while other_index < others.count() {
+            var guarded_place = others[other_index]
+            if guarded_place.value_type.name == list_type.name {
+                var asking = intrinsic_returning("_same_object", boolean)
+                var loose = read(name, list_type)
+                asking.arguments.append(loose)
+                var compared = rebuilt(guarded_place)
+                asking.arguments.append(compared)
+                one_band_when(block, bands_name, asking)
+            }
+            other_index = other_index + 1
+        }
+        index = index + 1
+    }
+}
+
+func intrinsic_returning(name: String, answer: Model.Type): HighIntermediaryRepresentation.Values.Call {
+    var no_values = List<Compiler.Value>()
+    var own = this_value()
+    var known = owner.function_named(name)
+    if known {
+        return HighIntermediaryRepresentation.Values.Call(known, own, no_values, "", "")
+    }
+    var made = Model.FunctionModel(name, owner.key, answer, null, null, null, null, null, false, false, false, false)
+    owner.declared_functions.append(made)
+    return HighIntermediaryRepresentation.Values.Call(made, own, no_values, "", "")
 }
 
 func one_band_when(block: HighIntermediaryRepresentation.Statements.Block, name: String, condition: Compiler.Value) {

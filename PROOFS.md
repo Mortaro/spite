@@ -2832,10 +2832,21 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   `_reserve`), goes only to the element or to what the pass made. What a pass reads back from an attribute of
   something it made is what any pass stored there, joined, so a shared value kept in a fresh list is read back
   shared. A shared value that could be an element (of the element's class, a union, a shape or a function value)
-  refuses the pass, so no pass reads another's element. Each function is studied once for each origin of its
+  refuses the pass when a pass writes an element, through the element or through anything else that is not its
+  own, or writes its slot, so no pass reads what another writes; when no pass writes one, reading another's element
+  is reading something that does not change while the bands run (D4903), as a loop over a list of texts that
+  only reads them. Each function is studied once for each origin of its
   receiver and arguments; the stores are joined over the whole pass until they settle. A taken `fallback`, and any
   [call that only changes a singleton](#a-call-that-only-changes-a-singleton-waits-for-the-join), is no use of
-  it. Refused: any other use of a singleton, a foreign call, a function value, a call
+  it. A singleton the pass names (as an attribute default of an object it makes often does) is shared, and it is
+  refused when a call on it waits for the join (D4904). A pass may read files (`File`'s `read_as_string`,
+  `read_as_buffer`, `read_buffer_at`, `byte_count`, `exists`, `last_written`): what it reads nothing in the
+  bands writes, and a read waits like any other wait (D4910). In a loop over a list's positions the bands run only when
+  every such singleton made with no arguments is already made when the loop starts (a test of its slot); otherwise
+  the loop runs as one band, in order, so the bands never make one (D4908). In a walk its making is followed as any
+  other, and it is refused when its end at exit may run a `drop` (the bands could make two singletons in another
+  order, and they end in the reverse order).
+  Refused: a write into a singleton, a foreign call, a function value, a call
   through a shape, a wait or a handle, recursion, and a function the compiler supplies outside that list. A block
   that only ends the program (a `crash` and its report) is not studied: the pass may halt (D1747).
   A `contains` of a shared list stays a read: [a list used only as a set](#a-list-used-only-as-a-set) keeps no
@@ -2846,7 +2857,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Buys**: [bands](OPTIMIZATIONS.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) for a pass that
   makes objects, lists and texts per element and writes any attribute of its element.
 - **Missing** (spite_compiler#411): writes through objects the element alone reaches (a run-time walk that every
-  one is held once), reading singletons that never change, function values, the compiler's
+  one is held once), function values, the compiler's
   own form of a loop over a list's positions that hands each item to a fresh worker and writes its answer back
   to the item's slot, and appends to shared lists joined in item order.
 - **Falls back**: the loop in order, as written. A loop over a list's positions heavy enough for bands that the
@@ -2856,7 +2867,8 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   when `pass_weights.spite` refuses; the pass is weighed as [calls in a row](OPTIMIZATIONS.md#independent-calls-in-a-row-run-at-once)
   weigh theirs (`overlapped_work/work_weights.spite`), every function it reaches included.
 - **Checked by**: tests/band_passes_that_make_objects, tests/loops_run_in_order_reported (the report names a
-  pass's fallback and a write into a list the pass does not own).
+  pass's fallback and a write into a list the pass does not own), tests/band_passes_read_each_others_texts,
+  tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--check` report).
 
 ### An object made for its owner is told apart
 
@@ -3006,6 +3018,75 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   (`singletons.spite`, `reads_under_the_lock`). Not in the inspectable builds.
 - **Checked by**: tests/singleton_forms, tests/singleton_lock_calls, tests/lone_atomic_counter,
   tests/steady_singleton_reads (output only).
+
+### A pass that writes its own object first gets a copy per band
+
+- **Status**: built for loops over a list's positions (spite_compiler#788, D4902).
+- **Rule**: a pass may write attributes of the object whose function holds the loop (its own object, not a
+  singleton) when every attribute it writes there is written before it is read on every path through a pass,
+  following calls on the same object. Each band then works on a copy of the object: a copy is made once before the
+  split, each band copies it again and runs its passes on that copy, and the band that runs the list's last
+  position writes the attributes back into the object, so after the loop the object holds what the last pass left
+  there. An attribute a pass may leave unwritten is allowed only when nothing reads it after the loop before
+  writing it again: no other object reads it, and no function of the class reached from outside reads it first.
+  The own object is not handed on (passed, kept, compared or answered), the attributes it writes are read only
+  through it, and neither its class nor what those attributes hold has a `drop` that does work, so the copies are
+  told apart from the object by nothing the program does. A number attribute nothing writes is not copied: every
+  read of it is already its default ([an attribute nothing writes](#an-attribute-nothing-writes-is-read-as-its-default)),
+  and a copy would be the one write that proof was made without.
+- **Buys**: bands for passes that keep per-item working state in their own object, such as a proof's per-function
+  `ranges`, `declared` and `proving`.
+- **Missing**: walks given a named function; objects other than the loop's own; attributes read after the loop that
+  a pass may leave unwritten.
+- **Falls back**: the band refuses the pass, which runs in order, and the optimization report says which
+  attribute was read first or kept.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`write_its_own`,
+  `check_the_own_copy`), `owned/own_copy_order.spite`, `owned/own_copy_life.spite`, `owned/written.spite`,
+  `banded_loops/own_copies.spite`, `banded_loops/position_loops.spite` (`claim_the_chunks`, `driver`).
+- **Checked by**: tests/band_own_object_copied, tests/band_own_object_read_first_runs_in_order,
+  tests/band_own_object_keeps_a_number_nothing_writes.
+
+### A singleton that remembers answers is read under its lock
+
+- **Status**: built for the band proof (spite_compiler#788, D4909), the lock form.
+- **Rule**: a pass may call a function of a singleton that remembers answers: one with a cache, a list or dictionary
+  attribute that only the singleton's own functions make and use, and only by key (`get_at`, `set_at`, `contains`,
+  `append`, each given a parameter of the function it is in). The function, through what it calls, is studied as a
+  pass on a fresh object whose caches are fresh and whose other attributes are shared: it may write the singleton's
+  attributes, its caches and what it makes, and read files; it may not write what a cache already held or anything
+  else. Every other attribute it writes is written before it is read by whatever calls the singleton from outside, so
+  no call sees what another left. The pass hands it nothing of its own (each argument is a number or shared). The
+  answer for a key is then the same whichever band asks first, and the bands reach the singleton, so it takes its lock
+  and two bands never run its functions at once.
+- **Buys**: bands for passes that ask a memo, as the compiler's lookups do.
+- **Missing**: a copy of the cache per band when it holds only plain values (no lock); a miss whose work has effects
+  outside the singleton, such as the content cache's notes (D4909 notes the limit: logged in-order replay would put
+  such a miss's effects where running in order puts them only when the miss lands in the same pass).
+- **Falls back**: the call is studied as any other, so a write into the singleton refuses the band.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/memo_singletons.spite`, `owned/writes.spite`
+  (`is_a_memo_call`).
+- **Checked by**: tests/band_passes_ask_a_memo_and_read_files.
+
+### A list the function made is appended to by chunks
+
+- **Status**: built for loops over a list's positions (spite_compiler#788, D4911).
+- **Rule**: a pass may append to a list held by a local of the function around the loop when that local is declared
+  once, made there with no arguments and never assigned again, every read of it in the function is the receiver of
+  one of the list's own functions other than `subscribe` (so it is never handed anywhere), and every read of it in
+  the loop is the receiver of `append`. Nothing but the loop can reach the list, and the loop only appends. Each
+  chunk a band takes appends to a list of its own, kept by the chunk's place in a table; after the join the chunks'
+  lists are appended in place order, which is the order running in order appends in. A loop run in order (one band,
+  chunks of no size) is handed the list itself. A list given as a parameter, or held by a local the function did not
+  make, may be appended to the same way when the loop only appends to it and the function never assigns the local;
+  then any list of its type the passes read could be it, so every such read must be of a list a pass made, or of a
+  place outside the loop (a local, `this` or an attribute of one that no pass writes), and at run time the loop runs
+  as one band when one of those places holds the very list it appends to (D4912).
+- **Buys**: bands for loops that gather texts or objects into a list.
+- **Missing**: lists held by attributes; appends made by a function the pass calls.
+- **Falls back**: the append is studied as any write into a list the pass does not own, and refuses the band.
+- **Lives in**: `high_optimization_passes/banded_loops/parted_lists.spite`, `chunked_appends.spite`,
+  `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
+- **Checked by**: tests/band_passes_append_to_a_list_their_function_made.
 
 ### A call that only changes a singleton waits for the join
 

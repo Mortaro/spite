@@ -1,0 +1,161 @@
+# ../../../../PROOFS.md#a-singleton-that-remembers-answers-is-read-under-its-lock
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var walk = Proofs.FixpointLoops.ValueWalk()
+var fresh = 1
+var shared = 4
+var keyed_names = ["get_at", "set_at", "contains", "append"]
+var reads = 0
+var keyed_uses = 0
+var written_names = List<String>()
+var walked_keys = List<String>()
+var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+
+func MemoSingletons(
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+    starting_built: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+) {
+    high = starting_high
+    built_by_key = starting_built
+}
+
+func is_a_memo(function: Model.FunctionModel): Boolean {
+    var key = function.key()
+    if high.memo_functions.contains(key) {
+        return true
+    }
+    fallback not high.refused_memo_functions.contains(key)
+    var proven = proves_a_memo(function)
+    if proven {
+        high.memo_functions.append(key)
+    } else {
+        high.refused_memo_functions.append(key)
+    }
+    return proven
+}
+
+func proves_a_memo(function: Model.FunctionModel): Boolean {
+    var model = high.model.class_named(function.owner)
+    fallback model and model.is_singleton
+    var caches = model.declared_attributes.filter(is_a_cache)
+    fallback not caches.is_empty()
+    var proof = Writes(high, built_by_key)
+    var index = 0
+    while index < model.declared_attributes.count() {
+        var attribute = model.declared_attributes[index]
+        var attribute_key = "{model.key}.{attribute.name}"
+        if caches.contains(attribute) {
+            proof.stored[attribute_key] = fresh
+            var of_type = attribute.attribute_type
+            proof.stored["{of_type.name}.$items"] = shared
+        } else {
+            proof.stored[attribute_key] = shared
+        }
+        index = index + 1
+    }
+    fallback proof.proves_a_deferral(function)
+    written_names = List<String>()
+    walked_keys = List<String>()
+    var function_key = function.key()
+    note_the_writes(function_key, model)
+    var life = OwnCopyLife(high, built_by_key, model)
+    index = 0
+    while index < written_names.count() {
+        var name = written_names[index]
+        var cache = model.attribute_named(name)
+        crash cache
+        fallback caches.contains(cache) or not life.is_read_after_the_passes(name)
+        index = index + 1
+    }
+    return true
+}
+
+func is_a_cache(attribute: Model.AttributeModel): Boolean {
+    var of_type = attribute.attribute_type
+    var is_a_container = of_type.name.starts_with("List_of_") or of_type.name.starts_with("Dictionary_of_")
+    fallback of_type.kind == 'object' and is_a_container
+    var model = high.model.class_named(attribute.owner)
+    fallback model
+    var confinement = DeferredConfinement(high, built_by_key)
+    reads = 0
+    keyed_uses = 0
+    var index = 0
+    while index < high.built_functions.count() {
+        var built = high.built_functions[index]
+        fallback confinement.writes_only_a_making(built, model, attribute)
+        count_the_keyed_uses(built, model, attribute)
+        index = index + 1
+    }
+    return reads == keyed_uses
+}
+
+func count_the_keyed_uses(
+    built: HighIntermediaryRepresentation.HighFunction,
+    model: Model.ClassModel,
+    attribute: Model.AttributeModel,
+) {
+    var values = walk.values_in(built.body)
+    var index = 0
+    while index < values.count() {
+        var value = values[index]
+        if is_a_read_of(value, model, attribute) {
+            reads = reads + 1
+        } else if value.class == HighIntermediaryRepresentation.Values.Call and is_a_read_of(value.receiver, model, attribute) {
+            var is_keyed = keyed_names.contains(value.function.name) and is_a_parameter(value.arguments, built.function)
+            if built.function.owner == model.key and is_keyed {
+                keyed_uses = keyed_uses + 1
+            }
+        }
+        index = index + 1
+    }
+}
+
+func is_a_read_of(value: Compiler.Value?, model: Model.ClassModel, attribute: Model.AttributeModel): Boolean {
+    fallback value and value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var read = value.attribute
+    return read.owner == model.key and read.name == attribute.name
+}
+
+func note_the_writes(key: String, model: Model.ClassModel) {
+    fallback not walked_keys.contains(key)
+    walked_keys.append(key)
+    var built = built_by_key[key]
+    fallback built
+    var statements = walk.statements_in(built.body)
+    var index = 0
+    while index < statements.count() {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+            var written = statement.attribute
+            if written.owner == model.key and not written_names.contains(written.name) {
+                written_names.append(written.name)
+            }
+        }
+        index = index + 1
+    }
+    var values = walk.values_in(built.body)
+    index = 0
+    while index < values.count() {
+        var value = values[index]
+        if value.class == HighIntermediaryRepresentation.Values.Call {
+            var called = value.function.key()
+            note_the_writes(called, model)
+        }
+        index = index + 1
+    }
+}
+
+func is_a_parameter(arguments: List<Compiler.Value>, function: Model.FunctionModel): Boolean {
+    var key = arguments[0]
+    fallback key and key.class == HighIntermediaryRepresentation.Values.LocalRead
+    var index = 0
+    while index < function.parameters.count() {
+        var parameter = function.parameters[index]
+        if parameter.name == key.name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
