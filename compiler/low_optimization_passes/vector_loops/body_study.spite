@@ -16,7 +16,6 @@ func study_the_body() {
     var path_index = 0
     while path_index < state.path.count {
         var block_index = state.path[path_index]
-        crash block_index is Integer
         var block = state.function.blocks[block_index]
         crash block
         operation_count = operation_count + checks.operation_count(block.instructions)
@@ -27,7 +26,6 @@ func study_the_body() {
             var used = 0
             while used < state.operands.uses.count {
                 var read = state.operands.uses[used]
-                crash read is Integer
                 var count = state.body_read[read]
                 crash count is Integer
                 state.body_read[read] = count + 1
@@ -39,7 +37,6 @@ func study_the_body() {
             var defined = 0
             while defined < state.operands.defines.count {
                 var target = state.operands.defines[defined]
-                crash target is Integer
                 var defined_count = state.body_defined[target]
                 crash defined_count is Integer
                 state.body_defined[target] = defined_count + 1
@@ -118,7 +115,6 @@ func check_a_reading_outside(instruction: Compiler.Instruction) {
     var used = 0
     while used < state.operands.uses.count {
         var read = state.operands.uses[used]
-        crash read is Integer
         var defined_here = state.body_defined[read] != 0
         var carried = read == state.counter or state.chain_of[read] == read
         if defined_here and not carried {
@@ -133,7 +129,6 @@ func body_instruction_at(position: Integer): Compiler.Instruction? {
     var path_index = 0
     while path_index < state.path.count and not state.failed {
         var block_index = state.path[path_index]
-        crash block_index is Integer
         var block = state.function.blocks[block_index]
         crash block
         var count = block.instructions.count
@@ -216,9 +211,7 @@ func target_of(instruction: Compiler.Instruction): Integer {
     if state.operands.defines.count != 1 {
         return -1
     }
-    var target = state.operands.defines[0]
-    crash target is Integer
-    return target
+    return state.operands.defines[0]
 }
 
 func chain_kind_of(instruction: Compiler.Instruction, chained: Integer, is_checked: Boolean): Integer {
