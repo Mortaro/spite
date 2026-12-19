@@ -459,6 +459,7 @@ func run() {
     fallback not problems.is_empty()
     var trees = later_trees.values()
     var texts = List<String>()
+    var paths = List<String>()
     var index = 0
     while index < trees.count() {
         var tree = trees[index]
@@ -467,7 +468,14 @@ func run() {
         var text = printer.text()
         check_it_reads_back(tree.path, printed, text)
         texts.append(text)
+        paths.append(tree.path)
         index = index + 1
+    }
+    if later_moves.is_empty() {
+        var unchanging = Validators.CommandLine.FixThatChangesNothing.Validator()
+        var unchanging_answer = unchanging.check(problems, read_texts, paths, texts)
+        unchanging_answer.tell()
+        fallback not unchanging_answer.is_a_mistake()
     }
     index = 0
     while index < trees.count() {
