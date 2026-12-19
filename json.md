@@ -290,8 +290,9 @@ spite 2 7
 attributes that hold no singleton, in the order the class declares them; a list an array; a dictionary an object,
 its keys as text; an enum value its name; every number a `Double`; an empty `T?` a `null`; and a union value what the
 member it holds becomes. A class with special needs writes `func Json(from: Circle): Json?` in a reopen of `Json`,
-the `spite/json.spite` beside the program, loaded with `load "../spite"`, and it is used wherever a `Circle` is
-written: alone, as an attribute, in a list or in a union.
+the `spite/json/json.spite` beside the program (`Json` is the library's folder `json/`, and a folder's own class is
+the file inside it named like it), loaded with `load "../spite"`, and it is used wherever a `Circle` is written:
+alone, as an attribute, in a list or in a union.
 
 ```gdscript title=json_own/json_own/circle.spite
 var radius = 1.5
@@ -299,7 +300,7 @@ var radius = 1.5
 ```gdscript title=json_own/json_own/square.spite
 var side = 2
 ```
-```gdscript title=json_own/spite/json.spite
+```gdscript title=json_own/spite/json/json.spite
 func Json(from: JsonOwn.Circle): Json? {
     var radius: Json = from.radius
     var members = Dictionary<String, Json>()

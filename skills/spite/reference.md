@@ -1609,8 +1609,8 @@ missing key, an index out of range or a lookup on the wrong kind, so narrow once
 convert from a `Json` answering their `?`, so `var alive: Boolean? = json["player"]["alive"]` needs no `.value`
 (whole numbers take only a whole `Double`; a list or dictionary converts each element). A class with special needs
 writes `func Temperature(from: Json): Temperature?` in its own class, and `func Json(from: Circle): Json?` in the
-program's reopen of `Json` (`spite/json.spite` beside the program, `load "../spite"`), used wherever a `Circle` is
-written. Writing JSON text holding a `Float` or `Double` that is infinity or not-a-number crashes: check the number
+program's reopen of `Json` (`spite/json/json.spite` beside the program, since `Json` is a library folder,
+`load "../spite"`), used wherever a `Circle` is written. Writing JSON text holding a `Float` or `Double` that is infinity or not-a-number crashes: check the number
 first if `null` is wanted ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md)).
 **Between Spite programs, and for files a Spite program reads back, use bytes instead**: `var bytes: Buffer = order`
 and `var read: Order? = bytes`, `null` on bytes that are not exactly one `Order`; many values are one
