@@ -434,6 +434,22 @@ reads 'box_background', computed by 'get_box_background': 'box_background' is on
 so give it a name that says what it is`. The name is the tag's class and the prop; rename it to what it means. The
 getter's answer is the type the class declares for the prop, and one getter is written for each prop that differs.
 
+A `switch` whose every case is one such tag is written the same way, and its getter switches on the same value:
+
+```gdscript
+switch mood {
+    'calm': <Row title={_rest_title} shade={1} />
+    'busy': <Row title={_busy_title} shade={2} />
+    'quiet': <Row title={_rest_title} shade={3} />
+}
+```
+
+becomes `<Row title={row_title} shade={row_shade} />`, `get_row_shade` answers `switch mood { 'calm': return 1
+'busy': return 2 'quiet': return 3 }`, one case per line, and the message says `the cases made the same 'Row'`.
+When every case but one answers the same, the getter is the `if` that [a switch with one exception](control_flow.md#switch-over-a-union)
+asks for (`if mood == 'busy' { return _busy_title }`, then `return _rest_title`), and a case answering what `_:`
+answers is left to `_:`.
+
 It is not written when a branch makes another tag, other props or other children, makes no tag (a chain without a
 last `else`), runs any other statement, gives a different `key`, or reads a local or a parameter the getter could not
 read, and when the chain sits inside another `if`, `while` or `switch`, or after a `fallback`, a `crash` or an `if`
