@@ -247,23 +247,23 @@ default by what the code after it writes. It asks again on every reload
 
 ```spite
 var no_program = Model.ProgramModel()
-var layout = Layout(no_program)
+var no_placing = HighIntermediaryRepresentation.Layout.Packed()
+var layout = HighIntermediaryRepresentation.Layout(no_program, no_placing)
 
-func Layout(starting_program: Model.ProgramModel) {
+func Layout(starting_program: Model.ProgramModel, starting_placing: ClassPlacing) {
     program = starting_program
+    placing = starting_placing
     offsets["Spite.FunctionValue.address"] = 16
     program.order.each(note_the_back_references)
-    if program.reload_host {
-        seed_the_class_ids(program.reload_host)
-    }
+    placing.seed_the_class_ids(this)
     ...
 }
 ```
 
-`Layout(no_program)` loops, writes a dictionary and can reach a `crash`, so the rules
+`Layout(no_program, no_placing)` loops, writes a dictionary and calls through a `type`, so the rules
 [above](#defaults-the-constructor-replaces-are-never-made) cannot call it quiet. But the program it is handed is one
-its own defaults just made: its lists are empty and its `reload_host` is `null`, so every loop stops before its first
-turn and the `if` is never taken. When a default left out is not quiet by those rules, the compiler runs its making
+its own defaults just made: its lists are empty, so every loop stops before its first turn, and the placing is a
+`Packed` it made, so the call through `ClassPlacing` runs `Packed.seed_the_class_ids`, which does nothing. When a default left out is not quiet by those rules, the compiler runs its making
 while compiling, on what the making itself makes ([the proof](PROOFS.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing)):
 numbers, `null`, text constants and the objects it makes are known, everything else (a decimal, a parameter of the
 class whose default it is, an object handed in) is not. If the run reaches its end, the default is quiet and goes. Every `FunctionLowering`
@@ -273,7 +273,7 @@ of 1.79 s (median of 10, #326).
 
 **When it applies:** to a default the constructor replaces, or one nothing reads, whose making
 `high_optimization_passes/replaced_defaults` asks about. The run follows calls into the functions of the objects it
-made, `if`s and loops whose conditions it knows, and the standard library's own code for lists, dictionaries and
+made (a call through a `type` on one of them runs the function of the class it holds, spite_compiler#864), `if`s and loops whose conditions it knows, and the standard library's own code for lists, dictionaries and
 buffers like any other code, so a program's own class built on a `Buffer` is followed the same way. It knows a text
 constant as the `String` the lowering writes for it (its length and its bytes, never written to), and each compiler
 intrinsic that code meets by what the lowering makes of it, written once in
@@ -1216,6 +1216,23 @@ The next mode is the class's own: a never-seen class whose every link leads back
 into a spine as it goes (no list at all), and a class holding a `List` of its own kind could keep its children in the
 list block itself; neither is written yet.
 
+### A shape holds only the classes that fill it
+
+In the graph of which class holds which, a link of a `type` holds the classes that fill it (`ProgramModel.fillers_of`,
+the closed set the lowering dispatches a call through that `type` over), as a union's link holds its members
+(`DeepLinks.add_the_fillers`, D4884). Before, it held anything, so every class holding a `type` the plan picks (a
+diagnostics telling, a progress showing, a lowered program's header) joined one component with every class, and all
+of them were freed onto a pending list.
+
+**When it applies:** to every link of a `type` with at least one filler, none of them a `type`.
+
+**When it does not apply:** a `type` nothing fills yet, or one filled by a `type`, still holds anything.
+
+**What a program can observe:** nothing: the same `drop()`s in the same order. A class whose links reach no class of
+its own component frees in the stack of one free, with no heap block for the pending list. A hot reload that adds a
+class filling a `type` keeps the frees written before it; only a structure made deep through the new class then takes a
+frame per level.
+
 ## A cycle is freed by a count that knows it
 
 A cycle the compiler proves no simpler way (a back reference, a pair cleared where its names go, a parent that cannot
@@ -1585,6 +1602,9 @@ chunk's carving has reached, and the list of large blocks, and hands each live b
 `_reload_settle_an_object`, which does what the walk of the live list did, with every other thread stopped
 ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped)). A page whose blocks are all free stays with
 its chunk in such a build, so every block of a chunk can be read; a whole chunk still goes back to the system.
+The walk is the program's `ObjectFinding`, set with the blocks' layout (`ReloadAdditions.lay_out_the_blocks` sets
+`WalkedBlockFinding`, which walks the chunks and settles the allocator's state; a build that counts memory keeps
+`LiveListFinding`, which walks the live list), so the settling asks no mode.
 
 **When it does not apply:** a build that counts memory keeps the live list: `--debug-memory` and a program of more
 than 30000 classes. A session (a REPL, where a typed line can ask `Program().live_allocations()`) and a program that
@@ -2258,6 +2278,32 @@ if Mixer.function_waits("blend") {
 keeps only `started_at_once()` when `blend` never waits, and `started_slowly` is not in the executable. When it
 applies: every `if` on a late answer, in every build. What a user can observe: the executable's size; the branch not
 taken must still compile (`tests/late_answer_branch_dropped`).
+
+## A test of a class nothing makes is false
+
+In a release build, once every function is built, the compiler knows every class the program makes (each
+construction, copy, literal and conversion asks for the class's defaults). A program class nothing makes has no
+object, so a test that a value is one is false: `value.class == LootRoll` and the class test of a `type` or union
+member are answered `false`, the branch they guard goes, and so does the rest of a block past a `crash` that now
+always halts. What only that code called is left out with it:
+
+```spite
+func checked_roll(piece: Piece): Integer {
+    crash piece.class == LootRoll    # nothing makes a LootRoll in this build: it always halts
+    return rolled_twice()            # dropped, and rolled_twice with it
+}
+```
+
+**When it applies:** in builds that are neither held nor swapped (a development or hot-reload build may make the
+class later), to a program class (not the standard library's, not a singleton) that no built code makes, tested by
+`.class ==` against the class or by the class test of a `type` or union member, when the value tested is a local,
+`this` or an attribute read of one (a call in it would run, so it stays). An `and` folds when its left side is
+false, or is true and its right side is false. It is made in the high pass `high_optimization_passes/answered_facts`
+(`unmade_classes.spite`), with the late answers.
+
+**What a program can observe:** the executable's size and its `.functions` map: the test was false at run time
+anyway, and a `crash` that halts still halts with the same report
+(`tests/a_test_of_a_class_nothing_makes_is_dropped`).
 
 ## A check of a narrowing the ranges prove is not made
 
@@ -4607,10 +4653,10 @@ When the deepest loop does not pay or has no register free, each shallower loop 
 from the deepest to the outermost, so a value read in an outer loop but not in its inner one still gets a register
 in the outer loop.
 
-**When it does not apply:** a build that swaps code (`--hot-reload`, `--repl`, `--repl-port`), which splits no
-value: a value with no register free over its whole life lives in its slot, and neither this nor [a value that leaves
-a scratch register around a call](#a-value-leaves-a-scratch-register-only-around-a-call) runs (D3746). Such a build
-also runs no low pass at all ([ARCHITECTURE.md](ARCHITECTURE.md#the-low-passes-in-order)).
+**When it does not apply:** a build that swaps code (`--hot-reload`, `--repl`, `--repl-port`) or holds its
+functions (`--development`), which splits no value: every value lives in its own slot, and neither this nor [a value
+that leaves a scratch register around a call](#a-value-leaves-a-scratch-register-only-around-a-call) runs (D3746).
+Such a build also runs no low pass at all ([ARCHITECTURE.md](ARCHITECTURE.md#the-low-passes-in-order)).
 
 **What a program can observe:** only the time; a crash report reads each number from where it lives in the block
 the check was in.
@@ -5874,7 +5920,9 @@ slot (`list[index] = answer`). It reads anything nothing in the loop writes (`lo
 declared outside it but the counter, returns nothing, and takes no `fallback`: the fallback ring is one object
 under a lock, and bands taking fallbacks by the million wait on it (a test pass that takes one per element used 35
 times the processor time of running in order), so a pass that takes one runs in order until each thread keeps a
-ring of its own.
+ring of its own. A pass may also write attributes of the object whose function holds the loop when
+[it writes them first](PROOFS.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band): a proof's
+`ranges = Dictionary<...>()` at the start of each function it proves.
 
 **What the compiler writes.** The loop's body moves, as it is, into `<function>$band<n>(start, end, ...)` on the
 same class, one parameter for each name it reads from outside; `<function>$band<n>$band_split` halves the
@@ -5883,7 +5931,9 @@ on the pool, and each band takes [chunks](#a-band-that-finishes-early-takes-the-
 and at the positions left, runs in order below the count at which the bands pay (the work per band reaching a
 million, and never under 64 positions, since the weights of passes that call through lists are rough and a small
 list called often would start bands by the thousand), and leaves the counter at the list's count, as the loop
-would.
+would. When a pass writes its own object, the driver first makes `<function>$band<n>$own_copy()` of it, each band copies
+that again and runs its passes on its copy, and the band whose chunk ends at the list's count calls
+`<function>$band<n>$own_copy_back(copy)` on the object.
 
 **Why some of it is at run time.** Whether two items share something one pass writes is known only when the loop
 runs. The proof records which classes and attributes the passes write through the item; when there are any, the

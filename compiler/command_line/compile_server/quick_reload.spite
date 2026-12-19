@@ -283,6 +283,7 @@ func answered(address: String): List<String> {
     command_line.read_the_reload_host()
     crash command_line.reload_host
     high.model.reload_host = command_line.reload_host
+    high.model.running = command_line.running_program()
     if not runs_what_was_kept(command_line.reload_host) {
         return full("{mismatch}: the program runs other code than the server built")
     }
@@ -1219,7 +1220,7 @@ func wrote_the_reload(host: Model.ReloadHost, rebuilt: List<HighIntermediaryRepr
     mismatch = "the new code calls {unwritten}, which the running program never had"
     fallback unwritten.is_empty
     var lowering_finished = clock.now()
-    var generator = Generators.WindowsX64(lowered)
+    var generator = command_line.plan.windows_generator(lowered)
     answer = outputs.written_reload(high, generator)
     var written = clock.now()
     var lowering_time = lowering_finished - lowering_started
@@ -1239,8 +1240,7 @@ func lowered_alone(
     high.built_functions = rebuilt
     var facts = HighOptimizationPasses.AnsweredFacts.Pass()
     facts.optimized(high)
-    var counts_memory = command_line.flags["debug_memory"] == "true"
-    var lowering = LowIntermediaryRepresentation(high, counts_memory)
+    var lowering = LowIntermediaryRepresentation(high)
     lowering.counts_like_the_running = whole_counts_memory
     lowering.counts_in_states_like_the_running = whole_counts_in_states
     var low = lowering.run()

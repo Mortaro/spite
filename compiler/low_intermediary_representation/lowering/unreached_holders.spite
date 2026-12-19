@@ -9,7 +9,8 @@ enum Mode {
 var no_program = Model.ProgramModel()
 var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
 var high: HighIntermediaryRepresentation.HighProgram = no_high
-var no_layout = HighIntermediaryRepresentation.Layout(no_program)
+var no_placing = HighIntermediaryRepresentation.Layout.Packed()
+var no_layout = HighIntermediaryRepresentation.Layout(no_program, no_placing)
 var no_state = FunctionLoweringState()
 var no_lowering = FunctionLowering(no_state)
 var cycles = ClosingStores(no_layout, no_lowering)
@@ -60,11 +61,11 @@ func UnreachedHolders(starting_cycles: ClosingStores, starting_capable: Dictiona
 }
 
 # ../../../OPTIMIZATIONS.md#a-store-into-an-object-no-object-holds-closes-no-cycle
-func mark(starting_high: HighIntermediaryRepresentation.HighProgram, hot: Boolean) {
+func mark(starting_high: HighIntermediaryRepresentation.HighProgram, follows_the_calls: Boolean) {
     high = starting_high
     fallback not capable.is_empty
     var reflected_calls = starting_high.model.class_named("Spite.Call")
-    follows_parameters = not hot and not high.prompt and not reflected_calls
+    follows_parameters = follows_the_calls and not reflected_calls
     if high.assignments {
         taken = high.assignments.taken_as_values
     } else {

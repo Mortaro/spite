@@ -10,9 +10,11 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
 var lines = List<String>()
 var watches = List<String>()
+var session: Development.SessionWiring
 
-func Source(starting_context: Context) {
+func Source(starting_context: Context, starting_session: Development.SessionWiring) {
     context = starting_context
+    session = starting_session
 }
 
 # ../../../../HOT_RELOAD.md#the-parts
@@ -27,81 +29,36 @@ func point_source(): String {
     var given = arguments_text()
     var arguments = literal_of(given)
     var watched = "List<String>()"
-    if context.build_flags["hot_reload"] == "true" {
+    if context.plan.watches_the_folders {
         choose_the_watches()
         var joined = watches.join(", ")
         watched = "[{joined}]"
     }
-    var has_a_console = context.plan.has_a_session
-    var reads_the_console = context.build_flags["repl"] == "true"
-    var port = "0"
-    var asked_port = context.build_flags["repl_port"]
-    if asked_port is String {
-        port = asked_port
-    }
     lines.append("var reloader = Spite.HotReload()")
-    if has_a_console {
-        lines.append("var session = Spite.Session()")
-        lines.append("var loop = Spite.ReadEvaluatePrintLoop()")
-    }
+    session.write_its_holders(lines)
     lines.append("var working_folder = \"{working_folder}\"")
     lines.append("var compiler = \"{compiler}\"")
     lines.append("var arguments = \"{arguments}\"")
     lines.append("var watched_folders = {watched}")
     lines.append("")
-    if has_a_console {
-        var entry = context.program.class_named(context.program.entry)
-        crash entry
-        lines.append("func start(program: {entry.shown}) \{")
-        lines.append("    session.hold(program)")
-    } else {
-        lines.append("func start() \{")
-    }
+    var entry = context.program.class_named(context.program.entry)
+    crash entry
+    session.write_the_start(lines, entry)
     lines.append("    start_from_the_build()")
     lines.append("    reloader.forget_the_left_session()")
     lines.append("    reloader.start(working_folder, compiler, arguments, watched_folders)")
-    var chooses_the_port = has_a_console and port == "0"
-    if chooses_the_port {
-        lines.append("    loop.start_on_a_free_port(session.answer_a_line, {reads_the_console})")
-    } else if has_a_console {
-        lines.append("    loop.start(session.answer_a_line, {reads_the_console}, {port})")
-    }
+    session.write_the_loop(lines)
     lines.append("}")
     lines.append("")
     lines.append("func check_point() \{")
     lines.append("    reloader.check_point()")
-    if has_a_console {
-        lines.append("    loop.check_point()")
-        lines.append("}")
-        lines.append("")
-        lines.append("func serve() \{")
-        lines.append("    serve_the_lines()")
-        lines.append("    session.let_go_of_the_program()")
-        lines.append("}")
-        lines.append("")
-        lines.append("func serve_the_lines() \{")
-        if reads_the_console or not chooses_the_port {
-            lines.append("    loop.serve()")
-            add_the_closed_port()
-            if reads_the_console and chooses_the_port {
-                add_the_console_end()
-            }
-        } else {
-            add_the_end_of_a_chosen_port()
-        }
-    }
+    session.write_the_serving(lines)
     lines.append("}")
     add_the_start_from_the_build()
     if context.build_flags["target_operating_system"] != "linux" {
         add_the_first_call()
     }
     return lines.join("\n")
-}
-
-# ../../../../../spite_documentation/repl.md#remote---repl-port
-func add_the_port_file() {
-    add_the_stem()
-    lines.append("    var path = \"\{stem}.repl_port\"")
 }
 
 func add_the_stem() {
@@ -140,35 +97,6 @@ func add_the_start_from_the_build() {
     )
     lines.append("    }")
     lines.append("}")
-}
-
-# ../../../../../spite_documentation/repl.md#remote---repl-port
-func add_the_console_end() {
-    lines.append("    var ended = Console()")
-    lines.append("    ended.print(\"\")")
-}
-
-# ../../../../../spite_documentation/repl.md#remote---repl-port
-func add_the_closed_port() {
-    lines.append("    fallback loop.server")
-    lines.append("    loop.server.close()")
-}
-
-# ../../../../../spite_documentation/repl.md#remote---repl-port
-func add_the_end_of_a_chosen_port() {
-    lines.append("    loop.check_point()")
-    lines.append("    var pause = Duration(10, 'milliseconds')")
-    lines.append("    var waiting = Program()")
-    lines.append("    while loop.client \{")
-    lines.append("        waiting.sleep(pause)")
-    lines.append("        loop.check_point()")
-    lines.append("    }")
-    add_the_closed_port()
-    add_the_port_file()
-    lines.append("    var file_path: Path? = path")
-    lines.append("    fallback file_path")
-    lines.append("    var said = File(file_path)")
-    lines.append("    fallback said.remove()")
 }
 
 # ../../../../DEVELOPMENT_BUILDS.md#what-waits-for-the-first-call

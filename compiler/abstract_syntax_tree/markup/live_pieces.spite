@@ -70,7 +70,7 @@ var again_blocks = List<Integer>()
 var made_brace_regions = List<Integer>()
 var current_region = -1
 var site_regions = SiteRegions()
-var pings_on_reload = false
+var settings = LiveSettings()
 var copied_definers = List<Compiler.WrittenStatement>()
 var identifier_letters = "abcdefghijklmnopqrstuvwxyz0123456789_"
 var printed_definers = List<Compiler.WrittenStatement>()
@@ -232,8 +232,8 @@ func takes(name: String, attribute: String, value: Compiler.Expression): Boolean
     fallback sites.contains(name) and attribute != "parent"
     start_reading()
     read_expression(value)
-    var follows = unfollowed_texts.is_empty
-    fallback pings_on_reload or not reads.is_empty or not watches.is_empty or not follows
+    var follows = unfollowed_texts.is_empty()
+    fallback settings.keeps_every_brace_live or not reads.is_empty() or not watches.is_empty() or not follows
     var printer = Printers.Spite.ExpressionPrinter(value)
     var printed = printer.text()
     var index = pieces.count
@@ -908,9 +908,9 @@ func starts_a_child(expression: Compiler.Expression): Boolean {
 }
 
 func accepts_a_region(printed: String, line: Integer): Boolean {
-    var follows = unfollowed_texts.is_empty
-    fallback pings_on_reload or not reads.is_empty or not watches.is_empty or not follows
-    var index = pieces.count
+    var follows = unfollowed_texts.is_empty()
+    fallback settings.keeps_every_brace_live or not reads.is_empty() or not watches.is_empty() or not follows
+    var index = pieces.count()
     pieces.append("")
     var lines = List<String>()
     add_the_definitions(lines)
@@ -1455,8 +1455,8 @@ func add_the_setters(lines: List<String>) {
         crash written is String
         var setter = generated.setter_of(name)
         var calls = setter_calls(name)
-        var stays = pings_on_reload and not name.starts_with("_")
-        var wanted = not calls_of(name).is_empty or stays
+        var stays = settings.keeps_every_setter and not name.starts_with("_")
+        var wanted = not calls_of(name).is_empty() or stays
         if wanted and not written_setters.contains(setter) {
             lines.append("func {setter}(value: {written}) \{")
             lines.append("    attributes[\"{name}\"].value = value")
@@ -1468,8 +1468,8 @@ func add_the_setters(lines: List<String>) {
 }
 
 # ../../../HOT_RELOAD.md#a-reload-that-changes-the-tags
-func get_dispatches(): Boolean {
-    return pings_on_reload and not pieces.is_empty
+func dispatches(): Boolean {
+    return settings.dispatches_the_writes and not pieces.is_empty()
 }
 
 func setter_calls(name: String): List<String> {

@@ -1,0 +1,460 @@
+# ../../HOT_RELOAD.md#the-parts
+
+var prompt_object = -1
+var reloader = -1
+var counts_for_its_session: Boolean
+var serves_the_prompt: Boolean
+
+var _check_point_room = 64
+var _rescue_room = 288
+var _blocks_state_room = 1152
+var _blocks_table_room = 8192
+var _most_walked_classes = 30000
+
+# ../../ARCHITECTURE.md#the-lowering-is-given-what-a-development-build-adds
+func ReloadAdditions(plan: BuildPlan) {
+    counts_for_its_session = plan.has_a_session
+    serves_the_prompt = plan.has_a_session
+}
+
+# ../../OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
+func counts_each_allocation(lowering: LowIntermediaryRepresentation.Lowering): Boolean {
+    return lowering.layout.program.order.count() > _most_walked_classes
+}
+
+# ../../OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
+func lay_out_the_blocks(lowering: LowIntermediaryRepresentation.Lowering) {
+    var program = lowering.program
+    program.walks_the_blocks = true
+    program.object_finding = LowIntermediaryRepresentation.WalkedBlockFinding()
+    program.blocks_state_label = lowering.zeroed_room(_blocks_state_room)
+    program.name_state(program.blocks_state_label, "blocks.state")
+    program.blocks_table_label = lowering.zeroed_room(_blocks_table_room)
+    program.name_state(program.blocks_table_label, "blocks.table")
+    program.blocks_count_label = lowering.zeroed_count()
+    program.name_state(program.blocks_count_label, "blocks.count")
+    program.blocks_large_label = lowering.zeroed_count()
+    program.name_state(program.blocks_large_label, "blocks.large")
+    program.counts_in_states = counts_for_its_session or lowering.counts_in_states_without_a_session()
+}
+
+# ../../HOT_RELOAD.md#the-parts
+func lay_out_the_reload_point(lowering: LowIntermediaryRepresentation.Lowering) {
+    var program = lowering.program
+    var check_point = lowering.high.reload_check_point
+    crash check_point
+    program.prompt_flag_label = lowering.zeroed_count()
+    program.name_state(program.prompt_flag_label, "prompt.flag")
+    program.check_pointing = CheckPoints()
+    program.prompt_objects_label = lowering.zeroed_room(_check_point_room)
+    program.name_state(program.prompt_objects_label, "prompt.objects")
+    program.reload_check_point = check_point.key()
+    program.rescue = RescuedCrashes()
+    program.rescue_line_label = lowering.zeroed_room(_rescue_room)
+    program.name_state(program.rescue_line_label, "crash.rescue_line")
+    program.rescue_swap_label = lowering.zeroed_room(_rescue_room)
+    program.name_state(program.rescue_swap_label, "crash.rescue_swap")
+    program.rescue_entry_label = lowering.zeroed_room(_rescue_room)
+    program.name_state(program.rescue_entry_label, "crash.rescue_entry")
+    program.crash_gate_label = lowering.zeroed_count()
+    program.name_state(program.crash_gate_label, "crash.gate")
+    crash lowering.waits
+    var stopping = LowIntermediaryRepresentation.Lowering.ThreadStopWriting(
+        lowering.layout,
+        program,
+        lowering.singleton_slots,
+        lowering.waits.locked,
+    )
+    stopping.write_the_stop()
+}
+
+# ../../../spite_documentation/repl.md#how-it-works
+func start_the_reload_point(
+    stage: LowIntermediaryRepresentation.Lowering,
+    lowering: LowIntermediaryRepresentation.Lowering.FunctionLowering,
+    entry_object: Integer,
+) {
+    if serves_the_prompt {
+        crash stage.high.prompt
+        var lowering_values = LowIntermediaryRepresentation.Lowering.Values(lowering.state)
+        prompt_object = lowering_values.make_object(stage.high.prompt.owner)
+    }
+    crash stage.high.reload_start
+    reloader = start_the_reloader(stage, lowering, entry_object, stage.high.reload_start)
+}
+
+# ../../../spite_documentation/repl.md#typing-spite-into-a-running-program
+func serve_the_prompt(
+    stage: LowIntermediaryRepresentation.Lowering,
+    lowering: LowIntermediaryRepresentation.Lowering.FunctionLowering,
+    entry_object: Integer,
+) {
+    fallback serves_the_prompt
+    crash stage.high.prompt
+    call_the_prompt(stage, lowering, prompt_object, entry_object, stage.high.prompt)
+}
+
+# ../../HOT_RELOAD.md#the-parts
+func stop_the_reload_point(
+    stage: LowIntermediaryRepresentation.Lowering,
+    lowering: LowIntermediaryRepresentation.Lowering.FunctionLowering,
+) {
+    stop_the_check_points(stage, lowering)
+    var lowering_counting = LowIntermediaryRepresentation.Lowering.Counting(lowering.state)
+    lowering_counting.release(reloader)
+}
+
+# ../../HOT_RELOAD.md#the-parts
+func end_the_pieces(
+    stage: LowIntermediaryRepresentation.Lowering,
+    lowering: LowIntermediaryRepresentation.Lowering.FunctionLowering,
+) {
+    var no_arguments = List<Integer>()
+    var ended = LowIntermediaryRepresentation.Instructions.Call(-1, "_ends", no_arguments, -1, false)
+    lowering.emit(ended)
+    lower_the_ends(stage)
+}
+
+# ../../../spite_documentation/repl.md#how-it-works
+func start_the_reloader(
+    stage: LowIntermediaryRepresentation.Lowering,
+    lowering: LowIntermediaryRepresentation.Lowering.FunctionLowering,
+    entry_object: Integer,
+    starting: Model.FunctionModel,
+): Integer {
+    var lowering_values = LowIntermediaryRepresentation.Lowering.Values(lowering.state)
+    var point = lowering_values.make_object(starting.owner)
+    var objects = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(objects, stage.program.prompt_objects_label)
+    lowering.emit(addressed)
+    var kept_entry = LowIntermediaryRepresentation.Instructions.Store(objects, 8, entry_object, 'bits_64', "", false)
+    lowering.emit(kept_entry)
+    var kept_reloader = LowIntermediaryRepresentation.Instructions.Store(objects, 24, point, 'bits_64', "", false)
+    lowering.emit(kept_reloader)
+    var waits = LowIntermediaryRepresentation.Lowering.PromptWaits(lowering)
+    waits.keep_the_main_thread(lowering, objects)
+    var arguments = List<Integer>()
+    arguments.append(point)
+    if not starting.parameters.is_empty() {
+        arguments.append(entry_object)
+    }
+    var starting_key = starting.key()
+    var started_watching = LowIntermediaryRepresentation.Instructions.Call(-1, starting_key, arguments, -1, false)
+    lowering.emit(started_watching)
+    waits.start_the_sleep(lowering)
+    write_the_alarm(stage)
+    var no_block = lowering.constant(0)
+    var thread = lowering.new_register()
+    var started = LowIntermediaryRepresentation.Instructions.StartThread(thread, "_prompt_alarm", no_block)
+    lowering.emit(started)
+    return point
+}
+
+# ../../HOT_RELOAD.md#the-parts
+func stop_the_check_points(
+    stage: LowIntermediaryRepresentation.Lowering,
+    lowering: LowIntermediaryRepresentation.Lowering.FunctionLowering,
+) {
+    var objects = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(objects, stage.program.prompt_objects_label)
+    lowering.emit(addressed)
+    var nothing = lowering.constant(0)
+    var forgotten = LowIntermediaryRepresentation.Instructions.Store(objects, 24, nothing, 'bits_64', "", false)
+    lowering.emit(forgotten)
+}
+
+# ../../../spite_documentation/repl.md#remote---repl-port
+func write_the_alarm(stage: LowIntermediaryRepresentation.Lowering) {
+    var writer_state = LowIntermediaryRepresentation.Lowering.FunctionLoweringState()
+    writer_state.start_from(stage.layout, stage.program, stage.singleton_slots)
+    var writer = LowIntermediaryRepresentation.Lowering.FunctionLowering(writer_state)
+    var machine = LowIntermediaryRepresentation.Lowering.MachineWriting(writer)
+    machine.begin("_prompt_alarm", 1)
+    var top = machine.loop_top()
+    var objects = machine.data_at(stage.program.prompt_objects_label)
+    var stopping = machine.loaded(objects, 16)
+    var goes_on = machine.is_zero(stopping)
+    var done = machine.loop_while(goes_on)
+    var pause = machine.constant_of(25)
+    var pausing = machine.one_listed(pause)
+    machine.thread_primitive("pause", pausing)
+    var flag = machine.data_at(stage.program.prompt_flag_label)
+    machine.stored_number(flag, 0, 1)
+    var event = machine.loaded(objects, 40)
+    var waking = machine.one_listed(event)
+    machine.call_imported("SetEvent", waking)
+    machine.loop_back(top, done)
+    var nothing = machine.constant_of(0)
+    machine.answered(nothing)
+    machine.finish()
+}
+
+func call_the_prompt(
+    stage: LowIntermediaryRepresentation.Lowering,
+    lowering: LowIntermediaryRepresentation.Lowering.FunctionLowering,
+    prompt_object: Integer,
+    entry_object: Integer,
+    serving: Model.FunctionModel,
+) {
+    var lowering_counting = LowIntermediaryRepresentation.Lowering.Counting(lowering.state)
+    var arguments = List<Integer>()
+    arguments.append(prompt_object)
+    if not serving.parameters.is_empty() {
+        arguments.append(entry_object)
+    }
+    var prompt_key = serving.key()
+    var called = LowIntermediaryRepresentation.Instructions.Call(-1, prompt_key, arguments, -1, false)
+    lowering.emit(called)
+    if stage.high.makes_work {
+        var working = LowIntermediaryRepresentation.Lowering.Working(lowering)
+        working.drain()
+    }
+    lowering_counting.release(prompt_object)
+}
+
+# ../../HOT_RELOAD.md#the-parts
+func lower_the_ends(stage: LowIntermediaryRepresentation.Lowering) {
+    var ends_state = LowIntermediaryRepresentation.Lowering.FunctionLoweringState()
+    ends_state.start_from(stage.layout, stage.program, stage.singleton_slots)
+    var ends = LowIntermediaryRepresentation.Lowering.FunctionLowering(ends_state)
+    ends.start("_ends")
+    stage.end_the_pieces(ends)
+    var nothing = LowIntermediaryRepresentation.Instructions.Return(-1, -1, false)
+    ends.emit(nothing)
+    ends.state.function.counts_alone = stage.program.counts_alone_outside_the_work
+    stage.program.lowered_functions.append(ends.state.function)
+}
+
+# ../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
+func write_the_reload_parts(lowering: LowIntermediaryRepresentation.Lowering) {
+    var guard_writer_state = LowIntermediaryRepresentation.Lowering.FunctionLoweringState()
+    guard_writer_state.start_from(lowering.layout, lowering.program, lowering.singleton_slots)
+    var guard_writer = LowIntermediaryRepresentation.Lowering.FunctionLowering(guard_writer_state)
+    var guarding = LowIntermediaryRepresentation.Lowering.StackGuardWriting(guard_writer)
+    guarding.write_the_guard()
+    var settling_state = LowIntermediaryRepresentation.Lowering.FunctionLoweringState()
+    settling_state.start_from(lowering.layout, lowering.program, lowering.singleton_slots)
+    var settling_writer = LowIntermediaryRepresentation.Lowering.FunctionLowering(settling_state)
+    var settling = LowIntermediaryRepresentation.Lowering.ReloadSettling(settling_writer)
+    settling.read_again = read_again(lowering)
+    settling.fills = lower_the_reload_fills(lowering)
+    settling.texts = lower_the_reload_texts(lowering)
+    settling.refilled = changed_reflection_fills(lowering)
+    settling.write_the_settling()
+}
+
+# ../../HOT_RELOAD.md#a-reload-refreshes-what-reflection-answers
+func changed_reflection_fills(stage: LowIntermediaryRepresentation.Lowering): List<String> {
+    var changed = List<String>()
+    fallback stage.high.context
+    var host = stage.layout.program.running.host()
+    var fill_keys = List<String>()
+    var fill_index = 0
+    while fill_index < stage.high.context.fills.count() {
+        var fill = stage.high.context.fills[fill_index]
+        var fill_key = fill.function.key()
+        fill_keys.append(fill_key)
+        fill_index = fill_index + 1
+    }
+    var digests = LowIntermediaryRepresentation.UnchangedFunctions(stage.program)
+    var index = 0
+    while index < stage.program.lowered_functions.count() {
+        var function = stage.program.lowered_functions[index]
+        var running = host.lowered_digests[function.key]
+        if running and fill_keys.contains(function.key) {
+            digests.note_a_digest(function)
+            if stage.program.lowered_digests[function.key] != running {
+                changed.append(function.key)
+            }
+        }
+        index = index + 1
+    }
+    return changed
+}
+
+# ../../HOT_RELOAD.md#a-reload-makes-a-default-it-reads-again
+func read_again(stage: LowIntermediaryRepresentation.Lowering): List<String> {
+    var found = List<String>()
+    var host = stage.layout.program.running.host()
+    var index = 0
+    while index < host.unread.count() {
+        var key = host.unread[index]
+        if not stage.high.left_unread.contains(key) {
+            found.append(key)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes
+func lower_the_reload_fills(stage: LowIntermediaryRepresentation.Lowering): Dictionary<String, String> {
+    var fills = Dictionary<String, String>()
+    var host = stage.layout.program.running.host()
+    var again = read_again(stage)
+    var index = 0
+    while index < stage.high.built_functions.count() {
+        var function = stage.high.built_functions[index]
+        if function.function.name == "_attribute_defaults" {
+            lower_a_reload_fill(stage, function, host, fills, again)
+        }
+        index = index + 1
+    }
+    return fills
+}
+
+func lower_a_reload_fill(
+    stage: LowIntermediaryRepresentation.Lowering,
+    function: HighIntermediaryRepresentation.HighFunction,
+    host: Model.ReloadHost,
+    fills: Dictionary<String, String>,
+    again: List<String>,
+) {
+    var owner = stage.high.model.class_named(function.function.owner)
+    fallback owner
+    var running = host.layouts[owner.key]
+    fallback running
+    var now = stage.layout.described(owner)
+    fallback running != now or reads_one_again(owner, again)
+    var places = stage.layout.running_places(owner)
+    var uses = HighIntermediaryRepresentation.AttributeUses()
+    var spans = uses.spans_of(owner, function.body)
+    fallback spans.count() == owner.declared_attributes.count()
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var index = 0
+    while index < owner.declared_attributes.count() {
+        var attribute = owner.declared_attributes[index]
+        var shown = stage.layout.shown_attribute(attribute)
+        var was = places[attribute.name]
+        var is_kept = was and was.starts_with("{shown}@")
+        var is_read_again = again.contains("{owner.key}.{attribute.name}")
+        var span = spans[index]
+        crash span
+        if not is_kept or is_read_again {
+            span.each(body.statements.append)
+        }
+        index = index + 1
+    }
+    var variant = HighIntermediaryRepresentation.HighFunction(function.function, body)
+    var lowering_state = LowIntermediaryRepresentation.Lowering.FunctionLoweringState()
+    lowering_state.start_from(stage.layout, stage.program, stage.singleton_slots)
+    var lowering = LowIntermediaryRepresentation.Lowering.FunctionLowering(lowering_state)
+    lowering.state.assignments = stage.assignments
+    lowering.state.taken = stage.taken
+    lowering.state.trimmed_keys = stage.trimmed_keys
+    lowering.state.fresh_by_constructor = stage.fresh_by_constructor
+    var made = lowering.lowered(variant, owner.file.path)
+    var key = "{owner.key}._attribute_defaults$reload_fill"
+    made.key = key
+    stage.program.lowered_functions.append(made)
+    fills[owner.key] = key
+}
+
+# ../../HOT_RELOAD.md#a-reload-makes-a-default-it-reads-again
+func reads_one_again(owner: Model.ClassModel, again: List<String>): Boolean {
+    var index = 0
+    while index < owner.declared_attributes.count() {
+        var attribute = owner.declared_attributes[index]
+        if again.contains("{owner.key}.{attribute.name}") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../HOT_RELOAD.md#a-changed-default-reaches-the-objects-already-made
+func lower_the_reload_texts(stage: LowIntermediaryRepresentation.Lowering): Dictionary<String, String> {
+    var texts = Dictionary<String, String>()
+    var host = stage.layout.program.running.host()
+    var reading = Model.LiteralDefaults()
+    var now = reading.of(stage.layout.program)
+    var index = 0
+    while index < stage.high.built_functions.count() {
+        var function = stage.high.built_functions[index]
+        if function.function.name == "_attribute_defaults" {
+            lower_a_text_settle(stage, function, host, now, texts)
+        }
+        index = index + 1
+    }
+    return texts
+}
+
+func lower_a_text_settle(
+    stage: LowIntermediaryRepresentation.Lowering,
+    function: HighIntermediaryRepresentation.HighFunction,
+    host: Model.ReloadHost,
+    now: Dictionary<String, String>,
+    texts: Dictionary<String, String>,
+) {
+    var owner = stage.high.model.class_named(function.function.owner)
+    fallback owner and stage.layout.class_ids.contains(owner.key)
+    var text_class = stage.high.model.class_named("String")
+    fallback text_class
+    var equals = text_class.function_named("equals")
+    fallback equals
+    var equals_key = equals.key()
+    fallback stage.is_built(equals_key)
+    var uses = HighIntermediaryRepresentation.AttributeUses()
+    var spans = uses.spans_of(owner, function.body)
+    fallback spans.count() == owner.declared_attributes.count()
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var index = 0
+    while index < owner.declared_attributes.count() {
+        var attribute = owner.declared_attributes[index]
+        var span = spans[index]
+        crash span
+        var key = "{owner.key}.{attribute.name}"
+        var running = host.defaults[key]
+        var written = now[key]
+        if running and written and running != written {
+            settle_a_text(owner, attribute, running, span, equals, body)
+        }
+        index = index + 1
+    }
+    fallback not body.statements.is_empty()
+    var variant = HighIntermediaryRepresentation.HighFunction(function.function, body)
+    var lowering_state = LowIntermediaryRepresentation.Lowering.FunctionLoweringState()
+    lowering_state.start_from(stage.layout, stage.program, stage.singleton_slots)
+    var lowering = LowIntermediaryRepresentation.Lowering.FunctionLowering(lowering_state)
+    lowering.state.assignments = stage.assignments
+    lowering.state.taken = stage.taken
+    lowering.state.trimmed_keys = stage.trimmed_keys
+    lowering.state.fresh_by_constructor = stage.fresh_by_constructor
+    var made = lowering.lowered(variant, owner.file.path)
+    var settle_key = "{owner.key}._attribute_defaults$reload_texts"
+    made.key = settle_key
+    stage.program.lowered_functions.append(made)
+    texts[owner.key] = settle_key
+}
+
+func settle_a_text(
+    owner: Model.ClassModel,
+    attribute: Model.AttributeModel,
+    running: String,
+    span: List<Compiler.Statement>,
+    equals: Model.FunctionModel,
+    body: HighIntermediaryRepresentation.Statements.Block,
+) {
+    var prefix = "text\t"
+    fallback running.starts_with(prefix)
+    var prefix_length = prefix.length()
+    var length = running.length()
+    var raw = running.slice(prefix_length, length)
+    fallback raw
+    var no_hole: Compiler.Expression? = null
+    var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(raw, no_hole)
+    var old_text = piece.value()
+    var instance = owner.type_of_an_instance()
+    var this_value = HighIntermediaryRepresentation.Values.ThisRead(instance)
+    var held = HighIntermediaryRepresentation.Values.AttributeRead(this_value, attribute)
+    var old_constant = HighIntermediaryRepresentation.Values.TextConstant(old_text, attribute.attribute_type, false)
+    var arguments = List<Compiler.Value>()
+    arguments.append(old_constant)
+    var same = HighIntermediaryRepresentation.Values.Call(equals, held, arguments, "", "")
+    var then_branch = HighIntermediaryRepresentation.Statements.Block(0)
+    span.each(then_branch.statements.append)
+    var no_else: HighIntermediaryRepresentation.Statements.Block? = null
+    var test = HighIntermediaryRepresentation.Statements.If(same, then_branch, no_else, 0, "")
+    body.statements.append(test)
+}

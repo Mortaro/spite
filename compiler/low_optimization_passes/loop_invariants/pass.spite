@@ -137,8 +137,8 @@ func moved_the_test_of(
     var leaving = making.instructions[1]
     var label = slot_tested_in(block)
     fallback label >= 0 and quiet_labels.contains(label)
-    var maker = maker_of(called, leaving, last.when_false, label)
-    fallback not maker.is_empty
+    var maker = maker_of(called, leaving, last.when_false)
+    fallback not maker.is_empty()
     var after = last.when_false
     var count = block.instructions.count
     var straight = LowIntermediaryRepresentation.Instructions.Jump(after)
@@ -164,24 +164,24 @@ func slot_tested_in(block: LowIntermediaryRepresentation.LowBlock): Integer {
     return -1
 }
 
-func maker_of(called: Compiler.Instruction, leaving: Compiler.Instruction, after: Integer, label: Integer): String {
+func maker_of(called: Compiler.Instruction, leaving: Compiler.Instruction, after: Integer): String {
     if leaving.class == LowIntermediaryRepresentation.Instructions.Jump {
         fallback leaving.block == after
-        return maker_named(called, label)
+        return maker_named(called)
     }
     return ""
 }
 
-func maker_named(called: Compiler.Instruction, label: Integer): String {
+func maker_named(called: Compiler.Instruction): String {
     if called.class == LowIntermediaryRepresentation.Instructions.Call {
-        return maker_called(called, label)
+        return maker_called(called)
     }
     return ""
 }
 
-func maker_called(called: LowIntermediaryRepresentation.Instructions.Call, label: Integer): String {
-    var named = called.function.starts_with("_make_") and called.function.ends_with("${label}")
-    if named and called.arguments.is_empty {
+func maker_called(called: LowIntermediaryRepresentation.Instructions.Call): String {
+    var named = called.function.starts_with("_make_")
+    if named and called.arguments.is_empty() {
         return called.function
     }
     return ""

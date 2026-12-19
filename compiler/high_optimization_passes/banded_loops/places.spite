@@ -37,3 +37,12 @@ func base_name(place: Compiler.Value?): String {
     fallback place.class == HighIntermediaryRepresentation.Values.AttributeRead
     return base_name(place.object)
 }
+
+func reads_one_of(place: Compiler.Value?, owner_key: String, names: List<String>): Boolean {
+    fallback place and place.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var attribute = place.attribute
+    if attribute.owner == owner_key and names.contains(attribute.name) {
+        return true
+    }
+    return reads_one_of(place.object, owner_key, names)
+}

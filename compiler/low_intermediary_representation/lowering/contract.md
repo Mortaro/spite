@@ -3,7 +3,11 @@
 The step that turns the high program into low functions: one `LowFunction` per built function, plus the functions the
 compiler writes itself (the pool, the crash gate, the scheduler, the release of a class, the fault handler).
 
-`lowering.spite` walks the program and makes a `FunctionLowering` for each function it writes. The lowering of a
+`lowering.spite` walks the program and makes a `FunctionLowering` for each function it writes. A built function is
+lowered into a unit of its own (`FunctionLoweringState.unit`): every write a concern makes goes through the state's
+helpers (`data_label`, `note_a_pointer`, `known_text`, `begin_once`, `add_a_function`, ...), never straight into the
+program, and a nested lowering starts with `start_within` so it writes the same unit. `unit_join.spite` joins the
+units afterwards. The lowering of a
 function reads what the high passes decided (the layout, the waits, the ownership, the assignments) and decides nothing
 of its own.
 
@@ -17,7 +21,7 @@ needs over the same state, as a local.
 
 - `function_lowering.spite`: the entry. The exhaustive `switch` over the values (`lower_value`) and over the statements
   (`lower_a_statement`), the block and register primitives (`new_register`, `new_block`, `switch_to`, `emit`,
-  `jump_to`, `constant`, `data_label`, `text_label`), the questions of what a type is held as (`is_a_pointer`,
+  `jump_to`, `constant`, `text_label`), the questions of what a type is held as (`is_a_pointer`,
   `width_of`, `storage_of`), the setup of a function (`lowered`, `start`, its parameters) and what the waits say about
   it.
 - `frame_lists.spite`: the lists a frame holds and the appends of a slot.

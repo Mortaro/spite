@@ -65,8 +65,18 @@ func attribute_owner(
         return owner_without_a_read(declaration, name, walk)
     }
     var owner = classes[0]
+    template.narrowed_classes = classes
+    var walked_type = type_among(classes)
+    if walked_type and classes.count() > 1 {
+        return walked_type
+    }
     template.narrowed_names = common_attributes(declaration, name, classes)
     return owner
+}
+
+# ../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
+func type_among(classes: List<Model.Type>): Model.Type? {
+    return classes.find_by_kind('shape')
 }
 
 func owner_without_a_read(

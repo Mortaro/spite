@@ -1,0 +1,26 @@
+# ../../../PROOFS.md#passes-that-write-only-what-they-alone-reach
+
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+
+func BandGuards(starting_lowering: FunctionLowering) {
+    lowering = starting_lowering
+}
+
+func singleton_is_made(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var named = call.arguments.first()
+    crash named and named.class == HighIntermediaryRepresentation.Values.TextConstant
+    var singletons = Singletons(lowering.state)
+    var label = singletons.slot_label_of(named.text)
+    var slot = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(slot, label)
+    lowering.emit(addressed)
+    var object = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(object, slot, 0, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var zero = lowering.constant(0)
+    var made = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(made, 'not_equal', object, zero, true)
+    lowering.emit(compared)
+    return Lowered(made, -1)
+}

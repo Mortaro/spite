@@ -1,9 +1,12 @@
 var dropped_branches = List<HighIntermediaryRepresentation.Statements.Block>()
 var fitted_names = List<String>()
+var unmade = UnmadeClasses()
 
 # ../../../OPTIMIZATIONS.md#a-late-answer-keeps-only-its-taken-branch
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.will_be_lowered()
+    fallback high.is_optimized()
+    unmade = UnmadeClasses()
+    unmade.read_the_made(high)
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
@@ -46,7 +49,32 @@ func keep_the_taken_branches(block: HighIntermediaryRepresentation.Statements.Bl
         var replaced = kept(block.statements[index])
         block.statements[index] = replaced
         index = index + 1
+        if index < block.statements.count() and always_stops(replaced) {
+            drop_the_rest(block, index)
+        }
     }
+}
+
+# ../../../OPTIMIZATIONS.md#a-test-of-a-class-nothing-makes-is-false
+func always_stops(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Stop {
+        return true
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Block
+    var last = statement.statements.last()
+    fallback last
+    return last.class == HighIntermediaryRepresentation.Statements.Stop
+}
+
+# ../../../OPTIMIZATIONS.md#a-test-of-a-class-nothing-makes-is-false
+func drop_the_rest(block: HighIntermediaryRepresentation.Statements.Block, from: Integer) {
+    var rest = HighIntermediaryRepresentation.Statements.Block(0)
+    while block.statements.count() > from {
+        var dropped = block.statements.remove_last()
+        crash dropped
+        rest.statements.insert(0, dropped)
+    }
+    dropped_branches.append(rest)
 }
 
 func kept(statement: Compiler.Statement): Compiler.Statement {
@@ -140,11 +168,26 @@ func answer_of(condition: Compiler.Value?): Integer {
     if condition.class == HighIntermediaryRepresentation.Values.PresenceTest {
         return presence_answer_of(condition.tested)
     }
+    fallback not unmade.tests_a_class_never_made(condition)
+    if condition.class == HighIntermediaryRepresentation.Values.MachineOperation and condition.operator == 'and' {
+        return both_answer_of(condition)
+    }
     if condition.class == HighIntermediaryRepresentation.Values.Function.Fact and condition.is_answered {
         if condition.answer {
             return 1
         }
         return 0
+    }
+    return -1
+}
+
+# ../../../OPTIMIZATIONS.md#a-test-of-a-class-nothing-makes-is-false
+func both_answer_of(both: HighIntermediaryRepresentation.Values.MachineOperation): Integer {
+    var left = answer_of(both.left)
+    fallback left != 0
+    var right = answer_of(both.right)
+    if left == 1 {
+        return right
     }
     return -1
 }

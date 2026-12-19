@@ -1,0 +1,86 @@
+# ../../../ARCHITECTURE.md#the-allocator-keeps-its-blocks-plainly-or-walkably
+
+var encoder = Encoder()
+var data_fixups: List<Fixup>
+
+var _jump_if_equal_opcode = 132
+var _jump_if_not_equal_opcode = 133
+
+func RoutineCode(starting_encoder: Encoder, starting_data_fixups: List<Fixup>) {
+    encoder = starting_encoder
+    data_fixups = starting_data_fixups
+}
+
+func code(text: String) {
+    var index = 0
+    var count = text.length()
+    while index + 1 < count {
+        var high_code = text.byte_at(index)
+        var low_code = text.byte_at(index + 1)
+        var high = digit_of(high_code)
+        var low = digit_of(low_code)
+        encoder.byte(high * 16 + low)
+        index = index + 3
+    }
+}
+
+func digit_of(character: Integer): Integer {
+    var value = character - 48
+    if character >= 65 {
+        value = character - 55
+    }
+    return value
+}
+
+func at_label(text: String, label: Integer) {
+    code(text)
+    var at = encoder.position()
+    encoder.dword(0)
+    var fixup = Fixup(at, "", label)
+    data_fixups.append(fixup)
+}
+
+func jump_if_not_equal(): Integer {
+    return encoder.jump_if(_jump_if_not_equal_opcode)
+}
+
+func jump_if_equal(): Integer {
+    return encoder.jump_if(_jump_if_equal_opcode)
+}
+
+func land(at: Integer) {
+    var here = encoder.position()
+    encoder.patch_dword(at, here - (at + 4))
+}
+
+func back(target: Integer) {
+    var at = encoder.jump()
+    encoder.patch_dword(at, target - (at + 4))
+}
+
+func take_a_lock(label: Integer) {
+    var spinning = encoder.position()
+    code("B8 01 00 00 00")
+    at_label("48 87 05", label)
+    code("48 85 C0")
+    var taken = jump_if_equal()
+    code("F3 90")
+    back(spinning)
+    land(taken)
+}
+
+func give_a_lock_back(label: Integer) {
+    code("31 C0")
+    at_label("48 89 05", label)
+}
+
+func zeroed_label(program: LowIntermediaryRepresentation.LoweredProgram, size: Integer): Integer {
+    var room = Buffer()
+    var index = 0
+    while index < size {
+        room.append(0)
+        index = index + 1
+    }
+    program.data.append(room)
+    return program.data.count() - 1
+}

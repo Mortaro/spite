@@ -190,8 +190,8 @@ func block_on_a_thread(work: HighIntermediaryRepresentation.Values.Call): Intege
     lowering.emit(found)
     var kept_entry = LowIntermediaryRepresentation.Instructions.Store(block, 0, address, 'bits_64', "", false)
     lowering.emit(kept_entry)
-    lowering.state.program.uses_threads = true
-    lowering.state.program.uses_the_pool = true
+    lowering.state.note_it_uses_threads()
+    lowering.state.note_it_uses_the_pool()
     call_with("_pool_submit", block)
     return block
 }
@@ -206,10 +206,10 @@ func thread_entry(
     pointers: List<Boolean>,
     counts_tasks: Boolean,
 ): String {
-    var number = lowering.state.program.lowered_functions.count
-    var key = "_parallel_{number}"
+    var number = lowering.state.made_number()
+    var key = "_parallel_{lowering.state.lowering_key}${number}"
     var entering_state = FunctionLoweringState()
-    entering_state.start_from(lowering.state.layout, lowering.state.program, lowering.state.singleton_slots)
+    entering_state.start_within(lowering.state)
     var entering = FunctionLowering(entering_state)
     var entering_counting = Counting(entering.state)
     var entering_singletons = Singletons(entering.state)
@@ -272,7 +272,7 @@ func thread_entry(
     var zero = entering.constant(0)
     var returned = LowIntermediaryRepresentation.Instructions.Return(zero, -1, false)
     entering.emit(returned)
-    lowering.state.program.lowered_functions.append(entering.state.function)
+    lowering.state.add_a_function(entering.state.function)
     return key
 }
 

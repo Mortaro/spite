@@ -548,6 +548,8 @@ func read_one_markup_child(): Boolean {
         read_markup_element()
     } else if code == _open_brace_code {
         read_markup_hole()
+    } else if a_markup_comment_starts_at(position) {
+        skip_a_markup_comment()
     } else if starts_a_child_statement() {
         read_a_child_statement()
     } else {
@@ -611,6 +613,48 @@ func ends_a_child_statement(depth: Integer): Boolean {
     return on_a_new_line and not word_at(position, "else")
 }
 
+# ../../../../spite_documentation/markup.md#a-comment-among-the-children
+func a_markup_comment_starts_at(start: Integer): Boolean {
+    var index = start
+    while is_blank_at(index) {
+        index = index + 1
+    }
+    fallback code_at(index) == 35
+    var after = index + 1
+    fallback after >= source.length() or is_blank_at(after)
+    var reading = after
+    var code = code_at(reading)
+    while code >= 0 and not ends_a_line(code) {
+        fallback code != 60
+        reading = reading + 1
+        code = code_at(reading)
+    }
+    return true
+}
+
+func code_at(at: Integer): Integer {
+    if at < 0 or at >= source.length() {
+        return -1
+    }
+    return source.byte_at(at)
+}
+
+func is_blank_at(at: Integer): Boolean {
+    var code = code_at(at)
+    return is_blank(code)
+}
+
+func is_blank(code: Integer): Boolean {
+    return is_space(code) or ends_a_line(code)
+}
+
+func skip_a_markup_comment() {
+    while not at_end() and code_here() != 35 {
+        step()
+    }
+    skip_comment()
+}
+
 func read_markup_closing() {
     markup_run('less', 2)
     read_markup_tag()
@@ -661,7 +705,10 @@ func mark_the_last_token() {
 
 func ends_markup_text(): Boolean {
     var code = code_here()
-    return code == 60 or code == _open_brace_code
+    if code == 60 or code == _open_brace_code {
+        return true
+    }
+    return ends_a_line(code) and a_markup_comment_starts_at(position)
 }
 
 func read_greater() {

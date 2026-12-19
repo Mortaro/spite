@@ -1,0 +1,166 @@
+# ../../../PROOFS.md#an-if-on-a-late-answer-builds-only-the-branch-it-keeps
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var late_questions = ["function_waits", "function_writes_parameter"]
+
+func LateAnswers(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../PROOFS.md#an-if-on-a-late-answer-builds-only-the-branch-it-keeps
+func waits_for_the_late_answers(function: Model.FunctionModel): Boolean {
+    fallback not context.finds_late_questions
+    var key = function.key()
+    fallback not context.settled_late_askers.contains(key)
+    fallback function.declaration
+    var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
+    fallback declaration.body
+    return asks_in_a_condition(declaration.body)
+}
+
+func asks_in_a_condition(body: AbstractSyntaxTree.Shapes.Statements.Block): Boolean {
+    var blocks = List<AbstractSyntaxTree.Shapes.Statements.Block>()
+    blocks.append(body)
+    while not blocks.is_empty() {
+        var block = blocks.remove_last()
+        crash block
+        var index = 0
+        while index < block.statements.count() {
+            var statement = block.statements[index]
+            if asks_in_its_condition(statement, blocks) {
+                return true
+            }
+            index = index + 1
+        }
+    }
+    return false
+}
+
+func asks_in_its_condition(
+    statement: Compiler.WrittenStatement,
+    blocks: List<AbstractSyntaxTree.Shapes.Statements.Block>,
+): Boolean {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+        if statement.then_branch {
+            blocks.append(statement.then_branch)
+        }
+        if statement.else_branch {
+            blocks.append(statement.else_branch)
+        }
+        return asks_a_late_question(statement.condition)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement and statement.body {
+        blocks.append(statement.body)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
+        var index = 0
+        while index < statement.cases.count() {
+            var case = statement.cases[index]
+            if case.body {
+                blocks.append(case.body)
+            }
+            index = index + 1
+        }
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.Block {
+        blocks.append(statement)
+    }
+    return false
+}
+
+func asks_a_late_question(condition: Compiler.Expression?): Boolean {
+    var parts = List<Compiler.Expression?>()
+    parts.append(condition)
+    while not parts.is_empty() {
+        var part = parts.remove_last()
+        if part.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+            parts.append(part.operand)
+        } else if part.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+            parts.append(part.left)
+            parts.append(part.right)
+        } else if part.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+            var callee = part.callee
+            if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and late_questions.contains(callee.name) {
+                return true
+            }
+        } else if part.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and part.name == "is_stateful" {
+            return true
+        }
+    }
+    return false
+}
+
+# ../../../PROOFS.md#an-if-on-a-late-answer-builds-only-the-branch-it-keeps
+func decided(asked: Compiler.Value): Compiler.Value {
+    if asked.class == HighIntermediaryRepresentation.Values.Function.Fact {
+        if context.finds_late_questions {
+            note_the_asked(asked)
+        }
+        var facts = context.late_facts
+        var asker = context.current_function.key()
+        if facts and context.builds_an_if_condition and context.settled_late_askers.contains(asker) {
+            var proof = Proofs.CompileTimeFacts.Proof()
+            if asked.path.is_empty() {
+                asked.path = context.path()
+                asked.line = context.line
+                asked.owner_shown = context.current_class.shown
+                asked.function_name = context.current_function.written_name()
+            }
+            proof.answer_a_fact(asked, facts, facts)
+            asked.decides_a_branch = true
+            asked.decided_answer = asked.answer
+            return values.boolean_constant(asked.answer)
+        }
+    }
+    return asked
+}
+
+func note_the_asked(asked: HighIntermediaryRepresentation.Values.Function.Fact) {
+    var asker = context.current_function.key()
+    if not context.late_asked[asker] {
+        context.late_asked[asker] = List<String>()
+    }
+    var keys = context.late_asked[asker]
+    crash keys
+    var index = 0
+    while index < asked.asked_functions.count() {
+        var function = asked.asked_functions[index]
+        context.late_asked_functions.append(function)
+        var key = function.key()
+        keys.append(key)
+        index = index + 1
+    }
+}
+
+# ../../../PROOFS.md#an-if-on-a-late-answer-builds-only-the-branch-it-keeps
+func ready_askers(): List<Model.FunctionModel> {
+    var waiting_keys = List<String>()
+    var index = 0
+    while index < context.late_askers.count() {
+        var asker = context.late_askers[index]
+        var asker_key = asker.key()
+        waiting_keys.append(asker_key)
+        index = index + 1
+    }
+    var ready = List<Model.FunctionModel>()
+    var asker_index = 0
+    while asker_index < context.late_askers.count() {
+        var asker = context.late_askers[asker_index]
+        var asker_key = asker.key()
+        var asked = context.late_asked[asker_key]
+        if not asked or not asked.any(waiting_keys.contains) {
+            ready.append(asker)
+        }
+        asker_index = asker_index + 1
+    }
+    if ready.is_empty() {
+        return context.late_askers.copy()
+    }
+    return ready
+}

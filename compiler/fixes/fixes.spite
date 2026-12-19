@@ -1,4 +1,10 @@
+# ../../../spite_documentation/repl.md#what-a-reload-can-change
+
 singleton
+
+type FixedFiles {
+    fixes: Function<String, Boolean>
+}
 
 var console = Console()
 var environment = Environment()
@@ -23,9 +29,8 @@ var resting_changes = List<Integer>()
 var resting_problems = List<Integer>()
 var resting_renamings = List<Integer>()
 var unmade_problems = Dictionary<Diagnostics.Problem, Boolean>()
-var reloads = false
 var goes_on = false
-var changed_paths = List<String>()
+var fixed_files: FixedFiles = WholeProgram()
 var saved_paths = List<String>()
 
 # ../../../spite_documentation/style.md#what-the-formatter-rewrites
@@ -441,17 +446,14 @@ func a_narrowing_was_taken_back() {
 
 # ../../../spite_documentation/repl.md#what-a-reload-can-change
 func leave_the_running_files(changed: List<String>) {
-    reloads = true
-    changed_paths = changed
+    fixed_files = ChangedFiles(changed)
 }
 
 # ../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
 func run() {
-    fallback not later_problems.is_empty
-    if reloads {
-        leave_out_the_running_files()
-        fallback not later_problems.is_empty
-    }
+    fallback not later_problems.is_empty()
+    leave_out_the_running_files()
+    fallback not later_problems.is_empty()
     var found = later_problems
     later_problems = List<Diagnostics.Problem>()
     remove_the_statements()
@@ -503,7 +505,7 @@ func leave_out_the_running_files() {
     while index < later_problems.count {
         var problem = later_problems[index]
         var path = problem.file_path.replace("\\", "/")
-        if changed_paths.contains(path) {
+        if fixed_files.fixes(path) {
             kept.append(problem)
         }
         index = index + 1
@@ -514,7 +516,7 @@ func leave_out_the_running_files() {
     while index < paths.count {
         var path = paths[index]
         var written = path.replace("\\", "/")
-        if not changed_paths.contains(written) {
+        if not fixed_files.fixes(written) {
             later_trees.remove_at(path)
         }
         index = index + 1

@@ -118,7 +118,7 @@ func note_a_crash_site(
     var written_path = state.context.shown_path()
     var path = written_path.replace("\\", "/")
     var site = "{identity}\t{path}\t{line}\t{column}\t{shown_owner}\t{function_name}\t{kind}\t{source}\t{operands}"
-    state.context.crash_sites.append(site)
+    state.context.note_a_crash_site(site)
 }
 
 func noted_failure(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement): Compiler.Statement? {
@@ -133,11 +133,7 @@ func noted_failure(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     var site = site_line(statement.condition, statement.line, "spite.fallback")
     var answered = answered_by_a_fallback()
     var site_text = state.values.described_text("{site}\treturned={answered}")
-    var streams = 0
-    var asked = state.context.build_flags["trace_fallbacks"]
-    if asked == "true" {
-        streams = 1
-    }
+    var streams = state.context.plan.fallback_trace_streams
     var boolean = state.context.boolean()
     var streaming = HighIntermediaryRepresentation.Values.WholeNumber(boolean, streams, false)
     var passed = List<Compiler.Value>()
@@ -185,8 +181,7 @@ func site_line(condition: Compiler.Expression?, line: Integer, kind: String): St
     var identity = identity_of_a_site(condition, "")
     state.last_site_identity = identity
     var owner = state.context.current_function.owner
-    var asked = state.context.build_flags["optimized"]
-    if asked == "true" {
+    if state.context.plan.names_crash_sites_briefly {
         return "{kind}\t{identity}"
     }
     var shown_owner = last_part_of(owner)

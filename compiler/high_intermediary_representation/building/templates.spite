@@ -199,7 +199,16 @@ func specialised_for_a_constant(
     var copy_key = walked_copy_key(function, described_model.key, "", attribute_name)
     var made = owner.function_copied_for(copy_key)
     if not made {
-        made = specialised_for_an_attribute(function, owner, place, copy_key, described_model, attribute)
+        var specialised_name = specialised_name_for(owner, function, described_model.key, attribute.name)
+        made = specialised_for_an_attribute(
+            function,
+            owner,
+            place,
+            copy_key,
+            described_model,
+            attribute,
+            specialised_name,
+        )
     }
     crash made
     var passed = List<Compiler.Expression>()
@@ -341,6 +350,7 @@ func specialised_for_an_attribute(
     copy_key: String,
     described_model: Model.ClassModel,
     attribute: Model.AttributeModel,
+    specialised_name: String,
 ): Model.FunctionModel {
     var attribute_place = attribute_place_of(described_model, attribute.name)
     var bound = Model.TemplateBinding(
@@ -355,7 +365,6 @@ func specialised_for_an_attribute(
         null,
     )
     bound.member_owner = described_model.key
-    var specialised_name = specialised_name_for(owner, function, described_model.key, attribute.name)
     var made = context.resolver.reading.specialized(
         function.declaration,
         function.owner,
@@ -368,6 +377,25 @@ func specialised_for_an_attribute(
     made.copy_key = copy_key
     owner.declared_functions.append(made)
     return made
+}
+
+# ../../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
+func declaration_copy_for(
+    template: Model.FunctionModel,
+    holder: Model.ClassModel,
+    filler: Model.ClassModel,
+    attribute: Model.AttributeModel,
+): Model.FunctionModel {
+    var copy_key = walked_copy_key(template, filler.key, "", attribute.name)
+    var known = holder.function_copied_for(copy_key)
+    if known {
+        return known
+    }
+    var place = template.template_index()
+    var word = values.walked_word(template)
+    var walked_name = replaced_word(template.name, word, attribute.name)
+    var specialised_name = holder.unused_function_name(walked_name)
+    return specialised_for_an_attribute(template, holder, place, copy_key, filler, attribute, specialised_name)
 }
 
 func attribute_place_of(model: Model.ClassModel, name: String): Integer {
@@ -1557,6 +1585,14 @@ func walked_over(
     }
     if not template.narrowed_names.is_empty {
         names = template.narrowed_names
+    }
+    var reads_a_class_too = member_owner.kind == 'shape' and template.narrowed_classes.count() > 1
+    if reads_a_class_too {
+        var walking = WalkedLists(context, values)
+        var through = walking.walked_declarations_over_a_type_value(owner, receiver, template, written, member_owner)
+        if through {
+            return through
+        }
     }
     var index = 0
     while index < names.count {

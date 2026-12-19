@@ -1062,6 +1062,7 @@ func bound_class_object(function: Model.FunctionModel): Compiler.Value {
 # ../../../OPTIMIZATIONS.md#a-question-on-a-codegen-type-folds
 func folded_class_flag(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
     var asks_a_flag = member.name == "is_fixed_size" or member.name == "is_singleton" or member.name == "is_made_plainly"
+    asks_a_flag = asks_a_flag or member.name == "is_stateful"
     var target = member.target
     var bound_name = ""
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
@@ -1079,6 +1080,12 @@ func folded_class_flag(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpre
     }
     if member.name == "is_made_plainly" {
         holds = model.is_made_plainly()
+    }
+    if member.name == "is_stateful" {
+        var reflection = Reflection(context, values)
+        var stateful = reflection.fills.stateful_flag(model)
+        var late = LateAnswers(context, values)
+        return late.decided(stateful)
     }
     return flag_value(holds)
 }
@@ -1453,15 +1460,20 @@ func bound_member_of(item: Compiler.Value, function: Model.FunctionModel): Compi
     return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', read, value, null)
 }
 
-func bound_member_value(item: Compiler.Value, function: Model.FunctionModel): Compiler.Value {
-    var binding = function.binding_or_empty
+func bound_member_value(given: Compiler.Value, function: Model.FunctionModel): Compiler.Value {
+    var binding = function.binding_or_empty()
     var calls = Calls(context, values)
-    if item.value_type.kind == 'handle' {
-        return handle_member(item, binding.member)
+    var item = given
+    if given.value_type.kind == 'handle' {
+        return handle_member(given, binding.member)
     }
-    if item.value_type.kind == 'shape' {
-        var no_written = List<Compiler.Expression>()
-        return calls.shape_call(item, binding.member, no_written)
+    if given.value_type.kind == 'shape' {
+        var held = held_as_the_bound_class(given, binding)
+        if not held {
+            var no_written = List<Compiler.Expression>()
+            return calls.shape_call(given, binding.member, no_written)
+        }
+        item = held
     }
     if item.value_type.kind == 'union' and not binding.shape.is_empty {
         var as_shape = Model.Type('shape', binding.shape)
@@ -1482,6 +1494,24 @@ func bound_member_value(item: Compiler.Value, function: Model.FunctionModel): Co
         return scalar_attribute(item, attribute)
     }
     return HighIntermediaryRepresentation.Values.AttributeRead(item, attribute)
+}
+
+# ../../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
+func held_as_the_bound_class(given: Compiler.Value, binding: Model.TemplateBinding): Compiler.Value? {
+    fallback not binding.member_owner.is_empty()
+    var model = context.program.class_named(binding.member_owner)
+    fallback model
+    var fillers = context.program.fillers_of(given.value_type.name)
+    var index = 0
+    while index < fillers.count() {
+        var filler = fillers[index]
+        if filler.kind == 'object' and filler.name == model.key {
+            var own_type = model.type_of_an_instance()
+            return HighIntermediaryRepresentation.Values.Conversion(own_type, 'proven', given, "")
+        }
+        index = index + 1
+    }
+    return null
 }
 
 func handle_member(handle: Compiler.Value, name: String): Compiler.Value {

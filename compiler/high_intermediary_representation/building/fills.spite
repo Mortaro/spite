@@ -587,6 +587,17 @@ func fill_the_state(model: Model.ClassModel) {
     writing.give_flag("is_stateful", stateful)
 }
 
+# ../../../PROOFS.md#whether-a-class-keeps-state
+func stateful_flag(model: Model.ClassModel): Compiler.Value {
+    var binds_state = binds_a_singleton_with_state(model)
+    var asked_of_the_program = not binds_state and declarations.belongs_to_the_program(model)
+    if asked_of_the_program and every_writer_can_be_built(model) {
+        return writes_its_object(model)
+    }
+    var stateful = binds_state or asked_of_the_program or is_stateful(model)
+    return writing.flag(stateful)
+}
+
 func binds_a_singleton_with_state(model: Model.ClassModel): Boolean {
     var index = 0
     while index < model.declared_attributes.count {

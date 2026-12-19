@@ -321,7 +321,8 @@ func lower_make_object(made: HighIntermediaryRepresentation.Values.MakeObject): 
 # ../../../OPTIMIZATIONS.md#an-empty-list-holds-no-room-of-its-own
 func shared_empty_room(): Integer {
     var lowering = FunctionLowering(state)
-    if state.program.empty_room < 0 {
+    var room_label = state.known_empty_room()
+    if room_label < 0 {
         var layout = state.layout
         var size = layout.made_size_of("Buffer")
         var bytes = Buffer()
@@ -333,21 +334,22 @@ func shared_empty_room(): Integer {
         var class_id: Long = layout.class_id_of("Buffer")
         bytes.write_long_little_endian_at(0, class_id)
         bytes.write_long_little_endian_at(8, layout.immortal_count)
-        var label = lowering.data_label(bytes)
+        var label = lowering.state.data_label(bytes)
         var room_at = layout.inline_offset()
-        state.program.note_a_pointer(label, layout.storage_offset, room_at)
-        state.program.empty_room = label
+        state.note_a_pointer(label, layout.storage_offset, room_at)
+        state.keep_the_empty_room(label)
+        room_label = label
     }
     var room = lowering.new_register()
-    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(room, state.program.empty_room)
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(room, room_label)
     lowering.emit(addressed)
     return room
 }
 
 # ../../../OPTIMIZATIONS.md#an-empty-list-holds-no-room-of-its-own
 func starts_with_the_shared_room(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
-    fallback not state.program.hot_reload and not made.skips_the_defaults and made.trimmed_defaults_key.is_empty
-    fallback not made.constructor and made.arguments.is_empty
+    fallback state.program.settings.shares_the_empty_room and not made.skips_the_defaults and made.trimmed_defaults_key.is_empty()
+    fallback not made.constructor and made.arguments.is_empty()
     fallback not state.layout.columnar.contains(class_key) and not state.layout.is_back_held(class_key)
     var owner = state.layout.program.class_named(class_key)
     fallback owner and owner.bound_types["$element_type"]
@@ -380,7 +382,7 @@ func list_with_the_shared_room(class_key: String): Integer {
 # ../../../OPTIMIZATIONS.md#a-singleton-that-holds-nothing-is-a-static-object
 func static_object_of(class_key: String): Integer {
     var lowering = FunctionLowering(state)
-    var known = state.program.static_objects[class_key]
+    var known = state.known_static(class_key)
     var label = 0
     if known is Integer {
         label = known
@@ -407,9 +409,9 @@ func static_object_label(class_key: String): Integer {
         bytes.write_long_little_endian_at(0, class_id)
     }
     bytes.write_long_little_endian_at(8, state.layout.immortal_count)
-    var label = lowering.data_label(bytes)
-    state.program.static_objects[class_key] = label
-    state.program.name_state(label, "static.{class_key}")
+    var label = lowering.state.data_label(bytes)
+    state.keep_a_static(class_key, label)
+    state.name_state(label, "static.{class_key}")
     return label
 }
 

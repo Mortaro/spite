@@ -1,7 +1,10 @@
 # ../../../HOT_RELOAD.md#the-manifest
 
 var no_program = LowIntermediaryRepresentation.LoweredProgram()
-var emitter = Emitter(no_program)
+var no_shape = Generators.X64.Direct()
+var no_allocation = Generators.X64.Allocation.Registers()
+var no_keeping = Generators.X64.PlainBlocks()
+var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping)
 var no_code = Buffer()
 var spans = FunctionSpans(emitter, no_code)
 var writer = ExecutableAndLinkableFormat(emitter, no_code)
@@ -22,8 +25,8 @@ func written(): Model.ReloadHost {
         var start = spans.starts[index]
         crash start is Integer
         var stub = writer.code_address(start)
-        var label = emitter.state.slot_labels[key]
-        crash label is Integer
+        var label = emitter.state.call_shape.slot_labels[key]
+        crash label
         var slot = writer.label_address(label)
         var digest = spans.digests[key]
         crash digest is String

@@ -320,11 +320,14 @@ func reflection_question(
         return values.boolean_constant(has_one)
     } else if question == "argument_count" {
         return counted_arguments(matching, asked, pattern)
-    } else if question == "function_waits" {
-        return waits_question(matching)
-    } else {
-        return writes_question(call, asked, matching)
     }
+    var late = LateAnswers(context, values)
+    if question == "function_waits" {
+        var waits = waits_question(matching)
+        return late.decided(waits)
+    }
+    var writes = writes_question(call, asked, matching)
+    return late.decided(writes)
 }
 
 func pattern_of_the_walk(pattern: String): String {

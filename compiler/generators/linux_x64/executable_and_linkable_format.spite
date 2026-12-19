@@ -2,7 +2,10 @@
 
 var file = Buffer()
 var no_program = LowIntermediaryRepresentation.LoweredProgram()
-var emitter = Emitter(no_program)
+var no_shape = Generators.X64.Direct()
+var no_allocation = Generators.X64.Allocation.Registers()
+var no_keeping = Generators.X64.PlainBlocks()
+var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping)
 var code = Buffer()
 var data = Buffer()
 var imports = List<String>()
@@ -87,16 +90,11 @@ func lay_out_the_data() {
         offset = offset + name.length + 1
         index = index + 1
     }
-    if keeps_a_read_only_segment {
+    if emitter.state.call_shape.has_read_only_data {
         read_only_start = aligned(offset, page_size)
         offset = laid_out_labels(read_only_start, true)
     }
     fill_the_data(offset)
-}
-
-# ../../../OPTIMIZATIONS.md#data-nothing-writes-costs-no-memory-until-read
-func get_keeps_a_read_only_segment(): Boolean {
-    return not emitter.state.program.hot_reload
 }
 
 func note_the_read_only_labels() {
@@ -107,7 +105,7 @@ func note_the_read_only_labels() {
         shared_labels.append(false)
         index = index + 1
     }
-    fallback keeps_a_read_only_segment
+    fallback emitter.state.call_shape.has_read_only_data
     index = 0
     var constants = program.constant_labels.keys
     while index < constants.count {
@@ -198,9 +196,7 @@ func fill_the_data(size: Integer) {
         index = index + 1
     }
     fill_the_pointers()
-    if emitter.state.program.hot_reload {
-        fill_the_slots()
-    }
+    fill_the_slots()
 }
 
 # ../../../OPTIMIZATIONS.md#a-text-literal-is-made-once-in-the-programs-data
@@ -226,14 +222,14 @@ func fill_the_pointers() {
 
 # ../../../HOT_RELOAD.md#the-parts
 func fill_the_slots() {
-    var keys = emitter.state.slot_labels.keys
+    var keys = emitter.state.call_shape.slot_labels.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        var label = emitter.state.slot_labels[key]
-        var body = emitter.state.body_offsets[key]
-        crash label is Integer
-        crash body is Integer
+        var label = emitter.state.call_shape.slot_labels[key]
+        var body = emitter.state.call_shape.body_offsets[key]
+        crash label
+        crash body
         var label_offset = label_offsets[label]
         crash label_offset is Integer
         var address = code_address(body)

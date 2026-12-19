@@ -19,6 +19,7 @@ var base_registers = List<Integer>()
 var base_homes = List<Integer>()
 var used = List<Boolean>()
 var data_fixups: List<Fixup>
+var call_shape: CallShape
 
 var _compare_greater_doublewords_opcode = 102
 var _unpack_high_quadwords_opcode = 109
@@ -48,10 +49,12 @@ func VectorKernels(
     starting_encoder: Encoder,
     starting_program: LowIntermediaryRepresentation.LoweredProgram,
     starting_data_fixups: List<Fixup>,
+    starting_shape: CallShape,
 ) {
     encoder = starting_encoder
     program = starting_program
     data_fixups = starting_data_fixups
+    call_shape = starting_shape
 }
 
 func emit_the_detection() {
@@ -78,10 +81,7 @@ func call_the_detection() {
     if detection >= 0 {
         var at = encoder.call_relative()
         encoder.patch_dword(at, detection - (at + 4))
-        if program.hot_reload {
-            var fixup = Fixup(at, "", detection)
-            routine_fixups.append(fixup)
-        }
+        call_shape.note_a_routine_call(at, detection, routine_fixups)
     }
 }
 

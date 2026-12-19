@@ -101,7 +101,7 @@ func open_the_cache() {
     var compiler = program.executable_path()
     fallback compiler is String
     var root = CacheRoot()
-    var folder = root.folder()
+    var folder = root.folder(flags, program_folder)
     cache.open(folder, compiler, program_folder)
 }
 
@@ -194,6 +194,14 @@ func declared_text(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribute
 
 func runs_the_program(): Boolean {
     return not only_checks and not reloads and flags["build"] != "true"
+}
+
+# ../../HOT_RELOAD.md#a-reload-reaches-only-what-the-running-program-has
+func running_program(): Model.ProgramModel.RunningProgram {
+    if reload_host {
+        return Model.RunningHost(reload_host)
+    }
+    return Model.NoRunningProgram()
 }
 
 # ../../HOT_RELOAD.md#the-manifest
