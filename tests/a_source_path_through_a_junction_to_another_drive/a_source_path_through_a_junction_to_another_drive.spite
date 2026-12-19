@@ -8,18 +8,21 @@ var app_text = "var console = Console()\nvar kit = Kit()\n\nfunc App() \{\n    l
 
 func ASourcePathThroughAJunctionToAnotherDrive() {
     var far = "{elsewhere()}/spite_spec_junction_kit"
+    var cache = "{elsewhere()}/spite_spec_junction_cache"
     remove(root)
     remove(far)
+    remove(cache)
     make_directories(root)
     make_directories("{root}/app")
     make_directories(far)
     write_file("{far}/kit.spite", kit_text)
     link("{root}/kit", far)
     write_file("{root}/app/app.spite", app_text)
-    compile("{root}/app")
+    compile("{root}/app", cache)
     run_app()
     remove(root)
     remove(far)
+    remove(cache)
 }
 
 func elsewhere(): String {
@@ -41,10 +44,11 @@ func link(path: String, target: String) {
     run_command("ln -s {target} {path}")
 }
 
-func compile(folder: String) {
+# ../../../spite_documentation/compiler.md#the-content-cache
+func compile(folder: String, cache: String) {
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler
-    var process = Process(compiler, ["--build"])
+    var process = Process(compiler, ["--build", "--cache-path={cache}"])
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
