@@ -24,6 +24,7 @@ spite --check                       format it and check that it compiles, buildi
 spite --build                       build it without running it (add --release for the optimised executable)
 spite --connect --command="x"       send a line to the program a plain spite runs in this folder
 spite --executable-path=out/game.exe    build it there
+spite --cache-path=D:/caches/spite   keep what compiles learn in that folder, shared by every program naming it
 spite --serve=true                  set a field the program's spite/build.spite declares
 spite --final-classes=.spite/final  also write the merged classes as Spite into .spite/final
 spite --final-classes=.spite/final --desugar    the same, with every operator written as the call it makes
@@ -91,7 +92,9 @@ optimised build does, with the same words, and its program prints and answers th
   at the terminal, keeps the program running after its constructor until a line ends it (`Program().exit(0)`), as
   a tool or a person driving it needs (D4701).
 - `--hot-reload=false` keeps the build inspectable without swapping code or listening; `--repl` or `--repl-port` with
-  it still listen, without the watcher.
+  it still listen, without the watcher. It is the same plain translation: no optimisation pass, each value in its own
+  frame slot, so it builds as fast as a hot-reload build, even when the program looks functions up by name and so
+  keeps every one.
 
 `--release` makes the **optimised build**: every pass, tree shaking, nothing in slots, never a port and never a swap.
 It is what you ship, what a benchmark measures and what the compiler's own build uses. Given with `--development`,
@@ -237,29 +240,32 @@ spite --build --executable-path=build/game.exe
 
 `.spite/git/` holds the checkouts of the repositories a program's `load`s pin to a commit
 ([packages.md](packages.md#loading-a-repository-pinned-to-a-commit)), and `.spite/file_digests` the digest of each
-file the last compile read, so an unchanged file is not hashed again ([below](#the-cache-every-build-shares)).
+file the last compile read, so an unchanged file is not hashed again ([below](#the-content-cache)).
 
-### The cache every build shares
+### The content cache
 
-What a compile learns about a file is kept once for the whole machine, so the next compile of any program that reads
-the same file takes it instead of working it out again: the standard library, an engine such as Slop and every
-package are read once per compiler, whichever program loads them and from whatever folder. Every build uses it, a
-`--check`, a `--build`, a `--hot-reload` start and a reload alike, and a build with it makes the same executable,
-byte for byte, as one without it. It never changes an answer: an entry is named by the digest of everything it was
-made from, so an edited file, a new compiler or another setting finds no entry and works the file out again.
+What a compile learns about a file is kept, so the next compile that reads the same file takes it instead of working
+it out again. Every build uses it, a `--check`, a `--build`, a `--hot-reload` start and a reload alike, and a build with
+it makes the same executable, byte for byte, as one without it. It never changes an answer: an entry is named by the
+digest of everything it was made from, so an edited file, a new compiler or another setting finds no entry and works
+the file out again.
 
-| System | Where |
-|---|---|
-| Windows | `%LOCALAPPDATA%\Spite\cache\<compiler digest>\` |
-| Linux | `$XDG_CACHE_HOME/spite/<compiler digest>/`, else `~/.cache/spite/<compiler digest>/` |
+The cache lives in the program's own `.spite/cache/` unless `--cache-path` names another folder, like any other
+setting: on the command line, as `CACHE_PATH` in the environment or in the program's `.env` (a relative path counts
+from the program's folder). Programs that name the same folder share it, so the standard library, an engine such as
+Slop and every package are read once for all of them, whichever program loads them and from whatever folder:
 
-The environment variable `SPITE_CACHE` names another folder in their place, as a test that wants a cache of its own
-does. Each compiler keeps a folder of its own, named by the digest of the source it was built from (the second line
-of its `.functions`, below), so the Windows and the Linux compiler of one version share it; a folder no compiler has used
-for 30 days is removed, and so are a folder's oldest entries once it passes 8 GB. The whole cache can be deleted
-whenever you like: the next compile only takes longer. It can be sent, too: copied to another folder or machine and
-named there by `SPITE_CACHE`, it is used as it is, since nothing in it names a folder of the machine that made it,
-and a folder made on Windows serves a Linux compiler of the same version for every file both systems read.
+```text
+spite --build --cache-path=D:/caches/spite
+```
+
+Each compiler keeps a folder of its own inside it, named by the digest of the source it was built from (the second line
+of its `.functions`, below), so the Windows and the Linux compiler of one version share it; a compiler's folder no
+compile has used for 30 days is removed, and so are a folder's oldest entries once it passes 8 GB. Nothing else in the
+folder is touched. The whole cache can be deleted whenever you like: the next compile only takes longer. It can be
+sent, too: copied to another folder or machine and named there by `--cache-path`, it is used as it is, since nothing
+in it names a folder of the machine that made it, and a folder made on Windows serves a Linux compiler of the same
+version for every file both systems read.
 
 Today it keeps each file's tokens and tree, as read, and its tree once its markup is lowered, kept with the answers it
 got from the classes it names (is a class a singleton, does a tag take children), so a file is lowered again only when
@@ -279,7 +285,7 @@ and end as offsets from the start of the code section and its key. Nothing of it
 fault halts the program, the crash report reads that file to name the function that faulted and the functions that
 called it ([failure.md](failure.md)); without the file it prints only the fault line. Its second line, `# source <digest>`,
 is the digest of every file the build read, which names the cache folder of a compiler
-([above](#the-cache-every-build-shares)). Beside it goes
+([above](#the-content-cache)). Beside it goes
 `<name>.crashes` too, one line per `crash` and `fallback` site, which a crash report's identity is looked up in
 ([failure.md](failure.md#what-a-crash-reports)).
 

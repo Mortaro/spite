@@ -604,6 +604,9 @@ its read is the error everywhere.
   value.id`, in a function returning `Integer?`, compiles for every `Slot<T>`, answering `null` where `T` is not
   `Entity`, with no run-time test (in one returning `Integer`, write `if $slot_type != Entity { return 0 }`);
   `crash $component_type.is_fixed_size` halts every call in an instance whose type does not fit.
+- `if $kind.function_waits("fetch") { made.rest() }` (and `function_writes_parameter`, `$kind.is_stateful`) keeps only
+  the branch the class takes too, so the other may call what the class lacks; the copy is built after the rest of the
+  program, since the answer reads every built function.
 - Do not hand-optimise: the compiler folds `Build` fields and codegen tests, fuses chains, appends to text in
   place, puts short-lived buffers in the frame, keeps only the branch a constant every call passes takes and shakes
   out what is unused, on its own. Every such optimisation,
@@ -1026,7 +1029,8 @@ its read is the error everywhere.
   the body says it). `func show_attribute(attribute: AttributeDeclaration, label:
   Label)` answers `show_text(label)` and `show_copies(label)`, reading the member as
   `label.attributes[attribute].value` (`label[attribute]` is `label.get_at(attribute)`, as every `[ ]` is; a member that is a function taking nothing is called); the class walked is the class of
-  the value the body reads it on. `func set_attribute(attribute: AttributeDeclaration, value: attribute.class) {
+  the value the body reads it on (read on several classes, the attributes they all have; read on a value held as a
+  `type` and on a class, each class filling the type gets a copy over its attributes the class has too). `func set_attribute(attribute: AttributeDeclaration, value: attribute.class) {
   attributes[attribute].value = value }` makes `person.age = 2` and `person.name = "x"` work. An exact function
   always wins. A parameter that is not a word of its name makes an ordinary function a walk calls, and a template
   whose only parameter is its word's (`show_function(function: FunctionDeclaration)`), handed to `each` over a

@@ -285,10 +285,15 @@ A repository that keeps its classes in a folder named like itself, `slop/slop/` 
 name, `load "patches/slop"` is a second folder of the root `Slop` and reopens it with that same file: in every folder of
 the root, the folder named like it holds the classes, and the repository's own `slop/slop/slop.spite` is still the class
 `Slop`. A file one folder
-off, `patches/slop/texture.spite`, would be a second class named `Slop.Texture` beside the repository's, so it is an
-error naming the file to write instead: `this file makes a second class 'Slop.Texture' beside the one in
-../slop/slop/texture.spite, since 'Slop' keeps its classes in its folder 'slop': to reopen Slop.Texture, write it at
-patches/slop/slop/texture.spite`.
+off, `patches/slop/texture.spite`, would be a second class named `Slop.Texture` beside the repository's, so the fixer
+moves it where it reopens the class: `fixed: this file made a second class 'Slop.Texture' beside the one in
+../slop/slop/texture.spite, since 'Slop' keeps its classes in its folder 'slop'; moved it to
+patches/slop/slop/texture.spite, which reopens Slop.Texture`. The file is moved only where it is the programmer's own,
+in the program's repository ([below](#a-file-of-the-programs-repository-is-grouped-by-its-compile)). When the move is
+not certain (a file is already there, the file is outside the program's repository, or two files would move to one
+place), it is an error naming the file to write
+instead: `this file makes a second class 'Slop.Texture' beside the one in ../slop/slop/texture.spite, since 'Slop'
+keeps its classes in its folder 'slop': to reopen Slop.Texture, write it at patches/slop/slop/texture.spite`.
 
 ```gdscript title=patched_repository/.packages/kit/kit/texture.spite
 var width = 2
