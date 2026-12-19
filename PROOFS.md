@@ -1341,7 +1341,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Buys**: a function with no parameters that is pure is a computed attribute
   ([below](#a-function-that-only-reads-is-a-computed-attribute)).
 - **How**: `building/purity.spite` asks the study (`building/facts.spite`): `waits`, `writes(function, "this")`,
-  `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call.
+  `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call. It
+  does not follow into `Spite.Fault`, the report a stop writes: a call that stops never answers its caller, so what
+  the report asks of the system is no effect a caller sees.
 
 ### A cast to Boolean only reads
 
