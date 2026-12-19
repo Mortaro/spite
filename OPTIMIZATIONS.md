@@ -2305,6 +2305,36 @@ false, or is true and its right side is false. It is made in the high pass `high
 anyway, and a `crash` that halts still halts with the same report
 (`tests/a_test_of_a_class_nothing_makes_is_dropped`).
 
+## A class nothing makes is not dispatched to
+
+A call through a `type`, or a write to one of its attributes, picks the function by the class of the object it holds.
+In a release build, a program class nothing makes (the same classes as [above](#a-test-of-a-class-nothing-makes-is-false))
+has no object, so no call through a `type` or a list of a `type` can reach it: its arm is not written, and each of
+its functions that nothing names outright is left out, with what only it called:
+
+```spite
+var held: LootRoll? = null      # nothing makes a LootRoll in this build
+
+func started(pieces: List<Piece>): Integer {
+    var total = 0
+    var index = 0
+    while index < pieces.count() {
+        var piece = pieces[index]
+        total = total + piece.start()    # no LootRoll.start in the executable
+        index = index + 1
+    }
+    return total
+}
+```
+
+**When it applies:** the same builds and classes as the test above. A function a call names outright (on a value of
+that class, a function value, `Class.functions`) is kept: such a value can only be missing, but the call is still
+written. It is made in the high pass `high_optimization_passes/answered_facts` (`offer_the_never_made`), which offers
+the class's functions to `unreached_functions`, and the lowering's `Layout.reached_fillers`.
+
+**What a program can observe:** the executable's size and its `.functions` map
+(`tests/a_class_made_only_under_a_build_flag_leaves_nothing_in_the_other_build`).
+
 ## A check of a narrowing the ranges prove is not made
 
 A number narrowed into a `T?` is `null` when it does not fit, so the library writes `crash`, `fallback` or `if` on
