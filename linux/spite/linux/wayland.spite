@@ -1,0 +1,350 @@
+singleton
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#a-window-on-linux
+var opened = false
+var interfaces = Dictionary<String, Long>()
+
+var _library = DynamicLibrary()
+var _c_library = DynamicLibrary()
+var _system = Linux.Kernel()
+var _core_interfaces = [
+    "wl_registry",
+    "wl_compositor",
+    "wl_surface",
+    "wl_region",
+    "wl_callback",
+    "wl_seat",
+    "wl_pointer",
+    "wl_keyboard",
+    "wl_shm",
+    "wl_shm_pool",
+    "wl_buffer",
+    "wl_output",
+]
+var _interface_suffix = "_interface"
+var _argument_size = 8
+var _no_flags = 0
+var _destroying = 1
+var _no_address: Long = 0
+var _readable = 1
+var _shared = 1
+var _no_offset: Long = 0
+var _failed_map: Long = -1
+
+func Wayland() {
+    opened = _library.load_file("libwayland-client.so.0")
+    var c_opened = _c_library.load_file("libc.so.6")
+    crash c_opened
+    _library.declarations["connect"] = DynamicLibrary.FunctionDeclaration(
+        "wl_display_connect",
+        [
+            DynamicLibrary.Argument("name", String),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["connect_to_the_default"] = DynamicLibrary.FunctionDeclaration(
+        "wl_display_connect",
+        [
+            DynamicLibrary.Argument("name", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["disconnect"] = DynamicLibrary.FunctionDeclaration(
+        "wl_display_disconnect",
+        [
+            DynamicLibrary.Argument("display", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["file_of"] = DynamicLibrary.FunctionDeclaration(
+        "wl_display_get_fd",
+        [
+            DynamicLibrary.Argument("display", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["flush"] = DynamicLibrary.FunctionDeclaration(
+        "wl_display_flush",
+        [
+            DynamicLibrary.Argument("display", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["round_trip"] = DynamicLibrary.FunctionDeclaration(
+        "wl_display_roundtrip",
+        [
+            DynamicLibrary.Argument("display", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["dispatch_pending"] = DynamicLibrary.FunctionDeclaration(
+        "wl_display_dispatch_pending",
+        [
+            DynamicLibrary.Argument("display", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["prepare_read"] = DynamicLibrary.FunctionDeclaration(
+        "wl_display_prepare_read",
+        [
+            DynamicLibrary.Argument("display", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["read_events"] = DynamicLibrary.FunctionDeclaration(
+        "wl_display_read_events",
+        [
+            DynamicLibrary.Argument("display", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["cancel_read"] = DynamicLibrary.FunctionDeclaration(
+        "wl_display_cancel_read",
+        [
+            DynamicLibrary.Argument("display", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["error_of"] = DynamicLibrary.FunctionDeclaration(
+        "wl_display_get_error",
+        [
+            DynamicLibrary.Argument("display", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["marshal"] = DynamicLibrary.FunctionDeclaration(
+        "wl_proxy_marshal_array_flags",
+        [
+            DynamicLibrary.Argument("proxy", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("opcode", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("interface", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("version", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("arguments", Buffer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["listen"] = DynamicLibrary.FunctionDeclaration(
+        "wl_proxy_add_dispatcher",
+        [
+            DynamicLibrary.Argument("proxy", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("dispatcher", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("kind", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("data", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["data_of"] = DynamicLibrary.FunctionDeclaration(
+        "wl_proxy_get_user_data",
+        [
+            DynamicLibrary.Argument("proxy", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["version_of"] = DynamicLibrary.FunctionDeclaration(
+        "wl_proxy_get_version",
+        [
+            DynamicLibrary.Argument("proxy", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["destroy"] = DynamicLibrary.FunctionDeclaration(
+        "wl_proxy_destroy",
+        [
+            DynamicLibrary.Argument("proxy", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _c_library.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
+        "strlen",
+        [
+            DynamicLibrary.Argument("text", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CLong,
+    )
+    if opened {
+        _find_the_interfaces()
+    }
+}
+
+func connect(name: String): Long {
+    var call = DynamicLibrary.Call(_library.declarations["connect"])
+    call.arguments["name"] = name
+    return call.call()
+}
+
+func connect_to_the_default(): Long {
+    var call = DynamicLibrary.Call(_library.declarations["connect_to_the_default"])
+    call.arguments["name"] = _no_address
+    return call.call()
+}
+
+func disconnect(display: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["disconnect"])
+    call.arguments["display"] = display
+    call.call()
+}
+
+func file_of(display: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["file_of"])
+    call.arguments["display"] = display
+    return call.call()
+}
+
+func flush(display: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["flush"])
+    call.arguments["display"] = display
+    call.call()
+}
+
+func round_trip(display: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["round_trip"])
+    call.arguments["display"] = display
+    return call.call()
+}
+
+func dispatch_pending(display: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["dispatch_pending"])
+    call.arguments["display"] = display
+    return call.call()
+}
+
+func prepare_read(display: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["prepare_read"])
+    call.arguments["display"] = display
+    return call.call()
+}
+
+func read_events(display: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["read_events"])
+    call.arguments["display"] = display
+    return call.call()
+}
+
+func cancel_read(display: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["cancel_read"])
+    call.arguments["display"] = display
+    call.call()
+}
+
+func error_of(display: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["error_of"])
+    call.arguments["display"] = display
+    return call.call()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#a-window-on-linux
+func request(proxy: Long, opcode: Integer, arguments: Buffer) {
+    var version = version_of(proxy)
+    var made = _marshal(proxy, opcode, _no_address, version, _no_flags, arguments)
+    crash made == 0
+}
+
+func request_making(proxy: Long, opcode: Integer, made_interface: Long, version: Integer, arguments: Buffer): Long {
+    return _marshal(proxy, opcode, made_interface, version, _no_flags, arguments)
+}
+
+func request_destroying(proxy: Long, opcode: Integer) {
+    var version = version_of(proxy)
+    var arguments = arguments_room(1)
+    var made = _marshal(proxy, opcode, _no_address, version, _destroying, arguments)
+    crash made == 0
+}
+
+func listen(proxy: Long, dispatcher: Long, kind: Long, data: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["listen"])
+    call.arguments["proxy"] = proxy
+    call.arguments["dispatcher"] = dispatcher
+    call.arguments["kind"] = kind
+    call.arguments["data"] = data
+    return call.call()
+}
+
+func data_of(proxy: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["data_of"])
+    call.arguments["proxy"] = proxy
+    return call.call()
+}
+
+func version_of(proxy: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["version_of"])
+    call.arguments["proxy"] = proxy
+    return call.call()
+}
+
+func destroy(proxy: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["destroy"])
+    call.arguments["proxy"] = proxy
+    call.call()
+}
+
+func interface_named(name: String): Long {
+    var found = interfaces[name]
+    fallback found
+    return found
+}
+
+func arguments_room(count: Integer): Buffer {
+    var size = count * _argument_size
+    var room = Buffer(size)
+    var index = 0
+    while index < size {
+        room.append(0)
+        index = index + 1
+    }
+    return room
+}
+
+func bytes_at(address: Long, size: Integer): Buffer? {
+    fallback address != 0
+    var pointer: DynamicLibrary.CPointer = address
+    var memory: DynamicLibrary.CMemory = pointer
+    memory.size = size
+    return memory
+}
+
+func text_at(address: Long): String {
+    fallback address != 0
+    var pointer: DynamicLibrary.CPointer = address
+    var call = DynamicLibrary.Call(_c_library.declarations["length_of"])
+    call.arguments["text"] = pointer
+    var length: Long = call.call()
+    var size: Integer? = length
+    crash size
+    var bytes = bytes_at(address, size)
+    fallback bytes
+    var text = bytes.read_string_at(0, size)
+    fallback text
+    return text
+}
+
+func mapped_file(file: Integer, size: Integer): Long {
+    var whole: Long = size
+    var address = _system.map_memory(_no_address, whole, _readable, _shared, file, _no_offset)
+    fallback address != _failed_map
+    return address
+}
+
+func _marshal(proxy: Long, opcode: Integer, made_interface: Long, version: Integer, flags: Integer, arguments: Buffer): Long {
+    var call = DynamicLibrary.Call(_library.declarations["marshal"])
+    call.arguments["proxy"] = proxy
+    call.arguments["opcode"] = opcode
+    call.arguments["interface"] = made_interface
+    call.arguments["version"] = version
+    call.arguments["flags"] = flags
+    call.arguments["arguments"] = arguments
+    return call.call()
+}
+
+func _find_the_interfaces() {
+    var index = 0
+    while index < _core_interfaces.count() {
+        var name = _core_interfaces[index]
+        var found = _library.exports.find_by_name("{name}{_interface_suffix}")
+        if found {
+            interfaces[name] = found.address
+        }
+        index = index + 1
+    }
+}
+

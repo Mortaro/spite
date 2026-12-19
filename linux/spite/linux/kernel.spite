@@ -390,6 +390,14 @@ func Kernel() {
         ],
         Nothing,
     )
+    _library.declarations["truncate"] = DynamicLibrary.FunctionDeclaration(
+        "ftruncate",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("size", DynamicLibrary.CLong),
+        ],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["unmap_memory"] = DynamicLibrary.FunctionDeclaration(
         "munmap",
         [
@@ -852,6 +860,13 @@ func give_back_memory(address: Long, size: Long) {
     call.arguments["address"] = address
     call.arguments["size"] = size
     call.call()
+}
+
+func truncate(file: Integer, size: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["truncate"])
+    call.arguments["file"] = file
+    call.arguments["size"] = size
+    return call.call()
 }
 
 func unmap_memory(address: Long, size: Long): Integer {

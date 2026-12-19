@@ -1,0 +1,302 @@
+singleton
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#a-window-on-linux
+var opened = false
+
+var _library = DynamicLibrary()
+var _no_flags = 0
+var _text_format = 1
+var _no_names: Long = 0
+var _text_room = 64
+
+func XkbCommon() {
+    opened = _library.load_file("libxkbcommon.so.0")
+    _library.declarations["new_context"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_context_new",
+        [
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["keymap_from_text"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_keymap_new_from_string",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("text", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("format", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["keymap_from_names"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_keymap_new_from_names",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("names", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["key_repeats"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_keymap_key_repeats",
+        [
+            DynamicLibrary.Argument("keymap", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("key", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["new_state"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_state_new",
+        [
+            DynamicLibrary.Argument("keymap", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["update_mask"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_state_update_mask",
+        [
+            DynamicLibrary.Argument("state", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("depressed", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("latched", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("locked", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("depressed_layout", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("latched_layout", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("locked_layout", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["update_key"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_state_update_key",
+        [
+            DynamicLibrary.Argument("state", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("key", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("direction", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["text_of_key"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_state_key_get_utf8",
+        [
+            DynamicLibrary.Argument("state", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("key", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CLong),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["symbol_of_key"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_state_key_get_one_sym",
+        [
+            DynamicLibrary.Argument("state", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("key", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["compose_table"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_compose_table_new_from_locale",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("locale", String),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["compose_state"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_compose_state_new",
+        [
+            DynamicLibrary.Argument("table", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["compose_feed"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_compose_state_feed",
+        [
+            DynamicLibrary.Argument("state", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("symbol", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["compose_status"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_compose_state_get_status",
+        [
+            DynamicLibrary.Argument("state", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["composed_text"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_compose_state_get_utf8",
+        [
+            DynamicLibrary.Argument("state", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CLong),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["compose_reset"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_compose_state_reset",
+        [
+            DynamicLibrary.Argument("state", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["release_state"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_state_unref",
+        [
+            DynamicLibrary.Argument("state", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["release_keymap"] = DynamicLibrary.FunctionDeclaration(
+        "xkb_keymap_unref",
+        [
+            DynamicLibrary.Argument("keymap", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+}
+
+func new_context(): Long {
+    var call = DynamicLibrary.Call(_library.declarations["new_context"])
+    call.arguments["flags"] = _no_flags
+    return call.call()
+}
+
+func keymap_from_text(context: Long, text: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["keymap_from_text"])
+    call.arguments["context"] = context
+    call.arguments["text"] = text
+    call.arguments["format"] = _text_format
+    call.arguments["flags"] = _no_flags
+    return call.call()
+}
+
+func default_keymap(context: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["keymap_from_names"])
+    call.arguments["context"] = context
+    call.arguments["names"] = _no_names
+    call.arguments["flags"] = _no_flags
+    return call.call()
+}
+
+func key_repeats(keymap: Long, key: Integer): Boolean {
+    var call = DynamicLibrary.Call(_library.declarations["key_repeats"])
+    call.arguments["keymap"] = keymap
+    call.arguments["key"] = key
+    var answer: Integer = call.call()
+    return answer != 0
+}
+
+func new_state(keymap: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["new_state"])
+    call.arguments["keymap"] = keymap
+    return call.call()
+}
+
+func update_mask(state: Long, depressed: Integer, latched: Integer, locked: Integer, layout: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["update_mask"])
+    call.arguments["state"] = state
+    call.arguments["depressed"] = depressed
+    call.arguments["latched"] = latched
+    call.arguments["locked"] = locked
+    call.arguments["depressed_layout"] = 0
+    call.arguments["latched_layout"] = 0
+    call.arguments["locked_layout"] = layout
+    var changed: Integer = call.call()
+    fallback changed >= 0
+}
+
+func update_key(state: Long, key: Integer, is_down: Boolean) {
+    var direction = 0
+    if is_down {
+        direction = 1
+    }
+    var call = DynamicLibrary.Call(_library.declarations["update_key"])
+    call.arguments["state"] = state
+    call.arguments["key"] = key
+    call.arguments["direction"] = direction
+    var changed: Integer = call.call()
+    fallback changed >= 0
+}
+
+func text_of_key(state: Long, key: Integer): String {
+    var room = DynamicLibrary.CBuffer(_text_room)
+    var size: Long = _text_room
+    var call = DynamicLibrary.Call(_library.declarations["text_of_key"])
+    call.arguments["state"] = state
+    call.arguments["key"] = key
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    var written: Integer = call.call()
+    fallback written > 0 and written < _text_room
+    room.count = written
+    var text: String? = room
+    fallback text
+    return text
+}
+
+func symbol_of_key(state: Long, key: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["symbol_of_key"])
+    call.arguments["state"] = state
+    call.arguments["key"] = key
+    return call.call()
+}
+
+func compose_state(context: Long, locale: String): Long {
+    var call = DynamicLibrary.Call(_library.declarations["compose_table"])
+    call.arguments["context"] = context
+    call.arguments["locale"] = locale
+    call.arguments["flags"] = _no_flags
+    var table: Long = call.call()
+    fallback table != 0
+    var making = DynamicLibrary.Call(_library.declarations["compose_state"])
+    making.arguments["table"] = table
+    making.arguments["flags"] = _no_flags
+    return making.call()
+}
+
+func compose_feed(state: Long, symbol: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["compose_feed"])
+    call.arguments["state"] = state
+    call.arguments["symbol"] = symbol
+    var fed: Integer = call.call()
+    fallback fed != 0
+    var asking = DynamicLibrary.Call(_library.declarations["compose_status"])
+    asking.arguments["state"] = state
+    return asking.call()
+}
+
+func composed_text(state: Long): String {
+    var room = DynamicLibrary.CBuffer(_text_room)
+    var size: Long = _text_room
+    var call = DynamicLibrary.Call(_library.declarations["composed_text"])
+    call.arguments["state"] = state
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    var written: Integer = call.call()
+    fallback written > 0 and written < _text_room
+    room.count = written
+    var text: String? = room
+    fallback text
+    return text
+}
+
+func compose_reset(state: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["compose_reset"])
+    call.arguments["state"] = state
+    call.call()
+}
+
+func release_state(state: Long) {
+    fallback state != 0
+    var call = DynamicLibrary.Call(_library.declarations["release_state"])
+    call.arguments["state"] = state
+    call.call()
+}
+
+func release_keymap(keymap: Long) {
+    fallback keymap != 0
+    var call = DynamicLibrary.Call(_library.declarations["release_keymap"])
+    call.arguments["keymap"] = keymap
+    call.call()
+}
