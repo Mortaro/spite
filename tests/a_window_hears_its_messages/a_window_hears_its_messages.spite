@@ -1,0 +1,58 @@
+# ../../../spite_documentation/standard_library.md#window
+
+var console = Console()
+var user = Windows.User32()
+
+var _key_down = 256
+var _character = 258
+var _left_down = 513
+var _wheel = 522
+var _close = 16
+var _letter_a: Long = 65
+var _scan_code_of_a: Long = 1966081
+var _e_with_acute: Long = 233
+var _high_half: Long = 55357
+var _low_half: Long = 56832
+var _place: Long = 1310730
+var _one_notch: Long = 7864320
+var _width = 320
+var _height = 200
+
+func AWindowHearsItsMessages() {
+    var window = Window("first title", _width, _height)
+    console.print("open:", window.is_open, "size:", window.width, window.height)
+    window.title = "second title"
+    console.print("title:", window.title)
+    console.print("scale:", window.scale > 0.0)
+    var no_word: Long = 0
+    var handle = window.native_window
+    crash user.post_message(handle, _key_down, _letter_a, _scan_code_of_a)
+    crash user.post_message(handle, _character, _e_with_acute, no_word)
+    crash user.post_message(handle, _character, _high_half, no_word)
+    crash user.post_message(handle, _character, _low_half, no_word)
+    crash user.post_message(handle, _left_down, 0, _place)
+    crash user.post_message(handle, _wheel, _one_notch, no_word)
+    crash user.post_message(handle, _close, 0, no_word)
+    var heard = window.wait_for_events()
+    heard.each(show)
+    window.resize(_width * 2, _height)
+    var resized = window.events()
+    var heard_the_size = resized.count() > 0
+    console.print("resized to:", window.width, window.height, heard_the_size)
+    window.close()
+    console.print("open:", window.is_open)
+}
+
+func show(event: Window.Event) {
+    if event.kind == 'key_pressed' {
+        console.print("key pressed:", event.key, event.scan_code, event.is_repeat)
+    } else if event.kind == 'text_typed' {
+        console.print("text typed:", event.text)
+    } else if event.kind == 'pointer_pressed' {
+        console.print("pointer pressed:", event.button, event.x, event.y)
+    } else if event.kind == 'wheel_turned' {
+        console.print("wheel turned:", event.delta_x, event.delta_y)
+    } else if event.kind == 'close_asked' {
+        console.print("close asked")
+    }
+}

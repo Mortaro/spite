@@ -68,6 +68,13 @@ A test whose `runs_on.txt` says `windows` runs on Windows as any test and is cou
 (`runner.exe --linux` and `runner/suite_on_linux.sh`), without being built: a test that starts a development build
 with live reload, which Linux does not have yet (spite_compiler#297).
 
+### A test on Windows listens only on loopback
+
+A test that runs on Windows never listens on an address other than loopback (`listen_locally`, `127.0.0.1` or `::1`):
+Windows Defender Firewall asks once for every executable that does, and every worktree builds its tests at a new path,
+so each suite would wait on a prompt no one is there to answer (spite_spec#9). A test that needs every address, like
+tests/a_linux_server_listens_on_both_ip_versions, runs on Linux only.
+
 ### The suite on Linux
 
 `runner.exe --linux` (with `--tests=...` to choose, as always) builds each test of `tests/` for Linux instead of
