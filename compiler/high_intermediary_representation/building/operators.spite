@@ -2092,6 +2092,7 @@ func presence_asked_before(written: Compiler.Expression?): Compiler.Value? {
     var is_a_name = written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var is_a_member = written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     fallback is_a_name or is_a_member
+    fallback reads_only_present_targets(written)
     var value = values.value_of(written, null)
     fallback value.value_type.is_nullable
     var present_type = value.value_type.present()
@@ -2100,6 +2101,17 @@ func presence_asked_before(written: Compiler.Expression?): Compiler.Value? {
     fallback cast
     tell_a_presence_condition(written, present_type)
     return HighIntermediaryRepresentation.Values.PresenceTest(value)
+}
+
+func reads_only_present_targets(written: Compiler.Expression?): Boolean {
+    fallback written
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return true
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback reads_only_present_targets(written.target)
+    var target = values.value_of(written.target, null)
+    return not target.value_type.is_nullable
 }
 
 # ../../../../spite_documentation/control_flow.md#value-is-class
