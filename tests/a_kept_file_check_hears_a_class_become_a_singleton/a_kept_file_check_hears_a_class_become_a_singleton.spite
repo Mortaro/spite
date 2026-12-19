@@ -6,7 +6,7 @@ var warm_store = ".spite/warm_store"
 var cold_store = ".spite/cold_store"
 var hero_path = ".spite/checked_program/hero.spite"
 var main_path = ".spite/checked_program/checked_program.spite"
-var main_text = "var console = Console()\n\nfunc CheckedProgram() \{\n    var hero = Hero()\n    console.print(hero.name())\n}\n"
+var main_text = "var console = Console()\n\nfunc CheckedProgram() \{\n    var label = \"hero\"\n    var hero = Hero(label)\n    console.print(hero.name)\n}\n"
 
 # ../../../spite_compiler/compiler/cache/contract.md#the-checked-entry
 func AKeptFileCheckHearsAClassBecomeASingleton() {
@@ -18,12 +18,12 @@ func AKeptFileCheckHearsAClassBecomeASingleton() {
     make_the_folder(".spite")
     make_the_folder(folder)
     write_a_file(main_path, main_text)
-    write_a_file(hero_path, "func name(): String \{\n    return \"hero\"\n}\n")
+    write_a_file(hero_path, "var name: String\n\nfunc Hero(starting_name: String) \{\n    name = starting_name\n}\n")
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler
     var first = checked(compiler, "{here}/{warm_store}")
     var again = checked(compiler, "{here}/{warm_store}")
-    write_a_file(hero_path, "singleton\n\nfunc name(): String \{\n    return \"hero\"\n}\n")
+    write_a_file(hero_path, "singleton\n\nvar name: String\n\nfunc Hero(starting_name: String) \{\n    name = starting_name\n}\n")
     var warm = checked(compiler, "{here}/{warm_store}")
     var warm_main = read_a_file(main_path)
     write_a_file(main_path, main_text)
