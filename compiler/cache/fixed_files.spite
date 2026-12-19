@@ -5,6 +5,7 @@ var standard_library = Mapping.StandardLibrary()
 
 var library = Mapping.LibraryFile()
 var nothing = "nothing"
+var found_nothing = false
 
 var _version = 1
 
@@ -16,6 +17,7 @@ func fixed(
     symbols: Symbols.SymbolTable,
     is_its_parse: Boolean,
 ): List<Diagnostics.Problem> {
+    found_nothing = false
     var fixing = Fixes.AbstractSyntaxTree.EveryFix()
     var questions = Symbols.FileQuestions(symbols, tree.path)
     var early_key = early_key_of(tree, text, class_name)
@@ -29,22 +31,47 @@ func fixed(
         var answered_key = answered_key_of(early_key, record.questions, answers)
         var kept = cache.entry(answered_key)
         if kept {
+            found_nothing = true
             return fixing.fixed_with_the_tags(tree, class_name, symbols)
         }
     }
     var found = fixing.fixed_with_the_answers(tree, class_name, questions)
     if is_its_parse and found.is_empty() {
-        var asked = questions.asked
-        var key = answered_key_of(early_key, asked.questions, asked.answers)
-        var bytes = nothing.to_buffer()
-        cache.keep(key, bytes)
-        if not record {
-            cache.keep_record(early_key, asked)
-        }
+        found_nothing = true
+        keep_nothing_found(early_key, questions, record)
     }
     var tagged = fixing.fixed_with_the_tags(tree, class_name, symbols)
     tagged.each(found.append)
     return found
+}
+
+# contract.md#the-fixed-entry
+func keep_the_formatted(
+    again: AbstractSyntaxTree,
+    class_name: String,
+    symbols: Symbols.SymbolTable,
+    file_reading: FileReading,
+) {
+    fallback found_nothing
+    var file_key = file_reading.key_of(again, false)
+    fallback cache.entry(file_key)
+    var tree = file_reading.tree_of(again, false)
+    var early_key = early_key_of(tree, again.text, class_name)
+    var record = cache.record_of(early_key)
+    var questions = Symbols.FileQuestions(symbols, tree.path)
+    var fixing = Fixes.AbstractSyntaxTree.EveryFix()
+    var found = fixing.fixed_with_the_answers(tree, class_name, questions)
+    fallback found.is_empty()
+    keep_nothing_found(early_key, questions, record)
+}
+
+func keep_nothing_found(early_key: String, questions: Symbols.FileQuestions, record: Record?) {
+    var asked = questions.asked
+    var key = answered_key_of(early_key, asked.questions, asked.answers)
+    var bytes = nothing.to_buffer()
+    cache.keep(key, bytes)
+    fallback not record
+    cache.keep_record(early_key, asked)
 }
 
 # contract.md#the-fixed-entry

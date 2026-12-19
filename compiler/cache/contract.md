@@ -162,5 +162,9 @@ is rewritten relative to the file; its answer depends on the working folder, whi
   or the token fixes changed runs every fix.
 - The entry is written only when those fixes found nothing; on a hit the singleton marks are not written on the tree,
   since desugaring marks them again before anything reads them.
+- A file the read rewrote (formatted, or fixed by the tag fixes) is read again as written; when the first fixes found
+  nothing and the written text's file entry is kept, the same read runs those fixes on that entry's tree
+  (`keep_the_formatted`) and keeps the fixed entry of the written text, so the next build adds no entry
+  (`tests/a_formatted_file_is_cached_as_written`).
 - The tag fixes (`fixed_with_the_tags`: `same_tag_branches`, `default_prop`) read the tag's class and run on every
   read.

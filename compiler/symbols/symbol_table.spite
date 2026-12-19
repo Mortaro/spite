@@ -121,12 +121,15 @@ func read_one_class(class_file: Mapping.ClassFile) {
             own_namespace.found_problems.each(parsing.token_fixes.append)
         }
     }
-    var fixed = fixed_text(class_file, text, tree, is_generated, parsing.token_fixes)
+    var kept_fixes = Cache.FixedFiles()
+    var fixed = fixed_text(class_file, text, tree, is_generated, parsing.token_fixes, kept_fixes)
     if fixed != text {
         text = fixed
         var reparsing = parsing.again(text)
         tree = file_reading.tree_of(reparsing, false)
         parsing = reparsing
+        var formatted = parsing.again(text)
+        kept_fixes.keep_the_formatted(formatted, class_file.simple_name, this, file_reading)
     }
     var tokens = parsing.tokens
     var is_read_from_disk = parsing === first_parsing and not is_generated and not typed_texts.contains(class_file.path)
@@ -183,13 +186,13 @@ func fixed_text(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     is_generated: Boolean,
     token_fixes: List<Diagnostics.Problem>,
+    kept_fixes: Cache.FixedFiles,
 ): String {
     var fixing = Fixes.AbstractSyntaxTree.EveryFix()
     if not may_rewrite(class_file.path, is_generated) {
         return fixing.regrouped_text(this, class_file, text, tree, is_generated)
     }
     var is_its_parse = token_fixes.is_empty()
-    var kept_fixes = Cache.FixedFiles()
     var problems = kept_fixes.fixed(tree, text, class_file.simple_name, this, is_its_parse)
     var found = Diagnostics.Report()
     found.add_all(token_fixes)
