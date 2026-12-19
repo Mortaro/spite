@@ -196,7 +196,7 @@ func read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
         var hole = hole_of(argument)
         if hole is String {
             var fix = passed_directly(call, argument, hole)
-            refuse(argument, fix)
+            refuse_a_passed_hole(argument, fix)
         }
         read_expression(argument)
         index = index + 1
@@ -288,7 +288,26 @@ func printed(expression: Compiler.Expression?): String {
     return printer.text()
 }
 
+# ../../../../../spite_documentation/values_and_types.md#values-in-text
 func refuse(literal: Compiler.Expression?, fix: String) {
+    var hole = hole_expression_of(literal)
+    var present = Fixes.AbstractSyntaxTree.LoneHole.SurelyPresent()
+    fallback present.is_surely_present(walked, function_name, hole)
+    refuse_always(literal, fix)
+}
+
+# ../../../../../spite_documentation/style.md#one-call-per-line
+func refuse_a_passed_hole(literal: Compiler.Expression?, fix: String) {
+    var calls = Validators.AbstractSyntaxTree.CallArgument.Validator()
+    var hole = hole_expression_of(literal)
+    if calls.first_call_in(hole) {
+        refuse_always(literal, fix)
+        return
+    }
+    refuse(literal, fix)
+}
+
+func refuse_always(literal: Compiler.Expression?, fix: String) {
     var written = printed(literal)
     var text = "'{written}' is a text of one value and nothing else: {fix}"
     var problem = Diagnostics.Problem(path, line, text)
