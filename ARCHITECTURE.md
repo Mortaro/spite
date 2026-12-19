@@ -309,11 +309,16 @@ identical bytes.
 
 ### Checking the functions nobody calls
 
-Every function of the program's own classes outside a generic class is built in every build, called or not, so a
-mistake in it is refused the way one in a reached function is. One that takes a member a walk hands it (as
+Every function of the program's own classes outside a generic class is built in a build that checks everything
+(`--check`), called or not, so a mistake in it is refused the way one in a reached function is. Every other build
+refuses only in what the program reaches (D4540, spite_compiler#872): the plan hands the builder its
+`UnreachedChecking` (`BuildPlan.unreached_checking()`), `EveryFunctionChecked` for `--check`, else
+`ReachedFunctionsChecked`, which builds none of them. Until #872 part 4 names the flag that asks a build for both, the
+spec runner sets `SPITE_CHECKS_EVERY_FUNCTION=true` for conformance and docs tests, which `command_line` reads
+([DEVELOPMENT_BUILDS.md](DEVELOPMENT_BUILDS.md#a-test-asks-for-every-function-to-be-checked)). One that takes a member a walk hands it (as
 `check_the_unreached` says) is built per member walked, never on its own, and so is a wrapper, whose answer is its
-wrapped function's (`: wrapped.returns`): it is built per function it wraps. Every build, inspectable or not
-(D3740), checks them once the reached program is built (`Builder.check_the_unreached`), in the same
+wrapped function's (`: wrapped.returns`): it is built per function it wraps. A build that checks them, inspectable or not
+(D3740), does so once the reached program is built (`Builder.check_the_unreached`), in the same
 context, and then puts back everything the check made: `building/checkpoint.spite` remembers the context (the lists
 the builder only appends to are cut back to their length, a dictionary or a value is set back to a copy) and the
 built functions, and `building/model_checkpoint.spite` the program model (its classes and shapes, the fillers, members

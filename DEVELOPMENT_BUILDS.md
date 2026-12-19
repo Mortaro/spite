@@ -600,6 +600,17 @@ of a `type` is named by a digest of what it is, not by how many came before.
    after step 2a, and reads 0 since train nr6 (spite_compiler#864).
 4. **Cache on equals cache off.** Each check above runs once with an empty cache and once with a warm one.
 
+### A test asks for every function to be checked
+
+Since spite_compiler#872 part 1 (D4540), only `--check` builds the functions nothing calls for their mistakes
+(`BuildPlan.unreached_checking()`, [ARCHITECTURE.md](ARCHITECTURE.md#checking-the-functions-nobody-calls)); every
+other build refuses and fixes only what the program reaches. A conformance or docs test is about a rule, reached or
+not, and many of them also need what only a build finds (lowering, the proofs that run when the program is lowered),
+so the spec runner compiles them with `SPITE_CHECKS_EVERY_FUNCTION=true` in the environment. `command_line` reads it
+(`take_the_test_settings`) as the flag `checks_every_function`, and the plan then checks every function in that build
+too. It is a bridge for the tests alone: it lasts only until #872 part 4 names the flag that validates the whole
+codebase, which then takes its place in the runner, and it is not documented for programs.
+
 ## 10. Steps
 
 Each step lands alone, keeps release builds identical (check 1 above), and has its own timing check. Issues: the

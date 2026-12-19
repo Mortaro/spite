@@ -30,6 +30,7 @@ var follows_the_compared_flows = true
 var leaves_replaced_defaults_uncompared = true
 var watches_the_folders = false
 var checks_the_loaded_files = false
+var checks_every_function = false
 var reads_defaults_again = false
 var needs_the_fault_frames = false
 var reports_through_the_rescue = false
@@ -56,6 +57,7 @@ func decide(flags: Dictionary<String, String>) {
     follows_the_compared_flows = not holds
     leaves_replaced_defaults_uncompared = not holds
     is_lowered = flags["check"] != "true"
+    checks_every_function = not is_lowered or flags["checks_every_function"] == "true"
     translates_alone = is_lowered and swaps
     var asks_for_code = flags.contains("reload_at") or flags.contains("compile_server")
     reloads = asks_for_code and flags["writes_the_start"] != "true"
@@ -162,6 +164,14 @@ func program_reading(): Symbols.ProgramReading {
         return Symbols.EveryFile()
     }
     return Symbols.ReachedFiles()
+}
+
+# ../../ARCHITECTURE.md#checking-the-functions-nobody-calls
+func unreached_checking(): HighIntermediaryRepresentation.UnreachedChecking {
+    if checks_every_function {
+        return HighIntermediaryRepresentation.EveryFunctionChecked()
+    }
+    return HighIntermediaryRepresentation.ReachedFunctionsChecked()
 }
 
 # ../../../spite_documentation/repl.md#how-it-works

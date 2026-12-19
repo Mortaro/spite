@@ -3280,7 +3280,8 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   reads it, counted for the class that owns it (every `AttributeRead` of the high representation, whatever made
   it: the program's code, a template's walk, a writer of JSON or binary, `to_debug`), so another class's attribute
   of the same name never hides it. A function no call reaches counts the same way, from the functions
-  `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`). Code the
+  `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`) in a build that
+  checks every function (`--check`); in any other build it is not built, so it counts from the syntax tree as below. Code the
   builder does not build still counts from the syntax tree: a bare name as its own class's attribute, and `x.name`
   by name for every class, while a call `x.name()` counts only for an attribute holding a function, so an
   uncalled `list.count()` cannot hide a program's unread `count`; that is a function the unreached check skips (a generic class's, one taking a
