@@ -1576,6 +1576,20 @@ and writes back only its own slot. It may read anything no pass writes, and call
 passes down (`seen.each(note)`); a pass that takes a `fallback` runs in order. The body moves into a function of its own that each band runs
 over its positions; the counter ends at the list's count, as the loop leaves it.
 
+A pass may also keep its working state in the object whose function holds the loop, as a proof keeps what it learns
+about one function in its own attributes before going on to the next. That runs in bands when every attribute a pass
+writes there is written before the pass reads it, through every call on the same object: each band then works on a
+copy of the object, and the band that runs the list's last position writes those attributes back, so after the loop
+the object holds what the last pass left, as running in order leaves it. An attribute that some pass may leave
+unwritten must not be read after the loop before it is written again. The object must not be handed on (passed,
+kept or compared), and neither it nor what those attributes hold may have a `drop` that does work; otherwise the
+loop runs in order, and the optimization report names the attribute.
+
+A pass may read the list's other items when no pass changes an item, as a pass that counts how many of a list's
+texts start with its own reads them all. It may also name a singleton it only reads, as an object it makes often
+does in an attribute default, when the singleton's end at exit runs no `drop` and no call on it waits for the loop
+to end.
+
 **What is checked when it runs.** Two items may share a list a pass writes, so the loop first walks every item and
 everything a pass writes through it (only along attributes and items that can lead there) and checks each is held
 exactly once. Anything held twice runs the whole loop in order. Below the count at which bands pay, it runs in order
@@ -1644,6 +1658,71 @@ The singleton is written plainly; the compiler picks this form, and
 What you can observe: the time and the same output. A `--trace-fallbacks` build prints a banded loop's fallback
 lines when the loop ends, in the same order. A crash inside a band may report a ring without the fallbacks of the
 positions before it, as a banded crash may already be a later position's.
+
+### A pass may ask a singleton that remembers answers, and read files
+
+```spite
+singleton
+
+var known = Dictionary<String, Integer>()
+
+func length_of(name: String): Integer {
+    var found = known[name]
+    if found {
+        return found
+    }
+    var file_path: Path? = "shelf/{name}.txt"
+    crash file_path
+    var text = File(file_path).read_as_string()
+    crash text
+    var length = text.length()
+    known[name] = length
+    return length
+}
+```
+
+A pass in bands may call a function like `length_of`: one of a singleton that keeps earlier answers in a list or
+dictionary only its own functions make and use, by a key the function was given. Whatever the function writes, apart
+from those caches, it writes before reading it on each call, so the answer for a key is the same whichever band asks
+first. Bands reach the singleton, so it takes its lock, and two bands never run its functions at once. A pass may
+also read files (`read_as_string`, `read_as_buffer`, `read_buffer_at`, `byte_count`, `exists`, `last_written`):
+nothing in the bands writes them, and a band waits on a read as on any other wait. A pass that writes, removes or
+moves a file, or whose remembered answer has another effect, runs in order.
+
+A loop whose passes name a singleton runs in bands only when that singleton is already made as the loop starts;
+otherwise it runs in order, so the bands never make one.
+
+What you can observe: the time and the same output. Not in `--hot-reload`, `--repl` or `--development` builds.
+
+### A pass may append to a list its function made
+
+```spite
+func gather(items: List<Item>) {
+    var texts = List<String>()
+    var index = 0
+    while index < items.count() {
+        var item = items[index]
+        item.weigh()
+        texts.append("{item.number}:{item.sum}")
+        index = index + 1
+    }
+    var joined = texts.join(", ")
+    console.print(joined)
+}
+```
+
+A loop in bands may append to a list held by a local of its function when the function made the list there and
+only ever calls the list's own functions on it (it never hands the list on, assigns it or subscribes to it), and
+the loop only appends to it. Each chunk of positions a band takes appends to a list of its own; after the loop the
+chunks' lists are appended in the order of their positions, so the list ends as running in order leaves it.
+
+A list given as a parameter is gathered the same way when the loop only appends to it and the function never
+assigns the parameter. Any other list of its type the passes read could be the same list, so each must be one a pass
+made, or a place outside the loop (a local, `this`, or an attribute of one that no pass writes); when the loop
+starts, it runs as one band if one of those places holds the very list it appends to. A list held by an attribute,
+or appended to by a function the pass calls, still keeps the loop in order.
+
+What you can observe: the time and the same output. Not in `--hot-reload`, `--repl` or `--development` builds.
 
 ### Calls in a row that only compute a number run at once
 
