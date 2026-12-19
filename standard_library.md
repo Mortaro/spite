@@ -60,7 +60,7 @@ code when a reload or a REPL line first reaches it.
 | `Udp.Server`, `Udp.Client`, `Udp.Datagram` | UDP datagrams over IPv4 and IPv6 | [below](#udp) |
 | `Http.Server`, `Http.Client`, `Http.Request`, `Http.Response` | HTTP/1.1, connections kept alive | [below](#http) |
 | `WebSocket.Client`, `WebSocket.Server`, `WebSocket.Connection`, `WebSocket.Message` | WebSocket (RFC 6455) over an HTTP upgrade: text and binary messages both ways, ping and close | [below](#websocket) |
-| `Window`, `Window.Event` | a window of the system's desktop (user32 on Windows; Linux is not written yet), its keyboard, pointer and size events, pointer lock and native handles for a graphics package | [below](#window) |
+| `Window`, `Window.Event` | a window of the system's desktop (user32 on Windows, Wayland on Linux), its keyboard, pointer and size events, pointer lock and native handles for a graphics package | [below](#window) |
 | `Base64`, `Deflate`, `Zlib`, `Gzip` | bytes as base64 and base64url text; bytes compressed as raw DEFLATE, zlib and gzip | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `Cryptography.Sha256`, `Cryptography.SecureRandom`, `Cryptography.Argon2` | SHA-256 and HMAC-SHA256; bytes from the operating system's secure random source; password hashes as PHC strings, which wait like a sleep | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `DynamicLibrary` | call a native library | [foreign_libraries.md](foreign_libraries.md) |
@@ -1533,9 +1533,8 @@ Inside a state machine the compiler writes, `receive()`, `accept` and `connect` 
 
 ## Window
 
-A `Window` is a window of the system's own desktop, made with user32 on Windows; on Linux it is not written yet
-(Wayland is next). It is a plain object a
-program makes and keeps; the program draws into it with a graphics package of its own, which reaches the window
+A `Window` is a window of the system's own desktop, made with user32 on Windows and with Wayland on Linux
+([a window on Linux](#a-window-on-linux)). It is a plain object a program makes and keeps; the program draws into it with a graphics package of its own, which reaches the window
 through its native handles. A window opens hidden, so a program can fill it before anyone sees it.
 
 ```gdscript
@@ -1575,6 +1574,7 @@ func Viewer() {
 | `lock_pointer()`, `unlock_pointer()`, `is_pointer_locked` | [pointer lock](#pointer-lock) |
 | `close()`, `is_open` | closes it; a window is also closed when the program lets go of it |
 | `native_window`, `native_instance: Long` | Windows: the `HWND` and `HINSTANCE`, for a Vulkan surface (`vkCreateWin32SurfaceKHR`) |
+| `native_display`, `native_surface: Long` | Linux: the `wl_display*` and `wl_surface*`, for a Vulkan surface (`vkCreateWaylandSurfaceKHR`) |
 
 Closing is the program's choice: the system's close button only sends `'close_asked'`, and the window stays until
 `close()`. While the person drags the window's border, Windows runs its own loop until the drag ends; the window
@@ -1605,6 +1605,26 @@ same on every layout's place, and a text field reads `'text_typed'`.
 `lock_pointer()` hides the pointer, keeps it inside the window, and reports the mouse's raw movement as
 `'pointer_moved_by'` events, which keep coming at the screen's edge: what a first-person camera reads.
 `unlock_pointer()` gives the pointer back. The lock holds while the window has focus, and comes back with it.
+
+### A window on Linux
+
+On Linux a `Window` is a Wayland window: the library loads `libwayland-client.so.0` and opens an `xdg-shell` toplevel
+on the compositor `WAYLAND_DISPLAY` names, so the program needs a Wayland desktop (GNOME, KDE Plasma, Sway, Weston, ...)
+and runs on none without one; under X11 alone, `is_open` is `false`. It reads the keyboard with
+`libxkbcommon.so.0` and draws the pointer's arrow with `libwayland-cursor.so.0`, which every Wayland desktop ships. A
+window shows black until the program draws into its surface.
+
+Wayland leaves a few things to the program, and the library does them the way Windows would:
+
+- **Sizes** are in the desktop's own pixels, the ones `x` and `y` count in. A display at scale `2.0` keeps the
+  window's `width` and `height` and sends `'scale_changed'`; a program draws `width * scale` by `height * scale`
+  pixels for sharp output.
+- **Keys** repeat in the library, at the pace the desktop asks, and the repeats come as `'key_pressed'` with
+  `is_repeat`. `scan_code` is the Linux key code (`30` for the place of `'letter_a'`), and the keyboard layout and dead
+  keys go through the desktop's own keymap, so `'text_typed'` gives the same text a terminal would.
+- **Pointer lock** uses the desktop's pointer-constraints and relative-pointer protocols; on a desktop without them,
+  the pointer stays free and no `'pointer_moved_by'` comes.
+- **Minimizing** asks the desktop, which may say no without telling: Wayland gives a program no way to see it.
 
 ## Bytes are a `Buffer`
 
