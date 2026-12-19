@@ -257,7 +257,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
 11. `replaced_defaults`: the defaults a constructor replaces and those only left-out defaults read, trimmed for that
    constructor, and the slots it hands a fresh object (`HighProgram.trimmed_defaults`, `trimmed_keys`,
    `fresh_by_constructor`); also those a function assigns on a local right after making it, before reading it,
-   trimmed for that making (`MakeObject.trimmed_defaults_key`).
+   trimmed for that making (`MakeObject.trimmed_defaults_key`), and the quiet ones of the object a conversion or a
+   preset that names no `this` is called on.
 12. `taken_parameters`: the parameters a function keeps, which its callers hand over without counting
    (`HighProgram.taken_parameters`).
 13. `embedded_attributes`: an object only its holder holds lives inside it (into `HighProgram.layout`).

@@ -42,6 +42,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     note_the_fresh_slots()
     if not trims_each_constructor_alone {
         trim_after_the_makings()
+        trim_the_unread_receivers()
     }
     high.trimmed_defaults = trimmed
     high.trimmed_keys = trimmed_keys
@@ -103,6 +104,20 @@ func trim_until_nothing_more_is_left_out(asked: HighIntermediaryRepresentation.Q
 func trim_after_the_makings() {
     crash program
     var found = WritesAfterMaking(program)
+    var index = 0
+    while index < found.makings.count() {
+        var made = found.makings[index]
+        var written = found.written_after[index]
+        crash written
+        trim_for_a_making(made, written)
+        index = index + 1
+    }
+}
+
+# ../../../OPTIMIZATIONS.md#a-receiver-nothing-reads-is-made-without-its-defaults
+func trim_the_unread_receivers() {
+    crash program
+    var found = UnreadReceivers(program)
     var index = 0
     while index < found.makings.count() {
         var made = found.makings[index]
