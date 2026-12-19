@@ -3077,7 +3077,9 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   attribute is a read of that attribute on the receiver. It is refused when no class fills the shape, a class fills it
   with a function the compiler supplies, or an attribute fills a member that is handed arguments. Turning an object the pass made
   into a shape keeps it the pass's own (`into_shape` of a fresh object is fresh); an object the pass did not make is
-  refused when it becomes a shape, since its shape may reach what the bands share.
+  refused when it becomes a shape, since its shape may reach what the bands share. A shared value of a shape may be
+  another band's element only when a class that fills the shape is the element's class, so reading a shared shape
+  that only other classes fill is a plain shared read.
 - **Buys**: bands for passes whose objects hold a shape chosen when they are made, such as a `LoweredProgram`'s
   `header`, `rescue` and `check_pointing`, which the plan picks once (D4531) and the low passes read per function.
 - **Missing**: a shape value the pass did not make; a member a function the compiler supplies fills.
