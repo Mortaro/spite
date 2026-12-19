@@ -121,7 +121,8 @@ func kept_value_of(
     name: String,
     statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
 ): Compiler.Statement? {
-    if context.kept_attribute_values[name] is String {
+    var kept_value = context.kept_attribute_values[name]
+    if kept_value is String {
         context.kept_attribute_values.remove_at(name)
     }
     var declared = declared_value_of(statement)
@@ -261,7 +262,8 @@ func is_an_index_into(written: Compiler.Expression?, walk: AbstractSyntaxTree.Wa
 }
 
 func forget_a_declaration(name: String) {
-    if context.named_attribute_locals[name] is List<String> {
+    var named_locals = context.named_attribute_locals[name]
+    if named_locals is List<String> {
         context.named_attribute_locals.remove_at(name)
     }
     var listing = context.attribute_listings.index_of(name)
@@ -497,7 +499,8 @@ func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_
         var wrappings = Wrappings(context, values)
         return wrappings.ran_through(call_name, holder_key)
     }
-    if context.known_foreign_symbols[call_name] is String {
+    var foreign_symbol = context.known_foreign_symbols[call_name]
+    if foreign_symbol is String {
         var declarations = LibraryDeclarations(context, values)
         return declarations.ran_named(call, call_name)
     }
