@@ -2087,6 +2087,22 @@ func migrates_presence(): Boolean {
 }
 
 # ../../../../spite_documentation/control_flow.md#value-is-class
+func presence_asked_before(written: Compiler.Expression?): Compiler.Value? {
+    fallback migrates_presence()
+    var is_a_name = written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var is_a_member = written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback is_a_name or is_a_member
+    var value = values.value_of(written, null)
+    fallback value.value_type.is_nullable
+    var present_type = value.value_type.present()
+    fallback not context.is_boolean(present_type)
+    var cast = boolean_cast_of(present_type)
+    fallback cast
+    tell_a_presence_condition(written, present_type)
+    return HighIntermediaryRepresentation.Values.PresenceTest(value)
+}
+
+# ../../../../spite_documentation/control_flow.md#value-is-class
 func tell_a_presence_condition(expression: Compiler.Expression?, present_type: Model.Type) {
     var printer = Printers.Spite.ExpressionPrinter(expression)
     var shown = context.shown(present_type)
