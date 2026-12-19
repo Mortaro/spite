@@ -1,0 +1,81 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/checked_program"
+var warm_store = ".spite/warm_store"
+var cold_store = ".spite/cold_store"
+var hero_path = ".spite/checked_program/hero.spite"
+var main_path = ".spite/checked_program/checked_program.spite"
+var main_text = "var console = Console()\n\nfunc CheckedProgram() \{\n    var hero = Hero()\n    console.print(hero.name())\n}\n"
+
+# ../../../spite_compiler/compiler/cache/contract.md#the-checked-entry
+func AKeptFileCheckHearsAClassBecomeASingleton() {
+    var here = program.working_directory()
+    crash here
+    remove_the_folder(warm_store)
+    remove_the_folder(cold_store)
+    remove_the_folder(folder)
+    make_the_folder(".spite")
+    make_the_folder(folder)
+    write_a_file(main_path, main_text)
+    write_a_file(hero_path, "func name(): String \{\n    return \"hero\"\n}\n")
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var first = checked(compiler, "{here}/{warm_store}")
+    var again = checked(compiler, "{here}/{warm_store}")
+    write_a_file(hero_path, "singleton\n\nfunc name(): String \{\n    return \"hero\"\n}\n")
+    var warm = checked(compiler, "{here}/{warm_store}")
+    var warm_main = read_a_file(main_path)
+    write_a_file(main_path, main_text)
+    var cold = checked(compiler, "{here}/{cold_store}")
+    var cold_main = read_a_file(main_path)
+    console.print("checked cleanly", first == "0:", "kept the same", again == first)
+    console.print("warm answers as cold", warm == cold, "fixed alike", warm_main == cold_main)
+    console.print("the singleton is heard", warm != first or warm_main != main_text)
+}
+
+func checked(compiler: String, store_path: String): String {
+    var arguments = ["--check", "--release"]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = folder
+    checking.environment_variables["CACHE_PATH"] = store_path
+    var code = checking.run()
+    crash code
+    var output = checking.read_output_as_string()
+    crash output
+    return "{code}:{output}"
+}
+
+func read_a_file(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text
+    return text
+}
+
+func make_the_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func remove_the_folder(path: String) {
+    var removed_path: Path? = path
+    crash removed_path
+    var removed = Directory(removed_path)
+    if removed.exists() {
+        crash removed.remove_all()
+    }
+}
+
+func write_a_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
