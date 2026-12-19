@@ -350,6 +350,24 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/a_drop_in_a_cycle_through_drops_runs_anywhere, conformance/a_drop_made_by_a_foreign_callback_runs_anywhere,
   tests/hot_reload_takes_back_a_proof_a_local_drop_gave.
 
+### A drop of an object a singleton keeps never runs
+
+- **Status**: built, for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: a singleton lives as long as the program, so an object made straight into one of its attributes by the
+  attribute's default (`var watcher = FileSystemWatcher()` in a `singleton`) is never let go while the program runs
+  when nothing writes that attribute again, by its name or through a shape. When every object of a class is made
+  that way, the class's `drop()` never runs at a call, and no call counts it.
+- **Buys**: a development build proves what a release build proves. Its hot reload keeps a `FileSystemWatcher` in
+  the `HotReload` singleton, whose drop reaches a write of a list's length; counted at every call, it took back every
+  proof of a list read through a getter (`if names.first is String { return names.first }`), in development builds
+  only (D4530).
+- **Falls back**: a class made any other way, or kept in an attribute something writes again, keeps its drop as
+  [A drop whose objects stay where they are made runs only there](#a-drop-whose-objects-stay-where-they-are-made-runs-only-there)
+  decides it.
+- **Lives in**: `high_intermediary_representation/local_drops.spite` (`is_kept_for_the_run`, `kept_making`), asked by
+  `assignments.spite` (`read_a_function`).
+- **Checked by**: tests/a_drop_a_singleton_keeps_keeps_a_proof.
+
 ### An assignment lets go of what it overwrites
 
 - **Status**: built (spite_compiler#924), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).

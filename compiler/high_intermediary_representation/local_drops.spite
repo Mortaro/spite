@@ -11,6 +11,10 @@ var walked_made = List<String>()
 var walked_escapes = List<String>()
 var walked_starts = List<String>()
 var walked_locals = Dictionary<String, List<String>>()
+var walked_name = ""
+var kept_into = Dictionary<String, List<String>>()
+var made_otherwise = List<String>()
+var written_attributes = List<String>()
 
 # ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 func read(model: Model.ProgramModel, functions: List<HighFunction>) {
@@ -56,6 +60,21 @@ func drops_made_by(function_key: String): List<String> {
         index = index + 1
     }
     return found
+}
+
+# ../../PROOFS.md#a-drop-of-an-object-a-singleton-keeps-never-runs
+func is_kept_for_the_run(class_key: String): Boolean {
+    fallback not made_otherwise.contains(class_key)
+    var kept = kept_into[class_key]
+    fallback kept is List<String>
+    return kept.all(is_never_written_again)
+}
+
+func is_never_written_again(attribute_key: String): Boolean {
+    var parts = attribute_key.split(".")
+    var name = parts.last
+    crash name is String
+    return not written_attributes.contains(attribute_key) and not written_attributes.contains("?.{name}")
 }
 
 func drop_keys(): List<String> {
@@ -157,6 +176,7 @@ func holds_a_plain_value(attribute: Model.AttributeModel): Boolean {
 func walk_a_function(function: HighFunction) {
     var key = function.function.key()
     walked_owner = function.function.owner
+    walked_name = function.function.name
     walked_made = List<String>()
     walked_escapes = List<String>()
     walked_starts = List<String>()
@@ -179,8 +199,8 @@ func walk_a_statement(statement: Compiler.Statement) {
     switch statement {
         Statements.Declare: walk_a_kept_value(statement.name, statement.value)
         Statements.Assign: walk_a_kept_value(statement.name, statement.value)
-        Statements.Assign.Attribute: walk_a_write_through(statement.object, statement.value)
-        Statements.Assign.ThroughShape: walk_a_write_through(statement.object, statement.value)
+        Statements.Assign.Attribute: walk_an_attribute_write(statement)
+        Statements.Assign.ThroughShape: walk_a_write_through_a_shape(statement)
         Statements.Evaluate: walk_a_value(statement.value)
         Statements.Return: walk_a_value(statement.value)
         Statements.If: walk_an_if(statement)
@@ -196,6 +216,7 @@ func walk_a_kept_value(name: String, value: Compiler.Value?) {
     if value.class == Values.MakeObject {
         var class_key = value.value_type.name
         note_once(walked_made, class_key)
+        note_once(made_otherwise, class_key)
         if not walked_locals.contains(name) {
             var fresh = List<String>()
             walked_locals[name] = fresh
@@ -207,6 +228,43 @@ func walk_a_kept_value(name: String, value: Compiler.Value?) {
         return
     }
     walk_a_value(value)
+}
+
+# ../../PROOFS.md#a-drop-of-an-object-a-singleton-keeps-never-runs
+func walk_an_attribute_write(write: Statements.Assign.Attribute) {
+    var attribute_key = "{write.attribute.owner}.{write.attribute.name}"
+    var made = kept_making(write)
+    if made is Values.MakeObject {
+        var class_key = made.value_type.name
+        if not kept_into.contains(class_key) {
+            var fresh = List<String>()
+            kept_into[class_key] = fresh
+        }
+        var kept = kept_into[class_key]
+        crash kept is List<String>
+        note_once(kept, attribute_key)
+        made.arguments.each(walk_a_value)
+        return
+    }
+    note_once(written_attributes, attribute_key)
+    walk_a_write_through(write.object, write.value)
+}
+
+# ../../PROOFS.md#a-drop-of-an-object-a-singleton-keeps-never-runs
+func kept_making(write: Statements.Assign.Attribute): Values.MakeObject? {
+    fallback walked_name == "_attribute_defaults"
+    var object = write.object
+    fallback object and object.class == Values.ThisRead
+    var model = program_model.class_named(walked_owner)
+    fallback model and model.is_singleton
+    var made = write.value
+    fallback made and made.class == Values.MakeObject
+    return made
+}
+
+func walk_a_write_through_a_shape(write: Statements.Assign.ThroughShape) {
+    note_once(written_attributes, "?.{write.member}")
+    walk_a_write_through(write.object, write.value)
 }
 
 # ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
@@ -321,6 +379,7 @@ func note_a_shape_start(work: Values.ShapeCall) {
 func walk_a_loose_making(made: Values.MakeObject) {
     var class_key = made.value_type.name
     note_once(walked_made, class_key)
+    note_once(made_otherwise, class_key)
     note_once(walked_escapes, class_key)
     made.arguments.each(walk_a_value)
 }
