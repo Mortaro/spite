@@ -766,9 +766,10 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
             reads_through_a_getter = not accessors.reads_its_storage(getter, attribute)
         }
     }
+    var printer = Printers.Spite.ExpressionPrinter(member)
+    var path = printer.text()
     if reads_through_a_getter and getter {
-        var getter_printer = Printers.Spite.ExpressionPrinter(member)
-        return getter_read(getter, target, getter_printer.text())
+        return getter_read(getter, target, path)
     }
     var lists_its_attributes = not attribute and member.name == "attributes"
     var is_stored_inline = target.value_type.kind == 'scalar' or target.value_type.name == "String"
@@ -810,8 +811,6 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         return scalar_attribute(target, attribute)
     }
     var read = HighIntermediaryRepresentation.Values.AttributeRead(target, attribute)
-    var printer = Printers.Spite.ExpressionPrinter(member)
-    var path = printer.text()
     return narrowed(read, path)
 }
 
