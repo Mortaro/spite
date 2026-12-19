@@ -74,12 +74,6 @@ var classes_of_the_made = Dictionary<String, String>()
 var constructed_classes = Dictionary<String, String>()
 var known_classes = Dictionary<String, ClassModel>()
 var held_back_without_null = List<String>()
-var step = 1
-var changed_at = Dictionary<String, Integer>()
-var read_at = Dictionary<String, Integer>()
-var asked = Dictionary<String, Dictionary<String, Boolean>>()
-var asking = Dictionary<String, Boolean>()
-var summary_counts = Dictionary<String, Integer>()
 
 func holds_no_count(program: ProgramModel, attribute: AttributeModel): Boolean {
     var key = "{attribute.owner}.{attribute.name}"
@@ -201,13 +195,6 @@ func summarize_a_function(function: FunctionModel) {
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
     var summary_key = summary_key_of(function)
     summarized_functions[summary_key] = function
-    if expands_while_summarizing and reads_the_same(summary_key) {
-        keep_the_last_summary(summary_key)
-        return
-    }
-    if expands_while_summarizing {
-        start_asking(summary_key)
-    }
     summarizing_name = summary_key
     start_reading(function, declaration)
     summarizing_name = ""
@@ -230,77 +217,9 @@ func summarize_a_function(function: FunctionModel) {
     if summary.count() != known_count {
         changed_names.append(summary_key)
     }
-    summary_counts[summary_key] = summary.count()
-    fallback not summary.is_empty()
-    var is_new = true
-    if known {
-        is_new = not is_the_same_summary(known, summary)
+    if not summary.is_empty() {
+        summaries[summary_key] = summary
     }
-    if is_new {
-        note_a_change(summary_key)
-    }
-    summaries[summary_key] = summary
-}
-
-# ../../PROOFS.md#a-function-is-read-again-only-when-what-it-asked-changed
-func reads_the_same(summary_key: String): Boolean {
-    fallback read_at.contains(summary_key)
-    var started = read_at[summary_key]
-    crash started
-    var asked_keys = asked[summary_key]
-    crash asked_keys
-    var keys = asked_keys.keys()
-    var index = 0
-    while index < keys.count() {
-        var key = keys[index]
-        var changed = changed_at[key]
-        if changed {
-            fallback changed <= started
-        }
-        index = index + 1
-    }
-    return true
-}
-
-func keep_the_last_summary(summary_key: String) {
-    var known_count = 0
-    var known = summaries[summary_key]
-    if known {
-        known_count = known.count()
-    }
-    var last_count = summary_counts[summary_key]
-    if last_count != known_count {
-        changed_names.append(summary_key)
-    }
-}
-
-func start_asking(summary_key: String) {
-    read_at[summary_key] = step
-    asking = Dictionary<String, Boolean>()
-    asked[summary_key] = asking
-}
-
-func note_asked(key: String) {
-    fallback is_summarizing and expands_while_summarizing
-    asking[key] = true
-}
-
-func note_a_change(key: String) {
-    step = step + 1
-    changed_at[key] = step
-}
-
-func is_the_same_summary(known: List<BackReferenceStore>, summary: List<BackReferenceStore>): Boolean {
-    fallback known.count() == summary.count()
-    var index = 0
-    while index < known.count() {
-        var old = known[index]
-        var store = summary[index]
-        var is_the_same = old.holder == store.holder and old.attribute == store.attribute and old.value == store.value
-        fallback is_the_same and old.is_left_out == store.is_left_out
-        index = index + 1
-    }
-    return true
 }
 
 # ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
@@ -337,9 +256,6 @@ func class_of_key(key: String): String {
 func class_of_a_head(head: String): String {
     if head == "this" {
         return reading_class
-    }
-    if head.starts_with("#") {
-        note_asked(head)
     }
     var known = classes_of_the_made[head]
     if head.starts_with("#") and known {
@@ -462,7 +378,6 @@ func expand_a_call(name: String, receiver_key: String, arguments: List<Compiler.
         note_a_caller(summary_key)
     }
     fallback expands_while_summarizing or not is_summarizing
-    note_asked(summary_key)
     var summary = summaries[summary_key]
     fallback summary
     var argument_keys = arguments.map(key_of)
@@ -923,10 +838,6 @@ func note_the_class_made(made: String, name: String) {
     fallback named_counts[name] == 1
     var made_class = constructed_classes[name]
     fallback made_class
-    var known = classes_of_the_made[made]
-    if known != made_class {
-        note_a_change(made)
-    }
     classes_of_the_made[made] = made_class
 }
 
