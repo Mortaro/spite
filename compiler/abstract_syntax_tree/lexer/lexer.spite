@@ -31,9 +31,9 @@ func tokens_of(): List<AbstractSyntaxTree.Tokens.Token> {
 
 func read_all_tokens() {
     skip_a_byte_order_mark()
-    while not at_end() {
+    while not at_end {
         skip_layout()
-        if not at_end() {
+        if not at_end {
             read_token()
         }
     }
@@ -59,7 +59,7 @@ func skip_layout() {
 }
 
 func layout_here(): Boolean {
-    fallback not at_end()
+    fallback not at_end
     var code = code_here()
     return is_space(code) or code == 35
 }
@@ -76,7 +76,7 @@ func skip_one_layout() {
 func skip_comment() {
     var start = line
     var start_position = position + 1
-    while not at_end() and not a_line_ends_here() {
+    while not at_end and not a_line_ends_here() {
         step()
     }
     var written = source.slice(start_position, position)
@@ -290,7 +290,7 @@ func read_text() {
     var column_here = column
     var content = ""
     step()
-    while not at_end() {
+    while not at_end {
         var code = code_here()
         if ends_a_line(code) {
             keep_unread('text', content, "", start, column_here)
@@ -359,7 +359,7 @@ func read_one_letter(content: String): String {
 
 func move_to(where: Integer) {
     var keep_going = position < where
-    while keep_going and not at_end() {
+    while keep_going and not at_end {
         step()
         keep_going = position < where
     }
@@ -505,7 +505,7 @@ func read_markup_tag() {
     var reading = true
     while reading {
         skip_layout()
-        reading = not at_end() and not ends_a_tag(depth)
+        reading = not at_end and not ends_a_tag(depth)
         if reading {
             depth = depth_after_code(depth)
             read_token()
@@ -537,7 +537,7 @@ func read_markup_children() {
 }
 
 func read_one_markup_child(): Boolean {
-    fallback not at_end()
+    fallback not at_end
     var code = code_here()
     var next_code = code_after(1)
     if code == 60 and next_code == 47 {
@@ -595,7 +595,7 @@ func read_a_child_statement() {
     var reading = true
     while reading {
         skip_layout()
-        reading = not at_end() and (first or not ends_a_child_statement(depth))
+        reading = not at_end and (first or not ends_a_child_statement(depth))
         if reading {
             depth = depth_after_code(depth)
             read_token()
@@ -622,9 +622,9 @@ func read_markup_closing() {
 func read_markup_hole() {
     simple('open_brace')
     var depth = 1
-    while depth > 0 and not at_end() {
+    while depth > 0 and not at_end {
         skip_layout()
-        if not at_end() {
+        if not at_end {
             depth = depth_after_code(depth)
             read_token()
         }
@@ -635,7 +635,7 @@ func read_markup_text() {
     var start = line
     var column_here = column
     var content = ""
-    while not at_end() and not ends_markup_text() {
+    while not at_end and not ends_markup_text() {
         var so_far = content.trimmed
         if so_far.is_empty {
             start = line
@@ -749,12 +749,12 @@ func record(
     found.append(token)
 }
 
-func at_end(): Boolean {
+func get_at_end(): Boolean {
     return position >= source.length
 }
 
 func code_here(): Integer {
-    if at_end() {
+    if at_end {
         return -1
     }
     return source.byte_at(position)

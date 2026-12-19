@@ -247,7 +247,7 @@ func type_of_a_path(path: List<String>, arguments: List<AbstractSyntaxTree.Shape
     var suggestion = suggested_type(path, found)
     var typed_here = written_in_the_source(named_here)
     var suggestion_answer = unknown.check_a_suggestion(found, suggestion, typed_here, state)
-    if suggestion_answer.is_fixable() and typed_here {
+    if suggestion_answer.is_fixable and typed_here {
         var fixing = Fixes.AfterBuilding.EveryFix()
         fixing.fixed_a_suggested_type(state, typed_here, suggestion, here, "unknown type '{written}'")
         found = state.symbols.find(suggestion, state.context.file.namespace)
@@ -258,7 +258,7 @@ func type_of_a_path(path: List<String>, arguments: List<AbstractSyntaxTree.Shape
         called_here = called_path_at(here, written)
     }
     var called_answer = unknown.check_a_called_suggestion(found, suggestion, called_here, state)
-    if called_answer.is_fixable() and called_here {
+    if called_answer.is_fixable and called_here {
         var call_fixing = Fixes.AfterBuilding.EveryFix()
         call_fixing.fixed_a_suggested_call(state, called_here, suggestion, here, "unknown type '{written}'")
         found = state.symbols.find(suggestion, state.context.file.namespace)
@@ -503,13 +503,10 @@ func bound_type_of(path: List<String>): Model.Type {
             return inner_bound
         }
     }
-    if member == "converted_type" {
-        var conversion = bound_model.read_conversion()
-        if conversion {
-            var source = conversion.parameters[0]
-            crash source
-            return source.parameter_type
-        }
+    if member == "converted_type" and bound_model.read_conversion {
+        var source = bound_model.read_conversion.parameters[0]
+        crash source
+        return source.parameter_type
     }
     var inner = bound_model.bound_types["${member}"]
     var member_rule = Validators.NameResolution.TypeMember.Validator()
@@ -646,7 +643,7 @@ func check_no_arguments(
         argument_count,
     )
     var removal = generic_arguments.check_a_removal(generic_arguments_answer, named, state)
-    if removal.is_fixable() and named {
+    if removal.is_fixable and named {
         var fixing = Fixes.AfterBuilding.EveryFix()
         var here = current_place()
         fixing.fixed_the_generic_arguments(state, written, named, here, generic_arguments_answer)
@@ -842,7 +839,7 @@ func check_a_class_member(path: List<String>, named: AbstractSyntaxTree.Shapes.T
         naming = only
     }
     var naming_answer = unknown.check_a_naming(naming, named, state)
-    if naming_answer.is_fixable() and named {
+    if naming_answer.is_fixable and named {
         var fixing = Fixes.AfterBuilding.EveryFix()
         var owner = owners[0]
         crash owner is String
@@ -979,7 +976,7 @@ func class_type_of(
         argument_count,
     )
     var removal = generic_arguments.check_a_removal(generic_arguments_answer, named, state)
-    if removal.is_fixable() and parameter_count == 0 and named {
+    if removal.is_fixable and parameter_count == 0 and named {
         var fixing = Fixes.AfterBuilding.EveryFix()
         var here = current_place()
         fixing.fixed_the_generic_arguments(state, found.namespace, named, here, generic_arguments_answer)

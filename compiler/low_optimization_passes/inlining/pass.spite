@@ -108,7 +108,7 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
     var largest = largest_callee
     if calls_on {
         largest = largest_plain_calling_callee
-        if not function.has_a_written_place() and calls_others_on {
+        if not function.has_a_written_place and calls_others_on {
             largest = largest_written_calling_callee
         }
     }
@@ -123,13 +123,13 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
         largest = largest_calling_callee
         wanting_a_made_argument.append(function.key)
     }
-    var written = function.has_a_written_place()
+    var written = function.has_a_written_place
     if written and not makes_on and count > largest and count <= largest_looping_callee {
         largest = largest_looping_callee
         wanting_a_made_argument_in_a_loop.append(function.key)
     }
     fallback copyable and (not is_late or not has_a_loop(function))
-    fallback function.has_a_written_place() or not addresses_on or not calls_others_on
+    fallback function.has_a_written_place or not addresses_on or not calls_others_on
     fallback count <= largest and not widened_on or looped
     if looped {
         wanting_a_loop[function.key] = true
@@ -142,7 +142,7 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
 
 # ../../../OPTIMIZATIONS.md#a-function-called-in-a-loop-is-inlined-into-it
 func fits_a_loop(function: LowIntermediaryRepresentation.LowFunction, count: Integer): Boolean {
-    fallback function.has_a_written_place() or not calls_on
+    fallback function.has_a_written_place or not calls_on
     fallback not has_a_loop(function)
     if count <= largest_looped_callee {
         return true
@@ -305,7 +305,7 @@ func calls_a_function(): Boolean {
 }
 
 func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
-    fallback not function.is_resumable and function.has_a_written_place()
+    fallback not function.is_resumable and function.has_a_written_place
     var inlined = 0
     var block_index = 0
     while block_index < function.blocks.count and inlined < most_inlined {
@@ -383,7 +383,7 @@ func guarded_call(
     fallback not inlinable.contains(instruction.function) and instruction.function != function.key
     var callee = every_function[instruction.function]
     fallback callee
-    fallback callee.has_a_written_place()
+    fallback callee.has_a_written_place
     fallback not callee.is_resumable and callee.parameter_count == instruction.arguments.count
     fallback callee.answer_decimal_size == 0 and callee.parameter_decimal_sizes.is_empty
     var side = returning_side(callee)

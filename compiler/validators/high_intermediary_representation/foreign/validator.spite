@@ -35,9 +35,8 @@ func crosses(context: HighIntermediaryRepresentation.Building.Context, crossing:
 func is_a_c_class(context: HighIntermediaryRepresentation.Building.Context, crossing: Model.Type): Boolean {
     fallback crossing.name.starts_with("DynamicLibrary.") and context.has_a_class(crossing)
     var model = context.class_of(crossing)
-    var held = model.held_by_c()
-    fallback held
-    var held_type = held.attribute_type
+    fallback model.held_by_c
+    var held_type = model.held_by_c.attribute_type
     if held_type.kind == 'shape' {
         return shape_holds_numbers(context, held_type)
     }
@@ -302,7 +301,7 @@ func check_a_callback_answer(
     answer: Model.Type,
     written: String,
 ): Validators.Answer {
-    fallback not answer.is_nothing()
+    fallback not answer.is_nothing
     fallback not is_a_c_number(answer)
     var shown = context.shown(answer)
     var article = article_of(shown)

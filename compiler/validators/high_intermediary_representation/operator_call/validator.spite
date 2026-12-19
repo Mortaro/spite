@@ -25,7 +25,7 @@ func check_a_rewrite(
     name: String,
     refused: Validators.Answer,
 ): Validators.Answer {
-    fallback refused.is_a_mistake()
+    fallback refused.is_a_mistake
     if name == "set_at" {
         var statement = context.block_statements[context.block_index]
         fallback statement and statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
@@ -114,9 +114,8 @@ func refuse_an_operator_name(
     }
     var written = operator_call_written(name, operator, receiver_text, written_arguments)
     var text = "'{name}' is what '{operator}' calls: write '{written}'"
-    var first = written_arguments.first
-    if name == "equals" and first is String {
-        text = "{text}, or '{receiver_text} != {first}' for 'not {receiver_text}.equals({first})'"
+    if name == "equals" and written_arguments.first is String {
+        text = "{text}, or '{receiver_text} != {written_arguments.first}' for 'not {receiver_text}.equals({written_arguments.first})'"
     }
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     return rules.mistake(context, text)
