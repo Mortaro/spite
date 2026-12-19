@@ -37,7 +37,7 @@ build() {
     # an optimised build: --release, which a compiler from before spite_compiler#729 does not take and needs not
     local release
     release=$(bash "$root/scripts/release_flag.sh" "$1")
-    (cd "$root/compiler" && SPITE_CACHE="$work/cache_$2" "$1" $release --build --executable-path="../.spite/bootstrap/spite_$2.exe") ||
+    (cd "$root/compiler" && CACHE_PATH="$work/cache_$2" "$1" $release --build --executable-path="../.spite/bootstrap/spite_$2.exe") ||
         fail "build $2 by $1 failed"
     [ -f "$work/spite_$2.exe" ] || fail "$1 wrote no compiler"
 }

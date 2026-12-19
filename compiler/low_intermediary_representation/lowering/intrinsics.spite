@@ -475,7 +475,7 @@ func claim_next(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 
 # ../../../HOT_RELOAD.md#a-changed-default-reaches-the-objects-already-made
 func settled_reload(): Lowered {
-    if lowering.state.program.hot_reload {
+    if lowering.state.program.settings.settles_after_a_reload {
         var no_arguments = List<Integer>()
         var settled = LowIntermediaryRepresentation.Instructions.Call(-1, "_reload_settle", no_arguments, -1, false)
         lowering.emit(settled)
@@ -513,19 +513,14 @@ func crashed_calling(call: HighIntermediaryRepresentation.Values.Call): Lowered 
     lowering.emit(loaded_receiver)
     lowering.state.function.calls_function_values = true
     var crashed = lowering.new_register()
-    if lowering.state.program.rescue_line_label < 0 or lowering.state.resumable_mode {
+    var rescue = lowering.state.program.rescue
+    if lowering.state.resumable_mode or not rescue.calls_a_value(lowering, crashed, address, receiver) {
         var passed = List<Integer>()
         passed.append(receiver)
         var plain = LowIntermediaryRepresentation.Instructions.CallAt(-1, address, passed, false, -1, 0)
         lowering.emit(plain)
         var never = LowIntermediaryRepresentation.Instructions.Constant(crashed, 0)
         lowering.emit(never)
-    } else {
-        var arguments = List<Integer>()
-        arguments.append(address)
-        arguments.append(receiver)
-        var rescued = LowIntermediaryRepresentation.Instructions.Call(crashed, "_rescued_call", arguments, -1, false)
-        lowering.emit(rescued)
     }
     if called.owned {
         counting.release(called.value)
@@ -730,6 +725,9 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
         return processor_count()
     } else if call.function.name == "_claim_room" {
         return claim_room()
+    } else if call.function.name == "_singleton_is_made" {
+        var guards = BandGuards(lowering)
+        return guards.singleton_is_made(call)
     } else if call.function.name == "_claim_next" {
         return claim_next(call)
     } else if call.function.name == "_log_room" {
@@ -1141,7 +1139,7 @@ func slot_size_of(list_key: String, element: Model.Type): Integer {
 
 # ../../../OPTIMIZATIONS.md#an-empty-list-holds-no-room-of-its-own
 func resize_the_shared_room(call: HighIntermediaryRepresentation.Values.Call): Lowered {
-    if lowering.state.program.hot_reload {
+    if not lowering.state.program.settings.shares_the_empty_room {
         return lowering.single(-1)
     }
     var list = lowering.lower_value(call.receiver)

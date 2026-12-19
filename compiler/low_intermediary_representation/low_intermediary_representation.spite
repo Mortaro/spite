@@ -1,20 +1,58 @@
+# ../../ARCHITECTURE.md#the-lowering-is-given-what-a-development-build-adds
+# ../../OPTIMIZATIONS.md#the-allocators-tag-carries-the-class-number
+# ../../HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
+# ../../OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
+
+type ObjectHeader {
+    class_number_place: Function<Integer>
+    class_number_width: Function<Instructions.Load.Width>
+    placed_tag_width: Function<Instructions.Load.Width>
+    rested_singletons: Function<List<Integer>, List<Integer>>
+    frees_every_cycle_at_the_end: Function<Boolean>
+}
+
+type ObjectFinding {
+    settle_the_objects: Function<Lowering.ReloadSettling, Nothing>
+    settle_the_state: Function<Lowering.ReloadSettling, Nothing>
+}
+
+type CheckPointing {
+    checks_points: Function<Boolean>
+    lowered_sleep: Function<Lowering.Calls, HighIntermediaryRepresentation.Values.Call, Lowering.Lowered?>
+}
+
+type CrashRescue {
+    rescue_a_crash: Function<Lowering.FunctionLowering, Nothing>
+    calls_a_value: Function<Lowering.FunctionLowering, Integer, Integer, Integer, Boolean>
+    checks_the_point_with: Function<String, String>
+    note_the_written: Function<Dictionary<String, Boolean>, Nothing>
+}
+
+type LoweringAdditions {
+    counts_each_allocation: Function<Lowering, Boolean>
+    lay_out_the_blocks: Function<Lowering, Nothing>
+    lay_out_the_reload_point: Function<Lowering, Nothing>
+    write_the_reload_parts: Function<Lowering, Nothing>
+    start_the_reload_point: Function<Lowering, Lowering.FunctionLowering, Integer, Nothing>
+    serve_the_prompt: Function<Lowering, Lowering.FunctionLowering, Integer, Nothing>
+    stop_the_reload_point: Function<Lowering, Lowering.FunctionLowering, Nothing>
+    end_the_pieces: Function<Lowering, Lowering.FunctionLowering, Nothing>
+}
+
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
 var counts_like_the_running = false
 var counts_in_states_like_the_running = false
-var counts_memory: Boolean
 
-func LowIntermediaryRepresentation(
-    starting_high: HighIntermediaryRepresentation.HighProgram,
-    starting_counts_memory: Boolean,
-) {
+func LowIntermediaryRepresentation(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
-    counts_memory = starting_counts_memory
 }
 
 func run(): LoweredProgram {
     var lowering = Lowering(high)
-    lowering.counts_memory = counts_memory
+    crash high.context
+    lowering.program.settings = high.context.plan.lowering_settings()
+    lowering.additions = high.context.plan.lowering_additions()
     lowering.counts_like_the_running = counts_like_the_running
     lowering.counts_in_states_like_the_running = counts_in_states_like_the_running
     return lowering.lowered()

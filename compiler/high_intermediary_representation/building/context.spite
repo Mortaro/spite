@@ -39,7 +39,7 @@ var makes_work = false
 var work_texts = List<String>()
 var in_flight_sites = 0
 var site_ordinals = Dictionary<String, Integer>()
-var crash_sites = List<String>()
+var crash_sites = Dictionary<String, List<String>>()
 var vector_sites = List<VectorSite>()
 var switch_sites = List<SwitchSite>()
 var statement_sites = List<StatementSite>()
@@ -192,6 +192,13 @@ var run_time_key_maps = List<String>()
 var live_key_maps = List<String>()
 var key_maps_settled = false
 var unsettled_key_readers = List<Model.FunctionModel>()
+var late_askers = List<Model.FunctionModel>()
+var settled_late_askers = List<String>()
+var late_asked = Dictionary<String, List<String>>()
+var late_asked_functions = List<Model.FunctionModel>()
+var late_facts: Facts? = null
+var finds_late_questions = false
+var builds_an_if_condition = false
 var known_function_lists = Dictionary<String, String>()
 var known_function_filters = Dictionary<String, String>()
 var made_anew: HighIntermediaryRepresentation.HighFunction? = null
@@ -214,6 +221,33 @@ func note_a_folded_branch() {
     if not folded_functions.contains(folded) {
         folded_functions.append(folded)
     }
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#where-a-stage-is-not-a-pure-function-of-its-inputs-today
+func note_a_crash_site(site: String) {
+    var key = current_function.key()
+    var listed = List<String>()
+    var known = crash_sites[key]
+    if known {
+        listed = known
+    }
+    listed.append(site)
+    crash_sites[key] = listed
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#where-a-stage-is-not-a-pure-function-of-its-inputs-today
+func every_crash_site(): List<String> {
+    var every = List<String>()
+    var keys = crash_sites.keys()
+    var index = 0
+    while index < keys.count() {
+        var key = keys[index]
+        var listed = crash_sites[key]
+        crash listed
+        listed.each(every.append)
+        index = index + 1
+    }
+    return every
 }
 
 # ../../../PROOFS.md#what-the-builder-records-for-the-proofs

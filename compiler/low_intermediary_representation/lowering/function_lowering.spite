@@ -415,7 +415,7 @@ func emit(instruction: Compiler.Instruction) {
         log_through_the_copies(instruction)
     }
     if state.in_a_logged_section and instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        state.program.logged_root_calls.append(instruction)
+        state.note_a_logged_root_call(instruction)
         state.logged_section_calls = state.logged_section_calls + 1
     }
     block.instructions.append(instruction)
@@ -456,15 +456,10 @@ func constant(number: Long): Integer {
     return target
 }
 
-func data_label(bytes: Buffer): Integer {
-    state.program.data.append(bytes)
-    return state.program.data.count() - 1
-}
-
 func text_label(text: String): Integer {
     var bytes = text.to_buffer()
-    var label = data_label(bytes)
-    state.program.constant_labels[label] = true
+    var label = state.data_label(bytes)
+    state.mark_a_constant(label)
     return label
 }
 

@@ -1,0 +1,98 @@
+# ../../../OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
+
+var chunk_header = "70"
+var large_header = "20"
+var tags_each_block = true
+var counts_each_allocation = false
+var state_label = -1
+var table_label = -1
+var count_label = -1
+var large_label = -1
+var large_lock_label = -1
+
+var _state_size = 1152
+var _most_states = 1024
+
+func lay_out_the_state(program: LowIntermediaryRepresentation.LoweredProgram, routine: RoutineCode) {
+    state_label = program.blocks_state_label
+    table_label = program.blocks_table_label
+    count_label = program.blocks_count_label
+    large_label = program.blocks_large_label
+    var state_room = program.data[state_label]
+    var table_room = program.data[table_label]
+    crash state_room and table_room
+    crash state_room.count() == _state_size and table_room.count() == 8 * _most_states
+    large_lock_label = routine.zeroed_label(program, 8)
+    program.name_state(large_lock_label, "blocks.large_lock")
+}
+
+func list_a_new_chunk(routine: RoutineCode) {
+    routine.code("4D 8B 83 48 04 00 00 4C 89 40 60 4D 85 C0 74 04 49 89 40 68 49 89 83 48 04 00 00")
+}
+
+func mark_a_new_large_block(routine: RoutineCode) {
+    routine.code("48 89 44 24 28")
+    routine.take_a_lock(large_lock_label)
+    routine.code("48 8B 44 24 28")
+    routine.at_label("48 8B 15", large_label)
+    routine.code("48 89 10 48 C7 40 08 00 00 00 00 48 85 D2 74 04 48 89 42 08")
+    routine.at_label("48 89 05", large_label)
+    routine.give_a_lock_back(large_lock_label)
+    routine.code("48 8B 44 24 28")
+    routine.code("C7 40 18 00 00 30 5B")
+}
+
+func skips_the_pages(routine: RoutineCode): Integer {
+    return routine.encoder.jump()
+}
+
+func unlist_a_given_back_chunk(routine: RoutineCode) {
+    routine.code("48 8B 51 60 4C 8B 41 68 4D 85 C0")
+    var has_previous = routine.jump_if_not_equal()
+    routine.code("49 89 93 48 04 00 00")
+    var linked = routine.encoder.jump()
+    routine.land(has_previous)
+    routine.code("49 89 50 60")
+    routine.land(linked)
+    routine.code("48 85 D2 74 04 4C 89 42 68")
+}
+
+func unlist_a_large_block(routine: RoutineCode) {
+    routine.code("48 89 4C 24 20")
+    routine.take_a_lock(large_lock_label)
+    routine.code("48 8B 4C 24 20 48 8B 51 E0 4C 8B 41 E8 4D 85 C0")
+    var has_previous = routine.jump_if_not_equal()
+    routine.at_label("48 89 15", large_label)
+    var linked = routine.encoder.jump()
+    routine.land(has_previous)
+    routine.code("49 89 10")
+    routine.land(linked)
+    routine.code("48 85 D2 74 04 4C 89 42 08")
+    routine.give_a_lock_back(large_lock_label)
+    routine.code("48 8B 4C 24 20")
+}
+
+func keep_the_tag_when_moving(routine: RoutineCode) {
+    routine.code("48 8B 4C 24 20 0F B7 51 FE 66 89 50 FE")
+}
+
+func lock_the_large_blocks(routine: RoutineCode) {
+    routine.take_a_lock(large_lock_label)
+}
+
+func list_the_moved_large_block(routine: RoutineCode) {
+    routine.code("48 85 C0")
+    var failed = routine.jump_if_equal()
+    routine.code("48 8B 10 4C 8B 40 08 4D 85 C0")
+    var has_previous = routine.jump_if_not_equal()
+    routine.at_label("48 89 05", large_label)
+    var linked = routine.encoder.jump()
+    routine.land(has_previous)
+    routine.code("49 89 00")
+    routine.land(linked)
+    routine.code("48 85 D2 74 04 48 89 42 08")
+    routine.land(failed)
+    routine.code("48 89 44 24 30")
+    routine.give_a_lock_back(large_lock_label)
+    routine.code("48 8B 44 24 30")
+}

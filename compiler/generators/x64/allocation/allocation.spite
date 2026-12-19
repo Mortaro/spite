@@ -8,7 +8,7 @@ var lives = Lives(state)
 var placement = Placement(state)
 var frame_slots = FrameSlots(state)
 
-# ../../../ARCHITECTURE.md#the-targets
+# ../../../../ARCHITECTURE.md#the-targets
 func Allocation(starting_function: LowIntermediaryRepresentation.LowFunction, convention: CallingConvention) {
     state.function = starting_function
     state.keeping = convention.kept_registers
@@ -17,22 +17,17 @@ func Allocation(starting_function: LowIntermediaryRepresentation.LowFunction, co
     state.first_kept_decimal = convention.first_kept_decimal
 }
 
-# ../../../OPTIMIZATIONS.md#a-value-spilled-outside-a-loop-lives-in-a-register-inside-it
-func leave_values_whole() {
-    state.splits_values = false
-}
-
-# ../../../HOT_RELOAD.md#a-development-build-keeps-each-value-in-its-own-frame-slot
-func keep_each_value_in_its_slot() {
-    state.keeps_each_value_in_its_slot = true
-}
-
-func allocate() {
+# ../../../../HOT_RELOAD.md#a-development-build-keeps-each-value-in-its-own-frame-slot
+func give_each_value_its_slot() {
     block_flow.lay_out_the_blocks()
     state.register_total = state.operands.most_register_of(state.function)
     make_the_tables()
     frame_slots.give_each_its_own_slot()
-    fallback not state.function.is_resumable and not state.keeps_each_value_in_its_slot
+}
+
+func allocate() {
+    give_each_value_its_slot()
+    fallback not state.function.is_resumable
     operand_readings.read_the_operands()
     address_folds.fold_the_addresses()
     block_flow.find_the_flow()

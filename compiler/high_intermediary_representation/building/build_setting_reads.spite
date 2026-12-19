@@ -14,9 +14,7 @@ func BuildSettingReads(starting_context: Context, starting_values: Values) {
 func folded_build_read(target: Compiler.Value, name: String): Compiler.Value? {
     var held = target.value_type
     fallback held.kind == 'object' and held.name == "Build" and not held.is_nullable
-    var flags = context.build_flags
-    var is_live = flags["hot_reload"] == "true" or flags["repl"] == "true" or flags["development"] == "true"
-    fallback not is_live or is_a_library_option(name)
+    fallback context.plan.folds_every_build_setting or is_a_library_option(name)
     context.folded_build_reads = context.folded_build_reads + 1
     return folded_setting_named(name)
 }

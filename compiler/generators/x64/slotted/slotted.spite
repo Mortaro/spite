@@ -1,0 +1,40 @@
+# ../../../../HOT_RELOAD.md#the-parts
+
+var function_alignment = 32
+var has_read_only_data = false
+var slot_labels = Dictionary<String, Integer>()
+var body_offsets = Dictionary<String, Integer>()
+
+var _slot_size = 8
+var _group_five_opcode = 255
+var _jump_through_the_next_address = 37
+
+func start_a_function(
+    key: String,
+    encoder: Encoder,
+    program: LowIntermediaryRepresentation.LoweredProgram,
+    data_fixups: List<Fixup>,
+) {
+    var room = Buffer()
+    var index = 0
+    while index < _slot_size {
+        room.append(0)
+        index = index + 1
+    }
+    program.data.append(room)
+    var label = program.data.count() - 1
+    program.name_state(label, "slot.{key}")
+    slot_labels[key] = label
+    encoder.byte(_group_five_opcode)
+    encoder.byte(_jump_through_the_next_address)
+    var at = encoder.position()
+    encoder.dword(0)
+    var fixup = Fixup(at, "", label)
+    data_fixups.append(fixup)
+    body_offsets[key] = encoder.position()
+}
+
+func note_a_routine_call(at: Integer, routine: Integer, fixups: List<Fixup>) {
+    var fixup = Fixup(at, "", routine)
+    fixups.append(fixup)
+}

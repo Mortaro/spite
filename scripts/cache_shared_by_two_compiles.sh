@@ -11,7 +11,7 @@ work=$(mktemp -d); trap 'rm -rf "${work:?}"' EXIT
 first=checks/hot_reload_check; second=checks/navigation_check
 flags=(--check); [ -n "$library" ] && flags+=(--standard-library-path="$library")
 check() { # check FOLDER CACHE OUT
-  (cd "$slop/$1" && SPITE_CACHE="$2" timeout 1800 "$compiler" "${flags[@]}" > "$3" 2>&1; echo "exit $?" >> "$3")
+  (cd "$slop/$1" && CACHE_PATH="$2" timeout 1800 "$compiler" "${flags[@]}" > "$3" 2>&1; echo "exit $?" >> "$3")
   sed -i "s#$slop/##g" "$3"
 }
 entries() { find "$1" -path "*/objects/*" -type f 2>/dev/null | sed 's#.*/##' | sort; }

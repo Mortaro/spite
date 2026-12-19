@@ -1041,6 +1041,7 @@ func bound_class_object(function: Model.FunctionModel): Compiler.Value {
 # ../../../OPTIMIZATIONS.md#a-question-on-a-codegen-type-folds
 func folded_class_flag(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
     var asks_a_flag = member.name == "is_fixed_size" or member.name == "is_singleton" or member.name == "is_made_plainly"
+    asks_a_flag = asks_a_flag or member.name == "is_stateful"
     var target = member.target
     var bound_name = ""
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
@@ -1058,6 +1059,12 @@ func folded_class_flag(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpre
     }
     if member.name == "is_made_plainly" {
         holds = model.is_made_plainly()
+    }
+    if member.name == "is_stateful" {
+        var reflection = Reflection(context, values)
+        var stateful = reflection.fills.stateful_flag(model)
+        var late = LateAnswers(context, values)
+        return late.decided(stateful)
     }
     return flag_value(holds)
 }
