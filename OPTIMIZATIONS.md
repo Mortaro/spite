@@ -35,7 +35,7 @@ func first_of(rows: List<Integer>, at: Integer): Integer {
 
 func second_of(rows: List<Integer>, at: Integer): Integer {
     var found = rows[at]
-    crash found
+    crash found is Integer
     return found
 }
 ```
@@ -5210,7 +5210,7 @@ func count_words(words: List<String>): Dictionary<String, Integer> {
     while index < words.count() {
         var word = words[index]
         var seen = counts[word]
-        if seen {
+        if seen is Integer {
             counts[word] = seen + 1
         } else {
             counts[word] = 1
