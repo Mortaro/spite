@@ -759,7 +759,8 @@ starts one three times.
 ## A run starts from the kept build
 
 A build that swaps code keeps, beside the manifest, `<program>.build_host` (the manifest as built) and
-`<program>.build_key` (a digest of the compiler that built it and the build's flags). A `spite --hot-reload` or REPL
+`<program>.build_key` (the compiler's source digest, which its `.functions` names as the cache's tree does, or the
+digest of the executable for a compiler without it, and the build's flags; D4886). A `spite --hot-reload` or REPL
 run first looks at them (`CommandLine.CompileServer.KeptBuild`): when the executable is there, the compiler and the
 flags are the same, and every program file the kept manifest lists has the digest it lists (the session's files and
 anything else the build wrote under `.spite/` aside), the run
