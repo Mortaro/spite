@@ -1,6 +1,5 @@
 generic $value_type
 
-var _created = $value_type()
 var _members = Dictionary<String, Json>()
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
@@ -22,9 +21,17 @@ func object_of(json: Json): $value_type? {
     var members: Dictionary<String, Json>? = json
     fallback members is Dictionary<String, Json>
     _members = members
-    _created = $value_type()
-    read_attributes(_created)
-    return _created
+    var created = $value_type()
+    read_attributes(created)
+    return created
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-made-with-arguments-converts-through-its-first-conversion
+func converted_of(json: Json): $value_type? {
+    var source: $value_type.converted_type? = json
+    fallback source is $value_type.converted_type
+    var converted: $value_type? = source
+    return converted
 }
 
 func read_attribute(attribute: Spite.AttributeDeclaration, created: $value_type) {
