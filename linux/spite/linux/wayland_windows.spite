@@ -1,0 +1,1060 @@
+singleton
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#a-window-on-linux
+var wayland = Linux.Wayland()
+var protocols = Linux.WaylandProtocols()
+var keys = Linux.WaylandKeys()
+var display: Long = 0
+var windows = Dictionary<Long, Linux.WaylandWindow>()
+
+var _system = Linux.Kernel()
+var _program = Program()
+var _cursors = DynamicLibrary()
+var _dispatching: ForeignCallback? = null
+var _registry: Long = 0
+var _compositor: Long = 0
+var _shared_memory: Long = 0
+var _seat: Long = 0
+var _shell: Long = 0
+var _relative_manager: Long = 0
+var _constraints: Long = 0
+var _scale_manager: Long = 0
+var _pointer: Long = 0
+var _keyboard: Long = 0
+var _relative_pointer: Long = 0
+var _cursor_surface: Long = 0
+var _cursor_x = 0
+var _cursor_y = 0
+var _owners = Dictionary<Long, Long>()
+var _output_scales = Dictionary<Long, Integer>()
+var _is_cursor_loaded = false
+var _pointer_surface: Long = 0
+var _keyboard_surface: Long = 0
+var _pointer_x: Double = 0.0
+var _pointer_y: Double = 0.0
+var _enter_serial = 0
+var _steps_x = 0
+var _steps_y = 0
+var _has_steps_x = false
+var _has_steps_y = false
+var _is_lost = false
+var _poll_room = Buffer(0)
+var _compositor_version = 0
+var _seat_version = 0
+var _no_address: Long = 0
+var _registry_kind: Long = 1
+var _shell_kind: Long = 2
+var _shell_surface_kind: Long = 3
+var _toplevel_kind: Long = 4
+var _seat_kind: Long = 5
+var _pointer_kind: Long = 6
+var _keyboard_kind: Long = 7
+var _relative_kind: Long = 8
+var _surface_kind: Long = 9
+var _scale_kind: Long = 10
+var _output_kind: Long = 11
+var _wanted_output = 2
+var _output_scale_event = 3
+var _wanted_compositor = 6
+var _wanted_seat = 5
+var _first_version = 1
+var _argument_size = 8
+var _get_registry_request = 1
+var _bind_request = 0
+var _create_surface_request = 0
+var _get_shell_surface_request = 2
+var _pong_request = 3
+var _get_toplevel_request = 1
+var _ack_configure_request = 4
+var _set_title_request = 2
+var _set_minimized_request = 13
+var _destroy_request = 0
+var _attach_request = 1
+var _damage_request = 2
+var _commit_request = 6
+var _create_pool_request = 0
+var _create_buffer_request = 0
+var _pool_destroy_request = 1
+var _get_pointer_request = 0
+var _get_keyboard_request = 1
+var _set_cursor_request = 0
+var _get_relative_pointer_request = 1
+var _lock_pointer_request = 1
+var _get_fractional_scale_request = 1
+var _global_event = 0
+var _ping_event = 0
+var _configure_event = 0
+var _close_event = 1
+var _capabilities_event = 0
+var _enter_event = 0
+var _leave_event = 1
+var _motion_event = 2
+var _button_event = 3
+var _axis_event = 4
+var _axis_discrete_event = 8
+var _keymap_event = 0
+var _keyboard_enter_event = 1
+var _keyboard_leave_event = 2
+var _key_event = 3
+var _modifiers_event = 4
+var _repeat_settings_event = 5
+var _preferred_buffer_scale_event = 2
+var _preferred_scale_event = 0
+var _relative_motion_event = 0
+var _pointer_capability = 1
+var _keyboard_capability = 2
+var _pressed_state = 1
+var _vertical_axis = 0
+var _left_button = 272
+var _right_button = 273
+var _middle_button = 274
+var _back_button = 275
+var _forward_button = 276
+var _fixed_one = 256.0
+var _wheel_pixels = 10.0
+var _scale_units: Float = 120.0
+var _persistent_lock = 2
+var _pixel_format = 1
+var _bytes_per_pixel = 4
+var _temporary_file = 4259842
+var _owner_only = 384
+var _readable_writable = 3
+var _private_and_anonymous = 34
+var _no_file = -1
+var _poll_size = 8
+var _events_at = 4
+var _readable = 1
+var _no_wait = 0
+var _cursor_image_at = 8
+var _cursor_image_size = 16
+var _hotspot_x_at = 8
+var _hotspot_y_at = 12
+var _cursor_size = 24
+var _default_runtime_folder = "/tmp"
+
+func WaylandWindows() {
+    _poll_room = wayland.arguments_room(1)
+}
+
+func connect() {
+    fallback wayland.opened and display == 0
+    keys.start()
+    display = wayland.connect_to_the_default()
+    fallback display != 0
+    var handling = ForeignCallback(dispatch, 'no_context')
+    _dispatching = handling
+    var arguments = wayland.arguments_room(1)
+    var display_interface = wayland.interface_named("wl_registry")
+    _registry = wayland.request_making(display, _get_registry_request, display_interface, _first_version, arguments)
+    crash _registry != 0
+    _listen(_registry, _registry_kind)
+    _round_trip()
+    _round_trip()
+}
+
+func is_connected(): Boolean {
+    return display != 0 and _compositor != 0 and _shell != 0
+}
+
+func open(title: String, width: Integer, height: Integer): Long {
+    connect()
+    fallback is_connected()
+    var made = Linux.WaylandWindow(width, height)
+    var surface_interface = wayland.interface_named("wl_surface")
+    var room = wayland.arguments_room(1)
+    var surface = wayland.request_making(_compositor, _create_surface_request, surface_interface, _compositor_version, room)
+    crash surface != 0
+    made.surface = surface
+    _listen(surface, _surface_kind)
+    var shell_surface_interface = protocols.interface_named("xdg_surface")
+    var asking = wayland.arguments_room(2)
+    asking.write_long_little_endian_at(_argument_size, surface)
+    var shell_surface = wayland.request_making(_shell, _get_shell_surface_request, shell_surface_interface, _first_version, asking)
+    crash shell_surface != 0
+    made.shell_surface = shell_surface
+    _listen(shell_surface, _shell_surface_kind)
+    var toplevel_interface = protocols.interface_named("xdg_toplevel")
+    var toplevel_room = wayland.arguments_room(1)
+    var toplevel = wayland.request_making(shell_surface, _get_toplevel_request, toplevel_interface, _first_version, toplevel_room)
+    crash toplevel != 0
+    made.toplevel = toplevel
+    _listen(toplevel, _toplevel_kind)
+    _owners[shell_surface] = surface
+    _owners[toplevel] = surface
+    _ask_for_the_scale(made)
+    windows[surface] = made
+    retitle(surface, title)
+    _commit(surface)
+    while not made.is_configured and not _is_lost {
+        _round_trip()
+    }
+    return surface
+}
+
+func close(surface: Long) {
+    var window = windows[surface]
+    fallback window
+    unlock_pointer(surface)
+    if window.fractional != 0 {
+        _owners.remove_at(window.fractional)
+        wayland.request_destroying(window.fractional, _destroy_request)
+    }
+    _owners.remove_at(window.toplevel)
+    _owners.remove_at(window.shell_surface)
+    wayland.request_destroying(window.toplevel, _destroy_request)
+    wayland.request_destroying(window.shell_surface, _destroy_request)
+    wayland.request_destroying(surface, _destroy_request)
+    if window.buffer != 0 {
+        wayland.request_destroying(window.buffer, _destroy_request)
+    }
+    windows.remove_at(surface)
+    if _pointer_surface == surface {
+        _pointer_surface = 0
+    }
+    if _keyboard_surface == surface {
+        _keyboard_surface = 0
+        keys.stop_repeating()
+    }
+    wayland.flush(display)
+}
+
+func show(surface: Long) {
+    var window = windows[surface]
+    fallback window
+    window.is_shown = true
+    _attach(window)
+    wayland.flush(display)
+}
+
+func minimize(surface: Long) {
+    var window = windows[surface]
+    fallback window
+    var room = wayland.arguments_room(1)
+    wayland.request(window.toplevel, _set_minimized_request, room)
+    wayland.flush(display)
+}
+
+func retitle(surface: Long, title: String) {
+    var window = windows[surface]
+    fallback window
+    var bytes = title.to_buffer()
+    var size = bytes.count() + 1
+    var whole: Long = size
+    var address = _system.map_memory(_no_address, whole, _readable_writable, _private_and_anonymous, _no_file, _no_address)
+    crash address > 0
+    var room = wayland.bytes_at(address, size)
+    crash room
+    var index = 0
+    while index < bytes.count() {
+        var byte = bytes[index]
+        crash byte
+        room[index] = byte
+        index = index + 1
+    }
+    var arguments = wayland.arguments_room(1)
+    arguments.write_long_little_endian_at(0, address)
+    wayland.request(window.toplevel, _set_title_request, arguments)
+    var unmapped = _system.unmap_memory(address, whole)
+    crash unmapped == 0
+    wayland.flush(display)
+}
+
+func resize(surface: Long, width: Integer, height: Integer) {
+    var window = windows[surface]
+    fallback window
+    fallback width > 0 and height > 0
+    window.width = width
+    window.height = height
+    var resized = Window.Event('resized')
+    resized.width = width
+    resized.height = height
+    window.queue.append(resized)
+    if window.is_shown {
+        _attach(window)
+    }
+    wayland.flush(display)
+}
+
+func width_of(surface: Long): Integer {
+    var window = windows[surface]
+    fallback window
+    return window.width
+}
+
+func height_of(surface: Long): Integer {
+    var window = windows[surface]
+    fallback window
+    return window.height
+}
+
+func scale_of(surface: Long): Float {
+    var window = windows[surface]
+    if window {
+        return window.scale
+    }
+    return 1.0
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#a-window-on-linux
+func pump() {
+    _read_within(_no_wait)
+}
+
+func wait() {
+    var milliseconds = keys.milliseconds_to_the_next_repeat()
+    _read_within(milliseconds)
+}
+
+func taken(surface: Long): List<Window.Event> {
+    var window = windows[surface]
+    fallback window
+    var queue = window.queue
+    window.queue = List<Window.Event>()
+    return queue
+}
+
+func has_events(surface: Long): Boolean {
+    var window = windows[surface]
+    fallback window
+    return not window.queue.is_empty()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#pointer-lock
+func lock_pointer(surface: Long) {
+    var window = windows[surface]
+    fallback window
+    fallback not window.is_locked
+    window.is_locked = true
+    fallback _constraints != 0 and _pointer != 0
+    var lock_interface = protocols.interface_named("zwp_locked_pointer_v1")
+    var asking = wayland.arguments_room(5)
+    asking.write_long_little_endian_at(_argument_size, surface)
+    asking.write_long_little_endian_at(_argument_size * 2, _pointer)
+    asking.write_integer_little_endian_at(_argument_size * 4, _persistent_lock)
+    window.locked_pointer = wayland.request_making(_constraints, _lock_pointer_request, lock_interface, _first_version, asking)
+    if _relative_manager != 0 and _relative_pointer == 0 {
+        var relative_interface = protocols.interface_named("zwp_relative_pointer_v1")
+        var relative_asking = wayland.arguments_room(2)
+        relative_asking.write_long_little_endian_at(_argument_size, _pointer)
+        _relative_pointer = wayland.request_making(_relative_manager, _get_relative_pointer_request, relative_interface, _first_version, relative_asking)
+        _listen(_relative_pointer, _relative_kind)
+    }
+    _set_the_cursor()
+    wayland.flush(display)
+}
+
+func unlock_pointer(surface: Long) {
+    var window = windows[surface]
+    fallback window
+    fallback window.is_locked
+    window.is_locked = false
+    if window.locked_pointer != 0 {
+        wayland.request_destroying(window.locked_pointer, _destroy_request)
+        window.locked_pointer = 0
+    }
+    if _relative_pointer != 0 and not _any_locked() {
+        wayland.request_destroying(_relative_pointer, _destroy_request)
+        _relative_pointer = 0
+    }
+    _set_the_cursor()
+    wayland.flush(display)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback
+func dispatch(kind: Long, target: Long, opcode: Integer, _message: Long, arguments: Long): Integer {
+    if kind == _registry_kind {
+        _hear_the_registry(opcode, arguments)
+    } else if kind == _shell_kind {
+        _answer_a_ping(opcode, arguments)
+    } else if kind == _shell_surface_kind {
+        _hear_a_configure(target, opcode, arguments)
+    } else if kind == _toplevel_kind {
+        _hear_the_toplevel(target, opcode, arguments)
+    } else if kind == _seat_kind {
+        _hear_the_seat(opcode, arguments)
+    } else if kind == _pointer_kind {
+        _hear_the_pointer(opcode, arguments)
+    } else if kind == _keyboard_kind {
+        _hear_the_keyboard(opcode, arguments)
+    } else if kind == _relative_kind {
+        _hear_relative_motion(opcode, arguments)
+    } else if kind == _surface_kind {
+        _hear_a_surface(target, opcode, arguments)
+    } else if kind == _scale_kind {
+        _hear_a_scale(target, opcode, arguments)
+    } else if kind == _output_kind {
+        _hear_an_output(target, opcode, arguments)
+    }
+    return 0
+}
+
+func _hear_the_registry(opcode: Integer, arguments: Long) {
+    fallback opcode == _global_event
+    var bytes = _arguments(arguments, 3)
+    var name = _number_at(bytes, 0)
+    var text_address = _address_at(bytes, 1)
+    var version = _number_at(bytes, 2)
+    var interface_name = wayland.text_at(text_address)
+    if interface_name == "wl_compositor" {
+        _compositor_version = _lower(version, _wanted_compositor)
+        _compositor = _bind(name, "wl_compositor", _compositor_version)
+    } else if interface_name == "wl_shm" {
+        _shared_memory = _bind(name, "wl_shm", _first_version)
+    } else if interface_name == "wl_seat" and _seat == 0 {
+        _seat_version = _lower(version, _wanted_seat)
+        _seat = _bind(name, "wl_seat", _seat_version)
+        _listen(_seat, _seat_kind)
+    } else if interface_name == "xdg_wm_base" {
+        _shell = _bind(name, "xdg_wm_base", _first_version)
+        _listen(_shell, _shell_kind)
+    } else if interface_name == "zwp_relative_pointer_manager_v1" {
+        _relative_manager = _bind(name, "zwp_relative_pointer_manager_v1", _first_version)
+    } else if interface_name == "zwp_pointer_constraints_v1" {
+        _constraints = _bind(name, "zwp_pointer_constraints_v1", _first_version)
+    } else if interface_name == "wl_output" {
+        var output_version = _lower(version, _wanted_output)
+        var output = _bind(name, "wl_output", output_version)
+        _output_scales[output] = 1
+        _listen(output, _output_kind)
+    } else if interface_name == "wp_fractional_scale_manager_v1" {
+        _scale_manager = _bind(name, "wp_fractional_scale_manager_v1", _first_version)
+    }
+}
+
+func _answer_a_ping(opcode: Integer, arguments: Long) {
+    fallback opcode == _ping_event
+    var bytes = _arguments(arguments, 1)
+    var serial = _number_at(bytes, 0)
+    var answer = wayland.arguments_room(1)
+    answer.write_integer_little_endian_at(0, serial)
+    wayland.request(_shell, _pong_request, answer)
+    wayland.flush(display)
+}
+
+func _hear_a_configure(target: Long, opcode: Integer, arguments: Long) {
+    fallback opcode == _configure_event
+    var window = _window_owning(target)
+    fallback window
+    var bytes = _arguments(arguments, 1)
+    var serial = _number_at(bytes, 0)
+    var answer = wayland.arguments_room(1)
+    answer.write_integer_little_endian_at(0, serial)
+    wayland.request(target, _ack_configure_request, answer)
+    window.is_configured = true
+    var is_asked = window.asked_width > 0 and window.asked_height > 0
+    if is_asked and (window.asked_width != window.width or window.asked_height != window.height) {
+        window.width = window.asked_width
+        window.height = window.asked_height
+        var resized = Window.Event('resized')
+        resized.width = window.width
+        resized.height = window.height
+        window.queue.append(resized)
+    }
+    if window.is_shown {
+        _attach(window)
+    }
+}
+
+func _hear_the_toplevel(target: Long, opcode: Integer, arguments: Long) {
+    var window = _window_owning(target)
+    fallback window
+    if opcode == _close_event {
+        var asked = Window.Event('close_asked')
+        window.queue.append(asked)
+        return
+    }
+    fallback opcode == _configure_event
+    var bytes = _arguments(arguments, 2)
+    window.asked_width = _number_at(bytes, 0)
+    window.asked_height = _number_at(bytes, 1)
+}
+
+func _hear_the_seat(opcode: Integer, arguments: Long) {
+    fallback opcode == _capabilities_event
+    var bytes = _arguments(arguments, 1)
+    var capabilities = _number_at(bytes, 0)
+    var has_pointer = capabilities.bits_and(_pointer_capability) != 0
+    var has_keyboard = capabilities.bits_and(_keyboard_capability) != 0
+    if has_pointer and _pointer == 0 {
+        var pointer_interface = wayland.interface_named("wl_pointer")
+        var room = wayland.arguments_room(1)
+        _pointer = wayland.request_making(_seat, _get_pointer_request, pointer_interface, _seat_version, room)
+        _listen(_pointer, _pointer_kind)
+        _load_the_cursor()
+    }
+    if has_keyboard and _keyboard == 0 {
+        var keyboard_interface = wayland.interface_named("wl_keyboard")
+        var room = wayland.arguments_room(1)
+        _keyboard = wayland.request_making(_seat, _get_keyboard_request, keyboard_interface, _seat_version, room)
+        _listen(_keyboard, _keyboard_kind)
+    }
+}
+
+func _hear_the_pointer(opcode: Integer, arguments: Long) {
+    if opcode == _enter_event {
+        var bytes = _arguments(arguments, 4)
+        _enter_serial = _number_at(bytes, 0)
+        _pointer_surface = _address_at(bytes, 1)
+        _pointer_x = _fixed_at(bytes, 2)
+        _pointer_y = _fixed_at(bytes, 3)
+        _set_the_cursor()
+        _note_the_pointer('pointer_moved')
+    } else if opcode == _leave_event {
+        _pointer_surface = 0
+    } else if opcode == _motion_event {
+        var bytes = _arguments(arguments, 3)
+        _pointer_x = _fixed_at(bytes, 1)
+        _pointer_y = _fixed_at(bytes, 2)
+        _note_the_pointer('pointer_moved')
+    } else if opcode == _button_event {
+        _hear_a_button(arguments)
+    } else if opcode == _axis_discrete_event {
+        _hear_wheel_steps(arguments)
+    } else if opcode == _axis_event {
+        _hear_a_wheel(arguments)
+    }
+}
+
+func _hear_wheel_steps(arguments: Long) {
+    var bytes = _arguments(arguments, 2)
+    var axis = _number_at(bytes, 0)
+    var steps = _number_at(bytes, 1)
+    if axis == _vertical_axis {
+        _steps_y = steps
+        _has_steps_y = true
+    } else {
+        _steps_x = steps
+        _has_steps_x = true
+    }
+}
+
+func _hear_a_button(arguments: Long) {
+    var bytes = _arguments(arguments, 4)
+    var button = _number_at(bytes, 2)
+    var state = _number_at(bytes, 3)
+    var kind: Window.Event.Kind = 'pointer_released'
+    if state == _pressed_state {
+        kind = 'pointer_pressed'
+    }
+    var which = _button_of(button)
+    fallback which
+    var event = _pointer_event(kind)
+    event.button = which
+    _deliver(_pointer_surface, event)
+}
+
+func _button_of(code: Integer): Window.Button? {
+    if code == _left_button {
+        return 'left'
+    }
+    if code == _right_button {
+        return 'right'
+    }
+    if code == _middle_button {
+        return 'middle'
+    }
+    if code == _back_button {
+        return 'back'
+    }
+    if code == _forward_button {
+        return 'forward'
+    }
+    return null
+}
+
+func _hear_a_wheel(arguments: Long) {
+    var bytes = _arguments(arguments, 3)
+    var axis = _number_at(bytes, 1)
+    var value = _fixed_at(bytes, 2)
+    var turned = Window.Event('wheel_turned')
+    if axis == _vertical_axis {
+        turned.delta_y = 0.0 - _vertical_notches(value)
+    } else {
+        turned.delta_x = _horizontal_notches(value)
+    }
+    _deliver(_pointer_surface, turned)
+}
+
+func _vertical_notches(value: Double): Double {
+    var amount = value / _wheel_pixels
+    if _has_steps_y {
+        var steps: Double = _steps_y
+        amount = steps
+    }
+    _has_steps_y = false
+    return amount
+}
+
+func _horizontal_notches(value: Double): Double {
+    var amount = value / _wheel_pixels
+    if _has_steps_x {
+        var steps: Double = _steps_x
+        amount = steps
+    }
+    _has_steps_x = false
+    return amount
+}
+
+func _hear_the_keyboard(opcode: Integer, arguments: Long) {
+    if opcode == _keymap_event {
+        var bytes = _arguments(arguments, 3)
+        var format = _number_at(bytes, 0)
+        var file = _number_at(bytes, 1)
+        var size = _number_at(bytes, 2)
+        keys.keymap(format, file, size)
+    } else if opcode == _keyboard_enter_event {
+        var bytes = _arguments(arguments, 2)
+        _keyboard_surface = _address_at(bytes, 1)
+        var gained = Window.Event('focus_gained')
+        _deliver(_keyboard_surface, gained)
+    } else if opcode == _keyboard_leave_event {
+        keys.stop_repeating()
+        var lost = Window.Event('focus_lost')
+        _deliver(_keyboard_surface, lost)
+        _keyboard_surface = 0
+    } else if opcode == _key_event {
+        var bytes = _arguments(arguments, 4)
+        var code = _number_at(bytes, 2)
+        var state = _number_at(bytes, 3)
+        var heard = keys.key(code, state == _pressed_state)
+        _deliver_each(_keyboard_surface, heard)
+    } else if opcode == _modifiers_event {
+        var bytes = _arguments(arguments, 5)
+        var depressed = _number_at(bytes, 1)
+        var latched = _number_at(bytes, 2)
+        var locked = _number_at(bytes, 3)
+        var layout = _number_at(bytes, 4)
+        keys.modifiers(depressed, latched, locked, layout)
+    } else if opcode == _repeat_settings_event {
+        var bytes = _arguments(arguments, 2)
+        var rate = _number_at(bytes, 0)
+        var delay = _number_at(bytes, 1)
+        keys.repeat_settings(rate, delay)
+    }
+}
+
+func _hear_relative_motion(opcode: Integer, arguments: Long) {
+    fallback opcode == _relative_motion_event
+    var window = windows[_pointer_surface]
+    fallback window
+    fallback window.is_locked
+    var bytes = _arguments(arguments, 6)
+    var moved = Window.Event('pointer_moved_by')
+    moved.delta_x = _fixed_at(bytes, 4)
+    moved.delta_y = _fixed_at(bytes, 5)
+    window.queue.append(moved)
+}
+
+func _hear_a_surface(target: Long, opcode: Integer, arguments: Long) {
+    var window = windows[target]
+    fallback window
+    fallback window.fractional == 0
+    var bytes = _arguments(arguments, 1)
+    if opcode == _preferred_buffer_scale_event {
+        window.has_preferred_scale = true
+        var whole = _number_at(bytes, 0)
+        var scale: Float = whole
+        _change_the_scale(window, scale)
+        return
+    }
+    var output = _address_at(bytes, 0)
+    if opcode == _enter_event {
+        window.outputs.append(output)
+    } else if opcode == _leave_event {
+        window.outputs = _without(window.outputs, output)
+    }
+    _scale_from_the_outputs(window)
+}
+
+func _hear_an_output(target: Long, opcode: Integer, arguments: Long) {
+    fallback opcode == _output_scale_event
+    var bytes = _arguments(arguments, 1)
+    _output_scales[target] = _number_at(bytes, 0)
+    var every = windows.values()
+    var index = 0
+    while index < every.count() {
+        var window = every[index]
+        _scale_from_the_outputs(window)
+        index = index + 1
+    }
+}
+
+func _scale_from_the_outputs(window: Linux.WaylandWindow) {
+    fallback window.fractional == 0 and not window.has_preferred_scale
+    fallback not window.outputs.is_empty()
+    var largest = 1
+    var index = 0
+    while index < window.outputs.count() {
+        var output = window.outputs[index]
+        var factor = _output_scales[output]
+        if factor and factor > largest {
+            largest = factor
+        }
+        index = index + 1
+    }
+    var scale: Float = largest
+    _change_the_scale(window, scale)
+}
+
+func _without(outputs: List<Long>, output: Long): List<Long> {
+    var kept = List<Long>()
+    var index = 0
+    while index < outputs.count() {
+        var one = outputs[index]
+        if one != output {
+            kept.append(one)
+        }
+        index = index + 1
+    }
+    return kept
+}
+
+func _hear_a_scale(target: Long, opcode: Integer, arguments: Long) {
+    fallback opcode == _preferred_scale_event
+    var window = _window_owning(target)
+    fallback window
+    var bytes = _arguments(arguments, 1)
+    var units = _number_at(bytes, 0)
+    var as_float: Float = units
+    var scale = as_float / _scale_units
+    _change_the_scale(window, scale)
+}
+
+func _change_the_scale(window: Linux.WaylandWindow, scale: Float) {
+    fallback scale > 0.0 and scale != window.scale
+    window.scale = scale
+    var changed = Window.Event('scale_changed')
+    changed.scale = scale
+    window.queue.append(changed)
+}
+
+func _ask_for_the_scale(window: Linux.WaylandWindow) {
+    fallback _scale_manager != 0
+    var scale_interface = protocols.interface_named("wp_fractional_scale_v1")
+    var asking = wayland.arguments_room(2)
+    asking.write_long_little_endian_at(_argument_size, window.surface)
+    window.fractional = wayland.request_making(_scale_manager, _get_fractional_scale_request, scale_interface, _first_version, asking)
+    fallback window.fractional != 0
+    _listen(window.fractional, _scale_kind)
+    _owners[window.fractional] = window.surface
+}
+
+func _note_the_pointer(kind: Window.Event.Kind) {
+    var event = _pointer_event(kind)
+    _deliver(_pointer_surface, event)
+}
+
+func _pointer_event(kind: Window.Event.Kind): Window.Event {
+    var event = Window.Event(kind)
+    event.x = _pointer_x
+    event.y = _pointer_y
+    return event
+}
+
+func _deliver(surface: Long, event: Window.Event) {
+    var window = windows[surface]
+    fallback window
+    window.queue.append(event)
+}
+
+func _deliver_each(surface: Long, events: List<Window.Event>) {
+    var window = windows[surface]
+    fallback window
+    var index = 0
+    while index < events.count() {
+        var event = events[index]
+        window.queue.append(event)
+        index = index + 1
+    }
+}
+
+func _window_owning(proxy: Long): Linux.WaylandWindow? {
+    var surface = _owners[proxy]
+    fallback surface
+    return windows[surface]
+}
+
+func _any_locked(): Boolean {
+    var every = windows.values()
+    var index = 0
+    while index < every.count() {
+        var window = every[index]
+        if window.is_locked {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func _attach(window: Linux.WaylandWindow) {
+    fallback _shared_memory != 0
+    fallback window.width > 0 and window.height > 0
+    var is_drawn = window.buffer != 0 and window.buffer_width == window.width and window.buffer_height == window.height
+    if not is_drawn {
+        var made = _blank_buffer(window.width, window.height)
+        fallback made != 0
+        if window.buffer != 0 {
+            wayland.request_destroying(window.buffer, _destroy_request)
+        }
+        window.buffer = made
+        window.buffer_width = window.width
+        window.buffer_height = window.height
+    }
+    var attaching = wayland.arguments_room(3)
+    attaching.write_long_little_endian_at(0, window.buffer)
+    wayland.request(window.surface, _attach_request, attaching)
+    var damage = wayland.arguments_room(4)
+    damage.write_integer_little_endian_at(_argument_size * 2, window.width)
+    damage.write_integer_little_endian_at(_argument_size * 3, window.height)
+    wayland.request(window.surface, _damage_request, damage)
+    _commit(window.surface)
+}
+
+func _blank_buffer(width: Integer, height: Integer): Long {
+    var stride = width * _bytes_per_pixel
+    var size = stride * height
+    var file = _shared_file(size)
+    fallback file >= 0
+    var pool_interface = wayland.interface_named("wl_shm_pool")
+    var pool_asking = wayland.arguments_room(3)
+    pool_asking.write_integer_little_endian_at(_argument_size, file)
+    pool_asking.write_integer_little_endian_at(_argument_size * 2, size)
+    var pool = wayland.request_making(_shared_memory, _create_pool_request, pool_interface, _first_version, pool_asking)
+    var whole_file: Long = file
+    _system.close(whole_file)
+    fallback pool != 0
+    var buffer_interface = wayland.interface_named("wl_buffer")
+    var buffer_asking = wayland.arguments_room(6)
+    buffer_asking.write_integer_little_endian_at(_argument_size * 2, width)
+    buffer_asking.write_integer_little_endian_at(_argument_size * 3, height)
+    buffer_asking.write_integer_little_endian_at(_argument_size * 4, stride)
+    buffer_asking.write_integer_little_endian_at(_argument_size * 5, _pixel_format)
+    var buffer = wayland.request_making(pool, _create_buffer_request, buffer_interface, _first_version, buffer_asking)
+    wayland.request_destroying(pool, _pool_destroy_request)
+    return buffer
+}
+
+func _shared_file(size: Integer): Integer {
+    var folder = _program.environment("XDG_RUNTIME_DIR")
+    var place = _default_runtime_folder
+    if folder and not folder.is_empty() {
+        place = folder
+    }
+    var file = _system.open(place, _temporary_file, _owner_only)
+    if file < 0 {
+        return -1
+    }
+    var whole: Long = size
+    var truncated = _system.truncate(file, whole)
+    if truncated != 0 {
+        var whole_file: Long = file
+        _system.close(whole_file)
+        return -1
+    }
+    return file
+}
+
+func _commit(surface: Long) {
+    var room = wayland.arguments_room(1)
+    wayland.request(surface, _commit_request, room)
+}
+
+func _load_the_cursor() {
+    fallback _shared_memory != 0 and _compositor != 0 and not _is_cursor_loaded
+    _is_cursor_loaded = true
+    var opened = _cursors.load_file("libwayland-cursor.so.0")
+    fallback opened
+    _cursors.declarations["load_theme"] = DynamicLibrary.FunctionDeclaration(
+        "wl_cursor_theme_load",
+        [
+            DynamicLibrary.Argument("name", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("shared_memory", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _cursors.declarations["cursor_named"] = DynamicLibrary.FunctionDeclaration(
+        "wl_cursor_theme_get_cursor",
+        [
+            DynamicLibrary.Argument("theme", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("name", String),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _cursors.declarations["buffer_of"] = DynamicLibrary.FunctionDeclaration(
+        "wl_cursor_image_get_buffer",
+        [
+            DynamicLibrary.Argument("image", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    var load_theme_declared = _cursors.declarations["load_theme"]
+    crash load_theme_declared
+    var loading = DynamicLibrary.Call(load_theme_declared)
+    loading.arguments["name"] = _no_address
+    loading.arguments["size"] = _cursor_size
+    loading.arguments["shared_memory"] = _shared_memory
+    var theme: Long = loading.call()
+    fallback theme != 0
+    var cursor_named_declared = _cursors.declarations["cursor_named"]
+    crash cursor_named_declared
+    var naming = DynamicLibrary.Call(cursor_named_declared)
+    naming.arguments["theme"] = theme
+    naming.arguments["name"] = "left_ptr"
+    var cursor: Long = naming.call()
+    fallback cursor != 0
+    var cursor_bytes = wayland.bytes_at(cursor, _cursor_image_size)
+    crash cursor_bytes
+    var images = cursor_bytes.read_long_little_endian_at(_cursor_image_at)
+    crash images
+    var image_list = wayland.bytes_at(images, _argument_size)
+    crash image_list
+    var image = image_list.read_long_little_endian_at(0)
+    crash image
+    var image_bytes = wayland.bytes_at(image, _cursor_image_size + _bytes_per_pixel)
+    crash image_bytes
+    var hotspot_x = image_bytes.read_integer_little_endian_at(_hotspot_x_at)
+    var hotspot_y = image_bytes.read_integer_little_endian_at(_hotspot_y_at)
+    crash hotspot_x and hotspot_y
+    var buffer_of_declared = _cursors.declarations["buffer_of"]
+    crash buffer_of_declared
+    var getting = DynamicLibrary.Call(buffer_of_declared)
+    getting.arguments["image"] = image
+    var buffer: Long = getting.call()
+    fallback buffer != 0
+    var surface_interface = wayland.interface_named("wl_surface")
+    var room = wayland.arguments_room(1)
+    _cursor_surface = wayland.request_making(_compositor, _create_surface_request, surface_interface, _compositor_version, room)
+    fallback _cursor_surface != 0
+    var attaching = wayland.arguments_room(3)
+    attaching.write_long_little_endian_at(0, buffer)
+    wayland.request(_cursor_surface, _attach_request, attaching)
+    _commit(_cursor_surface)
+    _cursor_x = hotspot_x
+    _cursor_y = hotspot_y
+}
+
+func _set_the_cursor() {
+    fallback _pointer != 0 and _pointer_surface != 0
+    var window = windows[_pointer_surface]
+    fallback window
+    var setting = wayland.arguments_room(4)
+    setting.write_integer_little_endian_at(0, _enter_serial)
+    if not window.is_locked {
+        setting.write_long_little_endian_at(_argument_size, _cursor_surface)
+        setting.write_integer_little_endian_at(_argument_size * 2, _cursor_x)
+        setting.write_integer_little_endian_at(_argument_size * 3, _cursor_y)
+    }
+    wayland.request(_pointer, _set_cursor_request, setting)
+}
+
+func _read_within(milliseconds: Integer) {
+    fallback display != 0 and not _is_lost
+    while wayland.prepare_read(display) != 0 {
+        _dispatch_pending()
+    }
+    wayland.flush(display)
+    if _is_readable(milliseconds) {
+        var read = wayland.read_events(display)
+        if read < 0 {
+            _lose_the_connection()
+            return
+        }
+    } else {
+        wayland.cancel_read(display)
+    }
+    _dispatch_pending()
+    var repeated = keys.repeats()
+    _deliver_each(_keyboard_surface, repeated)
+}
+
+func _dispatch_pending() {
+    var dispatched = wayland.dispatch_pending(display)
+    fallback dispatched < 0
+    _lose_the_connection()
+}
+
+func _is_readable(milliseconds: Integer): Boolean {
+    var file = wayland.file_of(display)
+    _poll_room.write_integer_little_endian_at(0, file)
+    _poll_room.write_integer_little_endian_at(_events_at, _readable)
+    var whole: Long = 1
+    var ready = _system.poll(_poll_room, whole, milliseconds)
+    return ready > 0
+}
+
+func _round_trip() {
+    fallback not _is_lost
+    var answered = wayland.round_trip(display)
+    fallback answered < 0
+    _lose_the_connection()
+}
+
+func _lose_the_connection() {
+    fallback not _is_lost
+    _is_lost = true
+    var every = windows.values()
+    var index = 0
+    while index < every.count() {
+        var window = every[index]
+        var asked = Window.Event('close_asked')
+        window.queue.append(asked)
+        index = index + 1
+    }
+}
+
+func _listen(proxy: Long, kind: Long) {
+    var handling = _dispatching
+    crash handling
+    var listened = wayland.listen(proxy, handling.address, kind, _no_address)
+    crash listened == 0
+}
+
+func _bind(name: Integer, interface_name: String, version: Integer): Long {
+    var bound_interface = wayland.interface_named(interface_name)
+    if bound_interface == 0 {
+        bound_interface = protocols.interface_named(interface_name)
+    }
+    fallback bound_interface != 0
+    var interface_bytes = wayland.bytes_at(bound_interface, _argument_size)
+    crash interface_bytes
+    var name_address = interface_bytes.read_long_little_endian_at(0)
+    crash name_address
+    var asking = wayland.arguments_room(4)
+    asking.write_integer_little_endian_at(0, name)
+    asking.write_long_little_endian_at(_argument_size, name_address)
+    asking.write_integer_little_endian_at(_argument_size * 2, version)
+    return wayland.request_making(_registry, _bind_request, bound_interface, version, asking)
+}
+
+func _lower(offered: Integer, wanted: Integer): Integer {
+    if offered < wanted {
+        return offered
+    }
+    return wanted
+}
+
+func _arguments(arguments: Long, count: Integer): Buffer {
+    var bytes = wayland.bytes_at(arguments, count * _argument_size)
+    crash bytes
+    return bytes
+}
+
+func _number_at(bytes: Buffer, index: Integer): Integer {
+    var value = bytes.read_integer_little_endian_at(index * _argument_size)
+    crash value
+    return value
+}
+
+func _address_at(bytes: Buffer, index: Integer): Long {
+    var value = bytes.read_long_little_endian_at(index * _argument_size)
+    crash value
+    return value
+}
+
+func _fixed_at(bytes: Buffer, index: Integer): Double {
+    var raw = _number_at(bytes, index)
+    var as_double: Double = raw
+    return as_double / _fixed_one
+}
