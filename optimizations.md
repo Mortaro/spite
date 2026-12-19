@@ -873,6 +873,41 @@ another list, a thread reaching it) keeps it a plain list, which answers the sam
 What you can notice is time: a million `remove_first` calls take what ten queues of a hundred thousand take, where
 the plain list took minutes.
 
+### A list used as a priority queue is kept as a heap
+
+A `List` that the program only appends to, counts, clears and takes its smallest item from is kept as a binary heap,
+so the open list of a pathfinding search costs a few steps per take however long it is. Write the take as the plain
+scan for the first item with the smallest key, and remove it:
+
+```gdscript
+func cheapest(open: List<Step>): Step {
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var step = open[index]
+        var held = open[chosen]
+        crash held
+        if step.cost < held.cost {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+```
+
+Each take answers the item the scan answers, the first appended of equal keys included. The key is one attribute of
+a whole-number type (`Integer`, `Long` and their kin) that only the item's constructor sets; a `Float` key is
+scanned as written, since a `nan` makes the scan's answer depend on where the item sits. Any other use of the list
+anywhere (`each`, `first`, `list[index]` outside the take, `insert`, a copy, handing it to a function value, holding
+it in another list, a thread appending to it) keeps it a plain list, which answers the same, only slower.
+
+What you can notice is time and memory: the list holds the order its items came in, a `Long` each, beside them; a
+search of a 600 by 600 grid around a wall takes about 65 ms, where the plain scan took about 680 ms.
+
 ## Text and bytes
 
 ### Text joined in one piece
