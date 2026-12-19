@@ -19,6 +19,8 @@ var failed = 0
 var found_folders = List<String>()
 var failed_folders = List<String>()
 var failures_file = "runner/.spite/failed.txt"
+var suite_failures_file = ".suite_failed.txt"
+var linux_suite_failures_file = ".suite_failed_for_linux.txt"
 var both_builds_file = "runner/same_in_both_builds.txt"
 var parent_folder = ""
 var copies_folder = ".copies"
@@ -67,7 +69,8 @@ func Runner() {
     if named.is_empty() and environment.both {
         named = same_in_both_builds()
     }
-    if named.is_empty() {
+    var is_the_whole_suite = named.is_empty()
+    if is_the_whole_suite {
         named = every_folder()
     }
     if environment.linux {
@@ -75,9 +78,15 @@ func Runner() {
     }
     write_the_documentation(named)
     waiting = named
+    if is_the_whole_suite {
+        waiting = likely_failures_first(named)
+    }
     run_in_parallel()
     remove_the_runner_folder()
     keep_the_failures()
+    if is_the_whole_suite {
+        keep_the_suite_failures()
+    }
     if environment.linux {
         console.print(
             "{passed} built for Linux into {linux_folder}, {refused_for_linux} refused for Linux, {failed} failed",
@@ -328,6 +337,85 @@ func keep_the_failures() {
     }
     var joined = failed_folders.join("\n")
     var file = file_at(failures_file)
+    crash file.write_string(joined)
+}
+
+# ../README.md#a-suite-runs-what-may-fail-first
+func likely_failures_first(every: List<String>): List<String> {
+    var known = Dictionary<String, Boolean>()
+    var index = 0
+    while index < every.count() {
+        var folder = every[index]
+        known[folder] = true
+        index = index + 1
+    }
+    var ordered = List<String>()
+    var placed = Dictionary<String, Boolean>()
+    var failures_path = own_suite_failures_file()
+    var failed_before = lines_in(failures_path)
+    var changed = changed_folders()
+    place_the_known(failed_before, known, placed, ordered)
+    place_the_known(changed, known, placed, ordered)
+    place_the_known(every, known, placed, ordered)
+    return ordered
+}
+
+func place_the_known(
+    listed: List<String>,
+    known: Dictionary<String, Boolean>,
+    placed: Dictionary<String, Boolean>,
+    ordered: List<String>,
+) {
+    var index = 0
+    while index < listed.count() {
+        var folder = listed[index]
+        if known[folder] and not placed[folder] {
+            placed[folder] = true
+            ordered.append(folder)
+        }
+        index = index + 1
+    }
+}
+
+func own_suite_failures_file(): String {
+    if environment.linux {
+        return linux_suite_failures_file
+    }
+    return suite_failures_file
+}
+
+# ../README.md#a-suite-runs-what-may-fail-first
+func changed_folders(): List<String> {
+    var folders = List<String>()
+    var no_arguments = List<String>()
+    var listing = Process(
+        "git diff --name-only master -- tests conformance 2>nul & git ls-files --others --exclude-standard -- tests conformance 2>nul",
+        no_arguments,
+    )
+    var listed = listing.run()
+    fallback listed
+    var printed = listing.read_output_as_string()
+    fallback printed
+    var lines = printed.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var parts = line.trim().split("/")
+        if parts.count() > 2 {
+            var parent = parts[0]
+            var name = parts[1]
+            folders.append("{parent}/{name}")
+        }
+        index = index + 1
+    }
+    return folders
+}
+
+# ../README.md#a-suite-runs-what-may-fail-first
+func keep_the_suite_failures() {
+    var joined = failed_folders.join("\n")
+    var failures_path = own_suite_failures_file()
+    var file = file_at(failures_path)
     crash file.write_string(joined)
 }
 

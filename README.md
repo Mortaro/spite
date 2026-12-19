@@ -190,6 +190,16 @@ A runner keeps what its tests print in a folder of its own, `.spite/runner/<proc
 so two runners can share a checkout as long as they do not run the same test at once (a test's copy and its
 `.spite/build` are shared).
 
+### A suite runs what may fail first
+
+A run of every test (no `--tests`, `--failed` or `--both` list) still runs them all, with the same summary and
+counts, but starts with the tests most likely to fail: those that failed in the last whole run (kept in
+`.suite_failed.txt`, or `.suite_failed_for_linux.txt` for `--linux`, beside `.suite_cache` and ignored by git), then
+the `tests/` and `conformance/` folders this checkout changes against `master` (`git diff --name-only master` and the
+files git does not track yet), then the rest. Each failure is printed as soon as its test ends, so a broken landing
+shows within minutes. `runner/suite_on_linux.sh` builds in the same order, keeps its own `.suite_failed_on_linux.txt`,
+and prints each failed build as it happens.
+
 ### One cache for every test
 
 Every copy is a fresh folder, so a build would find its own `.spite/cache` empty
