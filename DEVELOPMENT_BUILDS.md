@@ -531,7 +531,7 @@ The read also found inconsistencies the plan removes by construction: `split_cla
 | `symbols/symbol_table.spite:1032-1082` | reopenings merge several files | the class's interface key lists every reopening file's digest |
 | `symbols/build_condition.spite:117-135` | flags, environment, `.env` | settings the plan reads once and hands to reading |
 | `symbols/files_on_disk.spite:18-27` | `SPITE_MOVE_BEFORE_READING` | moved to command_line |
-| `model/scalars.spite:57-63` | reads library files with `File` | goes through the reading stage |
+| `model/scalars.spite:57-63` | reads library files with `File` | goes through the reading stage; after building starts, every reader asks `model/scalar_answers.spite`, settled from the model's classes when building starts (D4885) |
 | `mapping/standard_library.spite:4`, `mapping/shown_paths.spite:3` | singletons for the library folder and every root | part of the folder map input |
 | `name_resolution/instances.spite:259-287` | reads more files during resolution | asks the reading stage |
 | `diagnostics/gathering.spite` via `symbol_table.spite:88-89`, `builder.spite:45-54`, `:690` | global error state decides control flow | each entry carries its own diagnostics; gathering merges them |
@@ -565,6 +565,15 @@ Then every maker a joined unit wanted, first wanted first, is lowered in a unit 
 a maker that calls another singleton's maker adds it to the end of that list.
 The labels come out as one function after the other would have given them, with the makers after every built
 function, whichever thread lowered which unit.
+
+The number classes are settled when building starts: `Model.ScalarAnswers` asks the scalar reader once about every
+class of the model that declares `set_this`, and the layout, the singleton forms, the attribute uses and the lowering
+read those answers, never the reader, so lowering a function reads no file and writes no diagnostics (D4885). What
+still keeps the `map` over the built functions in order (spite_compiler#866 box 3) is the whole-program questions the
+lowering asks of shared objects that answer lazily: `Assignments` fills its call-graph reaches on demand and keeps its
+reading in attributes, and the makers' loop notes what it made once in the program. Making those safe for bands is the
+compiler's work (D184: a copy per thread, a lock, or settling, as the compiler chooses), not a change to their source.
+
 Names the lowering makes up are the function's own: `_parallel_<function>$<n>`, `_called_from_c_<function>$<n>`,
 `_make_<singleton slot>` (in every build).
 
