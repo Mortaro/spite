@@ -7,6 +7,7 @@
 # folder, reads as the test's). Prints FAIL per failing test and a count; exits 1 on a failure. ../README.md#the-suite-on-linux
 cd "${1:-.}" || exit 1
 mkdir -p .spite
+shared_cache=$(pwd)/.suite_cache
 limit=${SPITE_TIME_LIMIT:-120}
 failed=0
 passed=0
@@ -61,7 +62,14 @@ for wanted_file in tests/*/expected_exit_code.txt; do
   arguments=""
   [ -f "$folder/arguments.txt" ] && arguments=$(tr -d '\r\n' < "$folder/arguments.txt")
   eval "set -- $arguments"
-  output=$(timeout "$limit" "$executable" "$@" < "$input" 2>&1)
+  # ../README.md#one-cache-for-every-test
+  cache=$shared_cache
+  case "$name" in the_cache_folder_is_a_setting|a_broken_cache_entry_is_read_again|a_formatted_file_is_cached_as_written|a_markup_file_is_lowered_again_when_an_answer_changes) cache="" ;; esac
+  if [ -n "$cache" ]; then
+    output=$(CACHE_PATH=$cache timeout "$limit" "$executable" "$@" < "$input" 2>&1)
+  else
+    output=$(timeout "$limit" "$executable" "$@" < "$input" 2>&1)
+  fi
   code=$?
   built_in=$folder/built_in.txt
   [ -f "$project/.spite/built_in.txt" ] && built_in=$project/.spite/built_in.txt

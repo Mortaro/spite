@@ -31,8 +31,12 @@ if [ "${SUITE_ON_LINUX_ONE:-}" = 1 ]; then
   [ -f "$folder/flags.txt" ] && flags=$(tr -d '\r\n' < "$folder/flags.txt" | sed 's/--target-operating-system=linux//g')
   library_flag="--standard-library-path=$library"
   case "$flags" in *--standard-library-path*) library_flag="" ;; esac
+  # ../README.md#one-cache-for-every-test
+  cache_flag="--cache-path=$here/.suite_cache"
+  case "$flags" in *--cache-path*) cache_flag="" ;; esac
+  case "$name" in the_cache_folder_is_a_setting|a_broken_cache_entry_is_read_again|a_formatted_file_is_cached_as_written|a_markup_file_is_lowered_again_when_an_answer_changes) cache_flag="" ;; esac
   # shellcheck disable=SC2086
-  errors=$(cd "$project" && "$compiler" $library_flag $flags --target-operating-system=linux --build 2>&1 1>/dev/null)
+  errors=$(cd "$project" && "$compiler" $library_flag $cache_flag $flags --target-operating-system=linux --build 2>&1 1>/dev/null)
   if [ $? != 0 ]; then
     refusal=$(printf '%s\n' "$errors" | grep -m1 -E '_built_for_linux|a Linux build|for another system than this compiler')
     if [ -n "$refusal" ]; then echo "REFUSED $folder: $refusal"; exit 0; fi

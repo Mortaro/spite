@@ -181,6 +181,20 @@ A runner keeps what its tests print in a folder of its own, `.spite/runner/<proc
 so two runners can share a checkout as long as they do not run the same test at once (a test's copy and its
 `.spite/build` are shared).
 
+### One cache for every test
+
+Every copy is a fresh folder, so a build would find its own `.spite/cache` empty
+([compiler.md](https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#the-content-cache)). The
+runner, and `runner/suite_on_linux.sh`, hand every test build `--cache-path=.suite_cache` instead, a folder in this one
+that is kept between runs, so the standard library and every file the tests share are read once for all of them. A
+build with the cache makes the same executable as one without it, so no answer changes (D4530). A test that compiles a
+program itself gets the same folder through `CACHE_PATH` (`runner/run_on_linux.sh` too), so that program's cache is
+neither started empty nor written deep inside the test's folder, past the Windows path limit. The tests that check
+the cache itself (`the_cache_folder_is_a_setting`, `a_broken_cache_entry_is_read_again`,
+`a_formatted_file_is_cached_as_written`, `a_markup_file_is_lowered_again_when_an_answer_changes`) and a test whose
+flags name `--cache-path` keep their own. Deleting `.suite_cache` only makes the next run slower;
+`git clean -fdX -e '!.suite_cache/'` clears what a run leaves and keeps it.
+
 One program by hand (the compiler builds it and runs it, or only builds it with `--build`):
 
     cd tests/exit_code
