@@ -26,7 +26,7 @@ func binary_body() {
     body.append(_letter_h_code)
     body.append(_largest_byte)
     var head = "POST /bytes HTTP/1.1\r\nhost: 127.0.0.1\r\ncontent-length: 2\r\n\r\n"
-    var request_bytes = head.to_buffer()
+    var request_bytes = Buffer(from: head)
     request_bytes.append_buffer(body, 0, 2)
     crash asking.write_buffer(request_bytes)
     var serving = echo_one()
@@ -34,7 +34,7 @@ func binary_body() {
     asking.close()
     var as_text = response.read_body_as_string()
     var as_bytes = response.read_body_as_buffer()
-    var byte_count = as_bytes.count
+    var byte_count = as_bytes.filled_bytes
     var last = as_bytes[1]
     crash last
     console.print("binary body: text", not as_text, "bytes", byte_count, "last", last, "served", serving)
@@ -43,27 +43,27 @@ func binary_body() {
 
 func read_response(asking: Tcp.Client): Http.Response {
     var status_line = asking.read_line()
-    crash status_line
+    crash status_line is String
     var body_length = 0
     var ended = false
     while not ended {
         var line = asking.read_line()
-        crash line
+        crash line is String
         ended = line.is_empty
         if line.starts_with("content-length: ") {
             var line_length = line.length
             var length_text = line.slice(16, line_length)
-            crash length_text
+            crash length_text is String
             var length: Integer? = length_text
-            crash length
+            crash length is Integer
             body_length = length
         }
     }
     var received = Buffer()
     while received.filled_bytes < body_length {
         var more = asking.read_as_buffer()
-        crash more
-        var more_count = more.count
+        crash more is Buffer
+        var more_count = more.filled_bytes
         received.append_buffer(more, 0, more_count)
     }
     var response = Http.Response()
@@ -85,7 +85,7 @@ func split_character() {
     crash listener.listen_locally(_tcp_port)
     var sender = Tcp.Client()
     crash sender.connect_locally(_tcp_port)
-    var character = "é".to_buffer()
+    var character = Buffer(from: "é")
     var first = Buffer()
     var second = Buffer()
     var lead = character[0]
@@ -105,7 +105,7 @@ func read_one_string(): String {
     var peer = listener.accept()
     crash peer
     var text = peer.read_as_string()
-    crash text
+    crash text is String
     peer.close()
     return text
 }
@@ -115,7 +115,7 @@ func datagram_text() {
     var sending = Udp.Client()
     crash receiving.open_locally(_udp_port)
     crash sending.open()
-    var hello = "hello".to_buffer()
+    var hello = Buffer(from: "hello")
     var receiver: IpAddress? = "127.0.0.1"
     crash receiver
     crash sending.send_to(receiver, _udp_port, hello)
@@ -130,12 +130,12 @@ func datagram_text() {
 
 func process_output() {
     var echoing = Process("echo", ["ok"])
-    crash echoing.run()
+    crash echoing.run() is Integer
     var text = echoing.read_output_as_string()
-    crash text
+    crash text is String
     var trimmed = text.trimmed
     var bytes = echoing.read_output_as_buffer()
-    crash bytes
-    var byte_count = bytes.count
+    crash bytes is Buffer
+    var byte_count = bytes.filled_bytes
     console.print("process output:", trimmed, byte_count)
 }

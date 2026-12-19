@@ -37,33 +37,33 @@ func ListByteNumbers() {
     big.append_integer_big_endian(_sample_integer)
     big.append_float_big_endian(1.5)
     var big_short = big.read_unsigned_short_big_endian_at(0)
-    crash big_short
+    crash big_short is UnsignedShort
     var big_integer = big.read_integer_big_endian_at(2)
-    crash big_integer
+    crash big_integer is Integer
     var big_float = big.read_float_big_endian_at(6)
-    crash big_float
+    crash big_float is Float
     console.print("big-endian:", big_short, big_integer, big_float)
     var wrong_order = big.read_integer_little_endian_at(2)
-    crash wrong_order
+    crash wrong_order is Integer
     console.print("big-endian bytes read little-endian:", wrong_order)
     bytes.write_integer_little_endian_at(1, _sample_integer)
     var rewritten = bytes.read_integer_little_endian_at(1)
-    crash rewritten
+    crash rewritten is Integer
     console.print("written in place:", rewritten)
     var past_end = bytes.read_long_little_endian_at(counted - 4)
     var below = bytes.read_short_little_endian_at(-1)
     var missed = 0
-    if not past_end {
+    if not past_end is Long {
         missed = missed + 1
     }
-    if not below {
+    if not below is Short {
         missed = missed + 1
     }
     console.print("a read past the end and one below 0 are null:", missed == 2)
     var copied = Buffer()
     copied.append_buffer(bytes, 3, 4)
     var copied_number = copied.read_integer_little_endian_at(0)
-    crash copied_number
+    crash copied_number is Integer
     console.print("a run copied out:", copied_number)
     var header = Buffer()
     header.append_integer_little_endian(1)
@@ -100,8 +100,8 @@ func show_numbers(bytes: Buffer) {
     var unsigned_long = bytes.read_unsigned_long_little_endian_at(25)
     var float = bytes.read_float_little_endian_at(33)
     var double = bytes.read_double_little_endian_at(37)
-    crash tiny and short and unsigned_short and integer and swapped
-    crash unsigned_integer and long and unsigned_long and float and double
+    crash tiny is Tiny and short is Short and unsigned_short is UnsignedShort and integer is Integer and swapped is Integer
+    crash unsigned_integer is UnsignedInteger and long is Long and unsigned_long is UnsignedLong and float is Float and double is Double
     console.print(tiny, short, unsigned_short, integer, swapped, unsigned_integer)
     console.print(long, unsigned_long, float, double)
 }
@@ -145,13 +145,13 @@ func walk_records(bytes: Buffer): Long {
 func read_records(message: Buffer): Integer {
     var position = 0
     var count = message.read_unsigned_short_little_endian_at(position)
-    crash count
+    crash count is UnsignedShort
     position = position + 2
     var whole: Integer = count
     var first = message.read_integer_little_endian_at(position)
-    crash first
+    crash first is Integer
     position = position + 4
     var second = message.read_integer_little_endian_at(position)
-    crash second
+    crash second is Integer
     return whole + first + second
 }

@@ -18,7 +18,7 @@ func AProgramsLiteralsAreProvenTheSameInAnyFolder() {
 func answer_in(folder: String): String {
     make_directories(folder)
     var here = program.working_directory()
-    crash here
+    crash here is String
     var absolute = "{here}/{folder}/twin.spite"
     var own_path = absolute.replace("\\", "/")
     write_twin(folder, own_path)
@@ -56,14 +56,14 @@ func write_twin(folder: String, own_path: String) {
 
 func compile(folder: String): String {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler is String
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code
+    crash code is Integer
     var errors = process.read_errors_as_string()
-    crash errors
+    crash errors is String
     var refused = errors.contains("error:")
     return "compile exit {code}, refused {refused}"
 }
@@ -77,11 +77,11 @@ func run_twin(folder: String): String {
     var process = Process(twin, no_arguments)
     process.working_directory = "{folder}/.spite/build"
     var code = process.run()
-    if not code {
+    if not code is Integer {
         return "nothing"
     }
     var output = process.read_output_as_string()
-    crash output
+    crash output is String
     var trimmed = output.trimmed
     return trimmed
 }

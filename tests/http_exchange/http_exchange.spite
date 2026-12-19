@@ -25,11 +25,11 @@ func serve_one() {
     var response = Http.Response()
     if request.path == "/hello" {
         var host = request.header("host")
-        crash host
+        crash host is String
         response.write_body_string("hello there, {host}")
     } else if request.path == "/echo" and request.method == "POST" {
         var kind = request.header("Content-Type")
-        crash kind
+        crash kind is String
         response.set_header("Content-Type", kind)
         var body = request.read_body_as_buffer()
         response.write_body_buffer(body)
@@ -58,10 +58,10 @@ func ask(method: String, path: String, headers: String, body: String): String {
     crash named
     var client = Tcp.Client()
     crash client.connect(named, _server_port)
-    var body_bytes = body.to_buffer()
-    var body_length = body_bytes.count
+    var body_bytes = Buffer(from: body)
+    var body_length = body_bytes.filled_bytes
     var head = "{method} {path} HTTP/1.1\r\nhost: localhost\r\n{headers}content-length: {body_length}\r\n\r\n"
-    var request_bytes = head.to_buffer()
+    var request_bytes = Buffer(from: head)
     request_bytes.append_buffer(body_bytes, 0, body_length)
     crash client.write_buffer(request_bytes)
     serve_one()
@@ -72,33 +72,33 @@ func ask(method: String, path: String, headers: String, body: String): String {
 
 func read_answer(client: Tcp.Client, path: String): String {
     var status_line = client.read_line()
-    crash status_line
+    crash status_line is String
     var status_length = status_line.length
     var status = status_line.slice(9, 12)
-    crash status
+    crash status is String
     var reason = status_line.slice(13, status_length)
-    crash reason
+    crash reason is String
     var shown_kind = "none"
     var body_length = 0
     var ended = false
     while not ended {
         var line = client.read_line()
-        crash line
+        crash line is String
         ended = line.is_empty
         if not ended {
             var colon = line.index_of(":")
-            crash colon
+            crash colon is Integer
             var line_length = line.length
             var name = line.slice(0, colon)
-            crash name
+            crash name is String
             var raw_value = line.slice(colon + 1, line_length)
-            crash raw_value
+            crash raw_value is String
             var value = raw_value.trimmed
             if name == "content-type" {
                 shown_kind = value
             } else if name == "content-length" {
                 var length: Integer? = value
-                crash length
+                crash length is Integer
                 body_length = length
             }
         }
@@ -106,7 +106,7 @@ func read_answer(client: Tcp.Client, path: String): String {
     var body_bytes = Buffer()
     while body_bytes.filled_bytes < body_length {
         var more = client.read_as_buffer()
-        crash more
+        crash more is Buffer
         var more_count = more.count
         body_bytes.append_buffer(more, 0, more_count)
     }

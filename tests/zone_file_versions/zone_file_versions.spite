@@ -11,7 +11,7 @@ var _moments: List<Long> = [1205045999, 1205046000, 1710053999, 1710054000]
 func ZoneFileVersions() {
     var file = File("tests/zone_file_versions/eastern.tzif")
     var data = file.read_as_buffer()
-    crash data
+    crash data is Buffer
     var second_version = data.copy()
     show("version 2", second_version)
     var third_version = data.copy()
@@ -38,11 +38,11 @@ func first_block_only(data: Buffer): Buffer {
     var time_count = data.read_integer_big_endian_at(32)
     var type_count = data.read_integer_big_endian_at(36)
     var character_count = data.read_integer_big_endian_at(40)
-    crash universal_count and standard_count and leap_count and time_count and type_count and character_count
+    crash universal_count is Integer and standard_count is Integer and leap_count is Integer and time_count is Integer and type_count is Integer and character_count is Integer
     var block = time_count * 5 + type_count * 6 + character_count + leap_count * 8 + standard_count + universal_count
     var length = _header_length + block
     var first = data.read_buffer_at(0, length)
-    crash first
+    crash first is Buffer
     first[_version_position] = 0
     return first
 }
@@ -59,8 +59,8 @@ func with_footer(data: Buffer, footer_start: Integer, footer: String): Buffer {
     var rebuilt = Buffer()
     rebuilt.append_buffer(data, 0, footer_start)
     var text = "{footer}\n"
-    var bytes = text.to_buffer()
-    var length = bytes.count
+    var bytes = Buffer(from: text)
+    var length = bytes.filled_bytes
     rebuilt.append_buffer(bytes, 0, length)
     return rebuilt
 }

@@ -18,15 +18,15 @@ func Encodings() {
     var url_safe = base64.encode_url(binary)
     console.print("standard {standard}, url {url_safe}")
     var not_base64 = base64.decode("Zm9v!")
-    if not not_base64 {
+    if not not_base64 is Buffer {
         console.print("'Zm9v!' is not base64")
     }
     var unpadded = base64.decode("Zg")
-    if not unpadded {
+    if not unpadded is Buffer {
         console.print("'Zg' needs its padding in standard base64")
     }
     var url_unpadded = base64.decode_url("-_-_Zg")
-    crash url_unpadded
+    crash url_unpadded is Buffer
     var url_bytes = joined(url_unpadded)
     console.print("base64url '-_-_Zg' is {url_bytes}")
     read_zlib("eJzLSM3JyVfIQCcBaAMIsQ==")
@@ -41,7 +41,7 @@ func Encodings() {
     var packed_count = packed.count
     var unpacked = zlib.decompress(packed)
     crash unpacked
-    var same = unpacked.count == repeated.filled_bytes
+    var same = unpacked.filled_bytes == repeated.filled_bytes
     console.print("100000 repeating bytes pack into {packed_count} and come back: {same}")
     var zipped = gzip.compress(repeated)
     var last = zipped.count - 5
@@ -78,7 +78,7 @@ func joined(bytes: Buffer): String {
 }
 
 func show_base64(sample: String) {
-    var bytes = sample.to_buffer()
+    var bytes = Buffer(from: sample)
     var encoded = base64.encode(bytes)
     var url = base64.encode_url(bytes)
     var decoded = base64.decode(encoded)
@@ -89,18 +89,18 @@ func show_base64(sample: String) {
 
 func read_zlib(text: String) {
     var packed = base64.decode(text)
-    crash packed
+    crash packed is Buffer
     var unpacked = zlib.decompress(packed)
-    crash unpacked
+    crash unpacked is Buffer
     var read = joined(unpacked)
     console.print("zlib: {read}")
 }
 
 func read_gzip(text: String) {
     var packed = base64.decode(text)
-    crash packed
+    crash packed is Buffer
     var unpacked = gzip.decompress(packed)
-    crash unpacked
+    crash unpacked is Buffer
     var read = joined(unpacked)
     console.print("gzip: {read}")
 }

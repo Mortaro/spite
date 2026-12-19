@@ -30,14 +30,14 @@ func reads_before_a_run() {
 }
 
 func answer(text: String?): String {
-    if text {
+    if text is String {
         return "text"
     }
     return "null"
 }
 
 func buffer_answer(held: Buffer?): String {
-    if held {
+    if held is Buffer {
         return "bytes"
     }
     return "null"
@@ -48,13 +48,13 @@ func errors_apart() {
     var apart = answering_on_both()
     apart.keeps_errors_apart = true
     var code = apart.run()
-    crash code
+    crash code is Integer
     var output = apart.read_output_as_buffer()
     var errors = apart.read_errors_as_buffer()
     var error_text = apart.read_errors_as_string()
-    crash output
-    crash errors
-    crash error_text
+    crash output is Buffer
+    crash errors is Buffer
+    crash error_text is String
     var output_size = output.count
     var error_size = errors.count
     var trimmed = error_text.trimmed
@@ -74,11 +74,11 @@ func both_flags() {
     both.keeps_errors_apart = true
     both.with_errors = true
     var code = both.run()
-    crash code
+    crash code is Integer
     var output = both.read_output_as_string()
     var errors = both.read_errors_as_buffer()
-    crash output
-    crash errors
+    crash output is String
+    crash errors is Buffer
     var trimmed = output.trimmed
     var lines = trimmed.split("\n")
     var line_count = lines.count
@@ -107,9 +107,9 @@ func bytes_as_written() {
         typed = Process("cmd", ["/c", "type", ".spite\\process_edges\\bytes.bin"])
     }
     var code = typed.run()
-    crash code
+    crash code is Integer
     var output = typed.read_output_as_buffer()
-    crash output
+    crash output is Buffer
     var size = output.count
     var first = output[0]
     var substitute = output[1]
@@ -126,7 +126,7 @@ func a_command_that_cannot_start() {
     var missing = Process("no_such_program_in_this_test", ["a"])
     missing.with_errors = true
     var code = missing.run()
-    crash code
+    crash code is Integer
     console.print("an unknown command is the shell's exit code", code)
 }
 
@@ -138,7 +138,7 @@ func stopped_output() {
     slow.time_limit = Duration(_short_limit_milliseconds, 'milliseconds')
     var code = slow.run()
     var output = slow.read_output_as_string()
-    crash output
+    crash output is String
     var has_the_address = output.contains("127.0.0.1")
     console.print("stopped", slow.was_stopped, "the output until then holds the first line", has_the_address)
     console.print("run() of a stopped child answers", code)
@@ -148,7 +148,7 @@ func attached_output() {
     console.print("before the child")
     var child = Process("echo", ["the child writes here"])
     var code = child.run_attached()
-    crash code
+    crash code is Integer
     console.print("after the child", code)
 }
 

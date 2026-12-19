@@ -58,13 +58,13 @@ func written_copy(): String {
 
 func read_the_low_ir() {
     var path = program.executable_path()
-    crash path
+    crash path is String
     var stem = path.replace(".exe", "")
     var low_path = "{stem}.low_ir.txt"
     var text_path: Path? = low_path
     crash text_path
     var text = File(text_path).read_as_string()
-    crash text
+    crash text is String
     written = text
 }
 
@@ -104,14 +104,14 @@ func counted_constants(): Integer {
 
 func counted_in(lines: List<String>, start: Integer, end: Integer): Integer {
     var heading = lines[start]
-    crash heading
+    crash heading is String
     fallback heading.starts_with("function DataConstantsAreNeverCountedInTheLowIr.")
     var constants = List<String>()
     var others = List<String>()
     var index = start + 1
     while index < end {
         var line = lines[index]
-        crash line
+        crash line is String
         var defined = defined_register(line)
         var is_an_address = line.contains(" = address of data ")
         if is_an_address {
@@ -137,13 +137,13 @@ func defined_register(line: String): String {
     var trimmed = line.trimmed
     fallback trimmed.starts_with("r")
     var equals = trimmed.index_of(" = ")
-    fallback equals
+    fallback equals is Integer
     var named = trimmed.slice(0, equals)
-    crash named
+    crash named is String
     var comma = named.index_of(",")
-    if comma {
+    if comma is Integer {
         var first = named.slice(0, comma)
-        crash first
+        crash first is String
         return first
     }
     return named
@@ -156,7 +156,7 @@ func updates_of(lines: List<String>, start: Integer, end: Integer, register: Str
     var index = start + 1
     while index < end {
         var line = lines[index]
-        crash line
+        crash line is String
         var trimmed = line.trimmed
         if trimmed.starts_with(retained) or line.contains(counted_at) {
             found = found + 1

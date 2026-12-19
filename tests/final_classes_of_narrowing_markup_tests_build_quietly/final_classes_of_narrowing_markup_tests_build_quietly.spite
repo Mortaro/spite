@@ -25,9 +25,9 @@ func FinalClassesOfNarrowingMarkupTestsBuildQuietly() {
 
 func print_and_build(name: String) {
     var here = program.working_directory()
-    crash here
+    crash here is String
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler is String
     var printed = "{here}/{printed_parent}/{name}"
     var printing_arguments = ["--check", "--final-classes={printed}", "--release"]
     var printing = Process(compiler, printing_arguments)
@@ -36,27 +36,27 @@ func print_and_build(name: String) {
     printing.working_directory = source
     printing.keeps_errors_apart = true
     var printed_code = printing.run()
-    crash printed_code
+    crash printed_code is Integer
     var compiler_made = folder_at("{printed}/spite")
     var building_arguments = ["--build", "--release"]
     var building = Process(compiler, building_arguments)
     building.working_directory = printed
     building.keeps_errors_apart = true
     var built_code = building.run()
-    crash built_code
+    crash built_code is Integer
     var said_while_building = building.read_errors_as_string()
-    crash said_while_building
+    crash said_while_building is String
     var executable = "{printed}/.spite/build/{name}{executable_ending()}"
     var no_arguments = List<String>()
     var running = Process(executable, no_arguments)
     var ran_code = running.run()
     var said = running.read_output_as_string()
-    crash said
+    crash said is String
     var expected_path: Path? = "tests/{name}/expected_output.txt"
     crash expected_path
     var expected_file = File(expected_path)
     var expected = expected_file.read_as_string()
-    crash expected
+    crash expected is String
     var same = lines_of(said) == lines_of(expected)
     var holds_a_spite_folder = compiler_made.exists()
     var fixed = said_while_building.contains("fixed:")
@@ -93,7 +93,7 @@ func copy_folder(from: String, into: String) {
     crash made.create()
     var found = folder_at(from)
     var entries = found.entries()
-    crash entries
+    crash entries is List<Directory.Entry>
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -116,7 +116,7 @@ func copy_a_folder_unless_built(name: String, from: String, into: String) {
 
 func copy_file(file: File, into: String) {
     var text = file.read_as_string()
-    crash text
+    crash text is String
     var copy_path: Path? = "{into}/{file.file_name}"
     crash copy_path
     var copy = File(copy_path)

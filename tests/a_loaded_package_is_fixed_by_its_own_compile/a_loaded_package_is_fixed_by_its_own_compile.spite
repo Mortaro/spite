@@ -10,16 +10,16 @@ func ALoadedPackageIsFixedByItsOwnCompile() {
     crash package_path
     var package = File(package_path)
     var written = package.read_as_string()
-    crash written
+    crash written is String
     var loading = checked_in("game")
     console.print("the program checks", loading)
     var after_the_program = package.read_as_string()
-    crash after_the_program
+    crash after_the_program is String
     console.print("the package is as written", after_the_program == written)
     var own = checked_in("kit/kit")
     console.print("the package checks", own)
     var after_its_own = package.read_as_string()
-    crash after_its_own
+    crash after_its_own is String
     var is_fixed = after_its_own.contains("var stream_count = heard + 1")
     console.print("its own compile fixed it", is_fixed)
     var again = checked_in("game")
@@ -28,15 +28,15 @@ func ALoadedPackageIsFixedByItsOwnCompile() {
 
 func checked_in(program_folder: String): Integer {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler is String
     var arguments = ["--check", "--release"]
     var checking = Process(compiler, arguments)
     checking.working_directory = "{folder}/{program_folder}"
     checking.keeps_errors_apart = true
     var code = checking.run()
-    crash code
+    crash code is Integer
     var errors = checking.read_errors_as_string()
-    crash errors
+    crash errors is String
     var forward = errors.replace("\\", "/")
     if forward.contains("kit/pipe.spite:4: error:") {
         console.print("an error names the package's file kit/pipe.spite:4")

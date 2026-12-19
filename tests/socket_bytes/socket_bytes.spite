@@ -20,9 +20,9 @@ func SocketBytes() {
     send(client, 1, 2, _third_byte)
     var received = receive(peer, 3)
     var first = received[0]
-    crash first
+    crash first is Byte
     var third = received[2]
-    crash third
+    crash third is Byte
     var received_count = received.filled_bytes
     console.print("peer received:", received_count, first, third)
     var answer = Buffer()
@@ -33,8 +33,8 @@ func SocketBytes() {
     var from_peer = Buffer()
     while from_peer.filled_bytes < 3 and not client.closed {
         var more = client.read_as_buffer()
-        if more {
-            var more_count = more.count
+        if more is Buffer {
+            var more_count = more.filled_bytes
             from_peer.append_buffer(more, 0, more_count)
         }
     }
@@ -84,8 +84,8 @@ func receive(connection: Tcp.Connection, wanted: Integer): Buffer {
     var received = Buffer()
     while received.filled_bytes < wanted and not connection.closed {
         var more = connection.read_as_buffer()
-        if more {
-            var more_count = more.count
+        if more is Buffer {
+            var more_count = more.filled_bytes
             received.append_buffer(more, 0, more_count)
         }
     }

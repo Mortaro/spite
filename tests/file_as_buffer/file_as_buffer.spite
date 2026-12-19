@@ -16,7 +16,7 @@ func FileAsBuffer() {
     show_empty(empty)
     var missing = File(".spite/file_as_buffer_missing.bin")
     var nothing = missing.read_as_buffer()
-    console.print("a missing file reads as nothing:", not nothing)
+    console.print("a missing file reads as nothing:", not nothing is Buffer)
     var removed = store.remove()
     var empty_removed = empty.remove()
     console.print("read, then removed:", removed, empty_removed)
@@ -24,8 +24,8 @@ func FileAsBuffer() {
 
 func show_records(file: File) {
     var bytes = file.read_as_buffer()
-    crash bytes
-    var size = bytes.count
+    crash bytes is Buffer
+    var size = bytes.filled_bytes
     var first = bytes.read_long_little_endian_at(0)
     var second = bytes.read_long_little_endian_at(8)
     var tail = bytes.read_string_at(16, 4)
@@ -38,8 +38,8 @@ func show_records(file: File) {
 
 func show_empty(file: File) {
     var bytes = file.read_as_buffer()
-    crash bytes
-    var size = bytes.count
+    crash bytes is Buffer
+    var size = bytes.filled_bytes
     var first = bytes[0]
     console.print("empty:", size, not first)
 }

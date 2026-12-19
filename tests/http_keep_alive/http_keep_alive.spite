@@ -47,28 +47,28 @@ func ask(client: Tcp.Client, path: String, headers: String) {
     crash client.write_string(request)
     serve_one()
     var status_line = client.read_line()
-    crash status_line
+    crash status_line is String
     var said = ""
     var body_length = 0
     var ended = false
     while not ended {
         var line = client.read_line()
-        crash line
+        crash line is String
         ended = line.is_empty
         if not ended {
             var colon = line.index_of(":")
-            crash colon
+            crash colon is Integer
             var line_length = line.length
             var name = line.slice(0, colon)
-            crash name
+            crash name is String
             var raw_value = line.slice(colon + 1, line_length)
-            crash raw_value
+            crash raw_value is String
             var value = raw_value.trimmed
             if name == "connection" {
                 said = value
             } else if name == "content-length" {
                 var length: Integer? = value
-                crash length
+                crash length is Integer
                 body_length = length
             }
         }
@@ -76,7 +76,7 @@ func ask(client: Tcp.Client, path: String, headers: String) {
     var body_bytes = Buffer()
     while body_bytes.filled_bytes < body_length {
         var more = client.read_as_buffer()
-        crash more
+        crash more is Buffer
         var more_count = more.count
         body_bytes.append_buffer(more, 0, more_count)
     }

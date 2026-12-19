@@ -7,12 +7,12 @@ var folder = ".spite/checked"
 func CompilerCheckBuildsNothing() {
     write_the_program("    console.print(\"checked\")")
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler is String
     var built_arguments = ["--build", "--release"]
     var building = Process(compiler, built_arguments)
     building.working_directory = folder
     var built_code = building.run()
-    crash built_code
+    crash built_code is Integer
     var executable_path: Path? = "{folder}/.spite/build/checked{executable_ending()}"
     crash executable_path
     var executable = File(executable_path)
@@ -24,9 +24,9 @@ func CompilerCheckBuildsNothing() {
     checking.working_directory = folder
     checking.keeps_errors_apart = true
     var checked_code = checking.run()
-    crash checked_code
+    crash checked_code is Integer
     var errors = checking.read_errors_as_string()
-    crash errors
+    crash errors is String
     var said_formatted = errors.starts_with("formatted ")
     console.print("said formatted", said_formatted)
     var kept_after = executable.exists()
@@ -35,7 +35,7 @@ func CompilerCheckBuildsNothing() {
     crash entry_path
     var entry = File(entry_path)
     var text = entry.read_as_string()
-    crash text
+    crash text is String
     var trailing = text.contains("   \n")
     console.print("trailing spaces left", trailing)
     var removed = executable.remove()
@@ -43,7 +43,7 @@ func CompilerCheckBuildsNothing() {
     var again = Process(compiler, checked_arguments)
     again.working_directory = folder
     var again_code = again.run()
-    crash again_code
+    crash again_code is Integer
     var written = executable.exists()
     console.print("checked again", again_code, "executable written", written)
 }

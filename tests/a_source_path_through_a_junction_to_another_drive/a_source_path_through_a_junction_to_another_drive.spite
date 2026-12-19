@@ -25,7 +25,7 @@ func ASourcePathThroughAJunctionToAnotherDrive() {
 func elsewhere(): String {
     if build.target_operating_system == "windows" {
         var temporary = program.environment("TEMP")
-        crash temporary
+        crash temporary is String
         return temporary.replace("\\", "/")
     }
     return "/tmp"
@@ -43,14 +43,14 @@ func link(path: String, target: String) {
 
 func compile(folder: String) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler is String
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code
+    crash code is Integer
     var errors = process.read_errors_as_string()
-    crash errors
+    crash errors is String
     var refused = errors.contains("error:")
     console.print("compile exit", code)
     console.print("refused:", refused)
@@ -65,9 +65,9 @@ func run_app() {
     var process = Process(app, no_arguments)
     process.working_directory = "{root}/app/.spite/build"
     var code = process.run()
-    crash code
+    crash code is Integer
     var output = process.read_output_as_string()
-    crash output
+    crash output is String
     var trimmed = output.trimmed
     console.print("the app printed", trimmed)
 }
@@ -86,7 +86,7 @@ func run_command(command: String) {
     if build.target_operating_system != "windows" {
         process = Process("sh", ["-c", command])
     }
-    crash process.run()
+    crash process.run() is Integer
 }
 
 func make_directories(path: String) {
