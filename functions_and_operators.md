@@ -1011,11 +1011,12 @@ func ReadOnlyError() {
 
 ### A function that only reads is a computed attribute
 
-A value worked out from an object's state is read like an attribute, so a function with no parameters that answers
-a value and changes nothing is a getter. The compiler rewrites one written as a function: `func full_name()` becomes
+A value worked out from an object's state is read like an attribute, so a function with no parameters that answers a
+value and changes nothing is a getter. The compiler rewrites one written as a function: `func full_name()` becomes
 `func get_full_name()`, and every `full_name()` in the program becomes the read `full_name`, with one `fixed:` line
-for the function. A verb is named for its value: `negated` becomes `get_negated()`, read `negated`, and so do
-`trim`, `truncate`, `round`, `pluralize` and `singularize` (`trimmed`, `truncated`, `rounded`, `plural`, `singular`).
+for the function. A verb is named for its value: `negate` becomes `get_negated()`, read `negated`, and so do `trim`,
+`truncate`, `round`, `pluralize` and `singularize` (`trimmed`, `truncated`, `rounded`, `plural`, `singular`). Until
+it is renamed, a unary `-` on a class with a `negate()` and no `get_negated()` calls `negate()`.
 
 ```gdscript title=computed_attribute_doc/hero.spite
 var first_name = "Ada"

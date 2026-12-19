@@ -238,15 +238,16 @@ What the compiler fixes for you, and what it leaves as an error:
   `<...>` after a codegen value (`$held<Integer>`), in a generic class too. An empty
   constructor taking no parameters goes, since a class without one is made from its defaults, and an
   `is_singleton()` that returns `true` becomes the `singleton` line.
-- **Shapes with one plain form.** Text joined to a value with `+` puts the value inside it (`"hello " + name` becomes
-  `"hello {name}"`), an `if` holding only another `if` with no `else` becomes one `if` joined with `and`, and a local
-  declared only to be returned on the next line is returned itself. A text of one value and nothing else, `"{count}"`,
-  becomes the value where the place converts it (assigned, declared, returned, passed, a key, joined to text: `var
-  shown: String = count`); anywhere else, name the text first (`var count_text: String = count`). A call in the hole stays the error where it would
-  become an argument or a key, since a call is never inside another. A constructor passed as an argument is made first on
-  a line of its own, named for its class (`screen.add(CounterButton(3))` becomes `var counter_button =
-  CounterButton(3)` and `screen.add(counter_button)`), unless that name is taken in the function or the class, the
-  class is a singleton, or one argument may be a conversion by name of a class that declares one.
+- **Shapes with one plain form.** Text joined to a value with `+` puts the value inside it (`"hello " + name`
+  becomes `"hello {name}"`), an `if` holding only another `if` with no `else` becomes one `if` joined with `and`,
+  and a local declared only to be returned on the next line is returned itself. A text of one value and nothing
+  else, `"{count}"`, becomes the value where the place converts it (assigned, declared, returned, passed, a key,
+  joined to text: `var shown: String = count`) when the value is surely there, a literal or a name declared without
+  `?`; anywhere else, name the text first (`var count_text: String = count`). A call in the hole stays the error
+  where it would become an argument or a key, since a call is never inside another. A constructor passed as an
+  argument is made first on a line of its own, named for its class (`screen.add(CounterButton(3))` becomes `var
+  counter_button = CounterButton(3)` and `screen.add(counter_button)`), unless that name is taken in the function or
+  the class, the class is a singleton, or one argument may be a conversion by name of a class that declares one.
 - **Switches with one plain form.** A switch that only asks whether its value is one case, `Fish: return true`
   `_: return false`, becomes `return creature.class == Fish`; one case and `_:` that both return become an `if` on
   that case returning early, then what `_:` did; a switch whose cases all do the same but one becomes `if` on the
@@ -477,17 +478,18 @@ attribute holding a function, so an uncalled `names.count` never hides an unread
 `Color.equals` never hides an unread `red` of your class. A few attributes are never checked, because the compiler reads them itself: a number
 class's or `String`'s storage, and `Build` and `Environment` settings.
 
-**A parameter that needs no `_`** is one whose signature is dictated from outside: the parameter of an operator function
-(`equals(other)`, `sum(other)`, `get_at(index)`), the single parameter of a setter that names a real attribute
-(`set_age(value)`), and every parameter of a template over members, a function with a parameter named by a word of
-its own name and typed `AttributeDeclaration`, `FunctionDeclaration` or `Argument`
-(`save_attribute(attribute: AttributeDeclaration)`), whose signature is the template's
-([metaprogramming.md](metaprogramming.md)). A two-parameter `set_age` follows the
-ordinary rule. A function that replaces another by reopening its class keeps the parameters of the one it replaces
+**A parameter that needs no `_`** is one whose signature is dictated from outside: the parameter of an operator
+function (`equals(other)`, `sum(other)`, `get_at(index)`), the single parameter of a setter that names a real
+attribute (`set_age(value)`), the `from` of a conversion, which may answer the same for every value of its class
+(`func String(from: Lonely): String { return "lonely" }`), and every parameter of a template over members, a
+function with a parameter named by a word of its own name and typed `AttributeDeclaration`, `FunctionDeclaration` or
+`Argument` (`save_attribute(attribute: AttributeDeclaration)`), whose signature is the template's
+([metaprogramming.md](metaprogramming.md)). A two-parameter `set_age` follows the ordinary rule. A function that
+replaces another by reopening its class keeps the parameters of the one it replaces
 ([classes_and_files.md](classes_and_files.md#reopening-a-class)), so the `_` is its one fix: the compiler writes it,
 `fixed: the parameter 'damage' was never read, and 'hit' replaces the function of the class it reopens, so it keeps
-its parameters; renamed it '_damage'`. Every other unread parameter is `the parameter 'amount' is never
-read: remove it, or name it '_amount' if the signature needs it`.
+its parameters; renamed it '_damage'`. Every other unread parameter is `the parameter 'amount' is never read: remove
+it, or name it '_amount' if the signature needs it`.
 
 **The check waits for the rest.** The unread-attribute check runs only when the program has no other error, so a
 statement that fails and was the only reader of an attribute gives you its own error first; the same goes for a local
@@ -634,7 +636,9 @@ Four things are not an alias, and stay:
 - **The call passes something else**: `rack.scale(size, 2)`, or the parameters in another order.
 - **The language calls it by name**: `drop()`, `equals`, `less_than` and `greater_than` are called by the language
   ([functions_and_operators.md](functions_and_operators.md#functions-the-compiler-calls-by-name)), and no caller
-  writes them out, so an `equals` answering `other.id == id` stays.
+  writes them out, so an `equals` answering `other.id == id` stays. So is `is_empty`: a condition on a value is
+  `Boolean(from: value)`, which reads `is_empty` when the value has one
+  ([control_flow.md](control_flow.md#a-condition-is-the-cast-to-boolean)), so a `get_is_empty` answering `books.is_empty` stays.
 
 "The whole body" is one statement: `return` of the member, or the call alone, with or without `return`; a `get_name`
 answers `name`, so `get_name` returning `owner.name` or `owner.get_name()` is the same alias. An attribute a caller

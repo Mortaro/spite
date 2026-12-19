@@ -760,12 +760,13 @@ meets them, compiled once per class it meets, the way a function taking a `type`
 The library writes emptiness once, `type Sized { is_empty: Boolean }` with `func Boolean(from: Sized)`, so a `List`,
 a `Dictionary`, a `String` and a program's own collection are false in a condition when empty with nothing more
 written, and a list's text is `func String(from: List<Printable?>)`, for a list of anything that has a text. A
-`type` a generic class declares is named through the class, the same for every copy: `Matrix3` declares
-`type Element` for its `$number_type`, and `func String(from: Matrix3<Matrix3.Element>)` is the text of every
-matrix. A
-conversion written for a class exactly comes first; where a class meets two `type`s that each have one, neither is
-the one, and that is an error naming both: `'Shelf' meets both 'Sized' and 'Stocked', and each has a
-Boolean(from:), so neither is the one: write Boolean(from: Shelf) for it`.
+`type` a generic class declares is named through the class, the same for every copy: `Matrix3` declares `type
+Element` for its `$number_type`, and `func String(from: Matrix3<Matrix3.Element>)` is the text of every matrix. Such
+a conversion is checked in each copy, as the class it meets: its holes on `from.column_0_row_0` show a `Float` in
+`Matrix3<Float>`'s copy, though `Element` itself names no text. A conversion written for a class exactly comes
+first; where a class meets two `type`s that each have one, neither is the one, and that is an error naming both:
+`'Shelf' meets both 'Sized' and 'Stocked', and each has a Boolean(from:), so neither is the one: write Boolean(from:
+Shelf) for it`.
 
 **A preset** names a special value of its class: `Float.Pi()`, `Integer.Largest()`. It builds a fresh
 value on each call, so nobody can change a shared one. Its body is a single `return` of literals (`null` among them),

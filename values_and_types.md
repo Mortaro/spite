@@ -30,14 +30,15 @@ one is written out in full, so `2.5e3` becomes `2_500.0` (a decimal stays a deci
 and a whole number past the largest `Long` becomes a decimal, `1e51` written `1_000_..._000.0`
 ([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
 
-An integer literal is an `Integer` and a decimal literal a `Float`. A whole number too big for an `Integer` is a
-compile error that asks for a wider type: declare the name `Long` (`var _total: Long = 3000000000`). **A number
-never silently wraps.** Arithmetic whose answer does not fit its type halts, unsigned exactly as signed
+An integer literal is an `Integer` and a decimal literal a `Float`, or a `Double` where the place wants one (a
+`Double`, or a `union` holding `Double` and not `Float`). A whole number too big for an `Integer` is a compile error
+that asks for a wider type: declare the name `Long` (`var _total: Long = 3000000000`). **A number never silently
+wraps.** Arithmetic whose answer does not fit its type halts, unsigned exactly as signed
 ([below](#arithmetic-that-does-not-fit-halts)), and a wider value put into a narrower `T?` is `null` when it does
 not fit, so it is narrowed, while into a plain narrower name it is a compile error unless the compiler proves it
-fits ([below](#a-number-that-may-not-fit-is-narrowed)). Where wrapping is the point,
-as in a hash or a noise function, the code says so with a function named for it: `wrapping_sum`,
-`wrapping_subtract` and `wrapping_multiply` on every whole number keep the low bits of the answer:
+fits ([below](#a-number-that-may-not-fit-is-narrowed)). Where wrapping is the point, as in a hash or a noise
+function, the code says so with a function named for it: `wrapping_sum`, `wrapping_subtract` and `wrapping_multiply`
+on every whole number keep the low bits of the answer:
 
 ```gdscript title=numeric_overflow/numeric_overflow.spite entry
 var console = Console()
@@ -697,10 +698,13 @@ func LoneHole() {
 becomes `label = clicks`, with `fixed: '"{clicks}"' was a text of one value and nothing else; assigned the value
 directly, 'label = clicks'`.
 
-What it writes depends on where the text stands: the value itself where the place converts it (assigned,
-declared, returned, passed, a dictionary key, joined to text beside a `+`; a written type stays, `var shown: String =
-clicks`); anywhere else, name the text first with `var clicks_text: String = clicks`. A call in the hole stays the error where it would become an
-argument, since a call is never inside another, and the error says to compute it first into a named `var`:
+What it writes depends on where the text stands: the value itself where the place converts it (assigned, declared,
+returned, passed, a dictionary key, joined to text beside a `+`; a written type stays, `var shown: String =
+clicks`); anywhere else, name the text first with `var clicks_text: String = clicks`. It writes the value only where
+the value is surely there: a literal, or a local, parameter or attribute of the file declared without `?` or made
+from such a value. A member read, a keyed read, a call or a `T?` keeps its hole, which shows `null` when the value
+is absent ([below](#a-hole-on-a-nullable-value-shows-null)). A call in the hole stays the error where it would
+become an argument, since a call is never inside another, and the error says to compute it first into a named `var`:
 
 ```gdscript title=lone_hole_error/lone_hole_error.spite entry error
 var console = Console()
@@ -843,6 +847,11 @@ func TextCasts() {
 crate of 12
 [crate of 12]
 ```
+
+A call `count.to_string()` asks for the text the old way too, and the compiler writes the cast in its place
+(`fixed:`): the value itself where the place casts it, a declaration (`var said: String = count`), an assignment, a
+`return` or an argument, and the hole `"{count}"` anywhere else, or wherever the value is not surely there, as for a
+text of one value.
 
 A value whose class is known only as the program runs, a `T?` of a `type` or a value reflection reads
 (`"{attribute.value}"`), goes through the compiler's `Printable`: a value is `Printable` when `String(from:)`

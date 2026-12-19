@@ -695,9 +695,10 @@ a `Class`, false for another class or for `null`, and it narrows `value` the sam
 it asks only whether the value is there: `count is Integer`, on an `Integer?`, is true for `0` too, and `if count`
 is not (`0` is false, [Conditions](#a-condition-is-the-cast-to-boolean)). The same holds for a `type` the value is
 held as: `value is Console.Shown`, on a `Console.Shown?`, asks presence, in every copy of a function, since whatever
-class a copy holds fits it. It narrows in an `if`, a `fallback`, a `crash` and a `while`, whether it asks a name, a
-member such as `names.first` or a keyed read such as `scores[name]`. It is the one way to ask for presence in
-generic code, where `$value_type` may be a `Boolean` or a number:
+class a copy holds fits it, and the narrowed value keeps that class: an `Integer` stays an `Integer`. It narrows in
+an `if`, a `fallback`, a `crash` and a `while`, whether it asks a name, a member such as `names.first` or a keyed
+read such as `scores[name]`. It is the one way to ask for presence in generic code, where `$value_type` may be a
+`Boolean` or a number:
 
 ```gdscript title=is_doc/is_doc.spite entry
 var console = Console()
@@ -734,13 +735,15 @@ rewrites each into `count is Integer` on its line. It runs once, on request: in 
 ## A value narrowed by a type it may fit
 
 A class is not a type, so a class is never compared with one: whether a value's class can be used where a `type` is
-wanted is asked, with `value.class.satisfies_type(Named)` ([reflection.md](reflection.md#whether-a-class-satisfies-a-type)),
-by the one rule for [what fits a type](values_and_types.md#what-fits-a-type). It is how a value held as one `type` or
-as a union is narrowed to another `type` it may fit: inside `if value.class.satisfies_type(Named) { }` the value reads
-as a `Named` (`value.name`), and the `else` narrows nothing. A union none of whose members fits the `type` is refused,
-since the answer could only be `false`: `'creature' is a 'Creature', which holds only Cat, Fish, and none of them fits
-the type 'Named', so it never fits it: ask for a type one of them fits`. Given a union, it asks whether the class is
-one of the union's members (`creature.class.satisfies_type(Furry)`), narrowing nothing.
+wanted is asked, with `value.class.satisfies_type(Named)`
+([reflection.md](reflection.md#whether-a-class-satisfies-a-type)), by the one rule for [what fits a
+type](values_and_types.md#what-fits-a-type). It is how a value held as one `type` or as a union is narrowed to
+another `type` it may fit: inside `if value.class.satisfies_type(Named) { }` the value reads as a `Named`
+(`value.name`), and the `else` narrows nothing. A value whose own class is known and fits keeps that class, as in a
+copy for `Integer`, where the value stays an `Integer`. A union none of whose members fits the `type` is refused,
+since the answer could only be `false`: `'creature' is a 'Creature', which holds only Cat, Fish, and none of them
+fits the type 'Named', so it never fits it: ask for a type one of them fits`. Given a union, it asks whether the
+class is one of the union's members (`creature.class.satisfies_type(Furry)`), narrowing nothing.
 
 Nothing is searched while running. A function taking the `type` is copied per argument type, so in each copy the
 class is known and the question folds to `true` or `false`, the dead branch removed, as for any class test in a copy;

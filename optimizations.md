@@ -958,7 +958,7 @@ the program's data. What you can observe: the time; the answer is the same.
 
 ### Bytes are copied in one block
 
-The library's text and bytes functions (`slice`, `sum`, `replace`, `split`, `trim`, `upper_case`, `to_buffer`,
+The library's text and bytes functions (`slice`, `sum`, `replace`, `split`, `trim`, `upper_case`, `Buffer(from: text)`,
 `Buffer.append_buffer` and the rest) copy runs of bytes as one block copy, not a call per byte: the library writes
 the plain loop that reads and writes a byte per pass, and the compiler makes it one copy. `equals`,
 `starts_with`, `contains`, `index_of`, `split` and `replace` compare eight bytes at a time and look for a match only
@@ -975,7 +975,7 @@ bounds and answers `null` outside them.
 
 A number is read through the bytes of its room, and the room is made only when its bytes are needed. A read of the
 number's own width at offset 0 is the number itself: no `Buffer` is made, so `var shown: String = index`, `var read: Long? = count`
-and every other function of the numbers cost no allocation. `to_buffer()`, and a read at another offset or width,
+and every other function of the numbers cost no allocation. `Buffer(from: count)`, and a read at another offset or width,
 still copies the bytes into a `Buffer`.
 
 ### A dictionary hashes a key once, cheaply

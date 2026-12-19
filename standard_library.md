@@ -187,7 +187,7 @@ ADA 3 null da d
 | `plural`, `singular` | `String` | the English plural or singular of the last word ([below](#plural-and-singular)) |
 | `snake_case`, `camel_case`, `pascal_case` | `String` | the text's words joined as `total_count`, `totalCount` or `TotalCount` ([below](#snake-camel-and-pascal-case)) |
 | `String(from: text)` | `String` | the text itself (`console.debug` shows it quoted, with `"`, `\` and a line break escaped) |
-| `to_buffer()` | `Buffer` | the text's UTF-8 bytes ([Bytes are a Buffer](#bytes-are-a-buffer)) |
+| `Buffer(from: text)` | `Buffer` | the text's UTF-8 bytes, written on `Buffer` ([Bytes are a Buffer](#bytes-are-a-buffer)) |
 
 There is no `to_integer()` or `to_float()`: text becomes a number by its conversion, `var count: Integer? = text`
 ([values_and_types.md](values_and_types.md#numbers-are-classes)).
@@ -894,7 +894,7 @@ next: A12 for 3 boarding true 2.5 Ticket
 ```
 
 `debug` is for reading a program's state rather than for its output, and it is plain library code over
-reflection (`Console.Description`), with nothing the compiler writes for it. It takes `...values: List<Shown>`,
+reflection (`Console.Description`), with nothing the compiler writes for it. It takes `...values: List<Shown?>`,
 `type Shown { class: Class }`, which every value meets, and like any function taking a `type` it is compiled once per
 class it is given ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
 Text is quoted, a value with a text (`String(from:)`, [values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom))
@@ -1339,7 +1339,7 @@ func UdpPing() {
     crash server.open_locally(_ping_port)
     var client = Udp.Client()
     crash client.open()
-    var ping = "ping".to_buffer()
+    var ping = Buffer(from: "ping")
     var server_address: IpAddress = "127.0.0.1"
     crash client.send_to(server_address, _ping_port, ping)
     var arrived = server.receive()
@@ -1349,7 +1349,7 @@ func UdpPing() {
     var sender = arrived.sender_address
     var sender_port = arrived.sender_port
     console.print("{text} from {sender}")
-    var pong = "pong".to_buffer()
+    var pong = Buffer(from: "pong")
     crash server.send_to(sender, sender_port, pong)
     var answer = client.receive()
     crash answer
@@ -1736,7 +1736,7 @@ bytes. Their format is Spite's own; a format someone else defined is read with t
 
 ## Bytes: base64, compression, hashes and passwords
 
-These classes take and answer a `Buffer`, and `text.to_buffer()` gives a text's bytes as one. `bytes.read_as_string()`
+These classes take and answer a `Buffer`, and `Buffer(from: text)` gives a text's bytes as one. `bytes.read_as_string()`
 turns bytes back into text: it answers a `String?`, `null` when the bytes are not valid UTF-8 (a stray continuation
 byte, a cut sequence, an overlong form, a surrogate or a value past U+10FFFF), so bytes from outside are never
 taken for text they do not spell. Each is written in Spite, so a program that uses none of them
