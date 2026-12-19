@@ -127,6 +127,24 @@ func check_a_union(declaration: Compiler.Declaration) {
     }
 }
 
+# ../../../spite_documentation/classes_and_files.md#a-conversion-taking-a-type
+func read_template_shapes(template: Model.ClassModel) {
+    var outer = state.context
+    state.context = template
+    var index = 0
+    while index < template.file.declarations.count {
+        var declaration = template.file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
+            read_shape_members(declaration)
+            var made = template.shape_named(declaration.name)
+            crash made
+            state.program.shapes[made.key] = made
+        }
+        index = index + 1
+    }
+    state.context = outer
+}
+
 func read_shape_members(declaration: AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration) {
     state.line = declaration.line
     var made = state.context.shape_named(declaration.name)

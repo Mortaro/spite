@@ -652,6 +652,27 @@ func check_no_arguments(
     generic_arguments_answer.tell()
 }
 
+# A type a generic class declares, named from outside any of its copies, as 'Matrix3.Element': it is read once from
+# the class's file, the same for every copy.
+# ../../../spite_documentation/classes_and_files.md#a-conversion-taking-a-type
+func template_of(owner_file: Mapping.ClassFile): Model.ClassModel? {
+    var known = state.read_templates[owner_file.namespace]
+    if known is Model.ClassModel {
+        return known
+    }
+    var file = state.symbols.file_for(owner_file.path)
+    fallback file
+    fallback monomorphiser.is_a_template(file)
+    var shown = state.symbols.map.written_name_of(owner_file.namespace)
+    var template = Model.ClassModel(owner_file.namespace, shown, file, false)
+    state.read_templates[owner_file.namespace] = template
+    var declared_names = DeclaredNames(state)
+    declared_names.read_a_template(template)
+    var reading = Reading(state)
+    reading.read_template_shapes(template)
+    return template
+}
+
 func declared_type_of(path: List<String>): Model.Type? {
     var owner = state.context
     var name = path[0]
@@ -673,6 +694,9 @@ func declared_type_of(path: List<String>): Model.Type? {
         var owner_model = state.program.class_named(owner_file.namespace)
         if not owner_model and owner_file.path == state.context.file.path {
             owner_model = state.context
+        }
+        if not owner_model {
+            owner_model = template_of(owner_file)
         }
         fallback owner_model
         owner = owner_model
