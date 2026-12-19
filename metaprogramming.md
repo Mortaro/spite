@@ -783,8 +783,10 @@ with `func register_classes(folder: Class) { folder.nested_classes.each(register
 `register_classes` for `Theme`, and its walk is a copy of `register` per class nested in `Theme`. Inside a copy
 `value.class == part` narrows `value` to the walked class.
 
-In a copy, `part.has_function("name")` and `part.function_waits("name")` are decided for that class, so the branch
-that does not apply is never compiled and may call what the class lacks. A folder's class the program has no folder for is
+In a copy, `part.has_function("name")`, `part.function_waits("name")`, `part.function_writes_parameter(...)` and
+`$kind.is_stateful` are decided for that class, so the branch that does not apply is never compiled and may call what
+the class lacks. The last three depend on every function the program builds, so a copy whose `if` asks one is built
+after the rest of the program, and the answer is checked again once everything is built. A folder's class the program has no folder for is
 an unknown name, like any other. Inside a copy, a call of a function with a constant argument (a walked attribute or function declaration
 included) is compiled once for that argument, however deep the calls go, so a check split into helper functions decides as one written in a single
 function does. The copies end because each is made once per function and constant, and a constant is only ever read

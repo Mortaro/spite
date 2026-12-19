@@ -33,7 +33,7 @@ spite --repl                            run with a console of Spite lines (a REP
 spite --repl-port=4000                  listen on that port, and stay up after the constructor returns until a line ends it
 spite --check                           format and compile: the errors, if any (builds nothing, keeps an old executable)
 spite --build                           build .spite/build/program.exe without running it (--release --build: the optimised one) (on Linux: .spite/build/program, no ending, already executable)
-spite --check --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lookups that walk their parents), each with its line and why, linked relative to the report (absolute when on another drive); a build also lists every drop place (what goes and why)
+spite --check --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lookups that walk their parents), each with its line and why, linked relative to the report (absolute when on another drive); with --check it runs every optimisation but the machine code, so it lists what a build would; a build also lists every drop place (what goes and why)
 spite --low-ir                          also write .spite/build/program.low_ir.txt; each drop, free and retain ends with | site: the name, line and why (scope end, overwrite, last use, the proof that frees it); threads show as named instructions (a thread running _pool_worker, lock, unlock, wait on the condition, wake, pause), never a system's function
 spite --high-ir                         also write .spite/build/program.high_ir.txt: each function as the compiler holds it; a folded operation reads (6 folded from cut subtract 1), a check it dropped (index add 1, proven to fit)
 spite --final-classes=.spite/final --check   write every class as it ended up, merged, in the project's folder structure (as written, summed: markup kept as written, plus the setters the compiler adds, as they are; a program class where its file sits, a class loaded from outside under its root's folder, the library's classes whole under `library/` and the program's patches to them at the top)
@@ -601,6 +601,9 @@ its read is the error everywhere.
   value.id`, in a function returning `Integer?`, compiles for every `Slot<T>`, answering `null` where `T` is not
   `Entity`, with no run-time test (in one returning `Integer`, write `if $slot_type != Entity { return 0 }`);
   `crash $component_type.is_fixed_size` halts every call in an instance whose type does not fit.
+- `if $kind.function_waits("fetch") { made.rest() }` (and `function_writes_parameter`, `$kind.is_stateful`) keeps only
+  the branch the class takes too, so the other may call what the class lacks; the copy is built after the rest of the
+  program, since the answer reads every built function.
 - Do not hand-optimise: the compiler folds `Build` fields and codegen tests, fuses chains, appends to text in
   place, puts short-lived buffers in the frame, keeps only the branch a constant every call passes takes and shakes
   out what is unused, on its own. Every such optimisation,
@@ -1543,7 +1546,12 @@ the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when 
 holding a function), and `map` still answers in order; a pass may take `fallback`s and call a singleton's
 function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
 calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
-order); bands take small chunks of the list in turn, so uneven
+order); a `while` pass may also write attributes of the
+object that holds the loop when it writes each before reading it (each band works on a copy, and the band with the
+last position writes them back; one a pass may skip must not be read after the loop); a pass may read the other
+items when no pass changes one, read a singleton it names (bands run only when that singleton is already made as
+the loop starts), call a singleton that remembers answers by key in a list or dictionary only it uses (under its
+lock), and read files; bands take small chunks of the list in turn, so uneven
 passes balance across the threads; what it runs at once prints what running in order prints, and the first crash stops
 the program. Counts are atomic only in code a band or other work runs; the code around the bands counts plainly.
 There is no lock, atomic or thread-local class to name: keep per-thread data in locals and shared data
