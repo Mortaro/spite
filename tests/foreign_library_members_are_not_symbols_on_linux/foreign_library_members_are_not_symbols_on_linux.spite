@@ -1,0 +1,27 @@
+var console = Console()
+
+var math = DynamicLibrary()
+var c_library = DynamicLibrary()
+var libraries = List<DynamicLibrary>()
+
+func ForeignLibraryMembersAreNotSymbolsOnLinux() {
+    var c_library_opened = c_library.load_file("libc.so.6")
+    crash c_library_opened
+    var math_opened = math.load_file("libm.so.6")
+    crash math_opened
+    libraries.append(math)
+    libraries.append(c_library)
+    var found = libraries.find_by_file_name("libc.so.6")
+    crash found
+    console.print("found by file name:", found.file_name)
+    var sorted = libraries.sort_by_file_name()
+    var first = sorted[0]
+    crash first
+    console.print("first by file name:", first.file_name)
+    var opened = math.handle != 0
+    console.print("a handle is the attribute, not a symbol:", opened)
+    var attribute_count = DynamicLibrary.attributes.count()
+    var function_count = DynamicLibrary.functions.count()
+    var is_listed = attribute_count > 0 and function_count > 0
+    console.print("attributes and functions are reflection:", is_listed)
+}
