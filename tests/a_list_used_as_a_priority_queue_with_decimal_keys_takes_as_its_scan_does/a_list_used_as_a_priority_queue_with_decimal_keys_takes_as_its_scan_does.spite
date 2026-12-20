@@ -1,0 +1,343 @@
+var console = Console()
+var clock = Clock()
+
+var width = 600
+var height = 600
+var walls = List<Integer>()
+var best = List<Integer>()
+var takes: Long = 0
+var waiting = List<Entry>()
+var plain_waiting = List<Entry>()
+var slowest_share = 3
+var allowed_milliseconds = 30
+var steps_in_the_long_run = 30000
+var zero = 0.0
+var seed: Long = 7
+
+var _take_spread: Long = 31
+var _take_wrap: Long = 1000000007
+var _seed_spread: Long = 48271
+var _seed_wrap: Long = 2147483647
+var _kinds_of_key: Long = 40
+var _spread_of_keys: Long = 200
+var _quarter = 0.25
+var _heuristic_scale = 1.0
+
+# ../../../spite_compiler/OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func AListUsedAsAPriorityQueueWithDecimalKeysTakesAsItsScanDoes() {
+    taken_by_key()
+    var same = same_takes_in_a_long_run()
+    console.print("same takes in a long run:", same)
+    make_the_walls()
+    var started = clock.elapsed()
+    var found = path_length(0, width - 1)
+    var kept_takes = takes
+    var between = clock.elapsed()
+    var plain_found = plain_path_length(0, width - 1)
+    var plain_takes = takes
+    var ended = clock.elapsed()
+    var kept_time = between - started
+    var plain_time = ended - between
+    var kept_milliseconds = kept_time.total('milliseconds')
+    var plain_milliseconds = plain_time.total('milliseconds')
+    var allowed = plain_milliseconds + allowed_milliseconds
+    var is_quick = kept_milliseconds * slowest_share <= allowed
+    var same_takes = kept_takes == plain_takes
+    console.print("path", found, plain_found)
+    console.print("same takes:", same_takes)
+    console.print("quick:", is_quick)
+}
+
+func taken_by_key() {
+    var not_a_number = zero / zero
+    var infinity = 1.0 / zero
+    var minus_zero = -zero
+    add("not a number first", not_a_number)
+    add("two", 2.0)
+    add("minus zero", minus_zero)
+    add("zero", 0.0)
+    add("not a number", not_a_number)
+    add("one", 1.0)
+    add("infinity", infinity)
+    var names = List<String>()
+    while not waiting.is_empty() {
+        var next = take_the_smallest()
+        names.append(next.name)
+    }
+    var joined = names.join(", ")
+    console.print(joined)
+    add("cleared", 5.0)
+    waiting.clear()
+    add("after", 4.0)
+    var after = take_the_smallest()
+    var count = waiting.count()
+    console.print(after.name, count)
+}
+
+func add(name: String, key: Float) {
+    var entry = Entry(name, key)
+    waiting.append(entry)
+}
+
+func take_the_smallest(): Entry {
+    var chosen = 0
+    var index = 1
+    while index < waiting.count() {
+        var entry = waiting[index]
+        var held = waiting[chosen]
+        crash held
+        if entry.key < held.key {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = waiting[chosen]
+    crash taken
+    waiting.remove_at(chosen)
+    return taken
+}
+
+func plain_take_the_smallest(): Entry {
+    var front = plain_waiting.first()
+    crash front
+    var chosen = 0
+    var index = 1
+    while index < plain_waiting.count() {
+        var entry = plain_waiting[index]
+        var held = plain_waiting[chosen]
+        crash held
+        if entry.key < held.key {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = plain_waiting[chosen]
+    crash taken
+    plain_waiting.remove_at(chosen)
+    return taken
+}
+
+func same_takes_in_a_long_run(): Boolean {
+    waiting.clear()
+    var step = 0
+    var same = true
+    while step < steps_in_the_long_run {
+        var drawn = next_number()
+        var is_a_take = drawn % 3 == 0 and not waiting.is_empty()
+        if is_a_take {
+            var kept = take_the_smallest()
+            var plain = plain_take_the_smallest()
+            if kept.name != plain.name {
+                same = false
+            }
+        } else {
+            var key = key_of(drawn)
+            var name = step.to_string()
+            add(name, key)
+            var plain_entry = Entry(name, key)
+            plain_waiting.append(plain_entry)
+        }
+        step = step + 1
+    }
+    return same
+}
+
+func next_number(): Long {
+    seed = seed * _seed_spread % _seed_wrap
+    return seed
+}
+
+func key_of(drawn: Long): Float {
+    var kind = drawn % _kinds_of_key
+    if kind == 0 {
+        return zero / zero
+    }
+    if kind == 1 {
+        return -zero
+    }
+    if kind == 2 {
+        return zero
+    }
+    if kind == 3 {
+        return 1.0 / zero
+    }
+    if kind == 4 {
+        return -1.0 / zero
+    }
+    var spread = drawn % _spread_of_keys
+    var key: Float? = spread
+    return key * _quarter
+}
+
+func make_the_walls() {
+    var cell = 0
+    while cell < width * height {
+        var x = cell % width
+        var y = cell / width
+        var wall = 0
+        if x == width / 2 and y < height - 1 {
+            wall = 1
+        }
+        walls.append(wall)
+        cell = cell + 1
+    }
+}
+
+func start_the_costs() {
+    best = List<Integer>()
+    var cell = 0
+    while cell < width * height {
+        best.append(-1)
+        cell = cell + 1
+    }
+    takes = 0
+}
+
+func path_length(from: Integer, to: Integer): Integer {
+    start_the_costs()
+    var open = List<Step>()
+    var first_guess = guess(from, to)
+    var first = Step(from, 0, first_guess)
+    open.append(first)
+    best[from] = 0
+    while not open.is_empty() {
+        var current = cheapest(open)
+        note_a_take(current.cell)
+        if current.cell == to {
+            return current.cost
+        }
+        var known = best[current.cell]
+        crash known
+        if current.cost == known {
+            var column = current.cell % width
+            if column + 1 < width {
+                step_to(open, current, current.cell + 1, to)
+            }
+            if column > 0 {
+                step_to(open, current, current.cell - 1, to)
+            }
+            step_to(open, current, current.cell + width, to)
+            step_to(open, current, current.cell - width, to)
+        }
+    }
+    return -1
+}
+
+func step_to(open: List<Step>, current: Step, next: Integer, to: Integer) {
+    var reached = reaches(current, next)
+    fallback reached
+    var step = made_step(current, next, to)
+    open.append(step)
+}
+
+func made_step(current: Step, next: Integer, to: Integer): Step {
+    var cost = current.cost + 1
+    var next_guess = guess(next, to)
+    var spent: Float? = cost
+    return Step(next, cost, spent + next_guess)
+}
+
+func cheapest(open: List<Step>): Step {
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var step = open[index]
+        var held = open[chosen]
+        crash held
+        if step.estimate < held.estimate {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+
+func plain_path_length(from: Integer, to: Integer): Integer {
+    start_the_costs()
+    var open = List<Step>()
+    var first_guess = guess(from, to)
+    var first = Step(from, 0, first_guess)
+    open.append(first)
+    best[from] = 0
+    while not open.is_empty() {
+        var current = plain_cheapest(open)
+        note_a_take(current.cell)
+        if current.cell == to {
+            return current.cost
+        }
+        var known = best[current.cell]
+        crash known
+        if current.cost == known {
+            var column = current.cell % width
+            if column + 1 < width {
+                plain_step_to(open, current, current.cell + 1, to)
+            }
+            if column > 0 {
+                plain_step_to(open, current, current.cell - 1, to)
+            }
+            plain_step_to(open, current, current.cell + width, to)
+            plain_step_to(open, current, current.cell - width, to)
+        }
+    }
+    return -1
+}
+
+func plain_step_to(open: List<Step>, current: Step, next: Integer, to: Integer) {
+    var reached = reaches(current, next)
+    fallback reached
+    var step = made_step(current, next, to)
+    open.append(step)
+}
+
+func plain_cheapest(open: List<Step>): Step {
+    var front = open.first()
+    crash front
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var step = open[index]
+        var held = open[chosen]
+        crash held
+        if step.estimate < held.estimate {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+
+func reaches(current: Step, next: Integer): Boolean {
+    fallback next >= 0 and next < width * height
+    var wall = walls[next]
+    crash wall
+    fallback wall == 0
+    var cost = current.cost + 1
+    var known = best[next]
+    crash known
+    fallback known < 0 or cost < known
+    best[next] = cost
+    return true
+}
+
+func note_a_take(cell: Integer) {
+    takes = (takes * _take_spread + cell) % _take_wrap
+}
+
+func guess(cell: Integer, to: Integer): Float {
+    var across = to % width - cell % width
+    var down = to / width - cell / width
+    if across < 0 {
+        across = -across
+    }
+    if down < 0 {
+        down = -down
+    }
+    var distance: Float? = across + down
+    return distance * _heuristic_scale
+}
