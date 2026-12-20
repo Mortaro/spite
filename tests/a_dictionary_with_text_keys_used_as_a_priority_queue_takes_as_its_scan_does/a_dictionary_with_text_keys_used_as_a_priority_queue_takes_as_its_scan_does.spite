@@ -1,0 +1,89 @@
+var console = Console()
+
+var open = Dictionary<String, Integer>()
+var plain = Dictionary<String, Integer>()
+var steps = 200000
+var seed: Long = 7
+
+var _seed_spread: Long = 48271
+var _seed_wrap: Long = 2147483647
+var _spread_of_keys: Long = 300
+var _spread_of_values: Long = 40
+
+# ../../../spite_compiler/OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func ADictionaryWithTextKeysUsedAsAPriorityQueueTakesAsItsScanDoes() {
+    var step = 0
+    var same = true
+    var taken = 0
+    while step < steps {
+        seed = seed * _seed_spread % _seed_wrap
+        var choice = seed % 4
+        if choice == 0 {
+            if not open.is_empty() {
+                var kept = take()
+                var plainly = plain_take()
+                if kept != plainly {
+                    same = false
+                }
+                taken = taken + 1
+            }
+        } else if choice == 1 {
+            var removed = "node {seed % _spread_of_keys}"
+            open.remove_at(removed)
+            plain.remove_at(removed)
+        } else {
+            var placed = "node {seed / 4 % _spread_of_keys}"
+            var value: Integer? = seed / 7 % _spread_of_values
+            crash value
+            open[placed] = value
+            plain[placed] = value
+        }
+        step = step + 1
+    }
+    var plain_left = plain.values()
+    var open_count = open.count()
+    var plain_count = plain_left.count()
+    console.print("same takes:", same, "taken:", taken, "left:", open_count, plain_count)
+}
+
+func take(): String {
+    var nodes = open.keys()
+    var best = nodes[0]
+    crash best
+    var best_cost = open[best]
+    crash best_cost
+    var index = 1
+    while index < nodes.count() {
+        var node = nodes[index]
+        var cost = open[node]
+        crash cost
+        if cost < best_cost {
+            best = node
+            best_cost = cost
+        }
+        index = index + 1
+    }
+    open.remove_at(best)
+    return best
+}
+
+func plain_take(): String {
+    var nodes = plain.keys()
+    var best = nodes[0]
+    crash best
+    var best_cost = plain[best]
+    crash best_cost
+    var index = 1
+    while index < nodes.count() {
+        var node = nodes[index]
+        var cost = plain[node]
+        crash cost
+        if cost < best_cost {
+            best = node
+            best_cost = cost
+        }
+        index = index + 1
+    }
+    plain.remove_at(best)
+    return best
+}
