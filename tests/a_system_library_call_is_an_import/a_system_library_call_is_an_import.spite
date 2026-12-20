@@ -26,7 +26,7 @@ func ASystemLibraryCallIsAnImport() {
         "var console = Console()\nvar random = Cryptography.SecureRandom()\n\nvar _count = 16\n\nfunc SystemImportProgram() \{\n    var bytes = random.random_buffer(_count)\n    crash bytes is Buffer\n    console.print(\"\{_count} random bytes: \{bytes.filled_bytes == _count}\")\n}\n",
     )
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler is String
+    crash compiler.class == String
     var building = Process(compiler, ["--release", "--build"])
     building.working_directory = folder
     var built = building.run()
@@ -36,13 +36,13 @@ func ASystemLibraryCallIsAnImport() {
     var ran = running.run()
     crash ran == 0
     var output = running.read_output_as_string()
-    crash output is String
+    crash output.class == String
     console.write('output', "", output)
     var path: Path? = built_path
     crash path
     var file = File(path)
     var read = file.read_as_buffer()
-    crash read is Buffer
+    crash read.class == Buffer
     executable = read
     var names = imported_libraries()
     console.print("the executable imports bcrypt.dll: {names.contains("bcrypt.dll")}")
@@ -127,13 +127,13 @@ func place_of(address: Integer): Integer {
 
 func integer_at(at: Integer): Integer {
     var value = executable.read_integer_little_endian_at(at)
-    crash value is Integer
+    crash value.class == Integer
     return value
 }
 
 func short_at(at: Integer): Integer {
     var value = executable.read_unsigned_short_little_endian_at(at)
-    crash value is UnsignedShort
+    crash value.class == UnsignedShort
     return value
 }
 
@@ -143,6 +143,6 @@ func text_at(at: Integer): String {
         end = end + 1
     }
     var text = executable.read_string_at(at, end - at)
-    crash text is String
+    crash text.class == String
     return text
 }

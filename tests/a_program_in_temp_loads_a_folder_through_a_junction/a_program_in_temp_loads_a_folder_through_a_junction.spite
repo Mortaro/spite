@@ -15,7 +15,7 @@ func AProgramInTempLoadsAFolderThroughAJunction() {
     make_directories("{far}/app")
     write_file("{root}/kit/kit.spite", kit_text)
     var here = program.working_directory()
-    crash here is String
+    crash here.class == String
     var forward_here = here.replace("\\", "/")
     link("{far}/kit", "{forward_here}/{root}/kit")
     write_file("{far}/app/app.spite", app_text)
@@ -29,7 +29,7 @@ func AProgramInTempLoadsAFolderThroughAJunction() {
 func temporary(): String {
     if build.target_operating_system == "windows" {
         var windows_temporary = program.environment("TEMP")
-        crash windows_temporary is String
+        crash windows_temporary.class == String
         return windows_temporary.replace("\\", "/")
     }
     return "/tmp"
@@ -40,11 +40,11 @@ func link(path: String, target: String) {
         var windows_path = path.replace("/", "\\")
         var windows_target = target.replace("/", "\\")
         var junction = Process("cmd", ["/c", "mklink /J {windows_path} {windows_target} >nul"])
-        crash junction.run() is Integer
+        crash junction.run().class == Integer
         return
     }
     var symbolic_link = Process("ln", ["-s", target, path])
-    crash symbolic_link.run() is Integer
+    crash symbolic_link.run().class == Integer
 }
 
 func remove_link(path: String) {
@@ -61,14 +61,14 @@ func remove_link(path: String) {
 
 func compile(folder: String) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler is String
+    crash compiler.class == String
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code is Integer
+    crash code.class == Integer
     var errors = process.read_errors_as_string()
-    crash errors is String
+    crash errors.class == String
     var refused = errors.contains("error:")
     console.print("compile exit", code)
     console.print("refused:", refused)
@@ -83,9 +83,9 @@ func run_app(folder: String) {
     var process = Process(app, no_arguments)
     process.working_directory = folder
     var code = process.run()
-    crash code is Integer
+    crash code.class == Integer
     var output = process.read_output_as_string()
-    crash output is String
+    crash output.class == String
     var trimmed = output.trimmed
     console.print("the app printed", trimmed)
 }

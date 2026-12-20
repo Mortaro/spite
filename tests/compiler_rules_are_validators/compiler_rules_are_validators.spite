@@ -145,7 +145,7 @@ func print_a_sample_problem(problem: String) {
 
 func read_a_folder(folder: Directory, relative: String) {
     var entries = folder.entries()
-    crash entries is List<Entry>
+    crash entries.class == List<Entry>
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -167,7 +167,7 @@ func read_a_file(file: File, relative: String) {
     var name = file.file_name
     fallback name.ends_with(".spite")
     var text = file.read_as_string()
-    crash text is String
+    crash text.class == String
     judge("{relative}{name}", name, text)
 }
 
@@ -249,9 +249,9 @@ func note_the_refusals(lines: List<String>, problems: List<String>) {
 
 func declared_name(line: String): String {
     var opening = line.index_of("(")
-    crash opening is Integer
+    crash opening.class == Integer
     var declared = line.slice(5, opening)
-    crash declared is String
+    crash declared.class == String
     return declared
 }
 
@@ -281,9 +281,9 @@ func note_the_words_handed_to_stop(lines: List<String>, problems: List<String>) 
 
 func calls_outside_a_text(line: String, called: String): Boolean {
     var at = line.index_of(called)
-    fallback at is Integer
+    fallback at.class == Integer
     var before = line.slice(0, at)
-    crash before is String
+    crash before.class == String
     return not before.contains("\"")
 }
 
@@ -422,9 +422,9 @@ func rule_bound_by(statement: String): String {
     fallback statement.starts_with("var ") and statement.ends_with(".Validator()")
     fallback statement.contains(" = Validators.")
     var equals = statement.index_of(" = ")
-    crash equals is Integer
+    crash equals.class == Integer
     var bound = statement.slice(4, equals)
-    crash bound is String
+    crash bound.class == String
     return bound
 }
 
@@ -442,12 +442,12 @@ func rule_called_by(statement: String, rules: List<String>): String {
 
 func hands_a_kind(lines: List<String>, call_index: Integer, rule: String): Boolean {
     var line = lines[call_index]
-    crash line is String
+    crash line.class == String
     var at = line.index_of("{rule}.check")
-    crash at is Integer
+    crash at.class == Integer
     var length = line.length
     var arguments = line.slice(at, length)
-    crash arguments is String
+    crash arguments.class == String
     if names_a_symbol(arguments) {
         return true
     }
@@ -467,20 +467,20 @@ func hands_a_kind(lines: List<String>, call_index: Integer, rule: String): Boole
 
 func names_a_symbol(arguments: String): Boolean {
     var quote = arguments.index_of("'")
-    fallback quote is Integer
+    fallback quote.class == Integer
     var before = arguments.slice(0, quote)
-    crash before is String
+    crash before.class == String
     return not before.contains("\"")
 }
 
 func hands_words(lines: List<String>, call_index: Integer, rule: String): Boolean {
     var line = lines[call_index]
-    crash line is String
+    crash line.class == String
     var at = line.index_of("{rule}.check")
-    crash at is Integer
+    crash at.class == Integer
     var length = line.length
     var arguments = line.slice(at, length)
-    crash arguments is String
+    crash arguments.class == String
     if arguments.contains("\"") {
         return true
     }
@@ -553,7 +553,7 @@ func calls_the_system(line: String): Boolean {
 
 func starts_a_call(line: String, called: String): Boolean {
     var at = line.index_of(called)
-    fallback at is Integer
+    fallback at.class == Integer
     if at == 0 or called.starts_with(".") {
         return true
     }

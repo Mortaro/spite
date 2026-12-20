@@ -12,29 +12,29 @@ func BinaryFiles() {
     var record = Buffer()
     record.append_long_little_endian(-42)
     var record_start = store.append_buffer(record)
-    crash record_start is Long
+    crash record_start.class == Long
     var size = store.byte_count()
-    crash size is Long
+    crash size.class == Long
     console.print("wrote", saved, "appended at", record_start, "size", size)
     var read_back = store.read_buffer_at(4, 8)
-    crash read_back is Buffer
+    crash read_back.class == Buffer
     var got = read_back.filled_bytes
     var stamp = read_back.read_long_little_endian_at(0)
-    crash stamp is Long
+    crash stamp.class == Long
     console.print("read", got, "bytes at 4:", stamp)
     var tail = store.read_buffer_at(record_start, 8)
-    crash tail is Buffer
+    crash tail.class == Buffer
     var appended = tail.read_long_little_endian_at(0)
-    crash appended is Long
+    crash appended.class == Long
     console.print("the appended record:", appended)
     var past_end = store.read_buffer_at(size, 8)
-    crash past_end is Buffer
+    crash past_end.class == Buffer
     var past_count = past_end.filled_bytes
     console.print("reading past the end gives", past_count, "bytes")
     var whole = store.read_as_buffer()
-    crash whole is Buffer
+    crash whole.class == Buffer
     var first = whole.read_integer_little_endian_at(0)
-    crash first is Integer
+    crash first.class == Integer
     var whole_count = whole.count
     console.print("the whole file is", whole_count, "bytes, starting with", first)
     var written_at = store.last_written()
@@ -49,7 +49,7 @@ func BinaryFiles() {
     var none_at_all = missing.read_as_buffer()
     var no_size = missing.byte_count()
     var never = missing.last_written()
-    if nothing is Buffer or none_at_all is Buffer or no_size is Long or never {
+    if nothing.class == Buffer or none_at_all.class == Buffer or no_size.class == Long or never {
         console.print("a missing file was read")
     } else {
         console.print("a missing file answers null")
@@ -58,7 +58,7 @@ func BinaryFiles() {
     var nothing_written = Buffer()
     crash empty.write_buffer(nothing_written)
     var no_bytes = empty.read_as_buffer()
-    crash no_bytes is Buffer
+    crash no_bytes.class == Buffer
     var empty_count = no_bytes.filled_bytes
     console.print("an empty file is an empty list:", empty_count)
     crash empty.remove()

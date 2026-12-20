@@ -52,9 +52,9 @@ func run_app() {
     var process = Process(app, no_arguments)
     process.working_directory = "{root}/repository/app/.spite/build"
     var code = process.run()
-    crash code is Integer
+    crash code.class == Integer
     var output = process.read_output_as_string()
-    crash output is String
+    crash output.class == String
     var trimmed = output.trimmed
     console.print("the app printed", trimmed)
 }
@@ -65,7 +65,7 @@ func reset() {
         var windows_root = root.replace("/", "\\")
         clean = Process("cmd", ["/c", "if exist {windows_root} rmdir /s /q {windows_root}"])
     }
-    crash clean.run() is Integer
+    crash clean.run().class == Integer
     make_directory(root)
 }
 
@@ -88,7 +88,7 @@ func read_file(path: String): String {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    crash text is String
+    crash text.class == String
     return text
 }
 
@@ -96,20 +96,20 @@ func git(folder: String, arguments: List<String>) {
     var process = Process("git", arguments)
     process.working_directory = folder
     var code = process.run()
-    crash code is Integer
+    crash code.class == Integer
     crash code == 0
 }
 
 func compile(folder: String) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler is String
+    crash compiler.class == String
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code is Integer
+    crash code.class == Integer
     var errors = process.read_errors_as_string()
-    crash errors is String
+    crash errors.class == String
     var fixed = errors.contains("near.spite:13: fixed: ")
     var far_told = errors.contains("far.spite")
     var refused = errors.contains("error:")

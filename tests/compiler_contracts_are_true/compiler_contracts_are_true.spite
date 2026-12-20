@@ -35,7 +35,7 @@ func declared_flags(): List<String> {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    crash text is String
+    crash text.class == String
     var lines = text.split("\n")
     var index = 0
     while index < lines.count {
@@ -43,7 +43,7 @@ func declared_flags(): List<String> {
         if line.starts_with("var ") {
             var line_length = line.length
             var rest = line.slice(4, line_length)
-            crash rest is String
+            crash rest.class == String
             var parts = rest.split(" ")
             var name = parts.first
             crash name
@@ -76,7 +76,7 @@ func judge_the_contracts_under(folder_path: String, below_the_root: String, flag
     crash written_path
     var folder = Directory(written_path)
     var entries = folder.entries()
-    crash entries is List<Entry>
+    crash entries.class == List<Entry>
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -98,12 +98,12 @@ func judge_a_folder(folder: Directory, below_the_root: String, flags: List<Strin
 func judge_a_file(file: File, below_the_root: String, flags: List<String>) {
     fallback file.file_name == "contract.md"
     var text = file.read_as_string()
-    crash text is String
+    crash text.class == String
     var lines = text.split("\n")
     var below_length = below_the_root.length
     var last_before_the_slash = below_length - 1
     var folder = below_the_root.slice(0, last_before_the_slash)
-    crash folder is String
+    crash folder.class == String
     var index = 0
     while index < lines.count {
         var line = lines[index]
@@ -147,7 +147,7 @@ func judge_a_name(stage: String, named: String, flags: List<String>) {
 func judge_a_flag(stage: String, named: String, flags: List<String>) {
     var named_length = named.length
     var written = named.slice(2, named_length)
-    crash written is String
+    crash written.class == String
     var word = written.split("=").first
     crash word
     var name = word.replace("-", "_")
@@ -186,14 +186,14 @@ func exists_beside(stage: String, path: String): Boolean {
     crash folder_in_the_stage_path
     var folder_in_the_stage = Directory(folder_in_the_stage_path)
     var entries_in_the_stage = folder_in_the_stage.entries()
-    if entries_in_the_stage is List<Entry> {
+    if entries_in_the_stage.class == List<Entry> {
         return true
     }
     var folder_in_the_compiler_path: Path? = "{root}/{path}"
     crash folder_in_the_compiler_path
     var folder_in_the_compiler = Directory(folder_in_the_compiler_path)
     var entries_in_the_compiler = folder_in_the_compiler.entries()
-    if entries_in_the_compiler is List<Entry> {
+    if entries_in_the_compiler.class == List<Entry> {
         return true
     }
     return exists_in_the_repository(path)
@@ -209,7 +209,7 @@ func exists_in_the_repository(path: String): Boolean {
     }
     var folder = Directory(file_path)
     var entries = folder.entries()
-    if entries is List<Entry> {
+    if entries.class == List<Entry> {
         return true
     }
     return false

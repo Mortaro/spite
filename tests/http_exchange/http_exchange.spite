@@ -25,11 +25,11 @@ func serve_one() {
     var response = Http.Response()
     if request.path == "/hello" {
         var host = request.header("host")
-        crash host is String
+        crash host.class == String
         response.write_body_string("hello there, {host}")
     } else if request.path == "/echo" and request.method == "POST" {
         var kind = request.header("Content-Type")
-        crash kind is String
+        crash kind.class == String
         response.set_header("Content-Type", kind)
         var body = request.read_body_as_buffer()
         response.write_body_buffer(body)
@@ -72,33 +72,33 @@ func ask(method: String, path: String, headers: String, body: String): String {
 
 func read_answer(client: Tcp.Client, path: String): String {
     var status_line = client.read_line()
-    crash status_line is String
+    crash status_line.class == String
     var status_length = status_line.length
     var status = status_line.slice(9, 12)
-    crash status is String
+    crash status.class == String
     var reason = status_line.slice(13, status_length)
-    crash reason is String
+    crash reason.class == String
     var shown_kind = "none"
     var body_length = 0
     var ended = false
     while not ended {
         var line = client.read_line()
-        crash line is String
+        crash line.class == String
         ended = line.is_empty
         if not ended {
             var colon = line.index_of(":")
-            crash colon is Integer
+            crash colon.class == Integer
             var line_length = line.length
             var name = line.slice(0, colon)
-            crash name is String
+            crash name.class == String
             var raw_value = line.slice(colon + 1, line_length)
-            crash raw_value is String
+            crash raw_value.class == String
             var value = raw_value.trimmed
             if name == "content-type" {
                 shown_kind = value
             } else if name == "content-length" {
                 var length: Integer? = value
-                crash length is Integer
+                crash length.class == Integer
                 body_length = length
             }
         }
@@ -106,11 +106,11 @@ func read_answer(client: Tcp.Client, path: String): String {
     var body_bytes = Buffer()
     while body_bytes.filled_bytes < body_length {
         var more = client.read_as_buffer()
-        crash more is Buffer
+        crash more.class == Buffer
         var more_count = more.filled_bytes
         body_bytes.append_buffer(more, 0, more_count)
     }
     var body = body_bytes.read_as_string()
-    crash body is String
+    crash body.class == String
     return "{path}: {status} {reason}, type {shown_kind}, body '{body}'"
 }

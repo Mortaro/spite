@@ -11,7 +11,7 @@ var _pauses = 4
 # ../../../spite_documentation/repl.md#remote---repl-port
 func HotReloadRunItStartsLeavesItTheReplPort() {
     var apart = program.environment("RUNS_APART")
-    if apart is String {
+    if apart.class == String {
         use_its_own_sockets()
         return
     }
@@ -29,7 +29,7 @@ func use_its_own_sockets() {
     var peer = listener.accept()
     crash peer
     var text = peer.read_as_string()
-    crash text is String
+    crash text.class == String
     console.print("the run apart reads its own socket:", text)
     peer.close()
     sender.close()
@@ -38,14 +38,14 @@ func use_its_own_sockets() {
 
 func run_apart() {
     var path = program.executable_path()
-    crash path is String
+    crash path.class == String
     var no_arguments = List<String>()
     var process = Process(path, no_arguments)
     process.environment_variables["RUNS_APART"] = "yes"
     process.with_errors = true
     var code = process.run()
     var output = process.read_output_as_string()
-    crash output is String
+    crash output.class == String
     var trimmed = output.trimmed
     console.print(trimmed)
     console.print("the run apart ended with", code)
@@ -60,6 +60,6 @@ func ask(line: String) {
         count = count + 1
     }
     var answer = client.read_line()
-    crash answer is String
+    crash answer.class == String
     console.print("this run answers its port:", answer)
 }

@@ -30,13 +30,13 @@ func NullableReadKeepsItsBound() {
 
 func in_one_fallback(bytes: Buffer): Integer {
     var held = bytes.read_unsigned_integer_big_endian_at(0)
-    fallback held is UnsignedInteger and held <= _largest
+    fallback held.class == UnsignedInteger and held <= _largest
     return held
 }
 
 func in_a_leaving_if(bytes: Buffer): Integer {
     var held = bytes.read_unsigned_integer_big_endian_at(0)
-    if not held is UnsignedInteger or held > _largest {
+    if held.class != UnsignedInteger or held > _largest {
         return -1
     }
     position = position + 4
@@ -45,7 +45,7 @@ func in_a_leaving_if(bytes: Buffer): Integer {
 
 func after_a_crash(bytes: Buffer): Integer {
     var held = bytes.read_unsigned_integer_big_endian_at(0)
-    crash held is UnsignedInteger
+    crash held.class == UnsignedInteger
     if held > _largest {
         return -2
     }
@@ -54,7 +54,7 @@ func after_a_crash(bytes: Buffer): Integer {
 
 func inside_an_if(bytes: Buffer): Integer {
     var held = bytes.read_unsigned_integer_big_endian_at(0)
-    if held is UnsignedInteger and held <= _largest {
+    if held.class == UnsignedInteger and held <= _largest {
         return held
     }
     return -3

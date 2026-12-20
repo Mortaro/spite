@@ -36,33 +36,33 @@ func binary_body() {
     var as_bytes = response.read_body_as_buffer()
     var byte_count = as_bytes.filled_bytes
     var last = as_bytes[1]
-    crash last is Byte
+    crash last.class == Byte
     console.print("binary body: text", not as_text, "bytes", byte_count, "last", last, "served", serving)
     server.close()
 }
 
 func read_response(asking: Tcp.Client): Http.Response {
     var status_line = asking.read_line()
-    crash status_line is String
+    crash status_line.class == String
     var body_length = 0
     var ended = false
     while not ended {
         var line = asking.read_line()
-        crash line is String
+        crash line.class == String
         ended = line.is_empty
         if line.starts_with("content-length: ") {
             var line_length = line.length
             var length_text = line.slice(16, line_length)
-            crash length_text is String
+            crash length_text.class == String
             var length: Integer? = length_text
-            crash length is Integer
+            crash length.class == Integer
             body_length = length
         }
     }
     var received = Buffer()
     while received.filled_bytes < body_length {
         var more = asking.read_as_buffer()
-        crash more is Buffer
+        crash more.class == Buffer
         var more_count = more.filled_bytes
         received.append_buffer(more, 0, more_count)
     }
@@ -90,7 +90,7 @@ func split_character() {
     var second = Buffer()
     var lead = character[0]
     var rest = character[1]
-    crash lead is Byte and rest is Byte
+    crash lead.class == Byte and rest.class == Byte
     first.append(lead)
     second.append(rest)
     crash sender.write_buffer(first)
@@ -105,7 +105,7 @@ func read_one_string(): String {
     var peer = listener.accept()
     crash peer
     var text = peer.read_as_string()
-    crash text is String
+    crash text.class == String
     peer.close()
     return text
 }
@@ -122,7 +122,7 @@ func datagram_text() {
     var datagram = receiving.receive()
     crash datagram
     var text = datagram.read_as_string()
-    crash text is String
+    crash text.class == String
     console.print("a datagram read as text:", text)
     receiving.close()
     sending.close()
@@ -130,12 +130,12 @@ func datagram_text() {
 
 func process_output() {
     var echoing = Process("echo", ["ok"])
-    crash echoing.run() is Integer
+    crash echoing.run().class == Integer
     var text = echoing.read_output_as_string()
-    crash text is String
+    crash text.class == String
     var trimmed = text.trimmed
     var bytes = echoing.read_output_as_buffer()
-    crash bytes is Buffer
+    crash bytes.class == Buffer
     var byte_count = bytes.filled_bytes
     console.print("process output:", trimmed, byte_count)
 }

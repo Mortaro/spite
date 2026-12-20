@@ -64,7 +64,7 @@ func copy_a_text(name: String, into: String) {
     crash real_path
     var real = File(real_path)
     var text = real.read_as_string()
-    crash text is String
+    crash text.class == String
     var copied_path: Path? = "{into}/{name}"
     crash copied_path
     var copied = File(copied_path)
@@ -122,7 +122,7 @@ func wanted_error(line_wanted: String, folder_shown: String): String {
     crash layout_path
     var layout = File(layout_path)
     var text = layout.read_as_string()
-    crash text is String
+    crash text.class == String
     var lines = text.split("\n")
     var index = 0
     while index < lines.count {
@@ -139,17 +139,17 @@ func wanted_error(line_wanted: String, folder_shown: String): String {
 
 func judge_a_refusal(flag: String, wanted: String) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler is String
+    crash compiler.class == String
     var here = program.working_directory()
-    crash here is String
+    crash here.class == String
     var arguments = [flag, "--standard-library-path={here}/../spite_standard_library", "--release"]
     var compiling = Process(compiler, arguments)
     compiling.working_directory = compiler_copy
     compiling.with_errors = true
     var code = compiling.run()
-    crash code is Integer
+    crash code.class == Integer
     var printed = compiling.read_output_as_string()
-    crash printed is String
+    crash printed.class == String
     var refused = code != 0
     var says_it = printed.contains(wanted)
     console.print(flag, "refuses", refused, "at the line of the crash", says_it)
