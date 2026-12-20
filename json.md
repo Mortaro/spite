@@ -82,7 +82,7 @@ var console = Console()
 
 func JsonText() {
     var json = Json().parse("\{\"name\": \"Ada\", \"tags\": [1, 2.50, true, null]}")
-    crash json
+    crash json is Json
     console.print(json.text)
     console.print(json.pretty_text)
     var broken = Json().parse("\{\"name\": \"Ada\"")
@@ -125,7 +125,7 @@ var console = Console()
 
 func JsonLookup() {
     var json = Json().parse("\{\"player\": \{\"name\": \"Ada\", \"scores\": [3, 5]}}")
-    crash json
+    crash json is Json
     var name = json["player"]["name"].value
     if name is String {
         console.print("name", name)
@@ -168,7 +168,7 @@ var console = Console()
 
 func JsonBasics() {
     var json = Json().parse("\{\"name\": \"potion\", \"buyPrice\": 30, \"vendor\": \{\"id\": 2}}")
-    crash json
+    crash json is Json
     var item: Item? = json
     crash item
     console.print(item.name, item.buy_price, item.stock)
@@ -216,12 +216,12 @@ var console = Console()
 
 func JsonValue() {
     var measured_json = Json().parse("\{\"place\": \"Lisbon\", \"temperature\": 21.5}")
-    crash measured_json
+    crash measured_json is Json
     var measured: Reading? = measured_json
     crash measured
     console.print(measured.place, measured.temperature.celsius)
     var boiled_json = Json().parse("\{\"place\": \"kettle\", \"temperature\": \"boiling\"}")
-    crash boiled_json
+    crash boiled_json is Json
     var boiled: Reading? = boiled_json
     crash boiled
     console.print(boiled.place, boiled.temperature.celsius)

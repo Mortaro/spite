@@ -440,7 +440,7 @@ its read is the error everywhere.
   An integer literal is an `Integer`: `var big = 3000000000` is an error (`does not fit in an Integer ... store it
   in a wider type`); write `var big: Long = 3000000000`. `%` on a `Float`/`Double` keeps the left side's sign
   (`-7.5 % 2.0` is `-1.5`). A decimal prints its shortest round-trip digits (`0.1`, `1e+21`, `1e-05`, `1e+51`), with an exponent below `0.0001` and from `1e+17` up (`1e+09` for a `Float`), and `inf` / `nan`.
-- A `var` may redeclare a name in the same scope, with a new type: `fallback content` then
+- A `var` may redeclare a name in the same scope, with a new type: `fallback content is String` then
   `var content = content.trimmed` turns a `String?` into a `String`. The right side reads the old binding, then the old
   value is dropped. A shadowed name never read is removed with `fixed:`. A `var` never shadows a function it can see.
 - Bits are functions on the whole numbers, never symbols: `value.shifted_left(count)`, `shifted_right(count)`

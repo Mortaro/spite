@@ -197,7 +197,7 @@ func fetch() {
     program.sleep(a_hundred_milliseconds)
     var file = File(".spite/documentation_report.txt")
     var read = file.read_as_string()
-    crash read
+    crash read is String
     text = read
 }
 ```
@@ -241,7 +241,7 @@ func read_slowly(path: String): String {
     crash file_path
     var file = File(file_path)
     var read = file.read_as_string()
-    crash read
+    crash read is String
     return read
 }
 ```

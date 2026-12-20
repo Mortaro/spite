@@ -1012,7 +1012,7 @@ A `var` may be written again in the same scope, and the new one may hold another
 
 ```gdscript
 var content = file.read_as_string()        # a String?
-fallback content
+fallback content is String
 var content = content.trimmed               # a String
 ```
 

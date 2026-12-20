@@ -148,15 +148,15 @@ func stamp_of(path: Path): String {
     var file = File(path)
     var modified = file.last_written()
     var size = file.byte_count()
-    if modified and size {
+    if modified and size is Long {
         return "{modified}-{size}"
     }
     return "missing"
 }
 ```
 
-Write `if modified and size`, not `if modified { if size { ... } }`. The error reads `this 'if' only contains
-another 'if' and neither has an 'else': write one condition, 'if modified and size'`. It is only refused when the outer
+Write `if modified and size is Long`, not `if modified { if size is Long { ... } }`. The error reads `this 'if' only
+contains another 'if' and neither has an 'else': write one condition, 'if modified and size is Long'`. It is only refused when the outer
 `if` holds nothing else and neither `if` has an `else` or an `else if`: an inner `if` beside other statements, or
 under an `else`, is fine.
 

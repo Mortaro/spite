@@ -456,7 +456,7 @@ func FileTasks() {
     var log_exists = log_file.exists()
     console.print("exists", log_exists)
     var content = log_file.read_as_string()
-    crash content
+    crash content is String
     console.print("content", content)
     var removed = log_file.remove()
     console.print("removed", removed)
@@ -471,8 +471,10 @@ removed true
 exists after remove false
 ```
 
-`read_as_string()` is a `String?`: narrow it with `if content { }`, `fallback content` (which returns the function's
-default) or `crash content` (which halts), exactly like any other `T?` ([failure.md](failure.md)). This entry
+`read_as_string()` is a `String?`: ask whether it is there with `if content is String { }`, `fallback content is String`
+(which returns the function's default) or `crash content is String` (which halts), exactly like any other `T?`
+([failure.md](failure.md)); a plain `if content` is its cast, false for an empty text too
+([control_flow.md](control_flow.md#value-is-class)). This entry
 constructor uses `crash`, because `fallback` is not allowed in a constructor.
 
 **Bytes.** A cache or an asset file is bytes, not text, and bytes are a `Buffer`: `read_as_buffer()` reads the
@@ -495,13 +497,13 @@ func ByteRecords() {
     var next = Buffer()
     next.append_long_little_endian(_second_record_value)
     var second_at = store.append_buffer(next)
-    crash second_at
+    crash second_at is Long
     var read_back = store.read_buffer_at(second_at, 8)
-    crash read_back
+    crash read_back is Buffer
     var second = read_back.read_long_little_endian_at(0)
-    crash second
+    crash second is Long
     var size = store.byte_count()
-    crash size
+    crash size is Long
     console.print("the second record starts at", second_at, "and holds", second, "of", size, "bytes")
 }
 ```
@@ -548,7 +550,7 @@ func MovingFiles() {
     crash keeper.write_string("keep me")
     var replaced = draft.move_to(".spite/documentation_moving/keeper.txt")
     var kept = keeper.read_as_string()
-    crash kept
+    crash kept is String
     console.print(replaced, kept)
     crash draft.remove()
     crash keeper.remove()
@@ -599,7 +601,7 @@ func DirectoryTasks() {
     var levels = Directory(".spite/documentation_demo_dir/levels")
     crash levels.create()
     var listed = target.entries()
-    crash listed
+    crash listed is List<Entry>
     var has_levels = listed.filter_directories().map_folder_names().contains("levels")
     console.print("has levels", has_levels)
 }
@@ -644,7 +646,7 @@ func DirectoryWalk() {
 
 func walk(folder: Directory) {
     var entries = folder.entries()
-    crash entries
+    crash entries is List<Entry>
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -746,7 +748,7 @@ func ProcessTasks() {
     crash code
     console.print("exit code", code)
     var output = listing.read_output_as_string()
-    crash output
+    crash output is String
     var trimmed_output = output.trimmed
     console.print("output", trimmed_output)
 }
@@ -813,7 +815,7 @@ func ProcessLimits() {
     }
     var output = timed.read_output_as_string()
     var errors = timed.read_errors_as_string()
-    crash output and errors
+    crash output is String and errors is String
     var trimmed_output = output.trimmed
     var error_bytes = errors.length
     console.print(code, trimmed_output, "errors:", error_bytes)
@@ -969,7 +971,7 @@ var console = Console()
 func ConsoleInputDoc() {
     console.write('output', "", "name? ")
     var name = console.read_line()
-    if name {
+    if name is String {
         console.print("hello", name)
     } else {
         console.print("no input")
@@ -1014,7 +1016,7 @@ var program = Program()
 
 func ProgramBasics() {
     var missing = program.environment("SPITE_DOCUMENTATION_UNSET_VARIABLE")
-    if missing {
+    if missing is String {
         console.print("set to", missing)
     } else {
         console.print("not set")
@@ -1143,14 +1145,14 @@ func TcpEcho() {
     crash peer
     crash client.write_line("ping")
     var heard = peer.read_line()
-    crash heard
+    crash heard is String
     crash peer.write_line("{heard} pong")
     var answer = client.read_line()
-    crash answer
+    crash answer is String
     console.print(answer)
     client.close()
     var after = peer.read_line()
-    if not after {
+    if not after is String {
         console.print("the client left:", peer.closed)
     }
     peer.close()
@@ -1222,7 +1224,7 @@ func serve() {
     var peer = server.accept()
     crash peer
     var name = peer.read_line()
-    crash name
+    crash name is String
     crash peer.write_line("hello {name}, over TLS from {peer.remote_address}")
     peer.close()
 }
@@ -1242,7 +1244,7 @@ func call() {
     }
     crash client.write_line("ada")
     var line = client.read_line()
-    crash line
+    crash line is String
     answer = line
     client.close()
 }
@@ -1345,7 +1347,7 @@ func UdpPing() {
     var arrived = server.receive()
     crash arrived
     var text = arrived.read_as_string()
-    crash text
+    crash text is String
     var sender = arrived.sender_address
     var sender_port = arrived.sender_port
     console.print("{text} from {sender}")
@@ -1354,7 +1356,7 @@ func UdpPing() {
     var answer = client.receive()
     crash answer
     var answer_text = answer.read_as_string()
-    crash answer_text
+    crash answer_text is String
     console.print(answer_text)
 }
 ```
@@ -1451,7 +1453,7 @@ func serve() {
     while message {
         if message.is_text {
             var text = message.read_as_string()
-            crash text
+            crash text is String
             fallback connection.send_string("you said {text}")
         } else {
             var bytes = message.read_as_buffer()
@@ -1483,7 +1485,7 @@ func talk() {
     var answer = socket.receive()
     crash answer
     var text = answer.read_as_string()
-    crash text
+    crash text is String
     console.print(text)
     socket.close()
 }
@@ -1732,13 +1734,13 @@ func ByteNumbers() {
 func read_records(message: Buffer): Integer {
     var at = 0
     var count = message.read_unsigned_short_big_endian_at(at)
-    crash count
+    crash count is UnsignedShort
     at = at + 2
     var first = message.read_integer_big_endian_at(at)
-    crash first
+    crash first is Integer
     at = at + 4
     var second = message.read_integer_big_endian_at(at)
-    crash second
+    crash second is Integer
     console.print(count, "records:", first, second)
     return count
 }
