@@ -1,5 +1,5 @@
 var state = EmitterState()
-var encoder = Generators.X64.Encoder()
+var encoder = Encoder()
 
 func Fixups(starting_state: EmitterState) {
     state = starting_state
@@ -18,7 +18,7 @@ func call_routine(routine: Integer) {
 
 func call_import(name: String) {
     var at = encoder.call_through_memory()
-    var fixup = Generators.X64.Fixup(at, name, 0)
+    var fixup = Fixup(at, name, 0)
     state.import_fixups.append(fixup)
 }
 
@@ -32,23 +32,23 @@ func call_library_import(name: String) {
         state.library_imports.append(name)
     }
     var at = encoder.call_through_memory()
-    var fixup = Generators.X64.Fixup(at, name, 0)
+    var fixup = Fixup(at, name, 0)
     state.library_fixups.append(fixup)
 }
 
-func fix_a_block(fixup: Generators.X64.Fixup) {
+func fix_a_block(fixup: Fixup) {
     var target = state.block_offsets[fixup.index]
     crash target
     encoder.patch_dword(fixup.at, target - (fixup.at + 4))
 }
 
-func fix_a_call(fixup: Generators.X64.Fixup) {
+func fix_a_call(fixup: Fixup) {
     var target = state.function_offsets[fixup.target]
     fallback target or not state.program.running_keys.contains(fixup.target)
     crash target
     encoder.patch_dword(fixup.at, target - (fixup.at + 4))
 }
 
-func fix_a_stop(fixup: Generators.X64.Fixup) {
+func fix_a_stop(fixup: Fixup) {
     encoder.patch_dword(fixup.at, state.stop_routine - (fixup.at + 4))
 }

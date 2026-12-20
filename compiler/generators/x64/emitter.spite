@@ -1,5 +1,5 @@
 var state = EmitterState()
-var encoder = Generators.X64.Encoder()
+var encoder = Encoder()
 var system: SystemEmitting = NoSystem()
 var allocate_instruction = Instructions.Allocate(state)
 var arithmetic_instruction = Instructions.Arithmetic(state)
@@ -48,7 +48,7 @@ func Emitter(
     starting_shape: Generators.X64.CallShape,
     starting_allocation: Generators.X64.ValueAllocation,
     starting_keeping: Generators.X64.BlockKeeping,
-    starting_convention: Generators.X64.CallingConvention,
+    starting_convention: CallingConvention,
 ) {
     encoder = state.encoder
     state.program = starting_program
@@ -64,7 +64,7 @@ func Emitter(
         state.call_shape,
         state.block_keeping,
     )
-    state.kernels = Generators.X64.VectorKernels(encoder, state.program, state.data_fixups, state.call_shape)
+    state.kernels = VectorKernels(encoder, state.program, state.data_fixups, state.call_shape)
     state.convention = starting_convention
     state.parameter_registers = state.convention.argument_registers
 }
@@ -146,7 +146,7 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
         return
     }
     var prologue_start = encoder.position() - start
-    state.block_fixups = List<Generators.X64.Fixup>()
+    state.block_fixups = List<Fixup>()
     state.allocation = state.value_allocation.allocated(function, state.convention)
     if state.program.vector_loops > 0 {
         state.kernels.plan_the_saved(function, state.allocation)

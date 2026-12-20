@@ -1,6 +1,6 @@
-var encoder = Generators.X64.Encoder()
+var encoder = Encoder()
 var program = LowIntermediaryRepresentation.LoweredProgram()
-var routine_fixups = List<Generators.X64.Fixup>()
+var routine_fixups = List<Fixup>()
 var stop_routine = 0
 var threaded = false
 var allocates = false
@@ -26,12 +26,12 @@ var large_header = "10"
 var tracked_allocating = -1
 var tracked_freeing = -1
 var filling_routine = -1
-var data_fixups: List<Generators.X64.Fixup>
-var import_fixups: List<Generators.X64.Fixup>
+var data_fixups: List<Fixup>
+var import_fixups: List<Fixup>
 var unwind: UnwindTables
 var call_shape: Generators.X64.CallShape
 var keeping: Generators.X64.BlockKeeping
-var routine_code: Generators.X64.RoutineCode
+var routine_code: RoutineCode
 
 var _largest_inlined_size: Long = 120
 var _largest_tagged_class = 65535
@@ -50,10 +50,10 @@ var _sweeping_room = 120
 var _breakpoint = 204
 
 func SmallBlocks(
-    starting_encoder: Generators.X64.Encoder,
+    starting_encoder: Encoder,
     starting_program: LowIntermediaryRepresentation.LoweredProgram,
-    starting_data_fixups: List<Generators.X64.Fixup>,
-    starting_import_fixups: List<Generators.X64.Fixup>,
+    starting_data_fixups: List<Fixup>,
+    starting_import_fixups: List<Fixup>,
     starting_unwind: UnwindTables,
     starting_shape: Generators.X64.CallShape,
     starting_keeping: Generators.X64.BlockKeeping,
@@ -65,7 +65,7 @@ func SmallBlocks(
     unwind = starting_unwind
     call_shape = starting_shape
     keeping = starting_keeping
-    routine_code = Generators.X64.RoutineCode(encoder, data_fixups)
+    routine_code = RoutineCode(encoder, data_fixups)
 }
 
 func emit_the_routines(starting_stop_routine: Integer) {
@@ -236,13 +236,13 @@ func at_label(text: String, label: Integer) {
     code(text)
     var at = encoder.position()
     encoder.dword(0)
-    var fixup = Generators.X64.Fixup(at, "", label)
+    var fixup = Fixup(at, "", label)
     data_fixups.append(fixup)
 }
 
 func call_import(name: String) {
     var at = encoder.call_through_memory()
-    var fixup = Generators.X64.Fixup(at, name, 0)
+    var fixup = Fixup(at, name, 0)
     import_fixups.append(fixup)
 }
 

@@ -1,13 +1,13 @@
 # ../../../HOT_RELOAD.md#the-parts
 
 var no_program = LowIntermediaryRepresentation.LoweredProgram()
-var no_shape = Generators.X64.Direct()
-var no_allocation = Generators.X64.Allocation.Registers()
-var no_keeping = Generators.X64.PlainBlocks()
-var no_convention = Generators.X64.CallingConvention()
-var emitter = Generators.X64.Emitter(no_program, no_shape, no_allocation, no_keeping, no_convention)
+var no_shape = Direct()
+var no_allocation = Allocation.Registers()
+var no_keeping = PlainBlocks()
+var no_convention = CallingConvention()
+var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping, no_convention)
 var no_code = Buffer()
-var spans = Generators.X64.FunctionSpans(emitter, no_code)
+var spans = FunctionSpans(emitter, no_code)
 var code = Buffer()
 var host = Model.ReloadHost()
 var image = Buffer()
@@ -33,7 +33,7 @@ var address: Long
 
 var _breakpoint_padding: Byte = 204
 
-func ReloadLibrary(starting_spans: Generators.X64.FunctionSpans, starting_host: Model.ReloadHost, starting_address: Long) {
+func ReloadLibrary(starting_spans: FunctionSpans, starting_host: Model.ReloadHost, starting_address: Long) {
     spans = starting_spans
     emitter = starting_spans.emitter
     code = starting_spans.code
@@ -179,7 +179,7 @@ func relocate(key: String) {
     }
 }
 
-func target_of(reference: Generators.X64.Reference, key: String): Long {
+func target_of(reference: Reference, key: String): Long {
     switch reference.kind {
         'call': return function_address(reference.target, key)
         'import': return imported(false, reference.target)
@@ -285,7 +285,7 @@ func placed_label(label: Integer): Integer {
     return placed
 }
 
-func foreign_address(reference: Generators.X64.Reference): Long {
+func foreign_address(reference: Reference): Long {
     var placed = placed_site(reference.index)
     if reference.target == "owner" {
         return address + placed + 8
@@ -357,7 +357,7 @@ func write_the_slots() {
 func write_the_places() {
     var running = host.states["table.places"]
     crash running
-    var kept = Generators.X64.PlaceEntries()
+    var kept = PlaceEntries()
     var index = 0
     while index < copied_keys.count() {
         var key = copied_keys[index]
@@ -405,7 +405,7 @@ func write_the_calls(): Integer {
         calls_of(key, offsets, numbers)
         index = index + 1
     }
-    var places = Generators.X64.Places(emitter.state)
+    var places = Places(emitter.state)
     var table = places.call_table_of(offsets, numbers)
     var calls_placed = code_room + data.count()
     var byte_index = 0
@@ -461,7 +461,7 @@ func calls_of(key: String, offsets: List<Integer>, numbers: List<Integer>) {
     }
 }
 
-func places_of(key: String, kept: Generators.X64.PlaceEntries) {
+func places_of(key: String, kept: PlaceEntries) {
     var span = spans.span_of(key)
     crash span
     var start = spans.starts[span]
