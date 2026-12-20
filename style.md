@@ -168,7 +168,9 @@ Anything with exactly one fix is treated like the order of a file: the compiler 
 <Class>.<function>)`, the line being the one the mistake was on, so you read what changed. A `fixed:` line is only
 printed for a change that was made: two fixes in one statement (a last `if` that becomes `fallback` and a dead check
 inside it) are both made, and a fix whose statement another fix took away waits for the next compile. Then it
-compiles the fixed file. A mistake whose fix needs a choice stays an error. Fixes are written only inside the root's
+compiles the fixed file. Fixes that leave every file as it was would bring the same mistakes back on the next
+compile, so they are not made: each is the error `this fix leaves the file as it was, so it is not made again and
+the compile stops: <the fix>`, told once, and the compile stops there instead of starting again. A mistake whose fix needs a choice stays an error. Fixes are written only inside the root's
 namespace, the program's own files: a loaded package's file, a repository pinned to a commit and the standard
 library are never rewritten, so there a mistake with one fix stays the error, naming that file, for the package's
 own compile to fix ([packages.md](packages.md#a-package-is-fixed-by-its-own-compile)).
@@ -222,7 +224,10 @@ What the compiler fixes for you, and what it leaves as an error:
 - **Names with one meaning.** An unknown type with exactly one class it can mean is written as that class, in a
   declaration and in a call (`Server.Component.Eye()` becomes `Component.Eye()`), and so is a bare name that is the
   last part of exactly one class, in a type, a call in a function and an attribute's default (`var request = Request()`
-  becomes `Http.Request()`), so a class moved into a namespace moves every program that names it on its next build;
+  becomes `Http.Request()`), so a class moved into a namespace moves every program that names it on its next build.
+  The guess keeps what is written: a name written with codegen values (`Node<Item>`) is written as a class only when
+  that class takes as many, so a plain `Something.Node` is never guessed for it and `unknown type 'Node'` stays the
+  error. A library rename is never written into a program's code (D5052): a program may name its own class `Node`;
   and a
   type declared by one class named outside it (`Job` for `Player.Job`) is named through its class. A function an
   operator calls, called by its name (`first.sum(4)`, `names.get_at(0)`, `negate()`), becomes the operator (`first +
