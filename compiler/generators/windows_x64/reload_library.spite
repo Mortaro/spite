@@ -179,7 +179,7 @@ func relocate(key: String) {
     }
 }
 
-func target_of(reference: Reference, key: String): Long {
+func target_of(reference: Generators.X64.Reference, key: String): Long {
     switch reference.kind {
         'call': return function_address(reference.target, key)
         'import': return imported(host.imports, reference.target, system_names.reload_kernel_library)
@@ -270,7 +270,7 @@ func placed_label(label: Integer): Integer {
     return placed
 }
 
-func foreign_address(reference: Reference): Long {
+func foreign_address(reference: Generators.X64.Reference): Long {
     var placed = placed_site(reference.index)
     if reference.target == "owner" {
         return address + placed + 8
@@ -342,7 +342,7 @@ func write_the_slots() {
 func write_the_places() {
     var running = host.states["table.places"]
     crash running
-    var kept = PlaceEntries()
+    var kept = Generators.X64.PlaceEntries()
     var index = 0
     while index < copied_keys.count() {
         var key = copied_keys[index]
@@ -390,7 +390,7 @@ func write_the_calls(): Integer {
         calls_of(key, offsets, numbers)
         index = index + 1
     }
-    var places = Places(emitter.state)
+    var places = Generators.X64.Places(emitter.state)
     var table = places.call_table_of(offsets, numbers)
     var calls_placed = code_room + data.count()
     var byte_index = 0
@@ -446,7 +446,7 @@ func calls_of(key: String, offsets: List<Integer>, numbers: List<Integer>) {
     }
 }
 
-func places_of(key: String, kept: PlaceEntries) {
+func places_of(key: String, kept: Generators.X64.PlaceEntries) {
     var span = spans.span_of(key)
     crash span
     var start = spans.starts[span]

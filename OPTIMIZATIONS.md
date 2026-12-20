@@ -1477,7 +1477,7 @@ so the gain is the lock: about twenty cycles a count on Mortaro's machine.
 
 Every object, list storage, text and task frame used to be one `HeapAlloc` and one `HeapFree` (about 60 ns each on
 Mortaro's machine). The generator now writes its own allocator into every program that allocates
-(`generators/windows_x64/small_blocks.spite`): a block of up to 1016 bytes takes one of 127 size classes, 8 bytes
+(`generators/x64/small_blocks.spite`): a block of up to 1016 bytes takes one of 127 size classes, 8 bytes
 apart from 16 bytes up, and comes from that class's free list; a class whose list is empty carves blocks from a
 64 KiB chunk taken from the system (`VirtualAlloc`), and a freed block goes back on its class's list. Larger blocks
 are the system heap's, as before. Each block carries 8 bytes in front of it, its tag: its size class and whether it is
@@ -2408,9 +2408,9 @@ median of the 85). A label nothing writes cannot tell it shares its bytes; a
 write into one stops the program with an access violation, as before.
 
 The layout is `generators/windows_x64/portable_executable.spite` (`shared_text_of`), the tables are
-`generators/windows_x64/places.spite` with `place_entries.spite` and `shared_texts.spite`. A Linux build does the same
-in `generators/linux_x64/executable_and_linkable_format.spite` and its own copies of those three files, since
-`Fault`'s readers in the library's common/ read both systems' tables.
+`generators/x64/places.spite` with `place_entries.spite` and `shared_texts.spite`, which both targets share. A Linux
+build lays them out in `generators/linux_x64/executable_and_linkable_format.spite`, since `Fault`'s readers in the
+library's common/ read both systems' tables.
 
 ## A reported call's answer is let go after its check
 

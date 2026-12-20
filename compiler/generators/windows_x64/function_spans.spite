@@ -10,8 +10,8 @@ var keys = List<String>()
 var positions = Dictionary<String, Integer>()
 var starts = List<Integer>()
 var ends = List<Integer>()
-var references = List<List<Reference>>()
-var routine_references = List<Reference>()
+var references = List<List<Generators.X64.Reference>>()
+var routine_references = List<Generators.X64.Reference>()
 var digests = Dictionary<String, String>()
 var routines_digest = ""
 
@@ -44,7 +44,7 @@ func add_a_span(function: LowIntermediaryRepresentation.LowFunction) {
     keys.append(function.key)
     starts.append(start)
     ends.append(end)
-    var none_yet = List<Reference>()
+    var none_yet = List<Generators.X64.Reference>()
     references.append(none_yet)
 }
 
@@ -61,41 +61,41 @@ func gather_the_references() {
 }
 
 func add_a_call(fixup: Generators.X64.Fixup) {
-    var made = Reference(fixup.at, 'call', fixup.target, 0)
+    var made = Generators.X64.Reference(fixup.at, 'call', fixup.target, 0)
     place(made)
 }
 
 func add_an_import(fixup: Generators.X64.Fixup) {
-    var made = Reference(fixup.at, 'import', fixup.target, 0)
+    var made = Generators.X64.Reference(fixup.at, 'import', fixup.target, 0)
     place(made)
 }
 
 func add_a_library_import(fixup: Generators.X64.Fixup) {
-    var made = Reference(fixup.at, 'library', fixup.target, 0)
+    var made = Generators.X64.Reference(fixup.at, 'library', fixup.target, 0)
     place(made)
 }
 
 func add_a_data_reference(fixup: Generators.X64.Fixup) {
-    var made = Reference(fixup.at, 'data', "", fixup.index)
+    var made = Generators.X64.Reference(fixup.at, 'data', "", fixup.index)
     place(made)
 }
 
 func add_a_foreign_reference(fixup: Generators.X64.Fixup) {
-    var made = Reference(fixup.at, 'foreign', fixup.target, fixup.index)
+    var made = Generators.X64.Reference(fixup.at, 'foreign', fixup.target, fixup.index)
     place(made)
 }
 
 func add_a_stop(fixup: Generators.X64.Fixup) {
-    var made = Reference(fixup.at, 'routine', "", emitter.state.stop_routine)
+    var made = Generators.X64.Reference(fixup.at, 'routine', "", emitter.state.stop_routine)
     place(made)
 }
 
 func add_a_routine_call(fixup: Generators.X64.Fixup) {
-    var made = Reference(fixup.at, 'routine', "", fixup.index)
+    var made = Generators.X64.Reference(fixup.at, 'routine', "", fixup.index)
     place(made)
 }
 
-func place(reference: Reference) {
+func place(reference: Generators.X64.Reference) {
     if reference.at < emitter.state.routines_end {
         routine_references.append(reference)
         return
@@ -125,7 +125,7 @@ func span_holding(at: Integer): Integer {
     return low
 }
 
-func digest_of(start: Integer, end: Integer, found: List<Reference>): String {
+func digest_of(start: Integer, end: Integer, found: List<Generators.X64.Reference>): String {
     var copy = code.read_buffer_at(start, end - start)
     crash copy
     var index = 0
@@ -148,7 +148,7 @@ func digest_of(start: Integer, end: Integer, found: List<Reference>): String {
     return digest.digest_text()
 }
 
-func symbol_of(reference: Reference): String {
+func symbol_of(reference: Generators.X64.Reference): String {
     switch reference.kind {
         'call': return "call {reference.target}"
         'import': return "import {reference.target}"
@@ -173,7 +173,7 @@ func data_symbol(label: Integer): String {
     return "text {shown}"
 }
 
-func foreign_symbol(reference: Reference): String {
+func foreign_symbol(reference: Generators.X64.Reference): String {
     var name = emitter.state.foreign_names[reference.index]
     crash name
     return "foreign {name} {reference.target}"

@@ -2,10 +2,9 @@ var state = EmitterState()
 var encoder = Generators.X64.Encoder()
 var opcodes = Opcodes()
 
-var _rbp_at_rdi_displacement_32_operands = 175
+var _displacement_32_mode = 128
 var _thread_block_segment = 101
 var _first_stacked_parameter = 16
-var _decimal_argument_registers = 8
 
 func Frames(starting_state: EmitterState) {
     state = starting_state
@@ -139,7 +138,7 @@ func take_the_parameters(function: LowIntermediaryRepresentation.LowFunction) {
     var index = 0
     while index < function.parameter_count {
         var decimal_size = decimal_size_of_parameter(function, index)
-        if decimal_size > 0 and decimal_count < _decimal_argument_registers {
+        if decimal_size > 0 and decimal_count < state.convention.decimal_argument_registers {
             encoder.rax_from_decimal_register(decimal_count, decimal_size == 8)
             write_from(index, encoder.rax)
             decimal_count = decimal_count + 1
@@ -149,12 +148,16 @@ func take_the_parameters(function: LowIntermediaryRepresentation.LowFunction) {
             write_from(index, register)
             whole_count = whole_count + 1
         } else {
-            var stack_offset = _first_stacked_parameter + 8 * stacked_count
+            var stack_offset = _first_stacked_parameter + state.convention.shadow_space + 8 * stacked_count
             encoder.load_slot(encoder.rax, stack_offset)
             write_from(index, encoder.rax)
             stacked_count = stacked_count + 1
         }
         index = index + 1
+        if state.convention.arguments_share_positions {
+            whole_count = index
+            decimal_count = index
+        }
     }
 }
 
@@ -182,13 +185,15 @@ func prepare_the_address(address: Integer, offset: Integer) {
     }
 }
 
+# ../../../ARCHITECTURE.md#the-targets
 func pass_arguments(arguments: List<Integer>) {
     var in_registers = state.parameter_registers.count()
+    var shadow_slots = state.convention.shadow_space / 8
     var index = in_registers
     while index < arguments.count() {
         var argument = arguments[index]
         read_into(encoder.rax, argument)
-        encoder.store_outgoing(index - in_registers)
+        encoder.store_outgoing(index - in_registers + shadow_slots)
         index = index + 1
     }
     index = 0
@@ -201,16 +206,20 @@ func pass_arguments(arguments: List<Integer>) {
     }
 }
 
+# ../../../ARCHITECTURE.md#the-targets
 func resumable_prologue(frame_offset: Integer, outgoing: Integer) {
+    var frame = state.convention.argument_registers[0]
+    crash frame
     encoder.byte(85)
-    encoder.byte(72)
+    encoder.rex(true, encoder.rbp, frame)
     encoder.byte(opcodes.load_address_opcode)
-    encoder.byte(_rbp_at_rdi_displacement_32_operands)
+    var register_bits = encoder.low_bits(encoder.rbp) * 8
+    var base_bits = encoder.low_bits(frame)
+    encoder.byte(_displacement_32_mode + register_bits + base_bits)
     encoder.dword(frame_offset)
     encoder.lower_the_stack(outgoing)
 }
 
-# ../../../ARCHITECTURE.md#the-targets
 func thread_identity_into_rax() {
     encoder.byte(_thread_block_segment)
     encoder.byte(72)

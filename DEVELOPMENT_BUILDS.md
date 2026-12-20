@@ -736,9 +736,9 @@ lowering/values.spite:336; lowering/fault_report_writing.spite:81, 92; lowered_p
 unchanged_functions.spite:11, 78, 96; low_optimization_passes.spite:165; production_only.spite:10;
 compile_time_evaluation.spite:2; specialized_calls.spite:3; identical_functions/pass.spite:18; inlining.spite:2;
 late_inlining.spite:3; uncounted_constants/constant_answers.spite:8; windows_x64/windows_x64.spite:19;
-windows_x64/emitter.spite:101, 117, 123; portable_executable.spite:138, 161, 284; windows_x64/fixups.spite:16;
-windows_x64/small_blocks.spite:192; linux_x64/emitter.spite:127, 143, 149;
-executable_and_linkable_format.spite:101, 121, 211; linux_x64/fixups.spite:16; linux_x64/small_blocks.spite:192;
+windows_x64/emitter.spite:101, 117, 123; portable_executable.spite:138, 161, 284; x64/fixups.spite:16;
+x64/small_blocks.spite:192; linux_x64/emitter.spite:127, 143, 149;
+executable_and_linkable_format.spite:101, 121, 211;
 x64/vector_kernels.spite:81; x64/allocation.spite:35; x64/splits.spite:19, 261, 425; outputs/outputs.spite:38.
 
 **C. session (14).** symbols/symbol_table.spite:844, 1505, 1524; builder.spite:254, 271;
@@ -756,7 +756,7 @@ proofs/reload_changed_classes/proof.spite:37.
 136; lowering.spite:118, 125, 878, 882, 893, 1513, 184, 1215; lowering/statements.spite:947, 1024, 1066;
 lowering/prompt_waits.spite:74; lowering/calls.spite:236; lowering/intrinsics.spite:396; written_functions.spite:29;
 windows_x64/emitter.spite:59, 63; crash_rescues.spite:96; instructions/call.spite:41; runtime_routines.spite:171;
-lowering/reload_settling.spite:60, 90; windows_x64/small_blocks.spite and linux_x64/small_blocks.spite, each at 73,
+lowering/reload_settling.spite:60, 90; x64/small_blocks.spite at 73,
 163, 199, 205, 215, 440, 454, 644, 730, 945, 994, 1008, 1014, 1123.
 
 **H. reload host (20).** attribute_uses.spite:71; layout.spite:48, 275; lowering.spite:471, 499, 558, 941;
