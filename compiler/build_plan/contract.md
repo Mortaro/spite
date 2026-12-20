@@ -64,8 +64,8 @@ A pass or proof never tests the mode itself.
 | `Symbols.ProgramReading` (`program_reading()`) | symbols | `ReachedFiles` | `EveryFile` (also for `--check`) |
 | `LowIntermediaryRepresentation.LoweringAdditions` (`lowering_additions()`) | the lowering | `NoAdditions` | `Development.ReloadAdditions` |
 | `Development.Reloading` (`reloading()`) | the builder, once it is quiet | `NoReloader` | `AddedReloader`: `Spite.ReloadPoint` and the session's prompt |
-| `Generators.WindowsX64.CrashRescuing` (`crash_rescuing()`, set by `windows_generator(low)`) | the Windows emitter, its runtime routines | `StoppedCrashes`: a crash ends the program (`ExitProcess`) | `RescuedCrashes`: the rescue routines, a crash goes to `_crash_rescue` |
-| `Generators.LinuxX64.CrashRescuing` (`linux_crash_rescuing()`, set by `linux_generator(low)`, with `carries_every_routine`) | the Linux emitter, its runtime and system routines | `StoppedCrashes`, and only the system routines the code calls | `RescuedCrashes`, and every system routine, so a reload library may call any |
+| `Generators.X64.CrashRescuing` (`crash_rescuing()`, set by `windows_generator(low)`) | the Windows emitter, its runtime routines | `StoppedCrashes`: a crash ends the program (`ExitProcess`) | `RescuedCrashes`: the rescue routines, a crash goes to `_crash_rescue` |
+| `Generators.X64.CrashRescuing` (`linux_crash_rescuing()`, set by `linux_generator(low)`, with `carries_every_routine`) | the Linux emitter, its runtime and system routines | `StoppedCrashes`, and only the system routines the code calls | `RescuedCrashes`, and every system routine, so a reload library may call any |
 | `HighIntermediaryRepresentation.Layout.ClassPlacing` (`class_layout()`) | `high_optimization_passes/layouts_by_use` (the `Layout` it makes) | `Packed`: every class laid out in place | `Movable`: the program's classes laid out to move, class ids seeded from the running program |
 
 ([ARCHITECTURE.md](../../ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan))
