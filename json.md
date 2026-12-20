@@ -154,9 +154,10 @@ the whole of it `null`.
 **A class of the program converts from a `Json` holding an object**, through the conversion the compiler writes for
 it: the class is made without arguments and each public attribute is filled from the key with its name, as written
 (`buy_price`) or in camelCase or PascalCase (`buyPrice`, `BuyPrice`), through the attribute's own conversion from
-`Json`. A key the class does not have is skipped, an attribute the object does not mention keeps its default, and so
-does one whose member does not convert. An enum value converts from its name. A `Json` that holds no object answers
-`null`.
+`Json`. A key the class does not have is skipped and an attribute the object does not mention keeps its default, but
+a member that does not convert makes the whole object `null`, as one element does a list; when the object writes an
+attribute under more than one of its spellings, the last one written is read. An enum value converts from its name.
+A `Json` that holds no object answers `null`.
 
 ```gdscript title=json_basics/item.spite
 var name = ""

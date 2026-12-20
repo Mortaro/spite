@@ -1082,7 +1082,8 @@ Likewise `class`, written bare inside any function, is the instance's own `Class
 `console.print` writes each value's text, `String(from: X)`, so a class prints once the program's reopen of `String`
 says how, and printing one that has none is a compile error naming `String(from:)`
 ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)). `console.debug` needs nothing:
-it shows any value's class and public attributes by reflection ([standard_library.md](standard_library.md#console)).
+a value with a text shows that text, and any other object shows its class and public attributes by reflection
+([standard_library.md](standard_library.md#console)).
 
 ```gdscript title=spite/string.spite
 func String(from: PrintingAClass.Lamp): String {
@@ -1109,7 +1110,7 @@ func PrintingAClass() {
 ```
 ```output
 the hall lamp
-Lamp { lit: false, room: "hall" }
+the hall lamp
 ```
 
 ## Private names

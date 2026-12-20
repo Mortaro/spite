@@ -1599,8 +1599,8 @@ converts to one and back: `var json: Json = order` (the compiler writes `Json(fr
 declaration order, a list as an array, an enum as its name, every number as a `Double`, a union as the member it
 holds) and `var read: Order? = json` (made without arguments, each public attribute filled from the key with its name
 or its camelCase or PascalCase spelling, `buyPrice` into `buy_price`, so never rename attributes to match foreign
-JSON; unknown keys skipped, missing ones and ones that do not convert keep their defaults; `null` when the `Json` holds
-no object; a class made with arguments, or whose first conversion takes a number, `Boolean`, text, list or
+JSON; unknown keys skipped, missing ones keep their defaults, one that does not convert makes the whole read `null`, as
+does a `Json` holding no object; a class made with arguments, or whose first conversion takes a number, `Boolean`, text, list or
 dictionary, converts through its first conversion instead: `func Version(from: String)` reads a JSON text). `json.text` writes JSON text (`json.pretty_text` spread over lines) and `Json().parse(text)` reads it,
 `null` on text that is not one whole value (`{} x`, a missing brace): `crash` it when bad text is a bug. Lookups chain
 like JavaScript: `json["player"]["name"]` and `json[0]` answer a `Json`, never a `Json?`, whose `value` is `null` for a
