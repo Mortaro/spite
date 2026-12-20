@@ -19,12 +19,13 @@ func check(
     starting_file: AbstractSyntaxTree.Shapes.SourceFile,
     starting_symbols: Symbols.SymbolTable,
     taken: List<String>,
+    joined: List<String>,
     class_name: String,
     function_name: String,
 ): Validators.Answer {
     start(starting_file, starting_symbols)
     fallback gathers_one_tag_per_branch(chain)
-    return answered(chain.line, taken, class_name, function_name)
+    return answered(chain.line, taken, joined, class_name, function_name)
 }
 
 # ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
@@ -33,12 +34,13 @@ func check_a_switch(
     starting_file: AbstractSyntaxTree.Shapes.SourceFile,
     starting_symbols: Symbols.SymbolTable,
     taken: List<String>,
+    joined: List<String>,
     class_name: String,
     function_name: String,
 ): Validators.Answer {
     start(starting_file, starting_symbols)
     fallback gathers_one_tag_per_case(chosen)
-    return answered(chosen.line, taken, class_name, function_name)
+    return answered(chosen.line, taken, joined, class_name, function_name)
 }
 
 # ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
@@ -61,7 +63,13 @@ func start(starting_file: AbstractSyntaxTree.Shapes.SourceFile, starting_symbols
     type_texts = List<String>()
 }
 
-func answered(line: Integer, taken: List<String>, class_name: String, function_name: String): Validators.Answer {
+func answered(
+    line: Integer,
+    taken: List<String>,
+    joined: List<String>,
+    class_name: String,
+    function_name: String,
+): Validators.Answer {
     var answer = Validators.Answer()
     fallback elements.count() > 1
     fallback has_one_shape()
@@ -75,7 +83,7 @@ func answered(line: Integer, taken: List<String>, class_name: String, function_n
     var index = 0
     while index < differing.count() {
         var prop = differing[index]
-        var name = "{tag_word}_{prop}"
+        var name = unjoined_name("{tag_word}_{prop}", joined)
         if taken.contains(name) or taken.contains("get_{name}") or taken.contains("set_{name}") {
             var parts = parts_word()
             var text = "the {parts} make the same '{first.tag}', differing only in props, but the attribute '{name}' that would compute '{prop}' is already taken: rename it, or write one tag whose '{prop}' reads a computed attribute"
@@ -90,6 +98,17 @@ func answered(line: Integer, taken: List<String>, class_name: String, function_n
     }
     answer.fix = "write one '{first.tag}' whose differing props read computed attributes"
     return answer
+}
+
+# ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
+func unjoined_name(wanted: String, joined: List<String>): String {
+    var name = wanted
+    var count = 2
+    while joined.contains(name) {
+        name = "{wanted}_{count}"
+        count = count + 1
+    }
+    return name
 }
 
 # ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one

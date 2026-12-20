@@ -5,6 +5,7 @@ var file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var class_name = ""
 var function_name = ""
 var taken = List<String>()
+var joined = List<String>()
 var found = List<Diagnostics.Problem>()
 
 # ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
@@ -18,6 +19,7 @@ func fixed(
     class_name = starting_class_name
     symbols = starting_symbols
     taken = List<String>()
+    joined = List<String>()
     file.declarations.each(take_a_name)
     var functions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
     var index = 0
@@ -91,10 +93,10 @@ func one_tag_for(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Shape
     var answer = Validators.Answer()
     var first_branch: AbstractSyntaxTree.Shapes.Statements.Block? = null
     if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
-        answer = rule.check(statement, file, symbols, taken, class_name, function_name)
+        answer = rule.check(statement, file, symbols, taken, joined, class_name, function_name)
         first_branch = statement.then_branch
     } else if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
-        answer = rule.check_a_switch(statement, file, symbols, taken, class_name, function_name)
+        answer = rule.check_a_switch(statement, file, symbols, taken, joined, class_name, function_name)
         var first_case = statement.cases.first()
         if first_case {
             first_branch = first_case.body
@@ -123,6 +125,7 @@ func one_tag_for(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Shape
         written.value = read
         taken.append(name)
         taken.append("get_{name}")
+        joined.append(name)
         var text = "the {parts} made the same '{kept.markup.tag}', differing only in '{prop}'; wrote one tag whose '{prop}' reads '{name}', computed by 'get_{name}': '{name}' is only made up from the tag and the prop, so give it a name that says what it is"
         var problem = Diagnostics.Problem(file.path, statement.line, text)
         problem.class_name = class_name
