@@ -636,7 +636,8 @@ its read is the error everywhere.
   answers go with it; in a generic class or a walk it stays the error). The same goes for a `while` that only passes each element to one function of yours:
   `say_hello(names[index])` is `names.each(say_hello)`, and likewise `filter`, `count`, `sum_by`, `find`,
   `any` and `all`, on a list of anything, numbers and text included. Keep `while` for loops that need the index,
-  pass more than the element, or walk state. Only one statement between reading the element and stepping is
+  pass more than the element, or walk state. A call that casts the element at its parameter (`show(index)` with
+  `show(text: String)`) hands over `index.to_string()`, not the element, so that loop stays as written. Only one statement between reading the element and stepping is
   recognised, so `var label = item.name` then `labels.append(label)` is left alone: write `items.map_names()` yourself.
 - A template sees only the element and the list, never your class: `names.each_say_hello()` looks for a member
   `say_hello` of each name; with this class's `say_hello` there, the compiler rewrites it `names.each(say_hello)`
