@@ -59,7 +59,9 @@ keeps where it starts, so `remove_first` moves no item
 ([a list used as a queue](optimizations.md#a-list-used-as-a-queue-keeps-where-it-starts)); and a list that is only
 appended to, counted, cleared and taken from by a scan for its first item with the smallest key is a priority queue:
 the compiler keeps it as a heap, so a take moves at most one branch of it
-([a list used as a priority queue](optimizations.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap)). An empty
+([a list used as a priority queue](optimizations.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap)), and so is
+a dictionary from a key to a number taken from by a scan of its keys for the smallest value
+([a dictionary used as a priority queue](optimizations.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap)). An empty
 list has no buffer; the first element gets one of four slots, and a full buffer is resized to twice its size.
 
 Names say where: `append` and `prepend`, never `add`; `remove_last`, never `pop`, and the error says

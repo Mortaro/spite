@@ -899,14 +899,55 @@ func cheapest(open: List<Step>): Step {
 }
 ```
 
-Each take answers the item the scan answers, the first appended of equal keys included. The key is one attribute of
-a whole-number type (`Integer`, `Long` and their kin) that only the item's constructor sets; a `Float` key is
-scanned as written, since a `nan` makes the scan's answer depend on where the item sits. Any other use of the list
-anywhere (`each`, `first`, `list[index]` outside the take, `insert`, a copy, handing it to a function value, holding
-it in another list, a thread appending to it) keeps it a plain list, which answers the same, only slower.
+Each take answers the item the scan answers, the first appended of equal keys included (the last, for `<=`). The
+key is an attribute of a whole-number or decimal type (`Integer`, `Long`, `Float`, `Double` and their kin), or a
+function of the item that only answers such attributes (a decimal one may add, subtract, multiply and divide them),
+read from both items or kept in a name beside `chosen`, with ties broken by a whole-number attribute if you write
+it (`entry.key < held.key or entry.key == held.key and entry.node < held.node`), and only the item's constructor sets
+those attributes. A
+`Float` key may be `nan`: the scan never moves to a `nan` key nor away from one, so it answers the first item when
+its key is `nan`, and the heap answers the same, walking its order once per take while a `nan` key is in it. Any
+other use of the list anywhere (`each`, `first`, `list[index]` outside the take, `insert`, a copy, handing it to a
+function value, holding it in another list, a thread appending to it) keeps it a plain list, which answers the same,
+only slower.
 
 What you can notice is time and memory: the list holds the order its items came in, a `Long` each, beside them; a
 search of a 600 by 600 grid around a wall takes about 65 ms, where the plain scan took about 680 ms.
+
+### A dictionary used as a priority queue is kept as a heap
+
+A `Dictionary` from a key to a number whose smallest entry the program takes by a scan of its keys is kept as a heap
+too, so an open set from a node to its cost, where a better cost writes the node again, costs a few steps per take
+and per write:
+
+```gdscript
+func cheapest(): Integer {
+    var nodes = open.keys()
+    var best = nodes[0]
+    crash best
+    var best_cost = open[best]
+    crash best_cost
+    var index = 1
+    while index < nodes.count() {
+        var node = nodes[index]
+        var cost = open[node]
+        crash cost
+        if cost < best_cost {
+            best = node
+            best_cost = cost
+        }
+        index = index + 1
+    }
+    open.remove_at(best)
+    return best
+}
+```
+
+Each take answers the key the scan answers: the entry written first of equal values (the last, for `<=`), or the
+smaller key when the comparison says so (`cost < best_cost or cost == best_cost and node < best`), and `nan` as for
+a list. Writing a node again keeps its place in `keys()`, as a plain dictionary does. Reading, writing, `contains`,
+`count`, `is_empty`, `remove_at` and `clear` keep the heap; `keys()` outside the take, `values()`, `each` and a copy
+keep it a plain dictionary.
 
 ## Text and bytes
 
