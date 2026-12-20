@@ -174,7 +174,7 @@ is rewritten relative to the file; its answer depends on the working folder, whi
   every attribute that holds a class, since the text is in the key.
 - A file the read rewrote (formatted, or fixed by the tag fixes) goes on with the tree read back from the written
   text (above); when the first fixes found nothing and that tree was kept as the file entry, the same read runs those
-  fixes on a tree decoded from the entry's bytes still in memory, so the build's own tree is left as parsed
+  fixes on a copy of it (written to an entry's bytes in memory and read back), so the build's own tree is left as parsed
   (`keep_the_formatted`), and keeps the fixed entry of the written text, so the next build adds no entry
   (`tests/a_formatted_file_is_cached_as_written`).
 - The tag fixes (`fixed_with_the_tags`: `same_tag_branches`, `default_prop`) read the tag's class and run on every

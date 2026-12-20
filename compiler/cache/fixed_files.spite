@@ -47,9 +47,16 @@ func fixed(
 }
 
 # contract.md#the-fixed-entry
-func keep_the_formatted(kept: Buffer?, again: AbstractSyntaxTree, class_name: String, symbols: Symbols.SymbolTable) {
-    fallback found_nothing and kept
-    var reading = FileEntry.TreeReading(kept, again.path)
+func keep_the_formatted(
+    read_back: Fixes.ReadBack,
+    class_name: String,
+    symbols: Symbols.SymbolTable,
+    file_reading: FileReading,
+) {
+    fallback found_nothing and read_back.is_clean and cache.is_on()
+    var again = read_back.parsing
+    var bytes = file_reading.bytes_of(again, read_back.tree)
+    var reading = FileEntry.TreeReading(bytes, again.path)
     var entry = reading.entry()
     var tree = entry.tree
     var early_key = early_key_of(tree, again.text, class_name)
