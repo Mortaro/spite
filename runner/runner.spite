@@ -572,9 +572,9 @@ func without_trailing_spaces(text: String): String {
 
 func run_test(folder: String) {
     var wanted = expected_text(folder, "expected_exit_code.txt")
-    fallback wanted
+    fallback wanted is String
     var copy = copy_of(folder)
-    fallback copy
+    fallback copy is String
     var flags = optional_text(folder, "flags.txt")
     var no_arguments = List<String>()
     var compiling = compiling_in(copy, flags)
@@ -650,9 +650,9 @@ func run_in_both_builds(folder: String) {
         return
     }
     var release = answer_of_a_build(folder, "")
-    fallback release
+    fallback release is String
     var development = answer_of_a_build(folder, " --hot-reload")
-    fallback development
+    fallback development is String
     if release != development {
         fail(
             folder,
@@ -663,7 +663,7 @@ func run_in_both_builds(folder: String) {
     var takes_arguments = file_at("{folder}/arguments.txt")
     if release.starts_with(_ran_mark) and not takes_arguments.exists() {
         var started = answer_of_a_start(folder)
-        fallback started
+        fallback started is String
         if release != started {
             fail(
                 folder,
@@ -678,7 +678,7 @@ func run_in_both_builds(folder: String) {
 # ../README.md#the-same-answers-in-both-builds
 func answer_of_a_start(folder: String): String? {
     var copy = copy_of(folder)
-    fallback copy
+    fallback copy is String
     var project = project_in(copy)
     var last_build = folder_at("{project}/.spite")
     if last_build.exists() {
@@ -749,7 +749,7 @@ func stop_the_compile_server(copy: String) {
 # ../README.md#the-same-answers-in-both-builds
 func answer_of_a_build(folder: String, added: String): String? {
     var copy = copy_of(folder)
-    fallback copy
+    fallback copy is String
     var flags = optional_text(folder, "flags.txt")
     var no_arguments = List<String>()
     var compiling = compiling_in(copy, "{flags}{added}")
@@ -782,9 +782,9 @@ func answer_of_a_build(folder: String, added: String): String? {
 # ../README.md#the-same-answers-in-both-builds
 func refused_in_both_builds(folder: String) {
     var release = refusal_of_a_build(folder, "")
-    fallback release
+    fallback release is String
     var development = refusal_of_a_build(folder, " --hot-reload")
-    fallback development
+    fallback development is String
     if release != development {
         fail(
             folder,
@@ -797,7 +797,7 @@ func refused_in_both_builds(folder: String) {
 
 func refusal_of_a_build(folder: String, added: String): String? {
     var copy = copy_of(folder)
-    fallback copy
+    fallback copy is String
     var flags = built_only(folder)
     var no_arguments = List<String>()
     var compiling = compiling_in(copy, "{flags}{added}")
@@ -837,14 +837,14 @@ func only_tests(named: List<String>): List<String> {
 # ../README.md#the-suite-on-linux
 func build_for_linux(folder: String) {
     var wanted = expected_text(folder, "expected_exit_code.txt")
-    fallback wanted
+    fallback wanted is String
     var system = optional_text(folder, "runs_on.txt")
     if not system.is_empty and system != "linux" {
         console.print("{_refused_mark} {folder}: it runs on {system} only (runs_on.txt)")
         return
     }
     var copy = copy_of(folder)
-    fallback copy
+    fallback copy is String
     var written_flags = optional_text(folder, "flags.txt")
     var without_target = written_flags.replace("--target-operating-system=linux", "")
     var flags = "{without_target} --target-operating-system=linux"
@@ -857,7 +857,7 @@ func build_for_linux(folder: String) {
     if compiled != 0 {
         var errors = in_the_folder(output, copy, folder)
         var refusal = linux_refusal(errors)
-        if refusal {
+        if refusal is String {
             console.print("{_refused_mark} {folder}: {refusal}")
             return
         }
@@ -1068,9 +1068,9 @@ func optional_text(folder: String, name: String): String {
 
 func run_conformance(folder: String) {
     var wanted = expected_text(folder, "expected_errors.txt")
-    fallback wanted
+    fallback wanted is String
     var copy = copy_of(folder)
-    fallback copy
+    fallback copy is String
     var flags = built_only(folder)
     var no_arguments = List<String>()
     var compiling = compiling_in(copy, flags)
