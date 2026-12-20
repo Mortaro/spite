@@ -15,7 +15,7 @@ func send(address: IpAddress, port: Integer, request: Http.Request): Http.Respon
     var reused = _take_idle(key)
     if reused {
         var first_line = _ask(reused, host, request)
-        if first_line is String {
+        if first_line.class == String {
             return _finish(reused, key, request, first_line)
         }
         reused.close()
@@ -25,10 +25,10 @@ func send(address: IpAddress, port: Integer, request: Http.Request): Http.Respon
     fallback connected
     var connection = client._connection
     var answer = _ask(connection, host, request)
-    if not answer is String {
+    if answer.class != String {
         connection.close()
     }
-    fallback answer is String
+    fallback answer.class == String
     return _finish(connection, key, request, answer)
 }
 
@@ -73,7 +73,7 @@ func _ask(connection: Tcp.Connection, host: String, request: Http.Request): Stri
     while index < names.count {
         var name = names[index]
         var value = request.headers[name]
-        crash value is String
+        crash value.class == String
         if name != "host" and name != "content-length" {
             head = "{head}{name}: {value}\r\n"
         }
@@ -103,16 +103,16 @@ func _read_response(connection: Tcp.Connection, request: Http.Request, first_lin
     var line_length = first_line.length
     fallback line_length >= 12
     var status_text = first_line.slice(9, 12)
-    crash status_text is String
+    crash status_text.class == String
     var status: Integer? = status_text
-    fallback status is Integer
+    fallback status.class == Integer
     var response = Http.Response()
     response.status = status
     var headers_read = _read_headers(connection, response.headers)
     fallback headers_read
     var asked = ""
     var connection_header = response.header("connection")
-    if connection_header is String {
+    if connection_header.class == String {
         asked = connection_header.lower_case
     }
     var keep = not asked.contains("close") and (first_line.starts_with("HTTP/1.1") or asked.contains("keep-alive"))
@@ -121,21 +121,21 @@ func _read_response(connection: Tcp.Connection, request: Http.Request, first_lin
     var bodiless = request.method == "HEAD" or status == _no_content_status or status == _not_modified_status or status < _first_success_status
     if bodiless {
         response._body = Buffer(0)
-    } else if encoding is String {
+    } else if encoding.class == String {
         fallback encoding.lower_case == "chunked"
         var chunked = _read_chunks(connection)
-        fallback chunked is Buffer
+        fallback chunked.class == Buffer
         response._body = chunked
-    } else if declared is String {
+    } else if declared.class == String {
         var length: Integer? = declared
-        fallback length is Integer
+        fallback length.class == Integer
         fallback length >= 0 and length <= largest_body
         var body = connection._read_exactly(length)
-        fallback body is Buffer
+        fallback body.class == Buffer
         response._body = body
     } else {
         var rest = _read_until_closed(connection)
-        fallback rest is Buffer
+        fallback rest.class == Buffer
         response._body = rest
         keep = false
     }
@@ -149,17 +149,17 @@ func _read_headers(connection: Tcp.Connection, headers: Dictionary<String, Strin
     var count = 0
     while count < _most_header_lines {
         var line = connection.read_line()
-        fallback line is String
+        fallback line.class == String
         if line.is_empty {
             return true
         }
         var colon = line.index_of(":")
-        fallback colon is Integer and colon > 0
+        fallback colon.class == Integer and colon > 0
         var name = line.slice(0, colon)
-        crash name is String
+        crash name.class == String
         var line_length = line.length
         var value = line.slice(colon + 1, line_length)
-        crash value is String
+        crash value.class == String
         var lowered = name.lower_case
         var trimmed = value.trimmed
         headers[lowered] = trimmed
@@ -173,17 +173,17 @@ func _read_chunks(connection: Tcp.Connection): Buffer? {
     var finished = false
     while not finished {
         var size_line = connection.read_line()
-        fallback size_line is String
+        fallback size_line.class == String
         var size = _hex_value(size_line)
         fallback size >= 0
         fallback body.filled_bytes + size <= largest_body
         finished = size == 0
         if not finished {
             var chunk = connection._read_exactly(size)
-            fallback chunk is Buffer
+            fallback chunk.class == Buffer
             body.append_buffer(chunk, 0, size)
             var ending = connection.read_line()
-            fallback ending is String
+            fallback ending.class == String
             fallback ending.is_empty
         }
     }
@@ -196,11 +196,11 @@ func _read_chunks(connection: Tcp.Connection): Buffer? {
 func _hex_value(line: String): Integer {
     var end = line.length
     var semicolon = line.index_of(";")
-    if semicolon is Integer {
+    if semicolon.class == Integer {
         end = semicolon
     }
     var digits = line.slice(0, end)
-    crash digits is String
+    crash digits.class == String
     var trimmed = digits.trimmed
     var trimmed_length = trimmed.length
     if trimmed_length == 0 or trimmed_length > 7 {
@@ -231,7 +231,7 @@ func _read_until_closed(connection: Tcp.Connection): Buffer? {
     var body = Buffer(0)
     while not connection.closed {
         var piece = connection.read_as_buffer()
-        if piece is Buffer {
+        if piece.class == Buffer {
             var piece_count = piece.filled_bytes
             body.append_buffer(piece, 0, piece_count)
         }

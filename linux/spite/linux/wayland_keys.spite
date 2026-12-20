@@ -208,7 +208,7 @@ func milliseconds_to_the_next_repeat(): Integer {
     fallback now < _next_repeat
     var left = _next_repeat - now
     var as_integer: Integer? = left
-    crash as_integer is Integer
+    crash as_integer.class == Integer
     return as_integer
 }
 
@@ -249,7 +249,7 @@ func now_in_milliseconds(): Long {
     crash asked == 0
     var seconds = _clock_room.read_long_little_endian_at(0)
     var nanoseconds = _clock_room.read_long_little_endian_at(_nanoseconds_at)
-    crash seconds is Long and nanoseconds is Long
+    crash seconds.class == Long and nanoseconds.class == Long
     return seconds * _milliseconds_per_second + nanoseconds / _nanoseconds_per_millisecond
 }
 
@@ -267,7 +267,7 @@ func _type_the_text(code: Integer, events: List<Window.Event>) {
     fallback not text.is_empty
     var bytes: Buffer = text
     var first = bytes[0]
-    crash first is Byte
+    crash first.class == Byte
     fallback first >= _first_printable and first != _delete_character
     var typed = Window.Event('text_typed')
     typed.text = text
@@ -288,15 +288,15 @@ func _start_repeating(code: Integer) {
 
 func _locale(): String {
     var every = _program.environment("LC_ALL")
-    if every is String and not every.is_empty {
+    if every.class == String and not every.is_empty {
         return every
     }
     var kind = _program.environment("LC_CTYPE")
-    if kind is String and not kind.is_empty {
+    if kind.class == String and not kind.is_empty {
         return kind
     }
     var language = _program.environment("LANG")
-    if language is String and not language.is_empty {
+    if language.class == String and not language.is_empty {
         return language
     }
     return _default_locale

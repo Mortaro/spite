@@ -37,7 +37,7 @@ func equals(other: IpAddress): Boolean {
     while same and index < count {
         var mine = _parts[index]
         var theirs = other._parts[index]
-        crash mine is Integer and theirs is Integer
+        crash mine.class == Integer and theirs.class == Integer
         same = mine == theirs
         index = index + 1
     }
@@ -50,7 +50,7 @@ func _as_text(): String {
         var second = _parts[1]
         var third = _parts[2]
         var fourth = _parts[3]
-        crash first is Integer and second is Integer and third is Integer and fourth is Integer
+        crash first.class == Integer and second.class == Integer and third.class == Integer and fourth.class == Integer
         return "{first}.{second}.{third}.{fourth}"
     }
     var text = _ipv6_groups_text()
@@ -82,7 +82,7 @@ func _names_a_host(text: String): Boolean {
         index = index + 1
     }
     var last = labels.last
-    crash last is String
+    crash last.class == String
     return _decimal_value(last, 63) < 0
 }
 
@@ -105,18 +105,18 @@ func _read_text(text: String): Boolean {
     var address_text = text
     var scope = 0
     var percent = text.index_of("%")
-    if percent is Integer {
+    if percent.class == Integer {
         var sliced_address_text = text.slice(0, percent)
-        crash sliced_address_text is String
+        crash sliced_address_text.class == String
         address_text = sliced_address_text
         var text_length = text.length
         var scope_text = text.slice(percent + 1, text_length)
-        crash scope_text is String
+        crash scope_text.class == String
         scope = _decimal_value(scope_text, 10)
     }
     fallback scope >= 0
     if not address_text.contains(":") {
-        fallback not percent is Integer
+        fallback percent.class != Integer
         var ipv4_parts = _ipv4_parts(address_text)
         fallback ipv4_parts.count == 4
         _parts = ipv4_parts
@@ -124,7 +124,7 @@ func _read_text(text: String): Boolean {
         return true
     }
     var groups = _ipv6_text_groups(address_text)
-    fallback groups is List<Integer>
+    fallback groups.class == List<Integer>
     _parts = groups
     _scope = scope
     _unmap()
@@ -136,15 +136,15 @@ func _ipv6_text_groups(text: String): List<Integer>? {
     var halves_count = halves.count
     fallback halves_count <= 2
     var head_text = halves[0]
-    crash head_text is String
+    crash head_text.class == String
     var head_ends = halves_count == 1
     var groups = _ipv6_groups(head_text, head_ends)
-    fallback groups is List<Integer>
+    fallback groups.class == List<Integer>
     if halves_count == 2 {
         var tail_text = halves[1]
-        crash tail_text is String
+        crash tail_text.class == String
         var tail = _ipv6_groups(tail_text, true)
-        fallback tail is List<Integer>
+        fallback tail.class == List<Integer>
         fallback groups.count + tail.count <= 7
         while groups.count + tail.count < 8 {
             groups.append(0)
@@ -152,7 +152,7 @@ func _ipv6_text_groups(text: String): List<Integer>? {
         var index = 0
         while index < tail.count {
             var group = tail[index]
-            crash group is Integer
+            crash group.class == Integer
             groups.append(group)
             index = index + 1
         }
@@ -175,7 +175,7 @@ func _unmap() {
     if mapped {
         var high = _parts[6]
         var low = _parts[7]
-        crash high is Integer and low is Integer
+        crash high.class == Integer and low.class == Integer
         var first = high.shifted_right(8)
         var second = high.bits_and(_low_byte_mask)
         var third = low.shifted_right(8)
@@ -191,7 +191,7 @@ func _ipv4_parts(text: String): List<Integer> {
     var index = 0
     while index < 4 {
         var piece = pieces[index]
-        crash piece is String
+        crash piece.class == String
         var piece_length = piece.length
         var leading_zero = piece_length > 1 and piece.starts_with("0")
         var value = _decimal_value(piece, 3)
@@ -220,7 +220,7 @@ func _ipv6_groups(text: String, ends_the_address: Boolean): List<Integer>? {
             var second = bytes[1]
             var third = bytes[2]
             var fourth = bytes[3]
-            crash first is Integer and second is Integer and third is Integer and fourth is Integer
+            crash first.class == Integer and second.class == Integer and third.class == Integer and fourth.class == Integer
             groups.append(first * 256 + second)
             groups.append(third * 256 + fourth)
         } else {
@@ -310,7 +310,7 @@ func _ipv6_groups_text(): String {
                 text = "{text}:"
             }
             var group = _parts[index]
-            crash group is Integer
+            crash group.class == Integer
             var digits = _hex_text(group)
             text = "{text}{digits}"
             index = index + 1
@@ -326,7 +326,7 @@ func _hex_text(value: Integer): String {
     while rest > 0 or text.is_empty {
         var digit = rest.bits_and(15)
         var character = digits.slice(digit, digit + 1)
-        crash character is String
+        crash character.class == String
         text = "{character}{text}"
         rest = rest.shifted_right(4)
     }
@@ -357,18 +357,18 @@ func _system_address(port: Integer, as_ipv6: Boolean): Buffer {
     }
     var family = _system_family(as_ipv6)
     var narrow_family: UnsignedShort? = family
-    crash narrow_family is UnsignedShort
+    crash narrow_family.class == UnsignedShort
     address.write_unsigned_short_little_endian_at(0, narrow_family)
     var narrow_port: UnsignedShort? = port
-    crash narrow_port is UnsignedShort
+    crash narrow_port.class == UnsignedShort
     address.write_unsigned_short_big_endian_at(2, narrow_port)
     if not as_ipv6 {
         index = 0
         while index < 4 {
             var byte = _parts[index]
-            crash byte is Integer
+            crash byte.class == Integer
             var narrow_byte: Byte? = byte
-            crash narrow_byte is Byte
+            crash narrow_byte.class == Byte
             address[4 + index] = narrow_byte
             index = index + 1
         }
@@ -380,9 +380,9 @@ func _system_address(port: Integer, as_ipv6: Boolean): Buffer {
         index = 0
         while index < 4 {
             var byte = _parts[index]
-            crash byte is Integer
+            crash byte.class == Integer
             var narrow_byte: Byte? = byte
-            crash narrow_byte is Byte
+            crash narrow_byte.class == Byte
             address[20 + index] = narrow_byte
             index = index + 1
         }
@@ -391,9 +391,9 @@ func _system_address(port: Integer, as_ipv6: Boolean): Buffer {
     index = 0
     while index < 8 {
         var group = _parts[index]
-        crash group is Integer
+        crash group.class == Integer
         var narrow_group: UnsignedShort? = group
-        crash narrow_group is UnsignedShort
+        crash narrow_group.class == UnsignedShort
         address.write_unsigned_short_big_endian_at(8 + index * 2, narrow_group)
         index = index + 1
     }
@@ -403,14 +403,14 @@ func _system_address(port: Integer, as_ipv6: Boolean): Buffer {
 
 func _read_system_address(address: Buffer): Boolean {
     var read_family = address.read_unsigned_short_little_endian_at(0)
-    crash read_family is UnsignedShort
+    crash read_family.class == UnsignedShort
     var family: Integer? = read_family
     if family == _ipv4_family() {
         var bytes = List<Integer>()
         var index = 0
         while index < 4 {
             var byte = address[4 + index]
-            crash byte is Byte
+            crash byte.class == Byte
             var value: Integer = byte
             bytes.append(value)
             index = index + 1
@@ -424,13 +424,13 @@ func _read_system_address(address: Buffer): Boolean {
     var index = 0
     while index < 8 {
         var group = address.read_unsigned_short_big_endian_at(8 + index * 2)
-        crash group is UnsignedShort
+        crash group.class == UnsignedShort
         var value: Integer = group
         groups.append(value)
         index = index + 1
     }
     var scope = address.read_integer_little_endian_at(24)
-    crash scope is Integer
+    crash scope.class == Integer
     _parts = groups
     _scope = scope
     _unmap()
@@ -439,6 +439,6 @@ func _read_system_address(address: Buffer): Boolean {
 
 func _system_port(address: Buffer): Integer {
     var port = address.read_unsigned_short_big_endian_at(2)
-    crash port is UnsignedShort
+    crash port.class == UnsignedShort
     return port
 }

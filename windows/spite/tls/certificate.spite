@@ -183,17 +183,17 @@ func _describe_the_key(scratch: Long, view: Buffer, name: String) {
 
 func _new_key_name(): String {
     var bytes = _random.random_buffer(16)
-    crash bytes is Buffer
+    crash bytes.class == Buffer
     var digits = "0123456789abcdef"
     var text = "spite-tls-"
     var index = 0
     while index < bytes.filled_bytes {
         var byte = bytes[index]
-        crash byte is Byte
+        crash byte.class == Byte
         var value: Integer = byte
         var high = digits.slice(value / 16, value / 16 + 1)
         var low = digits.slice(value % 16, value % 16 + 1)
-        crash high is String and low is String
+        crash high.class == String and low.class == String
         text = "{text}{high}{low}"
         index = index + 1
     }
@@ -204,7 +204,7 @@ func _encoded(): Buffer {
     var context = _view(_context, _context_size)
     var address = context.read_long_little_endian_at(8)
     var size = context.read_integer_little_endian_at(16)
-    crash address is Long and size is Integer
+    crash address.class == Long and size.class == Integer
     var view = _view(address, size)
     var copied = Buffer(size)
     copied.append_buffer(view, 0, size)
@@ -227,18 +227,18 @@ func _view(address: Long, size: Integer): Buffer {
     var memory: DynamicLibrary.CMemory = pointer
     memory.size = size
     var bytes: Buffer? = memory
-    crash bytes is Buffer
+    crash bytes.class == Buffer
     return bytes
 }
 
 func _long_in(view: Buffer, at: Integer): Long {
     var read = view.read_long_little_endian_at(at)
-    crash read is Long
+    crash read.class == Long
     return read
 }
 
 func _integer_in(view: Buffer, at: Integer): Integer {
     var read = view.read_integer_little_endian_at(at)
-    crash read is Integer
+    crash read.class == Integer
     return read
 }

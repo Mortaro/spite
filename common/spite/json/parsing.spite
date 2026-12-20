@@ -90,9 +90,9 @@ func _read_number(): Double {
     _skip_number()
     fallback not _failed()
     var sliced = _text.slice(start, position)
-    crash sliced is String
+    crash sliced.class == String
     var number: Double? = sliced
-    if number is Double {
+    if number.class == Double {
         return number
     }
     _fail("a number")
@@ -125,7 +125,7 @@ func _consume(token: String): Boolean {
     var end = position + token.length
     fallback end <= _text.length
     var found = _text.slice(position, end)
-    crash found is String
+    crash found.class == String
     if found == token {
         position = end
         return true
@@ -189,13 +189,13 @@ func _read_text(): String {
         var code = _text.byte_at(position)
         if code == 34 {
             var last_run = _text.slice(start, position)
-            crash last_run is String
+            crash last_run.class == String
             made = made + last_run
             position = position + 1
             closed = true
         } else if code == 92 {
             var run = _text.slice(start, position)
-            crash run is String
+            crash run.class == String
             var escaped = _read_escape()
             made = made + run + escaped
             start = position
@@ -218,7 +218,7 @@ func _read_escape(): String {
     position = position + 1
     if code == 34 or code == 92 or code == 47 {
         var sliced = _text.slice(position - 1, position)
-        crash sliced is String
+        crash sliced.class == String
         return sliced
     }
     if code == _lowercase_n_code {

@@ -78,7 +78,7 @@ func _let_go(client: Tcp.Connection) {
 func _keeps_alive(request: Http.Request): Boolean {
     var asked = ""
     var connection_header = request.header("connection")
-    if connection_header is String {
+    if connection_header.class == String {
         asked = connection_header.lower_case
     }
     fallback not asked.contains("close")
@@ -156,7 +156,7 @@ func _close_idle_connections() {
 
 func _read_request(client: Tcp.Connection): Http.Request? {
     var first_line = client.read_line()
-    fallback first_line is String
+    fallback first_line.class == String
     var parts = first_line.split(" ")
     fallback parts.count == 3
     var method = parts[0]
@@ -172,16 +172,16 @@ func _read_request(client: Tcp.Connection): Http.Request? {
     var headers_read = _read_headers(client, request.headers)
     fallback headers_read
     var declared = request.header("content-length")
-    if declared is String {
+    if declared.class == String {
         var length: Integer? = declared
-        fallback length is Integer
+        fallback length.class == Integer
         fallback length >= 0 and length <= largest_body
         var body = client._read_exactly(length)
-        fallback body is Buffer
+        fallback body.class == Buffer
         request._body = body
     } else {
         var encoding = request.header("transfer-encoding")
-        fallback not encoding is String
+        fallback encoding.class != String
     }
     return request
 }
@@ -190,17 +190,17 @@ func _read_headers(client: Tcp.Connection, headers: Dictionary<String, String>):
     var count = 0
     while count < _most_header_lines {
         var line = client.read_line()
-        fallback line is String
+        fallback line.class == String
         if line.is_empty {
             return true
         }
         var colon = line.index_of(":")
-        fallback colon is Integer and colon > 0
+        fallback colon.class == Integer and colon > 0
         var name = line.slice(0, colon)
-        crash name is String
+        crash name.class == String
         var line_length = line.length
         var value = line.slice(colon + 1, line_length)
-        crash value is String
+        crash value.class == String
         var lowered = name.lower_case
         var trimmed = value.trimmed
         headers[lowered] = trimmed
@@ -225,7 +225,7 @@ func _write_response(client: Tcp.Connection, response: Http.Response, with_body:
     while index < names.count {
         var name = names[index]
         var value = response.headers[name]
-        crash value is String
+        crash value.class == String
         if name != "content-length" and name != "connection" {
             head = "{head}{name}: {value}\r\n"
         }

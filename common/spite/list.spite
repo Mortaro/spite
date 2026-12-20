@@ -31,7 +31,7 @@ func _converted_items(items: List<Json>): List<$element_type>? {
         if $element_type == Null {
             made.append(converted)
         } else {
-            fallback converted is $element_type
+            fallback converted.class == $element_type
             made.append(converted)
         }
         index = index + 1
@@ -102,7 +102,7 @@ func remove_at(index: Integer) {
 
 func remove(value: $element_type) {
     var found = index_of(value)
-    fallback found is Integer
+    fallback found.class == Integer
     remove_at(found)
 }
 
@@ -366,22 +366,22 @@ func sort_by(measure: Spite.Function<$element_type, Number>): List<$element_type
                 if takes_left and right < end {
                     var left_index = order[left]
                     var right_index = order[right]
-                    crash left_index is Integer
-                    crash right_index is Integer
+                    crash left_index.class == Integer
+                    crash right_index.class == Integer
                     var left_key = keys[left_index]
                     var right_key = keys[right_index]
-                    crash left_key is Number
-                    crash right_key is Number
+                    crash left_key.class == Number
+                    crash right_key.class == Number
                     takes_left = not right_key < left_key
                 }
                 if takes_left {
                     var taken_left = order[left]
-                    crash taken_left is Integer
+                    crash taken_left.class == Integer
                     spare[place] = taken_left
                     left = left + 1
                 } else {
                     var taken_right = order[right]
-                    crash taken_right is Integer
+                    crash taken_right.class == Integer
                     spare[place] = taken_right
                     right = right + 1
                 }
@@ -398,7 +398,7 @@ func sort_by(measure: Spite.Function<$element_type, Number>): List<$element_type
     index = 0
     while index < _length {
         var at = order[index]
-        crash at is Integer
+        crash at.class == Integer
         var item = _read_value(at)
         sorted.append(item)
         index = index + 1
@@ -595,20 +595,20 @@ func sort_by_member(member: Spite.AttributeDeclaration): List<$element_type> {
                 if takes_left and right < end {
                     var left_index = order[left]
                     var right_index = order[right]
-                    crash left_index is Integer
-                    crash right_index is Integer
+                    crash left_index.class == Integer
+                    crash right_index.class == Integer
                     var left_key = _read_value(left_index).attributes[member].value
                     var right_key = _read_value(right_index).attributes[member].value
                     takes_left = not right_key < left_key
                 }
                 if takes_left {
                     var taken_left = order[left]
-                    crash taken_left is Integer
+                    crash taken_left.class == Integer
                     spare[place] = taken_left
                     left = left + 1
                 } else {
                     var taken_right = order[right]
-                    crash taken_right is Integer
+                    crash taken_right.class == Integer
                     spare[place] = taken_right
                     right = right + 1
                 }
@@ -625,7 +625,7 @@ func sort_by_member(member: Spite.AttributeDeclaration): List<$element_type> {
     index = 0
     while index < _length {
         var at = order[index]
-        crash at is Integer
+        crash at.class == Integer
         var item = _read_value(at)
         sorted.append(item)
         index = index + 1
@@ -698,7 +698,7 @@ func _written(held: $element_type): String {
 func _written_or_null(held: $element_type): String {
     if $element_type.value_type == Boolean {
         return _flag_text(held)
-    } else if held is $element_type.value_type {
+    } else if held.class == $element_type.value_type {
         return held
     }
     return "null"

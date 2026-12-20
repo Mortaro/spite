@@ -19,7 +19,7 @@ var _float_bit_patterns: Long = 4294967296
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
 func Float(from: Json): Float? {
     var number: Double? = from
-    fallback number is Double
+    fallback number.class == Double
     var converted: Float? = number
     return converted
 }
@@ -376,7 +376,7 @@ func to_half_precision(): UnsignedShort {
         magnitude = _half_subnormal(exponent, mantissa)
     }
     var half_bits: UnsignedShort? = sign_bit * 32768 + magnitude
-    crash half_bits is UnsignedShort
+    crash half_bits.class == UnsignedShort
     return half_bits
 }
 
@@ -387,11 +387,11 @@ func _decimal_of(text: String, _end: Long): Float {
         read_bits = read_bits - _float_bit_patterns
     }
     var pattern: Integer? = read_bits
-    crash pattern is Integer
+    crash pattern.class == Integer
     var room = Buffer()
     room.append_integer_little_endian(pattern)
     var value = room.read_float_little_endian_at(0)
-    crash value is Float
+    crash value.class == Float
     return value
 }
 
@@ -401,7 +401,7 @@ func _square_root(): Float
 
 func _narrowed(wide: Double): Float {
     var narrowed: Float? = wide
-    if narrowed is Float {
+    if narrowed.class == Float {
         return narrowed
     }
     var infinite = Float.Infinity()
@@ -424,7 +424,7 @@ func _half_subnormal(exponent: Long, mantissa: Long): Long {
     fallback shift <= 25
     var one: Long = 1
     var places: Integer? = shift
-    crash places is Integer
+    crash places.class == Integer
     var divisor = one.shifted_left(places)
     return _rounded_to_even(mantissa + 8388608, divisor)
 }

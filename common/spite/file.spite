@@ -33,7 +33,7 @@ func get_file_name(): String {
         start = start - 1
     }
     var sliced = path.slice(start, end)
-    crash sliced is String
+    crash sliced.class == String
     return sliced
 }
 
@@ -49,7 +49,7 @@ func _as_text(): String {
 
 func read_as_string(): String? {
     var bytes = read_as_buffer()
-    fallback bytes is Buffer
+    fallback bytes.class == Buffer
     return bytes.read_as_string()
 }
 
@@ -66,7 +66,7 @@ func byte_count(): Long? {
         var place = _place_on_a_volume()
         if place {
             var preloaded = place._preloaded_bytes()
-            fallback preloaded is Buffer
+            fallback preloaded.class == Buffer
             var counted: Long = preloaded.filled_bytes
             return counted
         }
@@ -86,7 +86,7 @@ func last_written(): Instant? {
         fallback not place
     }
     var nanoseconds = _modified_nanoseconds_since_1970()
-    fallback nanoseconds is Long
+    fallback nanoseconds.class == Long
     var whole = Duration(nanoseconds / 1000000000, 'seconds')
     var part = Duration(nanoseconds % 1000000000, 'nanoseconds')
     var since_1970 = whole + part
@@ -98,7 +98,7 @@ func read_as_buffer(): Buffer? {
         var place = _place_on_a_volume()
         if place {
             var preloaded = place._preloaded_bytes()
-            fallback preloaded is Buffer
+            fallback preloaded.class == Buffer
             return preloaded.copy()
         }
     }
@@ -113,7 +113,7 @@ func read_as_buffer(): Buffer? {
     }
     var bytes = _read_into_buffer(handle, length)
     var closed = _close_handle(handle)
-    fallback bytes is Buffer
+    fallback bytes.class == Buffer
     fallback closed == 0 and length == bytes.filled_bytes
     return bytes
 }
@@ -144,7 +144,7 @@ func read_buffer_at(position: Long, count: Integer): Buffer? {
     }
     var bytes = _read_into_buffer(handle, available)
     var closed = _close_handle(handle)
-    fallback bytes is Buffer
+    fallback bytes.class == Buffer
     var got_count: Long = bytes.filled_bytes
     fallback closed == 0 and got_count == available
     return bytes
@@ -217,7 +217,7 @@ func _place_on_a_volume(): Path? {
 
 func _preloaded_part(place: Path, position: Long, count: Integer): Buffer? {
     var preloaded = place._preloaded_bytes()
-    fallback preloaded is Buffer
+    fallback preloaded.class == Buffer
     var length: Long = preloaded.filled_bytes
     var available = length - position
     if available > count {
@@ -227,7 +227,7 @@ func _preloaded_part(place: Path, position: Long, count: Integer): Buffer? {
         return Buffer(0)
     }
     var start: Integer? = position
-    crash start is Integer
+    crash start.class == Integer
     var wanted: Integer = available
     var part = Buffer(wanted)
     part.append_buffer(preloaded, start, wanted)

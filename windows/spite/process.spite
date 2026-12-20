@@ -92,14 +92,14 @@ func _attached_child(line: String): Long {
 
 func _run_child(line: String): Integer? {
     var output_ends = _pipe_ends()
-    fallback output_ends is Buffer
+    fallback output_ends.class == Buffer
     var output_reading = _first_handle(output_ends)
     var output_writing = _second_handle(output_ends)
     var errors_reading: Long = 0
     var errors_writing: Long = 0
     if keeps_errors_apart {
         var errors_ends = _pipe_ends()
-        if not errors_ends is Buffer {
+        if errors_ends.class != Buffer {
             _close_handle(output_reading)
             _close_handle(output_writing)
             return null
@@ -206,7 +206,7 @@ func _read_until_finished(child: Long, job: Long, output_reading: Long, errors_r
     var asked = _exit_code_of_process(child, answer)
     crash asked != 0
     var code = answer.read_integer_little_endian_at(0)
-    crash code is Integer
+    crash code.class == Integer
     return code
 }
 
@@ -232,7 +232,7 @@ func _read_what_waits(handle: Long, into: Buffer): Integer {
         return -1
     }
     var waiting_count = waiting.read_integer_little_endian_at(0)
-    crash waiting_count is Integer
+    crash waiting_count.class == Integer
     fallback waiting_count != 0
     var wanted = waiting_count
     if wanted > _chunk_size {
@@ -245,7 +245,7 @@ func _read_what_waits(handle: Long, into: Buffer): Integer {
         return -1
     }
     var got_count = got.read_integer_little_endian_at(0)
-    crash got_count is Integer
+    crash got_count.class == Integer
     chunk._take_written(got_count)
     into.append_buffer(chunk, 0, got_count)
     return got_count
@@ -290,13 +290,13 @@ func _pipe_ends(): Buffer? {
 
 func _first_handle(room: Buffer): Long {
     var handle = room.read_long_little_endian_at(0)
-    crash handle is Long
+    crash handle.class == Long
     return handle
 }
 
 func _second_handle(room: Buffer): Long {
     var handle = room.read_long_little_endian_at(8)
-    crash handle is Long
+    crash handle.class == Long
     return handle
 }
 
@@ -351,13 +351,13 @@ func _quoted_argument(argument: String): String {
         return argument
     }
     var equals = argument.index_of("=")
-    if equals is Integer {
+    if equals.class == Integer {
         var key = argument.slice(0, equals)
-        crash key is String
+        crash key.class == String
         if equals > 0 and not _needs_quotes(key) {
             var argument_length = argument.length
             var value = argument.slice(equals + 1, argument_length)
-            crash value is String
+            crash value.class == String
             var quoted_value = _quoted_text(value)
             return "{key}={quoted_value}"
         }

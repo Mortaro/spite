@@ -11,10 +11,10 @@ var _remote_port = 0
 
 func read_line(): String? {
     var newline = pending.index_of("\n")
-    if not newline is Integer and not closed {
+    if newline.class != Integer and not closed {
         _use_blocking_calls()
         var room = Buffer(4096)
-        while not newline is Integer and not closed {
+        while newline.class != Integer and not closed {
             var received = _receive_into(room, 4096)
             if received > 0 {
                 room._take_written(received)
@@ -26,7 +26,7 @@ func read_line(): String? {
             }
         }
     }
-    fallback newline is Integer
+    fallback newline.class == Integer
     var line = _take_line(newline)
     var bytes: Buffer = line
     return bytes.read_as_string()
@@ -40,10 +40,10 @@ func read_as_buffer(): Buffer? {
 
 func read_as_string(): String? {
     var bytes = read_as_buffer()
-    fallback bytes is Buffer
+    fallback bytes.class == Buffer
     var text = bytes.read_as_string()
     var missing = _missing_from_last_character(bytes)
-    while not text is String and missing > 0 and not closed {
+    while text.class != String and missing > 0 and not closed {
         var more = _chunk(true, missing)
         var more_count = more.filled_bytes
         fallback more_count > 0
@@ -66,7 +66,7 @@ func write_line(text: String): Boolean {
     var written = 0
     while written < line_length and not closed {
         var rest = line.slice(written, line_length)
-        crash rest is String
+        crash rest.class == String
         var sent = _send_string(rest)
         if sent > 0 {
             written = written + sent
@@ -123,7 +123,7 @@ func _missing_from_last_character(bytes: Buffer): Integer {
     var lead = 0
     while at >= 0 and at >= oldest and lead == 0 {
         var read = bytes[at]
-        crash read is Byte
+        crash read.class == Byte
         var code: Integer = read
         fallback code >= 128
         if code >= _first_lead_byte {
@@ -141,7 +141,7 @@ func _missing_from_last_character(bytes: Buffer): Integer {
         length = 3
     }
     var before = bytes.read_string_at(0, at)
-    fallback before is String
+    fallback before.class == String
     return length - (count - at)
 }
 
@@ -177,15 +177,15 @@ func _take_over(accepted: Long, peer: Buffer) {
 
 func _read_line_now(): String? {
     var newline = pending.index_of("\n")
-    if not newline is Integer and not closed {
+    if newline.class != Integer and not closed {
         var room = Buffer(4096)
         var received = _receive_now(room, 4096)
-        while not newline is Integer and received > 0 {
+        while newline.class != Integer and received > 0 {
             room._take_written(received)
             var more = _text_of(room, received)
             pending = "{pending}{more}"
             newline = pending.index_of("\n")
-            if not newline is Integer {
+            if newline.class != Integer {
                 received = _receive_now(room, 4096)
             }
         }
@@ -193,7 +193,7 @@ func _read_line_now(): String? {
             closed = true
         }
     }
-    fallback newline is Integer
+    fallback newline.class == Integer
     var line = _take_line(newline)
     var bytes: Buffer = line
     return bytes.read_as_string()
@@ -217,15 +217,15 @@ func _read_exactly(count: Integer): Buffer? {
 
 func _take_line(newline: Integer): String {
     var line = pending.slice(0, newline)
-    crash line is String
+    crash line.class == String
     var pending_length = pending.length
     var sliced_pending = pending.slice(newline + 1, pending_length)
-    crash sliced_pending is String
+    crash sliced_pending.class == String
     pending = sliced_pending
     if line.ends_with("\r") {
         var line_length = line.length
         var sliced = line.slice(0, line_length - 1)
-        crash sliced is String
+        crash sliced.class == String
         return sliced
     }
     return line
@@ -273,13 +273,13 @@ func _take_pending(count: Integer): Buffer {
     while index < taken {
         var code = pending.byte_at(index)
         var narrow_code: Byte? = code
-        crash narrow_code is Byte
+        crash narrow_code.class == Byte
         bytes.append(narrow_code)
         index = index + 1
     }
     if taken > 0 {
         var sliced_pending = pending.slice(taken, pending_length)
-        crash sliced_pending is String
+        crash sliced_pending.class == String
         pending = sliced_pending
     }
     return bytes

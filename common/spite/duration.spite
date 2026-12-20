@@ -38,7 +38,7 @@ func fraction(unit: Unit): Float {
     var per_unit: Double = _nanoseconds_per_unit(unit) * _seconds_per_unit(unit)
     var amount = total_nanoseconds / per_unit
     var narrowed: Float? = amount
-    crash narrowed is Float
+    crash narrowed.class == Float
     return narrowed
 }
 
@@ -106,7 +106,7 @@ func _as_text(): String {
     var minutes = size.part('minutes')
     var seconds = size.part('seconds')
     var nanoseconds: Integer? = size._nanoseconds
-    crash nanoseconds is Integer
+    crash nanoseconds.class == Integer
     var written_fraction = nanoseconds._written_as_fraction()
     var written = "{sign}PT"
     if hours != 0 {
@@ -130,7 +130,7 @@ func _written_as_offset(): String {
     }
     var seconds_long = size.total('seconds')
     var seconds: Integer? = seconds_long
-    crash seconds is Integer
+    crash seconds.class == Integer
     var hours = seconds / _seconds_per_hour
     var minutes = seconds / 60 % 60
     var remaining = seconds % 60
@@ -211,16 +211,16 @@ func _read_from(text: String): Duration? {
         var digit_count = number_end - index
         fallback digit_count >= 1 and digit_count <= 15
         var number_text = text.slice(index, number_end)
-        crash number_text is String
+        crash number_text.class == String
         var number: Long? = number_text
-        fallback number is Long
+        fallback number.class == Long
         var unit_at = number_end
         var fraction_part = 0
         var has_fraction = false
         if text._code_at(unit_at) == 46 or text._code_at(unit_at) == 44 {
             var fraction_end = text._digits_end(unit_at + 1)
             var read_fraction = text._fraction_between(unit_at, fraction_end)
-            fallback read_fraction is Integer
+            fallback read_fraction.class == Integer
             fraction_part = read_fraction
             has_fraction = true
             unit_at = fraction_end

@@ -25,7 +25,7 @@ func _make_self_signed(host_name: String): Boolean {
     _certificate = _signed_certificate(host_name)
     fallback _certificate != 0
     var encoded = _crypto.encoded_certificate(_certificate)
-    fallback encoded is Buffer
+    fallback encoded.class == Buffer
     _chain = [encoded]
     return true
 }
@@ -73,7 +73,7 @@ func _new_key(): Long {
     _crypto.free_key_context(context)
     fallback started > 0 and sized > 0 and generated > 0
     var key = cell.read_long_little_endian_at(0)
-    crash key is Long
+    crash key.class == Long
     return key
 }
 
@@ -104,9 +104,9 @@ func _signed_certificate(host_name: String): Long {
 
 func _serial(): Long {
     var bytes = _random.random_buffer(8)
-    crash bytes is Buffer
+    crash bytes.class == Buffer
     var serial = bytes.read_long_little_endian_at(0)
-    crash serial is Long
+    crash serial.class == Long
     if serial < 0 {
         serial = -(serial + 1)
     }

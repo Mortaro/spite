@@ -65,7 +65,7 @@ func _start_reading() {
     if duplicated != 0 {
         copied._take_written(8)
         var held = copied.read_long_little_endian_at(0)
-        crash held is Long
+        crash held.class == Long
         input = held
         leave_the_program_no_input()
     }
@@ -86,7 +86,7 @@ func _input_waits(): Boolean {
         }
         available._take_written(4)
         var count = available.read_integer_little_endian_at(0)
-        crash count is Integer
+        crash count.class == Integer
         return count > 0
     }
     if input_kind == _character {
@@ -107,7 +107,7 @@ func _console_holds_a_line(): Boolean {
     fallback peeked != 0
     read._take_written(4)
     var count = read.read_integer_little_endian_at(0)
-    crash count is Integer
+    crash count.class == Integer
     records._take_written(count * _record_size)
     var index = 0
     while index < count {
@@ -115,7 +115,7 @@ func _console_holds_a_line(): Boolean {
         var kind = records.read_short_little_endian_at(at)
         var down = records.read_integer_little_endian_at(at + 4)
         var key = records.read_short_little_endian_at(at + 10)
-        crash kind is Short and down is Integer and key is Short
+        crash kind.class == Short and down.class == Integer and key.class == Short
         var kind_number: Integer = kind
         var key_number: Integer = key
         if kind_number == _key_event and down != 0 and key_number == _return_key {
@@ -136,7 +136,7 @@ func _read_some() {
     }
     read._take_written(4)
     var count = read.read_integer_little_endian_at(0)
-    crash count is Integer
+    crash count.class == Integer
     if count == 0 {
         ended = true
         return

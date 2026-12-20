@@ -23,11 +23,11 @@ func _module_file_name(_module: Long): String {
     var arrived = system.read_link_into("/proc/self/exe", room, size)
     fallback arrived > 0
     var counted: Integer? = arrived
-    crash counted is Integer
+    crash counted.class == Integer
     room.count = counted
     var bytes: Buffer = room
     var text = bytes.read_string_at(0, counted)
-    crash text is String
+    crash text.class == String
     return text
 }
 
@@ -67,7 +67,7 @@ func _file_size(handle: Long, _high: Long): Integer {
     var rewound: Long = system.seek(handle, 0, 0)
     fallback rewound == 0
     var counted: Integer? = size
-    fallback counted is Integer
+    fallback counted.class == Integer
     return counted
 }
 
@@ -80,7 +80,7 @@ func _read_file(handle: Long, room: Buffer, size: Integer, read: Buffer, _overla
     var system = Linux.Kernel()
     var got = system.read(handle, room, size)
     var got_count: Integer? = got
-    if got_count is Integer and got_count > 0 {
+    if got_count.class == Integer and got_count > 0 {
         read.write_integer_little_endian_at(0, got_count)
     }
 }

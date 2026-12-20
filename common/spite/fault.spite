@@ -46,8 +46,8 @@ func add_the_foreign_call(fields: List<String>, site: Long, library: DynamicLibr
     var parts = written.split("\t")
     var foreign = parts[0]
     var called_from = parts[1]
-    crash foreign is String
-    crash called_from is String
+    crash foreign.class == String
+    crash called_from.class == String
     fields.append(foreign)
     if library {
         fields.append("library={library.file_name}")
@@ -103,7 +103,7 @@ func text_at(at: Long, length: Long): String {
     while index < length {
         var code = _read_byte(at + index)
         var byte: Byte? = code
-        crash byte is Byte
+        crash byte.class == Byte
         bytes.append(byte)
         index = index + 1
     }
@@ -157,13 +157,13 @@ func module_place(address: Long): String {
         return "0x{unknown}"
     }
     var module = room.read_long_little_endian_at(0)
-    crash module is Long
+    crash module.class == Long
     var path = _module_file_name(module)
     var forward = path.replace("\\", "/")
     var pieces = forward.split("/")
     var last = pieces.count - 1
     var name = pieces[last]
-    crash name is String
+    crash name.class == String
     var offset = hexadecimal(address - module)
     return "{name}+0x{offset}"
 }
@@ -190,7 +190,7 @@ func hexadecimal(value: Long): String {
 
 func text_between(text: String, start: Integer, end: Integer): String {
     var made = text.slice(start, end)
-    crash made is String
+    crash made.class == String
     return made
 }
 
@@ -376,7 +376,7 @@ func function_map_text(): String {
     _close_handle(handle)
     room._take_written(size)
     var text = room.read_string_at(0, size)
-    fallback text is String
+    fallback text.class == String
     return text
 }
 
@@ -397,7 +397,7 @@ func reloaded_function(address: Long): String {
     var fields = place.split("\t")
     var class_name = fields[1]
     var function_name = fields[2]
-    if class_name is String and function_name is String and class_name != "-" {
+    if class_name.class == String and function_name.class == String and class_name != "-" {
         return "{class_name}.{function_name}"
     }
     return ""
@@ -443,7 +443,7 @@ func function_of(map: String, offset: Long): String {
 func holds_the_offset(fields: List<String>, offset: Long): Boolean {
     var start_text = fields[0]
     var end_text = fields[1]
-    crash start_text is String and end_text is String
+    crash start_text.class == String and end_text.class == String
     var start = number_of_hexadecimal(start_text)
     var end = number_of_hexadecimal(end_text)
     return offset >= start and offset < end

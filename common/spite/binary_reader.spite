@@ -10,7 +10,7 @@ var _largest_unsigned_short = 65535
 
 func read(bytes: Buffer): $value_type? {
     var read_value = _read_from(bytes, 0)
-    fallback read_value is $value_type
+    fallback read_value.class == $value_type
     fallback _position == bytes.filled_bytes
     return read_value
 }
@@ -55,7 +55,7 @@ func _read(): $value_type {
         return flag == 1
     } else if $value_type == Byte {
         var fitted: Byte? = _read_byte()
-        crash fitted is Byte
+        crash fitted.class == Byte
         return fitted
     } else if $value_type == Tiny {
         var stored = _read_byte()
@@ -63,15 +63,15 @@ func _read(): $value_type {
             stored = stored - 256
         }
         var fitted: Tiny? = stored
-        crash fitted is Tiny
+        crash fitted.class == Tiny
         return fitted
     } else if $value_type == Short {
         var fitted: Short? = _read_short()
-        crash fitted is Short
+        crash fitted.class == Short
         return fitted
     } else if $value_type == UnsignedShort {
         var fitted: UnsignedShort? = _read_unsigned_short()
-        crash fitted is UnsignedShort
+        crash fitted.class == UnsignedShort
         return fitted
     } else if $value_type == Integer {
         return _read_integer()
@@ -310,7 +310,7 @@ func _read_count(): Integer {
         }
     }
     var count: Integer? = result
-    crash count is Integer
+    crash count.class == Integer
     return count
 }
 
@@ -320,7 +320,7 @@ func _read_text(): String {
     var held = _buffer()
     var start = _at - length
     var text = held.read_string_at(start, length)
-    if text is String {
+    if text.class == String {
         return text
     }
     _fail()
@@ -335,7 +335,7 @@ func _read_buffer(): Buffer {
     var held = _buffer()
     var start = _at - count
     var bytes = held.read_buffer_at(start, count)
-    crash bytes is Buffer
+    crash bytes.class == Buffer
     return bytes
 }
 
@@ -351,7 +351,7 @@ func _load_byte(): Integer {
     var at = _at
     var held = _buffer()
     var loaded = held[at]
-    crash loaded is Byte
+    crash loaded.class == Byte
     _at = at + 1
     return loaded
 }
@@ -360,7 +360,7 @@ func _load_short(): Integer {
     var at = _at
     var held = _buffer()
     var loaded = held.read_short_little_endian_at(at)
-    crash loaded is Short
+    crash loaded.class == Short
     _at = at + 2
     return loaded
 }
@@ -369,7 +369,7 @@ func _load_unsigned_short(): Integer {
     var at = _at
     var held = _buffer()
     var loaded = held.read_unsigned_short_little_endian_at(at)
-    crash loaded is UnsignedShort
+    crash loaded.class == UnsignedShort
     _at = at + 2
     return loaded
 }
@@ -378,7 +378,7 @@ func _load_integer(): Integer {
     var at = _at
     var held = _buffer()
     var loaded = held.read_integer_little_endian_at(at)
-    crash loaded is Integer
+    crash loaded.class == Integer
     _at = at + 4
     return loaded
 }
@@ -387,7 +387,7 @@ func _load_long(): Long {
     var at = _at
     var held = _buffer()
     var loaded = held.read_long_little_endian_at(at)
-    crash loaded is Long
+    crash loaded.class == Long
     _at = at + 8
     return loaded
 }
@@ -396,7 +396,7 @@ func _load_float(): Float {
     var at = _at
     var held = _buffer()
     var loaded = held.read_float_little_endian_at(at)
-    crash loaded is Float
+    crash loaded.class == Float
     _at = at + 4
     return loaded
 }
@@ -405,12 +405,12 @@ func _load_double(): Double {
     var at = _at
     var held = _buffer()
     var loaded = held.read_double_little_endian_at(at)
-    crash loaded is Double
+    crash loaded.class == Double
     _at = at + 8
     return loaded
 }
 
 func _buffer(): Buffer {
-    crash _source is Buffer
+    crash _source.class == Buffer
     return _source
 }

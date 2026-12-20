@@ -7,7 +7,7 @@ func Clock() {
     _reading.append_long_little_endian(0)
     _query_performance_frequency(_reading)
     var frequency = _reading.read_long_little_endian_at(0)
-    crash frequency is Long
+    crash frequency.class == Long
     crash frequency > 0
     _ticks_per_second = frequency
 }
@@ -15,7 +15,7 @@ func Clock() {
 func elapsed(): Duration {
     _query_performance_counter(_reading)
     var ticks = _reading.read_long_little_endian_at(0)
-    crash ticks is Long
+    crash ticks.class == Long
     var nanoseconds = ticks / _ticks_per_second * 1000000000 + ticks % _ticks_per_second * 1000000000 / _ticks_per_second
     return Duration(nanoseconds, 'nanoseconds')
 }
@@ -23,7 +23,7 @@ func elapsed(): Duration {
 func now(): Instant {
     _system_time_as_file_time(_reading)
     var hundreds_of_nanoseconds = _reading.read_long_little_endian_at(0)
-    crash hundreds_of_nanoseconds is Long
+    crash hundreds_of_nanoseconds.class == Long
     var whole = Duration(hundreds_of_nanoseconds / 10000000 - _seconds_from_1601_to_1970, 'seconds')
     var part = Duration(hundreds_of_nanoseconds % 10000000 * 100, 'nanoseconds')
     var since_1970 = whole + part

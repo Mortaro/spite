@@ -43,7 +43,7 @@ func executable_path(): String? {
 
 func environment(name: String): String? {
     var every = _read_whole_file("/proc/self/environ")
-    fallback every is Buffer
+    fallback every.class == Buffer
     var pieces = _zero_separated(every)
     var wanted = "{name}="
     var index = 0
@@ -53,7 +53,7 @@ func environment(name: String): String? {
             var length = piece.length
             var name_length = wanted.length
             var value = piece.slice(name_length, length)
-            crash value is String
+            crash value.class == String
             return value
         }
         index = index + 1
@@ -88,7 +88,7 @@ func _arguments(): List<String> {
 
 func _every_argument(): List<String> {
     var every = _read_whole_file("/proc/self/cmdline")
-    fallback every is Buffer
+    fallback every.class == Buffer
     return _zero_separated(every)
 }
 
@@ -102,10 +102,10 @@ func _zero_separated(bytes: Buffer): List<String> {
     var index = 0
     while index < bytes.filled_bytes {
         var byte = bytes[index]
-        crash byte is Byte
+        crash byte.class == Byte
         if byte == 0 {
             var piece = bytes.read_string_at(start, index - start)
-            if piece is String {
+            if piece.class == String {
                 pieces.append(piece)
             }
             start = index + 1
@@ -115,7 +115,7 @@ func _zero_separated(bytes: Buffer): List<String> {
     var byte_count = bytes.filled_bytes
     if start < byte_count {
         var last = bytes.read_string_at(start, byte_count - start)
-        if last is String {
+        if last.class == String {
             pieces.append(last)
         }
     }
@@ -125,7 +125,7 @@ func _zero_separated(bytes: Buffer): List<String> {
 func _text_before_zero(room: Buffer): String? {
     var length = _text_length(room)
     var counted: Integer? = length
-    fallback counted is Integer and counted <= _longest_path
+    fallback counted.class == Integer and counted <= _longest_path
     room._take_written(counted)
     return room.read_string_at(0, counted)
 }
@@ -136,7 +136,7 @@ func _link_target(path: String): String? {
     var length = _read_link(path, room, size)
     fallback length > 0 and length <= size
     var counted: Integer? = length
-    crash counted is Integer
+    crash counted.class == Integer
     room._take_written(counted)
     return room.read_string_at(0, counted)
 }
@@ -161,7 +161,7 @@ func _read_whole_file(path: String): Buffer? {
             reading = false
         } else {
             var counted: Integer? = got
-            crash counted is Integer
+            crash counted.class == Integer
             room._take_written(counted)
             whole.append_buffer(room, 0, counted)
         }
