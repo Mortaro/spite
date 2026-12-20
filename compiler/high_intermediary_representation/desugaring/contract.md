@@ -10,6 +10,7 @@ they can be stored like a desugared file entry. Diagnostics about what the user 
 A node the desugar writes is marked `is_desugared` (a call, a literal, a text): the program did not write it, so the
 builder builds a desugared literal as one the compiler made (it spends no literal step budget and notes no decimal
 place, `building/literals.spite`), and nothing that judges what the program wrote reads it.
+
 ## A fallback is an if that notes and returns
 
 `fallbacks.spite`: each part of a `fallback` (each side of an `and`, the whole condition in the library) is
@@ -27,7 +28,8 @@ value builder (`building/statements.spite`, `build_a_failure_branch`).
 `variadic_calls.spite`: a call of a function whose last parameter is variadic (`...words: List<String>`), the
 function's own or through a function value, hands the arguments past the fixed ones as one list literal,
 `shout("a", "b")` as `shout(["a", "b"])`, and the variadic parameter is an ordinary `List` parameter from there on:
-nothing after the call's arguments knows it was variadic. The argument count is judged on the written call before.
+nothing after the call's arguments knows it was variadic. The argument count is judged on the written call before. The list
+has no line of its own, so it is made on the call's line and each value is fitted on its own.
 
 ## An argument cast is its plain call
 
