@@ -601,6 +601,17 @@ arrives. A body kept under its own text would miss the answer a later function a
 after its family of answers is settled first or read from summaries, one family at a time, each with its own proof
 that a release build is unchanged (D4530).
 
+How many bodies those answers block was measured on 2026-12-20 (batch_nr6d, D4891): a copy of the builder built
+every source body a second time once the program's build had settled, with the final state, and compared the printed
+high IR with the first build. Of the compiler's own 29,491 bodies, 29,485 came out the same. The third group's
+answers grow while the program builds, but no ordinary body reads one before it settles: a late asker or a key-map
+reader waits until the answers are decided, comparers, finders, describers and fills are synthetic functions built
+again on their own, and a copy's name comes from its content. The six that differed were numbering inside the body:
+two named a crash report's hidden locals from a count the whole program shared, and four `crash` sites hashed
+another identity when built a second time. The hidden locals are now numbered by each function from 1
+(ARCHITECTURE.md, "A refusal names what the program wrote"). So what a typed-body entry still needs is mostly the
+record of what its body read (its needs and the answers, the second and third groups), not a new order of work.
+
 Where a development build spends its time, measured with batch_nr6b on 2026-12-19 (D4887), in samples of the
 main thread:
 
