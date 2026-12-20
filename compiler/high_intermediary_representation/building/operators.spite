@@ -1524,7 +1524,11 @@ func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
         return there
     }
     if binary.is_a_type_test and asks_its_own_type(tested, member) {
-        return HighIntermediaryRepresentation.Values.PresenceTest(tested)
+        var present = HighIntermediaryRepresentation.Values.PresenceTest(tested)
+        if binary.operator == 'not_equal' {
+            return HighIntermediaryRepresentation.Values.Negation(present)
+        }
+        return present
     }
     check_a_tested_class(binary, member)
     if tested.value_type.name == "Spite.Class" {
