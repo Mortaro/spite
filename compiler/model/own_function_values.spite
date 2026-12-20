@@ -112,7 +112,7 @@ func is_set_only_while_made(program: ProgramModel, attribute: AttributeModel): B
     while place < places.count {
         var index = places[place]
         var found = walk.statements[index]
-        crash found.statement
+        crash found and found.statement
         var is_a_constructor = found.function_name != found.function_name.lower_case
         fallback is_a_constructor or not stores_into_the_name(found.statement, attribute.name)
         place = place + 1
@@ -398,9 +398,8 @@ func only_called(walk: AbstractSyntaxTree.Walk, name: String, counts_stores: Boo
     var place = 0
     while place < named.count {
         var at = named[place]
-        crash at is Integer
         var found = walk.expressions[at]
-        crash found.expression
+        crash found and found.expression
         if is_the_name(found.expression, name) {
             uses = uses + 1
             if found.is_called and counts_calls {
@@ -414,9 +413,8 @@ func only_called(walk: AbstractSyntaxTree.Walk, name: String, counts_stores: Boo
         place = 0
         while place < targeted.count {
             var at = targeted[place]
-            crash at is Integer
             var found = walk.expressions[at]
-            crash found.expression
+            crash found and found.expression
             if calls_through(found.expression, name) {
                 kept = kept + 1
             }
@@ -427,9 +425,8 @@ func only_called(walk: AbstractSyntaxTree.Walk, name: String, counts_stores: Boo
     place = 0
     while place < statements.count {
         var at = statements[place]
-        crash at is Integer
         var found = walk.statements[at]
-        crash found.statement
+        crash found and found.statement
         if keeps_the_name(found.statement, name) {
             kept = kept + 1
         } else if counts_stores and stores_into_the_name(found.statement, name) {
@@ -453,9 +450,8 @@ func only_listed(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
     var place = 0
     while place < named.count {
         var at = named[place]
-        crash at is Integer
         var found = walk.expressions[at]
-        crash found.expression
+        crash found and found.expression
         if is_the_name(found.expression, name) {
             uses = uses + 1
         }
@@ -465,9 +461,8 @@ func only_listed(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
     place = 0
     while place < targeted.count {
         var at = targeted[place]
-        crash at is Integer
         var found = walk.expressions[at]
-        crash found.expression
+        crash found and found.expression
         var expression = found.expression
         if found.is_called and is_a_listing_member(expression, name) {
             kept = kept + 1
@@ -481,9 +476,8 @@ func only_listed(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
     place = 0
     while place < statements.count {
         var at = statements[place]
-        crash at is Integer
         var found = walk.statements[at]
-        crash found.statement
+        crash found and found.statement
         if declares_an_item_only_handed(walk, found.statement, name) {
             kept = kept + 1
         }
