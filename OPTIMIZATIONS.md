@@ -3205,8 +3205,11 @@ would have chosen. For a whole-number key the loop of the take becomes `chosen =
 root. `remove_at$smallest_by_<key>` moves the last item into the taken place and moves it up or down while it is
 out of order; on an empty list it calls the plain `remove_at`, which stops the program as written.
 `clear$smallest_by_<key>` empties both and starts the orders again from 0. The helpers `_before$smallest_by_<key>`
-and `_swap$smallest` compare and swap two items with their orders. A key read through a function is computed by
-the same expression, written into `_before`.
+and `_swap$smallest` compare and swap two items with their orders. `_swap$smallest` moves the two items as words
+of the list's storage, so a list of objects swaps without counting either item. A key read through a function is
+computed by the same expression, written into `_before`. Each of these functions is placed where the plain function
+it stands for is written (`append`, `clear`, otherwise `remove_at`), so the low inlining treats it as written code
+and inlines the helpers into the loops that move an item.
 
 A decimal key can be `nan`, which compares false with everything: the scan never moves `chosen` to a `nan` item
 nor away from one, so it answers the first item when that one is `nan`, and otherwise the first smallest of the
@@ -3238,8 +3241,9 @@ with a `Float` estimate (about 80 ms against 370 ms), and checks a run of 30000 
 `-0.0`, `0.0` and both infinities against the plain scan, take for take.
 `tests/a_priority_queue_taken_another_way_is_kept_as_a_heap` checks `<=`, a key kept in a name, a key read through
 a method and through a function, and ties broken by a smaller id the same way. A navigation search over a 400 by 400
-grid written with such a list (ties by the smaller node) takes 15 ms where its plain scan took 69 to 75 ms, and a
-hand-written heap 11 ms; written with a dictionary from node to cost it takes 26 ms where the plain scan took 207 ms.
+grid written with such a list (ties by the smaller node) takes 11 ms where its plain scan took 70 to 72 ms, as long
+as a hand-written heap (11 to 12 ms); written with a dictionary from node to cost it takes 13 ms where the plain
+scan took 209 to 212 ms.
 
 ## A dictionary used as a priority queue is kept as a heap
 
@@ -3277,21 +3281,31 @@ dictionary at `best`, or with ties broken by the smaller key (`cost < best_cost 
 best`, for a whole-number key); the values are whole numbers or decimals; and the dictionary is otherwise only
 read, written, asked whether it holds a key, counted, tested for emptiness, removed from by key and cleared.
 
-**What runs instead:** the dictionary's own `_keys` and `_values` lists are kept in heap order, and its slots,
-which answer the place of a key, are renumbered on each swap. `set_at$smallest_by_<order>` writes a new entry after
-the last one and moves it up, or writes the new value of a held key in its place (`_replaced$smallest_by_<order>`)
-and moves it up or down: writing a better cost again is the heap's decrease of a key. `remove_at$smallest_by_<order>`
-swaps the entry with the last one, closes its slot and moves the entry that took its place. The entry's order is
-the one it was first written in, which a write of a held key does not change, as in `keys()`. `keys()` in the take
-becomes a read of `_keys` (no copy), and the loop becomes `best = open._take_key$smallest_by_<order>()`, the key at
-the root, or the key of the entry written first when its value is `nan`, as for a list. `<order>` is `value`,
-`value_latest` or `value_then_key`.
+**What runs instead:** the dictionary's own `_keys` and `_values` lists are kept in heap order, its slots, which
+answer the place of a key, follow every move, and a `Buffer` (`_slot_of$smallest`) keeps the slot of each place,
+so moving an entry renumbers its slot without hashing its key again. `set_at$smallest_by_<order>` hashes the key
+once and walks its slots once: it either finds the key, and writes the new value in its place
+(`_replaced$smallest_by_<order>`) and moves it up or down, or stops at the free slot the new entry takes; writing
+a better cost again is the heap's decrease of a key. `remove_at$smallest_by_<order>` and `get_at$smallest_by_<order>`
+first ask whether the key is the root's, the one the take just answered, and then use the root's place (and its
+slot from `_slot_of$smallest`) instead of hashing the key; any other key is found as before. `remove_at$smallest_by_<order>`
+closes the entry's slot and moves the last entry into its place. An entry moves up or down through a hole: the
+moving entry is held in names, each entry it passes is written once into the hole, and the held entry is written
+once where it stops. Two entries are compared by their values first; their keys and orders are read only when the
+values are equal or a value is `nan`. The orders and slots past the last entry are left where they are and written
+over by the next entry, so neither a take nor a write resizes them. The entry's order is the one it was first
+written in, which a write of a held key does not change, as in `keys()`. `keys()` in the take becomes a read of
+`_keys` (no copy), and the loop becomes `best = open._take_key$smallest_by_<order>()`, the key at the root, or the
+key of the entry written first when its value is `nan`, as for a list. `<order>` is `value`, `value_latest` or
+`value_then_key`.
 
 **What a program can observe:** only time and memory: each take answers the key the scan would have answered,
 ties and `nan` included. The dictionary tells no change to an observer, since nothing subscribes to it.
 
 It is proven by `proofs/set_lists` (`Smallest.EntryTake`) and made by the same high pass.
-`tests/a_dictionary_used_as_a_priority_queue_takes_its_smallest_quickly` checks it against the plain scan.
+`tests/a_dictionary_used_as_a_priority_queue_takes_its_smallest_quickly` checks it against the plain scan, and
+`tests/a_dictionary_with_text_keys_used_as_a_priority_queue_takes_as_its_scan_does` does the same with `String`
+keys, whose moves count each key.
 
 ## A local list of known size lives in the frame
 

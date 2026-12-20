@@ -13,6 +13,8 @@ var length_attribute = Model.AttributeModel("", "", no_type, null, false)
 var orders_attribute = Model.AttributeModel("", "", no_type, null, false)
 var next_attribute = Model.AttributeModel("", "", no_type, null, false)
 var unordered_attribute = Model.AttributeModel("", "", no_type, null, false)
+var slot_of_attribute = Model.AttributeModel("", "", no_type, null, false)
+var entry_slots = EntrySlots(slot_of_attribute, slot_of_attribute, slot_of_attribute, buffer_owner, integer, owner)
 var no_function = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
 var made_buffer: HighIntermediaryRepresentation.Values.MakeObject? = null
 var integer = Model.Type('scalar', "Integer")
@@ -21,6 +23,7 @@ var boolean = Model.Type('scalar', "Boolean")
 var orders_name = "_orders$smallest"
 var next_name = "_next$smallest"
 var unordered_name = "_unordered$smallest"
+var slot_of_name = "_slot_of$smallest"
 var list_names = ["_read_value", "_write_value", "_reserve", "_shrink_to", "remove_at", "clear"]
 var buffer_names = ["_read_long_at", "_write_long_at", "append_long_little_endian", "truncate", "clear"]
 var able_keys = List<String>()
@@ -39,10 +42,18 @@ var values_owner = Model.ClassModel("", "", no_file, false)
 var decimals = ["Float", "Double"]
 var whole_numbers = ["Integer", "Long", "Short", "Byte", "UnsignedInteger", "UnsignedLong", "UnsignedShort"]
 var entry_orderings = ["value", "value latest", "value then key"]
-var entry_names = ["_tag_of", "_find_slot", "_place", "_grow", "_close_slot", "clear"]
+var entry_names = ["_tag_of", "_find_slot", "_place", "_grow", "_close_slot", "_same_key", "_home_of", "clear"]
 var held_list_names = ["_read_value", "_write_value", "_reserve", "_shrink_to"]
-var slot_buffer_names = ["_read_integer_at", "_write_integer_at"]
+var slot_buffer_names = [
+    "_read_integer_at"
+    "_write_integer_at"
+    "_read_unsigned_integer_at"
+    "_write_unsigned_integer_at"
+]
 var unable_keys = List<String>()
+var placing_names = ["append", "clear", "set_at"]
+var items_name = "_buffer"
+var held_items = "held_items"
 
 func HeapFunctions(
     starting_program: HighIntermediaryRepresentation.HighProgram,
@@ -148,6 +159,10 @@ func heap_function_of(plain: Model.FunctionModel, smallest_by: String): Model.Fu
     }
     if is_entries and plain.name == "remove_at" {
         return made_entry_remove(name)
+    }
+    if is_entries and plain.name == "get_at" {
+        var holes = EntryHoles(this)
+        return holes.made_get(name, plain)
     }
     if plain.name == "append" {
         return made_append(name)
@@ -262,6 +277,19 @@ func give_the_orders() {
     if known_orders and known_next {
         orders_attribute = known_orders
         next_attribute = known_next
+        if is_entries {
+            var known_slots = owner.attribute_named(slot_of_name)
+            crash known_slots
+            slot_of_attribute = known_slots
+            entry_slots = EntrySlots(
+                slot_of_attribute,
+                slots_attribute,
+                slot_count_attribute,
+                buffer_owner,
+                integer,
+                owner,
+            )
+        }
         return
     }
     crash made_buffer
@@ -271,6 +299,7 @@ func give_the_orders() {
     owner.declared_attributes.append(next_attribute)
     start_the_orders()
     if is_entries {
+        give_the_slots_of_the_entries()
         give_what_entries_need()
     } else {
         building_needs("_shrink_to", owner)
@@ -279,6 +308,29 @@ func give_the_orders() {
     building_needs("append_long_little_endian", buffer_owner)
     building_needs("truncate", buffer_owner)
     building_needs("clear", buffer_owner)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func give_the_slots_of_the_entries() {
+    crash made_buffer
+    slot_of_attribute = Model.AttributeModel(slot_of_name, owner.key, made_buffer.value_type, null, false)
+    owner.declared_attributes.append(slot_of_attribute)
+    var defaults = defaults_of(owner.key)
+    crash defaults
+    var no_room = number(0)
+    var arguments = List<Compiler.Value>()
+    arguments.append(no_room)
+    var made = HighIntermediaryRepresentation.Values.MakeObject(
+        made_buffer.value_type,
+        made_buffer.constructor,
+        arguments,
+        "",
+        false,
+    )
+    var making = attribute_write(slot_of_attribute, made)
+    defaults.body.statements.append(making)
+    building_needs("append_integer_little_endian", buffer_owner)
+    entry_slots = EntrySlots(slot_of_attribute, slots_attribute, slot_count_attribute, buffer_owner, integer, owner)
 }
 
 func start_the_orders() {
@@ -522,6 +574,11 @@ func made_clear(name: String): Model.FunctionModel {
     declare(body, "orders", orders_type, orders)
     var clearing_the_orders = on_a_buffer("clear", null, null)
     evaluate(body, clearing_the_orders)
+    if is_entries {
+        entry_slots.read_the_slots_of_the_entries(body)
+        var clearing_the_slots = on_a_named_buffer("slot_of", "clear", null, null)
+        evaluate(body, clearing_the_slots)
+    }
     var first = long_number(0)
     var starting = attribute_write(next_attribute, first)
     body.statements.append(starting)
@@ -620,8 +677,6 @@ func swap_in(body: HighIntermediaryRepresentation.Statements.Block, first: Compi
     var function = no_function
     if known {
         function = known
-    } else if is_entries {
-        function = made_entry_swap(name)
     } else {
         function = made_swap(name)
     }
@@ -640,15 +695,7 @@ func made_swap(name: String): Model.FunctionModel {
     var second = Model.ParameterModel("second", integer, false)
     made.parameters.append(second)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
-    read_both(body)
-    var first_place = local(integer, "first")
-    var other = local(element, "other")
-    var writing_first = on_the_list("_write_value", first_place, other)
-    evaluate(body, writing_first)
-    var second_place = local(integer, "second")
-    var one = local(element, "one")
-    var writing_second = on_the_list("_write_value", second_place, one)
-    evaluate(body, writing_second)
+    move_the_items(body)
     read_both_orders(body)
     var first_order_place = place_of_an_order("first")
     var other_order = local(long, "other_order")
@@ -660,6 +707,29 @@ func made_swap(name: String): Model.FunctionModel {
     evaluate(body, ordering_second)
     add(made, body)
     return made
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func move_the_items(body: HighIntermediaryRepresentation.Statements.Block) {
+    var items = owner.attribute_named(items_name)
+    crash items
+    var own = this_value()
+    var storage = HighIntermediaryRepresentation.Values.AttributeRead(own, items)
+    declare(body, held_items, items.attribute_type, storage)
+    var first_place = place_of_an_order("first")
+    var one_item = on_a_named_buffer(held_items, "_read_long_at", first_place, null)
+    declare(body, "one_item", long, one_item)
+    var second_place = place_of_an_order("second")
+    var other_item = on_a_named_buffer(held_items, "_read_long_at", second_place, null)
+    declare(body, "other_item", long, other_item)
+    var first_write_place = place_of_an_order("first")
+    var other_written = local(long, "other_item")
+    var writing_first = on_a_named_buffer(held_items, "_write_long_at", first_write_place, other_written)
+    evaluate(body, writing_first)
+    var second_write_place = place_of_an_order("second")
+    var one_written = local(long, "one_item")
+    var writing_second = on_a_named_buffer(held_items, "_write_long_at", second_write_place, one_written)
+    evaluate(body, writing_second)
 }
 
 func place_of_an_order(position: String): Compiler.Value {
@@ -785,8 +855,25 @@ func function_named(name: String, answer: Model.Type?): Model.FunctionModel {
         false,
         false,
     )
+    placed_like_its_plain(made)
     owner.declared_functions.append(made)
     return made
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func placed_like_its_plain(made: Model.FunctionModel) {
+    var plain_name = "remove_at"
+    var index = 0
+    while index < placing_names.count() {
+        var placing = placing_names[index]
+        if made.name.starts_with(placing) {
+            plain_name = placing
+        }
+        index = index + 1
+    }
+    var plain = owner.function_named(plain_name)
+    fallback plain and plain.declaration
+    made.placed_at_line = plain.declaration.line
 }
 
 func add(made: Model.FunctionModel, body: HighIntermediaryRepresentation.Statements.Block) {
@@ -1129,6 +1216,8 @@ func give_what_entries_need() {
     }
     building_needs("_read_integer_at", buffer_owner)
     building_needs("_write_integer_at", buffer_owner)
+    building_needs("_read_unsigned_integer_at", buffer_owner)
+    building_needs("_write_unsigned_integer_at", buffer_owner)
 }
 
 func on_a_held_list(
@@ -1206,7 +1295,9 @@ func made_entry_set(name: String): Model.FunctionModel {
     var given_value = Model.ParameterModel("value", element, false)
     made.parameters.append(given_value)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
-    find_the_slot(body, "key", "asked")
+    var tag_type = answer_of("_tag_of")
+    var holes = EntryHoles(this)
+    holes.probe_for_the_key(body, tag_type)
     var found = HighIntermediaryRepresentation.Statements.Block(0)
     read_the_slots(found)
     position_in_a_slot(found, "asked_slot", "found_at")
@@ -1225,12 +1316,12 @@ func made_entry_set(name: String): Model.FunctionModel {
     var is_found = operation('greater_or_equal', slot, no_slot, boolean)
     var testing = HighIntermediaryRepresentation.Statements.If(is_found, found, null, 0, "")
     body.statements.append(testing)
-    add_an_entry(body)
+    add_an_entry(body, holes)
     add(made, body)
     return made
 }
 
-func add_an_entry(body: HighIntermediaryRepresentation.Statements.Block) {
+func add_an_entry(body: HighIntermediaryRepresentation.Statements.Block, holes: EntryHoles) {
     var length = length_read()
     declare(body, "position", integer, length)
     var growing = HighIntermediaryRepresentation.Statements.Block(0)
@@ -1239,6 +1330,9 @@ func add_an_entry(body: HighIntermediaryRepresentation.Statements.Block) {
     var no_arguments = List<Compiler.Value>()
     var growing_call = call_on_this(grow, no_arguments)
     evaluate(growing, growing_call)
+    entry_slots.note_every_slot(growing)
+    var tag_type = answer_of("_tag_of")
+    holes.probe_an_open_slot(growing, tag_type)
     var counted = local(integer, "position")
     var one = number(1)
     var next_count = operation('add', counted, one, integer)
@@ -1249,25 +1343,20 @@ func add_an_entry(body: HighIntermediaryRepresentation.Statements.Block) {
     var is_full = operation('greater', wanted, room, boolean)
     var testing = HighIntermediaryRepresentation.Statements.If(is_full, growing, null, 0, "")
     body.statements.append(testing)
-    var placed = local(integer, "position")
-    var placed_one = number(1)
-    var numbered = operation('add', placed, placed_one, integer)
-    var tag_type = answer_of("_tag_of")
-    var tag = local(tag_type, "asked_tag")
-    var placing = on_the_list("_place", numbered, tag)
-    evaluate(body, placing)
+    var placed_tag_type = answer_of("_tag_of")
+    holes.write_the_placed_slot(body, placed_tag_type)
     var key = local(key_element, "key")
     append_to(body, keys_attribute, keys_owner, keys_length, key, "keys")
+    entry_slots.read_the_slots_of_the_entries(body)
+    holes.put_at_the_position(body, "slot_of", "placed_slot", integer)
     var value = local(element, "value")
     append_to(body, values_attribute, values_owner, values_length, value, "values")
-    give_an_order(body)
+    give_an_order(body, holes)
     if is_decimal() {
         count_the_unordered(body, "value", 'add')
     }
-    var start = local(integer, "position")
-    declare(body, "at", integer, start)
-    var climbing = rising()
-    body.statements.append(climbing)
+    holes.hold_the_new_entry(body)
+    holes.move_from(body, "position", false, true)
 }
 
 func append_to(
@@ -1317,7 +1406,7 @@ func on_a_local_list(
     return HighIntermediaryRepresentation.Values.Call(function, list, arguments, "", "")
 }
 
-func give_an_order(body: HighIntermediaryRepresentation.Statements.Block) {
+func give_an_order(body: HighIntermediaryRepresentation.Statements.Block, holes: EntryHoles) {
     var own = this_value()
     var next = HighIntermediaryRepresentation.Values.AttributeRead(own, next_attribute)
     declare(body, "order", long, next)
@@ -1329,9 +1418,7 @@ func give_an_order(body: HighIntermediaryRepresentation.Statements.Block) {
     var orders_type = buffer_type()
     var orders = orders_read()
     declare(body, "orders", orders_type, orders)
-    var kept_order = local(long, "order")
-    var appending = on_a_buffer("append_long_little_endian", kept_order, null)
-    evaluate(body, appending)
+    holes.put_at_the_position(body, "orders", "order", long)
 }
 
 # ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
@@ -1367,6 +1454,11 @@ func replaced_function(): Model.FunctionModel {
 func move_into_place(body: HighIntermediaryRepresentation.Statements.Block) {
     var length = length_read()
     declare(body, "last", integer, length)
+    if is_entries {
+        var holes = EntryHoles(this)
+        move_an_entry_into_place(body, holes, false)
+        return
+    }
     var start = local(integer, "index")
     declare(body, "at", integer, start)
     var rising_up = rising_inside()
@@ -1380,13 +1472,28 @@ func move_into_place(body: HighIntermediaryRepresentation.Statements.Block) {
     body.statements.append(sinking_down)
 }
 
+func move_an_entry_into_place(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    holes: EntryHoles,
+    is_held_read: Boolean,
+) {
+    var inside = HighIntermediaryRepresentation.Statements.Block(0)
+    holes.move_from(inside, "index", true, is_held_read)
+    var tested = local(integer, "index")
+    var last = local(integer, "last")
+    var is_inside = operation('less', tested, last, boolean)
+    var moving = HighIntermediaryRepresentation.Statements.If(is_inside, inside, null, 0, "")
+    body.statements.append(moving)
+}
+
 # ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
 func made_entry_remove(name: String): Model.FunctionModel {
     var made = function_named(name, null)
     var given_key = Model.ParameterModel("key", key_element, false)
     made.parameters.append(given_key)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
-    find_the_slot(body, "key", "asked")
+    var holes = EntryHoles(this)
+    holes.find_the_removed_slot(body)
     var missing = HighIntermediaryRepresentation.Statements.Block(0)
     var leaving = HighIntermediaryRepresentation.Statements.Return(null, 0)
     missing.statements.append(leaving)
@@ -1407,9 +1514,7 @@ func made_entry_remove(name: String): Model.FunctionModel {
     var one = number(1)
     var last = operation('subtract', length, one, integer)
     declare(body, "kept", integer, last)
-    var swapped_index = local(integer, "index")
-    var swapped_last = local(integer, "kept")
-    swap_in(body, swapped_index, swapped_last)
+    holes.hold_the_last(body)
     var close = owner.function_named("_close_slot")
     crash close
     var closed_slot = local(integer, "asked_slot")
@@ -1417,79 +1522,17 @@ func made_entry_remove(name: String): Model.FunctionModel {
     closing_arguments.append(closed_slot)
     var closing = call_on_this(close, closing_arguments)
     evaluate(body, closing)
+    entry_slots.note_the_run_from(body, "asked_slot")
+    holes.hold_the_slot_of_the_last(body)
     var kept_keys = local(integer, "kept")
     var shrinking_keys = on_a_held_list(keys_attribute, keys_owner, "_shrink_to", kept_keys, null)
     evaluate(body, shrinking_keys)
     var kept_values = local(integer, "kept")
     var shrinking_values = on_a_held_list(values_attribute, values_owner, "_shrink_to", kept_values, null)
     evaluate(body, shrinking_values)
-    var orders_type = buffer_type()
-    var orders = orders_read()
-    declare(body, "orders", orders_type, orders)
-    var kept_items = local(integer, "kept")
-    var width = number(8)
-    var kept = operation('multiply', kept_items, width, integer)
-    var cutting = on_a_buffer("truncate", kept, null)
-    evaluate(body, cutting)
-    move_into_place(body)
+    var length = length_read()
+    declare(body, "last", integer, length)
+    move_an_entry_into_place(body, holes, true)
     add(made, body)
     return made
-}
-
-# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
-func made_entry_swap(name: String): Model.FunctionModel {
-    var made = function_named(name, null)
-    var first = Model.ParameterModel("first", integer, false)
-    made.parameters.append(first)
-    var second = Model.ParameterModel("second", integer, false)
-    made.parameters.append(second)
-    var body = HighIntermediaryRepresentation.Statements.Block(0)
-    var first_at = local(integer, "first")
-    var one_entry = on_a_held_list(keys_attribute, keys_owner, "_read_value", first_at, null)
-    declare(body, "one_entry", key_element, one_entry)
-    var second_at = local(integer, "second")
-    var other_entry = on_a_held_list(keys_attribute, keys_owner, "_read_value", second_at, null)
-    declare(body, "other_entry", key_element, other_entry)
-    find_the_slot(body, "one_entry", "one")
-    find_the_slot(body, "other_entry", "other")
-    read_both(body)
-    var first_place = local(integer, "first")
-    var other = local(element, "other")
-    var writing_first = on_a_held_list(values_attribute, values_owner, "_write_value", first_place, other)
-    evaluate(body, writing_first)
-    var second_place = local(integer, "second")
-    var one = local(element, "one")
-    var writing_second = on_a_held_list(values_attribute, values_owner, "_write_value", second_place, one)
-    evaluate(body, writing_second)
-    var first_key_place = local(integer, "first")
-    var other_key = local(key_element, "other_entry")
-    var keying_first = on_a_held_list(keys_attribute, keys_owner, "_write_value", first_key_place, other_key)
-    evaluate(body, keying_first)
-    var second_key_place = local(integer, "second")
-    var one_key = local(key_element, "one_entry")
-    var keying_second = on_a_held_list(keys_attribute, keys_owner, "_write_value", second_key_place, one_key)
-    evaluate(body, keying_second)
-    read_both_orders(body)
-    var first_order_place = place_of_an_order("first")
-    var other_order = local(long, "other_order")
-    var ordering_first = on_a_buffer("_write_long_at", first_order_place, other_order)
-    evaluate(body, ordering_first)
-    var second_order_place = place_of_an_order("second")
-    var one_order = local(long, "one_order")
-    var ordering_second = on_a_buffer("_write_long_at", second_order_place, one_order)
-    evaluate(body, ordering_second)
-    read_the_slots(body)
-    renumber(body, "one_slot", "second")
-    renumber(body, "other_slot", "first")
-    add(made, body)
-    return made
-}
-
-func renumber(body: HighIntermediaryRepresentation.Statements.Block, slot_name: String, position_name: String) {
-    var slot_place = place_of_a_slot(slot_name)
-    var position = local(integer, position_name)
-    var one = number(1)
-    var numbered = operation('add', position, one, integer)
-    var writing = on_a_named_buffer("slots", "_write_integer_at", slot_place, numbered)
-    evaluate(body, writing)
 }

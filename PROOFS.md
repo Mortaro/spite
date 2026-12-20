@@ -2711,10 +2711,12 @@ refuses nothing (D1781).
   `remove_at` or `clear` (`keys`, `values`, `each`, `copy` and the others read the entries in order), and when
   none of them is tainted, held as an item or written from code run at once.
 - **Buys**: [a dictionary used as a priority queue is kept as a heap](OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap):
-  the loop is marked as for a list, and each `set_at`, `remove_at` and `clear` of the family carries its order.
+  the loop is marked as for a list, and each `get_at`, `set_at`, `remove_at` and `clear` of the family carries its
+  order.
 - **Falls back**: the dictionary as written; nothing is refused.
 - **Lives in**: `proofs/set_lists` (`Smallest.EntryTake`, `Proof.note_a_smallest_entry_take`).
-- **Checked by**: tests/a_dictionary_used_as_a_priority_queue_takes_its_smallest_quickly.
+- **Checked by**: tests/a_dictionary_used_as_a_priority_queue_takes_its_smallest_quickly,
+  tests/a_dictionary_with_text_keys_used_as_a_priority_queue_takes_as_its_scan_does.
 
 ## Threads and locks
 
