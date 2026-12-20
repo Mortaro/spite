@@ -195,7 +195,7 @@ func forward_an_attribute(attribute: Model.AttributeModel) {
     crash entry
     var getter = entry.function_named("get_{name}")
     var setter = entry.function_named("set_{name}")
-    fallback not getter and not setter
+    fallback not is_written_by_hand(getter) and not is_written_by_hand(setter)
     fallback is_writable(attribute.attribute_type)
     var shown = context.shown(attribute.attribute_type)
     lines.append("")
@@ -208,13 +208,25 @@ func forward_an_attribute(attribute: Model.AttributeModel) {
     lines.append("}")
 }
 
+# ../../../../../spite_documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
+func is_a_written_member(function: Model.FunctionModel): Boolean {
+    fallback function.declaration is AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    var written = Symbols.WrittenMembers()
+    return written.is_a_written_member(function.declaration)
+}
+
+func is_written_by_hand(function: Model.FunctionModel?): Boolean {
+    fallback function is Model.FunctionModel
+    return not is_a_written_member(function)
+}
+
 func forward_a_function(function: Model.FunctionModel) {
     var name = function.name
     fallback not name.starts_with("_") and not taken_names.contains(name) and name != "drop"
     var first = name.byte_at(0)
     fallback first >= _lowercase_a and first <= _lowercase_z
     fallback not function.is_synthetic and not function.is_written_by_the_compiler and not function.is_a_constructor()
-    fallback function.has_a_body() and not function.is_walked
+    fallback function.has_a_body() and not function.is_walked and not is_a_written_member(function)
     var answer = ""
     if function.answer {
         fallback is_writable(function.answer)
