@@ -1,0 +1,188 @@
+# ../../../PROOFS.md#a-list-the-function-made-is-appended-to-by-chunks
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var no_program = Model.ProgramModel()
+var scanned = HighIntermediaryRepresentation.HighProgram(no_program)
+var names = List<String>()
+var types = List<Model.Type>()
+var makings = List<HighIntermediaryRepresentation.Values.MakeObject>()
+var found_making: HighIntermediaryRepresentation.Values.MakeObject? = null
+var loose_names = List<String>()
+var reads = 0
+var receiver_uses = 0
+var appends = 0
+
+func candidates_in(
+    program: HighIntermediaryRepresentation.HighProgram,
+    middle: HighIntermediaryRepresentation.Statements.Block,
+    enclosing: HighIntermediaryRepresentation.Statements.Block?,
+    declared: List<String>,
+) {
+    names = List<String>()
+    types = List<Model.Type>()
+    makings = List<HighIntermediaryRepresentation.Values.MakeObject>()
+    loose_names = List<String>()
+    var values = walk.values_in(middle)
+    var index = 0
+    while index < values.count() {
+        var value = values[index]
+        if value.class == HighIntermediaryRepresentation.Values.Call and is_an_append(value) and (value.receiver and value.receiver.class == HighIntermediaryRepresentation.Values.LocalRead) {
+            note_a_candidate(program, value.receiver.name, value.receiver.value_type, middle, enclosing, declared)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_candidate(
+    program: HighIntermediaryRepresentation.HighProgram,
+    name: String,
+    list_type: Model.Type,
+    middle: HighIntermediaryRepresentation.Statements.Block,
+    enclosing: HighIntermediaryRepresentation.Statements.Block?,
+    declared: List<String>,
+) {
+    fallback not names.contains(name) and not declared.contains(name)
+    fallback list_type.kind == 'object' and list_type.name.starts_with("List_of_") and not list_type.is_nullable
+    count_the_uses(name, middle)
+    fallback reads == appends
+    fallback not is_assigned(name, enclosing)
+    found_making = null
+    var made_here = is_made_once(name, enclosing)
+    if made_here {
+        count_the_uses(name, enclosing)
+        made_here = reads == receiver_uses
+    }
+    if not made_here {
+        found_making = making_of(program, list_type)
+    }
+    fallback found_making
+    names.append(name)
+    types.append(list_type)
+    makings.append(found_making)
+    if not made_here {
+        loose_names.append(name)
+    }
+}
+
+func is_assigned(name: String, enclosing: HighIntermediaryRepresentation.Statements.Block?): Boolean {
+    var statements = walk.statements_in(enclosing)
+    var index = 0
+    while index < statements.count() {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign and statement.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func making_of(
+    program: HighIntermediaryRepresentation.HighProgram,
+    list_type: Model.Type,
+): HighIntermediaryRepresentation.Values.MakeObject? {
+    if not program.list_makings_found {
+        program.list_makings_found = true
+        scanned = program
+        program.built_functions.each(note_the_makings_of)
+    }
+    return program.list_makings[list_type.name]
+}
+
+func note_the_makings_of(built: HighIntermediaryRepresentation.HighFunction) {
+    var values = walk.values_in(built.body)
+    var index = 0
+    while index < values.count() {
+        var value = values[index]
+        if value.class == HighIntermediaryRepresentation.Values.MakeObject and value.arguments.is_empty() and not value.skips_the_defaults {
+            note_a_making(value)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_making(making: HighIntermediaryRepresentation.Values.MakeObject) {
+    var of_type = making.value_type
+    fallback of_type.kind == 'object' and of_type.name.starts_with("List_of_") and not of_type.is_nullable
+    fallback not scanned.list_makings.contains(of_type.name)
+    scanned.list_makings[of_type.name] = making
+}
+
+func loose_types(): List<String> {
+    var found = List<String>()
+    var index = 0
+    while index < loose_names.count() {
+        var name = loose_names[index]
+        var list_type = loose_type_of(name)
+        if not found.contains(list_type.name) {
+            found.append(list_type.name)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func loose_type_of(name: String): Model.Type {
+    var place = names.index_of(name)
+    crash place
+    var found = types[place]
+    crash found
+    return found
+}
+
+func is_an_append(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    return call.function.name == "append" and call.function.owner.starts_with("List_of_")
+}
+
+func is_made_once(name: String, enclosing: HighIntermediaryRepresentation.Statements.Block?): Boolean {
+    var made = 0
+    var statements = walk.statements_in(enclosing)
+    var index = 0
+    while index < statements.count() {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == name {
+            fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.MakeObject
+            fallback statement.value.arguments.is_empty()
+            found_making = statement.value
+            made = made + 1
+        }
+        var is_written_here = statement.class == HighIntermediaryRepresentation.Statements.Assign and statement.name == name
+        fallback not is_written_here
+        index = index + 1
+    }
+    return made == 1
+}
+
+func count_the_uses(name: String, block: HighIntermediaryRepresentation.Statements.Block?) {
+    reads = 0
+    receiver_uses = 0
+    appends = 0
+    var values = walk.values_in(block)
+    var index = 0
+    while index < values.count() {
+        var value = values[index]
+        if value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == name {
+            reads = reads + 1
+        } else if value.class == HighIntermediaryRepresentation.Values.Call and is_read(value.receiver, name) {
+            if value.function.owner.starts_with("List_of_") and value.function.name != "subscribe" {
+                receiver_uses = receiver_uses + 1
+            }
+            if is_an_append(value) {
+                appends = appends + 1
+            }
+        }
+        index = index + 1
+    }
+}
+
+func is_read(value: Compiler.Value?, name: String): Boolean {
+    return value and value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == name
+}
+
+func table_name(name: String): String {
+    return "band$parts${name}"
+}
+
+func part_name(name: String): String {
+    return "band$part${name}"
+}

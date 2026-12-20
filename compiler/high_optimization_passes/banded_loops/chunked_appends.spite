@@ -1,0 +1,227 @@
+# ../../../PROOFS.md#a-list-the-function-made-is-appended-to-by-chunks
+
+var integer = Model.Type('scalar', "Integer")
+var boolean = Model.Type('scalar', "Boolean")
+var program: HighIntermediaryRepresentation.HighProgram
+var owner: Model.ClassModel
+var parted: PartedLists
+
+var _count_name = "band$parts$count"
+
+func ChunkedAppends(
+    starting_program: HighIntermediaryRepresentation.HighProgram,
+    starting_owner: Model.ClassModel,
+    starting_parted: PartedLists,
+) {
+    program = starting_program
+    owner = starting_owner
+    parted = starting_parted
+}
+
+func add_the_tables(free_names: List<String>, free_types: List<Model.Type>) {
+    var index = 0
+    while index < parted.names.count() {
+        var name = parted.names[index]
+        var table = parted.table_name(name)
+        free_names.append(table)
+        free_types.append(integer)
+        index = index + 1
+    }
+}
+
+func make_the_tables(block: HighIntermediaryRepresentation.Statements.Block, per_name: String, span_name: String) {
+    var no_parts = number(0)
+    declare(block, _count_name, no_parts)
+    var counting = HighIntermediaryRepresentation.Statements.Block(0)
+    var span = read(span_name, integer)
+    var per = read(per_name, integer)
+    var padded = operation('add', span, per, integer)
+    var one = number(1)
+    var rounded = operation('subtract', padded, one, integer)
+    var divided_by = read(per_name, integer)
+    var count = operation('divide', rounded, divided_by, integer)
+    var counted = HighIntermediaryRepresentation.Statements.Assign(_count_name, count, 0)
+    counting.statements.append(counted)
+    var sized = read(per_name, integer)
+    var least = number(1)
+    var is_sized = operation('greater_or_equal', sized, least, boolean)
+    var choosing = HighIntermediaryRepresentation.Statements.If(is_sized, counting, null, 0, "")
+    block.statements.append(choosing)
+    var index = 0
+    while index < parted.names.count() {
+        var name = parted.names[index]
+        var made = intrinsic_call("_parts_room", integer)
+        var tables = read(_count_name, integer)
+        made.arguments.append(tables)
+        var table = parted.table_name(name)
+        declare(block, table, made)
+        index = index + 1
+    }
+}
+
+func make_the_parts(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    passed_instead: Dictionary<String, String>,
+) {
+    var index = 0
+    while index < parted.names.count() {
+        var name = parted.names[index]
+        var list_type = parted.types[index]
+        crash list_type
+        var making = parted.makings[index]
+        crash making
+        var no_arguments = List<Compiler.Value>()
+        var made = HighIntermediaryRepresentation.Values.MakeObject(
+            list_type,
+            making.constructor,
+            no_arguments,
+            "",
+            making.skips_the_defaults,
+        )
+        var part = parted.part_name(name)
+        declare(block, part, made)
+        passed_instead[name] = part
+        index = index + 1
+    }
+}
+
+func keep_the_parts(block: HighIntermediaryRepresentation.Statements.Block, place_name: String) {
+    var index = 0
+    while index < parted.names.count() {
+        var name = parted.names[index]
+        var list_type = parted.types[index]
+        crash list_type
+        var keeping = intrinsic_call("_part_keep", integer)
+        var table_name = parted.table_name(name)
+        var table = read(table_name, integer)
+        keeping.arguments.append(table)
+        var place = read(place_name, integer)
+        keeping.arguments.append(place)
+        var part_name = parted.part_name(name)
+        var part = read(part_name, list_type)
+        keeping.arguments.append(part)
+        var kept = HighIntermediaryRepresentation.Statements.Evaluate(keeping, 0)
+        block.statements.append(kept)
+        index = index + 1
+    }
+}
+
+func drain_the_parts(block: HighIntermediaryRepresentation.Statements.Block) {
+    var index = 0
+    while index < parted.names.count() {
+        var name = parted.names[index]
+        var list_type = parted.types[index]
+        crash list_type
+        var list_class = program.model.class_named(list_type.name)
+        crash list_class
+        drain_a_list(block, name, list_type, list_class)
+        index = index + 1
+    }
+}
+
+func drain_a_list(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    name: String,
+    list_type: Model.Type,
+    list_class: Model.ClassModel,
+) {
+    var table_name = parted.table_name(name)
+    var place_name = "{table_name}$place"
+    var got_name = "{table_name}$got"
+    var at_name = "{table_name}$at"
+    var first = number(0)
+    declare(block, place_name, first)
+    var each_part = HighIntermediaryRepresentation.Statements.Block(0)
+    var taking = intrinsic_call("_part_take${list_type.name}", list_type)
+    var table = read(table_name, integer)
+    taking.arguments.append(table)
+    var place = read(place_name, integer)
+    taking.arguments.append(place)
+    declare(each_part, got_name, taking)
+    var from = number(0)
+    declare(each_part, at_name, from)
+    var each_item = HighIntermediaryRepresentation.Statements.Block(0)
+    var reading = list_class.function_named("_read_value")
+    crash reading
+    var got = read(got_name, list_type)
+    var at = read(at_name, integer)
+    var at_arguments = List<Compiler.Value>()
+    at_arguments.append(at)
+    var item = HighIntermediaryRepresentation.Values.Call(reading, got, at_arguments, "", "")
+    var appending = list_class.function_named("append")
+    crash appending
+    var target = read(name, list_type)
+    var item_arguments = List<Compiler.Value>()
+    item_arguments.append(item)
+    var appended = HighIntermediaryRepresentation.Values.Call(appending, target, item_arguments, "", "")
+    var appended_one = HighIntermediaryRepresentation.Statements.Evaluate(appended, 0)
+    each_item.statements.append(appended_one)
+    step(each_item, at_name)
+    var length = list_class.attribute_named("_length")
+    crash length
+    var counted_got = read(got_name, list_type)
+    var count = HighIntermediaryRepresentation.Values.AttributeRead(counted_got, length)
+    var at_now = read(at_name, integer)
+    var more_items = operation('less', at_now, count, boolean)
+    var items_loop = HighIntermediaryRepresentation.Statements.While(more_items, each_item, 0)
+    each_part.statements.append(items_loop)
+    step(each_part, place_name)
+    var place_now = read(place_name, integer)
+    var tables = read(_count_name, integer)
+    var more_parts = operation('less', place_now, tables, boolean)
+    var parts_loop = HighIntermediaryRepresentation.Statements.While(more_parts, each_part, 0)
+    block.statements.append(parts_loop)
+    var freeing = intrinsic_call("_parts_free", integer)
+    var freed_table = read(table_name, integer)
+    freeing.arguments.append(freed_table)
+    var freed = HighIntermediaryRepresentation.Statements.Evaluate(freeing, 0)
+    block.statements.append(freed)
+}
+
+func step(block: HighIntermediaryRepresentation.Statements.Block, name: String) {
+    var current = read(name, integer)
+    var one = number(1)
+    var next = operation('add', current, one, integer)
+    var stepped = HighIntermediaryRepresentation.Statements.Assign(name, next, 0)
+    block.statements.append(stepped)
+}
+
+func intrinsic_call(name: String, answer: Model.Type): HighIntermediaryRepresentation.Values.Call {
+    var called = intrinsic(name, answer)
+    var no_values = List<Compiler.Value>()
+    var own_type = owner.type_of_an_instance()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    return HighIntermediaryRepresentation.Values.Call(called, own, no_values, "", "")
+}
+
+func intrinsic(name: String, answer: Model.Type): Model.FunctionModel {
+    var known = owner.function_named(name)
+    if known {
+        return known
+    }
+    var made = Model.FunctionModel(name, owner.key, answer, null, null, null, null, null, false, false, false, false)
+    owner.declared_functions.append(made)
+    return made
+}
+
+func declare(block: HighIntermediaryRepresentation.Statements.Block, name: String, value: Compiler.Value) {
+    var made = HighIntermediaryRepresentation.Statements.Declare(name, value.value_type, value, 0, "")
+    block.statements.append(made)
+}
+
+func operation(
+    operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator,
+    left: Compiler.Value,
+    right: Compiler.Value,
+    answer: Model.Type,
+): HighIntermediaryRepresentation.Values.MachineOperation {
+    return HighIntermediaryRepresentation.Values.MachineOperation(answer, operator, left, right, null)
+}
+
+func read(name: String, of_type: Model.Type): HighIntermediaryRepresentation.Values.LocalRead {
+    return HighIntermediaryRepresentation.Values.LocalRead(of_type, name)
+}
+
+func number(written: Integer): HighIntermediaryRepresentation.Values.WholeNumber {
+    return HighIntermediaryRepresentation.Values.WholeNumber(integer, written, false)
+}
