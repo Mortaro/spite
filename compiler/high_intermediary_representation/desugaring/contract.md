@@ -17,3 +17,10 @@ answer type made with no arguments for a collection or a class whose constructor
 as the call). Any other answer type has no plain default: the guard site is noted, the proof `guard_asserts` refuses
 it, and the builder returns nothing there. The builder builds the condition and builds this branch with the ordinary
 value builder (`building/statements.spite`, `build_a_failure_branch`).
+
+## A variadic call hands a list
+
+`variadic_calls.spite`: a call of a function whose last parameter is variadic (`...words: List<String>`), the
+function's own or through a function value, hands the arguments past the fixed ones as one list literal,
+`shout("a", "b")` as `shout(["a", "b"])`, and the variadic parameter is an ordinary `List` parameter from there on:
+nothing after the call's arguments knows it was variadic. The argument count is judged on the written call before.

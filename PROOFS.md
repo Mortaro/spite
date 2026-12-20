@@ -1173,7 +1173,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   every combination of what its inputs hold runs only that branch. A function nothing that can run reaches is not
   compiled. A condition that calls something keeps both branches, so the call still runs.
 - **Where it cannot see every write**: a parameter of a function taken as a value, called through a shape (a getter or
-  setter too, when a shape reads or writes its attribute), a constructor, a variadic one, or one the compiler calls by
+  setter too, when a shape reads or writes its attribute), a constructor, or one the compiler calls by
   its name (`drop`, `to_string`, `equals`, the functions of `String`, `Buffer`, `Program`, `Path`, the numbers and
   `Spite.` classes) holds anything; so does an attribute of those classes, one the lowering writes (`_buffer`,
   `_length`, `item_count` and the rest), one a write through a shape names, and every attribute of a class handed to C
