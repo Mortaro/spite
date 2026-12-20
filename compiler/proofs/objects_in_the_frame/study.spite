@@ -111,7 +111,7 @@ func read_the_definitions() {
 
 func count_a_definition(register: Integer) {
     var count = definition_counts[register]
-    crash count is Integer
+    crash count.class == Integer
     definition_counts[register] = count + 1
 }
 
@@ -214,7 +214,7 @@ func join_the_copies() {
         room_now = Dictionary<Integer, Boolean>()
         if follows {
             var entering = holding_the_room[block_index]
-            crash entering is Dictionary<Integer, Boolean>
+            crash entering.class == Dictionary<Integer, Boolean>
             room_now = entering.copy()
         }
         var index = 0
@@ -330,7 +330,7 @@ func meet_the_room(block_index: Integer, visited: List<Boolean>): Boolean {
     var changed = visited[block_index] != true
     visited[block_index] = true
     var before = holding_the_room[block_index]
-    crash before is Dictionary<Integer, Boolean>
+    crash before.class == Dictionary<Integer, Boolean>
     if not same_holders(before, held) {
         changed = true
     }
@@ -340,7 +340,7 @@ func meet_the_room(block_index: Integer, visited: List<Boolean>): Boolean {
 
 func room_leaving(block_index: Integer): Dictionary<Integer, Boolean> {
     var entering = holding_the_room[block_index]
-    crash entering is Dictionary<Integer, Boolean>
+    crash entering.class == Dictionary<Integer, Boolean>
     var held = entering.copy()
     var block = function.blocks[block_index]
     crash block
@@ -430,7 +430,7 @@ func note_an_allocated_class(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Allocate
     var root = facts.root_of(instruction.target)
     var earlier = facts.allocation_classes[root]
-    crash earlier is Integer
+    crash earlier.class == Integer
     if earlier == 0 {
         facts.allocation_classes[root] = instruction.class_id
     } else if earlier != instruction.class_id {
@@ -442,7 +442,7 @@ func note_an_allocated_class(instruction: Compiler.Instruction) {
     }
     wordless_roots[root] = true
     var known = class_ids[root]
-    crash known is Long
+    crash known.class == Long
     var class_number: Long = instruction.class_id
     if worded_roots[root] == true or known != -1 and known != class_number {
         class_ids[root] = -2
@@ -558,11 +558,11 @@ func study_an_allocation(allocate: LowIntermediaryRepresentation.Instructions.Al
         return
     }
     var value = facts.constant_values[allocate.size]
-    crash value is Long
+    crash value.class == Long
     var size: Integer? = value
-    crash size is Integer
+    crash size.class == Integer
     var earlier = facts.allocation_sizes[root]
-    crash earlier is Integer
+    crash earlier.class == Integer
     if earlier >= 0 and earlier != size {
         escaped[root] = true
     }
@@ -608,13 +608,13 @@ func note_the_class(root: Integer, stored: LowIntermediaryRepresentation.Instruc
         return
     }
     var known = class_ids[root]
-    crash known is Long
+    crash known.class == Long
     if stored.width != 'bits_64' or facts.constant_known[stored.source] != true {
         class_ids[root] = -2
         return
     }
     var value = facts.constant_values[stored.source]
-    crash value is Long
+    crash value.class == Long
     if known == -1 or known == value {
         class_ids[root] = value
         return
@@ -658,8 +658,8 @@ func note_a_field(root: Integer, offset: Integer, bytes: Integer, sign: Integer)
         var owner = facts.field_roots[index]
         var start = facts.field_offsets[index]
         var width = facts.field_widths[index]
-        crash start is Integer
-        crash width is Integer
+        crash start.class == Integer
+        crash width.class == Integer
         if owner == root {
             if start == offset and width == bytes {
                 widen_the_sign(index, sign)
@@ -676,13 +676,13 @@ func note_a_field(root: Integer, offset: Integer, bytes: Integer, sign: Integer)
     facts.field_widths.append(bytes)
     facts.field_signs.append(sign)
     var count = facts.field_counts[root]
-    crash count is Integer
+    crash count.class == Integer
     facts.field_counts[root] = count + 1
 }
 
 func widen_the_sign(index: Integer, sign: Integer) {
     var known = facts.field_signs[index]
-    crash known is Integer
+    crash known.class == Integer
     fallback sign != 0 and known != sign
     if known == 0 {
         facts.field_signs[index] = sign
@@ -709,12 +709,12 @@ func choose_a_mode(root: Integer) {
     }
     fallback fields_fit(root)
     var class_id = class_ids[root]
-    crash class_id is Long
+    crash class_id.class == Long
     fallback class_id >= 0
     var class_number: Integer? = class_id
-    crash class_number is Integer
+    crash class_number.class == Integer
     var free_key = program.free_keys[class_number]
-    fallback free_key is String
+    fallback free_key.class == String
     if free_key == "_free_Buffer" {
         choose_a_room_for_bytes(root)
         return
@@ -738,7 +738,7 @@ func choose_a_mode(root: Integer) {
         return
     }
     var size = facts.allocation_sizes[root]
-    crash size is Integer
+    crash size.class == Integer
     fallback is_plain and size <= largest_room and not is_returned
     if one_at_a_time or not flow.allocates_in_a_loop(function, members) {
         facts.modes[root] = 3
@@ -749,7 +749,7 @@ func choose_a_mode(root: Integer) {
 func choose_a_room_for_bytes(root: Integer) {
     fallback program.buffer_inside_flag >= 0 and returned[root] != true
     var size = facts.allocation_sizes[root]
-    crash size is Integer
+    crash size.class == Integer
     fallback size <= largest_room and not flagged_by_its_function(root)
     var members = members_of(root)
     if flow.holds_one_at_a_time(function, members) or not flow.allocates_in_a_loop(function, members) {
@@ -761,7 +761,7 @@ func choose_a_room_for_bytes(root: Integer) {
 # ../../../OPTIMIZATIONS.md#a-short-text-that-never-leaves-its-function-lives-in-the-frame
 func choose_a_room_for_a_text(root: Integer) {
     var class_id = class_ids[root]
-    crash class_id is Long
+    crash class_id.class == Long
     var text_class: Long = program.text_class_id
     fallback returned[root] != true and class_id == text_class
     fallback marks_its_place_bytewise(root) and keeping.keeps_no_text_buffer(program)
@@ -856,7 +856,7 @@ func text_of(register: Integer): Integer {
         return root
     }
     var known = derived_from[root]
-    crash known is Integer
+    crash known.class == Integer
     return known
 }
 
@@ -864,7 +864,7 @@ func derived_text_of(register: Integer): Integer {
     fallback register >= 0 and register < facts.register_total
     var root = facts.root_of(register)
     var known = derived_from[root]
-    crash known is Integer
+    crash known.class == Integer
     return known
 }
 
@@ -873,7 +873,7 @@ func settle_the_freeing_calls() {
     while index < freeing_calls.count {
         var call = freeing_calls[index]
         var argument = call.arguments[0]
-        crash argument is Integer
+        crash argument.class == Integer
         var root = facts.root_of(argument)
         if texts[root] != true {
             study_the_arguments(call)
@@ -972,8 +972,8 @@ func marks_its_place_bytewise(root: Integer): Boolean {
         var owner = facts.field_roots[index]
         var start = facts.field_offsets[index]
         var width = facts.field_widths[index]
-        crash start is Integer
-        crash width is Integer
+        crash start.class == Integer
+        crash width.class == Integer
         var covers = owner == root and start <= flag and flag < start + width
         fallback not covers or start == flag and width == 1
         index = index + 1
@@ -987,8 +987,8 @@ func flagged_by_its_function(root: Integer): Boolean {
         var owner = facts.field_roots[index]
         var start = facts.field_offsets[index]
         var width = facts.field_widths[index]
-        crash start is Integer
-        crash width is Integer
+        crash start.class == Integer
+        crash width.class == Integer
         var flag = program.buffer_inside_flag
         if owner == root and start <= flag + 1 and flag < start + width {
             return true
@@ -1011,14 +1011,14 @@ func members_of(root: Integer): List<Boolean> {
 
 func fields_fit(root: Integer): Boolean {
     var size = facts.allocation_sizes[root]
-    crash size is Integer
+    crash size.class == Integer
     var index = 0
     while index < facts.field_roots.count {
         var owner = facts.field_roots[index]
         var start = facts.field_offsets[index]
         var width = facts.field_widths[index]
-        crash start is Integer
-        crash width is Integer
+        crash start.class == Integer
+        crash width.class == Integer
         fallback owner != root or start >= 0 and start + width <= size
         index = index + 1
     }
@@ -1027,7 +1027,7 @@ func fields_fit(root: Integer): Boolean {
 
 func fits_in_registers(root: Integer): Boolean {
     var count = facts.field_counts[root]
-    crash count is Integer
+    crash count.class == Integer
     fallback count <= largest_field_count
     var index = 0
     while index < facts.field_roots.count {
@@ -1105,7 +1105,7 @@ func inlined_children(freeing: LowIntermediaryRepresentation.LowFunction, childr
 func children_left_pending(freeing: LowIntermediaryRepresentation.LowFunction, children: List<Integer>): Boolean {
     var length = freeing.key.length
     var class_key = freeing.key.slice(6, length)
-    crash class_key is String
+    crash class_key.class == String
     var onto = keeping.function_named("_free_onto_{class_key}")
     fallback onto
     return inlined_children(onto, children)

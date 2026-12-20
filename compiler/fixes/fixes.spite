@@ -110,7 +110,7 @@ func tree_as_written(built: AbstractSyntaxTree.Shapes.SourceFile): AbstractSynta
         return held
     }
     var text = read_texts[built.path]
-    fallback text is String
+    fallback text.class == String
     var reading = AbstractSyntaxTree.TextReading(built.path, built.namespace)
     var tree = reading.tree_of(text)
     tree.take_the_singleton_marks(built)
@@ -432,17 +432,17 @@ func rests_on_a_narrowing(changes_before: Integer, problems_before: Integer, ren
 func a_narrowing_was_taken_back() {
     while not resting_changes.is_empty {
         var change_index = resting_changes.remove_last()
-        crash change_index is Integer
+        crash change_index.class == Integer
         later_changes.remove_at(change_index)
     }
     while not resting_problems.is_empty {
         var problem_index = resting_problems.remove_last()
-        crash problem_index is Integer
+        crash problem_index.class == Integer
         later_problems.remove_at(problem_index)
     }
     while not resting_renamings.is_empty {
         var renaming_index = resting_renamings.remove_last()
-        crash renaming_index is Integer
+        crash renaming_index.class == Integer
         later_renamings.remove_at(renaming_index)
     }
 }
@@ -488,7 +488,7 @@ func run() {
     while index < trees.count {
         var tree = trees[index]
         var text = texts[index]
-        crash text is String
+        crash text.class == String
         save(tree.path, text)
         index = index + 1
     }
@@ -564,7 +564,7 @@ func remove_when_empty(path: String) {
     crash folder_path
     var folder = Directory(folder_path)
     var entries = folder.entries()
-    fallback entries is List<Directory.Entry> and entries.is_empty
+    fallback entries.class == List<Directory.Entry> and entries.is_empty
     var removed = folder.remove_all()
     var removing = CommandLine.Attempt(path, removed)
     var writable = Validators.CommandLine.WritableFile.Validator()
@@ -735,13 +735,13 @@ func unchanged_file_answer(path: String, current: String?): Validators.Answer {
 # ../../../spite_documentation/compiler.md#formatting
 func edit_before_writing(file: File) {
     var editor_path = program.environment(edit_name)
-    fallback editor_path is String
+    fallback editor_path.class == String
     fallback restarts_so_far() == 0
     var source_path: Path? = editor_path
     crash source_path
     var source = File(source_path)
     var edited = source.read_as_string()
-    crash edited is String
+    crash edited.class == String
     var written = file.write_string(edited)
     crash written
 }
@@ -783,7 +783,7 @@ func restart_the_compile(cause: String) {
     }
     crash not keeps_coming_back
     var path = program.executable_path()
-    crash path is String
+    crash path.class == String
     var given = environment.given_flags
     var compiling = Process(path, given)
     compiling.environment_variables[restarts_name] = restarts
@@ -794,14 +794,14 @@ func restart_the_compile(cause: String) {
     var runnable = Validators.CommandLine.RunnableProgram.Validator()
     var runnable_answer = runnable.check(path, answered)
     runnable_answer.tell()
-    crash answered is Integer
+    crash answered.class == Integer
     program.exit(answered)
 }
 
 func restarts_so_far(): Integer {
     var written = program.environment(restarts_name)
-    fallback written is String
+    fallback written.class == String
     var counted: Integer? = written
-    crash counted is Integer
+    crash counted.class == Integer
     return counted
 }

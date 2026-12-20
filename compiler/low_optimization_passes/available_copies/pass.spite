@@ -169,7 +169,7 @@ func inverted_compare(
 func is_zero(register: Integer): Boolean {
     fallback definition_counts[register] == 1 and constant_known[register] == true
     var value = constant_values[register]
-    crash value is Long
+    crash value.class == Long
     return value == 0
 }
 
@@ -224,11 +224,11 @@ func fold_the_steady_constants() {
     while index < total {
         var state = steady_states[index]
         var count = definition_counts[index]
-        crash state is Integer
-        crash count is Integer
+        crash state.class == Integer
+        crash count.class == Integer
         if state == 1 and count > 1 {
             var value = steady_values[index]
-            crash value is Long
+            crash value.class == Long
             var held = register_total
             register_total = register_total + 1
             var constant = LowIntermediaryRepresentation.Instructions.Constant(held, value)
@@ -282,17 +282,17 @@ func follow_a_steady_copy(target: Integer, source: Integer): Boolean {
         return meet_a_steady(target, 2, 0)
     }
     var state = steady_states[source]
-    crash state is Integer
+    crash state.class == Integer
     fallback state != 0
     var value = steady_values[source]
-    crash value is Long
+    crash value.class == Long
     return meet_a_steady(target, state, value)
 }
 
 func meet_a_steady(register: Integer, state: Integer, value: Long): Boolean {
     fallback register >= 0
     var known = steady_states[register]
-    crash known is Integer
+    crash known.class == Integer
     fallback known != 2
     if known == 0 {
         steady_states[register] = state
@@ -304,7 +304,7 @@ func meet_a_steady(register: Integer, state: Integer, value: Long): Boolean {
         return true
     }
     var before = steady_values[register]
-    crash before is Long
+    crash before.class == Long
     fallback before != value
     steady_states[register] = 2
     return true
@@ -431,12 +431,12 @@ func falls_through(block: LowIntermediaryRepresentation.LowBlock): Boolean {
 
 func move_the_edges(block_index: Integer, next: Integer) {
     var leaving = edges.successors[next]
-    crash leaving is List<Integer>
+    crash leaving.class == List<Integer>
     var index = 0
     while index < leaving.count {
         var successor = leaving[index]
         var arriving = edges.predecessors[successor]
-        crash arriving is List<Integer>
+        crash arriving.class == List<Integer>
         var position = 0
         while position < arriving.count {
             if arriving[position] == next {
@@ -473,7 +473,7 @@ func count_a_definition(instruction: Compiler.Instruction) {
     while index < operands.defines.count {
         var register = operands.defines[index]
         var count = definition_counts[register]
-        crash count is Integer
+        crash count.class == Integer
         definition_counts[register] = count + 1
         index = index + 1
     }
@@ -485,7 +485,7 @@ func note_a_definition(instruction: Compiler.Instruction) {
     while used < operands.uses.count {
         var reader = operands.uses[used]
         var readings = reading_counts[reader]
-        crash readings is Integer
+        crash readings.class == Integer
         reading_counts[reader] = readings + 1
         used = used + 1
     }
@@ -493,7 +493,7 @@ func note_a_definition(instruction: Compiler.Instruction) {
     while index < operands.defines.count {
         var register = operands.defines[index]
         var count = definition_counts[register]
-        crash count is Integer
+        crash count.class == Integer
         definition_counts[register] = count + 1
         if not is_narrow(instruction) {
             narrow[register] = false
@@ -577,7 +577,7 @@ func unmasked_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions.
 func is_the_low_mask(register: Integer): Boolean {
     fallback definition_counts[register] == 1 and constant_known[register] == true
     var value = constant_values[register]
-    crash value is Long
+    crash value.class == Long
     return value == _low_32_bits_mask
 }
 
@@ -619,13 +619,13 @@ func number_the_copy(target: Integer, source: Integer) {
     copy_targets.append(target)
     copy_sources.append(source)
     var by_target = touching[target]
-    crash by_target is List<Integer>
+    crash by_target.class == List<Integer>
     by_target.append(number)
     var by_source = touching[source]
-    crash by_source is List<Integer>
+    crash by_source.class == List<Integer>
     by_source.append(number)
     var targeted = targeting[target]
-    crash targeted is List<Integer>
+    crash targeted.class == List<Integer>
     targeted.append(number)
 }
 
@@ -634,8 +634,8 @@ func is_reversed(target: Integer, source: Integer): Boolean {
     fallback source >= function.parameter_count
     var target_count = definition_counts[target]
     var source_count = definition_counts[source]
-    crash target_count is Integer
-    crash source_count is Integer
+    crash target_count.class == Integer
+    crash source_count.class == Integer
     return target_count > 1 and source_count == 1
 }
 
@@ -671,7 +671,7 @@ func find_the_available() {
 func gather_the_entering(block_index: Integer) {
     var word = 0
     var arriving = edges.predecessors[block_index]
-    crash arriving is List<Integer>
+    crash arriving.class == List<Integer>
     var start: Long = 0
     if block_index != 0 and edges.is_reachable(block_index) {
         start = start.bits_inverted
@@ -697,8 +697,8 @@ func meet_the_leaving(predecessor: Integer) {
     while word < word_count {
         var mine = current[word]
         var theirs = leaving[base + word]
-        crash mine is Long
-        crash theirs is Long
+        crash mine.class == Long
+        crash theirs.class == Long
         current[word] = mine.bits_and(theirs)
         word = word + 1
     }
@@ -720,8 +720,8 @@ func walk_forward(block_index: Integer): Boolean {
     while word < word_count {
         var now = current[word]
         var before = leaving[base + word]
-        crash now is Long
-        crash before is Long
+        crash now.class == Long
+        crash before.class == Long
         if now != before {
             leaving[base + word] = now
             changed = true
@@ -737,7 +737,7 @@ func pass_over(instruction: Compiler.Instruction) {
     while index < operands.defines.count {
         var register = operands.defines[index]
         var touched = touching[register]
-        crash touched is List<Integer>
+        crash touched.class == List<Integer>
         touched.each(clear_a_copy)
         index = index + 1
     }
@@ -748,7 +748,7 @@ func pass_over(instruction: Compiler.Instruction) {
             var key: Long = target
             key = key * 1048576 + source
             var number = copy_numbers[key]
-            if number is Integer {
+            if number.class == Integer {
                 mark_a_copy(number)
             }
         }
@@ -781,9 +781,9 @@ func read_back(instruction: Compiler.Instruction) {
     while index < used.count {
         var register = used[index]
         var found = reversed_sources.index_of(register)
-        if found is Integer and not changed.contains(register) {
+        if found.class == Integer and not changed.contains(register) {
             var target = reversed_targets[found]
-            crash target is Integer
+            crash target.class == Integer
             renaming.renames[register] = target
             changed.append(register)
         }
@@ -869,13 +869,13 @@ func held_source(register: Integer): Integer {
 
 func available_source(register: Integer): Integer {
     var targeted = targeting[register]
-    crash targeted is List<Integer>
+    crash targeted.class == List<Integer>
     var index = 0
     while index < targeted.count {
         var number = targeted[index]
         if is_set(number) {
             var source = copy_sources[number]
-            crash source is Integer
+            crash source.class == Integer
             return source
         }
         index = index + 1
@@ -887,7 +887,7 @@ func is_set(number: Integer): Boolean {
     var word = number / 64
     var bit = number - word * 64
     var value = current[word]
-    crash value is Long
+    crash value.class == Long
     var mask: Long = 1
     mask = mask.shifted_left(bit)
     return value.bits_and(mask) != 0
@@ -897,7 +897,7 @@ func mark_a_copy(number: Integer) {
     var word = number / 64
     var bit = number - word * 64
     var value = current[word]
-    crash value is Long
+    crash value.class == Long
     var mask: Long = 1
     mask = mask.shifted_left(bit)
     current[word] = value.bits_or(mask)
@@ -907,7 +907,7 @@ func clear_a_copy(number: Integer) {
     var word = number / 64
     var bit = number - word * 64
     var value = current[word]
-    crash value is Long
+    crash value.class == Long
     var mask: Long = 1
     mask = mask.shifted_left(bit)
     var inverted = mask.bits_inverted

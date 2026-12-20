@@ -145,7 +145,7 @@ func check_a_direct_call(
     while index < call.arguments.count {
         var argument = call.arguments[index]
         var shown = shown_types[index]
-        crash shown is String
+        crash shown.class == String
         var plain = plain_name(shown)
         var name = argument_name_of(argument, plain, index)
         declared_arguments.append("DynamicLibrary.Argument(\"{name}\", {plain})")
@@ -268,7 +268,7 @@ func check_a_callback(
     while index < signature.parameters.count {
         var parameter = signature.parameters[index]
         var name = names[index]
-        crash name is String
+        crash name.class == String
         if not is_a_c_number(parameter) {
             var shown = context.shown(parameter)
             return a_callback_parameter(context, written, name, shown)
@@ -320,7 +320,7 @@ func check_a_written_place(
     context: HighIntermediaryRepresentation.Building.Context,
     place: String?,
 ): Validators.Answer {
-    if not place is String {
+    if place.class != String {
         return an_unnamed_callback(context)
     }
     var is_known = place == "no_context" or place == "context_first" or place == "context_last"

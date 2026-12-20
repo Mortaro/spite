@@ -18,17 +18,17 @@ func item_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Comp
     var target = index.target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var name = values.known_key_name_of(index.index)
-    if name is String {
+    if name.class == String {
         return item_named(index, target, name)
     }
     fallback values.is_a_number_literal(index.index)
     var described = nested_owner_of(target)
-    fallback described is String
+    fallback described.class == String
     var position = constants.known_of(index.index)
     fallback position and position.kind == 'number'
     fallback position.number >= 0
     var at: Integer? = position.number
-    crash at is Integer
+    crash at.class == Integer
     var listed = constants.nested_classes_up_to(described, at + 1)
     fallback at < listed.items.count
     var item = listed.items[at]
@@ -40,7 +40,7 @@ func first_item(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression):
     var target = callee.target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var described = nested_owner_of(target)
-    fallback described is String
+    fallback described.class == String
     var listed = constants.nested_classes_up_to(described, 1)
     fallback listed.items.first
     var present = constants.value_of_any(listed.items.first)
@@ -54,7 +54,7 @@ func emptiness(target: Compiler.Expression?): Model.KnownValue? {
     fallback target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var described = nested_owner_of(target)
-    fallback described is String
+    fallback described.class == String
     var listed = constants.nested_classes_up_to(described, 1)
     var is_empty = listed.items.is_empty
     var answer = constants.truth(is_empty, false)
@@ -97,7 +97,7 @@ func nested_item_named(
     name: String,
 ): Model.KnownValue? {
     var described = nested_owner_of(target)
-    fallback described is String
+    fallback described.class == String
     var nested = context.resolver.state.symbols.map.nested_classes_of(described)
     var machinery = Symbols.MachineryNames()
     var index = 0
@@ -155,7 +155,7 @@ func is_listed_as(model: Model.ClassModel, name: String, folder_map: Mapping.Fol
 
 func may_be_named(class_file: Mapping.ClassFile, name: String): Boolean {
     var segments = class_file.namespace.split(".")
-    fallback segments.last is String
+    fallback segments.last.class == String
     var lowered = segments.last.lower_case
     return lowered == name.lower_case
 }

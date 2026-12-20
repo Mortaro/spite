@@ -55,7 +55,7 @@ func hear_the_group_of(value: Compiler.Value?, function_key: String, heard: List
     fallback place != nothing
     var leader = leader_of(place)
     var listening = heard_by_group[leader]
-    fallback listening is List<String>
+    fallback listening.class == List<String>
     var index = 0
     while index < listening.count {
         var key = listening[index]
@@ -453,7 +453,7 @@ func walk_a_shape_call(call: Values.ShapeCall): String {
     if member.starts_with("get_") or member.starts_with("set_") {
         var member_length = member.length
         var bare = member.slice(4, member_length)
-        crash bare is String
+        crash bare.class == String
         escape_the_fillers(call.shape.key, bare)
     }
     fallback is_a_collection(call.value_type)
@@ -529,7 +529,7 @@ func is_a_subscription_argument(argument: Compiler.Value, key: String): Boolean 
     fallback argument.class == Values.Function.Value
     var parts = key.split(".")
     var name = parts.last
-    crash name is String
+    crash name.class == String
     return name == "subscribe" or name == "unsubscribe"
 }
 
@@ -855,7 +855,7 @@ func note_a_made_local(name: String, value: Compiler.Value?, made: List<String>)
     }
     fallback not is_made
     var place = made.index_of(name)
-    fallback place is Integer
+    fallback place.class == Integer
     made.remove_at(place)
 }
 
@@ -934,7 +934,7 @@ func escape(place: String) {
 func leader_of(place: String): String {
     var found = place
     var above = leaders[found]
-    while above is String and above != found {
+    while above.class == String and above != found {
         found = above
         above = leaders[found]
     }
@@ -964,7 +964,7 @@ func decide_the_subscribers() {
     while index < subscribed.count {
         var key = subscribed[index]
         var receiver = subscribed_on[index]
-        crash receiver is String
+        crash receiver.class == String
         var leader = leader_of(receiver)
         var is_a_place = receiver != nothing and receiver != unknown and receiver != fresh
         var is_kept = is_a_place and not escaped_leaders.contains(leader)
@@ -977,7 +977,7 @@ func decide_the_subscribers() {
     while index < subscribed.count {
         var key = subscribed[index]
         var receiver = subscribed_on[index]
-        crash receiver is String
+        crash receiver.class == String
         if not refused.contains(key) {
             confine(key, receiver)
         }
@@ -993,7 +993,7 @@ func confine(key: String, receiver: String) {
         heard_by_group[leader] = none_heard
     }
     var heard = heard_by_group[leader]
-    crash heard is List<String>
+    crash heard.class == List<String>
     if not heard.contains(key) {
         heard.append(key)
     }

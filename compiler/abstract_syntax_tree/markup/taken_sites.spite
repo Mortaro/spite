@@ -125,7 +125,7 @@ func taking_lines(site: String, tag: String, key: String): List<String> {
     lines.append("    {site}_kept = {kept}.turned()")
     lines.append("}")
     lines.append("var {site}_place = -1")
-    lines.append("if {site}_kept is List<{tag}> \{")
+    lines.append("if {site}_kept.class == List<{tag}> \{")
     if key.is_empty {
         lines.append("    {site}_place = {site}_kept.count - 1")
     } else {
@@ -136,13 +136,13 @@ func taking_lines(site: String, tag: String, key: String): List<String> {
     lines.append("if {site}_place >= 0 and {kept} \{")
     lines.append("    {site}_made = {kept}.take({site}_place)")
     lines.append("}")
-    lines.append("if not {site}_made is {tag} \{")
+    lines.append("if {site}_made.class != {tag} \{")
     lines.append("    {site}_made = {tag}()")
     lines.append("    if {kept} \{")
     lines.append("        {kept}.keep({site}_made)")
     lines.append("    }")
     lines.append("}")
-    lines.append("crash {site}_made is {tag}")
+    lines.append("crash {site}_made.class == {tag}")
     return lines
 }
 
@@ -172,7 +172,7 @@ func add_the_members() {
     while index < sites.count {
         var site = sites[index]
         var tag = tags[index]
-        crash tag is String
+        crash tag.class == String
         lines.append("var _taken_{site}: {taken_class}<{tag}>? = null")
         index = index + 1
     }

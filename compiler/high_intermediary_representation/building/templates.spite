@@ -338,7 +338,7 @@ func walked_place_in(function: Model.FunctionModel, written: List<Compiler.Expre
 
 func names_the_walked(written: Compiler.Expression?, walked_name: String): Boolean {
     if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return written.name == walked_name and not context.scope.internal_name_of(walked_name) is String
+        return written.name == walked_name and context.scope.internal_name_of(walked_name).class != String
     }
     return false
 }
@@ -439,7 +439,7 @@ func constant_index_name(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpre
     }
     fallback lists_attributes
     var key = values.key_name_of(named)
-    if key is String {
+    if key.class == String {
         return key
     }
     return ""
@@ -464,7 +464,7 @@ func constant_attribute_owner_of(target: Compiler.Expression?): String {
     var path = values.class_path_of(target)
     fallback not path.is_empty
     var described = questions.constant_class_of(target)
-    fallback described is String
+    fallback described.class == String
     var model = context.program.class_named(described)
     fallback model
     return model.key
@@ -514,7 +514,7 @@ func untried_match(template: Model.FunctionModel, name: String, tried: List<Mode
         index = index + 1
     }
     var matched = template_match(template, name)
-    fallback matched is String
+    fallback matched.class == String
     return matched
 }
 
@@ -540,7 +540,7 @@ func specialized_for(owner: Model.ClassModel, template: Model.FunctionModel, nam
     var binding = context.current_function.binding_or_empty
     var bound_pattern = binding.pattern_or_empty
     var matched = template_match(template, name)
-    fallback matched is String
+    fallback matched.class == String
     var member_owner = values.owner_of_a_template(template, owner, name)
     fallback member_owner
     var written_owner: Model.Type = member_owner
@@ -567,8 +567,8 @@ func bound_parameters(template: Model.FunctionModel, owner_type: Model.Type): Mo
     var parts = owner_type.name.split("|")
     var class_key = parts[0]
     var function_part = parts[1]
-    crash class_key is String
-    crash function_part is String
+    crash class_key.class == String
+    crash function_part.class == String
     var word = values.walked_word(template)
     var words = function_part.split("_")
     if words.contains(word) {
@@ -605,8 +605,8 @@ func pattern_names(template: Model.FunctionModel, pattern: Model.Type): List<Str
     var parts = pattern.name.split("|")
     var class_key = parts[0]
     var function_part = parts[1]
-    crash class_key is String
-    crash function_part is String
+    crash class_key.class == String
+    crash function_part.class == String
     var word = values.walked_word(template)
     var walked_class = context.program.class_named(class_key)
     crash walked_class
@@ -632,7 +632,7 @@ func hole_of(function: Model.FunctionModel, function_part: String, word: String)
 func hole_in(name: String, function_part: String, word: String): String {
     var words = function_part.split("_")
     var place = words.index_of(word)
-    fallback place is Integer
+    fallback place.class == Integer
     var before = List<String>()
     var after = List<String>()
     var word_index = 0
@@ -660,7 +660,7 @@ func hole_in(name: String, function_part: String, word: String): String {
     var prefix_length = prefix.length
     var middle_end = name.length - suffix.length
     var sliced = name.slice(prefix_length, middle_end)
-    crash sliced is String
+    crash sliced.class == String
     return sliced
 }
 
@@ -673,19 +673,19 @@ func specialized_over_a_pattern(
 ): Model.FunctionModel? {
     var match_parts = match.split("|")
     var written = match_parts[0]
-    crash written is String
+    crash written.class == String
     var parts = pattern.name.split("|")
     var class_key = parts[0]
     var function_part = parts[1]
-    crash class_key is String
-    crash function_part is String
+    crash class_key.class == String
+    crash function_part.class == String
     var word = values.walked_word(template)
     var holes = pattern_names(template, pattern)
     var place = holes.index_of(written)
     var bound_function = replaced_word(function_part, word, written)
     var walked_class = context.program.class_named(class_key)
     crash walked_class
-    fallback place is Integer or not walks_by_the_name(template, name)
+    fallback place.class == Integer or not walks_by_the_name(template, name)
     var fitting = fitting_names(word, function_part, holes)
     var rule = Validators.NameResolution.TemplateRange.Validator()
     var rule_answer = rule.check_a_matched_hole(
@@ -704,7 +704,7 @@ func specialized_over_a_pattern(
         bound_function,
     )
     rule_answer.tell()
-    crash place is Integer
+    crash place.class == Integer
     var symbol = context.resolver.types.walked_name_type()
     var pattern = Model.BoundPattern(function_part, bound_function, class_key, true)
     var template_index = template.template_index()
@@ -793,7 +793,7 @@ func specialized_over_a_class(
     var element_class = context.class_of(owner_type)
     var match_parts = match.split("|")
     var written = match_parts[0]
-    crash written is String
+    crash written.class == String
     var is_plural = match_parts.count > 1
     if is_plural {
         judge_a_plural(template, element_class, name, written)
@@ -983,7 +983,7 @@ func specialized_over_an_enum_value(
     )
     context.tell(template_member_answer)
     var chosen = holders.first
-    fallback chosen is String
+    fallback chosen.class == String
     var chosen_type = enum_type_of_member(element_class, chosen)
     var is_a_function = not element_class.attribute_named(chosen)
     var boolean = context.boolean()
@@ -1018,9 +1018,9 @@ func specialized_over_an_enum_value(
 func compared_with_the_value(enum_type: Model.Type, written: String): Model.ComparedValue {
     var enumeration = values.enum_model_of(enum_type)
     var place = enumeration.values.index_of(written)
-    crash place is Integer
+    crash place.class == Integer
     var number = enumeration.numbers[place]
-    crash number is Long
+    crash number.class == Long
     return Model.ComparedValue(enum_type, number)
 }
 
@@ -1035,7 +1035,7 @@ func specialized_over_a_shape(
     crash shape
     var parts = match.split("|")
     var written = parts[0]
-    crash written is String
+    crash written.class == String
     var is_plural = parts.count > 1
     var candidates = values.singular_candidates(written, is_plural)
     var index = 0
@@ -1096,7 +1096,7 @@ func specialized_over_a_union(
     var questions = Questions(context, values)
     var parts = match.split("|")
     var written = parts[0]
-    crash written is String
+    crash written.class == String
     var is_plural = parts.count > 1
     var candidates = values.singular_candidates(written, is_plural)
     var index = 0
@@ -1149,7 +1149,7 @@ func split_words(written: String, start: Integer, end: Integer): String {
     var index = start
     while index < end {
         var word = words[index]
-        crash word is String
+        crash word.class == String
         kept.append(word)
         index = index + 1
     }
@@ -1303,7 +1303,7 @@ func union_enum_value(
         if read_name.starts_with("get_") {
             var length = read_name.length
             var sliced_read_name = read_name.slice(4, length)
-            crash sliced_read_name is String
+            crash sliced_read_name.class == String
             read_name = sliced_read_name
         }
         var answered = union_member_name(owner_type, read_name)
@@ -1378,10 +1378,10 @@ func specialized_over_values(
 ): Model.FunctionModel? {
     var parts = match.split("|")
     var written = parts[0]
-    crash written is String
+    crash written.class == String
     var enumeration = values.enum_model_of(owner_type)
     var index = enumeration.values.index_of(written)
-    fallback index is Integer
+    fallback index.class == Integer
     var template_index = template.template_index()
     var bound = Model.TemplateBinding(template_index, written, owner_type, false, index, "", "", null, null)
     var made = context.resolver.reading.specialized(
@@ -1407,7 +1407,7 @@ func specialized_over_parameters(
 ): Model.FunctionModel? {
     var parts = match.split("|")
     var written = parts[0]
-    crash written is String
+    crash written.class == String
     var walked = context.resolver.owners.function_of_parameters(owner_type)
     fallback walked
     var copy_key = parameters_copy_key(template, written, pattern, owner_type)
@@ -1473,11 +1473,11 @@ func template_match(template: Model.FunctionModel, name: String): String? {
     var words = template.name.split("_")
     var place = words.index_of(parameter.name)
     var is_plural = false
-    if not place is Integer {
+    if place.class != Integer {
         place = words.index_of("{parameter.name}s")
         is_plural = true
     }
-    crash place is Integer
+    crash place.class == Integer
     var before = List<String>()
     var after = List<String>()
     var word_index = 0
@@ -1505,7 +1505,7 @@ func template_match(template: Model.FunctionModel, name: String): String? {
     var prefix_length = prefix.length
     var middle_end = name.length - suffix.length
     var written = name.slice(prefix_length, middle_end)
-    crash written is String
+    crash written.class == String
     if is_plural {
         return "{written}|plural"
     }
@@ -1553,7 +1553,7 @@ func walks_by_the_name(template: Model.FunctionModel, name: String): Boolean {
     if word.ends_with("y") {
         var length = word.length
         var stem = word.slice(0, length - 1)
-        crash stem is String
+        crash stem.class == String
         plurals.append("{stem}ies")
     }
     var index = 0
@@ -1688,7 +1688,7 @@ func check_the_plural(name: String, written: String, member: String) {
     if member.starts_with("get_") {
         var length = member.length
         var sliced_shown_member = member.slice(4, length)
-        crash sliced_shown_member is String
+        crash sliced_shown_member.class == String
         shown_member = sliced_shown_member
     }
     var plural = naming.plural_of(shown_member)

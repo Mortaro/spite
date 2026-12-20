@@ -252,7 +252,7 @@ func attribute_read(read: HighIntermediaryRepresentation.Values.AttributeRead): 
 
 func chunks_of(class_key: String): Dictionary<String, List<Compiler.Statement>> {
     var known = default_chunks[class_key]
-    if known is Dictionary<String, List<Compiler.Statement>> {
+    if known.class == Dictionary<String, List<Compiler.Statement>> {
         return known
     }
     var chunks = Dictionary<String, List<Compiler.Statement>>()
@@ -276,7 +276,7 @@ func chunks_of(class_key: String): Dictionary<String, List<Compiler.Statement>> 
 func attribute_default(object: HeldObject, name: String): Held {
     var chunks = chunks_of(object.class_key)
     var chunk = chunks[name]
-    if not chunk is List<Compiler.Statement> {
+    if chunk.class != List<Compiler.Statement> {
         return given_up()
     }
     var caller = frame
@@ -620,7 +620,7 @@ func enum_text(asked: HighIntermediaryRepresentation.Values.EnumText): Held {
     while index < asked.enumeration.numbers.count {
         if asked.enumeration.numbers[index] == number.whole {
             var name = asked.enumeration.values[index]
-            if not name is String {
+            if name.class != String {
                 return given_up()
             }
             return text_held(name)
@@ -638,11 +638,11 @@ func enum_from_text(asked: HighIntermediaryRepresentation.Values.EnumFromText): 
     }
     var written = intrinsics.text_of(object)
     var place = asked.enumeration.values.index_of(written)
-    if not place is Integer {
+    if place.class != Integer {
         return Held('absent')
     }
     var number = asked.enumeration.numbers[place]
-    if not number is Long {
+    if number.class != Long {
         return given_up()
     }
     return numbers.whole_held(number)

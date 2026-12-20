@@ -34,7 +34,7 @@ func check(
     while index < walks.count {
         var walk = walks[index]
         var name = class_names[index]
-        crash name is String
+        crash name.class == String
         collect_presets(walk, name)
         index = index + 1
     }
@@ -42,7 +42,7 @@ func check(
     while index < walks.count {
         var walk = walks[index]
         var name = class_names[index]
-        crash name is String
+        crash name.class == String
         check_walk(walk, name)
         index = index + 1
     }
@@ -271,7 +271,7 @@ func place_of(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression):
             var length = place.length
             var start = opening.length
             var built = place.slice(start, length)
-            crash built is String
+            crash built.class == String
             fallback found.is_empty or found == built
             found = built
         }
@@ -287,7 +287,7 @@ func exact_preset(text: String, placed: String): String {
     while index < decimal_preset_texts.count {
         var preset_text = decimal_preset_texts[index]
         var name = decimal_preset_names[index]
-        crash name is String
+        crash name.class == String
         var is_exact = name.starts_with("{placed}.") and is_written_exactly(text, preset_text)
         fallback not is_exact or found.is_empty or found == name
         if is_exact {
@@ -311,7 +311,7 @@ func is_written_exactly(written: String, preset: String): Boolean {
     var places_preset = preset_fraction.length
     fallback places_written >= places_preset and written_fraction.starts_with(preset_fraction)
     var tail = written_fraction.slice(places_preset, places_written)
-    crash tail is String
+    crash tail.class == String
     return tail.replace("0", "").is_empty
 }
 
@@ -321,7 +321,7 @@ func check_a_rewrite(table: Symbols.SymbolTable, index: Integer): Validators.Ans
     var words = exact_words[index]
     var preset = exact_presets[index]
     var literal = exact_literals[index]
-    crash walk and words is String and preset is String and literal
+    crash walk and words.class == String and preset.class == String and literal
     var held_path = walk.file.path
     var as_written = Symbols.FixesAsWritten(table)
     if as_written.may_fix_at(held_path, literal.line) {
@@ -331,7 +331,7 @@ func check_a_rewrite(table: Symbols.SymbolTable, index: Integer): Validators.Ans
     }
     var held_class = exact_classes[index]
     var function_name = exact_functions[index]
-    crash held_class is String and function_name is String
+    crash held_class.class == String and function_name.class == String
     var problem = Diagnostics.Problem(held_path, literal.line, words)
     problem.class_name = held_class
     problem.function_name = function_name
@@ -356,7 +356,7 @@ func matching_whole(text: String): String {
     var index = 0
     while index < whole_preset_texts.count {
         var name = whole_preset_names[index]
-        crash name is String
+        crash name.class == String
         if whole_preset_texts[index] == text {
             found.append(name)
         }
@@ -415,7 +415,7 @@ func matching(text: String, texts: List<String>, names: List<String>): String {
     while index < texts.count {
         var preset_text = texts[index]
         var name = names[index]
-        crash name is String
+        crash name.class == String
         if agrees(text, preset_text) and not found.contains(name) {
             found.append(name)
         }
@@ -438,11 +438,11 @@ func agrees(written: String, preset: String): Boolean {
     if places >= preset_fraction.length {
         var preset_places = preset_fraction.length
         var tail = written_fraction.slice(preset_places, places)
-        crash tail is String
+        crash tail.class == String
         return written_fraction.starts_with(preset_fraction) and tail.replace("0", "").is_empty
     }
     var cut = preset_fraction.slice(0, places)
-    crash cut is String
+    crash cut.class == String
     if cut == written_fraction {
         return true
     }

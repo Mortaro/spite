@@ -227,7 +227,6 @@ func declaration(): Compiler.Declaration {
         'equal_equal': return not_a_declaration()
         'not_equal': return not_a_declaration()
         'equal_equal_equal': return not_a_declaration()
-        'is': return not_a_declaration()
         'not_equal_equal': return not_a_declaration()
         'less': return not_a_declaration()
         'greater': return not_a_declaration()
@@ -687,7 +686,6 @@ func statement(): Compiler.WrittenStatement {
         'equal_equal': return simple_statement(start.line)
         'not_equal': return simple_statement(start.line)
         'equal_equal_equal': return simple_statement(start.line)
-        'is': return simple_statement(start.line)
         'not_equal_equal': return simple_statement(start.line)
         'less': return simple_statement(start.line)
         'greater': return simple_statement(start.line)
@@ -1068,26 +1066,10 @@ func comparison_expression(): Compiler.Expression {
         } else {
             step()
             var right = range_expression()
-            var made = binary_of(value, operator, right)
-            value = made
-            if operator == 'is' {
-                value = type_test_of(made)
-            }
+            value = binary_of(value, operator, right)
         }
     }
     return value
-}
-
-# ../../../../spite_documentation/control_flow.md#value-is-class
-func type_test_of(written: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression {
-    crash written.left and written.right
-    var asked = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(written.left, "class")
-    asked.line = written.line
-    asked.column = written.column
-    var made = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(asked, 'equal_equal', written.right)
-    made.line = written.line
-    made.column = written.column
-    return made
 }
 
 func comparison_operator(): AbstractSyntaxTree.Tokens.Token.Kind {
@@ -1100,7 +1082,6 @@ func comparison_operator(): AbstractSyntaxTree.Tokens.Token.Kind {
         'equal_equal': return kind
         'not_equal': return kind
         'equal_equal_equal': return kind
-        'is': return kind
         'not_equal_equal': return kind
         'less': return kind
         'greater': return kind
@@ -1278,7 +1259,6 @@ func after_primary(before: Compiler.Expression): Compiler.Expression? {
         'equal_equal': return null
         'not_equal': return null
         'equal_equal_equal': return null
-        'is': return null
         'not_equal_equal': return null
         'greater': return null
         'less_or_equal': return null
@@ -1529,7 +1509,6 @@ func primary_expression(): Compiler.Expression {
         'equal_equal': return unfit_value()
         'not_equal': return unfit_value()
         'equal_equal_equal': return unfit_value()
-        'is': return unfit_value()
         'not_equal_equal': return unfit_value()
         'less': return misplaced_markup()
         'greater': return unfit_value()
@@ -1725,7 +1704,7 @@ func read_a_generic_key(path: List<String>) {
         return
     }
     step()
-    crash path.remove_last() is String
+    crash path.remove_last().class == String
     path.append("generics[\"{key.text}\"]")
 }
 
@@ -1771,7 +1750,7 @@ func read_text_piece() {
 
 func read_escape_piece() {
     var pair = raw.slice(cursor, cursor + 2)
-    crash pair is String
+    crash pair.class == String
     literal = "{literal}{pair}"
     cursor = cursor + 2
 }
@@ -1779,7 +1758,7 @@ func read_escape_piece() {
 func read_hole_piece() {
     var end = end_of_hole()
     var inner = raw.slice(cursor + 1, end)
-    crash inner is String
+    crash inner.class == String
     var hole = hole_between(inner)
     flush_literal()
     var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece("", hole)

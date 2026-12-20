@@ -161,7 +161,7 @@ func is_a_value_path(expression: Compiler.Expression?): Boolean {
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var is_known = context.scope.internal_name_of(expression.name)
         var is_an_attribute = context.current_class.attribute_named(expression.name)
-        return is_known is String or is_an_attribute
+        return is_known.class == String or is_an_attribute
     }
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         return not expression.is_a_class_name and is_a_value_path(expression.target)
@@ -574,8 +574,8 @@ func folded_left_link_of(
 }
 
 func folded_link(operation: HighIntermediaryRepresentation.Values.MachineOperation, left: Long?, right: Long?): Long? {
-    fallback left is Long
-    fallback right is Long
+    fallback left.class == Long
+    fallback right.class == Long
     switch operation.operator {
         'add': return left + right
         'subtract': return left - right
@@ -633,7 +633,7 @@ func codegen_member_test(
     var compares = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
     fallback compares
     var first = codegen_path[0]
-    crash first is String
+    crash first.class == String
     var found = context.current_class.bound_types[first]
     fallback found
     var bound: Model.Type = found
@@ -1124,7 +1124,6 @@ func is_a_comparison(operator: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
         'equal_equal': return true
         'not_equal': return true
         'equal_equal_equal': return true
-        'is': return true
         'not_equal_equal': return true
         'less': return true
         'greater': return true
@@ -1191,7 +1190,6 @@ func turned_around(operator: AbstractSyntaxTree.Tokens.Token.Kind): AbstractSynt
         'equal_equal': return operator
         'not_equal': return operator
         'equal_equal_equal': return operator
-        'is': return operator
         'not_equal_equal': return operator
         'and': crash
         'or': crash
@@ -1258,7 +1256,6 @@ func operator_of(
         'equal_equal': return 'equal'
         'not_equal': return 'not_equal'
         'equal_equal_equal': return 'equal'
-        'is': return 'equal'
         'not_equal_equal': return 'not_equal'
         'less': return 'less'
         'less_or_equal': return 'less_or_equal'
@@ -1490,7 +1487,7 @@ func operator_function_name(operator: HighIntermediaryRepresentation.Values.Mach
     }
 }
 
-# ../../../../spite_documentation/control_flow.md#value-is-class
+# ../../../../spite_documentation/control_flow.md#presence-is-asked-with-the-class
 func asks_its_own_type(tested: Compiler.Value, member: Model.Type): Boolean {
     fallback tested.value_type.is_nullable
     var present = tested.value_type.present()
@@ -1600,7 +1597,7 @@ func note_an_answered_class_test(
     if tested_written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var internal_name = context.scope.internal_name_of(tested_written.name)
         fact_path = "this.{tested_written.name}"
-        if internal_name is String {
+        if internal_name.class == String {
             fact_path = internal_name
         }
     }
@@ -1617,7 +1614,7 @@ func note_an_answered_class_test(
     context.note_a_check_site(site)
 }
 
-# ../../../../spite_documentation/control_flow.md#value-is-class
+# ../../../../spite_documentation/control_flow.md#presence-is-asked-with-the-class
 func is_an_unrelated_class(present_type: Model.Type, member: Model.Type): Boolean {
     fallback member.kind == 'object' and not member.is_nullable and context.has_a_class(member)
     return context.shown(member) != context.shown(present_type)
@@ -2102,13 +2099,13 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
     return value
 }
 
-# ../../../../spite_documentation/control_flow.md#value-is-class
+# ../../../../spite_documentation/control_flow.md#presence-is-asked-with-the-class
 func migrates_presence(): Boolean {
     var asked: String? = program.environment("SPITE_MIGRATE_PRESENCE")
-    return asked is String
+    return asked.class == String
 }
 
-# ../../../../spite_documentation/control_flow.md#value-is-class
+# ../../../../spite_documentation/control_flow.md#presence-is-asked-with-the-class
 func presence_asked_before(written: Compiler.Expression?): Compiler.Value? {
     fallback migrates_presence()
     var is_a_name = written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
@@ -2136,7 +2133,7 @@ func reads_only_present_targets(written: Compiler.Expression?): Boolean {
     return not target.value_type.is_nullable
 }
 
-# ../../../../spite_documentation/control_flow.md#value-is-class
+# ../../../../spite_documentation/control_flow.md#presence-is-asked-with-the-class
 func tell_a_presence_condition(expression: Compiler.Expression?, present_type: Model.Type) {
     var printer = Printers.Spite.ExpressionPrinter(expression)
     var shown = context.shown(present_type)

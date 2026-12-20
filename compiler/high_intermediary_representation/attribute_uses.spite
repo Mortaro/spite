@@ -82,7 +82,7 @@ func note_the_numbers_of(model: Model.ClassModel) {
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var span = spans[index]
-        crash span is List<Compiler.Statement>
+        crash span.class == List<Compiler.Statement>
         if span.count == 1 and is_never_written(attribute) {
             note_a_number(attribute, span)
         }
@@ -247,7 +247,7 @@ func read_an_assignment(name: String, value: Compiler.Value?) {
 
 func spoil_the_local(name: String) {
     var key = held_locals[name]
-    fallback key is String
+    fallback key.class == String
     add(spoiled, key)
 }
 
@@ -472,7 +472,7 @@ func receive_a_read(call: Values.Call, read: Values.AttributeRead) {
 
 func receive_a_local(call: Values.Call, local: Values.LocalRead) {
     var key = held_locals[local.name]
-    fallback key is String
+    fallback key.class == String
     receiving_calls.append(call)
     receiving_keys.append(key)
 }
@@ -520,7 +520,7 @@ func judge_the_receivers() {
     while judged < receiving_calls.count {
         var receiving = receiving_calls[judged]
         var receiving_key = receiving_keys[judged]
-        crash receiving_key is String
+        crash receiving_key.class == String
         if not leaves_its_receiver(receiving) {
             add(spoiled, receiving_key)
         }

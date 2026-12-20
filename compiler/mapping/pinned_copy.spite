@@ -99,7 +99,7 @@ func local_place(): String {
     }
     var segments = top_path.split("/")
     var last = segments.last
-    crash last is String
+    crash last.class == String
     var label = label_of(last)
     var number = number_of(keyed)
     return "{copies}/{label}_{number}"
@@ -114,17 +114,17 @@ func cloned_place(): String {
     while trimmed.ends_with("/") {
         var length = trimmed.length
         var sliced_trimmed = trimmed.slice(0, length - 1)
-        crash sliced_trimmed is String
+        crash sliced_trimmed.class == String
         trimmed = sliced_trimmed
     }
     var segments = trimmed.split("/")
     var last = segments.last
-    crash last is String
+    crash last.class == String
     var name = last
     if name.ends_with(".git") {
         var name_length = name.length
         var sliced_name = name.slice(0, name_length - 4)
-        crash sliced_name is String
+        crash sliced_name.class == String
         name = sliced_name
     }
     var label = label_of(name)
@@ -141,7 +141,7 @@ func cloned_place(): String {
         pins_answer.tell()
     }
     var known = commit_of_the_pin()
-    if not known is String {
+    if known.class != String {
         var heads = "+refs/heads/*:refs/heads/*"
         var tags = "+refs/tags/*:refs/tags/*"
         var updated = git_run_with_errors(["--git-dir={git_folder}", "fetch", "--quiet", url, heads, tags])
@@ -156,7 +156,7 @@ func resolve_the_commit() {
     var known = commit_of_the_pin()
     var pins_answer = pins.check_a_missing_commit(known)
     pins_answer.tell()
-    crash known is String
+    crash known.class == String
     pins_answer = pins.check_a_commit_named_otherwise(known)
     pins_answer.tell()
     full_commit = known
@@ -172,7 +172,7 @@ func commit_of_the_pin(): String? {
 func write_the_copy(copy: String) {
     make_the_folders(copy)
     var working = program.working_directory()
-    crash working is String
+    crash working.class == String
     var absolute_copy = "{working}/{copy}"
     var index_file = "{absolute_copy}.index"
     var reading = git("", ["--git-dir={git_folder}", "read-tree", full_commit])
@@ -197,7 +197,7 @@ func write_the_copy(copy: String) {
     while index < names.count {
         var name = names[index]
         var line = listed_line(copy, name)
-        if line is String {
+        if line.class == String {
             text = "{text}\n{line}"
         }
         index = index + 1
@@ -224,10 +224,10 @@ func listed_line(copy: String, name: String): String? {
     crash file_path
     var file = File(file_path)
     var size = file.byte_count()
-    fallback size is Long
+    fallback size.class == Long
     if name.ends_with(".spite") {
         var text = file.read_as_string()
-        fallback text is String
+        fallback text.class == String
         var first = hash_of(text, 31, _hash_modulus)
         var second = hash_of(text, _second_hash_base, _second_hash_modulus)
         return "{name}\t{size}\t{first}\t{second}"
@@ -251,20 +251,20 @@ func hash_of(text: String, base: Long, modulus: Long): Long {
 
 func is_checkable(listing: File): Boolean {
     var listed = listing.read_as_string()
-    crash listed is String
+    crash listed.class == String
     var lines = listed.lines
     if lines.count < 2 {
         return true
     }
     var first = lines.first
     var second = lines[1]
-    crash first is String
+    crash first.class == String
     return first.length == 40 and second.contains("\t")
 }
 
 func check_the_copy(copy: String, listing: File) {
     var listed = listing.read_as_string()
-    crash listed is String
+    crash listed.class == String
     var lines = listed.lines
     var kept = List<String>()
     var index = 1
@@ -274,7 +274,7 @@ func check_the_copy(copy: String, listing: File) {
             check_a_listed_file(copy, line)
             var fields = line.split("\t")
             var name = fields.first
-            crash name is String
+            crash name.class == String
             kept.append(name)
         }
         index = index + 1
@@ -288,7 +288,7 @@ func check_the_copy(copy: String, listing: File) {
 func check_a_listed_file(copy: String, line: String) {
     var fields = line.split("\t")
     var name = fields.first
-    crash name is String
+    crash name.class == String
     var path = "{copy}/{name}"
     var file_path: Path? = path
     crash file_path
@@ -304,7 +304,7 @@ func check_a_listed_file(copy: String, line: String) {
 
 func check_for_added_files(copy: String, folder: Directory, prefix: String, kept: List<String>) {
     var entries = folder.entries()
-    crash entries is List<Directory.Entry>
+    crash entries.class == List<Directory.Entry>
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -356,7 +356,7 @@ func ran(folder: String, arguments: List<String>): Boolean {
     var process = git(folder, arguments)
     var code = process.run()
     var output = process.read_output_as_string()
-    crash output is String
+    crash output.class == String
     answered = output.trimmed
     return code == 0
 }
@@ -365,7 +365,7 @@ func git_run(folder: String, arguments: List<String>): GitRun {
     var process = git(folder, arguments)
     var code = process.run()
     var output = process.read_output_as_string()
-    crash output is String
+    crash output.class == String
     answered = output.trimmed
     return GitRun(code, answered)
 }
@@ -375,7 +375,7 @@ func git_run_with_errors(arguments: List<String>): GitRun {
     process.with_errors = true
     var code = process.run()
     var output = process.read_output_as_string()
-    crash output is String
+    crash output.class == String
     answered = output.trimmed
     return GitRun(code, answered)
 }

@@ -190,7 +190,7 @@ func walked_own_attributes(
     listed: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
 ): Compiler.Value? {
     var literals = Literals(context, values)
-    fallback listed.name == "attributes" and not context.scope.internal_name_of("attributes") is String
+    fallback listed.name == "attributes" and context.scope.internal_name_of("attributes").class != String
     var argument = call.arguments[0]
     var walker = walker_written_as(argument)
     fallback walker
@@ -444,11 +444,11 @@ func type_walk_member(
     holder: Model.ClassModel,
 ): Model.FunctionModel {
     var known_walks = context.type_walks[shape.key]
-    if not known_walks is List<Compiler.Model.FunctionModel> {
+    if known_walks.class != List<Compiler.Model.FunctionModel> {
         context.type_walks[shape.key] = List<Model.FunctionModel>()
     }
     var walks = context.type_walks[shape.key]
-    crash walks is List<Compiler.Model.FunctionModel>
+    crash walks.class == List<Compiler.Model.FunctionModel>
     var name = type_walk_name(walker, holder)
     var index = 0
     while index < walks.count {
@@ -594,7 +594,7 @@ func tell_a_walk_of_nothing(template: Model.FunctionModel) {
 func passed_parameters_of(template: Model.FunctionModel): List<Model.ParameterModel> {
     var key = template.key()
     var resolved = context.declaration_walk_parameters[key]
-    if resolved is List<Compiler.Model.ParameterModel> {
+    if resolved.class == List<Compiler.Model.ParameterModel> {
         return resolved
     }
     var passed = List<Model.ParameterModel>()
@@ -630,11 +630,11 @@ func declaration_walk_member(
     holder: Model.ClassModel,
     place: Integer,
 ): Model.FunctionModel {
-    if not context.type_walks[shape.key] is List<Compiler.Model.FunctionModel> {
+    if context.type_walks[shape.key].class != List<Compiler.Model.FunctionModel> {
         context.type_walks[shape.key] = List<Model.FunctionModel>()
     }
     var walks = context.type_walks[shape.key]
-    crash walks is List<Compiler.Model.FunctionModel>
+    crash walks.class == List<Compiler.Model.FunctionModel>
     var name = type_walk_name(template, holder)
     var index = 0
     while index < walks.count {
@@ -695,7 +695,7 @@ func walk_the_declarations(
     var parameters = passed_parameters_of(template)
     var place = context.declaration_walk_places[name]
     var holder = context.type_walk_holders[name]
-    crash place is Integer and holder
+    crash place.class == Integer and holder
     var holder_type = holder.type_of_an_instance()
     var holder_read = HighIntermediaryRepresentation.Values.LocalRead(holder_type, "walker_holder")
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
@@ -787,7 +787,7 @@ func type_walk_of(filler: Model.ClassModel, name: String): Model.FunctionModel {
     made.parameters.append(parameter)
     var walks_declarations = context.declaration_walk_places.contains(name)
     var place = context.declaration_walk_places[name]
-    if place is Integer {
+    if place.class == Integer {
         add_the_passed_parameters(made, walker, place)
     }
     filler.declared_functions.append(made)

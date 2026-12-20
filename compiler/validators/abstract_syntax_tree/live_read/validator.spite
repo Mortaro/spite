@@ -11,9 +11,9 @@ func check(file: AbstractSyntaxTree.Shapes.SourceFile): Validators.Answer {
         var parts = entry.split("|")
         var brace = parts[0]
         var read = parts[1]
-        crash line is Integer
-        crash brace is String
-        crash read is String
+        crash line.class == Integer
+        crash brace.class == String
+        crash read.class == String
         var text = "'{brace}' reads '{read}', which the compiler cannot follow while compiling, so it runs again whenever an attribute of '{class_name}' is written"
         note(file, line, text)
         index = index + 1
@@ -25,9 +25,9 @@ func check(file: AbstractSyntaxTree.Shapes.SourceFile): Validators.Answer {
         var parts = entry.split("|")
         var piece = parts[0]
         var written = parts[1]
-        crash line is Integer
-        crash piece is String
-        crash written is String
+        crash line.class == Integer
+        crash piece.class == String
+        crash written.class == String
         var text = "'{piece}' is live, so it runs again whenever what it reads is written, and a live piece only reads: it writes in '{written}'. Write it in a function a handler calls, and let the piece read what it wrote"
         var problem = Diagnostics.Problem(file.path, line, text)
         gathered.mistakes.append(problem)
@@ -46,8 +46,8 @@ func check_the_watched_classes(file: AbstractSyntaxTree.Shapes.SourceFile): Vali
         var parts = entry.split("|")
         var root = parts[0]
         var written = parts[1]
-        crash root is String
-        crash written is String
+        crash root.class == String
+        crash written.class == String
         var text = "a brace of '{class_name}' reads through '{root}', and the compiler cannot hear a write to a '{written}': it does not run again when that object is written"
         if written.is_empty {
             text = "a brace of '{class_name}' reads through '{root}', whose type is not written where the compiler can read it: it does not run again when that object is written"
@@ -75,9 +75,9 @@ func check_the_passed(file: AbstractSyntaxTree.Shapes.SourceFile): Validators.An
         var parts = entry.split("|")
         var tag = parts[0]
         var read = parts[1]
-        crash line is Integer
-        crash tag is String
-        crash read is String
+        crash line.class == Integer
+        crash tag.class == String
+        crash read.class == String
         var text = "the children of '<{tag}>' are made where its brace places them, and they read '{read}', a local given inside a block, which is kept for them only when its declaration says its type: write it, as 'var {read}: Item = ...', or keep it in an attribute of '{class_name}'"
         var problem = Diagnostics.Problem(file.path, line, text)
         gathered.mistakes.append(problem)

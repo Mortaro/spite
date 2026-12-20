@@ -312,7 +312,7 @@ func hands_the_argument(callee: String, index: Integer): Boolean {
 func hold_a_taken_parameter(parameter: Model.ParameterModel) {
     var counting = Counting(state)
     var register = state.locals[parameter.name]
-    crash register is Integer
+    crash register.class == Integer
     counting.hold(register)
 }
 
@@ -320,7 +320,7 @@ func note_the_fresh_attributes(model: Model.FunctionModel) {
     state.fresh_attributes = List<String>()
     fallback not state.resumable_mode and model.is_a_constructor()
     var found = state.fresh_by_constructor[model.key()]
-    fallback found is List<String>
+    fallback found.class == List<String>
     var index = 0
     while index < found.count {
         var name = found[index]
@@ -334,7 +334,7 @@ func hold_a_parameter(parameter: Model.ParameterModel) {
     fallback is_a_pointer(parameter.parameter_type)
     fallback not state.borrows_parameters or state.reassigned_names.contains(parameter.name)
     var register = state.locals[parameter.name]
-    crash register is Integer
+    crash register.class == Integer
     if not state.resumable_mode {
         counting.retain_counted(register, parameter.parameter_type)
     }

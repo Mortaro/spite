@@ -85,7 +85,7 @@ func note_a_definition(instruction: Compiler.Instruction) {
     while index < operands.defines.count {
         var register = operands.defines[index]
         var count = definition_counts[register]
-        crash count is Integer
+        crash count.class == Integer
         definition_counts[register] = count + 1
         index = index + 1
     }
@@ -117,7 +117,7 @@ func note_an_alias(instruction: Compiler.Instruction) {
 func note_a_copied_root(target: Integer, source: Integer) {
     fallback source >= 0 and defined_once(target)
     var root = roots[source]
-    crash root is Integer
+    crash root.class == Integer
     fallback root >= 0 and roots[target] != root
     roots[target] = root
     roots_grew = true
@@ -128,7 +128,7 @@ func root_of(register: Integer): Integer {
         return -1
     }
     var root = roots[register]
-    crash root is Integer
+    crash root.class == Integer
     return root
 }
 
@@ -142,12 +142,12 @@ func note_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
     var root = root_of(stored.address)
     fallback root >= 0 and stored.offset == 0
     var count = header_counts[root]
-    crash count is Integer
+    crash count.class == Integer
     header_counts[root] = count + 1
     var known = stored.width == 'bits_64' and not stored.is_swapped and defined_once(stored.source)
     if known and constant_known[stored.source] == true {
         var value = constant_values[stored.source]
-        crash value is Long
+        crash value.class == Long
         header_values[root] = value
         header_known[root] = is_a_class(value)
     }
@@ -156,7 +156,7 @@ func note_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
 func is_a_class(value: Long): Boolean {
     fallback value > 0 and value <= 1000000
     var number: Integer? = value
-    crash number is Integer
+    crash number.class == Integer
     return program.free_keys.contains(number)
 }
 
@@ -233,6 +233,6 @@ func known_load(loaded: LowIntermediaryRepresentation.Instructions.Load): Compil
     fallback root >= 0 and loaded.offset == 0 and loaded.width == 'bits_64' and not loaded.is_swapped
     fallback header_known[root] == true and header_counts[root] == 1
     var value = header_values[root]
-    crash value is Long
+    crash value.class == Long
     return LowIntermediaryRepresentation.Instructions.Constant(loaded.target, value)
 }

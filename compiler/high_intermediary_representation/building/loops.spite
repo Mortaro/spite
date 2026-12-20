@@ -20,7 +20,7 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
     var base = state.context.scope.narrowed.count
     var outer_since = state.context.loop_condition_since
     var since = 0
-    if state.context.loop_bases.last is Integer {
+    if state.context.loop_bases.last.class == Integer {
         since = state.context.loop_bases.last
     }
     statements.note_a_proven_condition(statement.condition)
@@ -59,8 +59,8 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
     var body = statements.loop_body_of(statement.body, paths, types, noted, reads_start)
     ask_the_template_walk(statement)
     statements.extend_the_reads_over_the_loop(base, log_start, reads_start)
-    crash state.context.loop_bases.remove_last() is Integer
-    crash state.context.loop_log_starts.remove_last() is Integer
+    crash state.context.loop_bases.remove_last().class == Integer
+    crash state.context.loop_log_starts.remove_last().class == Integer
     if state.context.loop_bases.is_empty {
         state.context.loop_reads = List<String>()
     }
@@ -358,7 +358,7 @@ func is_one(step: Compiler.Expression?): Boolean {
 
 func type_of_a_name(name: String): Model.Type? {
     var internal_name = state.context.scope.internal_name_of(name)
-    if internal_name is String {
+    if internal_name.class == String {
         return state.context.scope.type_of(internal_name)
     }
     var attribute = state.context.current_class.attribute_named(name)
@@ -475,7 +475,7 @@ func read_a_counted_local(
 ) {
     var collections = Collections(state.values.context, state.values)
     var internal_name = state.context.scope.internal_name_of(counted.name)
-    fallback internal_name is String
+    fallback internal_name.class == String
     var listed = state.context.counted_lists[internal_name]
     fallback listed
     var index_name = ""
@@ -513,7 +513,7 @@ func read_a_counted_local(
     var printer = Printers.Spite.ExpressionPrinter(listed)
     var list_text = printer.text()
     var counted_at = state.context.counted_starts[internal_name]
-    crash counted_at is Integer
+    crash counted_at.class == Integer
     state.facts_paths.append("{list_text}[{index_name}]")
     state.facts_types.append(present)
     note_a_kept_count("{list_text}[{index_name}]", counted_at)
@@ -635,7 +635,7 @@ func added_reach_of(sum: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
 
 func literal_reach_of(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): Integer {
     var number: Integer? = literal.text
-    fallback literal.kind == 'integer_literal' and number is Integer
+    fallback literal.kind == 'integer_literal' and number.class == Integer
     return number
 }
 
@@ -662,7 +662,6 @@ func read_a_negated_count(
         'equal_equal': opposite = 'not_equal'
         'end_of_file': return
         'equal_equal_equal': return
-        'is': return
         'not_equal_equal': return
         'name': return
         'class_name': return

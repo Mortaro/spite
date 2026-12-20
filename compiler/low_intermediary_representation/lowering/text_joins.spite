@@ -143,7 +143,7 @@ func constant_text(text: String): Lowered {
 
 func constant_text_label(text: String): Integer {
     var known = lowering.state.known_text(text)
-    if known is Integer {
+    if known.class == Integer {
         return known
     }
     var layout = lowering.state.layout
@@ -178,7 +178,7 @@ func constant_text_label(text: String): Integer {
     index = 0
     while index < length {
         var code = written[index]
-        crash code is Byte
+        crash code.class == Byte
         bytes[bytes_at + index] = code
         index = index + 1
     }
@@ -198,7 +198,7 @@ func write_the_numbers(bytes: Buffer, held: Dictionary<String, Integer>, start: 
     while index < names.count {
         var name = names[index]
         var number = held[name]
-        crash number is Integer
+        crash number.class == Integer
         var at = start + attribute_offset(class_key, name)
         bytes.write_integer_little_endian_at(at, number)
         index = index + 1
@@ -338,7 +338,7 @@ func added_length(): Integer {
     while index < kinds.count {
         var kind = kinds[index]
         var length = lengths[index]
-        crash length is Integer
+        crash length.class == Integer
         if kind != written_kind {
             var more = unchecked('add', summed, length)
             summed = more
@@ -476,10 +476,10 @@ func write_a_piece(index: Integer, position: Integer) {
     var value = values[index]
     var length = lengths[index]
     var label = labels[index]
-    crash kind is Integer
-    crash value is Integer
-    crash length is Integer
-    crash label is Integer
+    crash kind.class == Integer
+    crash value.class == Integer
+    crash length.class == Integer
+    crash label.class == Integer
     if kind == number_kind {
         var numbers = NumberTexts(lowering)
         numbers.write_the_digits(value, position, length)

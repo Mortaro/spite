@@ -359,7 +359,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   that way, the class's `drop()` never runs at a call, and no call counts it.
 - **Buys**: a development build proves what a release build proves. Its hot reload keeps a `FileSystemWatcher` in
   the `HotReload` singleton, whose drop reaches a write of a list's length; counted at every call, it took back every
-  proof of a list read through a getter (`if names.first is String { return names.first }`), in development builds
+  proof of a list read through a getter (`if names.first.class == String { return names.first }`), in development builds
   only (D4530).
 - **Falls back**: a class made any other way, or kept in an attribute something writes again, keeps its drop as
   [A drop whose objects stay where they are made runs only there](#a-drop-whose-objects-stay-where-they-are-made-runs-only-there)

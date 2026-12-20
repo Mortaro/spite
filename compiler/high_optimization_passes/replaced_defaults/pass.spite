@@ -55,7 +55,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
 func studied_functions(
     high: HighIntermediaryRepresentation.HighProgram,
 ): List<HighIntermediaryRepresentation.HighFunction> {
-    if rebuilt is List<Compiler.HighIntermediaryRepresentation.HighFunction> {
+    if rebuilt.class == List<Compiler.HighIntermediaryRepresentation.HighFunction> {
         return rebuilt
     }
     high.read_attributes.clear()
@@ -72,7 +72,7 @@ func left_unread(): List<String> {
         var key = keys[index]
         var constructor = constructors[key]
         var names = skipped_attributes[key]
-        crash names is List<String>
+        crash names.class == List<String>
         if constructor {
             var owner = constructor.function.owner
             var each_name = 0
@@ -108,7 +108,7 @@ func trim_after_the_makings() {
     while index < found.makings.count {
         var made = found.makings[index]
         var written = found.written_after[index]
-        crash written is List<String>
+        crash written.class == List<String>
         trim_for_a_making(made, written)
         index = index + 1
     }
@@ -143,7 +143,7 @@ func trim_for_a_making(made: HighIntermediaryRepresentation.Values.MakeObject, w
         var constructor = constructors[constructor_key]
         fallback constructor and leaves_unread(constructor.body, written)
         var known = skipped_attributes[constructor_key]
-        if known is List<String> {
+        if known.class == List<String> {
             left_out_by_the_constructor = known
         }
     }
@@ -191,7 +191,7 @@ func note_the_fresh_slots() {
     while index < trimmed_keys.count {
         var key = trimmed_keys[index]
         var skipped = skipped_attributes[key]
-        if skipped is List<String> and is_made_fresh(key) {
+        if skipped.class == List<String> and is_made_fresh(key) {
             fresh_by_constructor[key] = skipped
         }
         index = index + 1
@@ -226,7 +226,7 @@ func trim_for_a_constructor(constructor: HighIntermediaryRepresentation.HighFunc
     fallback not skipped.is_empty
     var key = constructor.function.key()
     var known = skipped_attributes[key]
-    if known is List<String> {
+    if known.class == List<String> {
         fallback skipped.count > known.count
     }
     var body = body_without(found.body, skipped)
@@ -373,7 +373,7 @@ func leaves_what_stays_alone(
     skipped: List<String>,
 ): Boolean {
     var touched = touched_before[written.attribute.name]
-    fallback touched is List<String>
+    fallback touched.class == List<String>
     return holds_every_one(skipped, touched)
 }
 
@@ -468,7 +468,7 @@ func take_back_a_write(skipped: List<String>, statement: Compiler.Statement) {
 
 func take_back(skipped: List<String>, name: String) {
     var at = skipped.index_of(name)
-    crash at is Integer
+    crash at.class == Integer
     skipped.remove_at(at)
     took_one_back = true
 }
@@ -491,7 +491,7 @@ func is_a_skipped_write(written: HighIntermediaryRepresentation.Statements.Assig
     fallback not reads_a_local(written.value)
     crash quiet
     var uses = quiet.first_uses_of_a_write(written)
-    if uses is List<Compiler.HighIntermediaryRepresentation.Values.MakeObject> {
+    if uses.class == List<Compiler.HighIntermediaryRepresentation.Values.MakeObject> {
         return true
     }
     return false
@@ -537,7 +537,7 @@ func keep_the_first_uses(
 ) {
     crash quiet
     var uses = quiet.first_uses_of_a_write(written)
-    crash uses is List<Compiler.HighIntermediaryRepresentation.Values.MakeObject>
+    crash uses.class == List<Compiler.HighIntermediaryRepresentation.Values.MakeObject>
     var index = 0
     while index < uses.count {
         var made = uses[index]

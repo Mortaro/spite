@@ -119,7 +119,7 @@ func callers_of_the_changed(): List<String> {
     while index < changed_names.count {
         var changed = changed_names[index]
         var calling = callers[changed]
-        if calling is List<String> {
+        if calling.class == List<String> {
             add_the_new(waiting, calling)
         }
         index = index + 1
@@ -147,12 +147,12 @@ func summarize_a_named_function(name: String) {
 func note_a_caller(name: String) {
     fallback not summarizing_name.is_empty and not expands_while_summarizing
     var calling = callers[name]
-    if not calling is List<String> {
+    if calling.class != List<String> {
         var made = List<String>()
         callers[name] = made
         calling = made
     }
-    crash calling is List<String>
+    crash calling.class == List<String>
     fallback not calling.contains(summarizing_name)
     calling.append(summarizing_name)
 }
@@ -163,7 +163,7 @@ func note_the_unique_constructors() {
     while index < names.count {
         var name = names[index]
         var made = constructed_classes[name]
-        if made is String and named_counts[name] == 1 {
+        if made.class == String and named_counts[name] == 1 {
             unique_constructors[name] = made
         }
         index = index + 1
@@ -177,7 +177,7 @@ func count_the_names(model: ClassModel) {
 func count_a_name(function: FunctionModel) {
     var known = named_counts[function.name]
     var count = 1
-    if known is Integer {
+    if known.class == Integer {
         count = known + 1
     }
     named_counts[function.name] = count
@@ -211,7 +211,7 @@ func summarize_a_function(function: FunctionModel) {
     keep_the_summarized(summary, summary_by_ends, folded_stores, names)
     var known_count = 0
     var known = summaries[summary_key]
-    if known is List<BackReferenceStore> {
+    if known.class == List<BackReferenceStore> {
         known_count = known.count
     }
     if summary.count != known_count {
@@ -242,7 +242,7 @@ func called_key(name: String, receiver_key: String): String {
 func class_of_key(key: String): String {
     var parts = key.split(".")
     var head = parts[0]
-    crash head is String
+    crash head.class == String
     var found = class_of_a_head(head)
     var index = 1
     while index < parts.count and not found.is_empty {
@@ -258,11 +258,11 @@ func class_of_a_head(head: String): String {
         return reading_class
     }
     var known = classes_of_the_made[head]
-    if head.starts_with("#") and known is String {
+    if head.starts_with("#") and known.class == String {
         return known
     }
     var local = classes_of_locals[head]
-    fallback local is String
+    fallback local.class == String
     return local
 }
 
@@ -296,7 +296,7 @@ func keep_the_summarized(
         var store = read[index]
         var holder = summarized_key(store.holder, names)
         var value = summarized_key(store.value, names)
-        if holder is String and value is String {
+        if holder.class == String and value.class == String {
             keep_in_a_summary(summary, summary_by_ends, store, holder, value)
         }
         index = index + 1
@@ -325,7 +325,7 @@ func stores_with_the_ends(
     ends: String,
 ): List<BackReferenceStore> {
     var known = by_ends[ends]
-    if known is List<BackReferenceStore> {
+    if known.class == List<BackReferenceStore> {
         return known
     }
     var made = List<BackReferenceStore>()
@@ -351,13 +351,13 @@ func summarized_key(key: String, parameter_names: List<String>): String? {
     var head = key
     var rest = ""
     var dot = key.index_of(".")
-    if dot is Integer {
+    if dot.class == Integer {
         var length = key.length
         var sliced_head = key.slice(0, dot)
-        crash sliced_head is String
+        crash sliced_head.class == String
         head = sliced_head
         var sliced_rest = key.slice(dot, length)
-        crash sliced_rest is String
+        crash sliced_rest.class == String
         rest = sliced_rest
     }
     var index = 0
@@ -379,7 +379,7 @@ func expand_a_call(name: String, receiver_key: String, arguments: List<Compiler.
     }
     fallback expands_while_summarizing or not is_summarizing
     var summary = summaries[summary_key]
-    fallback summary is List<BackReferenceStore>
+    fallback summary.class == List<BackReferenceStore>
     var argument_keys = arguments.map(key_of)
     var store_index = 0
     while store_index < summary.count {
@@ -387,7 +387,7 @@ func expand_a_call(name: String, receiver_key: String, arguments: List<Compiler.
         var holder = placed_key(store.holder, receiver_key, argument_keys)
         var value = placed_key(store.value, receiver_key, argument_keys)
         var is_another_reading = is_made_by_this_reading(store.holder) or is_made_by_this_reading(store.value)
-        if holder is String and value is String and not is_another_reading {
+        if holder.class == String and value.class == String and not is_another_reading {
             follow_a_store(store, holder, value, summary_key)
         }
         store_index = store_index + 1
@@ -422,7 +422,7 @@ func fold_a_store(holder: String, attribute: String, value: String) {
 func head_of(key: String): String {
     var parts = key.split(".")
     var head = parts[0]
-    crash head is String
+    crash head.class == String
     return head
 }
 
@@ -449,13 +449,13 @@ func placed_key(key: String, receiver_key: String, argument_keys: List<String>):
     var head = key
     var rest = ""
     var dot = key.index_of(".")
-    if dot is Integer {
+    if dot.class == Integer {
         var length = key.length
         var sliced_head = key.slice(0, dot)
-        crash sliced_head is String
+        crash sliced_head.class == String
         head = sliced_head
         var sliced_rest = key.slice(dot, length)
-        crash sliced_rest is String
+        crash sliced_rest.class == String
         rest = sliced_rest
     }
     var placed = ""
@@ -464,11 +464,11 @@ func placed_key(key: String, receiver_key: String, argument_keys: List<String>):
     } else {
         var head_length = head.length
         var digits = head.slice(1, head_length)
-        crash digits is String
+        crash digits.class == String
         var position: Integer? = digits
-        crash position is Integer
+        crash position.class == Integer
         var argument_key = argument_keys[position]
-        fallback argument_key is String
+        fallback argument_key.class == String
         placed = argument_key
     }
     fallback not placed.is_empty
@@ -570,7 +570,7 @@ func note_the_ends_of(store: BackReferenceStore) {
 # ../../PROOFS.md#the-back-reference-study-finds-a-store-by-its-ends
 func link_back(store: BackReferenceStore) {
     var turned_ends = stores_by_ends["{store.value}|{store.holder}"]
-    fallback turned_ends is List<BackReferenceStore>
+    fallback turned_ends.class == List<BackReferenceStore>
     var index = 0
     while index < turned_ends.count {
         var other = turned_ends[index]
@@ -795,7 +795,7 @@ func key_of(expression: Compiler.Expression): String {
 
 func key_of_a_name(name: String): String {
     var aliased = aliases[name]
-    if aliased is String {
+    if aliased.class == String {
         return aliased
     }
     if locals.contains(name) {
@@ -824,7 +824,7 @@ func made_by(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String
     var name = called_name(call.callee)
     var kept = forwarded[name]
     var made = ""
-    if kept is List<String> {
+    if kept.class == List<String> {
         made_count = made_count + 1
         made = "#{reading_key}:{made_count}"
         forward_the_arguments(made, kept, call.arguments)
@@ -836,7 +836,7 @@ func made_by(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String
 func note_the_class_made(made: String, name: String) {
     fallback named_counts[name] == 1
     var made_class = constructed_classes[name]
-    fallback made_class is String
+    fallback made_class.class == String
     classes_of_the_made[made] = made_class
 }
 
@@ -861,7 +861,7 @@ func forward_the_arguments(made: String, kept: List<String>, arguments: List<Com
     while index < arguments.count {
         var argument = arguments[index]
         var stored = kept[index]
-        if stored is String {
+        if stored.class == String {
             forward_an_argument(made, stored, argument)
         }
         index = index + 1
@@ -929,7 +929,7 @@ func add_the_members(program: ProgramModel, held: Type, keys: List<String>) {
     var parts = held.name.split(".")
     var last = parts.count - 1
     var simple = parts[last]
-    crash simple is String
+    crash simple.class == String
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = program.class_named(owner_key)
@@ -1034,7 +1034,7 @@ func is_a_member_of_the_union(program: ProgramModel, item: Type, key: String): B
     var parts = item.name.split(".")
     var last = parts.count - 1
     var simple = parts[last]
-    crash simple is String
+    crash simple.class == String
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = program.class_named(owner_key)
@@ -1091,15 +1091,15 @@ func add_once(found: List<String>, link: String) {
 func is_made_plainly_here(key: String): Boolean {
     fallback is_made_by_this_reading(key)
     var dot = key.index_of(".")
-    return not dot is Integer
+    return dot.class != Integer
 }
 
 func made_place(key: String): Integer {
     var parts = key.split(":")
     var digits = parts.last
-    crash digits is String
+    crash digits.class == String
     var place: Integer? = digits
-    crash place is Integer
+    crash place.class == Integer
     return place
 }
 
@@ -1107,7 +1107,7 @@ func made_place(key: String): Integer {
 func pair_stays_in_its_function(store: BackReferenceStore, other: BackReferenceStore): Boolean {
     var holder_class = classes_of_the_made[store.holder]
     var value_class = classes_of_the_made[store.value]
-    fallback holder_class is String and value_class is String
+    fallback holder_class.class == String and value_class.class == String
     var holder_model = known_classes[holder_class]
     var value_model = known_classes[value_class]
     fallback holder_model and value_model
@@ -1161,12 +1161,12 @@ func note_a_store_apart(store: BackReferenceStore) {
     var is_side_by_side = is_made_plainly_here(store.holder) and is_made_plainly_here(store.value)
     fallback not is_side_by_side or not closes_a_pair(store)
     var functions = stored_apart[store.attribute]
-    if not functions is List<String> {
+    if functions.class != List<String> {
         var made = List<String>()
         stored_apart[store.attribute] = made
         functions = made
     }
-    crash functions is List<String>
+    crash functions.class == List<String>
     add_once(functions, reading_function_key)
 }
 
@@ -1193,7 +1193,7 @@ func is_linked_side_by_side(link: String, other_way: String, attribute: Attribut
 # ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func is_stored_apart(attribute: AttributeModel): Boolean {
     var functions = stored_apart[attribute.name]
-    fallback functions is List<String>
+    fallback functions.class == List<String>
     var attribute_key = "{attribute.owner}.{attribute.name}"
     var excused = excused_functions(attribute_key)
     var index = 0
@@ -1211,7 +1211,7 @@ func is_stored_apart(attribute: AttributeModel): Boolean {
 # ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func excused_functions(attribute_key: String): List<String> {
     var settled = settled_excuses[attribute_key]
-    if settled is List<String> {
+    if settled.class == List<String> {
         return settled
     }
     var kept = List<String>()
@@ -1236,10 +1236,10 @@ func add_if_only_called_here(kept: List<String>, walked: String, prefix: String)
     var length = walked.length
     var start = prefix.length
     var function_key = walked.slice(start, length)
-    crash function_key is String
+    crash function_key.class == String
     var name = excused_names[function_key]
     var sites = excused_sites[walked]
-    fallback name is String and sites is List<String>
+    fallback name.class == String and sites.class == List<String>
     fallback not may_be_called_unseen(name)
     var mentions = mentions_of(name)
     fallback mentions == sites.count
@@ -1266,13 +1266,13 @@ func remove_one_called_elsewhere(kept: List<String>, attribute_key: String): Boo
 
 func is_called_from_the_excused(kept: List<String>, attribute_key: String, function_key: String): Boolean {
     var sites = excused_sites["{attribute_key}|{function_key}"]
-    fallback sites is List<String>
+    fallback sites.class == List<String>
     var index = 0
     while index < sites.count {
         var site = sites[index]
         var parts = site.split("|")
         var caller = parts.first
-        crash caller is String
+        crash caller.class == String
         var is_a_root = excused_roots.contains("{attribute_key}|{caller}")
         fallback is_a_root or kept.contains(caller)
         index = index + 1
@@ -1282,14 +1282,14 @@ func is_called_from_the_excused(kept: List<String>, attribute_key: String, funct
 
 func mentions_of(name: String): Integer {
     var counts = mention_counts
-    if not counts is Dictionary<String, Integer> {
+    if counts.class != Dictionary<String, Integer> {
         var counted = count_the_mentions()
         mention_counts = counted
         counts = counted
     }
-    crash counts is Dictionary<String, Integer>
+    crash counts.class == Dictionary<String, Integer>
     var count = counts[name]
-    fallback count is Integer
+    fallback count.class == Integer
     return count
 }
 
@@ -1348,7 +1348,7 @@ func mentioned_name(expression: Compiler.Expression?): String {
 func count_a_mention(counts: Dictionary<String, Integer>, name: String) {
     var known = counts[name]
     var count = 1
-    if known is Integer {
+    if known.class == Integer {
         count = known + 1
     }
     counts[name] = count
@@ -1379,7 +1379,7 @@ func path_pair_stays(store: BackReferenceStore): Boolean {
     add_the_names_holding(names, store.value)
     fallback names.count == 1
     var name = names.first
-    crash name is String
+    crash name.class == String
     fallback is_declared_at_the_top(name)
     var blocks = DeclarationBlocks()
     blocks.read_the_body(reading_body)
@@ -1414,11 +1414,11 @@ func note_the_excused(walk: MadeGroupWalk, attribute_key: String) {
         var excused = "{attribute_key}|{function_key}"
         add_once(excused_walked, excused)
         var name = walk.walked_names[function_key]
-        if name is String {
+        if name.class == String {
             excused_names[function_key] = name
         }
         var sites = walk.sites[function_key]
-        if sites is List<String> {
+        if sites.class == List<String> {
             add_the_sites(excused, sites)
         }
         index = index + 1
@@ -1427,12 +1427,12 @@ func note_the_excused(walk: MadeGroupWalk, attribute_key: String) {
 
 func add_the_sites(excused: String, sites: List<String>) {
     var known = excused_sites[excused]
-    if not known is List<String> {
+    if known.class != List<String> {
         var made = List<String>()
         excused_sites[excused] = made
         known = made
     }
-    crash known is List<String>
+    crash known.class == List<String>
     var index = 0
     while index < sites.count {
         var site = sites[index]
@@ -1445,12 +1445,12 @@ func add_the_sites(excused: String, sites: List<String>) {
 func closing_slot_of(program: ProgramModel, function_key: String, local: String): AttributeModel? {
     learn(program)
     var slot = closing_slots["{function_key}|{local}"]
-    fallback slot is String
+    fallback slot.class == String
     var parts = slot.split("|")
     var class_key = parts.first
     var name = parts.last
-    crash class_key is String
-    crash name is String
+    crash class_key.class == String
+    crash name.class == String
     var model = program.classes[class_key]
     fallback model
     return model.attribute_named(name)
@@ -1464,7 +1464,7 @@ func note_the_closing_slots(function_key: String) {
     while later < stores.count {
         var closing = stores[later]
         var turned_ends = earlier_by_ends["{closing.value}|{closing.attribute}|{closing.holder}"]
-        if turned_ends is List<BackReferenceStore> {
+        if turned_ends.class == List<BackReferenceStore> {
             note_the_slots_closed_by(function_key, closing, turned_ends)
         }
         var same_ends = stores_with_the_ends(earlier_by_ends, "{closing.holder}|{closing.attribute}|{closing.value}")
@@ -1494,14 +1494,14 @@ func note_a_closing_slot(function_key: String, closing: BackReferenceStore, othe
     fallback holder_names.count == 1 and value_names.count == 1
     var holder_name = holder_names.first
     var value_name = value_names.first
-    crash holder_name is String
-    crash value_name is String
+    crash holder_name.class == String
+    crash value_name.class == String
     var blocks = DeclarationBlocks()
     blocks.read_the_body(reading_body)
     fallback blocks.is_declared_once(holder_name) and blocks.is_declared_once(value_name)
     fallback blocks.share_a_block(holder_name, value_name)
     fallback pair_stays_in_its_function(closing, other)
     var holder_class = classes_of_the_made[closing.holder]
-    crash holder_class is String
+    crash holder_class.class == String
     closing_slots["{function_key}|{holder_name}"] = "{holder_class}|{closing.attribute}"
 }

@@ -63,7 +63,7 @@ func count_an_attribute_write(
     var key = "{written.attribute.owner}.{written.attribute.name}"
     var before = writes[key]
     var counted = 1
-    if before is Integer {
+    if before.class == Integer {
         counted = before + 1
     }
     writes[key] = counted
@@ -218,7 +218,7 @@ func count_an_attribute_read(read: HighIntermediaryRepresentation.Values.Attribu
     var key = "{read.attribute.owner}.{read.attribute.name}"
     var before = reads[key]
     var counted = 1
-    if before is Integer {
+    if before.class == Integer {
         counted = before + 1
     }
     reads[key] = counted
@@ -234,7 +234,7 @@ func count_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     var key = call.function.key()
     var before = calls[key]
     var counted = 1
-    if before is Integer {
+    if before.class == Integer {
         counted = before + 1
     }
     calls[key] = counted
@@ -486,7 +486,7 @@ func is_a_shape_call_through(
 func record_a_walk(walk: HighIntermediaryRepresentation.SetupListWalk) {
     var key = "{walk.attribute.owner}.{walk.attribute.name}"
     var made = made_by_the_setup(walk.attribute)
-    fallback made is List<Compiler.Model.Type>
+    fallback made.class == List<Compiler.Model.Type>
     var loops = 0
     var index = 0
     while index < walks.count {
@@ -497,7 +497,7 @@ func record_a_walk(walk: HighIntermediaryRepresentation.SetupListWalk) {
         index = index + 1
     }
     var read_count = reads[key]
-    crash read_count is Integer
+    crash read_count.class == Integer
     fallback read_count == 1 + 2 * loops and not writes.contains(key) and not shaped_names.contains(walk.attribute.name)
     walk.made = made
     high.setup_list_walks.append(walk)
@@ -510,7 +510,7 @@ func made_by_the_setup(attribute: Model.AttributeModel): List<Model.Type>? {
     }
     studied[key] = true
     var made = follow_the_setup(attribute)
-    if made is List<Compiler.Model.Type> {
+    if made.class == List<Compiler.Model.Type> {
         made_lists[key] = made
     }
     return made
@@ -623,7 +623,7 @@ func follow_a_function(function: HighIntermediaryRepresentation.HighFunction, ma
         follow_a_statement(function.function.owner, statement, locals, made, counts_its_calls)
         index = index + 1
     }
-    crash chain_keys.remove_last() is String
+    crash chain_keys.remove_last().class == String
 }
 
 func follow_a_statement(
@@ -707,7 +707,7 @@ func follow_an_own_call(
 func note_a_chain_call(key: String) {
     var before = chain_calls[key]
     var counted = 1
-    if before is Integer {
+    if before.class == Integer {
         counted = before + 1
     }
     chain_calls[key] = counted

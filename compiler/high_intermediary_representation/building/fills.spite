@@ -31,32 +31,32 @@ func fill(known: String): HighIntermediaryRepresentation.HighFunction {
     if known.starts_with(enum_prefix) {
         var enum_length = enum_prefix.length
         var described_enum = known.slice(enum_length, known_length)
-        crash described_enum is String
+        crash described_enum.class == String
         return fill_of_an_enum(described_enum)
     }
     if known.starts_with(union_prefix) {
         var union_length = union_prefix.length
         var described_union = known.slice(union_length, known_length)
-        crash described_union is String
+        crash described_union.class == String
         return fill_of_a_union(described_union)
     }
     if known.starts_with(type_prefix) {
         var type_length = type_prefix.length
         var described_shape = known.slice(type_length, known_length)
-        crash described_shape is String
+        crash described_shape.class == String
         return fill_of_a_type(described_shape)
     }
     if known.starts_with(class_prefix) {
         var class_length = class_prefix.length
         var described_class = known.slice(class_length, known_length)
-        crash described_class is String
+        crash described_class.class == String
         return fill_of_a_class(described_class)
     }
     var functions_prefix = "Functions:"
     crash known.starts_with(functions_prefix)
     var functions_length = functions_prefix.length
     var described = known.slice(functions_length, known_length)
-    crash described is String
+    crash described.class == String
     return fill_of_a_function_list(described)
 }
 
@@ -73,7 +73,7 @@ func fill_of_a_class(described: String): HighIntermediaryRepresentation.HighFunc
     if is_optional {
         var described_length = described.length
         var sliced_base = described.slice(0, described_length - 1)
-        crash sliced_base is String
+        crash sliced_base.class == String
         base = sliced_base
         writing.give_flag("is_optional", true)
     }
@@ -185,7 +185,7 @@ func add_the_generics(class_model: Model.ClassModel, model: Model.ClassModel) {
         crash bound
         var name_length = name.length
         var key_name = name.slice(1, name_length)
-        crash key_name is String
+        crash key_name.class == String
         var key = writing.text(key_name)
         var described = class_objects.described_class_of(bound)
         writing.placed(listed, key, described)
@@ -197,7 +197,7 @@ func fill_an_enum(described: String) {
     var parts = described.split(".")
     var last = parts.count - 1
     var simple = parts[last]
-    crash simple is String
+    crash simple.class == String
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = state.context.program.class_named(owner_key)
@@ -288,7 +288,7 @@ func give_owned(owner: Model.ClassModel, simple: String) {
     writing.give_text("name", simple)
     var owner_name = owner.shown
     var dotted = described_names.dotted_name_of(owner)
-    if dotted is String {
+    if dotted.class == String {
         owner_name = dotted
     }
     writing.give_text("name_with_outer_classes", "{owner_name}.{simple}")
@@ -341,7 +341,7 @@ func fill_of_an_enum(described: String): HighIntermediaryRepresentation.HighFunc
     while index < enumeration.values.count {
         var value = enumeration.values[index]
         var number = enumeration.numbers[index]
-        crash number is Long
+        crash number.class == Long
         var named = writing.text(value)
         var numbered = HighIntermediaryRepresentation.Values.WholeNumber(integer, number, false)
         var placed_at = writing.whole(index)
@@ -363,7 +363,7 @@ func add_the_source_files(class_model: Model.ClassModel, described: String) {
     var file_type = Model.Type('object', "File")
     writing.need_the_making(file_type)
     var known = state.context.resolver.state.symbols.map.classes_by_namespace[described]
-    fallback known is List<Compiler.Mapping.ClassFile>
+    fallback known.class == List<Compiler.Mapping.ClassFile>
     var index = 0
     while index < known.count {
         var class_file = known[index]
@@ -410,7 +410,7 @@ func add_the_call_declarations(class_model: Model.ClassModel, described: String)
     fallback feature_flags.has_feature("x")
     var listed = writing.given_collection(class_model, "call_declarations")
     var written = state.context.written_calls[described]
-    fallback written is List<CallDeclarations.Site>
+    fallback written.class == List<CallDeclarations.Site>
     var call_type = writing.reflection_type("Spite.CallDeclaration")
     writing.need_the_making(call_type)
     var call_model = state.context.class_of(call_type)

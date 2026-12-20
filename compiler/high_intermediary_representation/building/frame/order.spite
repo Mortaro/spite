@@ -51,7 +51,7 @@ func rest_of(site: Site): Accesses {
     pending.append(site.holder)
     while not pending.is_empty {
         var key = pending.remove_last()
-        crash key is String
+        crash key.class == String
         var callers = own_callers_of(key)
         var index = 0
         while index < callers.count {
@@ -93,11 +93,11 @@ func reached_from_an_access(start: Accesses): Accesses {
     while not shared.is_empty or not kept.is_empty {
         if not kept.is_empty {
             var kept_key = kept.remove_last()
-            crash kept_key is String
+            crash kept_key.class == String
             visit_a_callee(kept_key, true, joined, seen, shared, kept)
         } else {
             var key = shared.remove_last()
-            crash key is String
+            crash key.class == String
             visit_a_callee(key, false, joined, seen, shared, kept)
         }
     }
@@ -204,7 +204,7 @@ func summary_of(key: String): Accesses {
 func own_callers_of(key: String): List<String> {
     note_the_own_callers()
     var callers = own_callers[key]
-    if callers is List<String> {
+    if callers.class == List<String> {
         return callers
     }
     return List<String>()
@@ -241,7 +241,7 @@ func note_the_own_callees(key: String) {
             own_callers[callee] = List<String>()
         }
         var callers = own_callers[callee]
-        crash callers is List<String>
+        crash callers.class == List<String>
         if not callers.contains(key) {
             callers.append(key)
         }

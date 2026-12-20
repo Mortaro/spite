@@ -101,7 +101,7 @@ func count_the_definitions() {
 
 func count_a_definition(register: Integer) {
     var count = definitions[register]
-    crash count is Integer
+    crash count.class == Integer
     definitions[register] = count + 1
 }
 
@@ -150,7 +150,7 @@ func flow_through(block_index: Integer, rewrites: Boolean): Boolean {
 func shared_from_before(instruction: Compiler.Instruction, key: String): Compiler.Instruction? {
     operands.read(instruction)
     var target = operands.defines[0]
-    crash target is Integer
+    crash target.class == Integer
     var found = flowing_index(key)
     if found < 0 {
         if flowing_keys.count < most_flowing {
@@ -160,7 +160,7 @@ func shared_from_before(instruction: Compiler.Instruction, key: String): Compile
         return null
     }
     var earlier = flowing_targets[found]
-    crash earlier is Integer
+    crash earlier.class == Integer
     fallback earlier != target
     return LowIntermediaryRepresentation.Instructions.Copy(target, earlier)
 }
@@ -273,7 +273,7 @@ func flowing_index(key: String): Integer {
 
 func same_keys(block_index: Integer): Boolean {
     var before = leaving_keys[block_index]
-    crash before is List<String>
+    crash before.class == List<String>
     fallback before.count == flowing_keys.count
     var index = 0
     while index < before.count {
@@ -304,14 +304,14 @@ func enter_the_block(block_index: Integer) {
 func meet_with(predecessor: Integer, first: Boolean) {
     var keys_there = leaving_keys[predecessor]
     var targets_there = leaving_targets[predecessor]
-    crash keys_there is List<String>
-    crash targets_there is List<Integer>
+    crash keys_there.class == List<String>
+    crash targets_there.class == List<Integer>
     if first {
         var index = 0
         while index < keys_there.count {
             var key = keys_there[index]
             var target = targets_there[index]
-            crash target is Integer
+            crash target.class == Integer
             flowing_keys.append(key)
             flowing_targets.append(target)
             index = index + 1
@@ -324,9 +324,9 @@ func meet_with(predecessor: Integer, first: Boolean) {
     while index < flowing_keys.count {
         var key = flowing_keys[index]
         var target = flowing_targets[index]
-        crash target is Integer
+        crash target.class == Integer
         var there = keys_there.index_of(key)
-        if there is Integer {
+        if there.class == Integer {
             var other = targets_there[there]
             if other == target {
                 kept_keys.append(key)
@@ -352,7 +352,7 @@ func forget_the_flowing_writes(instruction: Compiler.Instruction) {
     while index < flowing_keys.count {
         var key = flowing_keys[index]
         var target = flowing_targets[index]
-        crash target is Integer
+        crash target.class == Integer
         var is_a_load = key.starts_with("load ")
         var counted = key.ends_with(" 8")
         if not is_a_load or only_counts and not counted {
@@ -376,7 +376,7 @@ func forget_the_redefined(instruction: Compiler.Instruction) {
     while index < flowing_keys.count {
         var key = flowing_keys[index]
         var target = flowing_targets[index]
-        crash target is Integer
+        crash target.class == Integer
         if not defined.contains(target) and not names_any(key, defined) {
             kept_keys.append(key)
             kept_targets.append(target)
@@ -409,7 +409,7 @@ func forget_the_flowing_loads_in(region: String) {
     while index < flowing_keys.count {
         var key = flowing_keys[index]
         var target = flowing_targets[index]
-        crash target is Integer
+        crash target.class == Integer
         var is_a_load = key.starts_with("load ")
         var touched = key.contains(same) or key.contains(" in  r")
         if not is_a_load or not touched {
@@ -488,7 +488,7 @@ func available(key: String): Integer {
         var known = keys[index]
         if known == key {
             var found = targets[index]
-            crash found is Integer
+            crash found.class == Integer
             return found
         }
         index = index + 1
@@ -588,7 +588,7 @@ func forget_the_loads_in(region: String) {
     while index >= 0 {
         var is_a_load = loaded[index] == true
         var other = regions[index]
-        crash other is String
+        crash other.class == String
         if is_a_load and (other.is_empty or other == region) {
             forget_at(index)
         }

@@ -18,7 +18,7 @@ func reads_a_getter(context: Context, written: Compiler.Expression?): Boolean {
 }
 
 func names_an_own_getter(context: Context, name: String): Boolean {
-    fallback not context.scope.internal_name_of(name) is String
+    fallback context.scope.internal_name_of(name).class != String
     var owner = context.current_class
     var names = Model.AccessorNames()
     var getter_name = names.getter_of(name)
@@ -119,7 +119,7 @@ func attribute_type_of(context: Context, member: AbstractSyntaxTree.Shapes.Expre
 
 func named_type_of(context: Context, name: String): Model.Type? {
     var internal_name = context.scope.internal_name_of(name)
-    if internal_name is String {
+    if internal_name.class == String {
         return context.scope.type_of(internal_name)
     }
     var attribute = context.current_class.attribute_named(name)

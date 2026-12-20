@@ -24,7 +24,7 @@ func read_the_values() {
     var environment_path: Path? = ".env"
     var file = File(environment_path)
     var text = file.read_as_string()
-    fallback text is String
+    fallback text.class == String
     var lines = text.lines
     lines.each(read_a_value)
 }
@@ -33,12 +33,12 @@ func read_a_value(line: String) {
     var trimmed = line.trimmed
     fallback not trimmed.is_empty and not trimmed.starts_with("#")
     var equals = trimmed.index_of("=")
-    fallback equals is Integer
+    fallback equals.class == Integer
     var end = trimmed.length
     var named = trimmed.slice(0, equals)
     var valued = trimmed.slice(equals + 1, end)
-    crash named is String
-    crash valued is String
+    crash named.class == String
+    crash valued.class == String
     var key = named.trimmed
     var value = valued.trimmed
     values[key] = value
@@ -48,7 +48,7 @@ func read_the_declared() {
     var declared_path: Path? = "../spite/build.spite"
     var file = File(declared_path)
     var text = file.read_as_string()
-    fallback text is String
+    fallback text.class == String
     var lines = text.lines
     lines.each(read_a_declared)
 }
@@ -57,16 +57,16 @@ func read_a_declared(line: String) {
     fallback line.starts_with("var ")
     var end = line.length
     var rest = line.slice(4, end)
-    crash rest is String
+    crash rest.class == String
     var name = rest
     var stops = [" ", ":", "="]
     var index = 0
     while index < stops.count {
         var stop = stops[index]
         var at = name.index_of(stop)
-        if at is Integer {
+        if at.class == Integer {
             var cut = name.slice(0, at)
-            crash cut is String
+            crash cut.class == String
             name = cut
         }
         index = index + 1

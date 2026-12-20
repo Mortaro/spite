@@ -47,7 +47,7 @@ func read_again(functions: List<HighFunction>): List<String> {
 func drops_made_by(function_key: String): List<String> {
     var found = List<String>()
     var made = made_by[function_key]
-    if not made is List<String> {
+    if made.class != List<String> {
         return found
     }
     var index = 0
@@ -66,14 +66,14 @@ func drops_made_by(function_key: String): List<String> {
 func is_kept_for_the_run(class_key: String): Boolean {
     fallback not made_otherwise.contains(class_key)
     var kept = kept_into[class_key]
-    fallback kept is List<String>
+    fallback kept.class == List<String>
     return kept.all(is_never_written_again)
 }
 
 func is_never_written_again(attribute_key: String): Boolean {
     var parts = attribute_key.split(".")
     var name = parts.last
-    crash name is String
+    crash name.class == String
     return not written_attributes.contains(attribute_key) and not written_attributes.contains("?.{name}")
 }
 
@@ -83,7 +83,7 @@ func drop_keys(): List<String> {
 
 func drop_of(class_key: String): String {
     var drop_key = drop_by_class[class_key]
-    crash drop_key is String
+    crash drop_key.class == String
     return drop_key
 }
 
@@ -94,7 +94,7 @@ func makers_of(class_key: String): List<String> {
     while index < keys.count {
         var key = keys[index]
         var made = made_by[key]
-        crash made is List<String>
+        crash made.class == List<String>
         if made.contains(class_key) {
             found.append(key)
         }
@@ -110,7 +110,7 @@ func started_work(): List<String> {
     while index < keys.count {
         var key = keys[index]
         var started = started_by[key]
-        crash started is List<String>
+        crash started.class == List<String>
         started.each(found.append)
         index = index + 1
     }
@@ -120,7 +120,7 @@ func started_work(): List<String> {
 # ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 func let_go_everywhere(class_key: String) {
     var place = classes.index_of(class_key)
-    fallback place is Integer
+    fallback place.class == Integer
     classes.remove_at(place)
 }
 
@@ -132,7 +132,7 @@ func decided(): List<String> {
     while index < keys.count {
         var key = keys[index]
         var escaped = escaped_by[key]
-        crash escaped is List<String>
+        crash escaped.class == List<String>
         escaped.each(escaping.append)
         index = index + 1
     }
@@ -222,7 +222,7 @@ func walk_a_kept_value(name: String, value: Compiler.Value?) {
             walked_locals[name] = fresh
         }
         var held = walked_locals[name]
-        crash held is List<String>
+        crash held.class == List<String>
         note_once(held, class_key)
         value.arguments.each(walk_a_value)
         return
@@ -234,14 +234,14 @@ func walk_a_kept_value(name: String, value: Compiler.Value?) {
 func walk_an_attribute_write(write: Statements.Assign.Attribute) {
     var attribute_key = "{write.attribute.owner}.{write.attribute.name}"
     var made = kept_making(write)
-    if made is Values.MakeObject {
+    if made.class == Values.MakeObject {
         var class_key = made.value_type.name
         if not kept_into.contains(class_key) {
             var fresh = List<String>()
             kept_into[class_key] = fresh
         }
         var kept = kept_into[class_key]
-        crash kept is List<String>
+        crash kept.class == List<String>
         note_once(kept, attribute_key)
         made.arguments.each(walk_a_value)
         return
@@ -385,7 +385,7 @@ func walk_a_loose_making(made: Values.MakeObject) {
 # ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 func note_a_local_use(name: String) {
     var held = walked_locals[name]
-    fallback held is List<String>
+    fallback held.class == List<String>
     held.each(note_an_escape)
 }
 

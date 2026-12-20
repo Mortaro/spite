@@ -43,10 +43,10 @@ func fix_a_file(path: String) {
     var printed = writer.shown_alone(tree, declaration)
     var opening = "func to_string(): String \{"
     var at = printed.index_of(opening)
-    crash at is Integer
+    crash at.class == Integer
     var head = printed.slice(0, at)
     var rest = printed.slice(at + opening.length, printed.length)
-    crash head is String and rest is String
+    crash head.class == String and rest.class == String
     moved.append("{head}func String(from: {class_path}): String \{{rest}")
     tree.remove_declaration_at(place)
     var text = "'{class_path}.to_string()' is its text written the old way, and a value's text is String(from: {class_path}) on String: moved it into '../spite/string.spite'"
@@ -150,7 +150,7 @@ func refuse(
     class_path: String,
 ) {
     var first = privates[0]
-    crash first is String
+    crash first.class == String
     var text = "'{class_path}.to_string()' is its text written the old way, and a value's text is String(from: {class_path}) on String, which reads the class from outside; it reads '{first}', which is private: give it a getter, and the compiler moves the text"
     var problem = Diagnostics.Problem(tree.path, declaration.line, text)
     var problems = List<Diagnostics.Problem>()
@@ -162,8 +162,8 @@ func refuse(
 func write_the_reopen() {
     var forward = table.entry_path.replace("\\", "/")
     var segments = forward.split("/")
-    crash segments.remove_last() is String
-    crash segments.remove_last() is String
+    crash segments.remove_last().class == String
+    crash segments.remove_last().class == String
     var root = segments.join("/")
     var path = "{root}/spite/string.spite"
     var place: Path? = path
@@ -172,7 +172,7 @@ func write_the_reopen() {
     var text = ""
     if file.exists() {
         var held = file.read_as_string()
-        crash held is String
+        crash held.class == String
         text = "{held.trimmed}\n\n"
     } else {
         var making = Fixes.Move(path, path, false)

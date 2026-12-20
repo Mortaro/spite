@@ -69,9 +69,9 @@ func declaration_in(
     var questions = Questions(values.context, values)
     fallback listed.name == "functions"
     var name = values.known_key_name_of(written)
-    fallback name is String
+    fallback name.class == String
     var described = questions.constant_class_of(listed.target)
-    fallback described is String
+    fallback described.class == String
     var model = context.program.class_named(described)
     fallback model and model.key != context.program.entry
     if name == "equals" {
@@ -122,7 +122,7 @@ func kept_value_of(
     statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
 ): Compiler.Statement? {
     var kept_value = context.kept_attribute_values[name]
-    if kept_value is String {
+    if kept_value.class == String {
         context.kept_attribute_values.remove_at(name)
     }
     var declared = declared_value_of(statement)
@@ -179,7 +179,7 @@ func attributes_named_by(written: Compiler.Expression?): List<String> {
 
 func attributes_named_by_a_local(name: String): List<String> {
     var known = context.named_attribute_locals[name]
-    if known is List<String> {
+    if known.class == List<String> {
         return known
     }
     return List<String>()
@@ -190,7 +190,7 @@ func attributes_named_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpre
         return attributes_named_by(index.target)
     }
     var name = values.key_name_of(index.index)
-    if name is String {
+    if name.class == String {
         return [name]
     }
     return attributes_named_by(index.index)
@@ -263,19 +263,19 @@ func is_an_index_into(written: Compiler.Expression?, walk: AbstractSyntaxTree.Wa
 
 func forget_a_declaration(name: String) {
     var named_locals = context.named_attribute_locals[name]
-    if named_locals is List<String> {
+    if named_locals.class == List<String> {
         context.named_attribute_locals.remove_at(name)
     }
     var listing = context.attribute_listings.index_of(name)
-    if listing is Integer {
+    if listing.class == Integer {
         context.attribute_listings.remove_at(listing)
     }
     var known_owner = context.known_attribute_owners[name]
-    if known_owner is String {
+    if known_owner.class == String {
         context.known_attribute_owners.remove_at(name)
     }
     var known_attribute_name = context.known_attribute_names[name]
-    if known_attribute_name is String {
+    if known_attribute_name.class == String {
         context.known_attribute_names.remove_at(name)
     }
     fallback context.known_declarations[name]
@@ -291,7 +291,7 @@ func attribute_owner_named_by(written: Compiler.Expression?): String {
     }
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var known = context.known_attribute_owners[written.name]
-    fallback known is String
+    fallback known.class == String
     return known
 }
 
@@ -304,7 +304,7 @@ func attribute_name_named_by(written: Compiler.Expression?): String {
     }
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var known = context.known_attribute_names[written.name]
-    fallback known is String
+    fallback known.class == String
     return known
 }
 
@@ -351,7 +351,7 @@ func fill_named(
     var argument_name = values.key_name_of(index.index)
     var rule_answer = rule.check_an_argument_name(context, argument_name, call_name)
     context.tell(rule_answer)
-    crash argument_name is String
+    crash argument_name.class == String
     var wrappings = Wrappings(context, values)
     var signature = wrappings.signature_of(declared)
     var parameter = parameter_named(signature, argument_name)
@@ -391,10 +391,10 @@ func passes_itself(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentSta
     }
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var is_a_local = context.scope.internal_name_of(written.name)
-    if not is_a_local is String and context.current_class.function_named(written.name) {
+    if is_a_local.class != String and context.current_class.function_named(written.name) {
         return true
     }
-    fallback is_a_local is String
+    fallback is_a_local.class == String
     fallback context.current_function.declaration
     var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
     var walk = AbstractSyntaxTree.Walk(no_file)
@@ -497,17 +497,17 @@ func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_
     var declared = context.known_calls[call_name]
     fallback declared
     var holder_key = context.known_call_holders[call_name]
-    if holder_key is String {
+    if holder_key.class == String {
         var wrappings = Wrappings(context, values)
         return wrappings.ran_through(call_name, holder_key)
     }
     var foreign_symbol = context.known_foreign_symbols[call_name]
-    if foreign_symbol is String {
+    if foreign_symbol.class == String {
         var declarations = LibraryDeclarations(context, values)
         return declarations.ran_named(call, call_name)
     }
     var hidden = context.known_call_instances[call_name]
-    crash hidden is String
+    crash hidden.class == String
     var instance_type = context.known_call_types[call_name]
     crash instance_type
     var rule_answer = rule.check_a_run(context, call.arguments, call_name)
@@ -520,7 +520,7 @@ func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_
         var filled = context.known_call_arguments[key]
         rule_answer = rule.check_a_filled_argument(context, filled, call_name, parameter.name, declared.name)
         context.tell(rule_answer)
-        if not filled is String {
+        if filled.class != String {
             return values.unbuilt()
         }
         var passed = filled_value(key, parameter.parameter_type, filled)
@@ -540,7 +540,7 @@ func names_a_known_declaration(written: Compiler.Expression?): Boolean {
     if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var declared = context.known_declarations[written.name]
         fallback declared
-        return not context.scope.internal_name_of(written.name) is String
+        return context.scope.internal_name_of(written.name).class != String
     }
     return false
 }

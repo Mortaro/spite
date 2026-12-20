@@ -29,7 +29,7 @@ func made_from(
     crash named.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     crash named.target.target
     var key = values.known_key_name_of(named.index)
-    fallback key is String
+    fallback key.class == String
     var line = context.line
     var library = values.value_of(named.target.target, null)
     context.line = line
@@ -230,7 +230,7 @@ func note_a_load(statement: Compiler.WrittenStatement, holder_name: String) {
     fallback name_of_a_holder(callee.target) == holder_name
     fallback called.arguments.count == 1
     var file = values.key_name_of(called.arguments[0])
-    fallback file is String
+    fallback file.class == String
     loaded_file = file
 }
 
@@ -266,12 +266,12 @@ func declaration_made_by(written: Compiler.Expression?): AbstractSyntaxTree.Shap
 func is_named_by_an_export(entry: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
     var named = entry.arguments[0]
     fallback named
-    return not values.key_name_of(named) is String
+    return values.key_name_of(named).class != String
 }
 
 func symbol_of(entry: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
     var symbol = values.key_name_of(entry.arguments[0])
-    if symbol is String {
+    if symbol.class == String {
         return symbol
     }
     var named = entry.arguments[0]
@@ -317,7 +317,7 @@ func parameter_written_as(written: Compiler.Expression?): Model.ParameterModel? 
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     fallback written.arguments.count == 2
     var name = values.key_name_of(written.arguments[0])
-    fallback name is String
+    fallback name.class == String
     var parameter_type = type_written_as(written.arguments[1])
     fallback parameter_type
     if parameter_type.kind == 'shape' {
@@ -344,13 +344,13 @@ func type_written_as(written: Compiler.Expression?): Model.Type? {
 
 func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_name: String): Compiler.Value? {
     var symbol = context.known_foreign_symbols[call_name]
-    fallback symbol is String
+    fallback symbol.class == String
     var declared = context.known_calls[call_name]
     crash declared
     var holder = context.known_foreign_holders[call_name]
     crash holder
     var file_name = context.known_foreign_files[call_name]
-    crash file_name is String
+    crash file_name.class == String
     var known_call = Validators.HighIntermediaryRepresentation.KnownCall.Validator()
     var arguments = List<Compiler.Value>()
     var index = 0
@@ -366,7 +366,7 @@ func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_
             declared.name,
         )
         context.tell(filled_answer)
-        if not filled is String {
+        if filled.class != String {
             return values.unbuilt()
         }
         var known = KnownCalls(context, values)
@@ -376,7 +376,7 @@ func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_
     }
     var collections = Collections(context, values)
     var kept = context.known_foreign_declarations[call_name]
-    if kept is String {
+    if kept.class == String {
         return call_through_the_export(call, kept, symbol, arguments, declared.answer)
     }
     var line = context.line

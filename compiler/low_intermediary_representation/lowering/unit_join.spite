@@ -46,8 +46,8 @@ func decide_what_was_made_before() {
         var key = unit.once_keys[index]
         var kind = unit.once_kinds[index]
         var parent = unit.once_parents[index]
-        crash kind is String
-        crash parent is Integer
+        crash kind.class == String
+        crash parent.class == Integer
         var made_before = program.has_made(key, kind) or is_dropped(parent)
         dropped_once.append(made_before)
         index = index + 1
@@ -63,12 +63,12 @@ func join_a_datum(bytes: Buffer, index: Integer) {
     var label = unit.label_at(index)
     var kind = unit.interned_kinds[label]
     var name = unit.interned_names[label]
-    if kind is String and name is String {
+    if kind.class == String and name.class == String {
         join_an_interned_datum(bytes, kind, name)
         return
     }
     var owner = unit.data_owners[index]
-    crash owner is Integer
+    crash owner.class == Integer
     if is_dropped(owner) {
         mapped.append(-1)
         appended.append(false)
@@ -111,7 +111,7 @@ func interned_label(kind: String, name: String): Integer {
     if kind == "empty_room" {
         known = program.empty_room
     }
-    if known is Integer {
+    if known.class == Integer {
         return known
     }
     return -1
@@ -139,7 +139,7 @@ func global_label(label: Integer): Integer {
     }
     var index = unit.index_of(label)
     var global = mapped[index]
-    crash global is Integer
+    crash global.class == Integer
     crash global >= 0
     return global
 }
@@ -167,9 +167,9 @@ func join_a_pointer(index: Integer, label: Integer) {
     var place = unit.pointer_places[index]
     var target_label = unit.pointer_target_labels[index]
     var target = unit.pointer_targets[index]
-    crash place is Integer
-    crash target_label is Integer
-    crash target is Integer
+    crash place.class == Integer
+    crash target_label.class == Integer
+    crash target.class == Integer
     var global = global_label(label)
     var global_target = global_label(target_label)
     program.note_a_pointer_to(global, place, global_target, target)
@@ -192,7 +192,7 @@ func join_a_constant_mark(label: Integer) {
 func join_a_text_buffer(label: Integer) {
     fallback is_kept(label)
     var size = unit.text_buffers[label]
-    crash size is Integer
+    crash size.class == Integer
     var global = global_label(label)
     program.constant_text_buffers[global] = size
 }
@@ -200,7 +200,7 @@ func join_a_text_buffer(label: Integer) {
 func join_a_state_name(label: Integer) {
     fallback is_kept(label)
     var name = unit.state_names[label]
-    crash name is String
+    crash name.class == String
     var global = global_label(label)
     program.name_state(global, name)
 }
@@ -211,7 +211,7 @@ func join_the_functions() {
     while index < unit.unit_functions.count {
         var function = unit.unit_functions[index]
         var owner = unit.function_owners[index]
-        crash owner is Integer
+        crash owner.class == Integer
         if not is_dropped(owner) {
             relabel(function)
             program.lowered_functions.append(function)
@@ -222,7 +222,7 @@ func join_the_functions() {
     while index < unit.once_keys.count {
         var key = unit.once_keys[index]
         var kind = unit.once_kinds[index]
-        crash kind is String
+        crash kind.class == String
         if dropped_once[index] != true {
             program.note_made_once(key, kind)
         }
@@ -256,7 +256,7 @@ func join_the_notes() {
     while index < unit.handed_callees.count {
         var callee = unit.handed_callees[index]
         var owner = unit.handed_owners[index]
-        crash owner is Integer
+        crash owner.class == Integer
         if not is_dropped(owner) {
             add_a_handed_call(callee)
         }
@@ -267,8 +267,8 @@ func join_the_notes() {
         var text = unit.foreign_sites[index]
         var number = unit.foreign_site_numbers[index]
         var owner = unit.foreign_owners[index]
-        crash number is Long
-        crash owner is Integer
+        crash number.class == Long
+        crash owner.class == Integer
         if not is_dropped(owner) {
             program.foreign_sites.append(text)
             program.foreign_site_numbers.append(number)
@@ -279,7 +279,7 @@ func join_the_notes() {
     while index < unit.logged_root_calls.count {
         var call = unit.logged_root_calls[index]
         var owner = unit.logged_owners[index]
-        crash owner is Integer
+        crash owner.class == Integer
         if not is_dropped(owner) {
             program.logged_root_calls.append(call)
         }
@@ -296,7 +296,7 @@ func join_an_unguarded_key(key: String) {
 
 func add_a_handed_call(callee: String) {
     var known = program.handed_calls[callee]
-    if known is Integer {
+    if known.class == Integer {
         program.handed_calls[callee] = known + 1
     } else {
         program.handed_calls[callee] = 1

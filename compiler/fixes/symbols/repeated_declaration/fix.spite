@@ -49,7 +49,7 @@ func note_the_names(repeat: Symbols.Repetition) {
 
 func names_moved_from(path: String): Dictionary<String, String> {
     var known = moved_names[path]
-    if known is Dictionary<String, String> {
+    if known.class == Dictionary<String, String> {
         return known
     }
     var first = Dictionary<String, String>()
@@ -118,10 +118,10 @@ func member_for_the_entry(
 ): String {
     var moved = moved_names[holder.path]
     var moved_to: String? = null
-    if moved is Dictionary<String, String> {
+    if moved.class == Dictionary<String, String> {
         moved_to = moved[member]
     }
-    if moved_to is String {
+    if moved_to.class == String {
         if moved_to == entry.namespace {
             return member
         }
@@ -170,7 +170,7 @@ func rewrite_the_names() {
         var path = paths[index]
         var tree = table.files[path]
         var moved = moved_names[path]
-        crash tree and moved is Dictionary<String, String>
+        crash tree and moved.class == Dictionary<String, String>
         var written = names_written_by(tree, moved)
         var rewriter = Rewriter()
         rewriter.rewrite(tree, written)
@@ -188,7 +188,7 @@ func names_written_by(
     while index < moved_keys.count {
         var name = moved_keys[index]
         var entry_namespace = moved[name]
-        crash entry_namespace is String
+        crash entry_namespace.class == String
         written[name] = rule.written_from(table, tree.namespace, entry_namespace, name)
         index = index + 1
     }

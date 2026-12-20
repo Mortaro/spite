@@ -50,7 +50,7 @@ func check_statement(statement: Compiler.WrittenStatement) {
 
 func check_assignment(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement) {
     var hole = hole_of(statement.value)
-    if hole is String {
+    if hole.class == String {
         var target = printed(statement.target)
         refuse(statement.value, "assign the value directly, '{target} = {hole}'")
     }
@@ -60,7 +60,7 @@ func check_assignment(statement: AbstractSyntaxTree.Shapes.Statements.Assignment
 
 func check_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
     var hole = hole_of(statement.value)
-    if hole is String {
+    if hole.class == String {
         var declared = declared_type_of(statement)
         if declared == ": String" and holds_text(statement) {
             declared = ""
@@ -162,7 +162,7 @@ func is_text_declared(declared: Compiler.Type?, value: Compiler.Expression?): Bo
 
 func check_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement) {
     var hole = hole_of(statement.value)
-    if hole is String {
+    if hole.class == String {
         refuse(statement.value, "return the value directly, 'return {hole}'")
     }
     read_expression(statement.value)
@@ -194,7 +194,7 @@ func read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     while index < call.arguments.count {
         var argument = call.arguments[index]
         var hole = hole_of(argument)
-        if hole is String {
+        if hole.class == String {
             var fix = passed_directly(call, argument, hole)
             refuse_a_passed_hole(argument, fix)
         }
@@ -223,7 +223,7 @@ func passed_directly(
 
 func read_index(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression) {
     var hole = hole_of(index.index)
-    if hole is String {
+    if hole.class == String {
         var target = printed(index.target)
         refuse(index.index, "look it up by the value directly, '{target}[{hole}]'")
     }
@@ -262,7 +262,7 @@ func binary_left_of(
 
 func check_the_holes(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
     var right_hole = hole_of(binary.right)
-    fallback binary.operator == 'plus' and right_hole is String
+    fallback binary.operator == 'plus' and right_hole.class == String
     var left = printed(binary.left)
     refuse(binary.right, "join the value directly, '{left} + {right_hole}'")
 }
@@ -322,7 +322,7 @@ func check_a_lone_hole(expression: Compiler.Expression?, file_path: String): Val
     var library = Mapping.LibraryFile()
     fallback not library.is_written_by_the_compiler(file_path)
     var hole = hole_of(expression)
-    fallback hole is String
+    fallback hole.class == String
     var fixable = Validators.Answer()
     fixable.fix = "write '{hole}' in place of the text of it alone"
     return fixable

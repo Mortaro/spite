@@ -19,7 +19,7 @@ func address_of(slot_key: String): Integer {
 
 func label_of(slot_key: String): Integer {
     var known = state.known_static(slot_key)
-    if known is Integer {
+    if known.class == Integer {
         return known
     }
     var lowering = FunctionLowering(state)
@@ -46,18 +46,18 @@ func label_of(slot_key: String): Integer {
 
 func kind_of(slot_key: String): String {
     var colon = slot_key.index_of(":")
-    crash colon is Integer
+    crash colon.class == Integer
     var kind = slot_key.slice(0, colon)
-    crash kind is String
+    crash kind.class == String
     return kind
 }
 
 func described_of(slot_key: String): String {
     var colon = slot_key.index_of(":")
-    crash colon is Integer
+    crash colon.class == Integer
     var key_length = slot_key.length
     var described = slot_key.slice(colon + 1, key_length)
-    crash described is String
+    crash described.class == String
     return described
 }
 
@@ -68,7 +68,7 @@ func write_the_whole(high: HighIntermediaryRepresentation.HighProgram) {
     while index < high.context.fills.count {
         var fill_function = high.context.fills[index]
         var known = high.context.filled[index]
-        crash known is String
+        crash known.class == String
         fills[known] = fill_function
         index = index + 1
     }
@@ -200,7 +200,7 @@ func gives_the_arguments(
         crash read
         fallback read.class == HighIntermediaryRepresentation.Values.LocalRead
         var position = parameter_position(parameters, read.name)
-        fallback position is Integer
+        fallback position.class == Integer
         var argument = constructing.arguments[position]
         crash argument
         given[name] = argument
@@ -288,19 +288,19 @@ func point_at_an_object(label: Integer, offset: Integer, object: HighIntermediar
 func write_a_number(label: Integer, offset: Integer, held: Model.Type, number: Long) {
     var lowering = FunctionLowering(state)
     var bytes = state.bytes_at(label)
-    crash bytes is Buffer
+    crash bytes.class == Buffer
     var width = lowering.width_of(held)
     if width == 'bits_64' {
         bytes.write_long_little_endian_at(offset, number)
         return
     }
     var narrowed: Integer? = number
-    crash narrowed is Integer
+    crash narrowed.class == Integer
     if width == 'bits_32' {
         bytes.write_integer_little_endian_at(offset, narrowed)
         return
     }
     var low: Byte? = narrowed
-    crash low is Byte
+    crash low.class == Byte
     bytes[offset] = low
 }

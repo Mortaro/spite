@@ -149,7 +149,7 @@ func make_the_facts(function: LowIntermediaryRepresentation.LowFunction) {
             while defined < operands.defines.count {
                 var target = operands.defines[defined]
                 var count = counts[target]
-                crash count is Integer
+                crash count.class == Integer
                 counts[target] = count + 1
                 defined = defined + 1
             }
@@ -165,7 +165,7 @@ func make_the_facts(function: LowIntermediaryRepresentation.LowFunction) {
             var instruction = constant_block.instructions[at]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
                 var defined_count = counts[instruction.target]
-                crash defined_count is Integer
+                crash defined_count.class == Integer
                 if defined_count == 1 and instruction.target >= function.parameter_count {
                     flags[instruction.target] = true
                     values[instruction.target] = instruction.number
@@ -179,7 +179,7 @@ func make_the_facts(function: LowIntermediaryRepresentation.LowFunction) {
     register = 0
     while register < register_total {
         var defined_count = counts[register]
-        crash defined_count is Integer
+        crash defined_count.class == Integer
         narrow_flags.append(defined_count > 0 and register >= function.parameter_count)
         register = register + 1
     }
@@ -268,9 +268,9 @@ func note_the_callers(function: LowIntermediaryRepresentation.LowFunction) {
 func note_a_caller(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call and indexes.contains(instruction.function) {
         var called = indexes[instruction.function]
-        crash called is Integer
+        crash called.class == Integer
         var count = callers[called]
-        crash count is Integer
+        crash count.class == Integer
         callers[called] = count + 1
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
@@ -286,7 +286,7 @@ func note_a_caller(instruction: Compiler.Instruction) {
 func take_the_function(key: String) {
     if indexes.contains(key) {
         var called = indexes[key]
-        crash called is Integer
+        crash called.class == Integer
         taken[called] = true
     }
 }
@@ -294,14 +294,14 @@ func take_the_function(key: String) {
 func open_the_function(key: String) {
     if indexes.contains(key) {
         var called = indexes[key]
-        crash called is Integer
+        crash called.class == Integer
         opened[called] = true
     }
 }
 
 func open_when_uncalled(function: LowIntermediaryRepresentation.LowFunction, index: Integer) {
     var count = callers[index]
-    crash count is Integer
+    crash count.class == Integer
     var is_entry = function.key == program.entry
     var is_open = opened[index] == true or count == 0 or is_entry
     var is_dead = count == 0 and taken[index] != true and not is_entry
@@ -322,7 +322,7 @@ func open_when_uncalled(function: LowIntermediaryRepresentation.LowFunction, ind
 
 func fact_in(lists: List<List<Exact>>, function_index: Integer, register: Integer): Exact {
     var facts = lists[function_index]
-    crash facts is List<Exact>
+    crash facts.class == List<Exact>
     if register < 0 or register >= facts.count {
         var unknown = Exact()
         unknown.forget()
@@ -380,16 +380,16 @@ func get_unknown_fact(): Exact {
 
 func is_constant(register: Integer): Boolean {
     var flags = constant_flags[current]
-    crash flags is List<Boolean>
+    crash flags.class == List<Boolean>
     fallback register >= 0 and register < flags.count
     return flags[register] == true
 }
 
 func constant_value(register: Integer): Long {
     var values = constant_values[current]
-    crash values is List<Long>
+    crash values.class == List<Long>
     var value = values[register]
-    crash value is Long
+    crash value.class == Long
     return value
 }
 
@@ -401,7 +401,7 @@ func join_into(known: Exact, adding: Exact) {
 func join_whole_into(known: Exact, adding: Exact, target: Integer) {
     var grown = grown_by(known, adding)
     var narrow_flags = narrows[current]
-    crash narrow_flags is List<Boolean>
+    crash narrow_flags.class == List<Boolean>
     var only_narrow = narrow_flags[target] == true
     var smallest: Long = -2147483648
     var largest: Long = _largest_integer
@@ -677,7 +677,7 @@ func decoded(number: Long, size: Integer): Exact {
     if stored_exponent > 0 {
         mantissa = fraction + hidden
         var stored_exponent_integer: Integer? = stored_exponent
-        crash stored_exponent_integer is Integer
+        crash stored_exponent_integer.class == Integer
         exponent = stored_exponent_integer - bias
     }
     if mantissa == 0 {
@@ -748,7 +748,7 @@ func spread_through(function: LowIntermediaryRepresentation.LowFunction) {
 func read_fact(lists: List<List<Exact>>, local: Dictionary<Integer, Exact>, register: Integer): Exact {
     if is_local and local.contains(register) {
         var held = local[register]
-        crash held is Exact
+        crash held.class == Exact
         return held
     }
     return fact_in(lists, current, register)
@@ -840,7 +840,7 @@ func keyed_fact(
     var made = Exact()
     if wild.contains(region) {
         var wild_fact = wild[region]
-        crash wild_fact is Exact
+        crash wild_fact.class == Exact
         made = joined_or_taken(made, wild_fact)
     }
     var index = 0
@@ -848,7 +848,7 @@ func keyed_fact(
         var key = keys[index]
         if keyed.contains(key) {
             var held = keyed[key]
-            crash held is Exact
+            crash held.class == Exact
             made = joined_or_taken(made, held)
         }
         index = index + 1
@@ -867,7 +867,7 @@ func join_into_region(regions: Dictionary<String, Exact>, region: String, adding
         changed = true
     }
     var known = regions[region]
-    crash known is Exact
+    crash known.class == Exact
     join_into(known, adding)
 }
 
@@ -879,14 +879,14 @@ func region_fact(regions: Dictionary<String, Exact>, region: String): Exact {
         return unknown_fact
     }
     var known = regions[region]
-    crash known is Exact
+    crash known.class == Exact
     return known
 }
 
 func spread_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
     if indexes.contains(call.function) {
         var called = indexes[call.function]
-        crash called is Integer
+        crash called.class == Integer
         var callee = program.lowered_functions[called]
         crash callee
         if callee.parameter_count != call.arguments.count {
@@ -1175,7 +1175,7 @@ func read_the_definitions(function: LowIntermediaryRepresentation.LowFunction) {
             while defined < operands.defines.count {
                 var target = operands.defines[defined]
                 var places_of = definition_lists[target]
-                crash places_of is List<Compiler.Instruction>
+                crash places_of.class == List<Compiler.Instruction>
                 places_of.append(instruction)
                 defined = defined + 1
             }
@@ -1220,21 +1220,21 @@ func kill_for(function: LowIntermediaryRepresentation.LowFunction, found: String
     if found.starts_with("owner:") {
         var length = found.length
         var owner = found.slice(6, length)
-        crash owner is String
+        crash owner.class == String
         killed["{owner}.[]"] = true
     } else if found.starts_with("parameter:") {
         var parameter_length = found.length
         var parameter_text = found.slice(10, parameter_length)
-        crash parameter_text is String
+        crash parameter_text.class == String
         var parameter: Integer? = parameter_text
-        crash parameter is Integer
+        crash parameter.class == Integer
         kill_through_the_callers(current, parameter)
     } else if found.starts_with("fresh:") {
         var fresh_length = found.length
         var fresh_text = found.slice(6, fresh_length)
-        crash fresh_text is String
+        crash fresh_text.class == String
         var fresh: Integer? = fresh_text
-        crash fresh is Integer
+        crash fresh.class == Integer
         kill_where_installed(function, fresh)
     } else if found == "unknown buffer" {
         regions_unknown = true
@@ -1251,7 +1251,7 @@ func kill_where_installed(function: LowIntermediaryRepresentation.LowFunction, b
             if instruction.class == LowIntermediaryRepresentation.Instructions.Store and instruction.source == buffer and instruction.region.ends_with("._buffer") {
                 var length = instruction.region.length
                 var owner = instruction.region.slice(0, length - 8)
-                crash owner is String
+                crash owner.class == String
                 killed["{owner}.[]"] = true
             }
             place = place + 1
@@ -1496,7 +1496,7 @@ func owner_of_a_loaded_buffer(loaded: LowIntermediaryRepresentation.Instructions
     if loaded.region.ends_with("._buffer") {
         var length = loaded.region.length
         var owner = loaded.region.slice(0, length - 8)
-        crash owner is String
+        crash owner.class == String
         return "owner:{owner}"
     }
     return "owner:{loaded.region}"

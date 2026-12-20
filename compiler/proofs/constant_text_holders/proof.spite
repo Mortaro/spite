@@ -91,8 +91,8 @@ func mark_the_comparisons() {
         var call = compared[index]
         var receiver = compared_receivers[index]
         var argument = compared_arguments[index]
-        crash receiver is String
-        crash argument is String
+        crash receiver.class == String
+        crash argument.class == String
         var both = places.holds_only_constants(receiver) and places.holds_only_constants(argument)
         call.compares_constant_texts = both
         index = index + 1
@@ -106,7 +106,7 @@ func mark_the_dictionaries() {
     while index < dictionary_owners.count {
         var owner = dictionary_owners[index]
         var family = dictionary_families[index]
-        crash family is String
+        crash family.class == String
         var keys = places.key_of(family)
         if places.holds_only_constants(keys) {
             proven[owner] = true
@@ -528,7 +528,7 @@ func hand_to(function: Model.FunctionModel, arguments: List<Compiler.Value>, giv
     while index < arguments.count {
         var argument = arguments[index]
         var place = given[index]
-        crash place is String
+        crash place.class == String
         if index < function.parameters.count {
             var parameter = function.parameters[index]
             var parameter_place = "{key}|{parameter.name}"
@@ -581,7 +581,7 @@ func place_of_a_collection_call(
     }
     if item_writing_names.contains(name) and not given.is_empty {
         var stored = given.last
-        crash stored is String
+        crash stored.class == String
         var held = places.element_of(collection)
         crash call.arguments.last
         give_a_place(held, stored, call.arguments.last.value_type)

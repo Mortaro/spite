@@ -36,13 +36,13 @@ func constant_of(register: Integer): Boolean {
 
 func value_of(register: Integer): Long {
     var value = state.constants[register]
-    crash value is Long
+    crash value.class == Long
     return value
 }
 
 func reading_count_of(register: Integer): Integer {
     var count = state.readings[register]
-    crash count is Integer
+    crash count.class == Integer
     return count
 }
 
@@ -75,14 +75,14 @@ func data_label_of(register: Integer): Integer {
         return -1
     }
     var label = state.data_labels[register]
-    crash label is Integer
+    crash label.class == Integer
     return label
 }
 
 # ../../../OPTIMIZATIONS.md#a-value-read-from-a-singleton-that-never-changes-is-read-again-rather-than-spilled
 func data_label_of_load(register: Integer): Integer {
     var label = state.rematerialised_labels[register]
-    crash label is Integer
+    crash label.class == Integer
     return label
 }
 
@@ -99,31 +99,31 @@ func is_elided_target(register: Integer): Boolean {
 func is_folded_address(register: Integer): Boolean {
     fallback register >= 0 and register < state.register_total
     var base = state.address_bases[register]
-    crash base is Integer
+    crash base.class == Integer
     return base >= 0
 }
 
 func base_of(register: Integer): Integer {
     var base = state.address_bases[register]
-    crash base is Integer
+    crash base.class == Integer
     return base
 }
 
 func index_of(register: Integer): Integer {
     var index = state.address_indexes[register]
-    crash index is Integer
+    crash index.class == Integer
     return index
 }
 
 func scale_of(register: Integer): Integer {
     var scale = state.address_scales[register]
-    crash scale is Integer
+    crash scale.class == Integer
     return scale
 }
 
 func displacement_of(register: Integer): Integer {
     var displacement = state.address_displacements[register]
-    crash displacement is Integer
+    crash displacement.class == Integer
     return displacement
 }
 
@@ -170,7 +170,7 @@ func ends_the_block(instruction: Compiler.Instruction): Boolean {
 # ../../../OPTIMIZATIONS.md#values-whose-lives-do-not-overlap-share-a-frame-slot
 func frame_slot_of(register: Integer): Integer {
     var slot = state.frame_homes[register]
-    crash slot is Integer
+    crash slot.class == Integer
     if slot >= 0 {
         return slot
     }
@@ -205,14 +205,14 @@ func is_a_volatile_home(home: Integer): Boolean {
 func moves_at_the_head(block_index: Integer): Boolean {
     fallback not state.split_values.is_empty
     var coming = state.predecessors[block_index]
-    crash coming is List<Integer>
+    crash coming.class == List<Integer>
     return coming.count == 1
 }
 
 func moves_on_the_edge(from_block: Integer, to_block: Integer): Boolean {
     fallback not state.split_values.is_empty
     var entering = state.entering_registers[to_block]
-    crash entering is List<Integer>
+    crash entering.class == List<Integer>
     var index = 0
     while index < entering.count {
         var register = entering[index]
@@ -231,7 +231,7 @@ func differs_on_the_edge(register: Integer, from_block: Integer, to_block: Integ
 
 func place_in(register: Integer, block_index: Integer): Integer {
     var home = state.homes[register]
-    crash home is Integer
+    crash home.class == Integer
     if home < 0 {
         return -1
     }

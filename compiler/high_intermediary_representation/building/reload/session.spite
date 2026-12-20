@@ -77,7 +77,7 @@ func source(entry: Model.ClassModel): String {
     while index < typed.variable_names.count {
         var name = typed.variable_names[index]
         var shown = typed.variable_types[index]
-        crash shown is String
+        crash shown.class == String
         if not line_variables.contains(name) {
             keep_a_variable(name, shown)
         }
@@ -130,9 +130,9 @@ func function_name_of(text: String): String {
     var trimmed = text.trimmed
     var opening = trimmed.index_of("(")
     var start = function_word.length
-    fallback opening is Integer and opening > start
+    fallback opening.class == Integer and opening > start
     var name = trimmed.slice(start, opening)
-    crash name is String
+    crash name.class == String
     return name.trimmed
 }
 
@@ -148,7 +148,7 @@ func variable_name_of(trimmed: String): String {
         goes_on = is_lower or is_upper or is_a_digit or code == _underscore
         if goes_on {
             var piece = trimmed.slice(index, index + 1)
-            crash piece is String
+            crash piece.class == String
             name = "{name}{piece}"
         }
         index = index + 1
@@ -210,13 +210,13 @@ func forward_an_attribute(attribute: Model.AttributeModel) {
 
 # ../../../../../spite_documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
 func is_a_written_member(function: Model.FunctionModel): Boolean {
-    fallback function.declaration is AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    fallback function.declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
     var written = Symbols.WrittenMembers()
     return written.is_a_written_member(function.declaration)
 }
 
 func is_written_by_hand(function: Model.FunctionModel?): Boolean {
-    fallback function is Model.FunctionModel
+    fallback function.class == Model.FunctionModel
     return not is_a_written_member(function)
 }
 
@@ -304,14 +304,14 @@ func write_a_quick_call(function: Model.FunctionModel, kinds: List<String>) {
         var kind = kinds[index]
         var place = index + 1
         quick_lines.append("    var given_text_{place} = call[{place}]")
-        quick_lines.append("    crash given_text_{place} is String")
+        quick_lines.append("    crash given_text_{place}.class == String")
         if kind == "String" {
             quick_lines.append("    var given_{place} = given_text_{place}")
         } else if kind == "Boolean" {
             quick_lines.append("    var given_{place} = given_text_{place} == \"true\"")
         } else {
             quick_lines.append("    var read_{place}: {kind}? = given_text_{place}")
-            quick_lines.append("    crash read_{place} is {kind}")
+            quick_lines.append("    crash read_{place}.class == {kind}")
             quick_lines.append("    var given_{place}: {kind} = read_{place}")
         }
         given.append("given_{place}")
@@ -346,12 +346,12 @@ func write_the_quick_calls() {
     lines.append("")
     lines.append("func _quick_call(): List<String> \{")
     lines.append("    var executable = _process.executable_path()")
-    lines.append("    fallback executable is String")
+    lines.append("    fallback executable.class == String")
     lines.append("    var stem = executable")
     lines.append("    if executable.ends_with(\".exe\") \{")
     lines.append("        var length = executable.length")
     lines.append("        var sliced_stem = executable.slice(0, length - 4)")
-    lines.append("        fallback sliced_stem is String")
+    lines.append("        fallback sliced_stem.class == String")
     lines.append("        stem = sliced_stem")
     lines.append("    }")
     lines.append("    var path: Path? = \"\{stem}.reload_call\"")
@@ -361,19 +361,19 @@ func write_the_quick_calls() {
     lines.append("    var text = file.read_as_string()")
     lines.append("    var removed = file.remove()")
     lines.append("    crash removed")
-    lines.append("    fallback text is String")
+    lines.append("    fallback text.class == String")
     lines.append("    return text.split(\"\\n\")")
     lines.append("}")
     lines.append("")
     lines.append("func _run_the_quick_call(call: List<String>): String? \{")
     lines.append("    var name = call[0]")
-    lines.append("    crash name is String")
+    lines.append("    crash name.class == String")
     var index = 0
     while index < quick_calls.count {
         var entry = quick_calls[index]
         var parts = entry.split("\t")
         var name = parts[0]
-        crash name is String
+        crash name.class == String
         lines.append("    if name == \"{name}\" \{")
         lines.append("        return _quick_{name}(call)")
         lines.append("    }")
@@ -412,7 +412,7 @@ func write_the_set_checks(entry: Model.ClassModel) {
             var present_type = attribute.attribute_type.present()
             var shown_present = context.shown(present_type)
             lines.append("    if name == \"{attribute.name}\" \{")
-            lines.append("        if running.{attribute.name} is {shown_present} \{")
+            lines.append("        if running.{attribute.name}.class == {shown_present} \{")
             lines.append("            return true")
             lines.append("        }")
             lines.append("        return false")
@@ -429,16 +429,16 @@ func keep_a_variable(name: String, shown: String) {
     var present = shown
     if may_be_null {
         var sliced = shown.slice(0, shown.length - 1)
-        crash sliced is String
+        crash sliced.class == String
         present = sliced
     }
     lines.append("")
     lines.append("func get_{name}(): {shown} \{")
     lines.append("    var held = _loop.kept(\"{name}\")")
     if may_be_null {
-        lines.append("    fallback held is {present}")
+        lines.append("    fallback held.class == {present}")
     } else {
-        lines.append("    crash held is {present}")
+        lines.append("    crash held.class == {present}")
     }
     lines.append("    return held")
     lines.append("}")
@@ -493,7 +493,7 @@ func is_an_expression(written: String): Boolean {
     var trimmed = written.trimmed
     var words = trimmed.split(" ")
     var first = words[0]
-    crash first is String
+    crash first.class == String
     fallback not statement_words.contains(first)
     return not assigns(trimmed)
 }

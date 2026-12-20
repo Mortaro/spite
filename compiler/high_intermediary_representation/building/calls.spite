@@ -24,7 +24,7 @@ func preset_of(
 ): Compiler.Value? {
     fallback call.arguments.is_empty
     var first = member.name.slice(0, 1)
-    crash first is String
+    crash first.class == String
     fallback first != first.lower_case
     var class_path = values.class_path_of(member.target)
     fallback not class_path.is_empty
@@ -417,7 +417,7 @@ func constructed_as(
 # ../../../../spite_documentation/foreign_libraries.md#declaring-a-foreign-function
 func check_a_serialized_class(class_path: List<String>, made: Model.ClassModel) {
     var last = class_path.last
-    crash last is String
+    crash last.class == String
     if class_path.count == 1 {
         var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
         var serializer_answer = serializer.check(last, made)
@@ -475,7 +475,7 @@ func class_form_call(
             var prefix_length = prefix.length
             var name_length = name.length
             var written_class = name.slice(prefix_length, name_length)
-            crash written_class is String
+            crash written_class.class == String
             var member = union_member_class(element, written_class)
             if member {
                 var fitting = Fitting(context, values)
@@ -576,7 +576,7 @@ func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: 
     var templates = Templates(context, values)
     var questions = Questions(context, values)
     var internal_name = context.scope.internal_name_of(name)
-    if internal_name is String {
+    if internal_name.class == String {
         return function_value_call(call, name)
     }
     if context.current_function.wrapping {
@@ -679,7 +679,7 @@ func made_from_the_walked_class(
 
 func function_value_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Compiler.Value {
     var internal_name = context.scope.internal_name_of(name)
-    crash internal_name is String
+    crash internal_name.class == String
     var local_type = context.scope.type_of(internal_name)
     crash local_type
     if is_a_class_object(local_type) and call.arguments.is_empty {
@@ -1168,7 +1168,7 @@ func plain_name_of(shown: String): String {
     }
     var parts = shown.split(".")
     var last = parts.last
-    crash last is String
+    crash last.class == String
     return last
 }
 
@@ -1194,7 +1194,7 @@ func enum_value_found(
     if asked.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
         symbol = literals.symbol_literal_text(asked)
     }
-    fallback symbol is String
+    fallback symbol.class == String
     var maybe = element.nullable()
     var enumeration = values.enum_model_of(element)
     if not enumeration.values.contains(symbol) {
@@ -1216,7 +1216,7 @@ func chained_call(read: Compiler.Value, function: Model.FunctionModel): Compiler
         var parameter = function.parameters[index]
         if parameter.name.starts_with("_chained_") {
             var internal_name = context.scope.internal_name_of(parameter.name)
-            crash internal_name is String
+            crash internal_name.class == String
             var passed = HighIntermediaryRepresentation.Values.LocalRead(parameter.parameter_type, internal_name)
             arguments.append(passed)
         }
@@ -1429,7 +1429,7 @@ func described_argument_function(argument: Compiler.Value?): Model.FunctionModel
 func described_function_parameters(function: Model.FunctionModel): List<String> {
     var function_key = function.key()
     var known_names = context.described_parameters[function_key]
-    if known_names is List<String> {
+    if known_names.class == List<String> {
         return known_names
     }
     var found_names = read_described_parameters(function)

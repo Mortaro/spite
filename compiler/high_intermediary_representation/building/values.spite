@@ -180,7 +180,7 @@ func noted_receiver(value: Compiler.Value): Compiler.Value? {
     }
     fallback known.class == HighIntermediaryRepresentation.Values.LocalRead and value.class == HighIntermediaryRepresentation.Values.Function.Value
     var held = context.function_receivers[known.name]
-    fallback held is String
+    fallback held.class == String
     var held_type = context.scope.types[held]
     fallback held_type
     return HighIntermediaryRepresentation.Values.LocalRead(held_type, held)
@@ -242,7 +242,7 @@ func enum_model_of(enum_type: Model.Type): Model.EnumModel {
     var parts = enum_type.name.split(".")
     var last = parts.count - 1
     var simple = parts[last]
-    crash simple is String
+    crash simple.class == String
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = context.program.class_named(owner_key)
@@ -303,7 +303,7 @@ func enum_path_of(listed: Compiler.Expression?): List<String> {
 
 func declared_enum_of(path: List<String>): Model.Type? {
     var first = path[0]
-    crash first is String
+    crash first.class == String
     if first.starts_with("$") and path.count == 1 {
         return context.current_class.bound_types[first]
     }
@@ -491,7 +491,7 @@ func is_the_walked_class(name: String): Boolean {
     var function = context.current_function
     var walk_copy = function.walk_copy_or_empty()
     fallback walk_copy.binds_a_class and name == function.bound_parameter()
-    return not context.scope.internal_name_of(name) is String
+    return context.scope.internal_name_of(name).class != String
 }
 
 func constructor_of(made: Model.ClassModel): Model.FunctionModel? {
@@ -553,17 +553,17 @@ func singular_candidates(written: String, is_plural: Boolean): List<String> {
     var length = written.length
     if written.ends_with("ies") {
         var stem = written.slice(0, length - 3)
-        crash stem is String
+        crash stem.class == String
         candidates.append("{stem}y")
     }
     if written.ends_with("s") {
         var without_s = written.slice(0, length - 1)
-        crash without_s is String
+        crash without_s.class == String
         candidates.append(without_s)
     }
     if written.ends_with("es") {
         var without_es = written.slice(0, length - 2)
-        crash without_es is String
+        crash without_es.class == String
         candidates.append(without_es)
     }
     candidates.append(written)
@@ -890,7 +890,7 @@ func stable_object_key(model: Model.ClassModel): String {
     var layout = digest.digest_text()
     var ordinal = 1
     var seen = context.object_ordinals[layout]
-    if seen is Integer {
+    if seen.class == Integer {
         ordinal = seen + 1
     }
     context.object_ordinals[layout] = ordinal
@@ -936,7 +936,7 @@ func is_a_number_literal(expression: Compiler.Expression?): Boolean {
 
 func article_for(name: String): String {
     var first = name.slice(0, 1)
-    crash first is String
+    crash first.class == String
     var vowels = ["A", "E", "I", "O", "U"]
     if vowels.contains(first) {
         return "an"
@@ -1004,7 +1004,7 @@ func literal_place_of(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpr
         return -1
     }
     var place: Integer? = literal.text
-    if not place is Integer {
+    if place.class != Integer {
         return -1
     }
     return place
@@ -1034,7 +1034,7 @@ func key_name_of(written: Compiler.Expression?): String? {
 # ../../../../spite_documentation/reflection.md#known-while-compiling
 func known_key_name_of(written: Compiler.Expression?): String? {
     var literal = key_name_of(written)
-    if literal is String {
+    if literal.class == String {
         return literal
     }
     fallback written

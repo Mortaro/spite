@@ -167,7 +167,7 @@ func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
         return
     }
     var dropping = own_written.filter(drops_with_work)
-    if dropping.first is String {
+    if dropping.first.class == String {
         give_up("its passes write `{dropping.first}`, whose values may run a `drop` when a copy lets go of them")
         return
     }
@@ -180,7 +180,7 @@ func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
     if not sometimes.is_empty {
         var life = OwnCopyLife(high, built_by_key, model)
         var kept = sometimes.filter(life.is_read_after_the_passes)
-        if kept.first is String {
+        if kept.first.class == String {
             give_up("a pass may leave `{kept.first}` unwritten, and it is read after the loop")
             return
         }
@@ -224,8 +224,8 @@ func give_up(reason: String) {
 }
 
 func studied_place(): String {
-    fallback studying_names.last is String
-    if studying_the_programs.last is String and studying_the_programs.last != studying_names.last {
+    fallback studying_names.last.class == String
+    if studying_the_programs.last.class == String and studying_the_programs.last != studying_names.last {
         return " (in `{studying_names.last}`, reached from `{studying_the_programs.last}`)"
     }
     return " (in `{studying_names.last}`)"
@@ -234,7 +234,7 @@ func studied_place(): String {
 func shown_name(function: Model.FunctionModel): String {
     var parts = function.owner.split(".")
     var owner = parts.last
-    crash owner is String
+    crash owner.class == String
     return "{owner}.{function.name}"
 }
 
@@ -337,7 +337,7 @@ func study(
     var key = context_key(function, this_origin, argument_origins, bindings)
     if answers.contains(key) {
         var known = answers[key]
-        crash known is Integer
+        crash known.class == Integer
         return known
     }
     if studying.contains(key) {
@@ -374,11 +374,11 @@ func study(
         current.changed = false
         read_block(current, built.body)
     }
-    crash studying_names.remove_last() is String
+    crash studying_names.remove_last().class == String
     if is_the_programs {
-        crash studying_the_programs.remove_last() is String
+        crash studying_the_programs.remove_last().class == String
     }
-    crash studying.remove_last() is String
+    crash studying.remove_last().class == String
     answers[key] = current.answer
     return current.answer
 }
@@ -416,7 +416,7 @@ func supplied(
     }
     write_through(this_origin, receiver, function.owner)
     if name == "_write_value" {
-        crash argument_origins.last is Integer
+        crash argument_origins.last.class == Integer
         if has(argument_origins.last, own_copy) {
             give_up("it keeps its own object in a list")
         }
@@ -428,7 +428,7 @@ func supplied(
 func stored_at(key: String): Integer {
     fallback stored.contains(key)
     var known = stored[key]
-    crash known is Integer
+    crash known.class == Integer
     return known
 }
 
@@ -1162,7 +1162,7 @@ func is_a_memo_call(call: HighIntermediaryRepresentation.Values.Call, argument_o
     fallback memos.is_a_memo(call.function)
     var function_key = call.function.key()
     var made_singletons = high.memo_made_singletons[function_key]
-    if made_singletons is List<String> and not made_singletons.is_empty {
+    if made_singletons.class == List<String> and not made_singletons.is_empty {
         fallback guards_made_singletons
         made_singletons.each(guard_a_made_singleton)
     }
@@ -1298,7 +1298,7 @@ func add_the_reached(reached: List<String>) {
         var context = keys[index]
         var parts = context.split("|")
         var key = parts.first
-        crash key is String
+        crash key.class == String
         if not reached.contains(key) {
             reached.append(key)
         }

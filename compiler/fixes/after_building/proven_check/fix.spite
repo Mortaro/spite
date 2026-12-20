@@ -14,7 +14,7 @@ func fixed(
     var tree = sites.tree_of(context)
     crash tree
     var text = fixed_text(context, site)
-    crash text is String
+    crash text.class == String
     var path = context.path()
     var problem = Diagnostics.Problem(path, site.line, text)
     problem.class_name = naming.plain_class_name(context.current_class.shown)
@@ -30,7 +30,7 @@ func removed_a_narrowed_test(
 ) {
     var tree = sites.tree_of(context)
     crash tree
-    crash site.check is String
+    crash site.check.class == String
     var path = context.path()
     var problem = Diagnostics.Problem(
         path,
@@ -49,19 +49,19 @@ func fixed_text(
 ): String? {
     var written = site.written
     var keyword = site.keyword
-    if site.kind == "proven check" and site.check is String {
+    if site.kind == "proven check" and site.check.class == String {
         return "'{written}' was already narrowed by {site.check}; removed this check"
     }
     if site.kind == "proven value" {
         return "'{written}' was already narrowed by the proof that every value it can hold is present; removed this check"
     }
-    if site.kind == "proven read" and site.check is String {
+    if site.kind == "proven read" and site.check.class == String {
         return "'{written}' was already proven by {site.check}, so this '{keyword}' proved nothing; removed it"
     }
-    if site.kind == "repeated check" and site.check is String {
+    if site.kind == "repeated check" and site.check.class == String {
         return "'{written}' was already checked on line {site.check}, and nothing between could change it; removed this check"
     }
-    if site.kind == "proven divisor" and site.check is String {
+    if site.kind == "proven divisor" and site.check.class == String {
         return "'{written}' was already proven by {site.check}; removed this check"
     }
     if site.kind == "always holds" {

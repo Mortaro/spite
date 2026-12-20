@@ -137,15 +137,15 @@ func keep_an_answer(key: String, answer: Boolean) {
 
 # ../../../OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it
 func mark_a_register(register: Integer, flag: Integer) {
-    if not state.cycle_registers is Dictionary<Integer, Integer> {
+    if state.cycle_registers.class != Dictionary<Integer, Integer> {
         var none_yet = Dictionary<Integer, Integer>()
         state.cycle_registers = none_yet
     }
     var flags = state.cycle_registers
-    crash flags is Dictionary<Integer, Integer>
+    crash flags.class == Dictionary<Integer, Integer>
     var before = flags[register]
     var marked = flag
-    if before is Integer and before != flag {
+    if before.class == Integer and before != flag {
         marked = _both_marks
     }
     flags[register] = marked
@@ -156,9 +156,9 @@ func mark_frames_only(register: Integer) {
 }
 
 func is_marked(register: Integer, flag: Integer): Boolean {
-    fallback state.cycle_registers is Dictionary<Integer, Integer>
+    fallback state.cycle_registers.class == Dictionary<Integer, Integer>
     var found = state.cycle_registers[register]
-    fallback found is Integer
+    fallback found.class == Integer
     return found == flag or found == _both_marks
 }
 
@@ -273,15 +273,15 @@ func moved_register(read: HighIntermediaryRepresentation.Values.LocalRead): Inte
         return -1
     }
     var register = state.locals[read.name]
-    crash register is Integer
+    crash register.class == Integer
     var holding = holding_scope(register)
     if holding < 0 or is_a_borrowed_source(read.name) {
         return -1
     }
     var scope = state.scopes[holding]
-    crash scope is List<Integer>
+    crash scope.class == List<Integer>
     var at = scope.index_of(register)
-    crash at is Integer
+    crash at.class == Integer
     scope.remove_at(at)
     var handed = drop_site(register, of_type, "its last use hands it, uncounted, to the place that keeps it")
     state.function.proven_drops.append(handed)
@@ -291,7 +291,7 @@ func moved_register(read: HighIntermediaryRepresentation.Values.LocalRead): Inte
 func holding_scope(register: Integer): Integer {
     var innermost = state.scopes.count - 1
     var scope = state.scopes[innermost]
-    crash scope is List<Integer>
+    crash scope.class == List<Integer>
     if scope.contains(register) {
         return innermost
     }
@@ -299,7 +299,7 @@ func holding_scope(register: Integer): Integer {
         return -1
     }
     var outermost = state.scopes[0]
-    crash outermost is List<Integer>
+    crash outermost.class == List<Integer>
     fallback not outermost.contains(register)
     return -1
 }
@@ -360,7 +360,7 @@ func discard(value: Lowered, of_type: Model.Type) {
 }
 
 func hold(register: Integer) {
-    crash state.scopes.last is List<Integer>
+    crash state.scopes.last.class == List<Integer>
     state.scopes.last.append(register)
 }
 
@@ -369,7 +369,7 @@ func release_every_scope() {
     var index = state.scopes.count - 1
     while index >= 0 {
         var scope = state.scopes[index]
-        crash scope is List<Integer>
+        crash scope.class == List<Integer>
         var place = 0
         while place < scope.count {
             var register = scope[place]
@@ -440,7 +440,7 @@ func written_line(line: Integer): Integer {
 
 func name_of(register: Integer, of_type: Model.Type?): String {
     var named = state.register_names[register]
-    if named is String {
+    if named.class == String {
         return "`{named}`"
     }
     var held: Model.Type? = of_type

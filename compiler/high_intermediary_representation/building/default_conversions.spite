@@ -266,9 +266,9 @@ func read_from_json(target: Model.ClassModel): Model.FunctionModel? {
 
 # ../../../../spite_documentation/json.md#a-class-made-with-arguments-converts-through-its-first-conversion
 func reads_through_its_conversion(target: Model.ClassModel): Boolean {
-    fallback target.read_conversion is Model.FunctionModel
+    fallback target.read_conversion.class == Model.FunctionModel
     var source = target.read_conversion.parameters[0]
-    fallback source is Model.ParameterModel
+    fallback source.class == Model.ParameterModel
     fallback source.parameter_type.name != "Json"
     if not target.is_made_plainly() {
         return true
@@ -300,7 +300,7 @@ func conversion_model(owner: Model.ClassModel, answered: Model.Type, given: Mode
     var declared = Model.DeclaredFunction(false, is_a_conversion, false, -1, -1)
     var parts = owner.key.split(".")
     var class_name = parts.last
-    crash class_name is String
+    crash class_name.class == String
     var source_name = given.name.replace(".", "_")
     var name = "{class_name}_from_{source_name}"
     var made = Model.FunctionModel(

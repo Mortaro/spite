@@ -57,7 +57,6 @@ func literal_value(
         'equal_equal': return values.unbuilt()
         'not_equal': return values.unbuilt()
         'equal_equal_equal': return values.unbuilt()
-        'is': return values.unbuilt()
         'not_equal_equal': return values.unbuilt()
         'less': return values.unbuilt()
         'greater': return values.unbuilt()
@@ -126,17 +125,17 @@ func whole_number_value(written: String, expected: Model.Type?): Compiler.Value 
 
 func plain_whole_number_value(written: String, expected: Model.Type?): Compiler.Value {
     var number: Long? = written
-    if not number is Long and expected {
+    if number.class != Long and expected {
         var wanted_type = expected.present()
         var unsigned_bits = top_unsigned_bits(written, wanted_type)
-        if unsigned_bits is Long {
+        if unsigned_bits.class == Long {
             return HighIntermediaryRepresentation.Values.WholeNumber(wanted_type, unsigned_bits, false)
         }
     }
     var too_large = Validators.HighIntermediaryRepresentation.LiteralTooLarge.Validator()
     var too_large_answer = too_large.check(context, written, number)
     context.tell(too_large_answer)
-    if not number is Long {
+    if number.class != Long {
         return values.unbuilt()
     }
     var number_type = context.scalar_type("Integer")
@@ -168,7 +167,7 @@ func top_unsigned_bits(written: String, wanted: Model.Type): Long? {
     var widest = 8
     fallback not scalar.is_signed and not scalar.is_decimal and scalar.size == widest
     var unsigned: UnsignedLong? = written
-    fallback unsigned is UnsignedLong
+    fallback unsigned.class == UnsignedLong
     return unsigned.bits_as_signed
 }
 
@@ -336,11 +335,11 @@ func enum_value(name: String, expected: Model.Type): Compiler.Value {
     var rule = Validators.HighIntermediaryRepresentation.UnknownEnumValue.Validator()
     var rule_answer = rule.check(context, name, made, place)
     context.tell(rule_answer)
-    if not place is Integer {
+    if place.class != Integer {
         return values.unbuilt()
     }
     var number = made.numbers[place]
-    crash number is Long
+    crash number.class == Long
     var present = expected.present()
     return HighIntermediaryRepresentation.Values.WholeNumber(present, number, false)
 }
@@ -348,7 +347,7 @@ func enum_value(name: String, expected: Model.Type): Compiler.Value {
 func first_enum_value(enum_type: Model.Type): Compiler.Value {
     var made = values.enum_model_of(enum_type)
     var first_name = made.values.first
-    crash first_name is String
+    crash first_name.class == String
     return enum_value(first_name, enum_type)
 }
 

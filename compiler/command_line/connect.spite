@@ -27,7 +27,7 @@ func asks(): Boolean {
             var start = with_a_port.length
             var length = argument.length
             var port_text = argument.slice(start, length)
-            crash port_text is String
+            crash port_text.class == String
             written_port = port_text
         }
         index = index + 1
@@ -63,7 +63,7 @@ func asked_port(): Integer {
     if not finds_the_port {
         var given: Integer? = written_port
         port_rule.check(given)
-        crash given is Integer
+        crash given.class == Integer
         return given
     }
     var path = port_file_path()
@@ -73,19 +73,19 @@ func asked_port(): Integer {
     var written = ""
     if file.exists() {
         var text = file.read_as_string()
-        crash text is String
+        crash text.class == String
         written = text.trimmed
     }
     var found: Integer? = written
     port_rule.check_the_port_file(path, written, found)
-    crash found is Integer
+    crash found.class == Integer
     return found
 }
 
 # ../../../spite_documentation/repl.md#remote---repl-port
 func port_file_path(): String {
     var working = program.working_directory()
-    crash working is String
+    crash working.class == String
     var folder = working.replace("\\", "/")
     var names = Mapping.Names()
     var segment = names.last_segment(folder)
@@ -110,7 +110,7 @@ func asked(socket: Tcp.Client, command: String): String {
 func read_an_answer(socket: Tcp.Client): String {
     var answered = socket.read_line()
     connection.check_the_answer(answered)
-    crash answered is String
+    crash answered.class == String
     return answered
 }
 
@@ -125,7 +125,7 @@ func talk(socket: Tcp.Client) {
     while keeps_going {
         console.write('output', "", prompt)
         var line = console.read_line()
-        if not line is String {
+        if line.class != String {
             console.print("")
             return
         }
@@ -159,7 +159,7 @@ func shown_of(answered: String): String {
 func field_of(answered: String, name: String): String {
     var opening = "\"{name}\":\""
     var found = answered.index_of(opening)
-    fallback found is Integer
+    fallback found.class == Integer
     var read = ""
     var index = found + opening.length
     var length = answered.length
@@ -173,7 +173,7 @@ func field_of(answered: String, name: String): String {
         var is_a_code = character == "\\" and index + 5 < length and answered[index + 1] == "u"
         if is_a_code {
             var digits = answered.slice(index + 2, index + 6)
-            crash digits is String
+            crash digits.class == String
             var coded = code_of(digits)
             read = "{read}{coded}"
             index = index + 6
@@ -212,7 +212,7 @@ func code_of(digits: String): String {
         var digit = digits[index]
         crash digit
         var value = hexadecimal.index_of(digit)
-        crash value is Integer
+        crash value.class == Integer
         code = code * 16 + value
         index = index + 1
     }

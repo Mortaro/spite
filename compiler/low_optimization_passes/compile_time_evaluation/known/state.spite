@@ -66,7 +66,7 @@ func kind_of(register: Integer): Integer {
         return shared.global_kind(register)
     }
     var kind = kinds[slot]
-    crash kind is Integer
+    crash kind.class == Integer
     return kind
 }
 
@@ -76,7 +76,7 @@ func value_of(register: Integer): Long {
         return shared.global_value(register)
     }
     var value = values[slot]
-    crash value is Long
+    crash value.class == Long
     return value
 }
 
@@ -86,7 +86,7 @@ func tag_of(register: Integer): Integer {
         return shared.global_tag(register)
     }
     var tag = tags[slot]
-    crash tag is Integer
+    crash tag.class == Integer
     return tag
 }
 
@@ -159,23 +159,23 @@ func may_point(register: Integer): Boolean {
 
 func word_at(object: Integer, slot: Integer): Long {
     var held = words[object]
-    crash held is List<Long>
+    crash held.class == List<Long>
     var word = held[slot]
-    crash word is Long
+    crash word.class == Long
     return word
 }
 
 func word_tag_at(object: Integer, slot: Integer): Integer {
     var held = word_tags[object]
-    crash held is List<Integer>
+    crash held.class == List<Integer>
     var tag = held[slot]
-    crash tag is Integer
+    crash tag.class == Integer
     return tag
 }
 
 func slot_count(object: Integer): Integer {
     var held = words[object]
-    crash held is List<Long>
+    crash held.class == List<Long>
     return held.count
 }
 
@@ -183,8 +183,8 @@ func own(object: Integer) {
     fallback owned[object] != true
     var held = words[object]
     var held_tags = word_tags[object]
-    crash held is List<Long>
-    crash held_tags is List<Integer>
+    crash held.class == List<Long>
+    crash held_tags.class == List<Integer>
     var word_copy = held.copy()
     var tag_copy = held_tags.copy()
     words[object] = word_copy
@@ -199,8 +199,8 @@ func put(object: Integer, slot: Integer, word: Long, tag: Integer) {
     own(object)
     var held = words[object]
     var held_tags = word_tags[object]
-    crash held is List<Long>
-    crash held_tags is List<Integer>
+    crash held.class == List<Long>
+    crash held_tags.class == List<Integer>
     held[slot] = word
     held_tags[slot] = tag
 }
@@ -304,10 +304,10 @@ func holds_pointers(object: Integer): Boolean {
 
 func write_unknown(object: Integer, at: Long, count: Long, word: Long, tag: Integer) {
     var room = sizes[object]
-    crash room is Integer
+    crash room.class == Integer
     if count == 8 and at >= 0 and at + 8 <= room and at % 8 == 0 {
         var place: Integer? = at
-        crash place is Integer
+        crash place.class == Integer
         put(object, place / 8, word, tag)
         return
     }
@@ -321,10 +321,10 @@ func write_unknown(object: Integer, at: Long, count: Long, word: Long, tag: Inte
     }
     fallback count > 0 and start < end
     var start_integer: Integer? = start
-    crash start_integer is Integer
+    crash start_integer.class == Integer
     var slot = start_integer / 8
     var end_integer: Integer? = end
-    crash end_integer is Integer
+    crash end_integer.class == Integer
     var last = (end_integer - 1) / 8
     while slot <= last {
         merge_word(object, slot, word, tag)
@@ -351,7 +351,7 @@ func adds_what_it_reaches(object: Integer, reached: List<Integer>): Boolean {
     while index < reached.count {
         var next = reached[index]
         var held_tags = word_tags[next]
-        crash held_tags is List<Integer>
+        crash held_tags.class == List<Integer>
         var slot = 0
         while slot < held_tags.count {
             var tag = held_tags[slot]
@@ -394,7 +394,7 @@ func poison_from(object: Integer, other: State) {
 func add_the_pointees(object: Integer, waiting: List<Integer>) {
     fallback object >= 0 and object < poisoned.count and poisoned[object] == false
     var held_tags = word_tags[object]
-    crash held_tags is List<Integer>
+    crash held_tags.class == List<Integer>
     var slot = 0
     while slot < held_tags.count {
         var tag = held_tags[slot]
@@ -413,12 +413,12 @@ func join_a_slot(slot: Integer, other: State): Boolean {
     var other_kind = other.kinds[slot]
     var other_value = other.values[slot]
     var other_tag = other.tags[slot]
-    crash kind is Integer
-    crash value is Long
-    crash tag is Integer
-    crash other_kind is Integer
-    crash other_value is Long
-    crash other_tag is Integer
+    crash kind.class == Integer
+    crash value.class == Long
+    crash tag.class == Integer
+    crash other_kind.class == Integer
+    crash other_value.class == Long
+    crash other_tag.class == Integer
     shared.merge(kind, value, tag, other_kind, other_value, other_tag)
     var same = shared.merged_kind == kind and shared.merged_value == value and shared.merged_tag == tag
     fallback not same
@@ -490,8 +490,8 @@ func join_a_heap_object(object: Integer, other: State): Boolean {
 func join_an_object(object: Integer, other: State): Boolean {
     var room = sizes[object]
     var other_room = other.sizes[object]
-    crash room is Integer
-    crash other_room is Integer
+    crash room.class == Integer
+    crash other_room.class == Integer
     if room != other_room {
         poison_from(object, other)
         return true
@@ -504,8 +504,8 @@ func join_an_object(object: Integer, other: State): Boolean {
     }
     var mine_held = words[object]
     var theirs_held = other.words[object]
-    crash mine_held is List<Long>
-    crash theirs_held is List<Long>
+    crash mine_held.class == List<Long>
+    crash theirs_held.class == List<Long>
     var slot = 0
     while slot < mine_held.count {
         var other_tag = other.word_tag_at(object, slot)

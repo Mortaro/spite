@@ -201,11 +201,11 @@ func check_the_handed_calls() {
         var calls = calls_of[key]
         var handed = program.handed_calls[key]
         var made = 0
-        if calls is Integer {
+        if calls.class == Integer {
             made = calls
         }
         var given = 0
-        if handed is Integer {
+        if handed.class == Integer {
             given = handed
         }
         var hands_the_count_it_keeps = made == given
@@ -242,7 +242,7 @@ func count_a_call(called: String): Boolean {
     }
     fallback taken.takes_any(base)
     var known = calls_of[base]
-    if known is Integer {
+    if known.class == Integer {
         calls_of[base] = known + 1
     } else {
         calls_of[base] = 1
@@ -253,7 +253,7 @@ func count_a_call(called: String): Boolean {
 func note_a_quiet_singleton(class_key: String) {
     if singleton_slots.contains(class_key) {
         var label = singleton_slots[class_key]
-        crash label is Integer
+        crash label.class == Integer
         program.quiet_singletons.append(label)
     }
 }
@@ -265,7 +265,7 @@ func note_the_steady_singletons() {
     while index < forms.steady.count {
         var class_key = forms.steady[index]
         var label = singleton_slots[class_key]
-        crash label is Integer
+        crash label.class == Integer
         program.steady_singletons.append(label)
         index = index + 1
     }
@@ -447,7 +447,7 @@ func lower_the_trimmed_defaults() {
     while index < high.trimmed_defaults.count {
         var variant = high.trimmed_defaults[index]
         var constructor_key = high.trimmed_keys[index]
-        crash constructor_key is String
+        crash constructor_key.class == String
         var owner = high.model.class_named(variant.function.owner)
         crash owner
         var lowering_state = FunctionLoweringState()
@@ -640,7 +640,7 @@ func log_a_copied_call(instruction: Compiler.Instruction, reaching: Dictionary<S
 func copy_the_defaults(name: String, reaching: Dictionary<String, Integer>) {
     var constructor_key = name.replace("$defaults", "")
     var index = trimmed_keys.index_of(constructor_key)
-    crash index is Integer
+    crash index.class == Integer
     var variant = high.trimmed_defaults[index]
     crash variant
     var owner = high.model.class_named(variant.function.owner)
@@ -1045,7 +1045,7 @@ func lower_the_vectored_handler() {
     var handling = fault_handling("_fault_handler")
     var parameters = parameters_of(handling, 1)
     var pointers = parameters[0]
-    crash pointers is Integer
+    crash pointers.class == Integer
     var record = loaded_at(handling, pointers, 0)
     var code = code_of(handling, record)
     var watching = handling.new_block()
@@ -1127,8 +1127,8 @@ func lower_the_frame_handler() {
     var parameters = parameters_of(handling, 4)
     var record = parameters[0]
     var context = parameters[2]
-    crash record is Integer
-    crash context is Integer
+    crash record.class == Integer
+    crash context.class == Integer
     var flags = handling.new_register()
     var loaded_flags = LowIntermediaryRepresentation.Instructions.Load(flags, record, 4, 'bits_32', false, "", false)
     handling.emit(loaded_flags)
@@ -1167,7 +1167,7 @@ func lower_the_unhandled_fault() {
     var handling = fault_handling("_unhandled_fault")
     var parameters = parameters_of(handling, 1)
     var pointers = parameters[0]
-    crash pointers is Integer
+    crash pointers.class == Integer
     var record = loaded_at(handling, pointers, 0)
     var code = code_of(handling, record)
     var reporting = handling.new_block()
@@ -1193,7 +1193,7 @@ func lower_the_site_texts() {
     while index < program.foreign_sites.count {
         var written = program.foreign_sites[index]
         var site_number = program.foreign_site_numbers[index]
-        crash site_number is Long
+        crash site_number.class == Long
         var number = texts.constant(site_number)
         var matches = texts.new_register()
         var compared = LowIntermediaryRepresentation.Instructions.Compare(matches, 'equal', site, number, true)

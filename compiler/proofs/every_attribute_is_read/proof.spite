@@ -62,8 +62,8 @@ func note_a_copied_fit(fit: String) {
     var ends = fit.split(">")
     var given_name = ends[0]
     var wanted_name = ends[1]
-    crash given_name is String
-    crash wanted_name is String
+    crash given_name.class == String
+    crash wanted_name.class == String
     var shape = program.shape_keyed(wanted_name)
     fallback shape
     var given = Model.Type('object', given_name)
@@ -262,11 +262,11 @@ func note_a_typed_read(attribute: Model.AttributeModel) {
     var owner = program.class_named(attribute.owner)
     fallback owner
     var place = "{owner.file.namespace}|{attribute.name}"
-    if not typed_reads[place] is List<String> {
+    if typed_reads[place].class != List<String> {
         typed_reads[place] = List<String>()
     }
     var known = typed_reads[place]
-    crash known is List<String>
+    crash known.class == List<String>
     if not known.contains(reading_path) {
         known.append(reading_path)
     }
@@ -408,11 +408,11 @@ func lists_the_attributes(listed: Compiler.Expression?): Boolean {
 func note_a_path_read(owner: String, name: String, step: Integer) {
     var place = "{owner}|{name}"
     add_to(read_counts, "{reading_path}|{place}", step)
-    if not read_paths[place] is List<String> {
+    if read_paths[place].class != List<String> {
         read_paths[place] = List<String>()
     }
     var known = read_paths[place]
-    crash known is List<String>
+    crash known.class == List<String>
     if not known.contains(reading_path) {
         known.append(reading_path)
     }
@@ -420,7 +420,7 @@ func note_a_path_read(owner: String, name: String, step: Integer) {
 
 func add_to(counts: Dictionary<String, Integer>, key: String, step: Integer) {
     var known = counts[key]
-    if known is Integer {
+    if known.class == Integer {
         counts[key] = known + step
     } else {
         counts[key] = step
@@ -499,7 +499,7 @@ func is_read(owner: String, attribute: Model.AttributeModel, folder: String): Bo
     var name = attribute.name
     var place = "{owner}|{name}"
     var typed = typed_reads[place]
-    if typed is List<String> and read_in(typed, folder) {
+    if typed.class == List<String> and read_in(typed, folder) {
         return true
     }
     var any_place = "*|{name}"
@@ -526,13 +526,13 @@ func read_in(paths: List<String>, folder: String): Boolean {
 
 func counted_in(place: String, folder: String): Boolean {
     var paths = read_paths[place]
-    fallback paths is List<String>
+    fallback paths.class == List<String>
     var index = 0
     while index < paths.count {
         var path = paths[index]
         var count = read_counts["{path}|{place}"]
         var is_inside = folder.is_empty or folders.inside(path, folder)
-        if count is Integer and count > 0 and is_inside {
+        if count.class == Integer and count > 0 and is_inside {
             return true
         }
         index = index + 1

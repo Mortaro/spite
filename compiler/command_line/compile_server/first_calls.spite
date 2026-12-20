@@ -91,11 +91,11 @@ func answered(quick: QuickReload, words: List<String>): List<String> {
     var address = words[1]
     var start_text = words[2]
     var behind = libraries[address]
-    if behind is List<String> {
+    if behind.class == List<String> {
         asked_key = "(a process that has not taken the code written at {address})"
         told.append("behind")
         var skipping = put_backs.skipping_libraries[address]
-        if skipping is String {
+        if skipping.class == String {
             asked_key = "(a process that has not taken the code written at {address}, which was put back after a crash)"
             told.append("library {skipping}")
             return told
@@ -109,7 +109,7 @@ func answered(quick: QuickReload, words: List<String>): List<String> {
     quick.high.model.reload_host = command_line.reload_host
     quick.high.model.running = command_line.running_program()
     var start: Long? = start_text
-    crash start is Long
+    crash start.class == Long
     asked_key = key_starting_at(command_line.reload_host, start)
     if asked_key.is_empty {
         told.append("no function of the program starts at {start_text}")
@@ -188,7 +188,7 @@ func keys_from(key: String, host: Model.ReloadHost): List<String> {
         if start_functions.contains(next) and waits(host, next) {
             chosen.append(next)
             var called = callees[next]
-            if called is List<String> {
+            if called.class == List<String> {
                 var called_index = 0
                 while called_index < called.count {
                     var callee = called[called_index]
@@ -222,7 +222,7 @@ func written_from_the_start(host: Model.ReloadHost, keys: List<String>, quick: Q
         var lowered = start_functions[key]
         var digest = digests[key]
         crash lowered
-        crash digest is String
+        crash digest.class == String
         written.append(lowered)
         written_digests[key] = digest
         index = index + 1
@@ -263,7 +263,7 @@ func key_starting_at(host: Model.ReloadHost, start: Long): String {
     while index < host.function_keys.count {
         var key = host.function_keys[index]
         var stub = host.stubs[key]
-        if stub is Long and stub == start {
+        if stub.class == Long and stub == start {
             return key
         }
         index = index + 1
@@ -278,7 +278,7 @@ func without_the_copy(key: String): String {
     var length = key.length
     var copy_length = _alone_copy.length
     var base = key.slice(0, length - copy_length)
-    crash base is String
+    crash base.class == String
     return base
 }
 
@@ -308,7 +308,7 @@ func chosen_from(
         if found and waits(host, next) {
             chosen.append(found)
             var called = callees[next]
-            if called is List<String> {
+            if called.class == List<String> {
                 var called_index = 0
                 while called_index < called.count {
                     var callee = called[called_index]
@@ -353,7 +353,7 @@ func read_the_profile(): List<String> {
         return nothing_kept
     }
     var text = file.read_as_string()
-    if not text is String {
+    if text.class != String {
         return nothing_kept
     }
     return text.split("\n")

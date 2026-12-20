@@ -567,7 +567,7 @@ func is_a_list_or_a_dictionary(
 
 func type_of_a_name(context: HighIntermediaryRepresentation.Building.Context, name: String): Model.Type? {
     var internal_name = view.internal_name_of(name)
-    if internal_name is String {
+    if internal_name.class == String {
         return view.declared_type_of(internal_name)
     }
     var attribute = context.current_class.attribute_named(name)
@@ -664,7 +664,7 @@ func is_a_judged_attribute(
     name: String,
 ): Boolean {
     var internal_name = view.internal_name_of(name)
-    fallback internal_name is String
+    fallback internal_name.class == String
     var held_type = view.declared_type_of(internal_name)
     fallback held_type
     var is_an_object = held_type.kind == 'object' and not held_type.is_nullable
@@ -688,7 +688,7 @@ func check_the_lost_write(
     before_the_write: AbstractSyntaxTree.Walk,
 ) {
     var internal_name = view.internal_name_of(name)
-    crash internal_name is String
+    crash internal_name.class == String
     var held_type = view.declared_type_of(internal_name)
     crash held_type
     var model = context.class_of(held_type)
@@ -863,7 +863,7 @@ func is_a_new_own_call(
     var function = model.function_named(called)
     if not function {
         var initial = called.slice(0, 1)
-        crash initial is String
+        crash initial.class == String
         return initial != initial.lower_case
     }
     return answers_new(context, model, function, studying)

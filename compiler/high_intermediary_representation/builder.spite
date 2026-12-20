@@ -296,7 +296,7 @@ func start_the_frame_calls() {
 
 func folder_of(path: String): String {
     var segments = path.replace("\\", "/").split("/")
-    crash segments.remove_last() is String
+    crash segments.remove_last().class == String
     return segments.join("/")
 }
 
@@ -329,7 +329,7 @@ func fill_the_reflection() {
     while index < context.filled.count {
         var known = context.filled[index]
         var counted = context.filled_counts[index]
-        crash counted is Integer
+        crash counted.class == Integer
         var now = functions_counted(known)
         if now != counted {
             refill(known)
@@ -338,7 +338,7 @@ func fill_the_reflection() {
     }
     while not context.unfilled.is_empty {
         var waiting_fill = context.unfilled.remove_first()
-        crash waiting_fill is String
+        crash waiting_fill.class == String
         fill_one(waiting_fill)
     }
     var reaches_settled_again = reflection.wrappers.settle_the_reaches(program.built_functions)
@@ -374,12 +374,12 @@ func refill(known: String) {
 func functions_counted(known: String): Integer {
     var parts = known.split(":")
     var described = parts.last
-    crash described is String
+    crash described.class == String
     var base = described
     if base.ends_with("?") {
         var base_length = base.length
         var sliced_base = base.slice(0, base_length - 1)
-        crash sliced_base is String
+        crash sliced_base.class == String
         base = sliced_base
     }
     var model = context.program.class_named(base)
@@ -490,8 +490,8 @@ func follow_the_shape_links() {
             var ends = link.split(">")
             var given_name = ends[0]
             var wanted_name = ends[1]
-            crash given_name is String
-            crash wanted_name is String
+            crash given_name.class == String
+            crash wanted_name.class == String
             var given = Model.Type('shape', given_name)
             var wanted = Model.Type('shape', wanted_name)
             var only_the_fitting = ends.count == 3
@@ -505,7 +505,7 @@ func go_to_the_link(link: String) {
     var linked_class = context.shape_link_classes[link]
     var linked_function = context.shape_link_functions[link]
     var linked_line = context.shape_link_lines[link]
-    fallback linked_class and linked_function and linked_line is Integer
+    fallback linked_class and linked_function and linked_line.class == Integer
     context.current_class = linked_class
     context.current_function = linked_function
     context.line = linked_line
@@ -1027,7 +1027,7 @@ func nothing_yet(attribute: Model.AttributeModel): Compiler.Statement {
 
 func owner_is_the_build(attribute: Model.AttributeModel): Boolean {
     var given = context.build_value_given(attribute.name)
-    if given is String {
+    if given.class == String {
         return attribute.owner == "Build"
     }
     return false
@@ -1036,7 +1036,7 @@ func owner_is_the_build(attribute: Model.AttributeModel): Boolean {
 func flag_value_of(attribute: Model.AttributeModel, declared: Compiler.Value, values: Building.Values): Compiler.Value {
     var literals = Building.Literals(values.context, values)
     var given = context.build_value_given(attribute.name)
-    crash given is String
+    crash given.class == String
     var attribute_type = attribute.attribute_type
     if attribute_type.name == "Boolean" {
         var flag = 0
@@ -1048,7 +1048,7 @@ func flag_value_of(attribute: Model.AttributeModel, declared: Compiler.Value, va
     }
     if attribute_type.name == "Integer" {
         var number: Long? = given
-        crash number is Long
+        crash number.class == Long
         return Values.WholeNumber(attribute_type, number, false)
     }
     if attribute_type.name == "String" {

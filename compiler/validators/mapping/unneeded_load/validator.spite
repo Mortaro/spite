@@ -53,7 +53,7 @@ func add_what_it_loads(folder: Mapping.MappedFolder, brought_in: List<Mapping.Ma
     while index < table.load_folders.count {
         var loaded = table.load_folders[index]
         var origin = table.load_origins[index]
-        crash origin is String
+        crash origin.class == String
         var loaded_root = table.map.root_at(loaded)
         if loaded_root and table.map.inside(origin, folder.path) {
             add_once(loaded_root, brought_in)
@@ -114,7 +114,7 @@ func holds_no_attribute(class_file: Mapping.ClassFile): Boolean {
 func may_go(class_file: Mapping.ClassFile, brought_in: List<Mapping.MappedFolder>): Boolean {
     fallback not read_without_a_name.contains(class_file.simple_name)
     var namespaces = table.mentioned_from[class_file.path]
-    if not namespaces is List<String> {
+    if namespaces.class != List<String> {
         return true
     }
     var index = 0
@@ -141,6 +141,6 @@ func is_from_inside(namespace: String, brought_in: List<Mapping.MappedFolder>): 
 func written_folder(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement): String {
     var reader = Mapping.LoadReader()
     var written = reader.text_of(loaded)
-    fallback written is String
+    fallback written.class == String
     return written
 }

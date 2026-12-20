@@ -39,7 +39,7 @@ func study(): Boolean {
     program.built_functions.each(wait_for)
     while not waiting.is_empty {
         var key = waiting.last
-        crash key is String
+        crash key.class == String
         var left = waiting.count - 1
         waiting.truncate(left)
         is_waiting[key] = false
@@ -75,7 +75,7 @@ func wait_for(function: HighIntermediaryRepresentation.HighFunction) {
 
 func wake_the_callers(key: String) {
     var known = callers[key]
-    fallback known is List<String>
+    fallback known.class == List<String>
     var index = 0
     while index < known.count {
         var caller = known[index]
@@ -140,7 +140,7 @@ func summarise(key: String) {
 
 func slots_of(table: Dictionary<String, List<String>>, key: String): List<String> {
     var known = table[key]
-    if known is List<String> {
+    if known.class == List<String> {
         return known
     }
     var made = List<String>()
@@ -597,7 +597,7 @@ func check_the_starts(function: HighIntermediaryRepresentation.HighFunction, nam
         var start = starts[index]
         if not is_fresh(start) {
             var line = lines[index]
-            crash line is Integer
+            crash line.class == Integer
             walked_line = line
             fail("`{name}` is written in place, but it starts from a text something else may hold")
         }
@@ -679,7 +679,7 @@ func is_fresh(value: Compiler.Value): Boolean {
 func answers_fresh(function: Model.FunctionModel): Boolean {
     var key = function.key()
     var known = answers[key]
-    if known is Integer {
+    if known.class == Integer {
         return known == answers_fresh_text
     }
     answers[key] = 1
@@ -920,7 +920,7 @@ func held_after_an_if(branch: HighIntermediaryRepresentation.Statements.If, stat
     var index = then_states.count - 1
     while index >= 0 {
         var then_state = then_states[index]
-        crash then_state is Integer
+        crash then_state.class == Integer
         held = joined(then_state, held)
         index = index - 1
     }

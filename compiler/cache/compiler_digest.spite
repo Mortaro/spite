@@ -23,7 +23,7 @@ func of_the_compiler(): String {
     var file = File(file_path)
     var size = file.byte_count()
     var written = file.last_written()
-    fallback size is Long and written
+    fallback size.class == Long and written
     var since = written.since_1970
     var nanoseconds = since.total('nanoseconds')
     var stamp_key = Key("compiler", 1)
@@ -39,7 +39,7 @@ func of_the_compiler(): String {
         return memo
     }
     var bytes = file.read_as_buffer()
-    fallback bytes is Buffer
+    fallback bytes.class == Buffer
     var hashed = hashing.hash(bytes)
     var hexadecimal = Hexadecimal()
     var digest = hexadecimal.of(hashed)
@@ -53,7 +53,7 @@ func source_of_the_compiler(): String {
     if path.ends_with(".exe") {
         var length = path.length
         var cut = path.slice(0, length - 4)
-        crash cut is String
+        crash cut.class == String
         stem = cut
     }
     var map_path: Path? = "{stem}.functions"
@@ -61,17 +61,17 @@ func source_of_the_compiler(): String {
     var map = File(map_path)
     fallback map.exists()
     var text = map.read_as_string()
-    fallback text is String
+    fallback text.class == String
     var end = text.index_of("\n")
-    fallback end is Integer
+    fallback end.class == Integer
     var heading_length = _source_heading.length
     var start = end + 1 + heading_length
     var stop = start + 64
     fallback stop <= text.length
     var heading = text.slice(end + 1, start)
-    fallback heading is String and heading == _source_heading
+    fallback heading.class == String and heading == _source_heading
     var digest = text.slice(start, stop)
-    fallback digest is String
+    fallback digest.class == String
     return digest
 }
 
@@ -81,7 +81,7 @@ func remembered(memo_path: String): String {
     var file = File(file_path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text is String and text.length == 64
+    fallback text.class == String and text.length == 64
     return text
 }
 

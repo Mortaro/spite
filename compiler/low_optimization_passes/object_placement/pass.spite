@@ -51,7 +51,7 @@ func new_register(): Integer {
 
 func shared_register(field: Integer): Integer {
     var known = field_registers[field]
-    crash known is Integer
+    crash known.class == Integer
     if known >= 0 {
         return known
     }
@@ -62,10 +62,10 @@ func shared_register(field: Integer): Integer {
 
 func own_register(register: Integer, root: Integer, field: Integer): Integer {
     var base = register_fields[register]
-    crash base is Integer
+    crash base.class == Integer
     if base < 0 {
         var count = facts.field_counts[root]
-        crash count is Integer
+        crash count.class == Integer
         base = next_register
         next_register = next_register + count
         register_fields[register] = base
@@ -153,7 +153,7 @@ func meet_into(block_index: Integer, visited: List<Boolean>): Boolean {
     var changed = visited[block_index] != true
     visited[block_index] = true
     var before = entering_fields[block_index]
-    crash before is Dictionary<Integer, Long>
+    crash before.class == Dictionary<Integer, Long>
     if not same_fields(before, known) {
         changed = true
     }
@@ -168,7 +168,7 @@ func shared_fields(known: Dictionary<Integer, Long>, incoming: Dictionary<Intege
     while index < fields.count {
         var field = fields[index]
         var value = known[field]
-        crash value is Long
+        crash value.class == Long
         if incoming.contains(field) and incoming[field] == value {
             shared[field] = value
         }
@@ -184,7 +184,7 @@ func same_fields(before: Dictionary<Integer, Long>, now: Dictionary<Integer, Lon
     while index < fields.count {
         var field = fields[index]
         var value = now[field]
-        crash value is Long
+        crash value.class == Long
         fallback before.contains(field) and before[field] == value
         index = index + 1
     }
@@ -193,7 +193,7 @@ func same_fields(before: Dictionary<Integer, Long>, now: Dictionary<Integer, Lon
 
 func leaving_state(block_index: Integer): Dictionary<Integer, Long> {
     var entering = entering_fields[block_index]
-    crash entering is Dictionary<Integer, Long>
+    crash entering.class == Dictionary<Integer, Long>
     var known = entering.copy()
     var block = function.blocks[block_index]
     crash block
@@ -244,7 +244,7 @@ func move_the_count(register: Integer, known: Dictionary<Integer, Long>, step: I
     var field = facts.count_field_of(root)
     fallback field >= 0 and known.contains(field)
     var value = known[field]
-    crash value is Long
+    crash value.class == Long
     var moved = value + step
     if moved < 0 {
         known.remove_at(field)
@@ -272,7 +272,7 @@ func follow_a_store(stored: LowIntermediaryRepresentation.Instructions.Store, kn
     known.remove_at(field)
     fallback facts.constant_known[stored.source] == true
     var value = facts.constant_values[stored.source]
-    crash value is Long
+    crash value.class == Long
     if fits_the_field(value, field) {
         known[field] = value
     }
@@ -280,12 +280,12 @@ func follow_a_store(stored: LowIntermediaryRepresentation.Instructions.Store, kn
 
 func fits_the_field(value: Long, field: Integer): Boolean {
     var width = facts.field_widths[field]
-    crash width is Integer
+    crash width.class == Integer
     if width == 8 {
         return true
     }
     var sign = facts.field_signs[field]
-    crash sign is Integer
+    crash sign.class == Integer
     var power: Long = 1
     var count = 0
     while count < width * 8 {
@@ -304,7 +304,7 @@ func place_in_block(block_index: Integer) {
     var block = function.blocks[block_index]
     crash block
     var entering = entering_fields[block_index]
-    crash entering is Dictionary<Integer, Long>
+    crash entering.class == Dictionary<Integer, Long>
     placing = entering.copy()
     var original = block.instructions
     var falls = true
@@ -386,13 +386,13 @@ func place_a_return(returning: LowIntermediaryRepresentation.Instructions.Return
     }
     var root = facts.root_of(returning.source)
     var size = facts.allocation_sizes[root]
-    crash size is Integer
+    crash size.class == Integer
     var size_register = new_register()
     var sized = LowIntermediaryRepresentation.Instructions.Constant(size_register, size)
     placed.append(sized)
     var made = new_register()
     var class_id = facts.allocation_classes[root]
-    crash class_id is Integer
+    crash class_id.class == Integer
     if class_id < 0 {
         class_id = 0
     }
@@ -413,8 +413,8 @@ func place_a_return(returning: LowIntermediaryRepresentation.Instructions.Return
 func store_the_field(made: Integer, source: Integer, field: Integer) {
     var offset = facts.field_offsets[field]
     var width = facts.field_widths[field]
-    crash offset is Integer
-    crash width is Integer
+    crash offset.class == Integer
+    crash width.class == Integer
     var value = field_register(source, field)
     if offset == 8 {
         value = new_register()
@@ -450,7 +450,7 @@ func place_an_allocation(allocate: LowIntermediaryRepresentation.Instructions.Al
     var root = facts.root_of(allocate.target)
     if mode == 3 or mode == 4 {
         var size = facts.allocation_sizes[root]
-        crash size is Integer
+        crash size.class == Integer
         var room = room_of(allocate, size)
         add_each(placed, room)
         mark_inside(allocate.target, mode)
@@ -476,10 +476,10 @@ func place_a_text(allocate: LowIntermediaryRepresentation.Instructions.Allocate)
     var block_size = facts.short_text_block
     if facts.constant_known[allocate.size] == true {
         var size = facts.constant_values[allocate.size]
-        crash size is Long
+        crash size.class == Long
         if size <= block_size {
             var fitted: Integer? = size
-            crash fitted is Integer
+            crash fitted.class == Integer
             var room = room_of(allocate, fitted)
             add_each(placed, room)
             var in_the_frame = LowIntermediaryRepresentation.Instructions.Constant(flag, 2)
@@ -585,7 +585,7 @@ func add_each(into: List<Compiler.Instruction>, added: List<Compiler.Instruction
 func text_flag_of(register: Integer): Integer {
     var root = facts.root_of(register)
     var known = text_flags[root]
-    crash known is Integer
+    crash known.class == Integer
     if known >= 0 {
         return known
     }
@@ -636,7 +636,7 @@ func place_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
     crash field >= 0
     if mode == 1 and placing.contains(field) {
         var value = placing[field]
-        crash value is Long
+        crash value.class == Long
         var folded = LowIntermediaryRepresentation.Instructions.Constant(loaded.target, value)
         placed.append(folded)
         return
@@ -677,7 +677,7 @@ func place_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
     placing.remove_at(field)
     fallback facts.constant_known[stored.source] == true
     var value = facts.constant_values[stored.source]
-    crash value is Long
+    crash value.class == Long
     if fits_the_field(value, field) {
         placing[field] = value
     }
@@ -686,8 +686,8 @@ func place_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
 func normalize_into(target: Integer, source: Integer, field: Integer) {
     var width = facts.field_widths[field]
     var sign = facts.field_signs[field]
-    crash width is Integer
-    crash sign is Integer
+    crash width.class == Integer
+    crash sign.class == Integer
     var wanted = facts.shape_code(width, sign == 1)
     if width == 8 or sign == 0 or facts.shapes[source] == wanted {
         var copied = LowIntermediaryRepresentation.Instructions.Copy(target, source)
@@ -696,7 +696,7 @@ func normalize_into(target: Integer, source: Integer, field: Integer) {
     }
     if facts.constant_known[source] == true {
         var value = facts.constant_values[source]
-        crash value is Long
+        crash value.class == Long
         if fits_the_field(value, field) {
             var copied_constant = LowIntermediaryRepresentation.Instructions.Copy(target, source)
             placed.append(copied_constant)
@@ -764,7 +764,7 @@ func place_a_retain(retain: LowIntermediaryRepresentation.Instructions.Retain) {
     var count = shared_register(field)
     if placing.contains(field) {
         var known_count = placing[field]
-        crash known_count is Long
+        crash known_count.class == Long
         var raised: Long = known_count + 1
         var counted = LowIntermediaryRepresentation.Instructions.Constant(count, raised)
         placed.append(counted)
@@ -789,7 +789,7 @@ func place_a_call(call: LowIntermediaryRepresentation.Instructions.Call): Boolea
         return false
     }
     var object = call.arguments[0]
-    crash object is Integer
+    crash object.class == Integer
     var mode = facts.mode_of(object)
     if mode == 0 or mode == 4 or mode == 5 {
         placed.append(call)
@@ -820,7 +820,7 @@ func count_down(root: Integer): Boolean {
     var count = shared_register(field)
     if placing.contains(field) {
         var known_count = placing[field]
-        crash known_count is Long
+        crash known_count.class == Long
         if known_count >= 1 {
             count_down_known(root, field, count, known_count)
             return false
@@ -859,7 +859,7 @@ func count_down(root: Integer): Boolean {
     placed.append(test)
     finish_the_segment()
     var children = facts.free_children[root]
-    crash children is List<Integer>
+    crash children.class == List<Integer>
     var index = 0
     while index < children.count {
         var child = children[index]
@@ -887,7 +887,7 @@ func count_down_known(root: Integer, field: Integer, count: Integer, known_count
     placing[field] = lowered
     fallback lowered == 0
     var children = facts.free_children[root]
-    crash children is List<Integer>
+    crash children.class == List<Integer>
     var index = 0
     while index < children.count {
         var child = children[index]
@@ -905,7 +905,7 @@ func count_down_known(root: Integer, field: Integer, count: Integer, known_count
 # ../../../OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it
 func keep_a_suspect(call: LowIntermediaryRepresentation.Instructions.Call): Boolean {
     var object = call.arguments[0]
-    crash object is Integer
+    crash object.class == Integer
     var mode = facts.mode_of(object)
     if mode == 0 or mode == 4 or mode == 5 {
         placed.append(call)

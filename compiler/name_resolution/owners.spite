@@ -179,7 +179,7 @@ func attribute_owner_in_a_helper(helper: Model.FunctionModel, place: Integer, pa
     )
     state.passing_through.append(passing)
     var found = attribute_owner(standing_in, declaration, parameter.name, walk)
-    crash state.passing_through.remove_last() is String
+    crash state.passing_through.remove_last().class == String
     return found
 }
 
@@ -373,7 +373,7 @@ func class_of_a_called_name(
         return answer_of_a_function(function)
     }
     var first = callee.name.slice(0, 1)
-    crash first is String
+    crash first.class == String
     fallback first != first.lower_case
     var path = List<String>()
     path.append(callee.name)
@@ -505,7 +505,7 @@ func owner_named_by_the_template(used: Model.Type?, template_name: String, name:
     fallback used
     var parts = used.name.split("|")
     var class_key = parts[0]
-    crash class_key is String
+    crash class_key.class == String
     var pattern = pattern_named_by(template_name, name)
     return Model.Type('parameters', "{class_key}|{pattern}")
 }
@@ -580,7 +580,7 @@ func class_path_named(target: Compiler.Expression?): List<String> {
     var path = List<String>()
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var initial = target.name.slice(0, 1)
-        crash initial is String
+        crash initial.class == String
         if target.name.starts_with("$") or initial != initial.lower_case {
             path.append(target.name)
         }
@@ -612,7 +612,7 @@ func owner_in_a_helper(helper: Model.FunctionModel, place: Integer, passing: Str
     walk.read_function(declaration)
     state.passing_through.append(passing)
     var found = function_owner(declaration, parameter.name, walk)
-    crash state.passing_through.remove_last() is String
+    crash state.passing_through.remove_last().class == String
     return found
 }
 
@@ -649,8 +649,8 @@ func function_of_parameters(owner: Model.Type): Model.FunctionModel? {
     var parts = owner.name.split("|")
     var class_key = parts[0]
     var function_name = parts[1]
-    crash class_key is String
-    crash function_name is String
+    crash class_key.class == String
+    crash function_name.class == String
     var walked_class = state.program.class_named(class_key)
     fallback walked_class
     return walked_class.function_named(function_name)

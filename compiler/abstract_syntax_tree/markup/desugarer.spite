@@ -357,7 +357,7 @@ func lower_the_branches(statement: AbstractSyntaxTree.Shapes.Statements.IfStatem
         var closed = opened[index]
         var outer = outers[index]
         crash closed
-        crash outer is List<Compiler.WrittenStatement>
+        crash outer.class == List<Compiler.WrittenStatement>
         crash closed.else_branch
         closed.else_branch.statements = held
         held = outer
@@ -783,13 +783,13 @@ func tag_name(base: String, line: Integer): String {
         return fresh_name(base, line)
     }
     var parent = ""
-    if tag_paths.last is String {
+    if tag_paths.last.class == String {
         parent = "{tag_paths.last}_"
     }
     var counted = "{parent}{base}"
     var earlier = tags_named[counted]
     var count = 1
-    if earlier is Integer {
+    if earlier.class == Integer {
         count = earlier + 1
     }
     tags_named[counted] = count
@@ -877,10 +877,10 @@ func built(element: AbstractSyntaxTree.Shapes.Markup.Element): String {
 
 # ../../../../spite_documentation/markup.md#a-reload-keeps-the-passed-children
 func holder_of_a_passed_tag(): String {
-    crash maker_tag_depths.last is Integer
+    crash maker_tag_depths.last.class == Integer
     fallback tag_paths.count != maker_tag_depths.last
     var holder = tag_paths.last
-    crash holder is String
+    crash holder.class == String
     return holder
 }
 
@@ -1196,10 +1196,10 @@ func given_lookup(name: String, kept: List<String>): List<String> {
     while index < kept.count {
         var local = kept[index]
         var written = types.local_types[local]
-        crash written is String
+        crash written.class == String
         lines.append("var {local} = _given_{name}_{local}[given_at_{name}]")
         if not written.ends_with("?") {
-            lines.append("crash {local} is {written}")
+            lines.append("crash {local}.class == {written}")
         }
         index = index + 1
     }
@@ -1231,7 +1231,7 @@ func keep_what_is_given(name: String, tag: String, kept: List<String>, line: Int
     while index < kept.count {
         var local = kept[index]
         var written = types.local_types[local]
-        crash written is String
+        crash written.class == String
         given_members.append("var _given_{name}_{local} = List<{written}>()")
         lines.append("_given_{name}_{local}.append({local})")
         index = index + 1

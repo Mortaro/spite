@@ -187,7 +187,7 @@ func note_the_loop_checks(paths: List<String>, notes: List<String>) {
     while index < paths.count {
         var path = paths[index]
         var note = notes[index]
-        if note is String and note != "" {
+        if note.class == String and note != "" {
             state.context.scope.note_the_check(path, note)
         }
         index = index + 1
@@ -262,7 +262,7 @@ func log_a_value(value: Compiler.Value?, line: Integer) {
 # ../../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
 func note_what_the_next_pass_starts_proven(reads_start: Integer) {
     var base = state.context.loop_bases.last
-    crash base is Integer
+    crash base.class == Integer
     var index = reads_start
     while index < state.context.narrowed_reads.count {
         var read = state.context.narrowed_reads[index]
@@ -598,11 +598,11 @@ func folded_unheld_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashSt
 # ../../../PROOFS.md#a-copy-made-to-narrow-is-an-error
 func note_a_narrowed_copy(fact_path: String) {
     var source = state.context.scope.copied_sources[fact_path]
-    fallback source is String
+    fallback source.class == String
     var written_name = state.context.scope.copied_names[fact_path]
     var line = state.context.scope.copied_lines[fact_path]
-    crash written_name is String
-    crash line is Integer
+    crash written_name.class == String
+    crash line.class == Integer
     var site = CheckSite("copy", state.context)
     site.source = source
     site.written = written_name
@@ -635,12 +635,12 @@ func note_a_proven_read_check(condition: Compiler.Expression?, keyword: String) 
         site.check = state.context.scope.check_of(written)
         site.keyword = keyword
         var since = 0
-        if state.context.loop_bases.last is Integer {
+        if state.context.loop_bases.last.class == Integer {
             since = state.context.loop_bases.last
         }
         var called_since = state.context.scope.stamp_of(written) < state.context.logged_calls.count
         var is_a_loop_proof = false
-        if site.check is String {
+        if site.check.class == String {
             is_a_loop_proof = site.check.starts_with("the loop condition ")
         }
         site.is_narrowed_outside = state.context.scope.frame_of(written) < since or called_since and not is_a_loop_proof
@@ -684,7 +684,7 @@ func notes_with(paths: List<String>, notes: List<String>, check: String): List<S
     while index < paths.count {
         var path = paths[index]
         var note = notes[index]
-        if note is String and note != "" {
+        if note.class == String and note != "" {
             noted.append(note)
         } else if path.contains("[") {
             noted.append("")
@@ -710,7 +710,7 @@ func note_a_proven_condition(condition: Compiler.Expression?) {
     state.context.rechecked_path = fact_path
     state.context.rechecked_site = null
     var since = 0
-    if state.context.loop_bases.last is Integer {
+    if state.context.loop_bases.last.class == Integer {
         since = state.context.loop_bases.last
     }
     if state.context.loop_condition_since >= 0 {
@@ -722,7 +722,7 @@ func note_a_proven_condition(condition: Compiler.Expression?) {
     var is_a_boolean = state.context.is_a_truth_value(narrowed_type)
     fallback not narrowed_type.is_nullable and not is_a_boolean
     var check = state.context.scope.check_of(fact_path)
-    fallback check is String
+    fallback check.class == String
     var site = CheckSite("proven check", state.context)
     site.written = written
     site.check = check
@@ -778,7 +778,7 @@ func note_a_proven_nonzero(condition: AbstractSyntaxTree.Shapes.Expressions.Bina
     }
     fallback is_a_divisor_test and is_zero and not name.is_empty
     var internal_name = state.context.scope.internal_name_of(name)
-    fallback internal_name is String
+    fallback internal_name.class == String
     var printer = Printers.Spite.ExpressionPrinter(condition)
     var written = printer.text()
     var nonzero = "~[{name}]"
@@ -794,7 +794,7 @@ func note_a_proven_nonzero(condition: AbstractSyntaxTree.Shapes.Expressions.Bina
         state.context.scope.narrow(positive, integer)
         state.context.scope.note_the_check(positive, "'{written}' on line {line}")
     }
-    fallback proof is String
+    fallback proof.class == String
     var site = CheckSite("proven divisor", state.context)
     site.written = written
     site.check = proof
@@ -803,7 +803,7 @@ func note_a_proven_nonzero(condition: AbstractSyntaxTree.Shapes.Expressions.Bina
 
 func proof_inside_the_loop(path: String): String? {
     var since = 0
-    if state.context.loop_bases.last is Integer {
+    if state.context.loop_bases.last.class == Integer {
         since = state.context.loop_bases.last
     }
     fallback state.context.scope.frame_of(path) >= since
@@ -948,7 +948,7 @@ func note_a_lowered_count(name: String, lowered: AbstractSyntaxTree.Shapes.Expre
 
 func note_a_literal_list(name: String, literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral) {
     var internal_name = state.context.scope.internal_name_of(name)
-    crash internal_name is String
+    crash internal_name.class == String
     var listed_type = state.context.scope.type_of(internal_name)
     crash listed_type
     fallback state.context.has_a_class(listed_type) and not listed_type.is_nullable
@@ -1138,7 +1138,7 @@ func forget_after_an_own_call(called: String) {
     var index = 0
     while index < names.count {
         var name = names[index]
-        if not state.context.scope.internal_name_of(name) is String {
+        if state.context.scope.internal_name_of(name).class != String {
             state.context.scope.forget_mentions(name)
         }
         index = index + 1
@@ -1292,7 +1292,7 @@ func note_a_check_of_a_plain_name(
 ) {
     var is_a_member = is_a_parameter(condition.name) or state.context.current_class.attribute_named(condition.name)
     var local_name = state.context.scope.internal_name_of(condition.name)
-    if local_name is String and not is_a_member {
+    if local_name.class == String and not is_a_member {
         note_a_check_of_a_plain_local(local_name, condition.name, keyword)
         return
     }
@@ -1714,7 +1714,7 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     state.facts_types.append(member)
 }
 
-# ../../../../spite_documentation/control_flow.md#value-is-class
+# ../../../../spite_documentation/control_flow.md#presence-is-asked-with-the-class
 func read_a_presence_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
     var class_path = state.values.class_test_path_of(binary)
     fallback not class_path.is_empty
@@ -1732,14 +1732,14 @@ func read_a_presence_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
     read_a_fact(tested_written)
 }
 
-# ../../../../spite_documentation/control_flow.md#value-is-class
+# ../../../../spite_documentation/control_flow.md#presence-is-asked-with-the-class
 func asks_presence(tested_written: Compiler.Expression, member: Model.Type): Boolean {
     var operators = Operators(state.values.context, state.values)
     var tested = state.values.value_of(tested_written, null)
     return operators.asks_its_own_type(tested, member)
 }
 
-# ../../../../spite_documentation/control_flow.md#value-is-class
+# ../../../../spite_documentation/control_flow.md#presence-is-asked-with-the-class
 func tested_of_a_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
     var left = binary.left
     if binary.is_a_type_test and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
@@ -1868,7 +1868,7 @@ func path_of(written: Compiler.Expression?, printed: String): String {
 
 func identifier_path(name: String): String {
     var internal_name = state.context.scope.internal_name_of(name)
-    if internal_name is String {
+    if internal_name.class == String {
         return internal_name
     }
     return "this.{name}"

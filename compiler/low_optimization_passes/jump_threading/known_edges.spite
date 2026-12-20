@@ -64,7 +64,7 @@ func note_the_readers(block_index: Integer) {
     while index < operands.uses.count {
         var register = operands.uses[index]
         var earlier = readers[register]
-        crash earlier is Integer
+        crash earlier.class == Integer
         if earlier == -1 {
             readers[register] = block_index
         } else if earlier != block_index {
@@ -153,7 +153,7 @@ func chosen_side(branch: LowIntermediaryRepresentation.Instructions.Branch, targ
         return -1
     }
     var value = values[branch.condition]
-    crash value is Long
+    crash value.class == Long
     var chosen = branch.when_false
     if value != 0 {
         chosen = branch.when_true
@@ -228,10 +228,10 @@ func is_a_release(call: LowIntermediaryRepresentation.Instructions.Call): Boolea
 func releases_nothing(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
         var released = instruction.arguments[0]
-        crash released is Integer
+        crash released.class == Integer
         fallback known[released] == true
         var value = values[released]
-        crash value is Long
+        crash value.class == Long
         return value == 0
     }
     return true
@@ -243,7 +243,7 @@ func kept_inside(instruction: Compiler.Instruction, target: Integer): Boolean {
     while index < operands.defines.count {
         var register = operands.defines[index]
         var reader = readers[register]
-        crash reader is Integer
+        crash reader.class == Integer
         fallback reader == -1 or reader == target
         index = index + 1
     }
@@ -281,7 +281,7 @@ func forget(register: Integer) {
     while index < copy_targets.count {
         var copied = copy_targets[index]
         var source = copy_sources[index]
-        crash source is Integer
+        crash source.class == Integer
         if copied != register and source != register {
             targets.append(copied)
             sources.append(source)
@@ -356,7 +356,7 @@ func follow_a_copy(copy: LowIntermediaryRepresentation.Instructions.Copy) {
     fallback copy.target >= 0 and copy.source >= 0
     if known[copy.source] == true {
         var value = values[copy.source]
-        crash value is Long
+        crash value.class == Long
         learn(copy.target, value)
     }
     if booleans[copy.source] == true {
@@ -376,8 +376,8 @@ func follow_a_compare(compare: LowIntermediaryRepresentation.Instructions.Compar
     fallback known[compare.left] == true and known[compare.right] == true
     var left = values[compare.left]
     var right = values[compare.right]
-    crash left is Long
-    crash right is Long
+    crash left.class == Long
+    crash right.class == Long
     var number: Long = 0
     if compared(compare.comparison, left, right, compare.is_signed) {
         number = 1
@@ -391,7 +391,7 @@ func learn_the_condition(condition: Integer, value: Long) {
     while index < copy_targets.count {
         var copied = copy_targets[index]
         var source = copy_sources[index]
-        crash source is Integer
+        crash source.class == Integer
         if source == condition {
             learn(copied, value)
         }

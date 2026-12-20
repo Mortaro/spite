@@ -299,7 +299,7 @@ func proved_up_to_the_next_link(
 }
 
 func join_a_branch(then_ranges: Dictionary<String, NumberRange>?, then_reaching: Boolean) {
-    crash then_ranges is Dictionary<String, NumberRange>
+    crash then_ranges.class == Dictionary<String, NumberRange>
     fallback then_reaching
     if not is_reaching {
         ranges = then_ranges
@@ -1208,7 +1208,7 @@ func decimal_range_of(value: Compiler.Value?): NumberRange? {
         return ranges[name]
     }
     var constant = decimal_constant_of(value)
-    if constant is Double {
+    if constant.class == Double {
         return floor_range(constant)
     }
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
@@ -1238,9 +1238,9 @@ func decimal_constant_of(value: Compiler.Value?): Double? {
 func negated_decimal(operation: HighIntermediaryRepresentation.Values.MachineOperation): Double? {
     fallback operation.operator == 'subtract' and is_decimal(operation.value_type)
     var zero = decimal_constant_of(operation.left)
-    fallback zero is Double and zero == 0.0
+    fallback zero.class == Double and zero == 0.0
     var negated = decimal_constant_of(operation.right)
-    fallback negated is Double
+    fallback negated.class == Double
     return 0.0 - negated
 }
 
@@ -1248,7 +1248,7 @@ func negated_decimal(operation: HighIntermediaryRepresentation.Values.MachineOpe
 func written_decimal(number: HighIntermediaryRepresentation.Values.DecimalNumber): Double? {
     if number.value_type.name == "Float" {
         var single: Float? = number.written
-        fallback single is Float
+        fallback single.class == Float
         return single
     }
     return number.written
@@ -1269,7 +1269,7 @@ func whole_as_a_decimal_range(conversion: HighIntermediaryRepresentation.Values.
 # ../../../PROOFS.md#a-range-proves-a-decimal-fits
 func floor_range(number: Double): NumberRange? {
     var truncated: Long? = number
-    fallback truncated is Long
+    fallback truncated.class == Long
     var found = NumberRange(truncated, truncated)
     fallback is_within_the_limit(found)
     var back: Double = truncated

@@ -148,7 +148,7 @@ func fits_a_loop(function: LowIntermediaryRepresentation.LowFunction, count: Int
         return true
     }
     var calls = call_counts[function.key]
-    fallback calls is Integer
+    fallback calls.class == Integer
     return calls == 1 and count <= largest_lone_callee
 }
 
@@ -192,7 +192,7 @@ func count_the_calls(function: LowIntermediaryRepresentation.LowFunction) {
 func count_a_call(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
         var known = call_counts[instruction.function]
-        if known is Integer {
+        if known.class == Integer {
             call_counts[instruction.function] = known + 1
         } else {
             call_counts[instruction.function] = 1
@@ -537,7 +537,7 @@ func guard_the_call(
     var parameter = 0
     while parameter < callee.parameter_count {
         var argument = call.arguments[parameter]
-        crash argument is Integer
+        crash argument.class == Integer
         passed_arguments.append(argument)
         parameter = parameter + 1
     }
@@ -588,7 +588,7 @@ func is_in_a_loop(function: LowIntermediaryRepresentation.LowFunction, start: In
     var steps = 0
     while not waiting.is_empty and steps < _most_successor_steps {
         var taken = waiting.remove_last()
-        crash taken is Integer
+        crash taken.class == Integer
         if taken == start {
             return true
         }
@@ -806,7 +806,7 @@ func inline_the_call(
     var parameter = 0
     while parameter < callee.parameter_count {
         var argument = call.arguments[parameter]
-        crash argument is Integer
+        crash argument.class == Integer
         if writes_the_parameter(callee, parameter) {
             passed_arguments.append(-1)
             var passed = LowIntermediaryRepresentation.Instructions.Copy(register_base + parameter, argument)

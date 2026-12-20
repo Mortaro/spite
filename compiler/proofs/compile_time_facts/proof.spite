@@ -52,8 +52,8 @@ func check_the_called(
     var callers = facts.written_callers(key)
     var callee_candidates = context.calls_candidates["c|{key}"]
     var caller_candidates = context.calls_candidates["b|{key}"]
-    crash callee_candidates is List<String>
-    crash caller_candidates is List<String>
+    crash callee_candidates.class == List<String>
+    crash caller_candidates.class == List<String>
     var every_callee_was_a_candidate = callees.all(callee_candidates.contains)
     crash every_callee_was_a_candidate
     var every_caller_was_a_candidate = callers.all(caller_candidates.contains)
@@ -71,8 +71,8 @@ func check_the_candidates(
     var writes = facts.program_attribute_reach(key, true)
     var read_candidates = context.reach_candidates["r|{key}"]
     var written_candidates = context.reach_candidates["w|{key}"]
-    crash read_candidates is List<String>
-    crash written_candidates is List<String>
+    crash read_candidates.class == List<String>
+    crash written_candidates.class == List<String>
     var every_read_was_a_candidate = reads.all(read_candidates.contains)
     crash every_read_was_a_candidate
     var every_write_was_a_candidate = writes.all(written_candidates.contains)
@@ -164,12 +164,12 @@ func place_of_the_write(
 func simple_function_name(function: Model.FunctionModel): String {
     var segments = function.owner.split(".")
     var last = segments.last
-    crash last is String
+    crash last.class == String
     var simple = last
     var opening = last.index_of("<")
-    if opening is Integer and opening > 0 {
+    if opening.class == Integer and opening > 0 {
         var sliced_simple = last.slice(0, opening)
-        crash sliced_simple is String
+        crash sliced_simple.class == String
         simple = sliced_simple
     }
     return "{simple}.{function.name}"

@@ -75,7 +75,7 @@ func bits_of(attribute: AttributeModel): String {
     }
     fallback written.kind == 'integer_literal'
     var whole: Long? = text
-    fallback whole is Long
+    fallback whole.class == Long
     var masked = masked_to(whole, scalar.size)
     return "{masked}\t{scalar.size}"
 }
@@ -108,7 +108,7 @@ func enum_bits_of(program: ProgramModel, attribute: AttributeModel): String {
     var parts = held.name.split(".")
     var last = parts.count - 1
     var simple = parts[last]
-    fallback simple is String
+    fallback simple.class == String
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = program.class_named(owner_key)
@@ -116,22 +116,22 @@ func enum_bits_of(program: ProgramModel, attribute: AttributeModel): String {
     var made = owner.enum_named(simple)
     fallback made
     var place = made.values.index_of(attribute.declaration.value.text)
-    fallback place is Integer
+    fallback place.class == Integer
     var number = made.numbers[place]
-    fallback number is Long
+    fallback number.class == Long
     return "{number}\t4"
 }
 
 func decimal_bits(name: String, text: String, size: Integer): String {
     if name == "Float" {
         var parsed_float: Float? = text
-        fallback parsed_float is Float
+        fallback parsed_float.class == Float
         var float_bits: Long = parsed_float.bits
         var masked_float = masked_to(float_bits, size)
         return "{masked_float}\t{size}"
     }
     var parsed: Double? = text
-    fallback parsed is Double
+    fallback parsed.class == Double
     var bits = parsed.bits
     return "{bits}\t{size}"
 }

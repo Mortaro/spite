@@ -57,7 +57,7 @@ func found(layout: HighIntermediaryRepresentation.Layout): Dictionary<String, St
     while index < keys.count {
         var key = keys[index]
         var held = candidates[key]
-        crash held is String
+        crash held.class == String
         if not refused.contains(key) and layout.has_slot_named(key) {
             kept[key] = held
         }
@@ -150,7 +150,7 @@ func add_live(key: String) {
 func find_the_live_functions() {
     while not waiting.is_empty {
         var key = waiting.remove_last()
-        crash key is String
+        crash key.class == String
         var function = bodies[key]
         crash function
         reference_a_block(function.body)
@@ -407,7 +407,7 @@ func study_a_named_part(
 ) {
     study_value(read.object, "", statements)
     var held = candidates[key]
-    crash held is String
+    crash held.class == String
     var name = declare.name
     if assigned_here.contains(name) or declare.hides != "" {
         refused.append(key)
@@ -678,7 +678,7 @@ func study_a_kept_write(
     statements: List<Compiler.Statement>,
 ) {
     var held = candidates[key]
-    crash held is String
+    crash held.class == String
     var function = current.function
     var on_this = written.object.class == HighIntermediaryRepresentation.Values.ThisRead
     var at_the_top = depth == 1 and function.owner == written.attribute.owner
@@ -865,7 +865,7 @@ func study_a_read(
 ) {
     var key = key_of(read.attribute)
     var held = candidates[key]
-    if held is String and held != part_owner {
+    if held.class == String and held != part_owner {
         refused.append(key)
     }
     study_value(read.object, read.attribute.owner, statements)

@@ -52,7 +52,7 @@ func operator_kind(name: String): AbstractSyntaxTree.Tokens.Token.Kind {
         'greater'
     ]
     var position = names.index_of(name)
-    crash position is Integer
+    crash position.class == Integer
     var kind = kinds[position]
     crash kind
     return kind
@@ -93,7 +93,7 @@ func refuse_an_operator_name(
 ): Validators.Answer {
     var path = context.path()
     var generated_text = context.resolver.state.symbols.generated_texts[path]
-    fallback not generated_text is String
+    fallback generated_text.class != String
     var written_count = call.arguments.count
     fallback function.name == name and function.parameters.count == written_count
     var operator = operator_written(name, written_count)
@@ -114,7 +114,7 @@ func refuse_an_operator_name(
     }
     var written = operator_call_written(name, operator, receiver_text, written_arguments)
     var text = "'{name}' is what '{operator}' calls: write '{written}'"
-    if name == "equals" and written_arguments.first is String {
+    if name == "equals" and written_arguments.first.class == String {
         text = "{text}, or '{receiver_text} != {written_arguments.first}' for 'not {receiver_text}.equals({written_arguments.first})'"
     }
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
@@ -125,9 +125,9 @@ func operator_written(name: String, written_count: Integer): String {
     var binary = ["sum", "subtract", "multiply", "divide", "remainder", "equals", "less_than", "greater_than"]
     var operators = ["+", "-", "*", "/", "%", "==", "<", ">"]
     var position = binary.index_of(name)
-    if position is Integer and written_count == 1 {
+    if position.class == Integer and written_count == 1 {
         var found = operators[position]
-        crash found is String
+        crash found.class == String
         return found
     }
     var is_a_negation = name == "get_negated" and written_count == 0
@@ -147,7 +147,7 @@ func operator_written(name: String, written_count: Integer): String {
 
 func operator_call_written(name: String, operator: String, receiver: String, arguments: List<String>): String {
     var first = arguments.first
-    if not first is String {
+    if first.class != String {
         return "{operator}{receiver}"
     }
     if name == "get_at" {
@@ -155,7 +155,7 @@ func operator_call_written(name: String, operator: String, receiver: String, arg
     }
     if name == "set_at" {
         var second = arguments.last
-        crash second is String
+        crash second.class == String
         return "{receiver}[{first}] = {second}"
     }
     return "{receiver} {operator} {first}"

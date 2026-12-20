@@ -1,4 +1,4 @@
-"""migrate_presence.py LOG FOLDER [--library LIBRARY] [--apply]: moves code written before D5010 to 'x is T' (D4940, D5032).
+"""migrate_presence.py LOG FOLDER [--library LIBRARY] [--apply]: moves code written before D5010 to 'x.class == T' (D4940, D5032, D5061).
 
 Before D5010 a condition on a T? asked only whether the value was there; now it asks the value's cast too, so `if count`
 on an Integer? is false for 0. To keep the old meaning, check the program once with the setting SPITE_MIGRATE_PRESENCE:
@@ -7,7 +7,7 @@ on an Integer? is false for 0. To keep the old meaning, check the program once w
     python migrate_presence.py presence.log . --apply
 
 With the setting, the compiler builds each such condition as the presence test it was and prints
-`path:line: migrate presence: [x] is [T] (plain|copy Class)`; this script rewrites that `x` into `x is T` on that line.
+`path:line: migrate presence: [x] is [T] (plain|copy Class)`; this script rewrites that `x` into `x.class == T` on that line.
 FOLDER is where relative paths are read from, LIBRARY where the standard library's are. A site in a file declaring a
 generic type ($...), in a copy, with types that disagree, or whose text is not on its line is listed for a hand edit.
 Without --apply it only counts.
@@ -70,12 +70,12 @@ def main():
                 by_hand.append(f"{path}:{number}: [{expression}] is {sorted(types)}{' (generic file)' if generic else ''}")
                 continue
             kind = next(iter(types))
-            pattern = re.compile("(?:" + BEFORE + r"(?<![\w.$])" + re.escape(expression) + r"(?![\w(\[.])(?! is )" + AFTER + "|" + JOINED_BEFORE + r"(?<![\w.$])" + re.escape(expression) + r"(?![\w(\[.])(?! is )" + JOINED_AFTER + ")")
+            pattern = re.compile("(?:" + BEFORE + r"(?<![\w.$])" + re.escape(expression) + r"(?![\w(\[.])(?!\.class == )" + AFTER + "|" + JOINED_BEFORE + r"(?<![\w.$])" + re.escape(expression) + r"(?![\w(\[.])(?!\.class == )" + JOINED_AFTER + ")")
             done = False
             for index in [number - 1]:
                 if index < 0 or index >= len(lines):
                     continue
-                written, count = pattern.subn(expression + " is " + kind, lines[index])
+                written, count = pattern.subn(expression + ".class == " + kind, lines[index])
                 if count:
                     lines[index] = written
                     done = True

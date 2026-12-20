@@ -163,7 +163,7 @@ func check_a_pair(
     fallback second_marks.contains(next.kind)
     fallback next.line == token.line and next.column == token.column + 1
     var second = next.lexeme.slice(0, 1)
-    crash second is String
+    crash second.class == String
     var pair = "{token.lexeme}{second}"
     fallback two_mark_forms.contains(pair)
     var text = unreadable_text(pair)
@@ -181,12 +181,12 @@ func check_a_number(path: String, token: AbstractSyntaxTree.Tokens.Token, found:
     var digits = written
     var exponent = ""
     var marker = exponent_marker_of(written)
-    if marker is Integer {
+    if marker.class == Integer {
         var length = written.length
         var before = written.slice(0, marker)
-        crash before is String
+        crash before.class == String
         var after = written.slice(marker, length)
-        crash after is String
+        crash after.class == String
         digits = before
         exponent = after
     }
@@ -201,7 +201,7 @@ func check_a_number(path: String, token: AbstractSyntaxTree.Tokens.Token, found:
 
 func exponent_marker_of(written: String): Integer? {
     var marker = written.index_of("e")
-    if marker is Integer {
+    if marker.class == Integer {
         return marker
     }
     return written.index_of("E")
@@ -296,7 +296,7 @@ func unreadable_other(written: String): String {
     var is_compound = written.length == 2 and written.ends_with("=")
     if is_compound {
         var operator = written.slice(0, 1)
-        crash operator is String
+        crash operator.class == String
         return "Spite has no '{written}': write 'count = count {operator} value'"
     }
     return "'{written}' is not something Spite reads: write it in words"
@@ -309,27 +309,27 @@ func exponent_text(written: String): String {
 
 func plain_digits(written: String): String {
     var marker = written.index_of("e")
-    if not marker is Integer {
+    if marker.class != Integer {
         marker = written.index_of("E")
     }
-    crash marker is Integer
+    crash marker.class == Integer
     var length = written.length
     var mantissa = written.slice(0, marker)
-    crash mantissa is String
+    crash mantissa.class == String
     var exponent_written = written.slice(marker + 1, length)
-    crash exponent_written is String
+    crash exponent_written.class == String
     var unsigned_exponent = exponent_written.replace("+", "")
     var exponent_value: Integer? = unsigned_exponent
-    crash exponent_value is Integer
+    crash exponent_value.class == Integer
     var whole = mantissa
     var fraction = ""
     var point = mantissa.index_of(".")
-    if point is Integer {
+    if point.class == Integer {
         var mantissa_length = mantissa.length
         var before = mantissa.slice(0, point)
-        crash before is String
+        crash before.class == String
         var after = mantissa.slice(point + 1, mantissa_length)
-        crash after is String
+        crash after.class == String
         whole = before
         fraction = after
     }
@@ -346,9 +346,9 @@ func plain_digits(written: String): String {
     }
     var digit_count = digits.length
     var integer_part = digits.slice(0, point_at)
-    crash integer_part is String
+    crash integer_part.class == String
     var fraction_part = digits.slice(point_at, digit_count)
-    crash fraction_part is String
+    crash fraction_part.class == String
     integer_part = without_leading_zeros(integer_part)
     fraction_part = without_trailing_zeros(fraction_part)
     var grouped = grouped_digits(integer_part)
@@ -363,7 +363,7 @@ func without_leading_zeros(digits: String): String {
     while kept.length > 1 and kept.starts_with("0") {
         var kept_length = kept.length
         var shorter = kept.slice(1, kept_length)
-        crash shorter is String
+        crash shorter.class == String
         kept = shorter
     }
     return kept
@@ -374,7 +374,7 @@ func without_trailing_zeros(digits: String): String {
     while kept.ends_with("0") {
         var last = kept.length - 1
         var shorter = kept.slice(0, last)
-        crash shorter is String
+        crash shorter.class == String
         kept = shorter
     }
     return kept
