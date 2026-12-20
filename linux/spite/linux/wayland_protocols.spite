@@ -166,8 +166,8 @@ func _write_the_scale_protocol() {
 }
 
 func _interface(name: String, methods: List<String>, events: List<String>) {
-    var method_count = methods.count() / 2
-    var event_count = events.count() / 2
+    var method_count = methods.count / 2
+    var event_count = events.count / 2
     var method_table = _messages(methods)
     var event_table = _messages(events)
     var written_name = _text(name)
@@ -183,7 +183,7 @@ func _interface(name: String, methods: List<String>, events: List<String>) {
 }
 
 func _messages(pairs: List<String>): Long {
-    var count = pairs.count() / 2
+    var count = pairs.count / 2
     fallback count > 0
     var table = _taken(count * _message_size)
     var index = 0
@@ -203,14 +203,14 @@ func _messages(pairs: List<String>): Long {
 }
 
 func _text(text: String): Long {
-    var bytes = text.to_buffer()
-    var size = bytes.count() + 1
+    var bytes = Buffer(from: text)
+    var size = bytes.filled_bytes + 1
     var at = _taken(size)
     var place = _place_of(at)
     var index = 0
-    while index < bytes.count() {
+    while index < bytes.filled_bytes {
         var byte = bytes[index]
-        crash byte
+        crash byte is Byte
         _arena_bytes[place + index] = byte
         index = index + 1
     }

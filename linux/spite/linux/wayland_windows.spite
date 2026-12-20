@@ -237,17 +237,17 @@ func minimize(surface: Long) {
 func retitle(surface: Long, title: String) {
     var window = windows[surface]
     fallback window
-    var bytes = title.to_buffer()
-    var size = bytes.count() + 1
+    var bytes = Buffer(from: title)
+    var size = bytes.filled_bytes + 1
     var whole: Long = size
     var address = _system.map_memory(_no_address, whole, _readable_writable, _private_and_anonymous, _no_file, _no_address)
     crash address > 0
     var room = wayland.bytes_at(address, size)
     crash room
     var index = 0
-    while index < bytes.count() {
+    while index < bytes.filled_bytes {
         var byte = bytes[index]
-        crash byte
+        crash byte is Byte
         room[index] = byte
         index = index + 1
     }
@@ -316,7 +316,7 @@ func taken(surface: Long): List<Window.Event> {
 func has_events(surface: Long): Boolean {
     var window = windows[surface]
     fallback window
-    return not window.queue.is_empty()
+    return not window.queue.is_empty
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#pointer-lock
@@ -670,9 +670,9 @@ func _hear_an_output(target: Long, opcode: Integer, arguments: Long) {
     fallback opcode == _output_scale_event
     var bytes = _arguments(arguments, 1)
     _output_scales[target] = _number_at(bytes, 0)
-    var every = windows.values()
+    var every = windows.values
     var index = 0
-    while index < every.count() {
+    while index < every.count {
         var window = every[index]
         _scale_from_the_outputs(window)
         index = index + 1
@@ -681,10 +681,10 @@ func _hear_an_output(target: Long, opcode: Integer, arguments: Long) {
 
 func _scale_from_the_outputs(window: Linux.WaylandWindow) {
     fallback window.fractional == 0 and not window.has_preferred_scale
-    fallback not window.outputs.is_empty()
+    fallback not window.outputs.is_empty
     var largest = 1
     var index = 0
-    while index < window.outputs.count() {
+    while index < window.outputs.count {
         var output = window.outputs[index]
         var factor = _output_scales[output]
         if factor is Integer and factor > largest {
@@ -699,7 +699,7 @@ func _scale_from_the_outputs(window: Linux.WaylandWindow) {
 func _without(outputs: List<Long>, output: Long): List<Long> {
     var kept = List<Long>()
     var index = 0
-    while index < outputs.count() {
+    while index < outputs.count {
         var one = outputs[index]
         if one != output {
             kept.append(one)
@@ -761,7 +761,7 @@ func _deliver_each(surface: Long, events: List<Window.Event>) {
     var window = windows[surface]
     fallback window
     var index = 0
-    while index < events.count() {
+    while index < events.count {
         var event = events[index]
         window.queue.append(event)
         index = index + 1
@@ -775,9 +775,9 @@ func _window_owning(proxy: Long): Linux.WaylandWindow? {
 }
 
 func _any_locked(): Boolean {
-    var every = windows.values()
+    var every = windows.values
     var index = 0
-    while index < every.count() {
+    while index < every.count {
         var window = every[index]
         if window.is_locked {
             return true
@@ -838,7 +838,7 @@ func _blank_buffer(width: Integer, height: Integer): Long {
 func _shared_file(size: Integer): Integer {
     var folder = _program.environment("XDG_RUNTIME_DIR")
     var place = _default_runtime_folder
-    if folder and not folder.is_empty() {
+    if folder and not folder.is_empty {
         place = folder
     }
     var file = _system.open(place, _temporary_file, _owner_only)
@@ -994,9 +994,9 @@ func _round_trip() {
 func _lose_the_connection() {
     fallback not _is_lost
     _is_lost = true
-    var every = windows.values()
+    var every = windows.values
     var index = 0
-    while index < every.count() {
+    while index < every.count {
         var window = every[index]
         var asked = Window.Event('close_asked')
         window.queue.append(asked)
