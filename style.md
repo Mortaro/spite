@@ -689,7 +689,7 @@ var console = Console()
 func CallArgumentFixed() {
     var source = "spite is small"
     var first_word = source.slice(0, 5)
-    crash first_word is String
+    crash first_word.class == String
     console.print(first_word)
     var tokens = List<Token>()
     var token = Token(first_word)

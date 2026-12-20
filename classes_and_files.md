@@ -712,7 +712,7 @@ func Meters(starting_amount: Integer) {
 
 func Meters(from: String): Meters? {
     var read: Integer? = from
-    fallback read is Integer
+    fallback read.class == Integer
     return Meters(read)
 }
 

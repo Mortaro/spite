@@ -443,7 +443,7 @@ its read is the error everywhere.
   An integer literal is an `Integer`: `var big = 3000000000` is an error (`does not fit in an Integer ... store it
   in a wider type`); write `var big: Long = 3000000000`. `%` on a `Float`/`Double` keeps the left side's sign
   (`-7.5 % 2.0` is `-1.5`). A decimal prints its shortest round-trip digits (`0.1`, `1e+21`, `1e-05`, `1e+51`), with an exponent below `0.0001` and from `1e+17` up (`1e+09` for a `Float`), and `inf` / `nan`.
-- A `var` may redeclare a name in the same scope, with a new type: `fallback content is String` then
+- A `var` may redeclare a name in the same scope, with a new type: `fallback content.class == String` then
   `var content = content.trimmed` turns a `String?` into a `String`. The right side reads the old binding, then the old
   value is dropped. A shadowed name never read is removed with `fixed:`. A `var` never shadows a function it can see.
 - Bits are functions on the whole numbers, never symbols: `value.shifted_left(count)`, `shifted_right(count)`
@@ -715,7 +715,7 @@ its read is the error everywhere.
 - `union Enemy { Player Monster }`, written one member per line: `switch enemy { Player: ... Monster: { ... } }`
   must cover every member and narrows `enemy` inside each case; a function or attribute every member has can be
   used on the union directly. Any class is a member, `String`, a number and `Boolean` included: the
-  compiler keeps the class with the value, so `switch`, `is` and narrowing work on them as on objects. A class written with its
+  compiler keeps the class with the value, so `switch`, class comparisons and narrowing work on them as on objects. A class written with its
   codegen values (`Bunda<Cu>`, `List<Integer>`) is a class of its own and a member like any other: `switch` cases name
   it with its values (`Bunda<Cu>: ...`), tell `Bunda<Cu>` from `Bunda<Glow>`, narrow to that copy and need a case
   each. A `type` is never a member
@@ -869,8 +869,8 @@ its read is the error everywhere.
   `null` are false (emptiness is `type Sized { is_empty: Boolean }` with `func Boolean(from: Sized)`, so a program's
   own collection with `is_empty` is false when empty with nothing written); any other class is false only when null. A program gives its class a false value by reopening
   `Boolean` (`spite/boolean.spite`: `func Boolean(from: Inventory): Boolean`), and that cast may only read. So
-  `if count` on an `Integer?` is false for `0`: ask presence alone with `count is Integer` (also `held is $item_type`
-  in generic code, or `value is Console.Shown` on a `Console.Shown?`: presence for the type it is held as). `x is T` is `x.class == T` written as a sentence, and narrows the same way.
+  `if count` on an `Integer?` is false for `0`: ask presence alone with `count.class == Integer` (also `held.class == $item_type`
+  in generic code, or `value.class == Console.Shown` on a `Console.Shown?`: presence for the type it is held as).
 - `value.class == Monster` is a class test (false for `null`), and `if value.class == Monster { }` narrows `value` inside. An `or` of
   class tests of one value (`if value.class == Monster or value.class == Player { }`, through a union or a `type` too) compiles the block
   once per class, each copy narrowed to its class, so a use is refused only where one of them does not fit, in that
@@ -903,8 +903,8 @@ its read is the error everywhere.
   narrowed as usual.
 - Proving what is already proven is a mistake too: `fallback` on a value that cannot be null here (`so 'fallback' on it
   proved nothing; removed the check`, any local that cannot be null, a copy included), and `crash list[index]` inside `while index < list.count` (`'list[index]'
-  was already proven by the loop condition 'index < list.count', so this 'crash' proved nothing; removed it`), and `crash found is String` after
-  `if not found is String { return }`. The compiler deletes such a `crash` or `fallback` line, or
+  was already proven by the loop condition 'index < list.count', so this 'crash' proved nothing; removed it`), and `crash found.class == String` after
+  `if found.class != String { return }`. The compiler deletes such a `crash` or `fallback` line, or
   replaces such an `if` with the code it runs, and prints `fixed: ...`; in a `while` condition, or a side of an `and`/`or`, it stays an error. A `while` condition is a new proof when its body may change what it tests (`fallback root` then `while root and steps < 3 { walk(root) }` with a `walk` that may null `root` stands). A
   local nothing reads whose value is a literal or a name is deleted the same way.
 - A `Boolean?` is not a condition (`which would only test that it is there, not that it is true`): narrow it
@@ -947,12 +947,12 @@ its read is the error everywhere.
     `Boolean?` there and `false` (a `crash` needs it there and `true`) shows its value: `flags[0]=false`. A
     `fallback` taken prints nothing as it fails; it shows up only in a crash's trace, unless the program is built with `--trace-fallbacks`, which prints each one as it fails.
 - A condition on a `T?` is false for `null` and otherwise tests the value's cast (`0`, `0.0`, `""`, an empty
-  collection are false), and a passing one narrows. Presence alone is `value is T`: `crash keys[index] is Double` passes on
-  `0.0`, `if count is Integer` runs on `0`. Code written before D5010 keeps its meaning by moving once: check it with
+  collection are false), and a passing one narrows. Presence alone is `value.class == T`: `crash keys[index].class == Double` passes on
+  `0.0`, `if count.class == Integer` runs on `0`. Code written before D5010 keeps its meaning by moving once: check it with
   the setting `SPITE_MIGRATE_PRESENCE=1`, which prints each condition that asked presence, and run the compiler's
-  `scripts/migrate_presence.py` on that output to write `x is T` there.
+  `scripts/migrate_presence.py` on that output to write `x.class == T` there.
 - Reading a number from text answers a `T?`: `var read: Integer? = text` is an `Integer?`, `null` for `"forty two"`,
-  `"12abc"`, `""` or a number the type cannot hold, so narrow it (`crash count is Integer` where the text is yours, `if`/`fallback`
+  `"12abc"`, `""` or a number the type cannot hold, so narrow it (`crash count.class == Integer` where the text is yours, `if`/`fallback`
   where it came from outside). `var age: Integer = text` is an error; `var age: Integer? = text` reads it, and a literal is read while compiling
   (`var age: Integer = "42"`; `"forty two"` is a compile error).
 - Text is read as an enum value the same way: `var mood: Cat.Mood? = text`, `null` when no value is spelled that
@@ -1611,7 +1611,7 @@ dictionary, converts through its first conversion instead: `func Version(from: S
 `null` on text that is not one whole value (`{} x`, a missing brace): `crash` it when bad text is a bug. Lookups chain
 like JavaScript: `json["player"]["name"]` and `json[0]` answer a `Json`, never a `Json?`, whose `value` is `null` for a
 missing key, an index out of range or a lookup on the wrong kind, so narrow once at the end
-(`if json["player"]["name"].value is String`). `Boolean`, the numbers, `String`, `List<T>` and `Dictionary<String, T>`
+(`if json["player"]["name"].value.class == String`). `Boolean`, the numbers, `String`, `List<T>` and `Dictionary<String, T>`
 convert from a `Json` answering their `?`, so `var alive: Boolean? = json["player"]["alive"]` needs no `.value`
 (whole numbers take only a whole `Double`; a list or dictionary converts each element). A class with special needs
 writes `func Temperature(from: Json): Temperature?` in its own class, and `func Json(from: Circle): Json?` in the
@@ -1814,7 +1814,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `Heap<Node>`, `&Node` | `there is no 'Heap<T>'`; `&Node` is fixed for you to `Node` | `Node`: every class is a reference already |
 | `if value do name { }` | `Spite has no 'do'` | `if value { }`: the name itself is narrowed inside |
 | `items.map(item => item * 2)` | `expected a value and found '='` | no lambdas: pass a function of yours, `items.map(doubled)` with `func doubled(item: Integer): Integer`, or give the element's class a read-only attribute, `get_double()`, and write `items.map_doubles()` |
-| `value == null`, `value != null`, `value === null` | `'null' is not a value to compare against or pass around` | `if value is T { } else { }`, `fallback value is T`, `crash value is T`, or `switch` |
+| `value == null`, `value != null`, `value === null` | `'null' is not a value to compare against or pass around` | `if value.class == T { } else { }`, `fallback value.class == T`, `crash value.class == T`, or `switch` |
 | `price == "cost"` (a `Price` with no cast from text) | `a String cannot be used where a Price is needed: a value is cast to the class a place wants through that class's conversion, and Price declares no 'Price(from: String)'` | compare what you mean (`price.label == "cost"`), or declare `func Price(from: String): Price?` |
 | `Parallel(...)`, `task.wait()`, `await task` | `'Parallel' is not part of Spite: the compiler decides what runs at once, so call the function itself` | call the function itself |
 | `new Date()`, `DateTime.Now`, `datetime.now()` | | `clock.now()`, an `Instant`; shown through a zone from `TimeZones()`, never stored as a local reading |

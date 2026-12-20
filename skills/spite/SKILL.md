@@ -245,7 +245,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - No `for`, `break` or `continue`. Prefer the list templates (`monsters.filter_alive().sum_health()`,
   `names.each(say_hello)`); a `while` that only does what a template does is rewritten to the template's line (`fixed:`), except in a generic class or a walk, where it is an error naming it.
 - A condition is the cast `Boolean(from: x)`: `""`, empty lists and dictionaries, `0` and `null` are false. Presence
-  alone is `x is T` (`if count is Integer` holds for `0`); see reference.md.
+  alone is `x.class == T` (`if count.class == Integer` holds for `0`); see reference.md.
 - A `while` states how it ends: `while true` (or any condition known to be always true) is an error; loop
   `while running` and set `running = false` where it ends. A `while` whose condition reads only locals the body never
   changes, with no call, `return`, `fallback` or `crash`, is an error too.

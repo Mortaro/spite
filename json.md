@@ -19,7 +19,7 @@ for talking to systems that are not Spite ([The wire format](targets.md#the-wire
 `Json` is one class with one attribute, `value`, typed by a union of what JSON holds: `Double` (a JSON number, as
 RFC 8259 says numbers interoperate), `String`, `Boolean`, `List<Json>` and `Dictionary<String, Json>`. A JSON `null`
 is a `Json` whose `value` is `null`. There are no kinds of `Json` to tell apart: a `switch` over `json.value`, or
-`json.value is String`, says what it holds ([values_and_types.md](values_and_types.md#unions)). `Json(from:)` makes
+`json.value.class == String`, says what it holds ([values_and_types.md](values_and_types.md#unions)). `Json(from:)` makes
 one holding a value, `var json: Json = "Ada"`, and `var nothing = Json()` holds `null`.
 
 ```gdscript title=json_kinds/json_kinds.spite entry
@@ -82,11 +82,11 @@ var console = Console()
 
 func JsonText() {
     var json = Json().parse("\{\"name\": \"Ada\", \"tags\": [1, 2.50, true, null]}")
-    crash json is Json
+    crash json.class == Json
     console.print(json.text)
     console.print(json.pretty_text)
     var broken = Json().parse("\{\"name\": \"Ada\"")
-    if not (broken is Json) {
+    if not (broken.class == Json) {
         console.print("unclosed object")
     }
 }
@@ -125,15 +125,15 @@ var console = Console()
 
 func JsonLookup() {
     var json = Json().parse("\{\"player\": \{\"name\": \"Ada\", \"scores\": [3, 5]}}")
-    crash json is Json
+    crash json.class == Json
     var name = json["player"]["name"].value
-    if name is String {
+    if name.class == String {
         console.print("name", name)
     }
     var second = json["player"]["scores"][1].value
-    console.print("second", second is Double)
+    console.print("second", second.class == Double)
     var missing = json["player"]["age"]["years"].value
-    console.print("missing", missing is Null)
+    console.print("missing", missing.class == Null)
 }
 ```
 ```output
@@ -169,7 +169,7 @@ var console = Console()
 
 func JsonBasics() {
     var json = Json().parse("\{\"name\": \"potion\", \"buyPrice\": 30, \"vendor\": \{\"id\": 2}}")
-    crash json is Json
+    crash json.class == Json
     var item: Item? = json
     crash item
     console.print(item.name, item.buy_price, item.stock)
@@ -177,7 +177,7 @@ func JsonBasics() {
     console.print(written.text)
     var price: Integer? = json["buyPrice"]
     var no_price: Integer? = json["name"]
-    console.print(price, no_price is Null)
+    console.print(price, no_price.class == Null)
 }
 ```
 ```output
@@ -198,7 +198,7 @@ var celsius = 0.0
 func Temperature(from: Json): Temperature? {
     var made = Temperature()
     var degrees: Float? = from
-    if degrees is Float {
+    if degrees.class == Float {
         made.celsius = degrees
         return made
     }
@@ -217,12 +217,12 @@ var console = Console()
 
 func JsonValue() {
     var measured_json = Json().parse("\{\"place\": \"Lisbon\", \"temperature\": 21.5}")
-    crash measured_json is Json
+    crash measured_json.class == Json
     var measured: Reading? = measured_json
     crash measured
     console.print(measured.place, measured.temperature.celsius)
     var boiled_json = Json().parse("\{\"place\": \"kettle\", \"temperature\": \"boiling\"}")
-    crash boiled_json is Json
+    crash boiled_json.class == Json
     var boiled: Reading? = boiled_json
     crash boiled
     console.print(boiled.place, boiled.temperature.celsius)
@@ -260,7 +260,7 @@ func Version(from: String): Version? {
     var minor_text = parts[1]
     var read_major: Integer? = major_text
     var read_minor: Integer? = minor_text
-    fallback read_major is Integer and read_minor is Integer
+    fallback read_major.class == Integer and read_minor.class == Integer
     return Version(read_major, read_minor)
 }
 ```
@@ -274,10 +274,10 @@ var console = Console()
 func JsonConverted() {
     var release: Release? = null
     var release_json = Json().parse("\{\"name\": \"spite\", \"version\": \"2.7\"}")
-    if release_json is Json {
+    if release_json.class == Json {
         release = release_json
     }
-    crash release is Release
+    crash release.class == Release
     console.print(release.name, release.version.major, release.version.minor)
 }
 ```
@@ -412,7 +412,7 @@ Bytes from a `Tcp.Connection` or a `File` are already a `Buffer`, so they are re
 
 ```gdscript
 var received = connection.read_as_buffer()
-crash received is Buffer
+crash received.class == Buffer
 var move: Move? = received
 ```
 
@@ -519,7 +519,7 @@ func ClassCrossesAsItsFingerprint() {
     var size = bytes.filled_bytes
     console.print("bytes:", size)
     var read: List<Class>? = bytes
-    crash read is List<Class>
+    crash read.class == List<Class>
     read.each(wear)
 }
 
@@ -596,7 +596,7 @@ func VectorsInAList() {
     var size = bytes.filled_bytes
     console.print("bytes:", size)
     var read: List<Vector3<Float>>? = bytes
-    crash read is List<Vector3<Float>>
+    crash read.class == List<Vector3<Float>>
     var last = read.last
     crash last
     console.print(last.x, last.y, last.z)

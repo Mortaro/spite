@@ -502,11 +502,11 @@ func fill(device: Long, memory: Long, vertices: List<Float>) {
     var result = map_memory(device, memory, 0, size, 0, mapped)
     crash result == 0
     var bytes: Buffer? = mapped
-    crash bytes is Buffer
+    crash bytes.class == Buffer
     var index = 0
     while index < vertices.count {
         var vertex = vertices[index]
-        crash vertex is Float
+        crash vertex.class == Float
         bytes.write_float_little_endian_at(index * 4, vertex)
         index = index + 1
     }

@@ -653,7 +653,7 @@ nesting legal).
 ```gdscript
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
     var first = sizes[0]
-    crash first is Integer
+    crash first.class == Integer
     if first >= step {
         sizes[0] = first - step
     }
@@ -666,7 +666,7 @@ is printed
 ```gdscript
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
     var first = sizes.get_at(0)
-    crash first is Integer
+    crash first.class == Integer
     if not first.less_than(step) {
         sizes.set_at(0, first.subtract(step))
     }

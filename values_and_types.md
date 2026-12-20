@@ -129,7 +129,7 @@ func WrappingByName() {
     var index = 0
     while index < text.length {
         var code: UnsignedLong? = text.byte_at(index)
-        crash code is UnsignedLong
+        crash code.class == UnsignedLong
         var mixed = hash.bits_exclusive_or(code)
         hash = mixed.wrapping_multiply(_hash_prime)
         index = index + 1
@@ -789,7 +789,7 @@ func StringBasics() {
     console.print("parsed", age)
     var typed = "not a number"
     var not_a_number: Integer? = typed
-    if not_a_number is Integer {
+    if not_a_number.class == Integer {
         console.print("parsed", not_a_number)
     } else {
         console.print("not a number")
@@ -1012,7 +1012,7 @@ A `var` may be written again in the same scope, and the new one may hold another
 
 ```gdscript
 var content = file.read_as_string()        # a String?
-fallback content is String
+fallback content.class == String
 var content = content.trimmed               # a String
 ```
 
@@ -1311,8 +1311,8 @@ codegen value bound to a type and code no copy builds alike, or refused where no
 `Enemy` only once narrowed.
 
 A union may hold any class, `String`, a number class and `Boolean` included: the compiler keeps a number, a
-`Boolean` or an enum value held in a union with its class, so `switch`, `is` and narrowing tell `Integer` from
-`Double` and read the value back as it was (`union Field { Double String Boolean }`, then `if field is String`).
+`Boolean` or an enum value held in a union with its class, so `switch`, class comparisons and narrowing tell `Integer` from
+`Double` and read the value back as it was (`union Field { Double String Boolean }`, then `if field.class == String`).
 
 ```gdscript title=union_values/union_values.spite entry
 union Field {
@@ -1339,7 +1339,7 @@ func UnionValues() {
         index = index + 1
     }
     var first = fields[1]
-    if first is String {
+    if first.class == String {
         console.print(first.upper_case)
     }
 }

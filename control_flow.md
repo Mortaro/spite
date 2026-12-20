@@ -63,7 +63,7 @@ list, a program's own collection with `is_empty` included, and `if count` for `0
 is null. A program gives a class of its own a false value by reopening `Boolean` in its own files
 (`spite/boolean.spite` holding `func Boolean(from: Inventory): Boolean`), and that reopening reaches only that
 program or package. The conversion only reads: one that waits, changes anything or reaches the system is an error.
-Presence alone, whatever the value, is [`value is Class`](#value-is-class).
+Presence alone, whatever the value, is [`value.class == Class`](#presence-is-asked-with-the-class).
 
 An `if` that only returns `null` from a function returning a `T?`, or only returns from one returning nothing, is
 a `fallback` spelled the long way, and the compiler rewrites it into that `fallback` with a `fixed:` line
@@ -148,15 +148,15 @@ func stamp_of(path: Path): String {
     var file = File(path)
     var modified = file.last_written()
     var size = file.byte_count()
-    if modified and size is Long {
+    if modified and size.class == Long {
         return "{modified}-{size}"
     }
     return "missing"
 }
 ```
 
-Write `if modified and size is Long`, not `if modified { if size is Long { ... } }`. The error reads `this 'if' only
-contains another 'if' and neither has an 'else': write one condition, 'if modified and size is Long'`. It is only refused when the outer
+Write `if modified and size.class == Long`, not `if modified { if size.class == Long { ... } }`. The error reads `this 'if' only
+contains another 'if' and neither has an 'else': write one condition, 'if modified and size.class == Long'`. It is only refused when the outer
 `if` holds nothing else and neither `if` has an `else` or an `else if`: an inner `if` beside other statements, or
 under an `else`, is fine.
 
@@ -690,13 +690,14 @@ func is_fish(creature: Creature): Boolean {
 A `_:` is refused anyway (above), but a switch shaped like this one never reaches that error: the fix removes the
 `_:` with the switch.
 
-## `value is Class`
+## Presence is asked with the class
 
-`value is Class` asks the same thing as `value.class == Class`, and it reads as a sentence: true when `value` holds
-a `Class`, false for another class or for `null`, and it narrows `value` the same way. Asked of a value's own type
-it asks only whether the value is there: `count is Integer`, on an `Integer?`, is true for `0` too, and `if count`
+Spite has no `is` operator (D5061): what a value is, is asked of its class, which is metaprogramming.
+`value.class == Class` is true when `value` holds a `Class` and false for another class or for `null`,
+`value.class != Class` is its opposite, and `value.class == Null` asks whether the value is missing. Asked of a value's own type
+it asks only whether the value is there: `count.class == Integer`, on an `Integer?`, is true for `0` too, and `if count`
 is not (`0` is false, [Conditions](#a-condition-is-the-cast-to-boolean)). The same holds for a `type` the value is
-held as: `value is Console.Shown`, on a `Console.Shown?`, asks presence, in every copy of a function, since whatever
+held as: `value.class == Console.Shown`, on a `Console.Shown?`, asks presence, in every copy of a function, since whatever
 class a copy holds fits it, and the narrowed value keeps that class: an `Integer` stays an `Integer`. It narrows in
 an `if`, a `fallback`, a `crash` and a `while`, whether it asks a name, a member such as `names.first` or a keyed
 read such as `scores[name]`. It is the one way to ask for presence in generic code, where `$value_type` may be a
@@ -713,7 +714,7 @@ func IsDoc() {
 
 func show(scores: Dictionary<String, Integer>, name: String) {
     var found = scores[name]
-    if found is Integer {
+    if found.class == Integer {
         console.print(name, "has", found)
     }
     if not found {
@@ -728,11 +729,11 @@ cy has no points
 ```
 
 Code written before conditions became casts (D5010) asked presence with a plain `if count`, so moving it keeps its
-meaning by writing `count is Integer` there. The compiler finds those conditions when it checks with the setting
+meaning by writing `count.class == Integer` there. The compiler finds those conditions when it checks with the setting
 `SPITE_MIGRATE_PRESENCE` set: it builds each one as the presence test it was and prints
 `path:line: migrate presence: [count] is [Integer] (plain Class)`, and the compiler's
 [scripts/migrate_presence.py](https://github.com/Spite-Language/spite_compiler/blob/master/scripts/migrate_presence.py)
-rewrites each into `count is Integer` on its line. It runs once, on request: in new code `if count` is the cast.
+rewrites each into `count.class == Integer` on its line. It runs once, on request: in new code `if count` is the cast.
 
 ## A value narrowed by a type it may fit
 

@@ -225,7 +225,7 @@ func WiderParameterDoc() {
 }
 
 func doubled_or_zero(number: Integer?): Integer {
-    if number is Integer {
+    if number.class == Integer {
         return number * 2
     }
     return 0
@@ -356,7 +356,7 @@ A `T?` fits a `type` unnarrowed only when null can answer everything the `type` 
 `"[{found.value}]"`, or one on a `T?` of a `type` (`var held: Shown? = null`, `"[{thing.held}]"` shows `[null]`), since
 a hole asks only for the text. Where a `type` that asks for more is wanted, the value is narrowed first, or proven present
 ([proofs.md](proofs.md#a-value-proven-present-is-a-t)): `var singer: Singer = maybe_rock` with a `Rock?` is "this value may be null (it is a
-Rock?), but a Singer is needed: narrow it first with 'if value is Rock { }', 'fallback value is Rock' or 'crash value is
+Rock?), but a Singer is needed: narrow it first with 'if value.class == Rock { }', 'fallback value.class == Rock' or 'crash value.class ==
 Rock'".
 
 ### `null` only goes where a `T?` is wanted

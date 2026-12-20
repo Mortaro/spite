@@ -86,11 +86,11 @@ There is one rule, and every form below follows it.
 | `while value { }` | the loop ends; inside the body, `value` is a `T` |
 | `switch value { Monster: ... Null: ... }` | runs the `Null` case |
 
-**A condition tests the value; `is` tests presence alone** (D4940, D5010). A condition on a `T?` is false for
+**A condition tests the value; its class tests presence alone** (D4940, D5010, D5061). A condition on a `T?` is false for
 `null` and otherwise asks the value's own cast ([control_flow.md](control_flow.md#a-condition-is-the-cast-to-boolean)),
 so `if count` on an `Integer?` holding `0` skips its block, and `crash keys[index]` stops on an element holding
 `0.0`. Either way, a condition that passes narrows. To ask only whether a value is there, whatever it holds, write
-`value is T`: `crash keys[index] is Double` passes on `0.0`, `if count is Integer` runs on `0`, and both narrow
+`value.class == T`: `crash keys[index].class == Double` passes on `0.0`, `if count.class == Integer` runs on `0`, and both narrow
 the same way. `fallback flag` and `crash flag` on a `Boolean?` pass only when the flag is there and `true`.
 
 `fallback value and other_condition` narrows too, and `other_condition` already sees the narrowed type. Each side of
@@ -110,7 +110,7 @@ var console = Console()
 func NullableNarrowing() {
     report_health()
     var name = find_name(false)
-    if name is String {
+    if name.class == String {
         console.print("found", name)
     } else {
         console.print("missing")
@@ -231,8 +231,8 @@ That compiles, with `fixed: 'watcher' only copied 'tracker' so it could be narro
 A check on something that cannot be null proves nothing: `fallback tracker` written twice, or a `fallback` on a
 plain `Tracker`. On a line of its own the compiler removes it and names the check that already proved it ("fixed:
 'tracker' was already narrowed by 'fallback tracker' on line 8; removed this check"), whatever the type, text and
-numbers included, and so does a `crash value is T` or `fallback value is T` once `value` is already narrowed to `T`
-("fixed: 'found' was already narrowed by the 'if not found is String' on line 15, which leaves; removed this check"). An `if` on it becomes the code it runs, "fixed: 'number' was already narrowed by 'if number' on line 18; removed
+numbers included, and so does a `crash value.class == T` or `fallback value.class == T` once `value` is already narrowed to `T`
+("fixed: 'found' was already narrowed by the 'if found.class != String' on line 15, which leaves; removed this check"). An `if` on it becomes the code it runs, "fixed: 'number' was already narrowed by 'if number' on line 18; removed
 the 'if' and kept the code it runs". In a `while` condition, and on either side of an `and` or `or`, it is an error with the same words, ending in "remove this check".
 A `while` condition is tested again after its body, so it is a new proof when the body may change what it tests:
 after `fallback root`, `while root and steps < 3 { walk(root) }` is accepted when `walk` may set `root` to `null`,
@@ -341,12 +341,12 @@ var console = Console()
 
 func ShadowingDoc() {
     var first_line = read_first_line("  spite\nsecond  ")
-    crash first_line is String
+    crash first_line.class == String
     console.print("[{first_line}]")
 }
 
 func read_first_line(text: String?): String? {
-    fallback text is String
+    fallback text.class == String
     var text = text.trimmed
     var lines = text.lines
     return lines.first
@@ -459,7 +459,7 @@ compiler also understands the usual proofs for the library's collections, so mos
   take one, and they pass when the element is there and `true`.
 - **An unproven read names how to prove it.** `names[0].upper_case` with nothing proving `names[0]` is
   `'names[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be
-  called on it yet: narrow it first with 'crash names[0] is String', 'fallback names[0] is String' or 'if names[0] is
+  called on it yet: narrow it first with 'crash names[0].class == String', 'fallback names[0].class == String' or 'if names[0].class ==
   String { }', or prove the count first, 'crash names.count > 0'`; a read by a counter names the loop bound instead (`... or read it where a
   bound proves it, inside 'while index < names.count'`), and a `Dictionary` or a class of your own names the
   three narrowing lines only.
@@ -500,7 +500,7 @@ ada is 36
 ```
 
 A read kept in a local is narrowed like any other value, so a `Dictionary` is looked up once: `var age =
-ages[name]` reads the key, and `if age is Integer` or `fallback age is Integer` narrows the local. This is not a copy
+ages[name]` reads the key, and `if age.class == Integer` or `fallback age.class == Integer` narrows the local. This is not a copy
 made only to narrow it, since the local holds what the read answered, not a second name for the path:
 
 ```gdscript title=kept_read/kept_read.spite entry
@@ -515,7 +515,7 @@ func KeptRead() {
 
 func show_next_year(ages: Dictionary<String, Integer>, name: String) {
     var age = ages[name]
-    if age is Integer {
+    if age.class == Integer {
         console.print(name, "turns", age + 1)
     } else {
         console.print(name, "is not listed")
@@ -632,7 +632,7 @@ func AssertGuard() {
 
 func report(index: Integer) {
     var name = name_at(index)
-    fallback name is String
+    fallback name.class == String
     console.print(index, name)
 }
 
@@ -830,8 +830,8 @@ guard spelled the long way, wherever it stands, inside a loop or a nested `if` i
 so the compiler makes it: it writes the `fallback` of the opposite condition in the `if`'s place, says
 so, and compiles the fixed file. The opposite is written short where the cast says the same: `if name == "" { return }`
 becomes `fallback name`, since a text is false only when it is empty
-([control_flow.md](control_flow.md#a-condition-is-the-cast-to-boolean)), and the opposite of `value is Class` is
-`not value is Class`:
+([control_flow.md](control_flow.md#a-condition-is-the-cast-to-boolean)), and the opposite of `value.class == Class` is
+`value.class != Class`:
 
 ```gdscript title=default_guard_error/default_guard_error.spite entry
 var console = Console()
@@ -935,13 +935,13 @@ func try_get_name(): String? {
 
 func announce() {
     var maybe_name = try_get_name()
-    if maybe_name is String {
+    if maybe_name.class == String {
         console.print(maybe_name)
     }
 }
 ```
 
-The compiler writes the file as below and says `fixed: ...; wrote 'fallback maybe_name is String' and moved the code it ran left`:
+The compiler writes the file as below and says `fixed: ...; wrote 'fallback maybe_name.class == String' and moved the code it ran left`:
 
 ```gdscript title=terminal_if_fixed/terminal_if_fixed.spite entry
 var console = Console()
@@ -957,7 +957,7 @@ func try_get_name(): String? {
 
 func announce() {
     var name = try_get_name()
-    fallback name is String
+    fallback name.class == String
     console.print(name)
 }
 ```

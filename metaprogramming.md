@@ -341,7 +341,7 @@ func load_each(path: String, into: List<String>) {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    fallback text is String
+    fallback text.class == String
     into.append(path)
     loaded.append(text)
 }
