@@ -1,8 +1,8 @@
 # ../../../HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 
-var state = Generators.X64.EmitterState()
+var state = EmitterState()
 var encoder = Generators.X64.Encoder()
-var fixups = Generators.X64.Fixups(state)
+var fixups = Fixups(state)
 
 var _room = 40
 var _thread = 8
@@ -19,6 +19,7 @@ var _jump_if_above_or_equal = 131
 var _jump_relative = 233
 var _breakpoint = 204
 var _stack_register = 4
+var _r10 = 10
 var _wide = 72
 var _wide_with_a_high_register = 76
 var _wide_from_r11 = 73
@@ -62,9 +63,8 @@ var _rdx_into_rcx_record: List<Integer> = [72, 137, 17]
 var _resumed_at_r11: List<Integer> = [65, 255, 99, 24]
 var _one_into_r10: List<Integer> = [65, 186, 1, 0, 0, 0]
 var _r10_into_rax_record: List<Integer> = [76, 137, 16]
-var _function_value_called: List<Integer> = [73, 137, 202, 72, 137, 209, 65, 255, 210]
+var _r10_called: List<Integer> = [65, 255, 210]
 var _one_into_eax: List<Integer> = [184, 1, 0, 0, 0]
-var _point_into_rcx: List<Integer> = [72, 139, 136]
 var _rdx_into_rcx_record_at: List<Integer> = [72, 137, 145]
 var _r10_into_rax_record_at: List<Integer> = [76, 137, 144]
 var _record_compared_to_rbp: List<Integer> = [72, 57, 45]
@@ -81,10 +81,10 @@ var _r10_into_rax_record_return: List<Integer> = [76, 137, 144, 24, 1, 0, 0]
 var _rax_record_return_into_r10: List<Integer> = [76, 139, 144, 24, 1, 0, 0]
 var _guard_rearming = "_rearm_the_stack_guard"
 
-func CrashRescues(starting_state: Generators.X64.EmitterState) {
+func CrashRescues(starting_state: EmitterState) {
     state = starting_state
     encoder = starting_state.encoder
-    fixups = Generators.X64.Fixups(starting_state)
+    fixups = Fixups(starting_state)
 }
 
 # ../../../HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
@@ -111,6 +111,7 @@ func emit_the_crash_rescue() {
     var start = encoder.position()
     state.crash_rescue = start
     emit(_stack_lowered)
+    emit(state.fault_unblocking)
     emit(_thread_into_r10)
     address_into(encoder.rax, state.program.rescue_line_label)
     address_into(encoder.rcx, state.program.rescue_swap_label)
@@ -172,7 +173,7 @@ func emit_the_rescued_call() {
     var resume_at = keep_the_resumption()
     emit(_one_into_r10)
     emit(_r10_into_rax_record)
-    emit(_function_value_called)
+    call_the_function_value()
     address_into(encoder.rcx, state.program.rescue_line_label)
     emit(_rdx_cleared)
     emit(_rdx_into_rcx_record)
@@ -189,6 +190,7 @@ func emit_the_rescued_call() {
 func emit_the_rescued_check_point() {
     var start = encoder.position()
     state.rescued_check_point = start
+    var point = first_argument()
     emit(_stack_lowered)
     address_into(encoder.rax, state.program.rescue_swap_label)
     emit(_rax_record_armed)
@@ -204,11 +206,10 @@ func emit_the_rescued_check_point() {
     emit(_return_address_into_r10)
     emit(_r10_into_rax_record_return)
     var resume_at = keep_the_resumption()
-    write_at_rax(encoder.rcx, _point)
+    write_at_rax(point, _point)
     var calling = encoder.position()
     write_at_rax(encoder.rbp, _inside)
-    emit(_point_into_rcx)
-    encoder.dword(_point)
+    encoder.load_quad_from(point, encoder.rax, _point)
     var at = encoder.call_relative()
     var fixup = Generators.X64.Fixup(at, state.program.reload_check_point, 0)
     state.call_fixups.append(fixup)
@@ -225,10 +226,9 @@ func emit_the_rescued_check_point() {
     emit(_one_into_r10)
     emit(_r10_into_rax_record_at)
     encoder.dword(_crashed)
-    emit(_point_into_rcx)
-    encoder.dword(_point)
+    encoder.load_quad_from(point, encoder.rax, _point)
     address_into(encoder.rax, state.program.rescue_entry_label)
-    write_at_rax(encoder.rcx, _point)
+    write_at_rax(point, _point)
     encoder.byte(_jump_relative)
     var back = encoder.position()
     encoder.dword(0)
@@ -249,6 +249,23 @@ func emit_the_disarming() {
     data_reference(state.program.rescue_swap_label)
     emit(_disarmed_when_it_holds_rbp)
     data_reference(state.program.rescue_swap_label)
+}
+
+# ../../../ARCHITECTURE.md#the-targets
+func first_argument(): Integer {
+    var register = state.convention.argument_registers[0]
+    crash register
+    return register
+}
+
+# ../../../ARCHITECTURE.md#the-targets
+func call_the_function_value() {
+    var receiver = state.convention.argument_registers[1]
+    crash receiver
+    var function_value = first_argument()
+    encoder.move_register(_r10, function_value)
+    encoder.move_register(function_value, receiver)
+    emit(_r10_called)
 }
 
 func emit(bytes: List<Integer>) {

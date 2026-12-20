@@ -3,7 +3,9 @@ var no_program = LowIntermediaryRepresentation.LoweredProgram()
 var no_shape = Generators.X64.Direct()
 var no_allocation = Generators.X64.Allocation.Registers()
 var no_keeping = Generators.X64.PlainBlocks()
-var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping)
+var no_convention = Generators.X64.CallingConvention()
+var system = WindowsEmitting()
+var emitter = Generators.X64.Emitter(no_program, no_shape, no_allocation, no_keeping, no_convention)
 var system_names = SystemNames()
 var code = Buffer()
 var data = Buffer()
@@ -72,8 +74,9 @@ var _dynamic_library_characteristics = 33024
 var _exception_directory = 3
 var _unwind_entry_size = 12
 
-func PortableExecutable(starting_emitter: Emitter, starting_code: Buffer) {
+func PortableExecutable(starting_emitter: Generators.X64.Emitter, starting_system: WindowsEmitting, starting_code: Buffer) {
     emitter = starting_emitter
+    system = starting_system
     code = starting_code
 }
 
@@ -178,9 +181,9 @@ func gather_the_groups() {
         group_names.append(library_imports)
     }
     var index = 0
-    while index < emitter.state.system_libraries.count() {
-        var library = emitter.state.system_libraries[index]
-        var names = emitter.state.system_imports[index]
+    while index < system.system_libraries.count() {
+        var library = system.system_libraries[index]
+        var names = system.system_imports[index]
         crash names
         group_libraries.append(library)
         group_names.append(names)
@@ -441,7 +444,7 @@ func write_bytes_at(at: Integer, bytes: Buffer) {
 func patch_the_code() {
     emitter.state.import_fixups.each(fix_an_import)
     emitter.state.library_fixups.each(fix_a_library_import)
-    emitter.state.system_fixups.each(fix_a_system_import)
+    system.system_fixups.each(fix_a_system_import)
     emitter.state.data_fixups.each(fix_a_label)
     emitter.state.slot_fixups.each(fix_a_slot)
 }
@@ -468,7 +471,7 @@ func fix_a_library_import(fixup: Generators.X64.Fixup) {
 }
 
 func fix_a_system_import(fixup: Generators.X64.Fixup) {
-    var first_system_group = group_libraries.count() - emitter.state.system_libraries.count()
+    var first_system_group = group_libraries.count() - system.system_libraries.count()
     var group = first_system_group + fixup.index
     var names = group_names[group]
     var table = group_tables[group]

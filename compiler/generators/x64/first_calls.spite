@@ -1,8 +1,9 @@
 # ../../../DEVELOPMENT_BUILDS.md#what-waits-for-the-first-call
 
-var state = Generators.X64.EmitterState()
+var state = EmitterState()
 var encoder = Generators.X64.Encoder()
-var fixups = Generators.X64.Fixups(state)
+var fixups = Fixups(state)
+var system: SystemEmitting = NoSystem()
 
 var _kept_room = 296
 var _first_xmm = -376
@@ -12,6 +13,7 @@ var _jump_if_equal = 132
 var _jump_if_not_equal = 133
 var _jump_relative = 233
 var _reloader_offset = 24
+var _store_opcode = 137
 var _frame_saved: List<Integer> = [85, 72, 137, 229]
 var _registers_saved: List<Integer> = [
     80
@@ -65,17 +67,16 @@ var _registers_restored: List<Integer> = [
 ]
 var _room_taken: List<Integer> = [72, 129, 236]
 var _room_given_back: List<Integer> = [72, 129, 196]
-var _thread_into_r12: List<Integer> = [101, 76, 139, 36, 37, 48, 0, 0, 0]
+var _thread_into_r12: List<Integer> = [101, 76, 139, 36, 37, 72, 0, 0, 0]
 var _eax_cleared: List<Integer> = [49, 192]
 var _r12_swapped_into_the_lock: List<Integer> = [240, 76, 15, 177, 37]
 var _rax_compared_to_r12: List<Integer> = [76, 57, 224]
 var _stopped: List<Integer> = [15, 11]
 var _one_into_ecx: List<Integer> = [185, 1, 0, 0, 0]
-var _reloader_into_rcx: List<Integer> = [72, 139, 72]
-var _rcx_tested: List<Integer> = [72, 133, 201]
 var _return_address_into_rdx: List<Integer> = [72, 139, 85, 8]
-var _start_into_rdx: List<Integer> = [72, 131, 234, 11]
-var _rdx_into_the_return_address: List<Integer> = [72, 137, 85, 8]
+var _subtract_extension = 5
+var _call_length = 11
+var _return_address = 8
 var _slot_distance_into_rax: List<Integer> = [72, 99, 66, 2]
 var _slot_address_into_rax: List<Integer> = [72, 141, 68, 2, 6]
 var _slot_into_rax: List<Integer> = [72, 139, 0]
@@ -83,10 +84,21 @@ var _body_into_rdx: List<Integer> = [72, 131, 194, 6]
 var _rax_compared_to_rdx: List<Integer> = [72, 57, 208]
 var _rax_into_the_lock: List<Integer> = [72, 137, 5]
 
-func FirstCalls(starting_state: Generators.X64.EmitterState) {
+func FirstCalls(starting_state: EmitterState, starting_system: SystemEmitting) {
     state = starting_state
+    system = starting_system
     encoder = starting_state.encoder
-    fixups = Generators.X64.Fixups(starting_state)
+    fixups = Fixups(starting_state)
+}
+
+func waits_for_first_calls(): Boolean {
+    return not state.program.first_call_answer.is_empty()
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#what-waits-for-the-first-call
+func waits_for_its_first_call(key: String): Boolean {
+    fallback waits_for_first_calls()
+    return state.program.compiled_on_first_call.contains(key)
 }
 
 # ../../../DEVELOPMENT_BUILDS.md#what-waits-for-the-first-call
@@ -105,15 +117,18 @@ func emit_the_stub() {
     encoder.dword(_kept_room)
     keep_the_decimals()
     take_the_lock()
-    emit(_reloader_into_rcx)
-    encoder.byte(_reloader_offset)
-    emit(_rcx_tested)
+    var reloader = state.convention.argument_registers[0]
+    crash reloader
+    var start_of_the_call = state.convention.argument_registers[1]
+    crash start_of_the_call
+    encoder.load_quad_from(reloader, encoder.rax, _reloader_offset)
+    encoder.test_register(reloader)
     var started = encoder.jump_if(_jump_if_not_equal)
     emit(_stopped)
     fixups.patch_here(started)
-    emit(_return_address_into_rdx)
-    emit(_start_into_rdx)
-    emit(_rdx_into_the_return_address)
+    encoder.load_quad_from(start_of_the_call, encoder.rbp, _return_address)
+    encoder.operation_immediate(_subtract_extension, start_of_the_call, _call_length)
+    encoder.store_wide_to(encoder.rbp, _return_address, start_of_the_call, true, _store_opcode)
     var at = encoder.call_relative()
     var fixup = Generators.X64.Fixup(at, state.program.first_call_answer, 0)
     state.call_fixups.append(fixup)
@@ -143,7 +158,8 @@ func take_the_lock() {
     fixups.patch_here(other)
     call_a_stop_routine("_reload_leave")
     emit(_one_into_ecx)
-    fixups.call_import("Sleep")
+    var pause = system.primitive_name("pause")
+    fixups.call_import(pause)
     call_a_stop_routine("_reload_come_back")
     encoder.byte(_jump_relative)
     var back = encoder.position()

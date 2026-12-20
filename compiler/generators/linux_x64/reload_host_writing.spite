@@ -4,12 +4,15 @@ var no_program = LowIntermediaryRepresentation.LoweredProgram()
 var no_shape = Generators.X64.Direct()
 var no_allocation = Generators.X64.Allocation.Registers()
 var no_keeping = Generators.X64.PlainBlocks()
-var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping)
+var no_convention = Generators.X64.CallingConvention()
+var no_state = Generators.X64.EmitterState()
+var system = LinuxEmitting(no_state)
+var emitter = Generators.X64.Emitter(no_program, no_shape, no_allocation, no_keeping, no_convention)
 var no_code = Buffer()
-var spans = FunctionSpans(emitter, no_code)
-var writer = ExecutableAndLinkableFormat(emitter, no_code)
+var spans = Generators.X64.FunctionSpans(emitter, no_code)
+var writer = ExecutableAndLinkableFormat(emitter, system, no_code)
 
-func ReloadHostWriting(starting_spans: FunctionSpans, starting_writer: ExecutableAndLinkableFormat) {
+func ReloadHostWriting(starting_spans: Generators.X64.FunctionSpans, starting_writer: ExecutableAndLinkableFormat) {
     spans = starting_spans
     emitter = starting_spans.emitter
     writer = starting_writer

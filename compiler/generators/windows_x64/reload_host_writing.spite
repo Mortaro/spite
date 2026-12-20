@@ -4,12 +4,14 @@ var no_program = LowIntermediaryRepresentation.LoweredProgram()
 var no_shape = Generators.X64.Direct()
 var no_allocation = Generators.X64.Allocation.Registers()
 var no_keeping = Generators.X64.PlainBlocks()
-var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping)
+var no_convention = Generators.X64.CallingConvention()
+var system = WindowsEmitting()
+var emitter = Generators.X64.Emitter(no_program, no_shape, no_allocation, no_keeping, no_convention)
 var no_code = Buffer()
-var spans = FunctionSpans(emitter, no_code)
-var writer = PortableExecutable(emitter, no_code)
+var spans = Generators.X64.FunctionSpans(emitter, no_code)
+var writer = PortableExecutable(emitter, system, no_code)
 
-func ReloadHostWriting(starting_spans: FunctionSpans, starting_writer: PortableExecutable) {
+func ReloadHostWriting(starting_spans: Generators.X64.FunctionSpans, starting_writer: PortableExecutable) {
     spans = starting_spans
     emitter = starting_spans.emitter
     writer = starting_writer

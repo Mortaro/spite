@@ -25,5 +25,5 @@ code any build of the same plan writes.
   `Program.sleep` answers the prompt), its crash rescue to `rescued_crashes.spite` and, with the blocks laid out to be
   walked, its `ObjectFinding` to `WalkedBlockFinding`.
 
-The compile server runs it (`../command_line/compile_server/first_calls.spite`), and the Windows emitter writes the
-listed functions as a call of the first-call stub (`../generators/windows_x64/first_calls.spite`).
+The compile server runs it (`../command_line/compile_server/first_calls.spite`), and the emitter writes the
+listed functions as a call of the first-call stub (`../generators/x64/first_calls.spite`).

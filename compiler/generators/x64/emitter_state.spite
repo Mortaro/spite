@@ -3,6 +3,7 @@ var call_shape: Generators.X64.CallShape = Generators.X64.Direct()
 var value_allocation: Generators.X64.ValueAllocation = Generators.X64.Allocation.Registers()
 var block_keeping: Generators.X64.BlockKeeping = Generators.X64.PlainBlocks()
 var crash_rescuing: CrashRescuing = StoppedCrashes()
+var fault_unblocking = List<Integer>()
 var encoder = Generators.X64.Encoder()
 var function_offsets = Dictionary<String, Integer>()
 var block_offsets = List<Integer>()
@@ -15,9 +16,6 @@ var stop_fixups = List<Generators.X64.Fixup>()
 var foreign_names = List<String>()
 var library_imports = List<String>()
 var library_fixups = List<Generators.X64.Fixup>()
-var system_libraries = List<String>()
-var system_imports = List<List<String>>()
-var system_fixups = List<Generators.X64.Fixup>()
 var stop_routine = 0
 var crash_rescue = 0
 var rescued_call = 0
@@ -83,35 +81,8 @@ var routine_fixups = List<Generators.X64.Fixup>()
 var routines_end = 0
 var alone_copies = Dictionary<String, Boolean>()
 var counts_alone_here = false
-var carries_every_routine = false
-var c_thread_maker_label = -1
-var c_thread_releaser_label = -1
-var adopted_blocks_label = -1
-var unhandled_fault_label = -1
-var system_routines_start = 0
-var start_routine = 0
-var routine_offsets = Dictionary<String, Integer>()
-var routine_names = List<String>()
+var functions_end = 0
 var resumable_starts = List<Integer>()
 var resumable_ends = List<Integer>()
 var resumable_rooms = List<Integer>()
 
-# ../../../OPTIMIZATIONS.md#a-call-to-a-system-library-is-an-import
-func system_library_index(file_name: String): Integer {
-    var found = system_libraries.index_of(file_name)
-    if found {
-        return found
-    }
-    system_libraries.append(file_name)
-    var names = List<String>()
-    system_imports.append(names)
-    return system_libraries.count() - 1
-}
-
-func note_a_system_import(library_index: Integer, name: String) {
-    var names = system_imports[library_index]
-    crash names
-    if not names.contains(name) {
-        names.append(name)
-    }
-}

@@ -1,13 +1,14 @@
-var state = Generators.X64.EmitterState()
+var state = EmitterState()
 var encoder = Generators.X64.Encoder()
+var system: SystemEmitting = NoSystem()
 var allocate_instruction = Instructions.Allocate(state)
 var arithmetic_instruction = Instructions.Arithmetic(state)
 var atomic_add_instruction = Instructions.AtomicAdd(state)
-var block_analysis = Generators.X64.BlockAnalysis(state)
+var block_analysis = BlockAnalysis(state)
 var branch_instruction = Instructions.Branch(state)
 var call_instruction = Instructions.Call(state)
-var call_at_instruction = Instructions.CallAt(state)
-var cold_stops = Generators.X64.ColdStops(state)
+var call_at_instruction = Instructions.CallAt(state, system)
+var cold_stops = ColdStops(state)
 var compare_instruction = Instructions.Compare(state)
 var compare_exchange_instruction = Instructions.CompareExchange(state)
 var constant_instruction = Instructions.Constant(state)
@@ -17,32 +18,29 @@ var data_address_instruction = Instructions.DataAddress(state)
 var decimal_arithmetic_instruction = Instructions.Decimal.Arithmetic(state)
 var decimal_compare_instruction = Instructions.Decimal.Compare(state)
 var decimal_conversion_instruction = Instructions.Decimal.Conversion(state)
-var edge_moves = Generators.X64.EdgeMoves(state)
+var edge_moves = EdgeMoves(state)
 var exit_instruction = Instructions.Exit(state)
-var fixups = Generators.X64.Fixups(state)
-var foreign_address_instruction = Instructions.ForeignAddress(state)
+var fixups = Fixups(state)
+var foreign_address_instruction = Instructions.ForeignAddress(state, system)
 var frame_address_instruction = Instructions.FrameAddress(state)
 var frame_room_instruction = Instructions.FrameRoom(state)
-var frames = Generators.X64.Frames(state)
+var frames = Frames(state)
 var free_instruction = Instructions.Free(state)
 var function_address_instruction = Instructions.FunctionAddress(state)
-var import_call_instruction = Instructions.ImportCall(state)
+var import_call_instruction = Instructions.ImportCall(state, system)
 var join_thread_instruction = Instructions.JoinThread(state)
 var load_instruction = Instructions.Load(state)
 var open_library_instruction = Instructions.OpenLibrary(state)
-var places = Generators.X64.Places(state)
+var places = Places(state)
 var resize_instruction = Instructions.Resize(state)
 var retain_instruction = Instructions.Retain(state)
 var return_instruction = Instructions.Return(state)
-var runtime_routines = Generators.X64.RuntimeRoutines(state)
+var runtime_routines = RuntimeRoutines(state)
 var select_instruction = Instructions.Select(state)
 var start_thread_instruction = Instructions.StartThread(state)
 var stop_instruction = Instructions.Stop(state)
-var system_routines = SystemRoutines(state)
 var store_instruction = Instructions.Store(state)
 var thread_identity_instruction = Instructions.ThreadIdentity(state)
-
-var _called_from_c = "_called_from_c_"
 
 # ../../../ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 func Emitter(
@@ -50,13 +48,14 @@ func Emitter(
     starting_shape: Generators.X64.CallShape,
     starting_allocation: Generators.X64.ValueAllocation,
     starting_keeping: Generators.X64.BlockKeeping,
+    starting_convention: Generators.X64.CallingConvention,
 ) {
     encoder = state.encoder
     state.program = starting_program
     state.call_shape = starting_shape
     state.value_allocation = starting_allocation
     state.block_keeping = starting_keeping
-    state.small_blocks = Generators.X64.SmallBlocks(
+    state.small_blocks = SmallBlocks(
         encoder,
         state.program,
         state.data_fixups,
@@ -66,9 +65,17 @@ func Emitter(
         state.block_keeping,
     )
     state.kernels = Generators.X64.VectorKernels(encoder, state.program, state.data_fixups, state.call_shape)
-    var system_five_convention = Convention()
-    state.convention = system_five_convention.table()
+    state.convention = starting_convention
     state.parameter_registers = state.convention.argument_registers
+}
+
+# ../../../ARCHITECTURE.md#the-targets
+func take_the_system(given: SystemEmitting) {
+    system = given
+    call_at_instruction = Instructions.CallAt(state, system)
+    foreign_address_instruction = Instructions.ForeignAddress(state, system)
+    import_call_instruction = Instructions.ImportCall(state, system)
+    state.fault_unblocking = system.fault_unblocking
 }
 
 func emitted(): Buffer {
@@ -77,12 +84,12 @@ func emitted(): Buffer {
     state.crash_rescuing.emit_before_the_stop(state)
     runtime_routines.emit_the_stop_routine()
     state.crash_rescuing.emit_after_the_stop(state)
-    state.start_routine = system_routines.emit_the_start(state.program.entry)
+    system.emit_the_start(state)
     state.small_blocks.emit_the_routines(state.stop_routine)
     if state.program.vector_loops > 0 {
         state.kernels.emit_the_detection()
     }
-    var first_calls = FirstCalls(state)
+    var first_calls = FirstCalls(state, system)
     if first_calls.waits_for_first_calls() {
         first_calls.emit_the_stub()
     }
@@ -92,11 +99,8 @@ func emitted(): Buffer {
     state.alone_copies = copies.copied
     state.program.lowered_functions.each(emit_function)
     copies.copies.each(emit_a_copy)
-    state.span_keys.append("_system_routines")
-    var routines_start = encoder.position()
-    state.span_starts.append(routines_start)
-    state.system_routines_start = routines_start
-    system_routines.emit_the_routines()
+    state.functions_end = encoder.position()
+    system.emit_the_system_routines(state)
     state.code_end = encoder.position()
     if state.program.place_table >= 0 {
         places.write_the_places()
@@ -134,10 +138,8 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     }
     places.note_the_place(start, shown_place)
     state.call_shape.start_a_function(key, encoder, state.program, state.data_fixups)
-    if function.key.starts_with(_called_from_c) {
-        system_routines.emit_the_callback_adopting()
-    }
-    var first_calls = FirstCalls(state)
+    system.start_a_function(state, function.key)
+    var first_calls = FirstCalls(state, system)
     if first_calls.waits_for_its_first_call(function.key) {
         first_calls.call_the_stub()
         state.function_ends[key] = encoder.position()
@@ -345,7 +347,7 @@ func emit_the_test_of(head: Integer) {
 
 # ../../../ARCHITECTURE.md#the-targets
 func entry_offset(): Integer {
-    return state.start_routine
+    return system.entry_offset(state)
 }
 
 func function_map(): String {
@@ -415,7 +417,7 @@ func hexadecimal_of(value: Integer): String {
 
 # ../../../OPTIMIZATIONS.md#the-thread-primitives-are-instructions-of-their-own
 func emit_a_thread_primitive(primitive: LowIntermediaryRepresentation.Instructions.ThreadPrimitive) {
-    var system_name = primitive.primitive
+    var system_name = system.primitive_name(primitive.primitive)
     var calling = LowIntermediaryRepresentation.Instructions.ImportCall(
         primitive.target,
         system_name,

@@ -1,0 +1,103 @@
+# ../../../ARCHITECTURE.md#the-targets
+
+var names = SystemNames()
+var system_libraries = List<String>()
+var system_imports = List<List<String>>()
+var system_fixups = List<Generators.X64.Fixup>()
+var fault_unblocking = List<Integer>()
+
+func emit_the_start(_state: Generators.X64.EmitterState) { }
+
+func emit_the_system_routines(_state: Generators.X64.EmitterState) { }
+
+func start_a_function(_state: Generators.X64.EmitterState, _key: String) { }
+
+func entry_offset(state: Generators.X64.EmitterState): Integer {
+    var found = state.function_offsets[state.program.entry]
+    crash found
+    return found
+}
+
+# ../../../OPTIMIZATIONS.md#the-thread-primitives-are-instructions-of-their-own
+func primitive_name(name: String): String {
+    return names.windows_name(name)
+}
+
+# ../../../OPTIMIZATIONS.md#the-stack-guard-is-a-call-of-the-system
+func routine_name(family: String, name: String, decimal_size: Integer): String {
+    return names.c_runtime_name(family, name, decimal_size)
+}
+
+# ../../../OPTIMIZATIONS.md#a-call-to-a-system-library-is-an-import
+func imports_from_the_system(
+    state: Generators.X64.EmitterState,
+    found: LowIntermediaryRepresentation.Instructions.ForeignAddress,
+): Boolean {
+    fallback found.is_a_system_import
+    var encoder = state.encoder
+    var file_name = found.file_name.lower_case()
+    var loaded = encoder.load_from_address(encoder.rax)
+    var fixup = Generators.X64.Fixup(loaded, found.name, 0)
+    if file_name == names.reload_kernel_library {
+        state.import_fixups.append(fixup)
+    } else if file_name == names.c_runtime_library {
+        if not state.library_imports.contains(found.name) {
+            state.library_imports.append(found.name)
+        }
+        state.library_fixups.append(fixup)
+    } else {
+        fixup.index = system_library_index(file_name)
+        note_a_system_import(fixup.index, found.name)
+        system_fixups.append(fixup)
+    }
+    return true
+}
+
+# ../../../OPTIMIZATIONS.md#a-call-to-a-system-library-is-an-import
+func system_library_index(file_name: String): Integer {
+    var found = system_libraries.index_of(file_name)
+    if found {
+        return found
+    }
+    system_libraries.append(file_name)
+    var imported = List<String>()
+    system_imports.append(imported)
+    return system_libraries.count() - 1
+}
+
+func note_a_system_import(library_index: Integer, name: String) {
+    var imported = system_imports[library_index]
+    crash imported
+    if not imported.contains(name) {
+        imported.append(name)
+    }
+}
+
+# ../../../ARCHITECTURE.md#the-targets
+func pass_foreign_arguments(
+    state: Generators.X64.EmitterState,
+    call: LowIntermediaryRepresentation.Instructions.CallAt,
+): Integer {
+    var frames = Generators.X64.Frames(state)
+    var encoder = state.encoder
+    frames.pass_arguments(call.arguments)
+    var decimal_count = 0
+    var index = 0
+    while index < call.decimal_sizes.count() and index < 4 {
+        var size = call.decimal_sizes[index]
+        var register = state.parameter_registers[index]
+        crash register
+        if size > 0 {
+            encoder.decimal_register_from(index, register, size == 8)
+            decimal_count = decimal_count + 1
+        }
+        index = index + 1
+    }
+    return decimal_count
+}
+
+func prepare_a_foreign_call(
+    _state: Generators.X64.EmitterState,
+    _call: LowIntermediaryRepresentation.Instructions.CallAt,
+    _decimal_count: Integer,
+) { }

@@ -29,15 +29,16 @@ func run(): Buffer {
     var refusals = Refusals(low)
     var refused = refusals.found()
     refused.tell()
-    var emitter = Emitter(low, call_shape, value_allocation, block_keeping)
-    emitter.state.crash_rescuing = crash_rescuing
-    emitter.state.carries_every_routine = carries_every_routine
+    var emitter = emitter_with_no_system()
+    var system = LinuxEmitting(emitter.state)
+    system.routines.carries_every_routine = carries_every_routine
+    emitter.take_the_system(system)
     var code = emitter.emitted()
-    var writer = ExecutableAndLinkableFormat(emitter, code)
+    var writer = ExecutableAndLinkableFormat(emitter, system, code)
     var bytes = writer.written()
     function_map = emitter.function_map()
     if not call_shape.slot_labels.is_empty() {
-        var spans = FunctionSpans(emitter, code)
+        var spans = Generators.X64.FunctionSpans(emitter, code)
         var host_writing = ReloadHostWriting(spans, writer)
         reload_host = host_writing.written()
     }
@@ -49,15 +50,25 @@ func run_reload(running: Model.ReloadHost, address: Long, declared: Dictionary<S
     var refusals = Refusals(low)
     var refused = refusals.found()
     refused.tell()
-    var emitter = Emitter(low, call_shape, value_allocation, block_keeping)
-    emitter.state.crash_rescuing = crash_rescuing
-    emitter.state.carries_every_routine = carries_every_routine
+    var emitter = emitter_with_no_system()
+    var system = LinuxEmitting(emitter.state)
+    system.routines.carries_every_routine = carries_every_routine
+    emitter.take_the_system(system)
     var code = emitter.emitted()
-    var spans = FunctionSpans(emitter, code)
+    var spans = Generators.X64.FunctionSpans(emitter, code)
     var library = ReloadLibrary(spans, running, address)
     library.declared_keys = declared
     reload_written = library.written()
     reload_answer = library.answer
     reload_bytes = library.bytes
     reload_host = library.host
+}
+
+# ../../../ARCHITECTURE.md#the-targets
+func emitter_with_no_system(): Generators.X64.Emitter {
+    var convention = Convention()
+    var table = convention.table()
+    var emitter = Generators.X64.Emitter(low, call_shape, value_allocation, block_keeping, table)
+    emitter.state.crash_rescuing = crash_rescuing
+    return emitter
 }

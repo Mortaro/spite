@@ -4,7 +4,8 @@ var no_program = LowIntermediaryRepresentation.LoweredProgram()
 var no_shape = Generators.X64.Direct()
 var no_allocation = Generators.X64.Allocation.Registers()
 var no_keeping = Generators.X64.PlainBlocks()
-var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping)
+var no_convention = Generators.X64.CallingConvention()
+var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping, no_convention)
 var code = Buffer()
 var keys = List<String>()
 var positions = Dictionary<String, Integer>()
@@ -95,11 +96,13 @@ func add_a_routine_call(fixup: Generators.X64.Fixup) {
     place(made)
 }
 
+# ../../../ARCHITECTURE.md#the-targets
 func place(reference: Generators.X64.Reference) {
     if reference.at < emitter.state.routines_end {
         routine_references.append(reference)
         return
     }
+    fallback reference.at < emitter.state.functions_end
     var found = span_holding(reference.at)
     var held = references[found]
     crash held

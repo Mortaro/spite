@@ -1,28 +1,22 @@
 var state = Generators.X64.EmitterState()
 var encoder = Generators.X64.Encoder()
+var system: Generators.X64.SystemEmitting = Generators.X64.NoSystem()
 var frames = Generators.X64.Frames(state)
 var places = Generators.X64.Places(state)
 
-func CallAt(starting_state: Generators.X64.EmitterState) {
+func CallAt(starting_state: Generators.X64.EmitterState, starting_system: Generators.X64.SystemEmitting) {
     state = starting_state
+    system = starting_system
     encoder = starting_state.encoder
     frames = Generators.X64.Frames(starting_state)
     places = Generators.X64.Places(starting_state)
 }
 
+# ../../../../ARCHITECTURE.md#the-targets
 func emit(call: LowIntermediaryRepresentation.Instructions.CallAt) {
-    frames.pass_arguments(call.arguments)
-    var index = 0
-    while index < call.decimal_sizes.count() and index < 4 {
-        var size = call.decimal_sizes[index]
-        var register = state.parameter_registers[index]
-        crash register
-        if size > 0 {
-            encoder.decimal_register_from(index, register, size == 8)
-        }
-        index = index + 1
-    }
+    var decimal_count = system.pass_foreign_arguments(state, call)
     frames.read_into(encoder.r11, call.address)
+    system.prepare_a_foreign_call(state, call, decimal_count)
     encoder.call_r11()
     if state.program.call_table >= 0 {
         places.note_a_call_site(call.line, call.frames, call.place)

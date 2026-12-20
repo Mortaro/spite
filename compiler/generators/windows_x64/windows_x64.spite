@@ -23,14 +23,15 @@ func WindowsX64(
 }
 
 func run(): Buffer {
-    var emitter = Emitter(low, call_shape, value_allocation, block_keeping)
-    emitter.state.crash_rescuing = crash_rescuing
+    var emitter = emitter_with_no_system()
+    var system = WindowsEmitting()
+    emitter.take_the_system(system)
     var code = emitter.emitted()
-    var writer = PortableExecutable(emitter, code)
+    var writer = PortableExecutable(emitter, system, code)
     var bytes = writer.written()
     function_map = emitter.function_map()
     if not call_shape.slot_labels.is_empty() {
-        var spans = FunctionSpans(emitter, code)
+        var spans = Generators.X64.FunctionSpans(emitter, code)
         var host_writing = ReloadHostWriting(spans, writer)
         reload_host = host_writing.written()
     }
@@ -39,14 +40,24 @@ func run(): Buffer {
 
 # ../../../HOT_RELOAD.md#the-parts
 func run_reload(running: Model.ReloadHost, address: Long, declared: Dictionary<String, Boolean>) {
-    var emitter = Emitter(low, call_shape, value_allocation, block_keeping)
-    emitter.state.crash_rescuing = crash_rescuing
+    var emitter = emitter_with_no_system()
+    var system = WindowsEmitting()
+    emitter.take_the_system(system)
     var code = emitter.emitted()
-    var spans = FunctionSpans(emitter, code)
+    var spans = Generators.X64.FunctionSpans(emitter, code)
     var library = ReloadLibrary(spans, running, address)
     library.declared_keys = declared
     reload_written = library.written()
     reload_answer = library.answer
     reload_bytes = library.bytes
     reload_host = library.host
+}
+
+# ../../../ARCHITECTURE.md#the-targets
+func emitter_with_no_system(): Generators.X64.Emitter {
+    var convention = Convention()
+    var table = convention.table()
+    var emitter = Generators.X64.Emitter(low, call_shape, value_allocation, block_keeping, table)
+    emitter.state.crash_rescuing = crash_rescuing
+    return emitter
 }

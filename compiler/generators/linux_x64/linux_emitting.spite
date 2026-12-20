@@ -1,0 +1,172 @@
+# ../../../ARCHITECTURE.md#the-linux-target
+
+var no_state = Generators.X64.EmitterState()
+var routines = SystemRoutines(no_state)
+var start_routine = 0
+
+var _called_from_c = "_called_from_c_"
+var _jump_if_equal = 132
+var _jump_if_not_equal = 133
+var _c_block_compared: List<Integer> = [101, 72, 131, 60, 37, 16, 31, 0, 0, 0]
+var _maker_into_rax: List<Integer> = [72, 139, 5]
+var _rax_tested: List<Integer> = [72, 133, 192]
+# ../../../ARCHITECTURE.md#the-linux-target
+var fault_unblocking: List<Integer> = [
+    72
+    199
+    4
+    36
+    200
+    4
+    0
+    0
+    191
+    1
+    0
+    0
+    0
+    72
+    137
+    230
+    49
+    210
+    65
+    186
+    8
+    0
+    0
+    0
+    184
+    14
+    0
+    0
+    0
+    15
+    5
+]
+
+func LinuxEmitting(starting_state: Generators.X64.EmitterState) {
+    routines = SystemRoutines(starting_state)
+}
+
+func emit_the_start(state: Generators.X64.EmitterState) {
+    start_routine = routines.emit_the_start(state.program.entry)
+}
+
+func emit_the_system_routines(state: Generators.X64.EmitterState) {
+    state.span_keys.append("_system_routines")
+    state.span_starts.append(state.functions_end)
+    routines.emit_the_routines()
+}
+
+func start_a_function(_state: Generators.X64.EmitterState, key: String) {
+    if key.starts_with(_called_from_c) {
+        routines.emit_the_callback_adopting()
+    }
+}
+
+func entry_offset(_state: Generators.X64.EmitterState): Integer {
+    return start_routine
+}
+
+func primitive_name(name: String): String {
+    return name
+}
+
+# ../../../OPTIMIZATIONS.md#the-stack-guard-is-a-call-of-the-system
+func routine_name(family: String, name: String, decimal_size: Integer): String {
+    return routines.routine_name(family, name, decimal_size)
+}
+
+func imports_from_the_system(
+    _state: Generators.X64.EmitterState,
+    _found: LowIntermediaryRepresentation.Instructions.ForeignAddress,
+): Boolean {
+    return false
+}
+
+# ../../../ARCHITECTURE.md#the-targets
+func pass_foreign_arguments(
+    state: Generators.X64.EmitterState,
+    call: LowIntermediaryRepresentation.Instructions.CallAt,
+): Integer {
+    var frames = Generators.X64.Frames(state)
+    var encoder = state.encoder
+    var whole_count = 0
+    var decimal_count = 0
+    var stacked_count = 0
+    var index = 0
+    while index < call.arguments.count() {
+        var argument = call.arguments[index]
+        var size = decimal_size_at(call.decimal_sizes, index)
+        if size > 0 and decimal_count < state.convention.decimal_argument_registers {
+            decimal_count = decimal_count + 1
+        } else if size == 0 and whole_count < state.parameter_registers.count() {
+            whole_count = whole_count + 1
+        } else {
+            frames.read_into(encoder.rax, argument)
+            encoder.store_outgoing(stacked_count)
+            stacked_count = stacked_count + 1
+        }
+        index = index + 1
+    }
+    whole_count = 0
+    decimal_count = 0
+    index = 0
+    while index < call.arguments.count() {
+        var argument = call.arguments[index]
+        var size = decimal_size_at(call.decimal_sizes, index)
+        if size > 0 and decimal_count < state.convention.decimal_argument_registers {
+            frames.read_into(encoder.rax, argument)
+            encoder.decimal_register_from(decimal_count, encoder.rax, size == 8)
+            decimal_count = decimal_count + 1
+        } else if size == 0 and whole_count < state.parameter_registers.count() {
+            var register = state.parameter_registers[whole_count]
+            crash register
+            frames.read_into(register, argument)
+            whole_count = whole_count + 1
+        }
+        index = index + 1
+    }
+    return decimal_count
+}
+
+# ../../../ARCHITECTURE.md#the-linux-target
+func prepare_a_foreign_call(
+    state: Generators.X64.EmitterState,
+    call: LowIntermediaryRepresentation.Instructions.CallAt,
+    decimal_count: Integer,
+) {
+    if call.waits_outside {
+        adopt_for_the_c_library(state)
+    }
+    var encoder = state.encoder
+    encoder.move_small_immediate(encoder.rax, decimal_count)
+}
+
+# ../../../ARCHITECTURE.md#the-linux-target
+func adopt_for_the_c_library(state: Generators.X64.EmitterState) {
+    var encoder = state.encoder
+    var fixups = Generators.X64.Fixups(state)
+    _c_block_compared.each(encoder.byte)
+    var adopted = encoder.jump_if(_jump_if_not_equal)
+    _maker_into_rax.each(encoder.byte)
+    var at = encoder.position()
+    encoder.dword(0)
+    var maker = routines.c_thread_maker()
+    var fixup = Generators.X64.Fixup(at, "", maker)
+    state.data_fixups.append(fixup)
+    _rax_tested.each(encoder.byte)
+    var alone = encoder.jump_if(_jump_if_equal)
+    fixups.call_import("adopt_for_the_c_library")
+    fixups.patch_here(adopted)
+    fixups.patch_here(alone)
+}
+
+func decimal_size_at(sizes: List<Integer>, index: Integer): Integer {
+    if index < sizes.count() {
+        return sizes[index]
+    }
+    return 0
+}
+

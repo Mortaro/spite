@@ -1115,7 +1115,7 @@ gives its memory back. One release goes last, after the memory is given back: th
 list its last item. A text or a buffer runs no `drop()` and no back reference reads one, so one declared after the
 last link is let go before it. When that last release brings the count to zero, the free function's last step is
 the call that frees the next object, and the generator writes that call as a jump, its own frame already gone
-(`generators/windows_x64/instructions/call.spite`). Freeing a chain of a million links, a list whose last item holds
+(`generators/x64/instructions/call.spite`). Freeing a chain of a million links, a list whose last item holds
 the next list, or a union value that wraps the next one takes the stack of one free, where it took one frame per link
 and overflowed the stack.
 
@@ -4124,7 +4124,7 @@ A declared call through a `DynamicLibrary` whose file is a library every Windows
 reads the function's address from the executable's import table, filled by Windows when the program starts, instead
 of asking `GetProcAddress` at the call's first run and keeping the answer in a slot (spite_compiler#893). The
 `Windows.*` singletons of the standard library (D4802) are all such calls, so `Windows.Kernel32().close_handle(h)`
-costs what a call of the C library costs. The generator (`generators/windows_x64/instructions/foreign_address.spite`)
+costs what a call of the C library costs. The generator (`generators/x64/instructions/foreign_address.spite`, with `windows_x64/windows_emitting.spite` for a system library's import)
 gives every library its own import descriptor (`portable_executable.spite`: `laid_out_the_imports`), and folds
 `kernel32.dll` and `ucrtbase.dll` into the two it already has.
 

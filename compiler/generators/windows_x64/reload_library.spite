@@ -4,10 +4,12 @@ var no_program = LowIntermediaryRepresentation.LoweredProgram()
 var no_shape = Generators.X64.Direct()
 var no_allocation = Generators.X64.Allocation.Registers()
 var no_keeping = Generators.X64.PlainBlocks()
-var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping)
+var no_convention = Generators.X64.CallingConvention()
+var system = WindowsEmitting()
+var emitter = Generators.X64.Emitter(no_program, no_shape, no_allocation, no_keeping, no_convention)
 var system_names = SystemNames()
 var no_code = Buffer()
-var spans = FunctionSpans(emitter, no_code)
+var spans = Generators.X64.FunctionSpans(emitter, no_code)
 var code = Buffer()
 var host = Model.ReloadHost()
 var image = Buffer()
@@ -33,7 +35,7 @@ var address: Long
 
 var _breakpoint_padding: Byte = 204
 
-func ReloadLibrary(starting_spans: FunctionSpans, starting_host: Model.ReloadHost, starting_address: Long) {
+func ReloadLibrary(starting_spans: Generators.X64.FunctionSpans, starting_host: Model.ReloadHost, starting_address: Long) {
     spans = starting_spans
     emitter = starting_spans.emitter
     code = starting_spans.code
