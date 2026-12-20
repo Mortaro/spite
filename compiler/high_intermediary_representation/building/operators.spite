@@ -1572,8 +1572,10 @@ func note_an_answered_class_test(
     member: Model.Type,
 ) {
     var tested_type = tested.value_type
-    var is_one_class = tested_type.kind == 'object' and not tested_type.is_nullable and context.has_a_class(tested_type)
+    var present_type = tested_type.present()
+    var is_one_class = tested_type.kind == 'object' and context.has_a_class(present_type)
     fallback binary.operator == 'equal_equal' and is_one_class
+    fallback not tested_type.is_nullable or is_an_unrelated_class(present_type, member)
     var function = context.current_function
     var binding = function.binding_or_empty
     var is_a_walk = not function.bound_parameter().is_empty or not binding.member.is_empty
@@ -1609,6 +1611,12 @@ func note_an_answered_class_test(
         site.kept_read = context.narrowed_reads.last
     }
     context.note_a_check_site(site)
+}
+
+# ../../../../spite_documentation/control_flow.md#value-is-class
+func is_an_unrelated_class(present_type: Model.Type, member: Model.Type): Boolean {
+    fallback member.kind == 'object' and not member.is_nullable and context.has_a_class(member)
+    return context.shown(member) != context.shown(present_type)
 }
 
 func judge_a_test_for_no_member(
