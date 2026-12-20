@@ -1,0 +1,197 @@
+var state = HighIntermediaryRepresentation.Building.StatementsState()
+var is_refused = false
+var notes = false
+
+func Fallbacks(starting_state: HighIntermediaryRepresentation.Building.StatementsState) {
+    state = starting_state
+}
+
+# contract.md#a-fallback-is-an-if-that-notes-and-returns
+func failure_branch(
+    statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement,
+    notes_the_failure: Boolean,
+): List<Compiler.WrittenStatement> {
+    var plain = List<Compiler.WrittenStatement>()
+    notes = false
+    if notes_the_failure {
+        var noting = noted_failure(statement)
+        if noting {
+            plain.append(noting)
+            notes = true
+        }
+    }
+    var leaving = plain_return(statement)
+    if not is_refused {
+        plain.append(leaving)
+    }
+    return plain
+}
+
+func noted_failure(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement): Compiler.WrittenStatement? {
+    var symbols = state.context.resolver.state.symbols
+    var path = state.context.path()
+    fallback not symbols.is_library_path(path)
+    var crashes = HighIntermediaryRepresentation.Building.Crashes(state)
+    var ring = crashes.assert_ring()
+    fallback ring
+    var site = crashes.site_line(statement.condition, statement.line, "spite.fallback")
+    var answered = answered_by_a_fallback()
+    var site_text = text_literal("{site}\treturned={answered}")
+    var streams = flag_literal(state.context.plan.fallback_trace_streams != 0)
+    var spite = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("Spite")
+    spite.is_a_class_name = true
+    var named_ring = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(spite, "Asserts")
+    named_ring.is_a_class_name = true
+    var no_generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var no_arguments = List<Compiler.Expression>()
+    var made_ring = AbstractSyntaxTree.Shapes.Expressions.CallExpression(named_ring, no_generic_arguments, no_arguments)
+    made_ring.is_desugared = true
+    var failing = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(made_ring, "failed")
+    var arguments = List<Compiler.Expression>()
+    arguments.append(site_text)
+    arguments.append(streams)
+    var called_generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var called = AbstractSyntaxTree.Shapes.Expressions.CallExpression(failing, called_generic_arguments, arguments)
+    called.is_desugared = true
+    called.answer_is_dropped = true
+    var noting = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(called)
+    noting.line = statement.line
+    return noting
+}
+
+func answered_by_a_fallback(): String {
+    var answered = "nothing"
+    if state.context.current_function.answer {
+        answered = answered_by(state.context.current_function.answer)
+    }
+    return answered
+}
+
+func answered_by(answer: Model.Type): String {
+    var crashes = HighIntermediaryRepresentation.Building.Crashes(state)
+    var shown = state.context.shown(answer)
+    if not answer.is_nullable and crashes.is_a_collection(answer, shown) {
+        return "empty"
+    }
+    return "null"
+}
+
+# ../../../PROOFS.md#a-fallback-answers-what-its-answer-type-builds-with-no-arguments
+func plain_return(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement): Compiler.WrittenStatement {
+    is_refused = false
+    var leaving = AbstractSyntaxTree.Shapes.Statements.ReturnStatement(null)
+    if not state.context.current_function.answer {
+        return leaving
+    }
+    var answer: Model.Type = state.context.current_function.answer
+    if answer.is_nullable {
+        leaving.value = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
+        return leaving
+    }
+    var crashes = HighIntermediaryRepresentation.Building.Crashes(state)
+    var shown = state.context.shown(answer)
+    if crashes.is_a_collection(answer, shown) or is_built_with_no_arguments(answer) {
+        leaving.value = default_of(answer)
+        return leaving
+    }
+    var site = HighIntermediaryRepresentation.Building.GuardSite("default", state.context)
+    site.condition = statement.condition
+    state.context.note_a_guard_site(site)
+    is_refused = true
+    return leaving
+}
+
+func default_of(answer: Model.Type): Compiler.Expression? {
+    if answer.kind == 'scalar' {
+        return scalar_default_of(answer)
+    }
+    if answer.name == "String" {
+        return text_literal("")
+    }
+    crash state.context.current_function.declaration
+    crash state.context.current_function.declaration.result
+    crash state.context.current_function.declaration.result.class == AbstractSyntaxTree.Shapes.Types.NamedType
+    var named: AbstractSyntaxTree.Shapes.Types.NamedType = state.context.current_function.declaration.result
+    var callee = class_named_by(named)
+    var no_arguments = List<Compiler.Expression>()
+    var made = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, named.arguments, no_arguments)
+    made.is_desugared = true
+    return made
+}
+
+func scalar_default_of(answer: Model.Type): Compiler.Expression {
+    if answer.name == "Boolean" {
+        return flag_literal(false)
+    }
+    var kind: AbstractSyntaxTree.Tokens.Token.Kind = 'integer_literal'
+    var text = "0"
+    if answer.name == "Float" or answer.name == "Double" {
+        kind = 'decimal_literal'
+        text = "0.0"
+    }
+    var zero = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression(kind, text)
+    zero.is_desugared = true
+    return zero
+}
+
+# contract.md#a-fallback-is-an-if-that-notes-and-returns
+func class_named_by(named: AbstractSyntaxTree.Shapes.Types.NamedType): Compiler.Expression {
+    var first = named.path[0]
+    crash first
+    var identifier = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(first)
+    identifier.is_a_class_name = is_a_class_name(first)
+    var callee: Compiler.Expression = identifier
+    var index = 1
+    while index < named.path.count() {
+        var part = named.path[index]
+        var member = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(callee, part)
+        member.is_a_class_name = is_a_class_name(part)
+        callee = member
+        index = index + 1
+    }
+    return callee
+}
+
+func is_a_class_name(name: String): Boolean {
+    fallback not name.is_empty()
+    var code = name.byte_at(0)
+    return code >= 65 and code <= 90
+}
+
+func is_built_with_no_arguments(answer: Model.Type): Boolean {
+    if answer.kind == 'scalar' {
+        return true
+    }
+    fallback answer.kind == 'object'
+    if answer.name == "String" {
+        return true
+    }
+    fallback state.context.has_a_class(answer)
+    var model = state.context.class_of(answer)
+    fallback not model.is_singleton
+    var index = 0
+    while index < model.declared_functions.count() {
+        var function = model.declared_functions[index]
+        fallback not function.is_a_constructor() or function.parameters.count() <= 0
+        index = index + 1
+    }
+    return true
+}
+
+func flag_literal(holds: Boolean): Compiler.Expression {
+    if holds {
+        return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_true', "true")
+    }
+    return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_false', "false")
+}
+
+# contract.md#a-fallback-is-an-if-that-notes-and-returns
+func text_literal(text: String): Compiler.Expression {
+    var escaped = text.replace("\\", "\\\\")
+    var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(escaped, null)
+    var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
+    pieces.append(piece)
+    var text = AbstractSyntaxTree.Shapes.Expressions.TextLiteral(pieces)
+    text.is_desugared = true
+    return text
+}

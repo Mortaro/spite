@@ -1583,15 +1583,15 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
         failed_line = statement.line
     }
     var failed = HighIntermediaryRepresentation.Statements.Block(failed_line)
-    var noting: Compiler.Statement? = null
-    if not leaves_a_walk_copy(condition) {
-        noting = crashes.noted_failure(statement)
+    var fallbacks = HighIntermediaryRepresentation.Desugaring.Fallbacks(state)
+    var notes_the_failure = not leaves_a_walk_copy(condition)
+    var plain = fallbacks.failure_branch(statement, notes_the_failure)
+    var noting = fallbacks.notes
+    crashes.build_a_failure_branch(plain, failed)
+    if fallbacks.is_refused {
+        var refused = HighIntermediaryRepresentation.Statements.Return(null, 0)
+        failed.statements.append(refused)
     }
-    if noting {
-        failed.statements.append(noting)
-    }
-    var leaving = crashes.default_return(written_condition)
-    failed.statements.append(leaving)
     if is_folded_away {
         state.context.note_a_folded_branch()
         add(failed)
