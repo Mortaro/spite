@@ -912,7 +912,9 @@ function value, holding it in another list, a thread appending to it) keeps it a
 only slower.
 
 What you can notice is time and memory: the list holds the order its items came in, a `Long` each, beside them; a
-search of a 600 by 600 grid around a wall takes about 65 ms, where the plain scan took about 680 ms.
+search of a 600 by 600 grid around a wall takes about 65 ms, where the plain scan took about 680 ms. A navigation
+search over a 400 by 400 grid takes 11 ms with such a list, as long as the same search with a heap written by hand,
+so there is nothing to gain from writing one.
 
 ### A dictionary used as a priority queue is kept as a heap
 
@@ -947,7 +949,9 @@ Each take answers the key the scan answers: the entry written first of equal val
 smaller key when the comparison says so (`cost < best_cost or cost == best_cost and node < best`), and `nan` as for
 a list. Writing a node again keeps its place in `keys()`, as a plain dictionary does. Reading, writing, `contains`,
 `count`, `is_empty`, `remove_at` and `clear` keep the heap; `keys()` outside the take, `values()`, `each` and a copy
-keep it a plain dictionary.
+keep it a plain dictionary. What you can notice is time and memory: beside its entries the dictionary keeps each entry's order and
+slot; the same 400 by 400 navigation search takes 13 ms with such a dictionary, where the plain scan took about
+210 ms and a heap written by hand 11 ms.
 
 ## Text and bytes
 
