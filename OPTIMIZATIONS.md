@@ -2295,7 +2295,9 @@ func checked_roll(piece: Piece): Integer {
 ```
 
 **When it applies:** in builds that are neither held nor swapped (a development or hot-reload build may make the
-class later), to a program class (not the standard library's, not a singleton) that no built code makes, tested by
+class later), to a program class (not the standard library's, not a singleton, and not one the compiler writes
+without a file, such as `Spite.Absent`, the stand-in a null takes when it is shown through a `type`, which only the
+lowering makes) that no built code makes, tested by
 `.class ==` against the class or by the class test of a `type` or union member, when the value tested is a local,
 `this` or an attribute read of one (a call in it would run, so it stays). An `and` folds when its left side is
 false, or is true and its right side is false. It is made in the high pass `high_optimization_passes/answered_facts`
