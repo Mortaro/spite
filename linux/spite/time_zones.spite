@@ -28,7 +28,7 @@ func system(): TimeZone? {
         if named.starts_with(":") {
             var length = named.length
             var without_colon = named.slice(1, length)
-            crash without_colon
+            crash without_colon is String
             named = without_colon
         }
         if named.starts_with("/") {
@@ -56,11 +56,11 @@ func system(): TimeZone? {
 func _identifier_in(path: String): String {
     var marker = "zoneinfo/"
     var found = path.index_of(marker)
-    fallback found
+    fallback found is Integer
     var length = path.length
     var marker_length = marker.length
     var identifier = path.slice(found + marker_length, length)
-    crash identifier
+    crash identifier is String
     return identifier
 }
 
@@ -69,6 +69,6 @@ func _zone_from_file(identifier: String, path: String): TimeZone? {
     fallback zone_path
     var file = File(zone_path)
     var data = file.read_as_buffer()
-    fallback data
+    fallback data is Buffer
     return read_tzif(identifier, data)
 }
