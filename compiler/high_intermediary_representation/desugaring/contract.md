@@ -9,19 +9,19 @@ they can be stored like a desugared file entry. Diagnostics about what the user 
 
 A node the desugar writes is marked `is_desugared` (a call, a literal, a text): the program did not write it, so the
 builder builds a desugared literal as one the compiler made (it spends no literal step budget and notes no decimal
-place, `building/literals.spite`), and nothing that judges what the program wrote reads it.
+place, `../building/literals.spite`), and nothing that judges what the program wrote reads it.
 
 ## A fallback is an if that notes and returns
 
 `fallbacks.spite`: each part of a `fallback` (each side of an `and`, the whole condition in the library) is
-`if not part { Spite.Asserts().failed("<site>", <trace>)  return <default> }`. The site is the one `crashes.spite`
+`if not part { Spite.Asserts().failed("<site>", <trace>)  return <default> }`. The site is the one `../building/crashes.spite`
 names (kind, identity, place, owner, function) and what the fallback answers (`returned=nothing`, `null` or `empty`);
 the trace is `--trace-fallbacks`. The library's fallbacks, and a walk copy's whose condition is decided false, note
 nothing. The default is `null` for a `T?`, `0`, `0.0`, `false` or `""` for a number, `Boolean` or `String`, and the
 answer type made with no arguments for a collection or a class whose constructors take none (the written answer type
 as the call). Any other answer type has no plain default: the guard site is noted, the proof `guard_asserts` refuses
 it, and the builder returns nothing there. The builder builds the condition and builds this branch with the ordinary
-value builder (`building/statements.spite`, `build_a_failure_branch`).
+value builder (`../building/statements.spite`, `build_a_failure_branch`).
 
 ## A variadic call hands a list
 
@@ -35,7 +35,7 @@ has no line of its own, so it is made on the call's line and each value is fitte
 
 `argument_casts.spite`: an argument that its parameter casts to text (`show(index)` with `show(text: String)` and an
 `Integer` index) is the call `index.to_string()`, marked as the compiler's, which the builder builds in its place
-(`building/arguments.spite`, the argument already built standing for itself, `Context.prebuilt_written`). The
+(`../building/arguments.spite`, the argument already built standing for itself, `Context.prebuilt_written`). The
 written argument and its plain form are kept for the copy being built (`Context.plain_form_of`), so a rule that reads
 call shapes reads the cast: the loop rule (`validators/high_intermediary_representation/template_walk`), asked once
 the loop's body is built, sees `show(index.to_string())`, which does more than hand each number over, and leaves the
