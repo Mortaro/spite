@@ -1585,7 +1585,7 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     var notes_the_failure = not leaves_a_walk_copy(condition)
     var plain = fallbacks.failure_branch(statement, notes_the_failure)
     var noting = fallbacks.notes
-    build_a_failure_branch(plain, failed)
+    crashes.build_a_failure_branch(plain, failed)
     if fallbacks.is_refused {
         var refused = HighIntermediaryRepresentation.Statements.Return(null, 0)
         failed.statements.append(refused)
@@ -1626,29 +1626,6 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     var windows = Windows(state.context, state.values)
     windows.note_a_guard(statement.condition)
     return holds
-}
-
-# ../desugaring/contract.md#a-fallback-is-an-if-that-notes-and-returns
-func build_a_failure_branch(plain: List<Compiler.WrittenStatement>, failed: HighIntermediaryRepresentation.Statements.Block) {
-    var fitting = Fitting(state.values.context, state.values)
-    var index = 0
-    while index < plain.count() {
-        var written = plain[index]
-        if written.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
-            var called = state.values.value_of(written.value, null)
-            var noting = HighIntermediaryRepresentation.Statements.Evaluate(called, written.line)
-            failed.statements.append(noting)
-        }
-        if written.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
-            var answered: Compiler.Value? = null
-            if state.context.current_function.answer {
-                answered = fitting.fitted_value_of(written.value, state.context.current_function.answer)
-            }
-            var leaving = HighIntermediaryRepresentation.Statements.Return(answered, 0)
-            failed.statements.append(leaving)
-        }
-        index = index + 1
-    }
 }
 
 # ../../../PROOFS.md#a-walk-over-known-classes-is-decided-while-compiling
