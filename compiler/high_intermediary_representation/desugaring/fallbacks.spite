@@ -109,10 +109,13 @@ func default_of(answer: Model.Type): Compiler.Expression? {
         return text_literal("")
     }
     crash state.context.current_function.declaration
-    var callee = class_named_by(state.context.current_function.declaration.result)
-    var no_generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var written = state.context.current_function.declaration.result
+    crash written
+    crash written.class == AbstractSyntaxTree.Shapes.Types.NamedType
+    var named: AbstractSyntaxTree.Shapes.Types.NamedType = written
+    var callee = class_named_by(named)
     var no_arguments = List<Compiler.Expression>()
-    var made = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, no_generic_arguments, no_arguments)
+    var made = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, named.arguments, no_arguments)
     made.is_written_by_the_compiler = true
     return made
 }
@@ -128,10 +131,7 @@ func scalar_default_of(answer: Model.Type): Compiler.Expression {
 }
 
 # contract.md#a-fallback-is-an-if-that-notes-and-returns
-func class_named_by(written: Compiler.Type?): Compiler.Expression {
-    crash written
-    crash written.class == AbstractSyntaxTree.Shapes.Types.NamedType
-    var named: AbstractSyntaxTree.Shapes.Types.NamedType = written
+func class_named_by(named: AbstractSyntaxTree.Shapes.Types.NamedType): Compiler.Expression {
     var first = named.path[0]
     crash first
     var identifier = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(first)
@@ -144,12 +144,6 @@ func class_named_by(written: Compiler.Type?): Compiler.Expression {
         member.is_a_class_name = is_a_class_name(part)
         callee = member
         index = index + 1
-    }
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        callee.generic_arguments = named.arguments
-    }
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        callee.generic_arguments = named.arguments
     }
     return callee
 }
