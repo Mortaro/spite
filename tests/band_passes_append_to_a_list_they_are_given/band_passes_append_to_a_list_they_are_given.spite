@@ -1,0 +1,57 @@
+var console = Console()
+var build = Build()
+
+var _item_count = 20000
+
+func BandPassesAppendToAListTheyAreGiven() {
+    var items = List<Item>()
+    var index = 0
+    while index < _item_count {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    var marker = Marker()
+    var labels = ["a", "b", "c"]
+    var texts = List<String>()
+    marker.mark(items, labels, texts)
+    print_texts("apart", texts)
+    var both = ["x"]
+    marker.mark(items, both, both)
+    print_texts("the same list", both)
+    print_report()
+}
+
+func print_texts(label: String, texts: List<String>) {
+    var count = texts.count()
+    var length: Long = 0
+    var index = 0
+    while index < count {
+        var text = texts[index]
+        var text_length = text.length()
+        length = length + text_length * (index % 7 + 1)
+        index = index + 1
+    }
+    var last = texts.last()
+    crash last
+    console.print(label, count, length, last)
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    var lines = report.split("\n")
+    var in_order = 0
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.contains("/marker.spite:") and line.contains("Item>` runs in order") {
+            in_order = in_order + 1
+            console.print(line)
+        }
+        index = index + 1
+    }
+    console.print("loops run in order:", in_order)
+}
