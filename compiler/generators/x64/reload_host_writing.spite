@@ -17,17 +17,17 @@ func ReloadHostWriting(starting_spans: FunctionSpans) {
 # ../../../ARCHITECTURE.md#the-targets
 func written(writer: ExecutableLayout): Model.ReloadHost {
     var host = Model.ReloadHost()
-    host.text_base = writer.code_address(0)
+    host.text_base = writer.layout.code_address(0)
     host.routines = spans.routines_digest
     var index = 0
     while index < spans.keys.count() {
         var key = spans.keys[index]
         var start = spans.starts[index]
         crash start
-        var stub = writer.code_address(start)
+        var stub = writer.layout.code_address(start)
         var label = emitter.state.call_shape.slot_labels[key]
         crash label
-        var slot = writer.label_address(label)
+        var slot = writer.layout.label_address(label)
         var digest = spans.digests[key]
         crash digest
         var owner = spans.owner_of(key)
@@ -47,7 +47,7 @@ func add_the_states(host: Model.ReloadHost, writer: ExecutableLayout) {
         var name = emitter.state.program.state_names[label]
         crash name
         if not name.is_empty() {
-            var address = writer.label_address(label)
+            var address = writer.layout.label_address(label)
             host.add_a_state(name, address)
         }
         index = index + 1

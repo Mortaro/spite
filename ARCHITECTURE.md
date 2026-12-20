@@ -743,12 +743,16 @@ called from C takes first, the entry, a thread primitive's and a C runtime routi
 import, how a foreign call's arguments are passed and what runs right before it, and the bytes a crash rescue runs
 first (Linux unblocks the fault signals), and for a reload library which library a system function it adds comes
 from and whether imports and library functions share one table. The emitter holds the system, never its state, so
-nothing closes a reference cycle. A hot-reload build's manifest and reload library are shared too
-(`x64/reload_host_writing.spite`, `x64/reload_library.spite`): they read the executable writer's addresses through
-`X64.ExecutableLayout`, which each format fills (`code_address`, `label_address`, and `add_the_imports`, which lists
-the import cells in the manifest). What a target still owns stays in its folder: its executable format, its fault
-handling, and the names of its system's functions and libraries (`windows_x64/system_names.spite`: the kernel's and
-the C runtime's, D4810; `linux_x64/system_routines.spite`).
+nothing closes a reference cycle. The program's data is laid out once too (`x64/data_layout.spite`, `DataLayout`):
+its labels (a text the crash reports share written once), the foreign slots and their names, the read-only labels
+from a page on, the pointers and slots filled, and the code's references to them patched. An executable format
+writes only what is its own around it: its headers, its import tables (Windows' import descriptors, Linux's table of
+routine addresses) and Windows' unwind tables. A hot-reload build's manifest and reload library are shared too
+(`x64/reload_host_writing.spite`, `x64/reload_library.spite`): they read the writer through `X64.ExecutableLayout`,
+its `DataLayout` and `add_the_imports`, which lists its import cells in the manifest. What a target still owns
+stays in its folder: its executable format, its fault handling, and the names of its system's functions and
+libraries (`windows_x64/system_names.spite`: the kernel's and the C runtime's, D4810;
+`linux_x64/system_routines.spite`).
 
 The emitter (`x64/emitter.spite`) holds the exhaustive `switch` over the low instructions and the walk over
 functions and blocks. Its fields live in one object, `x64/emitter_state.spite`'s `EmitterState`, which every helper class takes (never the
