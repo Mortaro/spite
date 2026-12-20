@@ -56,6 +56,11 @@ free and copy functions and its text literals. A program that never makes a `Tcp
 `FileSystemWatcher` has none of their code, and a native symbol is looked up only when a function that calls it
 survived.
 
+In a release build, a class of your program that nothing makes is never told apart: `value.class == LootRoll` is
+false, a branch it guards goes with what only that branch calls, and a call through a `type`, or through a list of a
+`type`, never reaches that class's functions. So a class made only under a build flag (`if build.network_server {
+... }`) leaves none of its code in the build where the flag is false, bindings over `Class.instances` included.
+
 A function nobody calls, outside a generic class, is compiled and checked by `--check`, so a mistake in it is
 reported there; another build leaves it out, and nothing it would make (a class, a copy function, a shape filler)
 reaches the executable either ([compiler.md](compiler.md#every-function-is-checked)). A `--hot-reload`, `--repl` or
@@ -867,6 +872,86 @@ another list, a thread reaching it) keeps it a plain list, which answers the sam
 
 What you can notice is time: a million `remove_first` calls take what ten queues of a hundred thousand take, where
 the plain list took minutes.
+
+### A list used as a priority queue is kept as a heap
+
+A `List` that the program only appends to, counts, clears and takes its smallest item from is kept as a binary heap,
+so the open list of a pathfinding search costs a few steps per take however long it is. Write the take as the plain
+scan for the first item with the smallest key, and remove it:
+
+```gdscript
+func cheapest(open: List<Step>): Step {
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var step = open[index]
+        var held = open[chosen]
+        crash held
+        if step.cost < held.cost {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+```
+
+Each take answers the item the scan answers, the first appended of equal keys included (the last, for `<=`). The
+key is an attribute of a whole-number or decimal type (`Integer`, `Long`, `Float`, `Double` and their kin), or a
+function of the item that only answers such attributes (a decimal one may add, subtract, multiply and divide them),
+read from both items or kept in a name beside `chosen`, with ties broken by a whole-number attribute if you write
+it (`entry.key < held.key or entry.key == held.key and entry.node < held.node`), and only the item's constructor sets
+those attributes. A
+`Float` key may be `nan`: the scan never moves to a `nan` key nor away from one, so it answers the first item when
+its key is `nan`, and the heap answers the same, walking its order once per take while a `nan` key is in it. Any
+other use of the list anywhere (`each`, `first`, `list[index]` outside the take, `insert`, a copy, handing it to a
+function value, holding it in another list, a thread appending to it) keeps it a plain list, which answers the same,
+only slower.
+
+What you can notice is time and memory: the list holds the order its items came in, a `Long` each, beside them; a
+search of a 600 by 600 grid around a wall takes about 65 ms, where the plain scan took about 680 ms. A navigation
+search over a 400 by 400 grid takes 11 ms with such a list, as long as the same search with a heap written by hand,
+so there is nothing to gain from writing one.
+
+### A dictionary used as a priority queue is kept as a heap
+
+A `Dictionary` from a key to a number whose smallest entry the program takes by a scan of its keys is kept as a heap
+too, so an open set from a node to its cost, where a better cost writes the node again, costs a few steps per take
+and per write:
+
+```gdscript
+func cheapest(): Integer {
+    var nodes = open.keys()
+    var best = nodes[0]
+    crash best
+    var best_cost = open[best]
+    crash best_cost
+    var index = 1
+    while index < nodes.count() {
+        var node = nodes[index]
+        var cost = open[node]
+        crash cost
+        if cost < best_cost {
+            best = node
+            best_cost = cost
+        }
+        index = index + 1
+    }
+    open.remove_at(best)
+    return best
+}
+```
+
+Each take answers the key the scan answers: the entry written first of equal values (the last, for `<=`), or the
+smaller key when the comparison says so (`cost < best_cost or cost == best_cost and node < best`), and `nan` as for
+a list. Writing a node again keeps its place in `keys()`, as a plain dictionary does. Reading, writing, `contains`,
+`count`, `is_empty`, `remove_at` and `clear` keep the heap; `keys()` outside the take, `values()`, `each` and a copy
+keep it a plain dictionary. What you can notice is time and memory: beside its entries the dictionary keeps each entry's order and
+slot; the same 400 by 400 navigation search takes 13 ms with such a dictionary, where the plain scan took about
+210 ms and a heap written by hand 11 ms.
 
 ## Text and bytes
 

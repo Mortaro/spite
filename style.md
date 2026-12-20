@@ -724,7 +724,9 @@ func ConstructorArgument() {
 
 The compiler prints `fixed: 'Label("new")' was constructed inside an argument of 'labels.append', and a constructor
 call is never an argument; made it first on a line of its own, 'var label = Label("new")', and passed 'label'`, and
-the call becomes two lines, `var label = Label("new")` and `labels.append(label)`. It stays an error, naming the line to
+the call becomes two lines, `var label = Label("new")` and `labels.append(label)`. A class whose name in snake case is
+a word no name may take (a keyword such as `if` or `return`, or a borrowed word such as `none`) names the object
+`made_` and that word: `branches.append(If("ready"))` becomes `var made_if = If("ready")`. It stays an error, naming the line to
 write, where the fix would need a choice: when the name is already taken in the function or the class (the line it
 names then takes the first free name, `label_2`), when an
 argument may be a conversion by name of a class that declares one, and in an `if`, `while` or `switch` condition. A
