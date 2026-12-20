@@ -41,6 +41,7 @@ func proves_a_memo(function: Model.FunctionModel): Boolean {
     var caches = model.declared_attributes.filter(is_a_cache)
     fallback not caches.is_empty()
     var proof = Writes(high, built_by_key)
+    proof.guards_made_singletons = true
     var index = 0
     while index < model.declared_attributes.count() {
         var attribute = model.declared_attributes[index]
@@ -58,6 +59,7 @@ func proves_a_memo(function: Model.FunctionModel): Boolean {
     written_names = List<String>()
     walked_keys = List<String>()
     var function_key = function.key()
+    high.memo_made_singletons[function_key] = proof.guarded_singletons
     note_the_writes(function_key, model)
     var life = OwnCopyLife(high, built_by_key, model)
     index = 0
