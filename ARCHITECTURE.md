@@ -741,10 +741,14 @@ the shared emitter through one contract, `X64.SystemEmitting` (`x64/x64.spite`),
 (`Emitter.take_the_system`): the start routine and the system routines a Linux build writes, the step a function
 called from C takes first, the entry, a thread primitive's and a C runtime routine's system name, a system library's
 import, how a foreign call's arguments are passed and what runs right before it, and the bytes a crash rescue runs
-first (Linux unblocks the fault signals). The emitter holds the system, never its state, so nothing closes a
-reference cycle. What a target still owns stays in its folder: its executable format, its hot-reload host and
-library, its fault handling, and the names of its system's functions and libraries
-(`windows_x64/system_names.spite`: the kernel's and the C runtime's, D4810; `linux_x64/system_routines.spite`).
+first (Linux unblocks the fault signals), and for a reload library which library a system function it adds comes
+from and whether imports and library functions share one table. The emitter holds the system, never its state, so
+nothing closes a reference cycle. A hot-reload build's manifest and reload library are shared too
+(`x64/reload_host_writing.spite`, `x64/reload_library.spite`): they read the executable writer's addresses through
+`X64.ExecutableLayout`, which each format fills (`code_address`, `label_address`, and `add_the_imports`, which lists
+the import cells in the manifest). What a target still owns stays in its folder: its executable format, its fault
+handling, and the names of its system's functions and libraries (`windows_x64/system_names.spite`: the kernel's and
+the C runtime's, D4810; `linux_x64/system_routines.spite`).
 
 The emitter (`x64/emitter.spite`) holds the exhaustive `switch` over the low instructions and the walk over
 functions and blocks. Its fields live in one object, `x64/emitter_state.spite`'s `EmitterState`, which every helper class takes (never the
@@ -933,7 +937,7 @@ record's thread identity when the thread ends and wakes its futex, which `WaitFo
 `let_the_thread_go` gives the region back once the thread ended. A lock is a futex word (0 free, 1 held, 2 held with sleepers), a
 condition variable a futex sequence a wake steps (a sleeper may wake early, as on Windows), `Sleep(0)` is
 `sched_yield`, and `processor_count` counts the processors `sched_getaffinity` allows.
-A hot-reload build writes the Windows parts (HOT_RELOAD.md): the shared `function_spans` and `reference`, and
+A hot-reload build writes the Windows parts (HOT_RELOAD.md) with the same shared `function_spans`, `reference`,
 `reload_host_writing` and `reload_library`, which read the ELF writer's addresses (`import_address` is a cell of the table of
 routine addresses). The routines code reaches by offset (the stop routine, `_start`, the small blocks, the crash
 rescues and the first-call stub) end at `routines_end` and make the routines' digest; the system routines after the

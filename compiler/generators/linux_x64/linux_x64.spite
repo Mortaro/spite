@@ -39,8 +39,8 @@ func run(): Buffer {
     function_map = emitter.function_map()
     if not call_shape.slot_labels.is_empty() {
         var spans = Generators.X64.FunctionSpans(emitter, code)
-        var host_writing = ReloadHostWriting(spans, writer)
-        reload_host = host_writing.written()
+        var host_writing = Generators.X64.ReloadHostWriting(spans)
+        reload_host = host_writing.written(writer)
     }
     return bytes
 }
@@ -56,7 +56,7 @@ func run_reload(running: Model.ReloadHost, address: Long, declared: Dictionary<S
     emitter.take_the_system(system)
     var code = emitter.emitted()
     var spans = Generators.X64.FunctionSpans(emitter, code)
-    var library = ReloadLibrary(spans, running, address)
+    var library = Generators.X64.ReloadLibrary(spans, running, address)
     library.declared_keys = declared
     reload_written = library.written()
     reload_answer = library.answer
