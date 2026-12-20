@@ -518,7 +518,7 @@ func ClassCrossesAsItsFingerprint() {
     var size = bytes.filled_bytes
     console.print("bytes:", size)
     var read: List<Class>? = bytes
-    crash read
+    crash read is List<Class>
     read.each(wear)
 }
 
@@ -595,7 +595,7 @@ func VectorsInAList() {
     var size = bytes.filled_bytes
     console.print("bytes:", size)
     var read: List<Vector3<Float>>? = bytes
-    crash read
+    crash read is List<Vector3<Float>>
     var last = read.last
     crash last
     console.print(last.x, last.y, last.z)

@@ -1238,7 +1238,7 @@ function is such a narrowing, the check, its report and its cold path are left o
 ```spite
 var masked = value.bits_and(15)
 var maybe: Tiny? = masked
-crash maybe
+crash maybe is Tiny
 ```
 
 is the narrowing alone. It is proven each time the program is compiled, for each copy of a generic class. What you

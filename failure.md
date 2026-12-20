@@ -345,7 +345,7 @@ func ShadowingDoc() {
 }
 
 func read_first_line(text: String?): String? {
-    fallback text
+    fallback text is String
     var text = text.trimmed
     var lines = text.lines
     return lines.first

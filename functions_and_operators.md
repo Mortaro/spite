@@ -225,7 +225,7 @@ func WiderParameterDoc() {
 }
 
 func doubled_or_zero(number: Integer?): Integer {
-    if number {
+    if number is Integer {
         return number * 2
     }
     return 0

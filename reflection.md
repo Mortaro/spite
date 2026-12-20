@@ -1762,7 +1762,7 @@ func FirstCrate() {
     console.print(picked.name)
     var numbers = [4, 5]
     var number: Integer? = first_item(numbers)
-    crash number
+    crash number is Integer
     console.print(number + 1)
 }
 
