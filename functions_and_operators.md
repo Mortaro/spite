@@ -887,7 +887,9 @@ A template the class declares (`set_attribute`, `get_attribute`) stands in for t
 A setter that only stores its parameter and a getter that only answers the storage, the ones the compiler writes and
 any the class writes that way, are compiled as the plain write and read: they cost nothing, keep what a check proved,
 and leave no function behind. A default (`var age = 3`) is the storage's starting value, set before the constructor
-runs, and runs no setter.
+runs, and runs no setter. `Spite.Class` and `Spite.Type`, whose own `attributes` answers the declarations of the
+class they describe, get none of these written members, since `attributes["age"]` inside them would read those
+declarations instead of their own storage.
 
 The ones the compiler writes are functions like written ones, as if the class were reopened with them (D4185).
 Reflection sees them: `has_function("set_age")` and `argument_count("set_age")` answer for them (`_set_` and `_get_`
