@@ -355,3 +355,26 @@ func guard_while_undecided(written: Compiler.Expression?, line: Integer, is_unde
     var test = undecided.described_condition(written, line)
     undecided.open_a_guard(test)
 }
+
+# ../desugaring/contract.md#a-fallback-is-an-if-that-notes-and-returns
+func build_a_failure_branch(plain: List<Compiler.WrittenStatement>, failed: HighIntermediaryRepresentation.Statements.Block) {
+    var fitting = Fitting(state.values.context, state.values)
+    var index = 0
+    while index < plain.count() {
+        var written = plain[index]
+        if written.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
+            var called = state.values.value_of(written.value, null)
+            var noting = HighIntermediaryRepresentation.Statements.Evaluate(called, written.line)
+            failed.statements.append(noting)
+        }
+        if written.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
+            var answered: Compiler.Value? = null
+            if state.context.current_function.answer {
+                answered = fitting.fitted_value_of(written.value, state.context.current_function.answer)
+            }
+            var leaving = HighIntermediaryRepresentation.Statements.Return(answered, 0)
+            failed.statements.append(leaving)
+        }
+        index = index + 1
+    }
+}
