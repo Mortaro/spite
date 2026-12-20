@@ -1,0 +1,115 @@
+var console = Console()
+
+var c_library = DynamicLibrary()
+
+func ForeignRoomsOnLinux() {
+    var opened = c_library.load_file("libc.so.6")
+    crash opened
+    c_library.declarations["working_directory"] = DynamicLibrary.FunctionDeclaration(
+        "getcwd",
+        [
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    c_library.declarations["read_link"] = DynamicLibrary.FunctionDeclaration(
+        "readlink",
+        [
+            DynamicLibrary.Argument("path", DynamicLibrary.CString)
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+        ],
+        DynamicLibrary.CLong,
+    )
+    c_library.declarations["transformed"] = DynamicLibrary.FunctionDeclaration(
+        "strxfrm",
+        [
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("text", DynamicLibrary.CString)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+        ],
+        DynamicLibrary.CSize,
+    )
+    sized_by_the_answer()
+    doubled()
+    filled_whole()
+    what_arrived()
+}
+
+func sized_by_the_answer() {
+    var empty = DynamicLibrary.CBuffer(0)
+    var needed = transformed(empty, "spite", 0)
+    var size: Integer? = needed + 1
+    crash size
+    var room = DynamicLibrary.CBuffer(size)
+    var written = transformed(room, "spite", size)
+    var text: String = room
+    console.print("asked with an empty room first:", needed, written, text)
+}
+
+func doubled() {
+    var size = 1
+    var room = DynamicLibrary.CBuffer(size)
+    var answered = working_directory(room, size)
+    while answered == 0 {
+        size = size * 2
+        room = DynamicLibrary.CBuffer(size)
+        answered = working_directory(room, size)
+    }
+    var path: String = room
+    var is_absolute = path.starts_with("/")
+    console.print("the working directory is read:", is_absolute, size > 1)
+}
+
+func filled_whole() {
+    var size = 4
+    var room = DynamicLibrary.CBuffer(size)
+    var written = read_link("/proc/self/exe", room, size)
+    while written >= size {
+        size = size * 2
+        room = DynamicLibrary.CBuffer(size)
+        written = read_link("/proc/self/exe", room, size)
+    }
+    var counted: Integer? = written
+    crash counted
+    room.count = counted
+    var path: String = room
+    var is_absolute = path.starts_with("/")
+    console.print("the executable's path is absolute:", is_absolute, size > 4)
+}
+
+func what_arrived() {
+    var room = DynamicLibrary.CBuffer(64)
+    var arrived = transformed(room, "spite", 64)
+    var counted: Integer? = arrived
+    crash counted
+    room.count = counted
+    var bytes: Buffer = room
+    var read = bytes.read_string_at(0, counted)
+    var text: String = room
+    console.print("what arrived:", read, text)
+}
+
+func working_directory(room: DynamicLibrary.CBuffer, size: Long): Long {
+    var call = DynamicLibrary.Call(c_library.declarations["working_directory"])
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    return call.call()
+}
+
+func read_link(path: String, room: DynamicLibrary.CBuffer, size: Long): Long {
+    var call = DynamicLibrary.Call(c_library.declarations["read_link"])
+    call.arguments["path"] = path
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    return call.call()
+}
+
+func transformed(room: DynamicLibrary.CBuffer, text: String, size: Long): Long {
+    var call = DynamicLibrary.Call(c_library.declarations["transformed"])
+    call.arguments["room"] = room
+    call.arguments["text"] = text
+    call.arguments["size"] = size
+    return call.call()
+}

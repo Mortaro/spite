@@ -24,6 +24,7 @@ func HotReloadSaysWhyItBuiltAgain() {
     remove_a_file("{built}/quick.build_key")
     remove_a_file("{built}/quick.build_host")
     remove_a_file("{built}/quick.build_kept")
+    remove_a_file("{built}/quick.compile_server.log")
     run_once("first run")
     run_once("second run")
     var source = read_a_text("{child}/quick.spite")
@@ -59,6 +60,22 @@ func run_once(step: String) {
     var hidden = with_folders_hidden(forward)
     console.print("{step} printed: {printed_lines}")
     console.print("{step} kept: {hidden}")
+    if step == "second run" and not said.starts_with("started") {
+        show_the_server_log()
+    }
+}
+
+func show_the_server_log() {
+    var log_path: Path? = "{child}/.spite/build/quick.compile_server.log"
+    crash log_path
+    var log = File(log_path)
+    if not log.exists() {
+        console.print("the compile server wrote no log")
+        return
+    }
+    var text = log.read_as_string()
+    crash text
+    console.print("the compile server's log: {text}")
 }
 
 func is_shown(line: String): Boolean {
