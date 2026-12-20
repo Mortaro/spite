@@ -183,6 +183,10 @@ var wrappings_described = 0
 var checks_the_unreached = false
 var known_foreign_files = Dictionary<String, String>()
 var known_foreign_declarations = Dictionary<String, String>()
+var desugared_written = List<Compiler.Expression>()
+var desugared_plain = List<Compiler.Expression>()
+var prebuilt_written: Compiler.Expression? = null
+var prebuilt_value: Compiler.Value? = null
 var folded_keys = Dictionary<String, String>()
 var folded_key_maps = Dictionary<String, String>()
 var folded_key_reads = List<String>()
@@ -213,6 +217,27 @@ var undecided_guard_starts = List<Integer>()
 func Context(starting_program: Model.ProgramModel, starting_resolver: NameResolution.Resolver) {
     program = starting_program
     resolver = starting_resolver
+}
+
+# ../desugaring/contract.md#an-argument-cast-is-its-plain-call
+func note_a_plain_form(written: Compiler.Expression, plain: Compiler.Expression) {
+    desugared_written.append(written)
+    desugared_plain.append(plain)
+}
+
+# ../desugaring/contract.md#an-argument-cast-is-its-plain-call
+func plain_form_of(written: Compiler.Expression): Compiler.Expression {
+    var index = desugared_written.count() - 1
+    while index >= 0 {
+        var candidate = desugared_written[index]
+        if candidate === written {
+            var plain = desugared_plain[index]
+            crash plain
+            return plain
+        }
+        index = index - 1
+    }
+    return written
 }
 
 # ../../../PROOFS.md#unused-is-an-error

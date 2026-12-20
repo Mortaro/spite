@@ -1,0 +1,36 @@
+# contract.md#an-argument-cast-is-its-plain-call
+func plain_argument(
+    written: Compiler.Expression?,
+    given: Compiler.Value,
+    wanted: Model.Type,
+    context: HighIntermediaryRepresentation.Building.Context,
+): Compiler.Expression? {
+    fallback written
+    fallback casts_to_text(given.value_type, wanted, context)
+    var to_text = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(written, "to_string")
+    to_text.line = written.line
+    to_text.column = written.column
+    var no_generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var no_arguments = List<Compiler.Expression>()
+    var called = AbstractSyntaxTree.Shapes.Expressions.CallExpression(to_text, no_generic_arguments, no_arguments)
+    called.is_written_by_the_compiler = true
+    called.line = written.line
+    called.column = written.column
+    return called
+}
+
+# contract.md#an-argument-cast-is-its-plain-call
+func casts_to_text(
+    given: Model.Type,
+    wanted: Model.Type,
+    context: HighIntermediaryRepresentation.Building.Context,
+): Boolean {
+    fallback wanted.kind == 'object' and wanted.name == "String"
+    fallback not given.is_nullable and given.name != "String"
+    fallback given.kind == 'scalar' or given.kind == 'object'
+    var model = context.class_of(given)
+    if model.function_named("to_string") {
+        return true
+    }
+    return false
+}
