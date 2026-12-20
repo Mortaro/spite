@@ -459,8 +459,8 @@ compiler also understands the usual proofs for the library's collections, so mos
   take one, and they pass when the element is there and `true`.
 - **An unproven read names how to prove it.** `names[0].upper_case` with nothing proving `names[0]` is
   `'names[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be
-  called on it yet: narrow it first with 'crash names[0]', 'fallback names[0]' or 'if names[0] { }', or prove the
-  count first, 'crash names.count > 0'`; a read by a counter names the loop bound instead (`... or read it where a
+  called on it yet: narrow it first with 'crash names[0] is String', 'fallback names[0] is String' or 'if names[0] is
+  String { }', or prove the count first, 'crash names.count > 0'`; a read by a counter names the loop bound instead (`... or read it where a
   bound proves it, inside 'while index < names.count'`), and a `Dictionary` or a class of your own names the
   three narrowing lines only.
 - **A class of your own is proven by what you write.** The compiler knows what `count` and `get_at` mean for the
