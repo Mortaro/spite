@@ -78,7 +78,7 @@ func read_page(page: String, text: String) {
         var indent_length = indent.length
         var line_length = line.length
         var rest = line.slice(indent_length, line_length)
-        crash rest
+        crash rest is String
         if rest.starts_with("```") {
             index = read_block(index, indent, rest)
         } else {
@@ -98,20 +98,20 @@ func indent_of(line: String): String {
         }
     }
     var indent = line.slice(0, length)
-    crash indent
+    crash indent is String
     return indent
 }
 
 func read_block(opening: Integer, indent: String, rest: String): Integer {
     var rest_length = rest.length
     var after = rest.slice(3, rest_length)
-    crash after
+    crash after is String
     var trimmed = after.trimmed
     var language = first_word(trimmed)
     var language_length = language.length
     var trimmed_length = trimmed.length
     var information_text = trimmed.slice(language_length, trimmed_length)
-    crash information_text
+    crash information_text is String
     var information = information_text.trimmed
     var body = List<String>()
     var index = opening + 1
@@ -145,7 +145,7 @@ func first_word(text: String): String {
         }
     }
     var word = text.slice(0, length)
-    crash word
+    crash word is String
     return word
 }
 
@@ -154,7 +154,7 @@ func without_indent(line: String, indent: String): String {
     var indent_length = indent.length
     var line_length = line.length
     var kept = line.slice(indent_length, line_length)
-    crash kept
+    crash kept is String
     return kept
 }
 
@@ -202,7 +202,7 @@ func take_spite_block(opening: Integer, information: String, text: String) {
         if word.starts_with("title=") {
             var word_length = word.length
             var named = word.slice(6, word_length)
-            crash named
+            crash named is String
             title = named
         } else if word == "entry" {
             is_entry = true
@@ -216,7 +216,7 @@ func take_spite_block(opening: Integer, information: String, text: String) {
     var folder_length = folder.length
     var title_length = title.length
     var relative = title.slice(folder_length + 1, title_length)
-    if not relative {
+    if not relative is String {
         relative = ""
     }
     crash relative
@@ -299,7 +299,7 @@ func settings_of(word: String, prefix: String): List<String> {
     var prefix_length = prefix.length
     var word_length = word.length
     var rest = word.slice(prefix_length, word_length)
-    crash rest
+    crash rest is String
     return rest.split(",")
 }
 
@@ -340,7 +340,7 @@ func value_of(setting: String, key: String): String {
     var key_length = key.length
     var setting_length = setting.length
     var value = setting.slice(key_length + 1, setting_length)
-    fallback value
+    fallback value is String
     return value
 }
 
@@ -405,7 +405,7 @@ func write_program(program: DocumentationProgram) {
 func write_text(path: String, text: String) {
     var slash = last_slash(path)
     var folder = path.slice(0, slash)
-    crash folder
+    crash folder is String
     make_folders(folder)
     var file = file_at(path)
     crash file.write_string(text)
