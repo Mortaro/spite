@@ -1,0 +1,483 @@
+var console = Console()
+var clock = Clock()
+
+var width = 300
+var height = 300
+var walls = List<Integer>()
+var best_costs = List<Integer>()
+var takes: Long = 0
+var first_wins = Dictionary<Integer, Float>()
+var plain_first_wins = Dictionary<Integer, Float>()
+var last_wins = Dictionary<Integer, Float>()
+var plain_last_wins = Dictionary<Integer, Float>()
+var by_key = Dictionary<Integer, Float>()
+var plain_by_key = Dictionary<Integer, Float>()
+var open = Dictionary<Integer, Float>()
+var plain_open = Dictionary<Integer, Float>()
+var slowest_share = 3
+var allowed_milliseconds = 30
+var steps_in_a_run = 20000
+var zero = 0.0
+var seed: Long = 7
+
+var _take_spread: Long = 31
+var _take_wrap: Long = 1000000007
+var _seed_spread: Long = 48271
+var _seed_wrap: Long = 2147483647
+var _kinds_of_value: Long = 40
+var _spread_of_values: Long = 50
+var _spread_of_keys: Long = 3000
+var _quarter = 0.25
+var _heuristic_scale = 1.0
+
+# ../../../spite_compiler/OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func ADictionaryUsedAsAPriorityQueueTakesItsSmallestQuickly() {
+    var first = same_takes_when_the_first_wins()
+    var last = same_takes_when_the_last_wins()
+    var smaller_key = same_takes_by_key()
+    console.print("same takes:", first, last, smaller_key)
+    make_the_walls()
+    var started = clock.elapsed()
+    var found = path_length(0, width - 1)
+    var kept_takes = takes
+    var between = clock.elapsed()
+    var plain_found = plain_path_length(0, width - 1)
+    var plain_takes = takes
+    var ended = clock.elapsed()
+    var kept_time = between - started
+    var plain_time = ended - between
+    var kept_milliseconds = kept_time.total('milliseconds')
+    var plain_milliseconds = plain_time.total('milliseconds')
+    var allowed = plain_milliseconds + allowed_milliseconds
+    var is_quick = kept_milliseconds * slowest_share <= allowed
+    var same_takes = kept_takes == plain_takes
+    console.print("path", found, plain_found)
+    console.print("same takes in a search:", same_takes)
+    console.print("quick:", is_quick)
+}
+
+func next_number(): Long {
+    seed = seed * _seed_spread % _seed_wrap
+    return seed
+}
+
+func key_of(drawn: Long): Integer {
+    var spread = drawn % _spread_of_keys
+    var key: Integer? = spread
+    crash key
+    return key
+}
+
+func value_of(drawn: Long): Float {
+    var kind = drawn / 7 % _kinds_of_value
+    if kind == 0 {
+        return zero / zero
+    }
+    if kind == 1 {
+        return -zero
+    }
+    if kind == 2 {
+        return zero
+    }
+    if kind == 3 {
+        return 1.0 / zero
+    }
+    if kind == 4 {
+        return -1.0 / zero
+    }
+    var spread = drawn / 11 % _spread_of_values
+    var value: Float? = spread
+    return value * _quarter
+}
+
+func same_takes_when_the_first_wins(): Boolean {
+    seed = 7
+    var step = 0
+    var same = true
+    while step < steps_in_a_run {
+        var drawn = next_number()
+        var choice = drawn % 4
+        if choice == 0 {
+            if not first_wins.is_empty() {
+                var kept = take_when_the_first_wins()
+                var plain = plain_take_when_the_first_wins()
+                if kept != plain {
+                    same = false
+                }
+            }
+        } else if choice == 1 {
+            var removed = key_of(drawn)
+            first_wins.remove_at(removed)
+            plain_first_wins.remove_at(removed)
+        } else {
+            var placed = key_of(drawn / 4)
+            var value = value_of(drawn)
+            first_wins[placed] = value
+            plain_first_wins[placed] = value
+        }
+        step = step + 1
+    }
+    var plain_left = plain_first_wins.values()
+    return same and plain_left.count() == first_wins.count()
+}
+
+func same_takes_when_the_last_wins(): Boolean {
+    seed = 7
+    var step = 0
+    var same = true
+    while step < steps_in_a_run {
+        var drawn = next_number()
+        var choice = drawn % 4
+        if choice == 0 {
+            if not last_wins.is_empty() {
+                var kept = take_when_the_last_wins()
+                var plain = plain_take_when_the_last_wins()
+                if kept != plain {
+                    same = false
+                }
+            }
+        } else if choice == 1 {
+            var removed = key_of(drawn)
+            last_wins.remove_at(removed)
+            plain_last_wins.remove_at(removed)
+        } else {
+            var placed = key_of(drawn / 4)
+            var value = value_of(drawn)
+            last_wins[placed] = value
+            plain_last_wins[placed] = value
+        }
+        step = step + 1
+    }
+    var plain_left = plain_last_wins.values()
+    return same and plain_left.count() == last_wins.count()
+}
+
+func same_takes_by_key(): Boolean {
+    seed = 7
+    var step = 0
+    var same = true
+    while step < steps_in_a_run {
+        var drawn = next_number()
+        var choice = drawn % 4
+        if choice == 0 {
+            if not by_key.is_empty() {
+                var kept = take_by_key()
+                var plain = plain_take_by_key()
+                if kept != plain {
+                    same = false
+                }
+            }
+        } else if choice == 1 {
+            var removed = key_of(drawn)
+            by_key.remove_at(removed)
+            plain_by_key.remove_at(removed)
+        } else {
+            var placed = key_of(drawn / 4)
+            var value = value_of(drawn)
+            by_key[placed] = value
+            plain_by_key[placed] = value
+        }
+        step = step + 1
+    }
+    var plain_left = plain_by_key.values()
+    return same and plain_left.count() == by_key.count()
+}
+
+func take_when_the_first_wins(): Integer {
+    var nodes = first_wins.keys()
+    var best = nodes[0]
+    crash best
+    var best_cost = first_wins[best]
+    crash best_cost
+    var index = 1
+    while index < nodes.count() {
+        var node = nodes[index]
+        var cost = first_wins[node]
+        crash cost
+        if cost < best_cost {
+            best = node
+            best_cost = cost
+        }
+        index = index + 1
+    }
+    first_wins.remove_at(best)
+    return best
+}
+
+func plain_take_when_the_first_wins(): Integer {
+    var nodes = plain_first_wins.keys()
+    var best = nodes[0]
+    crash best
+    var best_cost = plain_first_wins[best]
+    crash best_cost
+    var index = 1
+    while index < nodes.count() {
+        var node = nodes[index]
+        var cost = plain_first_wins[node]
+        crash cost
+        if cost < best_cost {
+            best = node
+            best_cost = cost
+        }
+        index = index + 1
+    }
+    plain_first_wins.remove_at(best)
+    return best
+}
+
+func take_when_the_last_wins(): Integer {
+    var nodes = last_wins.keys()
+    var best = nodes[0]
+    crash best
+    var index = 1
+    while index < nodes.count() {
+        var node = nodes[index]
+        var cost = last_wins[node]
+        crash cost
+        var held = last_wins[best]
+        crash held
+        if cost <= held {
+            best = node
+        }
+        index = index + 1
+    }
+    last_wins.remove_at(best)
+    return best
+}
+
+func plain_take_when_the_last_wins(): Integer {
+    var nodes = plain_last_wins.keys()
+    var best = nodes[0]
+    crash best
+    var index = 1
+    while index < nodes.count() {
+        var node = nodes[index]
+        var cost = plain_last_wins[node]
+        crash cost
+        var held = plain_last_wins[best]
+        crash held
+        if cost <= held {
+            best = node
+        }
+        index = index + 1
+    }
+    plain_last_wins.remove_at(best)
+    return best
+}
+
+func take_by_key(): Integer {
+    var nodes = by_key.keys()
+    var best = nodes[0]
+    crash best
+    var best_cost = by_key[best]
+    crash best_cost
+    var index = 1
+    while index < nodes.count() {
+        var node = nodes[index]
+        var cost = by_key[node]
+        crash cost
+        if cost < best_cost or cost == best_cost and node < best {
+            best = node
+            best_cost = cost
+        }
+        index = index + 1
+    }
+    by_key.remove_at(best)
+    return best
+}
+
+func plain_take_by_key(): Integer {
+    var nodes = plain_by_key.keys()
+    var best = nodes[0]
+    crash best
+    var best_cost = plain_by_key[best]
+    crash best_cost
+    var index = 1
+    while index < nodes.count() {
+        var node = nodes[index]
+        var cost = plain_by_key[node]
+        crash cost
+        if cost < best_cost or cost == best_cost and node < best {
+            best = node
+            best_cost = cost
+        }
+        index = index + 1
+    }
+    plain_by_key.remove_at(best)
+    return best
+}
+
+func cheapest(): Integer {
+    var nodes = open.keys()
+    var best = nodes[0]
+    crash best
+    var best_cost = open[best]
+    crash best_cost
+    var index = 1
+    while index < nodes.count() {
+        var node = nodes[index]
+        var cost = open[node]
+        crash cost
+        if cost < best_cost {
+            best = node
+            best_cost = cost
+        }
+        index = index + 1
+    }
+    open.remove_at(best)
+    return best
+}
+
+func plain_cheapest(): Integer {
+    var nodes = plain_open.keys()
+    var best = nodes[0]
+    crash best
+    var best_cost = plain_open[best]
+    crash best_cost
+    var index = 1
+    while index < nodes.count() {
+        var node = nodes[index]
+        var cost = plain_open[node]
+        crash cost
+        if cost < best_cost {
+            best = node
+            best_cost = cost
+        }
+        index = index + 1
+    }
+    plain_open.remove_at(best)
+    return best
+}
+
+func make_the_walls() {
+    var cell = 0
+    while cell < width * height {
+        var x = cell % width
+        var y = cell / width
+        var wall = 0
+        if x == width / 2 and y < height - 1 {
+            wall = 1
+        }
+        walls.append(wall)
+        cell = cell + 1
+    }
+}
+
+func start_the_costs() {
+    best_costs = List<Integer>()
+    var cell = 0
+    while cell < width * height {
+        best_costs.append(-1)
+        cell = cell + 1
+    }
+    takes = 0
+}
+
+func path_length(from: Integer, to: Integer): Integer {
+    start_the_costs()
+    open.clear()
+    var first_guess = guess(from, to)
+    open[from] = first_guess
+    best_costs[from] = 0
+    while not open.is_empty() {
+        var current = cheapest()
+        note_a_take(current)
+        var cost = best_costs[current]
+        crash cost
+        if current == to {
+            return cost
+        }
+        var column = current % width
+        if column + 1 < width {
+            step_to(current, current + 1, to)
+        }
+        if column > 0 {
+            step_to(current, current - 1, to)
+        }
+        step_to(current, current + width, to)
+        step_to(current, current - width, to)
+    }
+    return -1
+}
+
+func step_to(current: Integer, next: Integer, to: Integer) {
+    var estimate = reached(current, next, to)
+    fallback estimate >= 0.0
+    open[next] = estimate
+}
+
+func plain_path_length(from: Integer, to: Integer): Integer {
+    start_the_costs()
+    plain_open.clear()
+    var plain_values = plain_open.values()
+    crash plain_values.is_empty()
+    var first_guess = guess(from, to)
+    plain_open[from] = first_guess
+    best_costs[from] = 0
+    while not plain_open.is_empty() {
+        var current = plain_cheapest()
+        note_a_take(current)
+        var cost = best_costs[current]
+        crash cost
+        if current == to {
+            return cost
+        }
+        var column = current % width
+        if column + 1 < width {
+            plain_step_to(current, current + 1, to)
+        }
+        if column > 0 {
+            plain_step_to(current, current - 1, to)
+        }
+        plain_step_to(current, current + width, to)
+        plain_step_to(current, current - width, to)
+    }
+    return -1
+}
+
+func plain_step_to(current: Integer, next: Integer, to: Integer) {
+    var estimate = reached(current, next, to)
+    fallback estimate >= 0.0
+    plain_open[next] = estimate
+}
+
+func reached(current: Integer, next: Integer, to: Integer): Float {
+    var no_estimate = -1.0
+    if next < 0 or next >= width * height {
+        return no_estimate
+    }
+    var wall = walls[next]
+    crash wall
+    if wall != 0 {
+        return no_estimate
+    }
+    var spent = best_costs[current]
+    crash spent
+    var cost = spent + 1
+    var known = best_costs[next]
+    crash known
+    if known >= 0 and cost >= known {
+        return no_estimate
+    }
+    best_costs[next] = cost
+    var walked: Float? = cost
+    var next_guess = guess(next, to)
+    return walked + next_guess
+}
+
+func note_a_take(cell: Integer) {
+    takes = (takes * _take_spread + cell) % _take_wrap
+}
+
+func guess(cell: Integer, to: Integer): Float {
+    var across = to % width - cell % width
+    var down = to / width - cell / width
+    if across < 0 {
+        across = -across
+    }
+    if down < 0 {
+        down = -down
+    }
+    var distance: Float? = across + down
+    return distance * _heuristic_scale
+}

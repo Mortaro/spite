@@ -1,0 +1,254 @@
+var console = Console()
+var clock = Clock()
+
+var width = 600
+var height = 600
+var walls = List<Integer>()
+var best = List<Integer>()
+var takes: Long = 0
+var waiting = List<Item>()
+var slowest_share = 3
+var allowed_milliseconds = 30
+
+var _take_spread: Long = 31
+var _take_wrap: Long = 1000000007
+
+# ../../../spite_compiler/OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func AListUsedAsAPriorityQueueTakesItsSmallestQuickly() {
+    make_the_walls()
+    var started = clock.elapsed()
+    var found = path_length(0, width - 1)
+    var kept_takes = takes
+    var between = clock.elapsed()
+    var plain_found = plain_path_length(0, width - 1)
+    var plain_takes = takes
+    var ended = clock.elapsed()
+    var kept_time = between - started
+    var plain_time = ended - between
+    var kept_milliseconds = kept_time.total('milliseconds')
+    var plain_milliseconds = plain_time.total('milliseconds')
+    var allowed = plain_milliseconds + allowed_milliseconds
+    var is_quick = kept_milliseconds * slowest_share <= allowed
+    var same_takes = kept_takes == plain_takes
+    console.print("path", found, plain_found)
+    console.print("same takes:", same_takes)
+    console.print("quick:", is_quick)
+    taken_by_rank()
+}
+
+func make_the_walls() {
+    var cell = 0
+    while cell < width * height {
+        var x = cell % width
+        var y = cell / width
+        var wall = 0
+        if x == width / 2 and y < height - 1 {
+            wall = 1
+        }
+        walls.append(wall)
+        cell = cell + 1
+    }
+}
+
+func start_the_costs() {
+    best = List<Integer>()
+    var cell = 0
+    while cell < width * height {
+        best.append(-1)
+        cell = cell + 1
+    }
+    takes = 0
+}
+
+func path_length(from: Integer, to: Integer): Integer {
+    start_the_costs()
+    var open = List<Step>()
+    var first_guess = guess(from, to)
+    var first = Step(from, 0, first_guess)
+    open.append(first)
+    best[from] = 0
+    while not open.is_empty() {
+        var current = cheapest(open)
+        note_a_take(current.cell)
+        if current.cell == to {
+            return current.cost
+        }
+        var known = best[current.cell]
+        crash known
+        if current.cost == known {
+            var column = current.cell % width
+            if column + 1 < width {
+                step_to(open, current, current.cell + 1, to)
+            }
+            if column > 0 {
+                step_to(open, current, current.cell - 1, to)
+            }
+            step_to(open, current, current.cell + width, to)
+            step_to(open, current, current.cell - width, to)
+        }
+    }
+    return -1
+}
+
+func step_to(open: List<Step>, current: Step, next: Integer, to: Integer) {
+    var reached = reaches(current, next)
+    fallback reached
+    var cost = current.cost + 1
+    var next_guess = guess(next, to)
+    var step = Step(next, cost, cost + next_guess)
+    open.append(step)
+}
+
+func cheapest(open: List<Step>): Step {
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var step = open[index]
+        var held = open[chosen]
+        crash held
+        if step.estimate < held.estimate {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+
+func plain_path_length(from: Integer, to: Integer): Integer {
+    start_the_costs()
+    var open = List<Step>()
+    var first_guess = guess(from, to)
+    var first = Step(from, 0, first_guess)
+    open.append(first)
+    best[from] = 0
+    while not open.is_empty() {
+        var current = plain_cheapest(open)
+        note_a_take(current.cell)
+        if current.cell == to {
+            return current.cost
+        }
+        var known = best[current.cell]
+        crash known
+        if current.cost == known {
+            var column = current.cell % width
+            if column + 1 < width {
+                plain_step_to(open, current, current.cell + 1, to)
+            }
+            if column > 0 {
+                plain_step_to(open, current, current.cell - 1, to)
+            }
+            plain_step_to(open, current, current.cell + width, to)
+            plain_step_to(open, current, current.cell - width, to)
+        }
+    }
+    return -1
+}
+
+func plain_step_to(open: List<Step>, current: Step, next: Integer, to: Integer) {
+    var reached = reaches(current, next)
+    fallback reached
+    var cost = current.cost + 1
+    var next_guess = guess(next, to)
+    var step = Step(next, cost, cost + next_guess)
+    open.append(step)
+}
+
+func plain_cheapest(open: List<Step>): Step {
+    var front = open.first()
+    crash front
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var step = open[index]
+        var held = open[chosen]
+        crash held
+        if step.estimate < held.estimate {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+
+func reaches(current: Step, next: Integer): Boolean {
+    fallback next >= 0 and next < width * height
+    var wall = walls[next]
+    crash wall
+    fallback wall == 0
+    var cost = current.cost + 1
+    var known = best[next]
+    crash known
+    fallback known < 0 or cost < known
+    best[next] = cost
+    return true
+}
+
+func note_a_take(cell: Integer) {
+    takes = (takes * _take_spread + cell) % _take_wrap
+}
+
+func guess(cell: Integer, to: Integer): Integer {
+    var across = to % width - cell % width
+    var down = to / width - cell / width
+    if across < 0 {
+        across = -across
+    }
+    if down < 0 {
+        down = -down
+    }
+    return across + down
+}
+
+func taken_by_rank() {
+    add("third", 3)
+    add("first one", 1)
+    add("second", 2)
+    add("first two", 1)
+    add("last one", 3)
+    var taken = take_the_smallest()
+    add("zero", 0)
+    add("first three", 1)
+    var names = List<String>()
+    names.append(taken)
+    while not waiting.is_empty() {
+        var next = take_the_smallest()
+        names.append(next)
+    }
+    var joined = names.join(", ")
+    console.print(joined)
+    add("cleared", 5)
+    waiting.clear()
+    add("after", 4)
+    var after = take_the_smallest()
+    var count = waiting.count()
+    console.print(after, count)
+}
+
+func add(name: String, rank: Long) {
+    var item = Item(name, rank)
+    waiting.append(item)
+}
+
+func take_the_smallest(): String {
+    var chosen = 0
+    var index = 0
+    while index < waiting.count() {
+        var item = waiting[index]
+        var held = waiting[chosen]
+        crash held
+        if held.rank > item.rank {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = waiting[chosen]
+    crash taken
+    waiting.remove_at(chosen)
+    return taken.name
+}
