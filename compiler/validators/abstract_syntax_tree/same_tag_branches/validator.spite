@@ -4,6 +4,8 @@ var inference = NameResolution.Inference()
 var file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var elements = List<AbstractSyntaxTree.Shapes.Markup.Element>()
 var conditions = List<Compiler.Expression>()
+var subject: Compiler.Expression? = null
+var case_values = List<Compiler.Expression>()
 var differing = List<String>()
 var names = List<String>()
 var type_texts = List<String>()
@@ -17,18 +19,58 @@ func check(
     starting_file: AbstractSyntaxTree.Shapes.SourceFile,
     starting_symbols: Symbols.SymbolTable,
     taken: List<String>,
+    joined: List<String>,
     class_name: String,
     function_name: String,
 ): Validators.Answer {
-    var answer = Validators.Answer()
+    start(starting_file, starting_symbols)
+    fallback gathers_one_tag_per_branch(chain)
+    return answered(chain.line, taken, joined, class_name, function_name)
+}
+
+# ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
+func check_a_switch(
+    chosen: AbstractSyntaxTree.Shapes.Statements.SwitchStatement,
+    starting_file: AbstractSyntaxTree.Shapes.SourceFile,
+    starting_symbols: Symbols.SymbolTable,
+    taken: List<String>,
+    joined: List<String>,
+    class_name: String,
+    function_name: String,
+): Validators.Answer {
+    start(starting_file, starting_symbols)
+    fallback gathers_one_tag_per_case(chosen)
+    return answered(chosen.line, taken, joined, class_name, function_name)
+}
+
+# ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
+func parts_word(): String {
+    if subject {
+        return "cases"
+    }
+    return "branches"
+}
+
+func start(starting_file: AbstractSyntaxTree.Shapes.SourceFile, starting_symbols: Symbols.SymbolTable) {
     file = starting_file
     symbols = starting_symbols
     elements = List<AbstractSyntaxTree.Shapes.Markup.Element>()
     conditions = List<Compiler.Expression>()
+    subject = null
+    case_values = List<Compiler.Expression>()
     differing = List<String>()
     names = List<String>()
     type_texts = List<String>()
-    fallback gathers_one_tag_per_branch(chain)
+}
+
+func answered(
+    line: Integer,
+    taken: List<String>,
+    joined: List<String>,
+    class_name: String,
+    function_name: String,
+): Validators.Answer {
+    var answer = Validators.Answer()
     fallback elements.count() > 1
     fallback has_one_shape()
     find_the_differing()
@@ -41,10 +83,11 @@ func check(
     var index = 0
     while index < differing.count() {
         var prop = differing[index]
-        var name = "{tag_word}_{prop}"
+        var name = unjoined_name("{tag_word}_{prop}", joined)
         if taken.contains(name) or taken.contains("get_{name}") or taken.contains("set_{name}") {
-            var text = "the branches make the same '{first.tag}', differing only in props, but the attribute '{name}' that would compute '{prop}' is already taken: rename it, or write one tag whose '{prop}' reads a computed attribute"
-            var problem = Diagnostics.Problem(file.path, chain.line, text)
+            var parts = parts_word()
+            var text = "the {parts} make the same '{first.tag}', differing only in props, but the attribute '{name}' that would compute '{prop}' is already taken: rename it, or write one tag whose '{prop}' reads a computed attribute"
+            var problem = Diagnostics.Problem(file.path, line, text)
             problem.class_name = class_name
             problem.function_name = function_name
             answer.mistakes.append(problem)
@@ -55,6 +98,17 @@ func check(
     }
     answer.fix = "write one '{first.tag}' whose differing props read computed attributes"
     return answer
+}
+
+# ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
+func unjoined_name(wanted: String, joined: List<String>): String {
+    var name = wanted
+    var count = 2
+    while joined.contains(name) {
+        name = "{wanted}_{count}"
+        count = count + 1
+    }
+    return name
 }
 
 # ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
@@ -71,6 +125,21 @@ func gathers_one_tag_per_branch(chain: AbstractSyntaxTree.Shapes.Statements.IfSt
         if not current {
             fallback takes_one_tag(else_branch)
         }
+    }
+    return true
+}
+
+# ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
+func gathers_one_tag_per_case(chosen: AbstractSyntaxTree.Shapes.Statements.SwitchStatement): Boolean {
+    fallback chosen.value
+    subject = chosen.value
+    var index = 0
+    while index < chosen.cases.count() {
+        var one = chosen.cases[index]
+        fallback one.value
+        fallback takes_one_tag(one.body)
+        case_values.append(one.value)
+        index = index + 1
     }
     return true
 }
@@ -168,6 +237,7 @@ func reads_only_what_a_function_of_the_class_reads(): Boolean {
     read = List<String>()
     reads_only_the_class = true
     conditions.each(read_a_present)
+    read_names(subject)
     var index = 0
     while index < elements.count() {
         var element = elements[index]

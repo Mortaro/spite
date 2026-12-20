@@ -2345,7 +2345,9 @@ func checked_roll(piece: Piece): Integer {
 ```
 
 **When it applies:** in builds that are neither held nor swapped (a development or hot-reload build may make the
-class later), to a program class (not the standard library's, not a singleton) that no built code makes, tested by
+class later), to a program class (not the standard library's, not a singleton, and not one the compiler writes
+without a file, such as `Spite.Absent`, the stand-in a null takes when it is shown through a `type`, which only the
+lowering makes) that no built code makes, tested by
 `.class ==` against the class or by the class test of a `type` or union member, when the value tested is a local,
 `this` or an attribute read of one (a call in it would run, so it stays). An `and` folds when its left side is
 false, or is true and its right side is false. It is made in the high pass `high_optimization_passes/answered_facts`
@@ -2354,6 +2356,36 @@ false, or is true and its right side is false. It is made in the high pass `high
 **What a program can observe:** the executable's size and its `.functions` map: the test was false at run time
 anyway, and a `crash` that halts still halts with the same report
 (`tests/a_test_of_a_class_nothing_makes_is_dropped`).
+
+## A class nothing makes is not dispatched to
+
+A call through a `type`, or a write to one of its attributes, picks the function by the class of the object it holds.
+In a release build, a program class nothing makes (the same classes as [above](#a-test-of-a-class-nothing-makes-is-false))
+has no object, so no call through a `type` or a list of a `type` can reach it: its arm is not written, and each of
+its functions that nothing names outright is left out, with what only it called:
+
+```spite
+var held: LootRoll? = null      # nothing makes a LootRoll in this build
+
+func started(pieces: List<Piece>): Integer {
+    var total = 0
+    var index = 0
+    while index < pieces.count() {
+        var piece = pieces[index]
+        total = total + piece.start()    # no LootRoll.start in the executable
+        index = index + 1
+    }
+    return total
+}
+```
+
+**When it applies:** the same builds and classes as the test above. A function a call names outright (on a value of
+that class, a function value, `Class.functions`) is kept: such a value can only be missing, but the call is still
+written. It is made in the high pass `high_optimization_passes/answered_facts` (`offer_the_never_made`), which offers
+the class's functions to `unreached_functions`, and the lowering's `Layout.reached_fillers`.
+
+**What a program can observe:** the executable's size and its `.functions` map
+(`tests/a_class_made_only_under_a_build_flag_leaves_nothing_in_the_other_build`).
 
 ## A check of a narrowing the ranges prove is not made
 
@@ -3178,6 +3210,154 @@ queued list class; they are in the function map. `tests/a_list_used_as_a_queue_t
 queue of a million numbers in at most three times what ten queues of a hundred thousand take (plus 40 ms), where
 the plain list took 85 seconds for the long one, and checks that a list read by `each` or held in another list
 answers as before.
+
+## A list used as a priority queue is kept as a heap
+
+A `List` the program appends to and takes its smallest item from, by a plain scan for the smallest key, is
+kept as a binary heap: the take reads the item at the root and moves at most a branch of the heap, instead of
+walking every item and then moving every item behind it. The open list of a pathfinding search is the plain form:
+
+```spite
+func cheapest(open: List<Step>): Step {
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var step = open[index]
+        var best = open[chosen]
+        crash best
+        if step.estimate < best.estimate {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+```
+
+**When it applies:** to every list the proof [a list used only as a priority queue](PROOFS.md#a-list-used-only-as-a-priority-queue)
+finds: the take is that loop, written with `<` or `>` (the first of equal keys wins) or with `<=` or `>=` (the last
+of equal keys wins), with the key read from both items, or kept in a name beside `chosen` (`smallest = step.estimate`
+when `chosen = index`, starting from the key of `open[0]`), or with ties broken by a whole-number attribute
+(`step.estimate < held.estimate or step.estimate == held.estimate and step.node < held.node`); the key is a whole-number or decimal (`Float`,
+`Double`) attribute of the item, or a function of the item that only answers such attributes (a decimal one may
+add, subtract, multiply and divide them and decimal literals), and only the constructor of the item's class writes
+those attributes; and the lists are otherwise only appended to, counted, tested for emptiness and cleared; and
+when the list class has its `_read_value`, `_write_value`, `_reserve`, `_shrink_to`, `remove_at` and `clear`, and
+`Buffer` its long reads and writes. The build is not inspectable.
+
+**What runs instead:** the list holds two more slots: a `Buffer` of one `Long` per item, the order in which each
+item was appended, and the next order to give. `append$smallest_by_<key>` writes the item after the last one,
+gives it the next order and moves it up while it comes before its parent; an item comes before another when its
+key is less, or when the keys are equal and its tie-breaking attribute is less, or when those are equal too and it
+was appended earlier (later, for `<=`), which is the item the scan
+would have chosen. For a whole-number key the loop of the take becomes `chosen = 0`, so `list[chosen]` reads the
+root. `remove_at$smallest_by_<key>` moves the last item into the taken place and moves it up or down while it is
+out of order; on an empty list it calls the plain `remove_at`, which stops the program as written.
+`clear$smallest_by_<key>` empties both and starts the orders again from 0. The helpers `_before$smallest_by_<key>`
+and `_swap$smallest` compare and swap two items with their orders. `_swap$smallest` moves the two items as words
+of the list's storage, so a list of objects swaps without counting either item. A key read through a function is
+computed by the same expression, written into `_before`. Each of these functions is placed where the plain function
+it stands for is written (`append`, `clear`, otherwise `remove_at`), so the low inlining treats it as written code
+and inlines the helpers into the loops that move an item.
+
+A decimal key can be `nan`, which compares false with everything: the scan never moves `chosen` to a `nan` item
+nor away from one, so it answers the first item when that one is `nan`, and otherwise the first smallest of the
+items that are not `nan`. The heap keeps that answer exactly. `_before` puts every `nan` key after every number
+(and two `nan` keys by order), the list also counts its `nan` keys (`_unordered$smallest`, kept by `append` and
+`remove_at`), and the loop of the take becomes `chosen = list._take_place$smallest_by_<key>()`: with no `nan` key
+it answers 0, the root; with one, it finds the item appended first and answers its place when its key is `nan`,
+and 0 otherwise. While a `nan` key is in the list a take walks the orders once, as the plain scan would have walked
+the items; with none, it is a heap.
+
+**What a program can observe:** only time and memory. Each take answers the item the scan would have answered,
+ties and `nan` included, and nothing else reads the items by position. The list tells no change to an observer:
+nothing subscribes to it, since `subscribe` is a call the proof does not know.
+
+**Not built:** a key computed with whole-number arithmetic, which can stop the program on an overflow at another
+time than the scan would have, and any other comparison of two conditions; such a take walks the list as written.
+
+It is proven by `proofs/set_lists` and made by the high pass `high_optimization_passes/smallest_lists`, which
+writes `append$smallest_by_<key>`, `remove_at$smallest_by_<key>`, `clear$smallest_by_<key>`,
+`_before$smallest_by_<key>`, `_take_place$smallest_by_<key>` (decimal keys) and `_swap$smallest` for each list
+class kept as a heap; they are in the function map. `<key>` is the attribute's name, `through_<function>` for a key
+read through a function, followed by `_then_<attribute>` when ties are broken by one, and ends in `_latest` for
+`<=`.
+`tests/a_list_used_as_a_priority_queue_takes_its_smallest_quickly` searches a 600 by 600 grid around a wall with
+such an open list and checks the path, the order of every take, and that the search takes at most a third of the
+time the same search with a plain scan takes (plus 30 ms); there the search takes 61 to 71 ms, where the plain scan
+took 648 to 741 ms. `tests/a_list_used_as_a_priority_queue_with_decimal_keys_takes_as_its_scan_does` does the same
+with a `Float` estimate (about 80 ms against 370 ms), and checks a run of 30000 appends and takes with `nan`,
+`-0.0`, `0.0` and both infinities against the plain scan, take for take.
+`tests/a_priority_queue_taken_another_way_is_kept_as_a_heap` checks `<=`, a key kept in a name, a key read through
+a method and through a function, and ties broken by a smaller id the same way. A navigation search over a 400 by 400
+grid written with such a list (ties by the smaller node) takes 11 ms where its plain scan took 70 to 72 ms, as long
+as a hand-written heap (11 to 12 ms); written with a dictionary from node to cost it takes 13 ms where the plain
+scan took 209 to 212 ms.
+
+## A dictionary used as a priority queue is kept as a heap
+
+A `Dictionary` from a key to a number, whose smallest entry the program takes by a plain scan of its keys, is kept
+as a binary heap in the same way. An open set of a pathfinding search that improves a node's cost by writing it
+again is the plain form:
+
+```spite
+func cheapest(): Integer {
+    var nodes = open.keys()
+    var best = nodes[0]
+    crash best
+    var best_cost = open[best]
+    crash best_cost
+    var index = 1
+    while index < nodes.count() {
+        var node = nodes[index]
+        var cost = open[node]
+        crash cost
+        if cost < best_cost {
+            best = node
+            best_cost = cost
+        }
+        index = index + 1
+    }
+    open.remove_at(best)
+    return best
+}
+```
+
+**When it applies:** to every dictionary the proof
+[a dictionary used only as a priority queue](PROOFS.md#a-dictionary-used-only-as-a-priority-queue) finds: the take
+is that loop over `keys()`, with `<`, `>`, `<=` or `>=`, the held value kept in a name or read again from the
+dictionary at `best`, or with ties broken by the smaller key (`cost < best_cost or cost == best_cost and node <
+best`, for a whole-number key); the values are whole numbers or decimals; and the dictionary is otherwise only
+read, written, asked whether it holds a key, counted, tested for emptiness, removed from by key and cleared.
+
+**What runs instead:** the dictionary's own `_keys` and `_values` lists are kept in heap order, its slots, which
+answer the place of a key, follow every move, and a `Buffer` (`_slot_of$smallest`) keeps the slot of each place,
+so moving an entry renumbers its slot without hashing its key again. `set_at$smallest_by_<order>` hashes the key
+once and walks its slots once: it either finds the key, and writes the new value in its place
+(`_replaced$smallest_by_<order>`) and moves it up or down, or stops at the free slot the new entry takes; writing
+a better cost again is the heap's decrease of a key. `remove_at$smallest_by_<order>` and `get_at$smallest_by_<order>`
+first ask whether the key is the root's, the one the take just answered, and then use the root's place (and its
+slot from `_slot_of$smallest`) instead of hashing the key; any other key is found as before. `remove_at$smallest_by_<order>`
+closes the entry's slot and moves the last entry into its place. An entry moves up or down through a hole: the
+moving entry is held in names, each entry it passes is written once into the hole, and the held entry is written
+once where it stops. Two entries are compared by their values first; their keys and orders are read only when the
+values are equal or a value is `nan`. The orders and slots past the last entry are left where they are and written
+over by the next entry, so neither a take nor a write resizes them. The entry's order is the one it was first
+written in, which a write of a held key does not change, as in `keys()`. `keys()` in the take becomes a read of
+`_keys` (no copy), and the loop becomes `best = open._take_key$smallest_by_<order>()`, the key at the root, or the
+key of the entry written first when its value is `nan`, as for a list. `<order>` is `value`, `value_latest` or
+`value_then_key`.
+
+**What a program can observe:** only time and memory: each take answers the key the scan would have answered,
+ties and `nan` included. The dictionary tells no change to an observer, since nothing subscribes to it.
+
+It is proven by `proofs/set_lists` (`Smallest.EntryTake`) and made by the same high pass.
+`tests/a_dictionary_used_as_a_priority_queue_takes_its_smallest_quickly` checks it against the plain scan, and
+`tests/a_dictionary_with_text_keys_used_as_a_priority_queue_takes_as_its_scan_does` does the same with `String`
+keys, whose moves count each key.
 
 ## A local list of known size lives in the frame
 

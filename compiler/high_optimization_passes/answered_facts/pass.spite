@@ -21,6 +21,23 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         offer_what_it_called(high, branch)
         dropped_index = dropped_index + 1
     }
+    offer_the_never_made(high)
+}
+
+# ../../../OPTIMIZATIONS.md#a-class-nothing-makes-is-not-dispatched-to
+func offer_the_never_made(high: HighIntermediaryRepresentation.HighProgram) {
+    var index = 0
+    while index < high.built_functions.count() {
+        var built = high.built_functions[index]
+        var owner = built.function.owner
+        if unmade.is_never_made(owner) {
+            if not high.never_made_classes.contains(owner) {
+                high.never_made_classes.append(owner)
+            }
+            high.replaced_functions.append(built.function)
+        }
+        index = index + 1
+    }
 }
 
 func offer_what_it_called(

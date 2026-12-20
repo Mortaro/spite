@@ -1,0 +1,199 @@
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+
+var boolean = Model.Type('scalar', "Boolean")
+var slot_width = 4
+var slot_size = 8
+var slot_of_attribute: Model.AttributeModel
+var slots_attribute: Model.AttributeModel
+var slot_count_attribute: Model.AttributeModel
+var buffer_owner: Model.ClassModel
+var owner: Model.ClassModel
+var integer: Model.Type
+
+func EntrySlots(
+    starting_slot_of: Model.AttributeModel,
+    starting_slots: Model.AttributeModel,
+    starting_slot_count: Model.AttributeModel,
+    starting_buffer_owner: Model.ClassModel,
+    starting_integer: Model.Type,
+    starting_owner: Model.ClassModel,
+) {
+    owner = starting_owner
+    slot_of_attribute = starting_slot_of
+    slots_attribute = starting_slots
+    slot_count_attribute = starting_slot_count
+    buffer_owner = starting_buffer_owner
+    integer = starting_integer
+}
+
+func read_the_slots_of_the_entries(body: HighIntermediaryRepresentation.Statements.Block) {
+    var own = this_value()
+    var slot_of = HighIntermediaryRepresentation.Values.AttributeRead(own, slot_of_attribute)
+    declare(body, "slot_of", slot_of_attribute.attribute_type, slot_of)
+}
+
+func place_of_a_slot_of(position: Compiler.Value): Compiler.Value {
+    var width = number(slot_width)
+    return operation('multiply', position, width, integer)
+}
+
+func note_the_slot_of(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    position: Compiler.Value,
+    slot: Compiler.Value,
+) {
+    var place = place_of_a_slot_of(position)
+    var writing = on_a_named_buffer("slot_of", "_write_integer_at", place, slot)
+    evaluate(body, writing)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func note_every_slot(body: HighIntermediaryRepresentation.Statements.Block) {
+    read_the_slots(body)
+    read_the_slots_of_the_entries(body)
+    var first_slot = number(0)
+    declare(body, "noted_slot", integer, first_slot)
+    var step = HighIntermediaryRepresentation.Statements.Block(0)
+    var stored_place = place_of_a_slot("noted_slot")
+    var stored = on_a_named_buffer("slots", "_read_integer_at", stored_place, null)
+    declare(step, "noted_stored", integer, stored)
+    var held = HighIntermediaryRepresentation.Statements.Block(0)
+    var numbered = local(integer, "noted_stored")
+    var one = number(1)
+    var position = operation('subtract', numbered, one, integer)
+    var slot = local(integer, "noted_slot")
+    note_the_slot_of(held, position, slot)
+    var tested = local(integer, "noted_stored")
+    var empty = number(0)
+    var is_held = operation('not_equal', tested, empty, boolean)
+    var noting = HighIntermediaryRepresentation.Statements.If(is_held, held, null, 0, "")
+    step.statements.append(noting)
+    var stepped_from = local(integer, "noted_slot")
+    var step_one = number(1)
+    var stepped = operation('add', stepped_from, step_one, integer)
+    var stepping = assign("noted_slot", stepped)
+    step.statements.append(stepping)
+    var at = local(integer, "noted_slot")
+    var own = this_value()
+    var room = HighIntermediaryRepresentation.Values.AttributeRead(own, slot_count_attribute)
+    var inside = operation('less', at, room, boolean)
+    var walking = HighIntermediaryRepresentation.Statements.While(inside, step, 0)
+    body.statements.append(walking)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func note_the_run_from(body: HighIntermediaryRepresentation.Statements.Block, start_name: String) {
+    read_the_slots_of_the_entries(body)
+    var start = local(integer, start_name)
+    declare(body, "run_slot", integer, start)
+    var first_place = place_of_a_slot("run_slot")
+    var first_stored = on_a_named_buffer("slots", "_read_integer_at", first_place, null)
+    declare(body, "run_stored", integer, first_stored)
+    var step = HighIntermediaryRepresentation.Statements.Block(0)
+    var numbered = local(integer, "run_stored")
+    var one = number(1)
+    var position = operation('subtract', numbered, one, integer)
+    var slot = local(integer, "run_slot")
+    note_the_slot_of(step, position, slot)
+    step_the_slot(step, "run_slot")
+    var next_place = place_of_a_slot("run_slot")
+    var next_stored = on_a_named_buffer("slots", "_read_integer_at", next_place, null)
+    var reading = assign("run_stored", next_stored)
+    step.statements.append(reading)
+    var tested = local(integer, "run_stored")
+    var empty = number(0)
+    var is_held = operation('not_equal', tested, empty, boolean)
+    var walking = HighIntermediaryRepresentation.Statements.While(is_held, step, 0)
+    body.statements.append(walking)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func step_the_slot(body: HighIntermediaryRepresentation.Statements.Block, slot_name: String) {
+    var from = local(integer, slot_name)
+    var one = number(1)
+    var next = operation('add', from, one, integer)
+    var stepping = assign(slot_name, next)
+    body.statements.append(stepping)
+    var wrapping = HighIntermediaryRepresentation.Statements.Block(0)
+    var first = number(0)
+    var starting_over = assign(slot_name, first)
+    wrapping.statements.append(starting_over)
+    var stepped = local(integer, slot_name)
+    var own = this_value()
+    var room = HighIntermediaryRepresentation.Values.AttributeRead(own, slot_count_attribute)
+    var is_past = operation('greater_or_equal', stepped, room, boolean)
+    var testing = HighIntermediaryRepresentation.Statements.If(is_past, wrapping, null, 0, "")
+    body.statements.append(testing)
+}
+
+func read_the_slots(body: HighIntermediaryRepresentation.Statements.Block) {
+    var own = this_value()
+    var slots = HighIntermediaryRepresentation.Values.AttributeRead(own, slots_attribute)
+    declare(body, "slots", slots_attribute.attribute_type, slots)
+}
+
+func place_of_a_slot(slot_name: String): Compiler.Value {
+    var held = local(integer, slot_name)
+    var width = number(slot_size)
+    return operation('multiply', held, width, integer)
+}
+
+func on_a_named_buffer(
+    buffer_name: String,
+    name: String,
+    first: Compiler.Value?,
+    second: Compiler.Value?,
+): HighIntermediaryRepresentation.Values.Call {
+    var function = buffer_owner.function_named(name)
+    crash function
+    var held = local(slot_of_attribute.attribute_type, buffer_name)
+    var arguments = List<Compiler.Value>()
+    if first {
+        arguments.append(first)
+    }
+    if second {
+        arguments.append(second)
+    }
+    return HighIntermediaryRepresentation.Values.Call(function, held, arguments, "", "")
+}
+
+func declare(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    name: String,
+    declared: Model.Type,
+    value: Compiler.Value,
+) {
+    var declaring = HighIntermediaryRepresentation.Statements.Declare(name, declared, value, 0, "")
+    body.statements.append(declaring)
+}
+
+func assign(name: String, value: Compiler.Value): HighIntermediaryRepresentation.Statements.Assign {
+    return HighIntermediaryRepresentation.Statements.Assign(name, value, 0)
+}
+
+func evaluate(body: HighIntermediaryRepresentation.Statements.Block, value: Compiler.Value) {
+    var evaluating = HighIntermediaryRepresentation.Statements.Evaluate(value, 0)
+    body.statements.append(evaluating)
+}
+
+func local(of_type: Model.Type, name: String): HighIntermediaryRepresentation.Values.LocalRead {
+    return HighIntermediaryRepresentation.Values.LocalRead(of_type, name)
+}
+
+func operation(
+    operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator,
+    left: Compiler.Value,
+    right: Compiler.Value,
+    answer: Model.Type,
+): HighIntermediaryRepresentation.Values.MachineOperation {
+    return HighIntermediaryRepresentation.Values.MachineOperation(answer, operator, left, right, null)
+}
+
+func number(written: Integer): HighIntermediaryRepresentation.Values.WholeNumber {
+    return HighIntermediaryRepresentation.Values.WholeNumber(integer, written, false)
+}
+
+func this_value(): HighIntermediaryRepresentation.Values.ThisRead {
+    var own_type = owner.type_of_an_instance()
+    return HighIntermediaryRepresentation.Values.ThisRead(own_type)
+}

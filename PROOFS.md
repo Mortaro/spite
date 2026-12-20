@@ -2656,6 +2656,70 @@ refuses nothing (D1781).
 - **Checked by**: tests/a_list_used_as_a_queue_takes_from_its_front (a million pops take linear time, a queue of
   objects lets go of each, and a list read by `each` or held in another list answers as before).
 
+### A list used only as a priority queue
+
+- **Status**: built (spite_compiler#900, spite_compiler#976).
+- **Rule**: the walk of [a list used only as a set](#a-list-used-only-as-a-set), with its families of places, also
+  looks for a take of the smallest: declarations of `chosen = 0` and a counter from `0` or `1` (and, when the key
+  is kept in a name, of items read at `0` or `chosen`, crashes on them and the kept key read from one of them),
+  then `while counter < list.count()` whose body only reads `list[counter]` and `list[chosen]` into names, crashes
+  on them, steps the counter by one and holds one `if` that sets `chosen = counter` (and the kept key to the key of
+  the item read at the counter) when the key of that item is less than the key of the item read at `chosen`, or
+  than the kept key (`<` or `>` the other way round: the first of equal keys stays chosen; `<=` or `>=`: the last of
+  equal keys is chosen), or, with both keys read from the items, when it is less, or equal with a whole-number
+  attribute of the item less than the same attribute of the held one (`key < held or key == held and tie <
+  held tie`). A key is one attribute of the item of a whole-number type (`Integer`, `Long`, `Short`,
+  `Byte` and the unsigned ones) or a decimal one (`Float`, `Double`), or a call of a function of one statement
+  that answers such an attribute of its item (its `this`, for a method of the item class, or its only parameter),
+  or, for a decimal answer, sums, differences, products and quotients of decimal attributes of its item and decimal
+  literals. Both sides of the comparison read the same key. The item class is not nullable. After the loop the
+  block may read `list[chosen]` into names, crash on them and call `list.remove_at(chosen)` once; past those,
+  nothing in the block reads `chosen`, the counter, the kept key or the items read before the loop again. A family
+  is used only as a priority queue when some take is found on it, when every take on it compares the same key the
+  same way, when every other call on its lists is `append`, `count`, `is_empty` or `clear` (a `get_at` or
+  `remove_at` outside a take, and any other function of `List`, reads or writes items by position), when none of
+  its lists is a copy (`copy`, `filter`, `sort_by` and the other reads that answer a list), tainted, held as an item
+  or written from code run at once (the same rules as for a queue), and when the key is steady: every write of
+  each attribute the key reads is one of the first writes of a constructor of its class to its own `this`, from a
+  value that does not read `this`, and no write through a shape names it. A steady key cannot change while its
+  item is in a list.
+- **Buys**: [a list used as a priority queue is kept as a heap](OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap):
+  it marks the loop of each take (`While.takes_the_smallest`) and each `append`, `clear` and taking `remove_at`
+  of the family with its key (`Call.smallest_by`).
+- **Falls back**: the list as written, each take walking every item; nothing is refused. A key that can be `nan`
+  is kept exactly: the scan never moves `chosen` to or away from a `nan` key, so the heap counts its `nan` keys and,
+  while there is one, finds the item appended first and takes it when its key is `nan`.
+- **Lives in**: `proofs/set_lists` (`Smallest.Take`, `Smallest.Key`, `SteadyKeys`, `Places.smallest_key_of`,
+  `Proof.note_a_smallest_take`), read by the high pass `smallest_lists` right after `queued_lists`.
+- **Checked by**: tests/a_list_used_as_a_priority_queue_takes_its_smallest_quickly (a pathfinding open list
+  takes its smallest in logarithmic time and answers each take as the plain scan does, ties included),
+  tests/a_list_used_as_a_priority_queue_with_decimal_keys_takes_as_its_scan_does (the same with `Float` keys,
+  `nan`, both zeros and both infinities) and tests/a_priority_queue_taken_another_way_is_kept_as_a_heap (`<=`,
+  a kept key, a key read through a method and through a function).
+
+### A dictionary used only as a priority queue
+
+- **Status**: built (spite_compiler#976).
+- **Rule**: the same walk looks for a take of the smallest entry: declarations of `nodes = dictionary.keys()`,
+  `best = nodes[0]`, a counter from `0` or `1`, optionally a kept value `best_value = dictionary[best]`, and crashes
+  on them, then `while counter < nodes.count()` whose body reads `nodes[counter]` into a name, the dictionary at
+  that name (and, with no kept value, at `best`) into names, crashes on them, steps the counter and holds one `if`
+  that sets `best` to the key read at the counter (and the kept value to its value) when its value is less than the
+  held one (`<`, `>`, `<=`, `>=` as for a list), or less, or equal with a smaller key
+  (`value < held or value == held and key < best`, for a whole-number key). The values are whole numbers or
+  decimals, not nullable. Past the loop nothing reads the counter, `nodes` or the kept value; `best` may be read,
+  since the heap answers the same key. A family of dictionaries is used only as a priority queue when every take
+  on it compares the same way and every other call on it is `get_at`, `set_at`, `contains`, `count`, `is_empty`,
+  `remove_at` or `clear` (`keys`, `values`, `each`, `copy` and the others read the entries in order), and when
+  none of them is tainted, held as an item or written from code run at once.
+- **Buys**: [a dictionary used as a priority queue is kept as a heap](OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap):
+  the loop is marked as for a list, and each `get_at`, `set_at`, `remove_at` and `clear` of the family carries its
+  order.
+- **Falls back**: the dictionary as written; nothing is refused.
+- **Lives in**: `proofs/set_lists` (`Smallest.EntryTake`, `Proof.note_a_smallest_entry_take`).
+- **Checked by**: tests/a_dictionary_used_as_a_priority_queue_takes_its_smallest_quickly,
+  tests/a_dictionary_with_text_keys_used_as_a_priority_queue_takes_as_its_scan_does.
+
 ## Threads and locks
 
 The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, for the counts,

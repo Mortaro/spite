@@ -38,6 +38,7 @@ var lent = List<String>()
 var wordless = Dictionary<String, Boolean>()
 var tags_classes = false
 var placing: ClassPlacing = Packed()
+var never_made = List<String>()
 var protected_names = ["_buffer", "_length", "item_count", "handle", "address", "context", "_function", "_cell"]
 
 var _smallest_room = 64
@@ -963,4 +964,22 @@ func class_id_of(class_key: String): Integer {
     next_class_id = next_class_id + 1
     class_ids[class_key] = made
     return made
+}
+
+# ../../../OPTIMIZATIONS.md#a-class-nothing-makes-is-not-dispatched-to
+func reached_fillers(shape_key: String): List<Model.Type> {
+    var fillers = program.fillers_of(shape_key)
+    if never_made.is_empty() {
+        return fillers
+    }
+    var reached = List<Model.Type>()
+    var index = 0
+    while index < fillers.count() {
+        var filler = fillers[index]
+        if not never_made.contains(filler.name) {
+            reached.append(filler)
+        }
+        index = index + 1
+    }
+    return reached
 }

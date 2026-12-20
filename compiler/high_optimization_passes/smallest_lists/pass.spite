@@ -1,0 +1,171 @@
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+
+var no_program = Model.ProgramModel()
+var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
+var building = HighOptimizationPasses.FunctionBuilding(no_high)
+var heaps = HeapFunctions(no_high, building)
+var high = no_high
+
+func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    fallback starting_high.is_optimized()
+    crash starting_high.context
+    high = starting_high
+    building = HighOptimizationPasses.FunctionBuilding(starting_high)
+    heaps = HeapFunctions(starting_high, building)
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    var built = high.built_functions.copy()
+    var index = 0
+    while index < built.count() {
+        var function = built[index]
+        take_in_block(function.body)
+        rewriting.rewrite_block(function.body)
+        index = index + 1
+    }
+    building.build_the_needed()
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Call and not value.smallest_by.is_empty() {
+        var list_key = value.function.owner
+        if heaps.can_keep(list_key, value.smallest_by) {
+            var kept = heaps.heap_function_of(value.function, value.smallest_by)
+            value.function = kept
+        }
+    }
+    return value
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func take_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count() {
+        var statement = block.statements[index]
+        if takes_from_a_heap(block, index) {
+            block.statements[index] = taken_at_the_root(block, index)
+        } else {
+            take_inside(statement)
+        }
+        index = index + 1
+    }
+}
+
+func takes_from_a_heap(block: HighIntermediaryRepresentation.Statements.Block, index: Integer): Boolean {
+    var statement = block.statements[index]
+    fallback statement and statement.class == HighIntermediaryRepresentation.Statements.While
+    fallback statement.takes_the_smallest
+    var take = Proofs.SetLists.Smallest.Take(block, index, high)
+    if take.matches() {
+        var smallest_by = take.ordering.text()
+        crash take.list
+        var list_key = take.list.value_type.name
+        return heaps.can_keep(list_key, smallest_by)
+    }
+    var entry_take = Proofs.SetLists.Smallest.EntryTake(block, index, high)
+    crash entry_take.matches()
+    crash entry_take.dictionary
+    var dictionary_key = entry_take.dictionary.value_type.name
+    var entry_ordering = entry_take.text()
+    return heaps.can_keep(dictionary_key, entry_ordering)
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func taken_at_the_root(block: HighIntermediaryRepresentation.Statements.Block, index: Integer): Compiler.Statement {
+    var take = Proofs.SetLists.Smallest.Take(block, index, high)
+    var loop = block.statements[index]
+    crash loop
+    if not take.matches() {
+        return taken_entry(block, index, loop.line)
+    }
+    crash take.list
+    if take.ordering.is_decimal() {
+        var smallest_by = take.ordering.text()
+        var list_key = take.list.value_type.name
+        var placing = heaps.place_function_of(list_key, smallest_by)
+        var no_arguments = List<Compiler.Value>()
+        var place = HighIntermediaryRepresentation.Values.Call(placing, take.list, no_arguments, "", "")
+        return HighIntermediaryRepresentation.Statements.Assign(take.chosen, place, loop.line)
+    }
+    var integer = Model.Type('scalar', "Integer")
+    var root = HighIntermediaryRepresentation.Values.WholeNumber(integer, 0, false)
+    return HighIntermediaryRepresentation.Statements.Assign(take.chosen, root, loop.line)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func taken_entry(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    index: Integer,
+    line: Integer,
+): Compiler.Statement {
+    var entry_take = Proofs.SetLists.Smallest.EntryTake(block, index, high)
+    crash entry_take.matches()
+    var dictionary = entry_take.dictionary
+    var keys_read = entry_take.keys_read
+    var choosing = entry_take.choosing
+    crash dictionary and keys_read and choosing
+    var dictionary_key = dictionary.value_type.name
+    var entry_ordering = entry_take.text()
+    var key_taking = heaps.place_function_of(dictionary_key, entry_ordering)
+    var receiver = copied_receiver(dictionary)
+    var no_arguments = List<Compiler.Value>()
+    var taken_key = HighIntermediaryRepresentation.Values.Call(key_taking, receiver, no_arguments, "", "")
+    var kept_keys = keys_of(dictionary)
+    keys_read.value = kept_keys
+    if choosing.value and choosing.value.class == HighIntermediaryRepresentation.Values.Conversion {
+        var converted = HighIntermediaryRepresentation.Values.Conversion(
+            choosing.value.value_type,
+            choosing.value.kind,
+            taken_key,
+            choosing.value.shown,
+        )
+        return HighIntermediaryRepresentation.Statements.Assign(entry_take.chosen, converted, line)
+    }
+    return HighIntermediaryRepresentation.Statements.Assign(entry_take.chosen, taken_key, line)
+}
+
+func keys_of(dictionary: Compiler.Value): Compiler.Value {
+    var model = high.model.class_named(dictionary.value_type.name)
+    crash model
+    var keys = model.attribute_named("_keys")
+    crash keys
+    var receiver = copied_receiver(dictionary)
+    return HighIntermediaryRepresentation.Values.AttributeRead(receiver, keys)
+}
+
+func copied_receiver(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, value.name)
+    }
+    crash value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    crash value.object and value.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    var own = HighIntermediaryRepresentation.Values.ThisRead(value.object.value_type)
+    return HighIntermediaryRepresentation.Values.AttributeRead(own, value.attribute)
+}
+
+func take_inside(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.If: take_in_branches(statement)
+        HighIntermediaryRepresentation.Statements.While: take_in_block(statement.body)
+        HighIntermediaryRepresentation.Statements.Block: take_in_block(statement)
+        HighIntermediaryRepresentation.Statements.Declare: return
+        HighIntermediaryRepresentation.Statements.Assign: return
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
+        HighIntermediaryRepresentation.Statements.Evaluate: return
+        HighIntermediaryRepresentation.Statements.Return: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+    }
+}
+
+# ../../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+func take_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        take_in_block(current.then_branch)
+        link = current.else_if()
+        if not link {
+            take_in_block(current.else_branch)
+        }
+    }
+}
