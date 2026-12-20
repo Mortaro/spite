@@ -1847,9 +1847,11 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Lives in**: the speed proof `proofs/lists_in_the_frame`, run on the high representation after the acceptance
   proofs, which records on the list's declaration (and on a name that only holds it) how many items it holds
   (`Declare.frame_items`); the lowering lays out what was recorded. A name declared twice in one function is never
-  placed in the frame.
+  placed in the frame. The proof runs before the cleaning passes, so a pass that hands such a list to a call takes it
+  back out: a loop run in bands passes every list it reads to its band functions, which read a list object, so the
+  banded loops pass clears `frame_items` on those lists and on the names that hold them, and they are made on the heap.
 - **Checked by**: tests/frame_lists, tests/frame_lists_of_decimals, tests/variadic_answers_in_frame,
-  tests/text_building (output only).
+  tests/text_building (output only), tests/band_passes_read_a_list_the_frame_would_hold.
 
 ### A list its callee only walks is never made
 

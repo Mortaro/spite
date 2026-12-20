@@ -263,6 +263,7 @@ func banded_loop(
     }
     declared = names.names
     note_the_free_names(body, index_name)
+    take_the_free_lists_out_of_the_frame()
     appends = null
     if not parted.names.is_empty() {
         var appending = ChunkedAppends(program, owner, parted)
@@ -366,6 +367,41 @@ func note_the_free_names(body: HighIntermediaryRepresentation.Statements.Block, 
             free_types.append(read_type)
         }
         index = index + 1
+    }
+}
+
+# ../../../PROOFS.md#local-and-variadic-lists-in-the-frame
+func take_the_free_lists_out_of_the_frame() {
+    var walk = Proofs.FixpointLoops.ValueWalk()
+    var statements = walk.statements_in(enclosing_body)
+    var handed = free_names.copy()
+    var grew = true
+    while grew {
+        var before = handed.count()
+        var index = 0
+        while index < statements.count() {
+            var statement = statements[index]
+            if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.frame_items > 0 {
+                take_a_list_out_of_the_frame(statement, handed)
+            }
+            index = index + 1
+        }
+        grew = handed.count() > before
+    }
+}
+
+func take_a_list_out_of_the_frame(listed: HighIntermediaryRepresentation.Statements.Declare, handed: List<String>) {
+    var source_name = ""
+    if listed.value and listed.value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        source_name = listed.value.name
+    }
+    fallback handed.contains(listed.name) or handed.contains(source_name)
+    listed.frame_items = 0
+    if not handed.contains(listed.name) {
+        handed.append(listed.name)
+    }
+    if not source_name.is_empty() and not handed.contains(source_name) {
+        handed.append(source_name)
     }
 }
 
