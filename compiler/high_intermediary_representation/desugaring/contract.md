@@ -11,4 +11,5 @@ they can be stored like a desugared file entry. Diagnostics about what the user 
 `variadic_calls.spite`: a call of a function whose last parameter is variadic (`...words: List<String>`), the
 function's own or through a function value, hands the arguments past the fixed ones as one list literal,
 `shout("a", "b")` as `shout(["a", "b"])`, and the variadic parameter is an ordinary `List` parameter from there on:
-nothing after the call's arguments knows it was variadic. The argument count is judged on the written call before.
+nothing after the call's arguments knows it was variadic. The argument count is judged on the written call before. The list
+has no line of its own, so it is made on the call's line and each value is fitted on its own.
