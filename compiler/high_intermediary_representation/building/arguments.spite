@@ -130,7 +130,12 @@ func fitted_plainly(
     var casts = HighIntermediaryRepresentation.Desugaring.ArgumentCasts()
     var plain = casts.plain_argument(argument, given, parameter.parameter_type, context)
     if not plain {
-        return fitted_or_kept(given, parameter)
+        var kept = fitted_or_kept(given, parameter)
+        var converted = casts.converted_argument(argument, given, kept)
+        if argument and converted {
+            context.note_a_plain_form(argument, converted)
+        }
+        return kept
     }
     crash argument
     context.note_a_plain_form(argument, plain)
