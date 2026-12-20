@@ -630,7 +630,8 @@ a written one: `Point.functions["equals"]` and `List<Integer>.functions["equals"
 - A cycle (a ring of nodes, a tree whose children point back at their parent) never loops: a comparison already
   under way between the same two objects on the same thread answers `true`, so two rings are equal when every node
   of one equals the node at the same place in the other. This guard is the one part plain Spite cannot write, so the
-  compiler keeps it around the `equals` of any class that can reach itself, the one it writes and one you write.
+  compiler keeps it around the `equals` of any class that can reach itself, the one it writes and one you write. A
+  text holds only its bytes, so `String`'s `equals` is never guarded.
 - A singleton and an enum compare as they always did: a singleton is one object per value of its arguments, an enum
   by its value.
 - A value typed by a `type` or a union compares through the class it holds: two values of the same class
