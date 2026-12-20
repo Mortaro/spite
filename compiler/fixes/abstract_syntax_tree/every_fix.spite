@@ -1,5 +1,9 @@
 # ../../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
-func fixed(file: AbstractSyntaxTree.Shapes.SourceFile, class_name: String): List<Diagnostics.Problem> {
+func fixed(
+    file: AbstractSyntaxTree.Shapes.SourceFile,
+    class_name: String,
+    questions: Symbols.FileQuestions,
+): List<Diagnostics.Problem> {
     var found = Diagnostics.Report()
     var conversion_walk = AbstractSyntaxTree.Walk(file)
     var conversions = ConversionParameter.Fix()
@@ -22,6 +26,7 @@ func fixed(file: AbstractSyntaxTree.Shapes.SourceFile, class_name: String): List
     found.add_all(made_singletons)
     var load_walk = AbstractSyntaxTree.Walk(file)
     var loads = LoadPath.Fix()
+    loads.questions = questions
     var rewritten_loads = loads.fixed(load_walk, class_name)
     found.add_all(rewritten_loads)
     var constructors = EmptyConstructor.Fix()
@@ -93,23 +98,32 @@ func fix_the_declarations(file: AbstractSyntaxTree.Shapes.SourceFile, class_name
     found.add_all(removed_constructors)
 }
 
-# ../../../../spite_documentation/classes_and_files.md#singletons
-func fixed_with_the_symbols(
+# ../../cache/contract.md#the-fixed-entry
+func fixed_with_the_answers(
+    file: AbstractSyntaxTree.Shapes.SourceFile,
+    class_name: String,
+    questions: Symbols.FileQuestions,
+): List<Diagnostics.Problem> {
+    questions.mark(file)
+    var found = fixed(file, class_name, questions)
+    var walk = AbstractSyntaxTree.Walk(file)
+    var singletons = SingletonBinding.Fix()
+    var bound = singletons.fixed(walk, class_name, questions)
+    bound.each(found.append)
+    var constructions = ConstructorArgument.Fix()
+    var constructions_walk = AbstractSyntaxTree.Walk(file)
+    var hoisted = constructions.fixed(constructions_walk, class_name, questions)
+    hoisted.each(found.append)
+    return found
+}
+
+# ../../cache/contract.md#the-fixed-entry
+func fixed_with_the_tags(
     file: AbstractSyntaxTree.Shapes.SourceFile,
     class_name: String,
     symbols: Symbols.SymbolTable,
 ): List<Diagnostics.Problem> {
-    var singleton_attributes = Symbols.SingletonAttributes(symbols)
-    singleton_attributes.mark(file)
-    var found = fixed(file, class_name)
-    var walk = AbstractSyntaxTree.Walk(file)
-    var singletons = SingletonBinding.Fix()
-    var bound = singletons.fixed(walk, class_name, symbols)
-    bound.each(found.append)
-    var constructions = ConstructorArgument.Fix()
-    var constructions_walk = AbstractSyntaxTree.Walk(file)
-    var hoisted = constructions.fixed(constructions_walk, class_name, symbols)
-    hoisted.each(found.append)
+    var found = List<Diagnostics.Problem>()
     var branches = SameTagBranches.Fix()
     var joined_branches = branches.fixed(file, class_name, symbols)
     joined_branches.each(found.append)
@@ -147,6 +161,7 @@ func regrouped_text(
     text: String,
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     is_generated: Boolean,
+    reading: Compiler.AbstractSyntaxTree,
 ): String {
     var regrouping = Symbols.RegroupedFiles(symbols)
     if not regrouping.may_regroup(class_file.path, is_generated) {
@@ -157,5 +172,5 @@ func regrouped_text(
         return text
     }
     symbols.fixes.note_the_read(class_file.path, text)
-    return symbols.fixes.rewritten(class_file.path, text, tree, problems)
+    return symbols.fixes.rewritten(class_file.path, text, tree, problems, reading)
 }

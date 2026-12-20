@@ -1,0 +1,218 @@
+# ../cache/contract.md#the-checked-entry
+
+var scalars = Model.Scalars()
+var program = Program()
+
+var asked = Cache.Record()
+var marking: SingletonAttributes? = null
+var namespace = ""
+var symbols: SymbolTable
+var path: String
+
+# ../cache/contract.md#the-checked-entry
+func FileQuestions(starting_symbols: SymbolTable, starting_path: String) {
+    symbols = starting_symbols
+    path = starting_path
+}
+
+# ../cache/contract.md#the-checked-entry
+func is_a_singleton(written: String, namespace: String): Boolean {
+    var answer = symbols.is_a_singleton(written, namespace)
+    note("singleton\t{written}\t{namespace}", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-checked-entry
+func find(written: String, namespace: String): Mapping.ClassFile? {
+    var found = symbols.find(written, namespace)
+    var name = name_of(found)
+    asked.add("find\t{written}\t{namespace}", name)
+    return found
+}
+
+# ../cache/contract.md#the-checked-entry
+func may_fix_later(): Boolean {
+    var answer = symbols.may_fix_later(path)
+    note("fixes later\t\t", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-checked-entry
+func may_regroup(): Boolean {
+    var is_generated = symbols.generated_texts.contains(path) or symbols.map.is_implicit(path)
+    var regrouping = RegroupedFiles(symbols)
+    var answer = regrouping.may_regroup(path, is_generated)
+    note("regroups\t\t", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-checked-entry
+func is_a_scalar(name: String): Boolean {
+    var answer = scalars.is_a_scalar(name)
+    note("scalar\t{name}\t", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-checked-entry
+func is_among_the_final_classes(): Boolean {
+    var printed = Outputs.FinalClassesFolder()
+    var segments = path.replace("\\", "/").split("/")
+    crash segments.remove_last()
+    var folder = segments.join("/")
+    var answer = printed.holds(folder)
+    note("final classes\t\t", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-fixed-entry
+func mark(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    look_from(tree)
+    crash marking
+    marking.asked = asked
+    marking.mark(tree)
+}
+
+# ../cache/contract.md#the-fixed-entry
+func mark_from_the_answers(tree: AbstractSyntaxTree.Shapes.SourceFile, questions: List<String>, answers: List<String>) {
+    var marked = Dictionary<String, String>()
+    var index = 0
+    while index < questions.count() {
+        var question = questions[index]
+        var parts = question.split("\t")
+        var answer = answers[index]
+        if parts.count() == 2 and answer {
+            var written = parts[1]
+            marked[written] = answer
+        }
+        index = index + 1
+    }
+    var looking = SingletonAttributes(symbols)
+    var declarations = tree.declarations
+    var place = 0
+    while place < declarations.count() {
+        var declaration = declarations[place]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+            var held = looking.class_held_by(declaration)
+            declaration.holds_a_singleton = not held.is_empty() and marked[held] == "yes"
+        }
+        place = place + 1
+    }
+}
+
+# ../cache/contract.md#the-fixed-entry
+func look_from(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    var looking = SingletonAttributes(symbols)
+    looking.look_from(tree)
+    marking = looking
+    namespace = tree.namespace
+}
+
+# ../cache/contract.md#the-fixed-entry
+func names_a_singleton(written: String): Boolean {
+    crash marking
+    var answer = marking.names_a_singleton(written, namespace)
+    note("singleton\t{written}", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-fixed-entry
+func may_be_a_conversion(written: String, written_in: String): Boolean {
+    var rule = Validators.AbstractSyntaxTree.CallArgument.Validator()
+    var answer = rule.may_be_a_conversion(symbols, written, written_in)
+    note("conversion\t{written}\t{written_in}", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-fixed-entry
+func rewrites_a_load(keyword: String, written: String): Boolean {
+    var answer = false
+    var working = program.working_directory()
+    if working {
+        var rule = Validators.Mapping.RelativeLoad.Validator()
+        rule.keyword = keyword
+        var rewrite = rule.check_a_rewrite(written, path, working)
+        answer = rewrite.is_fixable()
+    }
+    note("load rewrites\t{written}\t{keyword}", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-checked-entry
+func answers_now(questions: List<String>): List<String> {
+    var again = FileQuestions(symbols, path)
+    again.marking = marking
+    again.namespace = namespace
+    var answers = List<String>()
+    var index = 0
+    while index < questions.count() {
+        var question = questions[index]
+        var answer = again.answer_now(question)
+        answers.append(answer)
+        index = index + 1
+    }
+    return answers
+}
+
+func answer_now(question: String): String {
+    var parts = question.split("\t")
+    if parts.count() == 2 {
+        crash parts[0] == "singleton"
+        var marked = parts[1]
+        var is_marked = names_a_singleton(marked)
+        return yes_or_no(is_marked)
+    }
+    crash parts.count() == 3
+    var kind = parts[0]
+    var written = parts[1]
+    var written_in = parts[2]
+    if kind == "singleton" {
+        var is_one = is_a_singleton(written, written_in)
+        return yes_or_no(is_one)
+    }
+    if kind == "find" {
+        var found = find(written, written_in)
+        return name_of(found)
+    }
+    if kind == "conversion" {
+        var converts = may_be_a_conversion(written, written_in)
+        return yes_or_no(converts)
+    }
+    if kind == "load rewrites" {
+        var rewrites = rewrites_a_load(written_in, written)
+        return yes_or_no(rewrites)
+    }
+    if kind == "fixes later" {
+        var fixes = may_fix_later()
+        return yes_or_no(fixes)
+    }
+    if kind == "regroups" {
+        var regroups = may_regroup()
+        return yes_or_no(regroups)
+    }
+    if kind == "final classes" {
+        var is_final = is_among_the_final_classes()
+        return yes_or_no(is_final)
+    }
+    crash kind == "scalar"
+    var is_a_number = is_a_scalar(written)
+    return yes_or_no(is_a_number)
+}
+
+func note(question: String, answer: Boolean) {
+    var written = yes_or_no(answer)
+    asked.add(question, written)
+}
+
+func name_of(found: Mapping.ClassFile?): String {
+    if found {
+        return "{found.namespace}.{found.simple_name}"
+    }
+    return ""
+}
+
+func yes_or_no(answer: Boolean): String {
+    if answer {
+        return "yes"
+    }
+    return "no"
+}
