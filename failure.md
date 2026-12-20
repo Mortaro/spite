@@ -110,7 +110,7 @@ var console = Console()
 func NullableNarrowing() {
     report_health()
     var name = find_name(false)
-    if name {
+    if name is String {
         console.print("found", name)
     } else {
         console.print("missing")
@@ -340,7 +340,7 @@ var console = Console()
 
 func ShadowingDoc() {
     var first_line = read_first_line("  spite\nsecond  ")
-    crash first_line
+    crash first_line is String
     console.print("[{first_line}]")
 }
 
@@ -631,7 +631,7 @@ func AssertGuard() {
 
 func report(index: Integer) {
     var name = name_at(index)
-    fallback name
+    fallback name is String
     console.print(index, name)
 }
 
@@ -934,13 +934,13 @@ func try_get_name(): String? {
 
 func announce() {
     var maybe_name = try_get_name()
-    if maybe_name {
+    if maybe_name is String {
         console.print(maybe_name)
     }
 }
 ```
 
-The compiler writes the file as below and says `fixed: ...; wrote 'fallback maybe_name' and moved the code it ran left`:
+The compiler writes the file as below and says `fixed: ...; wrote 'fallback maybe_name is String' and moved the code it ran left`:
 
 ```gdscript title=terminal_if_fixed/terminal_if_fixed.spite entry
 var console = Console()
@@ -956,7 +956,7 @@ func try_get_name(): String? {
 
 func announce() {
     var name = try_get_name()
-    fallback name
+    fallback name is String
     console.print(name)
 }
 ```
