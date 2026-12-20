@@ -1123,9 +1123,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   only its taken branch; only what survives is compiled
   ([metaprogramming.md](../spite_documentation/metaprogramming.md)).
 - **Buys**: generic code compiles only the branch its class takes.
-- **Missing**: `function_waits` and `function_writes_parameter` are answered after every function is built, so both
-  branches are built and checked (D673), and the high pass `answered_facts` then keeps only the taken one; a codegen number compared with a literal folds only when one side is a
-  call. `x and $flag` and `x or $flag` fold whatever `x` is (in
+- **Missing**: a codegen number compared with a literal folds only when one side is a call. `function_waits`,
+  `function_writes_parameter` and `is_stateful` keep one branch since D4875 (see
+  [An if on a late answer builds only the branch it keeps](#an-if-on-a-late-answer-builds-only-the-branch-it-keeps)). `x and $flag` and `x or $flag` fold whatever `x` is (in
   plain code a condition that folds is refused, D1746): one
   that only reads names, attributes and tests is left out (D1143), and one that calls something is run on its own,
   once, before the statement, and its answer dropped (D1513).
@@ -1847,9 +1847,11 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Lives in**: the speed proof `proofs/lists_in_the_frame`, run on the high representation after the acceptance
   proofs, which records on the list's declaration (and on a name that only holds it) how many items it holds
   (`Declare.frame_items`); the lowering lays out what was recorded. A name declared twice in one function is never
-  placed in the frame.
+  placed in the frame. The proof runs before the cleaning passes, so a pass that hands such a list to a call takes it
+  back out: a loop run in bands passes every list it reads to its band functions, which read a list object, so the
+  banded loops pass clears `frame_items` on those lists and on the names that hold them, and they are made on the heap.
 - **Checked by**: tests/frame_lists, tests/frame_lists_of_decimals, tests/variadic_answers_in_frame,
-  tests/text_building (output only).
+  tests/text_building (output only), tests/band_passes_read_a_list_the_frame_would_hold.
 
 ### A list its callee only walks is never made
 
@@ -3095,9 +3097,12 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   pass on a fresh object whose caches are fresh and whose other attributes are shared: it may write the singleton's
   attributes, its caches and what it makes, and read files; it may not write what a cache already held or anything
   else. Every other attribute it writes is written before it is read by whatever calls the singleton from outside, so
-  no call sees what another left. The pass hands it nothing of its own (each argument is a number or shared). The
-  answer for a key is then the same whichever band asks first, and the bands reach the singleton, so it takes its lock
-  and two bands never run its functions at once.
+  no call sees what another left. The pass hands it nothing of its own that can change: each argument is a number,
+  shared, or a text the pass made (a text never changes, and the singleton may keep it as a key, so its class is
+  counted as one other threads hold). A singleton the function makes for itself (the system's, reached when it reads
+  a file) is guarded as one the pass makes: the loop runs in bands only once it exists. The answer for a key is then
+  the same whichever band asks first, and the bands reach the singleton, so it takes its lock and two bands never run
+  its functions at once.
 - **Buys**: bands for passes that ask a memo, as the compiler's lookups do.
 - **Missing**: a copy of the cache per band when it holds only plain values (no lock); a miss whose work has effects
   outside the singleton, such as the content cache's notes (D4909 notes the limit: logged in-order replay would put
@@ -3105,7 +3110,29 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Falls back**: the call is studied as any other, so a write into the singleton refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/memo_singletons.spite`, `owned/writes.spite`
   (`is_a_memo_call`).
-- **Checked by**: tests/band_passes_ask_a_memo_and_read_files, which lands with the rest of spite_compiler#788: today the memo refuses a text the band made, so this pass still runs in order.
+- **Checked by**: tests/band_passes_ask_a_memo_and_read_files.
+
+### A list the function made is appended to by chunks
+
+- **Status**: built for loops over a list's positions (spite_compiler#788, D4911).
+- **Rule**: a pass may append to a list held by a local of the function around the loop when that local is declared
+  once, made there with no arguments and never assigned again, every read of it in the function is the receiver of
+  one of the list's own functions other than `subscribe` (so it is never handed anywhere), and every read of it in
+  the loop is the receiver of `append`. Nothing but the loop can reach the list, and the loop only appends. Each
+  chunk a band takes appends to a list of its own, kept by the chunk's place in a table; after the join the chunks'
+  lists are appended in place order, which is the order running in order appends in. A loop run in order (one band,
+  chunks of no size) is handed the list itself. A list given as a parameter, or held by a local the function did not
+  make, may be appended to the same way when the loop only appends to it and the function never assigns the local;
+  then any list of its type the passes read could be it, so every such read must be of a list a pass made, or of a
+  place outside the loop (a local, `this` or an attribute of one that no pass writes), and at run time the loop runs
+  as one band when one of those places holds the very list it appends to (D4912). The check that each object is
+  held once, which runs before the tables are made, is not handed the tables.
+- **Buys**: bands for loops that gather texts or objects into a list.
+- **Missing**: lists held by attributes; appends made by a function the pass calls.
+- **Falls back**: the append is studied as any write into a list the pass does not own, and refuses the band.
+- **Lives in**: `high_optimization_passes/banded_loops/parted_lists.spite`, `chunked_appends.spite`,
+  `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
+- **Checked by**: tests/band_passes_append_to_a_list_their_function_made.
 
 ### A call that only changes a singleton waits for the join
 

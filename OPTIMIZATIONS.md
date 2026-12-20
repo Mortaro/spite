@@ -3928,7 +3928,9 @@ attributes it reads itself, the values its report shows: the text it builds is i
 `Spite.Fault` runs after `Spite.Fault.crashed` has claimed the crash gate, when no other thread runs on
 ([the first crash stops every thread](#the-first-crash-stops-every-thread)). So a `crash` after a started call's
 answer is read, or one inside a library function the piece reaches, no longer holds it in place. The site waits in place when one side writes what the other reads or
-writes, or both use files or the console. The frame loop's own functions keep the rule from before D4941: what they do
+writes, or both use files or the console. `Program.sleep` reaches nothing either side counts: it waits for a while and
+touches only what it makes for the system, which on Linux is the two `Buffer`s it hands to `nanosleep`, so a frame's
+own sleep after a piece never holds it (spite_compiler#962). The frame loop's own functions keep the rule from before D4941: what they do
 after a call on another object sees its changes once its waits end. A held site uncuts the paths through it, so a
 site that waited only through it now waits in place: the hazards are checked again, with the waits settled anew,
 until no site is held (`FrameStarts.hold_the_hazards`), and a site is never started before its hazards are checked.

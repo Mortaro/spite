@@ -3,7 +3,8 @@
 What the compiler changes in a program's own files instead of refusing them, and the restart that follows.
 
 - `fixes.spite`: the writer, `Fixes.Fixes`; its `run` writes each file a fix changed through `printers/spite` and restarts
-  the compile on the fixed files. It keeps the text the compile first read of each file it may write (`note_the_read`),
+  the compile on the fixed files. When no file would change and nothing moves, `Validators.CommandLine.FixThatChangesNothing`
+  answers each fix as a mistake and the compile stops there once, instead of restarting into the same fixes (#958). It keeps the text the compile first read of each file it may write (`note_the_read`),
   and `save` reads the file again just before writing: a file that no longer holds that text was edited meanwhile, so
   `Validators.CommandLine.UnchangedFile` answers a note, the file is left as it is, its `fixed:` lines are not told, and
   the compile restarts to read it again (D3341); a file with no read text kept is never written, and the compile

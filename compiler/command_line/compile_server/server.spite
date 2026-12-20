@@ -288,7 +288,7 @@ func answered_about_its_rest(connection: Tcp.Connection, quick: QuickReload, wor
         said = words[1]
     }
     if asking == "quiet" and resting and said == rests.to_string() {
-        if keeps_the_build {
+        if keeps_the_build and still_holds_the_kept_build(launch, log_path) {
             write_the_whole_build(quick, launch, log_path)
         }
         launch.append_a_line(log_path, "ended after a quiet while with no program (rest {rests})")
@@ -305,6 +305,17 @@ func answered_about_its_rest(connection: Tcp.Connection, quick: QuickReload, wor
     var busy = ["busy"]
     write_every_line(connection, busy)
     return true
+}
+
+# ../../../DEVELOPMENT_BUILDS.md#the-kept-build-is-written-whole
+func still_holds_the_kept_build(launch: Launch, log_path: String): Boolean {
+    var kept_build = KeptBuild(command_line)
+    var on_disk = kept_build.mark()
+    if on_disk == kept_build_mark {
+        return true
+    }
+    launch.append_a_line(log_path, "left the kept build alone: a later build wrote it since")
+    return false
 }
 
 # ../../../DEVELOPMENT_BUILDS.md#the-kept-build-is-written-whole

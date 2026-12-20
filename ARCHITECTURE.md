@@ -966,6 +966,19 @@ took the fault, so a fault inside a foreign call is reported with the foreign fu
 answers too (a code it does not watch), the signal's default comes back and the instruction faults again, so the
 kernel ends the program as it would have.
 
+#### The heap of a Linux build
+
+`HeapAlloc`, `HeapFree` and `HeapReAlloc` keep a heap of their own (spite_compiler#845): the small block allocator
+takes its large blocks from them (over 1016 bytes), as the lowering does for its own tables (the pending frees, the trial
+deletion's sets, the singletons kept to the end). A block keeps 16 bytes before it: its size class and the bytes
+asked. A block of at most 256 KiB, header included, is rounded up to a power of two from 32 bytes. It comes from a
+free list of its class (`heap.blocks`, one lock for the lists) or is cut from a 4 MiB chunk mapped at once; a freed
+block goes back on its list and is used again, so a program maps a chunk now and then instead of a page for every
+block (a release build of a small program made 828,000 `mmap` and `munmap` pairs before). A larger block is mapped
+alone and unmapped when freed. Every block is zeroed when it is taken, as mapped pages are, and a block grown in its
+place zeroes what it gains, so a program reads the same bytes it read when every block was mapped. A block resized
+within its class stays where it is.
+
 ## What the compiler writes itself
 
 `Concurrent`, `Parallel` and their scheduler are not Spite classes: the lowering writes them as low functions
