@@ -118,6 +118,33 @@ func is_copied_for_its_answer(given: Model.Type, parameter: Model.ParameterModel
     return false
 }
 
+# ../desugaring/contract.md#an-argument-cast-is-its-plain-call
+func fitted_plainly(
+    argument: Compiler.Expression?,
+    given: Compiler.Value,
+    parameter: Model.ParameterModel,
+): Compiler.Value {
+    if typed_names.contains(parameter.name) {
+        return fitted_or_kept(given, parameter)
+    }
+    var casts = HighIntermediaryRepresentation.Desugaring.ArgumentCasts()
+    var plain = casts.plain_argument(argument, given, parameter.parameter_type, context)
+    if not plain {
+        return fitted_or_kept(given, parameter)
+    }
+    crash argument
+    context.note_a_plain_form(argument, plain)
+    var fitting = Fitting(context, values)
+    var outer_written = context.prebuilt_written
+    var outer_value = context.prebuilt_value
+    context.prebuilt_written = argument
+    context.prebuilt_value = given
+    var value = fitting.fitted_value_of(plain, parameter.parameter_type)
+    context.prebuilt_written = outer_written
+    context.prebuilt_value = outer_value
+    return value
+}
+
 func fitted_or_kept(given: Compiler.Value, parameter: Model.ParameterModel): Compiler.Value {
     var fitting = Fitting(context, values)
     var typed = TypedCopies(context, values)
@@ -187,7 +214,7 @@ func arguments_for(
             )
             context.tell(passed_function_answer)
         }
-        var value = fitted_or_kept(given, parameter)
+        var value = fitted_plainly(argument, given, parameter)
         var folded_keys = Folded.Keys(context, values)
         folded_keys.check_a_passed_map(value, shown)
         arguments.append(value)

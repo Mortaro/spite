@@ -24,3 +24,14 @@ value builder (`building/statements.spite`, `build_a_failure_branch`).
 function's own or through a function value, hands the arguments past the fixed ones as one list literal,
 `shout("a", "b")` as `shout(["a", "b"])`, and the variadic parameter is an ordinary `List` parameter from there on:
 nothing after the call's arguments knows it was variadic. The argument count is judged on the written call before.
+
+## An argument cast is its plain call
+
+`argument_casts.spite`: an argument that its parameter casts to text (`show(index)` with `show(text: String)` and an
+`Integer` index) is the call `index.to_string()`, marked as the compiler's, which the builder builds in its place
+(`building/arguments.spite`, the argument already built standing for itself, `Context.prebuilt_written`). The
+written argument and its plain form are kept for the copy being built (`Context.plain_form_of`), so a rule that reads
+call shapes reads the cast: the loop rule (`validators/high_intermediary_representation/template_walk`), asked once
+the loop's body is built, sees `show(index.to_string())`, which does more than hand each number over, and leaves the
+loop as written (spite_compiler#966). A fix keeps writing the autocast (`show(index)`, D5054): the plain form is
+never printed.
