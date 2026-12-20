@@ -128,6 +128,15 @@ No test writes where a compiler sits, nor a command of one system's shell: folde
 removed with `Directory` and `File`, and a built program is run by the path its build wrote, so the test runs on Windows
 and on Linux alike.
 
+### A rule is checked in every function
+
+A build refuses and fixes only what the program reaches; `--check` checks every function, called or not
+(spite_compiler#872, D4540). A `conformance/` test or a program of the documentation shows a rule, which holds in a
+function nothing calls too, and it is built, so the runner compiles it with `SPITE_CHECKS_EVERY_FUNCTION=true` set,
+which makes that build check every function as `--check` does (`every_function_checked`). A `tests/` program is
+compiled without it, as a program is. The variable is a bridge for this runner alone: it lasts only until #872
+part 4 names the flag that validates the whole codebase, which then replaces it here.
+
 ### The same answers in both builds
 
 A development build may be slower or faster than a release build, never answer differently (D4530,
@@ -181,6 +190,16 @@ fails one test and never stops the run. Each test runs in a process of its own, 
 A runner keeps what its tests print in a folder of its own, `.spite/runner/<process id>`, removed when it finishes,
 so two runners can share a checkout as long as they do not run the same test at once (a test's copy and its
 `.spite/build` are shared).
+
+### A suite runs what may fail first
+
+A run of every test (no `--tests`, `--failed` or `--both` list) still runs them all, with the same summary and
+counts, but starts with the tests most likely to fail: those that failed in the last whole run (kept in
+`.suite_failed.txt`, or `.suite_failed_for_linux.txt` for `--linux`, beside `.suite_cache` and ignored by git), then
+the `tests/` and `conformance/` folders this checkout changes against `master` (`git diff --name-only master` and the
+files git does not track yet), then the rest. Each failure is printed as soon as its test ends, so a broken landing
+shows within minutes. `runner/suite_on_linux.sh` builds in the same order, keeps its own `.suite_failed_on_linux.txt`,
+and prints each failed build as it happens.
 
 ### One cache for every test
 
