@@ -139,28 +139,22 @@ func arguments_for(
 ): List<Compiler.Value> {
     var collections = Collections(context, values)
     var arguments = List<Compiler.Value>()
-    var last = parameters.last()
-    var is_variadic = false
-    if last {
-        is_variadic = last.is_variadic
-    }
-    var fixed_count = parameters.count()
-    if is_variadic {
-        fixed_count = fixed_count - 1
-    }
     var argument_count = Validators.HighIntermediaryRepresentation.ArgumentCount.Validator()
     var argument_count_answer = argument_count.check_a_call(context, shown, parameters, written)
     context.tell(argument_count_answer)
+    var desugaring = HighIntermediaryRepresentation.Desugaring.VariadicCalls()
+    var plain = desugaring.plain_arguments(parameters, written)
+    var fixed_count = parameters.count()
     var passed_function = Validators.HighIntermediaryRepresentation.PassedFunction.Validator()
     var fitting = Fitting(context, values)
     var index = 0
     var call_line = context.line
     while index < fixed_count {
-        var argument = written[index]
+        var argument = plain[index]
         var parameter = parameters[index]
         crash parameter
         context.line = line_of_an_argument(argument, call_line)
-        var given = values.value_of(argument, parameter.parameter_type)
+        var given = given_value_of(argument, parameter, collections)
         var given_type = given.value_type
         var wanted_type = parameter.parameter_type
         var passed_function_answer = passed_function.check_a_nullable_answer(
@@ -200,17 +194,21 @@ func arguments_for(
         context.line = call_line
         index = index + 1
     }
-    if is_variadic {
-        crash last
-        if typed_names.contains(last.name) {
-            var gathered_by_class = collections.gathered_list_by_class(last.parameter_type, written, fixed_count)
-            arguments.append(gathered_by_class)
-        } else {
-            var gathered = collections.gathered_list(last.parameter_type, written, fixed_count)
-            arguments.append(gathered)
-        }
-    }
     return arguments
+}
+
+# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+func given_value_of(
+    argument: Compiler.Expression?,
+    parameter: Model.ParameterModel,
+    collections: Collections,
+): Compiler.Value {
+    var is_gathered = parameter.is_variadic and typed_names.contains(parameter.name)
+    if is_gathered and argument.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        var no_start = 0
+        return collections.gathered_list_by_class(parameter.parameter_type, argument.entries, no_start)
+    }
+    return values.value_of(argument, parameter.parameter_type)
 }
 
 # ../../../../spite_documentation/markup.md#positions
