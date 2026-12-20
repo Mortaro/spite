@@ -8,8 +8,6 @@ enum Kind {
     'typed_line'
 }
 
-var program = Program()
-
 var kind: Kind = 'release'
 var holds = false
 var swaps = false
@@ -47,12 +45,6 @@ func BuildPlan(flags: Dictionary<String, String>) {
 }
 
 # ../../DEVELOPMENT_BUILDS.md#the-rule
-# ../../DEVELOPMENT_BUILDS.md#a-test-asks-for-every-function-to-be-checked
-func is_a_rule_test(): Boolean {
-    var asked = program.environment("SPITE_CHECKS_EVERY_FUNCTION")
-    return asked == "true"
-}
-
 func decide(flags: Dictionary<String, String>) {
     var serves_a_port = port_is_served(flags)
     var asks_for_a_session = flags["repl"] == "true" or serves_a_port
@@ -65,7 +57,7 @@ func decide(flags: Dictionary<String, String>) {
     follows_the_compared_flows = not holds
     leaves_replaced_defaults_uncompared = not holds
     is_lowered = flags["check"] != "true"
-    checks_every_function = not is_lowered or is_a_rule_test()
+    checks_every_function = not is_lowered or flags["checks_every_function"] == "true"
     translates_alone = is_lowered and swaps
     var asks_for_code = flags.contains("reload_at") or flags.contains("compile_server")
     reloads = asks_for_code and flags["writes_the_start"] != "true"
