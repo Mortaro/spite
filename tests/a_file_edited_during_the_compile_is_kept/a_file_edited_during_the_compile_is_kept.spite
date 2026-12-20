@@ -11,7 +11,7 @@ func AFileEditedDuringTheCompileIsKept() {
     write_the_program("{folder}/edited.spite", "first", "   ")
     write_the_program(".spite/edited_by_an_editor.txt", "second", "")
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler is String
     var arguments = ["--check", "--release"]
     var checking = Process(compiler, arguments)
     checking.working_directory = folder
@@ -20,7 +20,7 @@ func AFileEditedDuringTheCompileIsKept() {
     var checked_code = checking.run()
     crash checked_code
     var errors = checking.read_errors_as_string()
-    crash errors
+    crash errors is String
     var noted = errors.contains(
         "edited.spite: note: it changed while it was being compiled, so it is left as it is and the program is read again",
     )
@@ -30,7 +30,7 @@ func AFileEditedDuringTheCompileIsKept() {
     crash entry_path
     var entry = File(entry_path)
     var text = entry.read_as_string()
-    crash text
+    crash text is String
     var kept = text.contains("\"second\"")
     var first_gone = not text.contains("\"first\"")
     console.print("the edit is kept", kept, "the old text is gone", first_gone)

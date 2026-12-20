@@ -9,7 +9,7 @@ func AnEntryFileThatCannotBeReadIsNamed() {
     remove_a_file("{folder}/unread_entry.spite.moved")
     write_a_file("{folder}/unread_entry.spite", "func UnreadEntry() \{\n}\n")
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler is String
     var arguments = ["--check", "--release"]
     var checking = Process(compiler, arguments)
     checking.working_directory = folder
@@ -18,7 +18,7 @@ func AnEntryFileThatCannotBeReadIsNamed() {
     var checked_code = checking.run()
     crash checked_code
     var errors = checking.read_errors_as_string()
-    crash errors
+    crash errors is String
     var named = errors.contains("the entry file '") and errors.contains("unread_entry.spite' was listed in its folder but could not be read")
     var stopped = errors.contains("the program stopped")
     console.print("refused", checked_code != 0, "named", named, "stopped", stopped)

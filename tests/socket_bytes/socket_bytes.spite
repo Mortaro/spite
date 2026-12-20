@@ -44,7 +44,7 @@ func SocketBytes() {
     console.print("client received:", received_count, second)
     crash peer.write_line("hello over the wire")
     var line = client.read_line()
-    crash line
+    crash line is String
     console.print("client read the line:", line)
     var not_text = Buffer()
     not_text.append(_invalid_utf8_byte)
@@ -52,11 +52,11 @@ func SocketBytes() {
     crash peer.write_buffer(not_text)
     crash peer.write_line("after it")
     var refused = client.read_line()
-    if not refused {
+    if not refused is String {
         console.print("a line that is not UTF-8 is null, open:", not client.closed)
     }
     var following = client.read_line()
-    crash following
+    crash following is String
     console.print("then the next line:", following)
     client.close()
     var after = peer.read_as_buffer()
@@ -64,7 +64,7 @@ func SocketBytes() {
         console.print("peer closed:", peer.closed)
     }
     var last_line = peer.read_line()
-    if not last_line {
+    if not last_line is String {
         console.print("no line after the close")
     }
     peer.close()

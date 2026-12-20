@@ -17,7 +17,7 @@ func compile_while_an_editor_saves(mode: String) {
     write_the_program("{folder}/saved.spite", "first", "   ")
     write_the_program(".spite/saved_by_an_editor.txt", "second", "")
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler is String
     var arguments = [mode]
     if mode == "--hot-reload" {
         arguments.append("--build")
@@ -31,14 +31,14 @@ func compile_while_an_editor_saves(mode: String) {
     var compiled_code = compiling.run()
     crash compiled_code
     var errors = compiling.read_errors_as_string()
-    crash errors
+    crash errors is String
     var noted = errors.contains("saved.spite: note: it changed while it was being compiled, so it is left as it is")
     var formatted = errors.contains("formatted ")
     var entry_path: Path? = "{folder}/saved.spite"
     crash entry_path
     var entry = File(entry_path)
     var text = entry.read_as_string()
-    crash text
+    crash text is String
     var kept = text.contains("\"second\"") and not text.contains("\"first\"")
     console.print(
         mode,
