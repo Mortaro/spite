@@ -124,6 +124,45 @@ func check_an_answered_class_test(
             return answer_for_the_replaced_if(context, site, statement, holds)
         }
     }
+    if holds_a_narrowed_test(context, site) {
+        return answer_for_a_narrowed_test(context, site)
+    }
+    return mistake_of(context, site)
+}
+
+# ../../../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
+func holds_a_narrowed_test(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.CheckSite,
+): Boolean {
+    crash site.source is String
+    var shown = context.shown(site.checked_type)
+    fallback shown == site.source and site.check is String
+    var held = ["crash {site.whole_test}", "fallback {site.whole_test}"]
+    var index = 0
+    while index < site.block.count {
+        var statement = site.block[index]
+        if statement.line == site.line and is_one_of(statement, held) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func answer_for_a_narrowed_test(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.CheckSite,
+): Validators.Answer {
+    var tree = sites.tree_of(context)
+    if tree and sites.is_fixed_already(context, site.line) {
+        return Validators.Answer()
+    }
+    if tree {
+        var removable = Validators.Answer()
+        removable.fix = "remove the check"
+        return removable
+    }
     return mistake_of(context, site)
 }
 

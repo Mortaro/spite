@@ -27,7 +27,11 @@ func fixed_a_class_test(
     var answer = rule.check_an_answered_class_test(context, site)
     fallback answer.is_fixable
     var statement = rule.if_at_the_site(site)
-    crash statement
+    if not statement {
+        var checks = Fixes.AfterBuilding.ProvenCheck.Fix()
+        checks.removed_a_narrowed_test(context, site)
+        return
+    }
     crash site.source is String
     var shown = context.shown(site.checked_type)
     var holds = shown == site.source
