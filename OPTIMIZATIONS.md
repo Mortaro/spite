@@ -3964,6 +3964,10 @@ hazard only where its caller hands it a value read from one of those attributes.
 wait matched any attribute the callee wrote: on Linux, where turning a text into an `IpAddress` reads the hosts
 file (a wait), `Tcp.Client.connect(address, port)` from a frame loop held every started call of the class because
 `port` "could become" `_connection`, and tests/frame_helper_thread_waits deadlocked on its own file lock.
+An attribute is matched with its class, not only its name (spite_compiler#962). On Linux, a call handed the
+text `Machine.in_a_text` builds from `name` across a wait reaches `DynamicLibrary.Export`'s constructor, which
+writes the export's own `name`, so the machine was held in place and tests/state_machine_keeps_written_order
+printed false.
 
 ## A read from a known object cannot fault, and goes when nothing reads it
 
