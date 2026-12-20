@@ -148,7 +148,7 @@ func _asked_of(server: IpAddress, record_type: Integer): List<IpAddress>? {
     var server_length = server._system_address_length(as_ipv6)
     var answers: List<IpAddress>? = null
     var attempt = 0
-    while attempt < 2 and not answers {
+    while attempt < 2 and not answers is List<IpAddress> {
         var question_size: Long = question.filled_bytes
         var sent = system.send_to(socket, question, question_size, 0, server_address, server_length)
         fallback sent > 0
@@ -164,7 +164,7 @@ func _asked_of(server: IpAddress, record_type: Integer): List<IpAddress>? {
             var received = system.receive(socket, room, room_size, 0, nothing, nothing)
             if received > 12 {
                 var received_count: Integer? = received
-                crash received_count
+                crash received_count is Integer
                 room._take_written(received_count)
                 answers = _answers_in(room, record_type)
             }
@@ -183,7 +183,7 @@ func _name_question(record_type: Integer): Buffer {
         var value = header[index]
         crash value is Integer
         var narrow: UnsignedShort? = value
-        crash narrow
+        crash narrow is UnsignedShort
         question.append_unsigned_short_big_endian(narrow)
         index = index + 1
     }
@@ -194,7 +194,7 @@ func _name_question(record_type: Integer): Buffer {
         var label_length = label.length
         if label_length > 0 and label_length < 64 {
             var length_byte: Byte? = label_length
-            crash length_byte
+            crash length_byte is Byte
             question.append(length_byte)
             question.append_string(label)
         }
@@ -202,7 +202,7 @@ func _name_question(record_type: Integer): Buffer {
     }
     question.append(0)
     var narrow_type: UnsignedShort? = record_type
-    crash narrow_type
+    crash narrow_type is UnsignedShort
     question.append_unsigned_short_big_endian(narrow_type)
     var internet_class: UnsignedShort = 1
     question.append_unsigned_short_big_endian(internet_class)

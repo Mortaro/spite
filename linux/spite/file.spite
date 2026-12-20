@@ -101,14 +101,14 @@ func _tell(handle: Long): Long {
 
 func _read_bytes(count: Long, handle: Long): Buffer? {
     var counted: Integer? = count
-    fallback counted
+    fallback counted is Integer
     var file: Integer? = handle - 1
-    crash file
+    crash file is Integer
     var whole = Buffer(counted)
     var first = _read_into(file, whole, count)
     fallback first >= 0
     var got: Integer? = first
-    crash got
+    crash got is Integer
     whole._take_written(got)
     var ended = false
     while got < counted and not ended {
@@ -121,7 +121,7 @@ func _read_bytes(count: Long, handle: Long): Buffer? {
             ended = true
         } else {
             var more_count: Integer? = more
-            crash more_count
+            crash more_count is Integer
             chunk._take_written(more_count)
             whole.append_buffer(chunk, 0, more_count)
             got = got + more_count
@@ -140,7 +140,7 @@ func _read_into(file: Integer, room: Buffer, size: Long): Long {
 
 func _write_from(room: Buffer, bytes: Long, handle: Long): Long {
     var file: Integer? = handle - 1
-    crash file
+    crash file is Integer
     return _write_all(file, room, bytes)
 }
 
@@ -154,7 +154,7 @@ func _write_all(file: Integer, room: Buffer, bytes: Long): Long {
     while total < bytes {
         var start: Integer? = total
         var left: Integer? = bytes - total
-        crash start and left
+        crash start is Integer and left is Integer
         var rest = room.read_buffer_at(start, left)
         crash rest is Buffer
         var rest_size: Long = left
@@ -170,7 +170,7 @@ func _write_all(file: Integer, room: Buffer, bytes: Long): Long {
 
 func _write_text(text: String, handle: Long): Long {
     var file: Integer? = handle - 1
-    crash file
+    crash file is Integer
     var length: Long = text.length
     var written = _system.write_text(file, text, length)
     if written == length {

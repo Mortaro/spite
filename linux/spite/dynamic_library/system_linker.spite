@@ -180,7 +180,7 @@ func _write_the_thread_code(knows_the_sequence: Boolean) {
     }
     var filling_count = filling.filled_bytes
     var skipped: Byte? = filling_count
-    crash skipped
+    crash skipped is Byte
     code.append(skipped)
     code.append_buffer(filling, 0, filling_count)
     _append_hex(code, "BF 02 10 00 00 4C 89 EE B8 9E 00 00 00 0F 05 C7 03 00 00 00 00 4C 89 E8 41 5D 41 5C 5B C3")
@@ -193,7 +193,7 @@ func _write_the_thread_code(knows_the_sequence: Boolean) {
     _append_hex(releasing, "4C 89 EF BE 01 00 00 00 FF 53 28 BF 02 10 00 00 31 F6 B8 9E 00 00 00 0F 05 C7 03 00 00 00 00")
     var releasing_count = releasing.filled_bytes
     var released: Byte? = releasing_count
-    crash released
+    crash released is Byte
     code.append(released)
     code.append_buffer(releasing, 0, releasing_count)
     _append_hex(code, "41 5D 41 5C 5B C3")
@@ -220,7 +220,7 @@ func _append_hex(code: Buffer, hex: String) {
         var low = _hex_digits.index_of(low_digit)
         crash high is Integer and low is Integer
         var value: Byte? = high * 16 + low
-        crash value
+        crash value is Byte
         code.append(value)
         index = index + 1
     }
@@ -780,7 +780,7 @@ func _whole_file(path: String): Buffer? {
         reading_call.arguments["size"] = chunk_size
         var got: Long = reading_call.call()
         var counted: Integer? = got
-        if counted and counted > 0 {
+        if counted is Integer and counted > 0 {
             room._take_written(counted)
             whole.append_buffer(room, 0, counted)
         } else {
@@ -813,7 +813,7 @@ func _text_at(address: Long): String {
 
 func _whole(value: Long): Integer {
     var whole: Integer? = value
-    crash whole
+    crash whole is Integer
     return whole
 }
 
@@ -866,6 +866,6 @@ func _bytes_at(address: Long, size: Integer): Buffer {
     var memory: DynamicLibrary.CMemory = pointer
     memory.size = size
     var bytes: Buffer? = memory
-    crash bytes
+    crash bytes is Buffer
     return bytes
 }

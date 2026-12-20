@@ -174,7 +174,7 @@ func _whole_file(path: String): Buffer? {
         reading_call.arguments["size"] = chunk_size
         var got: Long = reading_call.call()
         var counted: Integer? = got
-        if counted and counted > 0 {
+        if counted is Integer and counted > 0 {
             room._take_written(counted)
             whole.append_buffer(room, 0, counted)
         } else {
@@ -459,7 +459,7 @@ func _relocated(
             value = _address_of(symbol, bias, symbol_table, names, dependencies)
         }
         if kind != _no_relocation {
-            fallback value
+            fallback value is Long
             var cell = _bytes_at(bias + offset, 8)
             cell.write_long_little_endian_at(0, value)
         }
@@ -536,7 +536,7 @@ func _table_of(symbol_table: Buffer, symbol_count: Integer, bias: Long, names_at
 
 func _whole(value: Long): Integer {
     var whole: Integer? = value
-    crash whole
+    crash whole is Integer
     return whole
 }
 
@@ -611,6 +611,6 @@ func _bytes_at(address: Long, size: Integer): Buffer {
     var memory: DynamicLibrary.CMemory = pointer
     memory.size = size
     var bytes: Buffer? = memory
-    crash bytes
+    crash bytes is Buffer
     return bytes
 }
