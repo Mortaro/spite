@@ -659,6 +659,11 @@ func call_a_filler(
         lowering.switch_to(next)
         return
     }
+    if walks_nothing(filler, target) {
+        lowering.jump_to(after)
+        lowering.switch_to(next)
+        return
+    }
     var own = receiver
     var is_boxed = filler.kind == 'scalar' or filler.kind == 'enumeration' or filler.is_a_walked_name
     if is_boxed {
@@ -723,6 +728,12 @@ func call_a_filler(
     lowering.emit(called)
     lowering.jump_to(after)
     lowering.switch_to(next)
+}
+
+# ../../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
+func walks_nothing(filler: Model.Type, target: Integer): Boolean {
+    var holds_only_its_text = filler.kind == 'enumeration' or filler.is_a_walked_name
+    return holds_only_its_text and target < 0
 }
 
 # ../../../../spite_documentation/functions_and_operators.md#every-class-has-equals
