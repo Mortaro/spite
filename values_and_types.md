@@ -856,8 +856,8 @@ text of one value.
 A value whose class is known only as the program runs, a `T?` of a `type` or a value reflection reads
 (`"{attribute.value}"`), goes through the compiler's `Printable`: a value is `Printable` when `String(from:)`
 exists for its class, and a null shows `null` through `String(from: Null)`. A class without one is refused where it
-reaches the hole: `'Crate' does not fit type 'Printable': it has no function 'to_string'`. Write its
-`String(from:)` first.
+reaches the hole: `'Crate' does not fit type 'Printable': a value shows as text through String(from: Crate), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program`.
+Write its `String(from:)` first.
 
 #### A hole on a nullable value shows null
 

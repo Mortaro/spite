@@ -267,7 +267,8 @@ corners 4
 A value held as a `type` walks the attributes of the class it holds the same way: `value.attributes.each(visit)`,
 with `value` typed by a `type`, a parameter or a value narrowed by `value.class.satisfies_type(Styling)`, is
 compiled once per class that reaches the type, each copy over that class's attributes, and the copy for the class
-the value holds runs. A class that reaches the type later in the program gets its copy too.
+the value holds runs. A class that reaches the type later in the program gets its copy too. An enum value held as
+the type has no attributes, so its walk visits none.
 
 A template does the same when its body reads the declaration on a value held as a type and on a value of a class:
 `apply_attributes(computed, value)`, with `func apply_attribute(attribute: AttributeDeclaration, computed: Computed,

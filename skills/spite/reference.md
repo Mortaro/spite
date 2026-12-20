@@ -761,8 +761,8 @@ its read is the error everywhere.
   attributes listed as a value, arguments of a `Call` of a run-time declaration; `part()` of a run-time class
   answers a `Console.Shown`). Printing or a
   hole on a value of a `type` goes through the compiler's `Printable`, which a class fits when `String(from:)` exists for
-  it: a null one shows `null`, and a class without one is refused (`'Crate' does not fit type 'Printable': it has
-  no function 'to_string'`).
+  it: a null one shows `null`, and a class without one is refused (`'Crate' does not fit type 'Printable': a value
+  shows as text through String(from: Crate), and there is none; ...`).
 - A function of your program whose parameter is a `union`, a `type` or a generic holding one is
   compiled once per argument type each call hands it (a `Cat` for `named: Named`, a `List<Health>` for
   `items: List<Shown>`), with no test of the class while running; copies whose machine code comes out the same are

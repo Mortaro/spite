@@ -481,7 +481,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   numbers too, and a component is a `Component`. `Class.instances` lists the program's classes. The language's own
   classes name what they hold too (no type only the compiler fills): `Attribute<Value>.value` is a `Value`, and a
   hole or any text of a value of a `type` needs each class reaching it to have its own `String(from:)` (`'Crate' does not fit type
-  'Printable': it has no function 'to_string'`); one holding none shows `null`. `troll.attributes[declaration]` is troll's `Attribute<...>`
+  'Printable': a value shows as text through String(from: Crate), and there is none; ...`); one holding none shows `null`. `troll.attributes[declaration]` is troll's `Attribute<...>`
   everywhere, in a walk or a template too: read and write the field through `.value`
   (`copy.attributes[attribute].value = price.attributes[attribute].value`); any other declaration as the key, in a
   walk too, must be of troll's own class and kept in a `var` given once, and `troll.attributes[health].value` read
