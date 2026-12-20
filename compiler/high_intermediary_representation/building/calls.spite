@@ -782,28 +782,24 @@ func call_through_a_value(
 ): Compiler.Value {
     var signature = local_type.signature_or_empty()
     var fitting = Fitting(context, values)
-    var collections = Collections(context, values)
     var argument_count = Validators.HighIntermediaryRepresentation.ArgumentCount.Validator()
     var argument_count_answer = argument_count.check_a_value_call(context, call, local_type)
     context.tell(argument_count_answer)
     var arguments = List<Compiler.Value>()
-    var fixed_count = call.arguments.count
+    var desugaring = HighIntermediaryRepresentation.Desugaring.VariadicCalls()
+    var plain = desugaring.plain_value_arguments(signature, call.arguments)
+    var fixed_count = plain.count
     if signature.is_variadic {
-        fixed_count = signature.parameters.count - 1
+        fixed_count = signature.parameters.count
     }
     var index = 0
     while index < fixed_count {
-        var argument = call.arguments[index]
+        var argument = plain[index]
         var wanted = signature.parameters[index]
         crash wanted
         var value = fitting.fitted_value_of(argument, wanted)
         arguments.append(value)
         index = index + 1
-    }
-    if signature.is_variadic {
-        crash signature.parameters.last
-        var gathered = collections.gathered_list(signature.parameters.last, call.arguments, fixed_count)
-        arguments.append(gathered)
     }
     var value_type = Model.Type('nothing', "")
     if signature.answer {

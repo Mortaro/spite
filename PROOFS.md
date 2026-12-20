@@ -56,7 +56,7 @@ used.
 | `PresenceSite` | `values.spite` (`note_a_maybe_null`, `note_a_maybe_null_type`), `statements.spite` (`note_a_maybe_boolean`) | a value that may be null where a value is needed: its type, the value (for the list read it came from), what was wanted, the member or operator | `proofs/present_values` |
 | `CheckSite` | `statements.spite` (`note_a_proven_check`, `note_a_proven_read_check`, `note_a_check_of_a_plain_value`, `note_a_narrowed_copy`) | the check written and what the scope says already proved it, the checked type, the copy and its source | `proofs/proven_checks` |
 | `CheckSite` | `assignments.spite` (`note_an_undone_loop_check`, `note_an_undone_path`) | a path assigned a value that may be null inside a loop: whether it was narrowed before the loop and read in it, or whether the end of the body left it narrowed | `proofs/loop_narrowings` |
-| `GuardSite` | `crashes.spite` (`default_return`), `statements.spite` (`note_a_terminal_if`) | a guard `fallback` with no "nothing" to answer, or an `if` that may be the last statement | `proofs/guard_asserts` |
+| `GuardSite` | `desugaring/fallbacks.spite` (`plain_return`), `statements.spite` (`note_a_terminal_if`) | a guard `fallback` with no "nothing" to answer, or an `if` that may be the last statement | `proofs/guard_asserts` |
 | `SwitchSite`, `VectorSite` | `switches.spite`, `constraints.spite` | a switch's cases and members, a `Vector` made | `proofs/switch_cover`, `proofs/vector_fit` |
 
 `building/function_entry.spite` puts a proof back inside the function of a site (its class, its function, its line,
@@ -722,7 +722,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   ([failure.md](../spite_documentation/failure.md#fallback-is-a-guard)).
 - **Buys**: a guard written once, whose answer the answer type states.
 - **Falls back**: refused, "'fallback' returns what the answer type builds with no arguments, and a ... has none ...".
-- **Lives in**: `crashes.spite` (`default_return`, `is_built_with_no_arguments`), the proof `proofs/guard_asserts`,
+- **Lives in**: `desugaring/fallbacks.spite` (`plain_return`, `is_built_with_no_arguments`), the proof `proofs/guard_asserts`,
   judging every `fallback` whose answer type has no such value and every `if` the builder recorded
   (`note_a_terminal_if`), and `validators/abstract_syntax_tree/default_guard`.
 - **Checked by**: tests/fallback_answers, conformance/default_answer_enum,
@@ -1195,7 +1195,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   every combination of what its inputs hold runs only that branch. A function nothing that can run reaches is not
   compiled. A condition that calls something keeps both branches, so the call still runs.
 - **Where it cannot see every write**: a parameter of a function taken as a value, called through a shape (a getter or
-  setter too, when a shape reads or writes its attribute), a constructor, a variadic one, or one the compiler calls by
+  setter too, when a shape reads or writes its attribute), a constructor, or one the compiler calls by
   its name (`drop`, `to_string`, `equals`, the functions of `String`, `Buffer`, `Program`, `Path`, the numbers and
   `Spite.` classes) holds anything; so does an attribute of those classes, one the lowering writes (`_buffer`,
   `_length`, `item_count` and the rest), one a write through a shape names, and every attribute of a class handed to C
@@ -3367,7 +3367,8 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   reads it, counted for the class that owns it (every `AttributeRead` of the high representation, whatever made
   it: the program's code, a template's walk, a writer of JSON or binary, `to_debug`), so another class's attribute
   of the same name never hides it. A function no call reaches counts the same way, from the functions
-  `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`). Code the
+  `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`) in a build that
+  checks every function (`--check`); in any other build it is not built, so it counts from the syntax tree as below. Code the
   builder does not build still counts from the syntax tree: a bare name as its own class's attribute, and `x.name`
   by name for every class, while a call `x.name()` counts only for an attribute holding a function, so an
   uncalled `list.count()` cannot hide a program's unread `count`; that is a function the unreached check skips (a generic class's, one taking a

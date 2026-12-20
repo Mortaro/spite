@@ -2,6 +2,7 @@ var state = FunctionLoweringState()
 
 var _address_hash_multiplier: Long = 6364136223846793005
 var _site_spread: Long = 1000003
+var _terminated_room = 256
 var _system_libraries = [
     "kernel32.dll"
     "ntdll.dll"
@@ -961,6 +962,7 @@ func bytes_of_text(text: Integer): Integer {
 }
 
 # ../../../OPTIMIZATIONS.md#small-blocks-come-from-the-compilers-own-free-lists
+# ../../../OPTIMIZATIONS.md#a-text-copied-for-a-foreign-call-lives-in-the-frame
 func terminated_text(text: Integer): Integer {
     var lowering = FunctionLowering(state)
     var string_model = state.layout.program.class_named("String")
@@ -999,24 +1001,47 @@ func terminated_text(text: Integer): Integer {
     var test = LowIntermediaryRepresentation.Instructions.Branch(is_ended, ended, copying)
     lowering.emit(test)
     lowering.switch_to(copying)
+    if not state.resumable_mode {
+        var room_size = lowering.constant(_terminated_room)
+        var fits = lowering.new_register()
+        var compared_room = LowIntermediaryRepresentation.Instructions.Compare(fits, 'less', length, room_size, true)
+        lowering.emit(compared_room)
+        var in_the_frame = lowering.new_block()
+        var on_the_heap = lowering.new_block()
+        var room_test = LowIntermediaryRepresentation.Instructions.Branch(fits, in_the_frame, on_the_heap)
+        lowering.emit(room_test)
+        lowering.switch_to(in_the_frame)
+        var framed = lowering.new_register()
+        var reserved = LowIntermediaryRepresentation.Instructions.FrameRoom(framed, _terminated_room, 0)
+        lowering.emit(reserved)
+        copy_with_an_ending_zero(framed, bytes, length, passed)
+        lowering.jump_to(ended)
+        lowering.switch_to(on_the_heap)
+    }
     var one = lowering.constant(1)
     var room = lowering.address_plus(length, one)
     var fresh = lowering.new_register()
     var allocated = LowIntermediaryRepresentation.Instructions.Allocate(fresh, room, 0, 0)
     lowering.emit(allocated)
-    var copied = LowIntermediaryRepresentation.Instructions.CopyBytes(fresh, bytes, length, false)
-    lowering.emit(copied)
-    var fresh_end = lowering.address_plus(fresh, length)
-    var stored = LowIntermediaryRepresentation.Instructions.Store(fresh_end, 0, zero, 'bits_8', "", false)
-    lowering.emit(stored)
-    var passing_the_copy = LowIntermediaryRepresentation.Instructions.Copy(passed, fresh)
-    lowering.emit(passing_the_copy)
+    copy_with_an_ending_zero(fresh, bytes, length, passed)
     var keeping_the_copy = LowIntermediaryRepresentation.Instructions.Copy(held_copy, fresh)
     lowering.emit(keeping_the_copy)
     lowering.jump_to(ended)
     lowering.switch_to(ended)
     state.terminated_copies.append(held_copy)
     return passed
+}
+
+func copy_with_an_ending_zero(copy: Integer, bytes: Integer, length: Integer, passed: Integer) {
+    var lowering = FunctionLowering(state)
+    var zero = lowering.constant(0)
+    var copied = LowIntermediaryRepresentation.Instructions.CopyBytes(copy, bytes, length, false)
+    lowering.emit(copied)
+    var copy_end = lowering.address_plus(copy, length)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(copy_end, 0, zero, 'bits_8', "", false)
+    lowering.emit(stored)
+    var passing_the_copy = LowIntermediaryRepresentation.Instructions.Copy(passed, copy)
+    lowering.emit(passing_the_copy)
 }
 
 func free_the_terminated_copies() {

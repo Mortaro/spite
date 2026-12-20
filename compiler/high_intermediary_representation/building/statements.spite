@@ -1,3 +1,5 @@
+var gathering = Diagnostics.Gathering()
+
 var state = StatementsState()
 
 func Statements(starting_state: StatementsState) {
@@ -55,7 +57,7 @@ func build_all(written: List<Compiler.WrittenStatement>) {
     var opened = open_the_statements(written)
     var is_the_program = is_the_programs_code()
     var index = 0
-    while index < written.count and not state.rest_is_folded_away {
+    while index < written.count and not state.rest_is_folded_away and not gathering.stops_the_running_check() {
         var statement = written[index]
         state.context.block_index = index
         if is_the_program {
@@ -1505,15 +1507,15 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
         failed_line = statement.line
     }
     var failed = HighIntermediaryRepresentation.Statements.Block(failed_line)
-    var noting: Compiler.Statement? = null
-    if not leaves_a_walk_copy(condition) {
-        noting = crashes.noted_failure(statement)
+    var fallbacks = HighIntermediaryRepresentation.Desugaring.Fallbacks(state)
+    var notes_the_failure = not leaves_a_walk_copy(condition)
+    var plain = fallbacks.failure_branch(statement, notes_the_failure)
+    var noting = fallbacks.notes
+    crashes.build_a_failure_branch(plain, failed)
+    if fallbacks.is_refused {
+        var refused = HighIntermediaryRepresentation.Statements.Return(null, 0)
+        failed.statements.append(refused)
     }
-    if noting {
-        failed.statements.append(noting)
-    }
-    var leaving = crashes.default_return(written_condition)
-    failed.statements.append(leaving)
     if is_folded_away {
         state.context.note_a_folded_branch()
         add(failed)

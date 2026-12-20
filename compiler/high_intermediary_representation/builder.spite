@@ -15,6 +15,7 @@ var frames_started = false
 var reloader_added = false
 var default_order = Building.DefaultOrder()
 var progress = Diagnostics.Progress()
+var unreached_checking: HighIntermediaryRepresentation.UnreachedChecking = ReachedFunctionsChecked()
 
 func Builder(starting_program: Model.ProgramModel, resolver: NameResolution.Resolver) {
     context = Building.Context(starting_program, resolver)
@@ -70,7 +71,7 @@ func build(): HighProgram {
     default_order.judge(program)
     var placeholders = Building.PlaceholderDefaults(context)
     placeholders.confirm()
-    check_the_unreached()
+    unreached_checking.check_the_unreached(this)
     var unbuilt = Building.UnbuiltClassTests(context)
     unbuilt.check()
     gathering.tell_what_was_found()
@@ -550,7 +551,9 @@ func build_the_waiting_functions() {
 func build_a_waiting_function(function: Model.FunctionModel) {
     var check = function.written_place()
     fallback not gathering.has_failed(check)
-    gathering.start_a_check(check)
+    gathering.start_a_building_check(check)
+    var queued_before = context.queued.count
+    var waiting_before = context.waiting.count
     var values = Building.Values(context)
     var late = Building.LateAnswers(context, values)
     if waits_for_the_key_maps(function) {
@@ -562,7 +565,15 @@ func build_a_waiting_function(function: Model.FunctionModel) {
     } else if function.is_synthetic {
         build_a_listed_body(function)
     }
+    leave_what_a_failed_check_asked_for(check, queued_before, waiting_before)
     gathering.start_a_check("")
+}
+
+# ../../ARCHITECTURE.md#a-failure-stops-its-own-check
+func leave_what_a_failed_check_asked_for(check: String, queued_before: Integer, waiting_before: Integer) {
+    fallback gathering.has_failed(check)
+    context.queued.truncate(queued_before)
+    context.waiting.truncate(waiting_before)
 }
 
 # ../../OPTIMIZATIONS.md#a-listed-equals-is-built-when-something-calls-it
@@ -717,8 +728,11 @@ func build_the_waiting_defaults() {
         var class_key = context.made_classes[defaults_built]
         var check = "the defaults of {class_key}"
         if not gathering.has_failed(check) {
-            gathering.start_a_check(check)
+            gathering.start_a_building_check(check)
+            var queued_before = context.queued.count
+            var waiting_before = context.waiting.count
             build_defaults(class_key)
+            leave_what_a_failed_check_asked_for(check, queued_before, waiting_before)
             gathering.start_a_check("")
         }
         defaults_built = defaults_built + 1
@@ -932,6 +946,8 @@ func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.known_call_replaces = List<String>()
     context.known_foreign_files = Dictionary<String, String>()
     context.known_foreign_declarations = Dictionary<String, String>()
+    context.desugared_written = List<Compiler.Expression>()
+    context.desugared_plain = List<Compiler.Expression>()
 }
 
 func finish(function: Model.FunctionModel, body: Statements.Block) {

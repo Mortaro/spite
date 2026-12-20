@@ -16,6 +16,13 @@ func literal_value(
     literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression,
     expected: Model.Type?,
 ): Compiler.Value {
+    if literal.is_desugared and literal.kind == 'integer_literal' {
+        return plain_whole_number_value(literal.text, expected)
+    }
+    if literal.is_desugared and literal.kind == 'decimal_literal' {
+        var unwritten_type = decimal_type_for(expected)
+        return HighIntermediaryRepresentation.Values.DecimalNumber(unwritten_type, literal.text, false)
+    }
     switch literal.kind {
         'integer_literal': return placed_whole_number_value(literal, expected)
         'decimal_literal': return placed_decimal_value(literal, expected)
@@ -178,21 +185,26 @@ func placed_decimal_value(
 }
 
 func decimal_value(written: String, expected: Model.Type?): Compiler.Value {
-    var decimal_type = context.scalar_type("Float")
-    var double_type = context.scalar_type("Double")
-    if expected and expected.name == "Double" {
-        decimal_type = double_type
-    }
-    if expected and expected.kind == 'union' {
-        var united = expected.present()
-        if values.is_a_member_of(double_type, united) and not values.is_a_member_of(decimal_type, united) {
-            decimal_type = double_type
-        }
-    }
+    var decimal_type = decimal_type_for(expected)
     var too_large = Validators.HighIntermediaryRepresentation.DecimalTooLarge.Validator()
     var too_large_answer = too_large.check(context, written, decimal_type.name)
     context.tell(too_large_answer)
     return HighIntermediaryRepresentation.Values.DecimalNumber(decimal_type, written, true)
+}
+
+func decimal_type_for(expected: Model.Type?): Model.Type {
+    var decimal_type = context.scalar_type("Float")
+    var double_type = context.scalar_type("Double")
+    if expected and expected.name == "Double" {
+        return double_type
+    }
+    if expected and expected.kind == 'union' {
+        var united = expected.present()
+        if values.is_a_member_of(double_type, united) and not values.is_a_member_of(decimal_type, united) {
+            return double_type
+        }
+    }
+    return decimal_type
 }
 
 func boolean_value(number: Long): Compiler.Value {
@@ -358,7 +370,7 @@ func text_value(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Com
         if not piece.text.is_empty or literal.pieces.count == 1 {
             need_text_constants()
             var written = piece.value()
-            var is_written = literal.pieces.count == 1 and not piece.hole
+            var is_written = literal.pieces.count == 1 and not piece.hole and not literal.is_desugared
             var value_type = Model.Type('object', "String")
             var constant = HighIntermediaryRepresentation.Values.TextConstant(written, value_type, is_written)
             joined = joined_with(joined, constant)

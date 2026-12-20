@@ -367,6 +367,30 @@ still goes there ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-asks-again-which-defaul
 **What a program can observe:** fewer allocations. Each such making runs its own trimmed copy of the defaults,
 shared by every making that leaves out the same attributes.
 
+## A receiver nothing reads is made without its defaults
+
+A conversion or a preset is called on an object of its class that the compiler makes for the call and nobody else
+sees: `call.arguments["text"] = text` crosses into a `DynamicLibrary.CString` through `CString(from: String)`, so every
+foreign call handed a text made a `CString` for the conversion to run on, ran its defaults (`_text = ""`) and let it go
+at once. When the function called never names `this` (no read or write of its attributes, no call on it, no `this`
+handed on), nothing reads what the defaults wrote, so the object is made with a copy of its defaults that leaves out
+every one that is quiet, by the [rules of a default the constructor
+replaces](#defaults-the-constructor-replaces-are-never-made). With nothing left to run, the object is only made and let
+go, and the [placement](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) keeps it in registers:
+it is never made at all.
+
+**When it applies:** to the object a conversion or a preset is called on, when the built function names no `this`,
+in a build that does not swap code; the defaults left out are the quiet ones, a singleton they use first is still used
+there (`high_optimization_passes/replaced_defaults/unread_receivers.spite`).
+
+**When it does not apply:** a conversion that reads an attribute of its class (`console.print(label)` in
+`Meters(from: String)`) reads the defaults, so its object is made with all of them; a default that is not quiet stays;
+a singleton, a class whose layout others rely on (`Buffer`, `String`, `ForeignCallback`, `Spite.*`), and a build that
+swaps code (`--hot-reload`, `--repl`), which makes it as written.
+
+**What a program can observe:** fewer allocations under `--debug-memory`: a foreign call handed a text makes no
+`CString` (spite_compiler#837).
+
 ## A deep copy is written per class, with a table only where a graph needs one
 
 The builder writes each class's `copy()` and `deep_copy()` (`high_intermediary_representation/building/copying.spite`)
@@ -732,6 +756,32 @@ where they are, as it reads a heap text's, and `Buffer(from: text)` copies them 
 `program.live_bytes()`, and the time. Text, comparisons, hashing and every function on `String` answer the same.
 Holding short text inside a 16-byte `String` value, so that it allocates nothing when it is stored or passed on
 too, is the next step (spite_compiler#394).
+
+## A text copied for a foreign call lives in the frame
+
+C reads a text up to its ending zero, so a text handed to a foreign call is passed where its bytes are when a zero
+already follows them, and is otherwise copied with one added. The copy lives only for the call: it is let go right
+after it. When the text is shorter than 256 bytes, the copy is room in the calling function's frame instead of a heap
+block; a longer one is made on the heap and freed after the call, as before. Whether it fits is known only when the
+call runs, so the compiler writes both, as for [a short text in the
+frame](#a-short-text-that-never-leaves-its-function-lives-in-the-frame).
+
+```spite
+func length_of(text: String): Long {
+    var call = DynamicLibrary.Call(c_runtime.declarations["length_of"])
+    call.arguments["text"] = text
+    return call.call()
+}
+```
+
+`length_of("{index} items")` copies the joined text into the frame and makes nothing.
+
+**When it applies:** to every text a foreign call or a system call is handed, in a function that does not wait. A
+function that waits (its values live in a heap frame across a suspension) copies onto the heap.
+
+**What a program can observe:** fewer allocations under `--debug-memory` (one per `console.print` of a joined line,
+spite_compiler#837), and the time. C gets the same bytes and the same ending zero, and cannot keep the copy in either
+place: it was freed after the call before.
 
 ## A text literal is made once in the program's data
 
@@ -3999,6 +4049,28 @@ observer the same way: a call through a function value inside it reaches nothing
 (`Assignments`) and whether it waits (`Building.Facts`), since nothing was ever stored for it to call
 (`HighIntermediaryRepresentation.UntoldObservers`), so a list that tells nobody does not make its callers wait or
 lose their proofs.
+
+## A change is made only for an observer someone subscribed to
+
+```spite
+func append(value: $element_type) {
+    var change = ListChange<$element_type>('appended', _length, value)
+    _write_value(_length, value)
+    _length = _length + 1
+    _observer.notify(change)
+}
+```
+
+A build that inspects the running program (`--hot-reload`, `--repl`, `--development`) keeps every observer, since a
+save or a typed line may subscribe later. There, `unsubscribed_observers/told_when_subscribed.spite` makes the change
+only when someone will hear it (spite_compiler#965). Each `notify` of a library `Observer`, read without effects, that
+tells a local made from a library class whose making does nothing else, and that only such tellings read, becomes
+`if observer._count > 0 { observer.notify(<the making>) }`. The making's arguments are still read where the making
+was (each in a local of its own, unless it is a local nothing assigns), so `append` tells the length it had before
+the write. With no link, `notify` calls nobody, so the program does the same, minus one object made and freed and one
+call for every list or dictionary change nobody hears. Before, that was about a quarter of a naive compile of
+console_error. It is a plain rewrite of one function at a time, so a naive build stays a translation. A production
+build has no need of it: there an observer class nothing subscribes to is never told at all (above).
 
 ## An observer finds an equal subscriber by its hash
 

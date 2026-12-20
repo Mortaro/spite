@@ -179,7 +179,10 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    are absent, and the observer and change classes no kept code names leave `HighProgram.model.order`
    ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#an-observer-nothing-subscribes-to-is-never-told)); before that it marks each
    function value handed to an observer to hold its owner back
-   ([PROOFS.md](PROOFS.md#a-function-subscribed-to-an-observer-holds-its-owner-back)). `FunctionBuilding` runs the
+   ([PROOFS.md](PROOFS.md#a-function-subscribed-to-an-observer-holds-its-owner-back)). A build that inspects the
+   running program keeps every observer, so there `told_when_subscribed` only makes a change once its observer has
+   a link, and tells it then
+   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-change-is-made-only-for-an-observer-someone-subscribed-to)). `FunctionBuilding` runs the
    same leaving out over the functions a later pass builds, and it runs once more right before `untouched_attributes`, for the classes a pass made since (`indexed_lists` makes a `Dictionary` for its index).
    Then `folded_runs`: in a loop whose body is setter calls and locals, a setter that stores and then calls functions
    that only store what nothing in the loop reads stores in the loop, and those calls run once after it, when it
@@ -264,7 +267,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
 11. `replaced_defaults`: the defaults a constructor replaces and those only left-out defaults read, trimmed for that
    constructor, and the slots it hands a fresh object (`HighProgram.trimmed_defaults`, `trimmed_keys`,
    `fresh_by_constructor`); also those a function assigns on a local right after making it, before reading it,
-   trimmed for that making (`MakeObject.trimmed_defaults_key`).
+   trimmed for that making (`MakeObject.trimmed_defaults_key`), and the quiet ones of the object a conversion or a
+   preset that names no `this` is called on.
 12. `taken_parameters`: the parameters a function keeps, which its callers hand over without counting
    (`HighProgram.taken_parameters`).
 13. `embedded_attributes`: an object only its holder holds lives inside it (into `HighProgram.layout`).
@@ -312,11 +316,16 @@ identical bytes.
 
 ### Checking the functions nobody calls
 
-Every function of the program's own classes outside a generic class is built in every build, called or not, so a
-mistake in it is refused the way one in a reached function is. One that takes a member a walk hands it (as
+Every function of the program's own classes outside a generic class is built in a build that checks everything
+(`--check`), called or not, so a mistake in it is refused the way one in a reached function is. Every other build
+refuses only in what the program reaches (D4540, spite_compiler#872): the plan hands the builder its
+`UnreachedChecking` (`BuildPlan.unreached_checking()`), `EveryFunctionChecked` for `--check`, else
+`ReachedFunctionsChecked`, which builds none of them. Until #872 part 4 names the flag that asks a build for both, the
+spec runner sets `SPITE_CHECKS_EVERY_FUNCTION=true` for conformance and docs tests, which the plan reads
+([DEVELOPMENT_BUILDS.md](DEVELOPMENT_BUILDS.md#a-test-asks-for-every-function-to-be-checked)). One that takes a member a walk hands it (as
 `check_the_unreached` says) is built per member walked, never on its own, and so is a wrapper, whose answer is its
-wrapped function's (`: wrapped.returns`): it is built per function it wraps. Every build, inspectable or not
-(D3740), checks them once the reached program is built (`Builder.check_the_unreached`), in the same
+wrapped function's (`: wrapped.returns`): it is built per function it wraps. A build that checks them, inspectable or not
+(D3740), does so once the reached program is built (`Builder.check_the_unreached`), in the same
 context, and then puts back everything the check made: `building/checkpoint.spite` remembers the context (the lists
 the builder only appends to are cut back to their length, a dictionary or a value is set back to a copy) and the
 built functions, and `building/model_checkpoint.spite` the program model (its classes and shapes, the fillers, members
@@ -1122,13 +1131,14 @@ A refusal stops the check it happened in, and the compile goes on to the other c
 |---|---|---|
 | a rule of `validators/abstract_syntax_tree` on a read file, a proof | `Failure` keeps the problem and returns, and the walk goes on (`gathering.goes_on`); a rule gathers every mistake it finds into its one answer | they only read a whole tree or program; the compile server's rebuild of changed functions goes on the same way, and a read the building cannot make stands in as `Values.unbuilt()`, a null of type `nothing`, and the class asked of such a value (a call on it, a hole showing it) as the class being built (`Context.class_of`), since the answer is the gathered refusal and that build is thrown away (spite_compiler#805) |
 | a rule that asks for another shape of a statement the builder builds the same either way (a `while` that is a template walk, an `if` chain that is a switch, a rest case, a returned local, a call on the same instance) when its fix cannot be written (a file holding markup) | `Context.tell_and_go_on` gathers it like a proof and the building goes on (spite_compiler#812) | the statement builds the same, so nothing is left half way; a round each cost a whole compile, which on a program of 7,000 files was 5 to 20 minutes per such line |
-| reading a file (its lexer and parser), building a function or a class's defaults | a new round: `Diagnostics.Rounds` runs the compiler again, and that run skips the failed check | a step cannot be left half way, and nothing in the language unwinds it. A fresh run has no half-built state, so it cannot echo |
+| building a function or a class's defaults | the check is marked failed and its problem kept as a round kept it (`Rounds.go_on_in_this_compile`); the rest of that function's statements are not built (`Gathering.stops_the_running_check`), what it asked to have built is asked for again only by others (`Builder.leave_what_a_failed_check_asked_for`), every later problem of the failed check is dropped, and the building goes on to the next function in the same compile | a round each was a whole compile: a check with 15 such errors cost 16 compiles, and a large program's 64 rounds took 40 minutes (spite_compiler#977). A read the build cannot make stands in as `Values.unbuilt()`, as in the compile server (#805), and the compile ends before the proofs, so the half-built function is never used; the list is the one the rounds told |
+| reading a file (its lexer and parser) | a new round: `Diagnostics.Rounds` runs the compiler again, and that run skips the failed check | a read cannot be left half way, and nothing in the language unwinds it. A fresh run has no half-read tree, so it cannot echo |
 | anything else (the command line, the mapping, name resolution, the steps after the proofs) | everything found so far is told and the compile ends | nothing can go on without it |
 
 The first run drives the rounds, so at most two compilers are in memory: each later round writes what it found to
 `.spite/failed_checks.txt` (`Diagnostics.Ledger`) and answers `goes_on_answer`, and the last one tells everything.
-A round costs one compile up to the next failure, the same as fixing that error and compiling again. A function's check is where it is written (its file and line, `FunctionModel.written_place`), so a failure skips every copy of it in later rounds (each class filling a generic one, each template or walk copy): those copies would fail on the same line, and a round each told nothing new while the check waited on them (#591). Rounds stop at
-25 errors in the program or after `most_rounds`; the list then ends `and possibly more in the program`. A fix
+A round costs one compile up to the next failure, the same as fixing that error and compiling again. A function's check is where it is written (its file and line, `FunctionModel.written_place`), so a failure skips every copy of it, later in the compile or in later rounds (each class filling a generic one, each template or walk copy): those copies would fail on the same line, and a round each told nothing new while the check waited on them (#591). The checks stop at
+25 errors in the program or after `most_rounds` failed checks, a building failure counting as the round it once cost; the list then ends `and possibly more in the program`. A fix
 written in a round restarts the compile from nothing, since the lines it found may have moved.
 
 A stage does not run on a broken input. Once every file is read, any refusal so far ends the compile before name

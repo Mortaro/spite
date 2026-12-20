@@ -209,7 +209,11 @@ with `--writes-the-start`, its error stream into `<name>.development_start_said`
 
 When the server ends without writing `<name>.development_start` (a compile error), the batch
 writes `<name>.development_start_ended`, the watcher started for the program ends at once, and the run builds and
-runs the program itself exactly as before, so errors are told the same way. `--build`, `--check`, Linux and
+runs the program itself exactly as before, so errors are told the same way. Only the first round of that compile
+starts through the server (`Rounds.is_the_first_round`): a later round is the same command line run again for a
+failed check, and a server it started would fail on the same mistake and, telling it, remove the rounds' ledger
+(`.spite/failed_checks.txt`), so every round failed the same check again up to `most_rounds` before anything was
+told (spite_compiler#978). `--build`, `--check`, Linux and
 `--release` builds never start this way. Since spite_compiler#729 (D4690, D4700) this is what a plain `spite` run on
 Windows is: a build without `--release` is the development build, with the REPL on a free port.
 
@@ -686,6 +690,18 @@ summary's stores, so the closing-slot study has to stop depending on that order 
    starts at 260 (the appendix's 228 plus the predicates wrapping `Inspection` and lines the read missed), is 188
    after step 2a, and reads 0 since train nr6 (spite_compiler#864).
 4. **Cache on equals cache off.** Each check above runs once with an empty cache and once with a warm one.
+
+### A test asks for every function to be checked
+
+Since spite_compiler#872 part 1 (D4540), only `--check` builds the functions nothing calls for their mistakes
+(`BuildPlan.unreached_checking()`, [ARCHITECTURE.md](ARCHITECTURE.md#checking-the-functions-nobody-calls)); every
+other build refuses and fixes only what the program reaches. A conformance or docs test is about a rule, reached or
+not, and many of them also need what only a build finds (lowering, the proofs that run when the program is lowered),
+so the spec runner compiles them with `SPITE_CHECKS_EVERY_FUNCTION=true` in the environment. The plan reads it
+(`BuildPlan.is_a_rule_test`), so every plan made for that compile, the compile server's included, checks every function
+too; it is no flag, since the flags hold what a program's `Build` may declare and a test's program declares no such
+setting. It is a bridge for the tests alone: it lasts only until #872 part 4 names the flag that validates the whole
+codebase, which then takes its place in the runner, and it is not documented for programs.
 
 ## 10. Steps
 
