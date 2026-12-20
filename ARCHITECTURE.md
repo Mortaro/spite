@@ -785,6 +785,29 @@ what the emitter asks once the registers are placed (`home_of`, `moves_on_the_ed
 builds no lists. Each phase reads what the ones before it filled. The layout runs first because the emitter reads it for a function
 the rest skips, and liveness runs after the flow because it walks the blocks in layout order.
 
+### What a target's folder holds
+
+Each file a target keeps, and the system detail that keeps it there (D5058, spite_compiler#969):
+
+| File | System detail |
+|---|---|
+| `windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite` | the generator `compiler.spite` picks: it makes the system's convention table, `SystemEmitting` and executable writer and hands them to the shared emitter |
+| `windows_x64/convention.spite` | the Microsoft x64 calling convention, as a table |
+| `linux_x64/convention.spite` | the System V AMD64 calling convention, as a table |
+| `windows_x64/windows_emitting.spite` | Windows' `SystemEmitting`: the entry, kernel32's and the C runtime's names, an import of a system library by name, and a foreign call's arguments in shared positions |
+| `linux_x64/linux_emitting.spite` | Linux's `SystemEmitting`: `_start` and the system routines, the C library's thread adoption before a foreign call and for a function called from C, `al` before a foreign call, a foreign call's arguments counted apart, and the fault signals a crash rescue unblocks |
+| `windows_x64/system_names.spite` | the names of kernel32's and the C runtime's functions and libraries (D4810) |
+| `linux_x64/system_routines.spite` | the routines a Windows build imports from kernel32, written with Linux system calls (`clone` threads, futex locks and waits, `mmap`, signals and their stacks) |
+| `linux_x64/refusals.spite` | what a Linux system does not have: a foreign function of a Windows library, a system routine Linux does not carry, code swapped in a running program |
+| `windows_x64/portable_executable.spite` | the PE headers and sections, the import descriptors and their hint tables, the unwind tables' directory |
+| `windows_x64/unwind_information.spite` | the unwind entries and information Windows' unwinder reads (`RUNTIME_FUNCTION`, `UNWIND_INFO`) |
+| `linux_x64/executable_and_linkable_format.spite` | the ELF headers, segments and sections, and the table of routine addresses |
+
+Everything else, the low IR's translation to x64, the emitter, the instructions, the frames, the crash rescues, the
+first-call stub, the data layout, the spans and prologues the unwind data describes, the hot-reload manifest and
+reload library, lives in
+`generators/x64` and is written once.
+
 ### A call shape and a value allocation are chosen by the plan
 
 Two things a build that swaps code writes differently are implementations of one contract each, declared in
@@ -1035,7 +1058,9 @@ walks up through the frame pointers; without the file it prints only the fault l
 
 ## The unwind tables
 
-Every executable carries the system's unwind data (`generators/x64/unwind_tables.spite`): one entry per
+A Windows executable carries the system's unwind data: the shared emitter notes each function's and routine's
+span, prologue and room (`generators/x64/unwind_tables.spite`), and the Windows target writes them in the system's
+format (`windows_x64/unwind_information.spite`): one entry per
 function, pointed to by the exception directory and written at the end of the data section, saying how to step out
 of it (`push rbp`, `mov rbp, rsp`; a resumable function pushes `rbp` and lowers the stack by its outgoing room), with
 `_frame_handler` as its handler, and one entry for each part of a runtime routine (`runtime_routines.spite`,
