@@ -5,6 +5,7 @@ var found = List<Diagnostics.Problem>()
 var taken = List<String>()
 var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
+var questions = Symbols.FileQuestions(table, "")
 var hoisted = List<Compiler.WrittenStatement>()
 var class_name = ""
 var function_name = ""
@@ -14,10 +15,10 @@ var line = 0
 func fixed(
     walk: AbstractSyntaxTree.Walk,
     starting_class_name: String,
-    symbols: Symbols.SymbolTable,
+    starting_questions: Symbols.FileQuestions,
 ): List<Diagnostics.Problem> {
     found = List<Diagnostics.Problem>()
-    table = symbols
+    questions = starting_questions
     walked = walk
     class_name = starting_class_name
     function_name = ""
@@ -126,7 +127,7 @@ func hoist_when_fixable(
     index: Integer,
     argument: Compiler.Expression?,
 ) {
-    var answer = rule.check_a_hoist(walked, function_name, argument, taken, table)
+    var answer = rule.check_a_hoist(walked, function_name, argument, taken, questions)
     fallback answer.is_fixable
     crash argument and argument.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     crash call.callee

@@ -111,9 +111,10 @@ So an edit inside a body changes that file's entry and that class's bodies. It c
 class asks a question whose answer changed, and nothing else is rebuilt. An edit to a public signature changes the
 interface digest, and only entries that asked about that class are rebuilt.
 
-A file the build rewrites (the formatter, a fix with one answer) is read again from the text it wrote, under the same
-settings the first reading had (`AbstractSyntaxTree.again`), so its entry is kept under the key the next build asks
-with and the next build hits it (spite_compiler#889).
+A file the build rewrites (the formatter, a fix with one answer) goes on with the tree the formatter's safety check
+read back from the text it wrote, under the same settings the first reading had (`AbstractSyntaxTree.again`), so its
+entry is kept under the key the next build asks with and the next build hits it (spite_compiler#889); the text is
+parsed once after the rewrite, not again after saving (spite_compiler#967).
 
 ### What invalidates what
 
@@ -527,7 +528,7 @@ The read also found inconsistencies the plan removes by construction: `split_cla
 
 | file:line | what it reads | made explicit as |
 |---|---|---|
-| `symbols/symbol_table.spite:106-123`, `:143`, `:188` | fixes and validators of one file get the whole symbol table | the file entry is the parse alone; the checks that ask other classes are a later stage whose answers are recorded |
+| `symbols/symbol_table.spite:106-123`, `:143`, `:188` | fixes and validators of one file get the whole symbol table | the file entry is the parse alone; the file rules ask through `Symbols.FileQuestions`, recorded in the checked entry (D4888); the fixes still get the table |
 | `symbols/desugaring.spite:10-18`, `singleton_attributes.spite:51-55` | desugaring asks whether other classes are singletons and which tags take children | recorded answers in the file's entry |
 | `symbols/desugaring.spite:13` | the mode | gone (E above) |
 | `symbols/live_watches.spite:30` | rewrites declarations after every class is read | a stage after interfaces, from summaries |
@@ -603,6 +604,22 @@ arrives. A body kept under its own text would miss the answer a later function a
 after its family of answers is settled first or read from summaries, one family at a time, each with its own proof
 that a release build is unchanged (D4530).
 
+How many bodies those answers block was measured on 2026-12-20 (batch_nr6d, D4891): a copy of the builder built
+every source body a second time once the program's build had settled, with the final state, and compared the printed
+high IR with the first build. Of the compiler's own 29,491 bodies, 29,485 came out the same. The third group's
+answers grow while the program builds, but no ordinary body reads one before it settles: a late asker or a key-map
+reader waits until the answers are decided, comparers, finders, describers and fills are synthetic functions built
+again on their own, and a copy's name comes from its content. The six that differed were numbering inside the body:
+two named a crash report's hidden locals from a count the whole program shared, and four `crash` sites hashed
+another identity when built a second time. The hidden locals are now numbered by each function from 1
+(ARCHITECTURE.md, "A refusal names what the program wrote"). The four sites were the body's own tree: a `crash`,
+`if` or `fallback` on a path through a `T?` is built with each link tested first (`crash found.statement` as
+`crash found and found.statement`, `operators.spite`: `with_its_links`), and that linked condition was left in the
+tree, so a second build hashed the linked text. The linked condition is marked (`joins_the_links`), and each build
+of such a statement starts from what was written (`written_form`), as the first did (D4892). The same holds for a
+late asker, which a normal build already builds twice. So what a typed-body entry still needs is mostly the
+record of what its body read (its needs and the answers, the second and third groups), not a new order of work.
+
 Where a development build spends its time, measured with batch_nr6b on 2026-12-19 (D4887), in samples of the
 main thread:
 
@@ -618,19 +635,29 @@ A warm build takes as long as a cold one today: the file and desugared entries s
 program spite_compiler#963 is the lever; on a program the size of the compiler the typed bodies, the back references
 (a whole-program answer from summaries) and the judges are, in that order.
 
-The file rules (`Validators.AbstractSyntaxTree.EveryRule.check`) and the fixes that ask the symbols run again for
-every unchanged file. Their result can be kept with recorded answers like the desugared entry's, but they ask more
-than the desugarer does, and not only through the symbol table:
+The file rules (`Validators.AbstractSyntaxTree.EveryRule.check`) ran again for every unchanged file. They ask other
+classes and the file's place, and not only through the symbol table: `find`, `is_a_singleton`, `may_fix_later`,
+`may_rewrite` and the regrouping facts; `Mapping.LibraryFile`, `Mapping.StandardLibrary` and
+`Outputs.FinalClassesFolder` about the file's own path; `Model.Scalars` about union members; the linked files the
+comment rule reads from disk. An answer missed by a record would keep a stale result, a result that differs (D4530).
+So the rules that ask another class now ask through one object, `Symbols.FileQuestions`, which records every
+question; the facts of the file's own place go into the key; and a file whose rules found nothing is kept as the
+checked entry (`cache/contract.md`, "The checked entry", D4888). The comment rule stays outside it and runs on every
+read. The fixes that ask the symbols (`Fixes.AbstractSyntaxTree.EveryFix.fixed_with_the_answers`, 4% of the
+compiler's warm check) ask through the same object: the singleton marks of the file's attributes, the singletons it
+binds as locals, the conversions a hoisted constructor may be, and whether an absolute `load` is rewritten; a file
+they leave alone is kept as the fixed entry (`cache/contract.md`, "The fixed entry", D4890). The tag fixes, which read
+a tag's class, run on every read. Asking a kept file's questions again costs about half of what the rules or fixes
+cost, almost all of it class lookups (spite_compiler#963 makes them cheap): on the compiler's warm check the fixes
+went from 4.0% of the samples to 2.2%, below what the wall time shows (75.5 s before, 75.2 s after, three runs each;
+the spec runner's warm check 5.36 s and 5.32 s, ten runs each).
 
-- the symbol table: `find`, `class_files_of`, `is_a_singleton`, `may_fix_later`, `may_rewrite`, `generated_texts`,
-  `typed_texts`, `map.is_implicit`, `map.is_in_the_programs_repository`;
-- the file's place, through objects the rules make themselves: `Mapping.LibraryFile` (`holds`,
-  `is_written_by_the_compiler`, `is_typed_lines`), `Outputs.FinalClassesFolder`, `Mapping.StandardLibrary`;
-- other classes' contents: `Model.Scalars` (union members) and the linked files the comment rule reads from disk.
-
-An answer missed by the record would keep a stale result, which is a result that differs (D4530). So the rules get
-one asking object that records every question, and nothing else to ask, before their result is kept; the comment
-rule stays outside the entry, since its answers are files on disk.
+The back-reference study (`Model.BackReferences.learn`, 17% of the compiler's warm check) reads functions round after
+round until no summary grows. Reading a waiting function again only when a summary or made object's class it asked
+had changed since its last reading was tried and dropped (D4889): it gave the same compiler byte for byte and no
+measurable time, since a function waits in a round because a function it calls grew after its last reading. What
+would pay is fewer rounds (callees before callers) or placing only what a callee added; both change the order of a
+summary's stores, so the closing-slot study has to stop depending on that order first.
 
 ### File budgets
 

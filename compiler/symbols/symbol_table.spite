@@ -122,16 +122,20 @@ func read_one_class(class_file: Mapping.ClassFile) {
             own_namespace.found_problems.each(parsing.token_fixes.append)
         }
     }
-    var fixed = fixed_text(class_file, text, tree, is_generated, parsing.token_fixes)
+    var kept_fixes = Cache.FixedFiles()
+    var fixed = fixed_text(class_file, text, tree, is_generated, parsing, kept_fixes)
     if fixed != text {
         text = fixed
-        var reparsing = parsing.again(text)
-        tree = file_reading.tree_of(reparsing, false)
-        parsing = reparsing
+        var read_back = fixes.read_back_of(class_file.path)
+        parsing = read_back.parsing
+        tree = read_back.tree
+        file_reading.keep_the_read_back(read_back)
+        kept_fixes.keep_the_formatted(read_back, class_file.simple_name, this, file_reading)
     }
     var tokens = parsing.tokens
     var is_read_from_disk = parsing === first_parsing and not is_generated and not typed_texts.contains(class_file.path)
     tree = file_reading.desugared(parsing, tree, is_read_from_disk, this)
+    var desugared_key = file_reading.desugared_key
     if tree.held_markup {
         var forward = class_file.path.replace("\\", "/")
         markup_paths.append(forward)
@@ -141,8 +145,8 @@ func read_one_class(class_file: Mapping.ClassFile) {
         var outer_goes_on = gathering.goes_on
         gathering.goes_on = true
         var links = LinkedFiles(tree)
-        var rules = Validators.AbstractSyntaxTree.EveryRule()
-        var walk = rules.check(tree, class_file.simple_name, this, links)
+        var checks = Cache.CheckedFiles()
+        var walk = checks.checked(tree, class_file.simple_name, this, links, desugared_key)
         gathering.goes_on = outer_goes_on
         walks.append(walk)
         walked_classes.append(class_file.simple_name)
@@ -194,17 +198,20 @@ func fixed_text(
     text: String,
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     is_generated: Boolean,
-    token_fixes: List<Diagnostics.Problem>,
+    parsing: AbstractSyntaxTree,
+    kept_fixes: Cache.FixedFiles,
 ): String {
     var fixing = Fixes.AbstractSyntaxTree.EveryFix()
     if not may_rewrite(class_file.path, is_generated) {
-        return fixing.regrouped_text(this, class_file, text, tree, is_generated)
+        return fixing.regrouped_text(this, class_file, text, tree, is_generated, parsing)
     }
-    var problems = fixing.fixed_with_the_symbols(tree, class_file.simple_name, this)
+    var token_fixes = parsing.token_fixes
+    var is_its_parse = token_fixes.is_empty
+    var problems = kept_fixes.fixed(tree, text, class_file.simple_name, this, is_its_parse)
     var found = Diagnostics.Report()
     found.add_all(token_fixes)
     found.add_all(problems)
-    return fixes.rewritten(class_file.path, text, tree, found.problems)
+    return fixes.rewritten(class_file.path, text, tree, found.problems, parsing)
 }
 
 func may_fix_later(path: String): Boolean {

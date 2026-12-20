@@ -38,6 +38,8 @@ whether its output came from here. No stage tests the build mode to use it, and 
   file; a session that loses an entry to the sweep builds it again.
 - `folders.spite`: makes a folder, touches a file, removes one.
 - `file_reading.spite` and `file_entry/`: the file entry and the desugared entry, below.
+- `checked_files.spite`: the checked entry, below.
+- `fixed_files.spite`: the fixed entry, below.
 
 ## A cache folder can be sent
 
@@ -95,6 +97,14 @@ nothing (`Diagnostics.Gathering.raised` unchanged: no problem added, told or not
 nothing, so a hit stands for a reading that told nothing; a text with a mistake is read again on every build and
 tells its mistakes as before.
 
+A file the read rewrote (formatted, or fixed) is parsed once more, not twice: `Fixes.write` reads the new text back
+under the read's own settings (`AbstractSyntaxTree.again`) for its safety check, which prints that tree again and
+compares (`check_it_reads_back`), and the read goes on with that tree (`Fixes.read_back_of`). `keep_the_read_back`
+keeps it as the new text's file entry, under the key the next build asks with, when that parse raised nothing and
+fixed nothing, as `tree_of` would; nothing is read from disk after saving. The safety check writes the singleton
+marks of the fixed tree on the read-back tree to print it in the same order, and takes them off again, so the read
+goes on with the plain parse of the saved text, as a hit would give it (spite_compiler#967).
+
 The file checks ask other classes, so they run after the entry on every build. The declaration index of
 spite_compiler#872 (the classes, parents, shapes, attributes and signatures a file declares) will be the file
 entry's next part, read without the tree: it goes ahead of the tree with its length, and the format's version goes
@@ -125,3 +135,47 @@ children) and `library <name>` (`Taking` or `Spite.Taking`, as the namespace see
   (`LiveRead.Validator.check`, from the tree's `live_unfollowed`). A hit tells them again from the read tree
   (`Desugaring.tell_again`), so a cached build prints what a fresh one does.
 - As for the file entry, it is written only when desugaring raised nothing.
+
+## The checked entry
+
+`CheckedFiles.checked` keeps that a desugared file met every file rule (`Validators.AbstractSyntaxTree.EveryRule.check`)
+with nothing to tell, so a build that reads the file again does not run them (spite_compiler#868 box 1, D4888). The
+rules ask other classes and the file's place only through `Symbols.FileQuestions`, which records each question with
+its answer: `singleton <class> <namespace>`, `find <class> <namespace>` (the class a name finds, by namespace and
+name), `fixes later` and `regroups` (whether the compiler may rewrite or regroup this file), `final classes` (whether
+the file sits in a folder marked `.final-classes`) and `scalar <class>` (whether a union member is a number class).
+
+- Its early key is the stage `checked`, its format's version, the desugared entry's key (the tree and every answer
+  desugaring was given), the class name the rules check it as, and four facts of the file's place that the rules read
+  from `Mapping`: whether the library holds it, whether the compiler wrote it, whether it is typed lines, and whether
+  the standard library holds it. No path is in a key.
+- A build asks the record's questions again (`FileQuestions.answers_now`) and looks for the entry under the early key
+  and every question with today's answer. When it is there, only the comment rule runs: its answers are files on disk
+  that no key names, so it runs on every read.
+- The entry is written only when every rule but the comment rule answered fine with no note and no rename waits
+  (`EveryRule.is_clean`); a file with a mistake, a fix or a note runs its rules on every build, as before.
+
+## The fixed entry
+
+`FixedFiles.fixed` keeps that the fixes asking other classes (`Fixes.AbstractSyntaxTree.EveryFix.fixed_with_the_answers`)
+left a file as written, so a build that reads it again does not run them (D4890). They ask through the same
+`Symbols.FileQuestions` as the rules, which adds: `singleton <class>` (the mark of an attribute holding a singleton,
+looked up in the folders the file's own loads name too), `conversion <class> <namespace>` (whether a constructor
+passed as the only argument may be a conversion) and `load rewrites <folder> <keyword>` (whether an absolute `load`
+is rewritten relative to the file; its answer depends on the working folder, which no key names).
+
+- Its early key is the stage `fixed`, its format's version, the file's text, the class name it is fixed as, and the
+  same four facts of the file's place as the checked entry. No path is in a key.
+- It is used only when the tree is the parse of that text: a file the path fixes (`doubled_path`, `own_namespace`)
+  or the token fixes changed runs every fix.
+- The entry is written only when those fixes found nothing. On a hit the singleton marks are written on the tree from
+  today's answers to the record's `singleton <class>` questions (`FileQuestions.mark_from_the_answers`): the printer
+  orders the attributes by them when it compares the file with its printed form, and the record holds a question for
+  every attribute that holds a class, since the text is in the key.
+- A file the read rewrote (formatted, or fixed by the tag fixes) goes on with the tree read back from the written
+  text (above); when the first fixes found nothing and that tree was kept as the file entry, the same read runs those
+  fixes on a copy of it (written to an entry's bytes in memory and read back), so the build's own tree is left as parsed
+  (`keep_the_formatted`), and keeps the fixed entry of the written text, so the next build adds no entry
+  (`tests/a_formatted_file_is_cached_as_written`).
+- The tag fixes (`fixed_with_the_tags`: `same_tag_branches`, `default_prop`) read the tag's class and run on every
+  read.

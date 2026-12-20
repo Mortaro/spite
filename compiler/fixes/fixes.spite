@@ -8,6 +8,7 @@ type FixedFiles {
 
 var console = Console()
 var environment = Environment()
+var gathering = Diagnostics.Gathering()
 var program = Program()
 
 var most_restarts = 8
@@ -32,6 +33,7 @@ var unmade_problems = Dictionary<Diagnostics.Problem, Boolean>()
 var goes_on = false
 var fixed_files: FixedFiles = WholeProgram()
 var saved_paths = List<String>()
+var read_backs = Dictionary<String, ReadBack>()
 
 # ../../../spite_documentation/style.md#what-the-formatter-rewrites
 func rewritten(
@@ -39,6 +41,7 @@ func rewritten(
     written: String,
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     problems: List<Diagnostics.Problem>,
+    reading: Compiler.AbstractSyntaxTree,
 ): String {
     if not holds_every_comment(tree) {
         return written
@@ -48,7 +51,7 @@ func rewritten(
     if text == written {
         return written
     }
-    write(path, tree, text)
+    write(path, tree, text, reading)
     read_again_if_left(path)
     if problems.is_empty {
         console.error("formatted {path}")
@@ -468,7 +471,9 @@ func run() {
         var printed = printed_tree(tree)
         var printer = Printers.Spite.Printer(printed)
         var text = printer.text()
-        check_it_reads_back(tree.path, printed, text)
+        var reading = Compiler.AbstractSyntaxTree(tree.path, tree.namespace, text)
+        var reread = reading.run()
+        check_it_reads_back(tree.path, printed, text, reread)
         texts.append(text)
         paths.append(tree.path)
         index = index + 1
@@ -626,15 +631,31 @@ func holds_every_comment(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
 }
 
 # ../../../spite_documentation/style.md#what-the-formatter-rewrites
-func write(path: String, tree: AbstractSyntaxTree.Shapes.SourceFile, text: String) {
-    check_it_reads_back(path, tree, text)
+# ../cache/contract.md#the-file-entry
+func write(
+    path: String,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    text: String,
+    reading: Compiler.AbstractSyntaxTree,
+) {
+    var again = reading.again(text)
+    var raised = gathering.raised
+    var reread = again.run()
+    var is_clean = gathering.raised == raised and again.token_fixes.is_empty
+    check_it_reads_back(path, tree, text, reread)
+    read_backs[path] = ReadBack(again, reread, is_clean)
     save(path, text)
 }
 
-func check_it_reads_back(path: String, tree: AbstractSyntaxTree.Shapes.SourceFile, text: String) {
+func check_it_reads_back(
+    path: String,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    text: String,
+    reread: AbstractSyntaxTree.Shapes.SourceFile,
+) {
     var every_declaration = tree.declarations
     tree.declarations = written_by_hand(every_declaration)
-    check_the_text_reads_back(path, tree, text)
+    check_the_text_reads_back(path, tree, text, reread)
     tree.declarations = every_declaration
 }
 
@@ -652,9 +673,12 @@ func written_by_hand(declarations: List<Compiler.Declaration>): List<Compiler.De
     return kept
 }
 
-func check_the_text_reads_back(path: String, tree: AbstractSyntaxTree.Shapes.SourceFile, text: String) {
-    var reading = AbstractSyntaxTree.TextReading(path, tree.namespace)
-    var reread = reading.tree_of(text)
+func check_the_text_reads_back(
+    path: String,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    text: String,
+    reread: AbstractSyntaxTree.Shapes.SourceFile,
+) {
     reread.take_the_singleton_marks(tree)
     var printing_again = Printers.Spite.Printer(reread)
     var again = printing_again.text()
@@ -664,6 +688,15 @@ func check_the_text_reads_back(path: String, tree: AbstractSyntaxTree.Shapes.Sou
     var safety_answer = safety.check(path, text, again, written_comments, printed_comments)
     safety_answer.tell()
     safety.check_the_texts(path, tree, reread)
+    reread.forget_the_singleton_marks()
+}
+
+# ../cache/contract.md#the-file-entry
+func read_back_of(path: String): ReadBack {
+    var read_back = read_backs[path]
+    crash read_back
+    read_backs.remove_at(path)
+    return read_back
 }
 
 # ../../../spite_documentation/compiler.md#formatting

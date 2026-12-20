@@ -7,6 +7,7 @@ var found_function = ""
 var found_text = ""
 var no_folders = Mapping.FolderMap()
 var symbols = Symbols.SymbolTable(no_folders)
+var questions = Symbols.FileQuestions(symbols, "")
 var namespace = ""
 var number_names = [
     "Tiny"
@@ -45,10 +46,10 @@ var respelled_callee_functions = List<String>()
 func check(
     walk: AbstractSyntaxTree.Walk,
     starting_class_name: String,
-    starting_symbols: Symbols.SymbolTable,
+    starting_questions: Symbols.FileQuestions,
 ): Validators.Answer {
     gathered = Validators.Answer()
-    symbols = starting_symbols
+    questions = starting_questions
     namespace = walk.file.namespace
     path = walk.file.path
     class_name = starting_class_name
@@ -181,7 +182,7 @@ func check_named(named: AbstractSyntaxTree.Shapes.Types.NamedType) {
 }
 
 func check_class_name(name: String) {
-    var declared = symbols.find(name, namespace)
+    var declared = questions.find(name, namespace)
     fallback not declared
     var spelled = new_spelling(name)
     fallback not spelled.is_empty
@@ -198,8 +199,8 @@ func check_the_respellings(): Validators.Answer {
 
 # ../../../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
 func is_respelled(name: String): Boolean {
-    fallback symbols.may_fix_later(path)
-    fallback not symbols.find(name, namespace)
+    fallback questions.may_fix_later()
+    fallback not questions.find(name, namespace)
     return not new_spelling(name).is_empty
 }
 
