@@ -827,15 +827,16 @@ checks go on to the rest:
 
 The errors in the program's own files come first, in the order found, at most 25, followed by `and N more in the
 program` when there were more. Then come the errors in loaded packages, at most 25 together, followed by one
-`and N more in <package>` per package that had more. Finding a type error takes one more pass over the program, so
-past 25 of those the compile stops looking and the list ends `and possibly more in the program`.
+`and N more in <package>` per package that had more. Type errors are all found in one pass over the program, so a
+check with many of them takes about as long as a clean one; past 64 failing functions the compile stops looking and
+the list ends `and possibly more in the program`.
 
 Fixes the compiler made on the way are printed before the errors, and the exit code is 1.
 
 ### A check shows its rounds on a terminal
 
-Each function that fails to type-check costs one more pass, so a `--check` with many such errors can take a while
-before it lists them. When the error stream is a terminal (`Console.is_a_terminal('error')`), the check keeps one line
+Each file that fails to read costs one more pass, so a `--check` with many such files can take a while before it
+lists them. When the error stream is a terminal (`Console.is_a_terminal('error')`), the check keeps one line
 on it that it rewrites at each pass, `spite --check: round 3, 2 failing places found so far`, and clears it before the
 list. Redirected to a file or a pipe, nothing of it is written, so the errors read the same either way.
 
