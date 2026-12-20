@@ -586,6 +586,10 @@ func copy_for_a_band(
         copy_the_defaults(key, reaching)
         return
     }
+    if not by_key.contains(key) {
+        copy_a_lowered_function(name, reaching)
+        return
+    }
     var function = by_key[key]
     crash function
     var owner = high.model.class_named(function.function.owner)
@@ -604,6 +608,33 @@ func copy_for_a_band(
     lowering.state.logged_names = reaching
     var made = lowering.lowered(function, owner.file.path)
     program.lowered_functions.append(made)
+}
+
+# ../../../OPTIMIZATIONS.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func copy_a_lowered_function(name: String, reaching: Dictionary<String, Integer>) {
+    var original = lowered_named(name)
+    var made = original.deep_copy()
+    made.key = "{name}$logged"
+    var block_index = 0
+    while block_index < made.blocks.count() {
+        var block = made.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count() {
+            var instruction = block.instructions[index]
+            log_a_copied_call(instruction, reaching)
+            index = index + 1
+        }
+        block_index = block_index + 1
+    }
+    program.lowered_functions.append(made)
+}
+
+func log_a_copied_call(instruction: Compiler.Instruction, reaching: Dictionary<String, Integer>) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call and reaching.contains(instruction.function) {
+        instruction.function = "{instruction.function}$logged"
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress and reaching.contains(instruction.function) {
+        instruction.function = "{instruction.function}$logged"
+    }
 }
 
 func copy_the_defaults(name: String, reaching: Dictionary<String, Integer>) {

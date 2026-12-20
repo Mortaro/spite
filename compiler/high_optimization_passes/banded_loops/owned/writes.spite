@@ -37,6 +37,10 @@ var checking_deferred = List<String>()
 var confined_owner = ""
 var guards_made_singletons = false
 var guarded_singletons = List<String>()
+var parted_lists = List<String>()
+var loose_lists = List<String>()
+var guarded_places = List<Compiler.Value>()
+var guarded_keys = List<String>()
 var touched_singletons = List<String>()
 var walked_deferred = List<String>()
 var touches_any_singleton = false
@@ -116,6 +120,8 @@ func proves_a_loop(
         fresh_classes = List<String>()
         held_types = List<Model.Type>()
         held_keys = List<String>()
+        guarded_places = List<Compiler.Value>()
+        guarded_keys = List<String>()
         walked_edges = List<String>()
         made_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
         shared_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
@@ -642,7 +648,52 @@ func read_a_stop(current: Study, stop: HighIntermediaryRepresentation.Statements
 func origin_of(current: Study, value: Compiler.Value?): Integer {
     fallback value
     var origin = origin_of_a_value(current, value)
+    note_a_loose_read(current, value, origin)
     return checked(origin, value.value_type)
+}
+
+# ../../../../PROOFS.md#a-list-the-function-made-is-appended-to-by-chunks
+func note_a_loose_read(current: Study, value: Compiler.Value, origin: Integer) {
+    fallback not loose_lists.is_empty() and origin != fresh
+    var of_type = value.value_type
+    fallback of_type.kind == 'object' and loose_lists.contains(of_type.name)
+    fallback current.is_a_loop_body or value.class != HighIntermediaryRepresentation.Values.ThisRead
+    if current.is_a_loop_body and value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        fallback not parted_lists.contains(value.name)
+    }
+    if current.is_a_loop_body and is_an_outer_place(current, value) {
+        var key = place_key(value)
+        if not guarded_keys.contains(key) {
+            guarded_keys.append(key)
+            guarded_places.append(value)
+        }
+        return
+    }
+    give_up("it reads a `{of_type.name}` that could be the list it appends to")
+}
+
+func place_key(value: Compiler.Value?): String {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return value.name
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var object_key = place_key(value.object)
+        return "{object_key}.{value.attribute.name}"
+    }
+    return "this"
+}
+
+func is_an_outer_place(current: Study, value: Compiler.Value?): Boolean {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return not current.declared_names.contains(value.name) and not current.locals.contains(value.name)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    return is_an_outer_place(current, value.object)
 }
 
 func origin_of_a_value(current: Study, value: Compiler.Value): Integer {
@@ -866,6 +917,7 @@ func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Value
     var receiver_origin = origin_of(current, call.receiver)
     note_a_set_call(call, receiver_origin)
     var argument_origins = origins_of(current, call.arguments)
+    fallback not is_a_parted_append(call)
     var reading = FileReads()
     if reading.is_a_file_read(call.function) {
         return checked(fresh, call.function.answer)
@@ -1081,18 +1133,51 @@ func origin_of_a_singleton(
     return shared
 }
 
+# ../../../../PROOFS.md#a-list-the-function-made-is-appended-to-by-chunks
+func is_a_parted_append(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback call.function.name == "append" and call.function.owner.starts_with("List_of_")
+    fallback call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+    return parted_lists.contains(call.receiver.name)
+}
+
 # ../../../../PROOFS.md#a-singleton-that-remembers-answers-is-read-under-its-lock
 func is_a_memo_call(call: HighIntermediaryRepresentation.Values.Call, argument_origins: List<Integer>): Boolean {
     var model = high.model.class_named(call.function.owner)
     fallback model and model.is_singleton
+    var texts = List<Model.Type>()
+    var made_or_shared = joined(fresh, shared)
     var index = 0
     while index < argument_origins.count {
         var origin = argument_origins[index]
-        fallback origin == 0 or origin == shared
+        var argument = call.arguments[index]
+        crash argument
+        var is_a_made_text = (origin == fresh or origin == made_or_shared) and is_a_text(argument)
+        fallback origin == 0 or origin == shared or is_a_made_text
+        if is_a_made_text {
+            texts.append(argument.value_type)
+        }
         index = index + 1
     }
     var memos = MemoSingletons(high, built_by_key)
-    return memos.is_a_memo(call.function)
+    fallback memos.is_a_memo(call.function)
+    var function_key = call.function.key()
+    var made_singletons = high.memo_made_singletons[function_key]
+    if made_singletons and not made_singletons.is_empty() {
+        fallback guards_made_singletons
+        made_singletons.each(guard_a_made_singleton)
+    }
+    texts.each(hold)
+    return true
+}
+
+func guard_a_made_singleton(class_key: String) {
+    add_once(guarded_singletons, class_key)
+    add_once(read_singletons, class_key)
+}
+
+func is_a_text(value: Compiler.Value): Boolean {
+    var of_type = value.value_type
+    return of_type.kind == 'object' and of_type.name == "String"
 }
 
 func note_a_singleton_read(class_key: String) {

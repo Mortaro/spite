@@ -244,7 +244,8 @@ func type_of_a_path(path: List<String>, arguments: List<AbstractSyntaxTree.Shape
             return type_of_a_path(named_here.path, named_here.arguments)
         }
     }
-    var suggestion = suggested_type(path, found)
+    var guessed = suggested_type(path, found)
+    var suggestion = kept_by_the_arguments(guessed, arguments)
     var typed_here = written_in_the_source(named_here)
     var suggestion_answer = unknown.check_a_suggestion(found, suggestion, typed_here, state)
     if suggestion_answer.is_fixable and typed_here {
@@ -440,6 +441,26 @@ func suggested_type(path: List<String>, found: Mapping.ClassFile?): String {
     }
     fallback named.count == 1
     return named[0]
+}
+
+# ../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
+func kept_by_the_arguments(
+    suggestion: String,
+    arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>,
+): String {
+    if suggestion.is_empty() or arguments.is_empty() {
+        return suggestion
+    }
+    var found = state.symbols.find(suggestion, state.context.file.namespace)
+    fallback found
+    if not state.symbols.file_for(found.path) {
+        monomorphiser.read_later_class(found)
+    }
+    var file = state.symbols.file_for(found.path)
+    fallback file
+    var names = monomorphiser.generic_names_of(file)
+    fallback names.count() == arguments.count()
+    return suggestion
 }
 
 # ../../../spite_documentation/packages.md#a-package-is-fixed-by-its-own-compile
