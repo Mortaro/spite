@@ -1442,7 +1442,8 @@ A wrapper is compiled once for each function it wraps, as a walker is for each m
   argument, and assigning it replaces the argument the call runs with. `call.call()` runs the next wrapper, or the
   body, with the call's arguments, and answers what it answers.
 - The wrapper answers what the wrapped function answers. It may answer without calling on, which skips the call,
-  or answer something other than what the next one gave, which changes the call's answer.
+  or answer something other than what the next one gave, which changes the call's answer. `wrapped.returns` in the
+  answer reads `wrapped`, so a wrapper that never names it in its body still reads it and keeps the name `wrapped`.
 
 ### What a wrapped call does
 
