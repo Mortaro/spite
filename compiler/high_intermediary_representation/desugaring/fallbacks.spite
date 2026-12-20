@@ -45,14 +45,14 @@ func noted_failure(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     var no_generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     var no_arguments = List<Compiler.Expression>()
     var made_ring = AbstractSyntaxTree.Shapes.Expressions.CallExpression(named_ring, no_generic_arguments, no_arguments)
-    made_ring.is_written_by_the_compiler = true
+    made_ring.is_desugared = true
     var failing = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(made_ring, "failed")
     var arguments = List<Compiler.Expression>()
     arguments.append(site_text)
     arguments.append(streams)
     var called_generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     var called = AbstractSyntaxTree.Shapes.Expressions.CallExpression(failing, called_generic_arguments, arguments)
-    called.is_written_by_the_compiler = true
+    called.is_desugared = true
     called.answer_is_dropped = true
     var noting = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(called)
     noting.line = statement.line
@@ -115,7 +115,7 @@ func default_of(answer: Model.Type): Compiler.Expression? {
     var callee = class_named_by(named)
     var no_arguments = List<Compiler.Expression>()
     var made = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, named.arguments, no_arguments)
-    made.is_written_by_the_compiler = true
+    made.is_desugared = true
     return made
 }
 
@@ -123,10 +123,15 @@ func scalar_default_of(answer: Model.Type): Compiler.Expression {
     if answer.name == "Boolean" {
         return flag_literal(false)
     }
+    var kind: AbstractSyntaxTree.Tokens.Token.Kind = 'integer_literal'
+    var text = "0"
     if answer.name == "Float" or answer.name == "Double" {
-        return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('decimal_literal', "0.0")
+        kind = 'decimal_literal'
+        text = "0.0"
     }
-    return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('integer_literal', "0")
+    var zero = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression(kind, text)
+    zero.is_desugared = true
+    return zero
 }
 
 # contract.md#a-fallback-is-an-if-that-notes-and-returns
@@ -186,5 +191,7 @@ func text_literal(text: String): Compiler.Expression {
     var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(escaped, null)
     var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
     pieces.append(piece)
-    return AbstractSyntaxTree.Shapes.Expressions.TextLiteral(pieces)
+    var text = AbstractSyntaxTree.Shapes.Expressions.TextLiteral(pieces)
+    text.is_desugared = true
+    return text
 }

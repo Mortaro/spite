@@ -6,6 +6,10 @@ when the builder reaches the form, and answers new statements that are never pla
 never share them and nothing the printer or a fix writes can hold them (D5054). They are syntax-tree shapes only, so
 they can be stored like a desugared file entry. Diagnostics about what the user wrote stay on the written form.
 
+
+A node the desugar writes is marked `is_desugared` (a call, a literal, a text): the program did not write it, so the
+builder builds a desugared literal as one the compiler made (it spends no literal step budget and notes no decimal
+place, `building/literals.spite`), and nothing that judges what the program wrote reads it.
 ## A fallback is an if that notes and returns
 
 `fallbacks.spite`: each part of a `fallback` (each side of an `and`, the whole condition in the library) is
