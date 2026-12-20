@@ -164,7 +164,9 @@ func check_a_spelling(
     fallback not owner.function_named(callee.name)
     var spelled = spelled_member(owner.shown, callee.name)
     fallback not spelled.is_empty
-    fallback owner.function_named(spelled)
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(spelled)
+    fallback owner.function_named(spelled) or owner.function_named(getter_name)
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
     fallback sites.tree_of(context)
     var fixable = Validators.Answer()
@@ -179,9 +181,6 @@ func spelled_member(shown: String, name: String): String {
         return "{name}_case"
     }
     fallback every_rule.is_a_number(shown)
-    if name == "text" {
-        return "to_string"
-    }
     var is_decimal = shown == "Float" or shown == "Double"
     var whole_spellings = ["abs", "min", "max"]
     fallback is_decimal or whole_spellings.contains(name)
@@ -349,7 +348,7 @@ func number_advice(shown: String, name: String): String {
         return "a Float has no function '{name}': an angle is a Radians or a Degrees, and '{on_an_angle}()' is the angle's, so the unit is never guessed: write 'var angle = Radians(value)' and call 'angle.{on_an_angle}()'"
     }
     if name == "text" {
-        return "{shown} turns into text with 'to_string()', a cast like 'to_integer()': write 'to_string()'"
+        return "{shown} turns into text by its cast to String: write 'var text: String = value', or the hole '\"\{value}\"'"
     }
     var bitwise = [
         "shifted_left"

@@ -2775,8 +2775,8 @@ bytes are ever used, the buffer starts with those, and it never starts one large
 **When it applies:** to a local made by `Buffer(n)` with `n` a number, declared once and outside every loop, never
 assigned again, whose every read is a call of its own on it: appends of one number (`append`, `append_integer_little_endian`
 and the like, each adding as many bytes as the number's class holds, read from its `set_this`), made outside every
-loop, and functions that read or write only bytes already appended (`count`, `get_at`, `set_at`, the `read_` and
-`write_` functions, `truncate`, `clear`, `copy`). The bytes appended in all are its start, when they are fewer than
+loop, its `filled_bytes`, and functions that read or write only bytes already appended (`is_empty`, `get_at`, `set_at`,
+the `read_` and `write_` functions, `truncate`, `clear`, `copy`, `slice`). The bytes appended in all are its start, when they are fewer than
 `n`. A start that fits the room inside the buffer (48 bytes) then needs no block at all
 ([a buffer that never leaves its function lives in the frame](#a-buffer-that-never-leaves-its-function-lives-in-the-frame)).
 
