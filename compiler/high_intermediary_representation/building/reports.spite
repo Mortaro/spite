@@ -318,7 +318,6 @@ func held_one_binary(
     mode: Integer,
     at_failure: Integer,
 ): Compiler.Expression {
-    var operators = Operators(state.values.context, state.values)
     var written_left = binary.left
     var written_right = binary.right
     crash written_left
@@ -335,7 +334,7 @@ func held_one_binary(
     } else if is_logical {
         right_mode = 0
     }
-    var asked = operators.class_tested_of_a_test(binary)
+    var asked = tested_of_an_asked_class(binary)
     if asked {
         var held = held_for_the_report(asked, mode, side_failure, false)
         var held_class = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(held, "class")
@@ -344,6 +343,18 @@ func held_one_binary(
     var left = held_for_the_report(written_left, mode, side_failure, false)
     var right = held_for_the_report(written_right, right_mode, side_failure, false)
     return rebuilt_binary(binary, left, right)
+}
+
+# ../../../../spite_documentation/control_flow.md#value-is-class
+func tested_of_an_asked_class(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
+    var operators = Operators(state.values.context, state.values)
+    var asked = operators.class_tested_of_a_test(binary)
+    if asked {
+        return asked
+    }
+    var left = binary.left
+    fallback binary.is_a_type_test and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return left.target
 }
 
 # ../../../../spite_documentation/control_flow.md#value-is-class
