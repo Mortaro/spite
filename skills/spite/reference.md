@@ -899,7 +899,8 @@ its read is the error everywhere.
   narrowed as usual.
 - Proving what is already proven is a mistake too: `fallback` on a value that cannot be null here (`so 'fallback' on it
   proved nothing; removed the check`, any local that cannot be null, a copy included), and `crash list[index]` inside `while index < list.count` (`'list[index]'
-  was already proven by the loop condition 'index < list.count', so this 'crash' proved nothing; removed it`). The compiler deletes such a `crash` or `fallback` line, or
+  was already proven by the loop condition 'index < list.count', so this 'crash' proved nothing; removed it`), and `crash found is String` after
+  `if not found is String { return }`. The compiler deletes such a `crash` or `fallback` line, or
   replaces such an `if` with the code it runs, and prints `fixed: ...`; in a `while` condition, or a side of an `and`/`or`, it stays an error. A `while` condition is a new proof when its body may change what it tests (`fallback root` then `while root and steps < 3 { walk(root) }` with a `walk` that may null `root` stands). A
   local nothing reads whose value is a literal or a name is deleted the same way.
 - A `Boolean?` is not a condition (`which would only test that it is there, not that it is true`): narrow it

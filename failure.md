@@ -231,7 +231,8 @@ That compiles, with `fixed: 'watcher' only copied 'tracker' so it could be narro
 A check on something that cannot be null proves nothing: `fallback tracker` written twice, or a `fallback` on a
 plain `Tracker`. On a line of its own the compiler removes it and names the check that already proved it ("fixed:
 'tracker' was already narrowed by 'fallback tracker' on line 8; removed this check"), whatever the type, text and
-numbers included. An `if` on it becomes the code it runs, "fixed: 'number' was already narrowed by 'if number' on line 18; removed
+numbers included, and so does a `crash value is T` or `fallback value is T` once `value` is already narrowed to `T`
+("fixed: 'found' was already narrowed by the 'if not found is String' on line 15, which leaves; removed this check"). An `if` on it becomes the code it runs, "fixed: 'number' was already narrowed by 'if number' on line 18; removed
 the 'if' and kept the code it runs". In a `while` condition, and on either side of an `and` or `or`, it is an error with the same words, ending in "remove this check".
 A `while` condition is tested again after its body, so it is a new proof when the body may change what it tests:
 after `fallback root`, `while root and steps < 3 { walk(root) }` is accepted when `walk` may set `root` to `null`,
