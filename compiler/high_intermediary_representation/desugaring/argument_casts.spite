@@ -34,3 +34,48 @@ func casts_to_text(
     }
     return false
 }
+
+# contract.md#an-argument-cast-is-its-plain-call
+func converted_argument(
+    written: Compiler.Expression?,
+    given: Compiler.Value,
+    kept: Compiler.Value,
+): Compiler.Expression? {
+    fallback written
+    var called = kept
+    if called.class == HighIntermediaryRepresentation.Values.Conversion and called.converted {
+        called = called.converted
+    }
+    fallback called.class == HighIntermediaryRepresentation.Values.Call
+    fallback called.arguments.count() == 1 and called.arguments[0] === given
+    var declared = called.function.declared
+    fallback declared and declared.is_a_conversion
+    var made = called.value_type.present()
+    var callee = class_named_by(made.name)
+    var no_generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var passed = List<Compiler.Expression>()
+    passed.append(written)
+    var converting = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, no_generic_arguments, passed)
+    converting.is_written_by_the_compiler = true
+    converting.line = written.line
+    converting.column = written.column
+    return converting
+}
+
+func class_named_by(key: String): Compiler.Expression {
+    var path = key.split(".")
+    var first = path[0]
+    crash first
+    var identifier = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(first)
+    identifier.is_a_class_name = true
+    var named: Compiler.Expression = identifier
+    var index = 1
+    while index < path.count() {
+        var part = path[index]
+        var member = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(named, part)
+        member.is_a_class_name = true
+        named = member
+        index = index + 1
+    }
+    return named
+}
