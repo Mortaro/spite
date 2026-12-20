@@ -19,9 +19,9 @@ func resolve_ip_addresses(): List<IpAddress> {
     while index < servers.count {
         var server = servers[index]
         var ipv4_answers = _asked_of(server, 1)
-        if ipv4_answers {
+        if ipv4_answers is List<IpAddress> {
             var ipv6_answers = _asked_of(server, 28)
-            if ipv6_answers {
+            if ipv6_answers is List<IpAddress> {
                 var ipv6_index = 0
                 while ipv6_index < ipv6_answers.count {
                     var ipv6_answer = ipv6_answers[ipv6_index]
@@ -109,7 +109,7 @@ func _lines_of_file(path: String): List<String> {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    fallback text
+    fallback text is String
     return text.split("\n")
 }
 
@@ -214,7 +214,7 @@ func _answers_in(reply: Buffer, record_type: Integer): List<IpAddress>? {
     var flags = reply.read_unsigned_short_big_endian_at(2)
     var question_count = reply.read_unsigned_short_big_endian_at(4)
     var answer_count = reply.read_unsigned_short_big_endian_at(6)
-    crash identifier and flags and question_count and answer_count
+    crash identifier is UnsignedShort and flags is UnsignedShort and question_count is UnsignedShort and answer_count is UnsignedShort
     var identifier_number: Integer = identifier
     var flags_number: Integer = flags
     fallback identifier_number == _question_identifier
@@ -225,18 +225,18 @@ func _answers_in(reply: Buffer, record_type: Integer): List<IpAddress>? {
     var questions_left: Integer = question_count
     while questions_left > 0 {
         var after_name = _after_a_name(reply, at)
-        fallback after_name
+        fallback after_name is Integer
         at = after_name + 4
         questions_left = questions_left - 1
     }
     var answers_left: Integer = answer_count
     while answers_left > 0 {
         var after_name = _after_a_name(reply, at)
-        fallback after_name
+        fallback after_name is Integer
         fallback after_name + 10 <= reply.filled_bytes
         var found_type = reply.read_unsigned_short_big_endian_at(after_name)
         var data_length = reply.read_unsigned_short_big_endian_at(after_name + 8)
-        crash found_type and data_length
+        crash found_type is UnsignedShort and data_length is UnsignedShort
         var found_type_number: Integer = found_type
         var data_length_number: Integer = data_length
         var data_at = after_name + 10
@@ -286,7 +286,7 @@ func _address_in_answer(reply: Buffer, at: Integer, length: Integer): IpAddress?
         var index = 0
         while index < 8 {
             var group = reply.read_unsigned_short_big_endian_at(at + index * 2)
-            crash group
+            crash group is UnsignedShort
             var group_number: Integer = group
             parts.append(group_number)
             index = index + 1

@@ -27,7 +27,7 @@ func run_attached(): Integer? {
     var child = _started(command_text, -1, -1, false)
     fallback child > 0
     var status = _status_when_ended(child)
-    fallback status
+    fallback status is Integer
     return _exit_code_of(status)
 }
 
@@ -44,14 +44,14 @@ func start(): Boolean {
 
 func _run_child(line: String): Integer? {
     var output_ends = _pipe_ends()
-    fallback output_ends
+    fallback output_ends is Buffer
     var output_reading = _end_at(output_ends, 0)
     var output_writing = _end_at(output_ends, 4)
     var errors_reading = -1
     var errors_writing = -1
     if keeps_errors_apart {
         var errors_ends = _pipe_ends()
-        if not errors_ends {
+        if not errors_ends is Buffer {
             _system.close(output_reading)
             _system.close(output_writing)
             return null
@@ -85,7 +85,7 @@ func _run_child(line: String): Integer? {
 
 func _started(line: String, output_writing: Integer, errors_writing: Integer, in_its_own_group: Boolean): Integer {
     var block = _command_block(line)
-    if not block {
+    if not block is Buffer {
         return -1
     }
     var child = _system.fork()
@@ -108,7 +108,7 @@ func _become_the_child(block: Buffer, output_writing: Integer, errors_writing: I
     }
     var arguments = block.read_long_little_endian_at(0)
     var environment = block.read_long_little_endian_at(8)
-    crash arguments and environment
+    crash arguments is Long and environment is Long
     _system.become(_shell, arguments, environment)
     _system.exit(_could_not_start)
 }
@@ -163,7 +163,7 @@ func _command_block(line: String): Buffer? {
 
 func _unmap(block: Buffer) {
     var address = block.read_long_little_endian_at(0)
-    crash address
+    crash address is Long
     var size: Long = block.filled_bytes
     var mapped_start = address - 16
     _system.give_back_memory(mapped_start, size)
@@ -197,7 +197,7 @@ func _add_environment_texts(texts: List<String>) {
         crash byte is Byte
         if byte == 0 {
             var text = whole.read_string_at(text_start, index - text_start)
-            if text {
+            if text is String {
                 texts.append(text)
             }
             text_start = index + 1
@@ -245,7 +245,7 @@ func _read_until_finished(child: Integer, output_reading: Integer, errors_readin
         }
     }
     var status = _status_when_ended_in_time(child, started)
-    if not status {
+    if not status is Integer {
         return _stopped(child, output_bytes, errors_bytes, errors_reading)
     }
     _keep_what_was_read(output_bytes, errors_bytes, errors_reading)
@@ -258,7 +258,7 @@ func _stopped(child: Integer, output_bytes: Buffer, errors_bytes: Buffer, errors
     _keep_what_was_read(output_bytes, errors_bytes, errors_reading)
     _was_stopped = true
     var ended = _status_when_ended(child)
-    fallback not ended
+    fallback not ended is Integer
     return null
 }
 
@@ -276,7 +276,7 @@ func _add_waiting(waiting: Buffer, file: Integer) {
 
 func _has_news(waiting: Buffer, place: Integer): Boolean {
     var news = waiting.read_unsigned_short_little_endian_at(place + 6)
-    crash news
+    crash news is UnsignedShort
     return news != 0
 }
 
@@ -304,7 +304,7 @@ func _status_when_ended(child: Integer): Integer? {
     }
     fallback ended == child
     var read = status.read_integer_little_endian_at(0)
-    crash read
+    crash read is Integer
     return read
 }
 
@@ -320,7 +320,7 @@ func _status_when_ended_in_time(child: Integer, started: Long): Integer? {
         var ended = _system.wait_for(child, status, _no_hang, nothing)
         if ended == child {
             var read = status.read_integer_little_endian_at(0)
-            crash read
+            crash read is Integer
             return read
         }
         fallback ended == 0 or ended == _interrupted
@@ -351,7 +351,7 @@ func _milliseconds_now(): Long {
     crash asked == 0
     var seconds = time.read_long_little_endian_at(0)
     var nanoseconds = time.read_long_little_endian_at(8)
-    crash seconds and nanoseconds
+    crash seconds is Long and nanoseconds is Long
     return seconds * _milliseconds_per_second + nanoseconds / _nanoseconds_per_millisecond
 }
 
@@ -364,7 +364,7 @@ func _pipe_ends(): Buffer? {
 
 func _end_at(ends: Buffer, at: Integer): Integer {
     var end = ends.read_integer_little_endian_at(at)
-    crash end
+    crash end is Integer
     return end
 }
 

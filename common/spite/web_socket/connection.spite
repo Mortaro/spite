@@ -172,13 +172,13 @@ func _refusal(request: Http.Request): Integer {
 
 func _answer_fits(key: String, request: Http.Request): Boolean {
     var status_line = _connection.read_line()
-    fallback status_line and status_line.starts_with("HTTP/1.1 101")
+    fallback status_line is String and status_line.starts_with("HTTP/1.1 101")
     var headers = Dictionary<String, String>()
     var count = 0
     var ended = false
     while not ended {
         var line = _connection.read_line()
-        fallback line and count < _most_header_lines
+        fallback line is String and count < _most_header_lines
         if line.is_empty {
             ended = true
         } else {
@@ -209,7 +209,7 @@ func _answer_fits(key: String, request: Http.Request): Boolean {
         return true
     }
     var offered = request.header("sec-websocket-protocol")
-    fallback offered
+    fallback offered is String
     return _has_token(offered, chosen)
 }
 

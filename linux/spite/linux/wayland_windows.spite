@@ -243,7 +243,7 @@ func retitle(surface: Long, title: String) {
     var address = _system.map_memory(_no_address, whole, _readable_writable, _private_and_anonymous, _no_file, _no_address)
     crash address > 0
     var room = wayland.bytes_at(address, size)
-    crash room
+    crash room is Buffer
     var index = 0
     while index < bytes.filled_bytes {
         var byte = bytes[index]
@@ -838,7 +838,7 @@ func _blank_buffer(width: Integer, height: Integer): Long {
 func _shared_file(size: Integer): Integer {
     var folder = _program.environment("XDG_RUNTIME_DIR")
     var place = _default_runtime_folder
-    if folder and not folder.is_empty {
+    if folder is String and not folder.is_empty {
         place = folder
     }
     var file = _system.open(place, _temporary_file, _owner_only)
@@ -905,18 +905,18 @@ func _load_the_cursor() {
     var cursor: Long = naming.call()
     fallback cursor != 0
     var cursor_bytes = wayland.bytes_at(cursor, _cursor_image_size)
-    crash cursor_bytes
+    crash cursor_bytes is Buffer
     var images = cursor_bytes.read_long_little_endian_at(_cursor_image_at)
-    crash images
+    crash images is Long
     var image_list = wayland.bytes_at(images, _argument_size)
-    crash image_list
+    crash image_list is Buffer
     var image = image_list.read_long_little_endian_at(0)
-    crash image
+    crash image is Long
     var image_bytes = wayland.bytes_at(image, _cursor_image_size + _bytes_per_pixel)
-    crash image_bytes
+    crash image_bytes is Buffer
     var hotspot_x = image_bytes.read_integer_little_endian_at(_hotspot_x_at)
     var hotspot_y = image_bytes.read_integer_little_endian_at(_hotspot_y_at)
-    crash hotspot_x and hotspot_y
+    crash hotspot_x is Integer and hotspot_y is Integer
     var buffer_of_declared = _cursors.declarations["buffer_of"]
     crash buffer_of_declared
     var getting = DynamicLibrary.Call(buffer_of_declared)
@@ -1018,9 +1018,9 @@ func _bind(name: Integer, interface_name: String, version: Integer): Long {
     }
     fallback bound_interface != 0
     var interface_bytes = wayland.bytes_at(bound_interface, _argument_size)
-    crash interface_bytes
+    crash interface_bytes is Buffer
     var name_address = interface_bytes.read_long_little_endian_at(0)
-    crash name_address
+    crash name_address is Long
     var asking = wayland.arguments_room(4)
     asking.write_integer_little_endian_at(0, name)
     asking.write_long_little_endian_at(_argument_size, name_address)
@@ -1037,19 +1037,19 @@ func _lower(offered: Integer, wanted: Integer): Integer {
 
 func _arguments(arguments: Long, count: Integer): Buffer {
     var bytes = wayland.bytes_at(arguments, count * _argument_size)
-    crash bytes
+    crash bytes is Buffer
     return bytes
 }
 
 func _number_at(bytes: Buffer, index: Integer): Integer {
     var value = bytes.read_integer_little_endian_at(index * _argument_size)
-    crash value
+    crash value is Integer
     return value
 }
 
 func _address_at(bytes: Buffer, index: Integer): Long {
     var value = bytes.read_long_little_endian_at(index * _argument_size)
-    crash value
+    crash value is Long
     return value
 }
 

@@ -15,7 +15,7 @@ func send(address: IpAddress, port: Integer, request: Http.Request): Http.Respon
     var reused = _take_idle(key)
     if reused {
         var first_line = _ask(reused, host, request)
-        if first_line {
+        if first_line is String {
             return _finish(reused, key, request, first_line)
         }
         reused.close()
@@ -25,10 +25,10 @@ func send(address: IpAddress, port: Integer, request: Http.Request): Http.Respon
     fallback connected
     var connection = client._connection
     var answer = _ask(connection, host, request)
-    if not answer {
+    if not answer is String {
         connection.close()
     }
-    fallback answer
+    fallback answer is String
     return _finish(connection, key, request, answer)
 }
 
@@ -112,7 +112,7 @@ func _read_response(connection: Tcp.Connection, request: Http.Request, first_lin
     fallback headers_read
     var asked = ""
     var connection_header = response.header("connection")
-    if connection_header {
+    if connection_header is String {
         asked = connection_header.lower_case
     }
     var keep = not asked.contains("close") and (first_line.starts_with("HTTP/1.1") or asked.contains("keep-alive"))
@@ -121,21 +121,21 @@ func _read_response(connection: Tcp.Connection, request: Http.Request, first_lin
     var bodiless = request.method == "HEAD" or status == _no_content_status or status == _not_modified_status or status < _first_success_status
     if bodiless {
         response._body = Buffer(0)
-    } else if encoding {
+    } else if encoding is String {
         fallback encoding.lower_case == "chunked"
         var chunked = _read_chunks(connection)
-        fallback chunked
+        fallback chunked is Buffer
         response._body = chunked
-    } else if declared {
+    } else if declared is String {
         var length: Integer? = declared
         fallback length
         fallback length >= 0 and length <= largest_body
         var body = connection._read_exactly(length)
-        fallback body
+        fallback body is Buffer
         response._body = body
     } else {
         var rest = _read_until_closed(connection)
-        fallback rest
+        fallback rest is Buffer
         response._body = rest
         keep = false
     }
@@ -149,7 +149,7 @@ func _read_headers(connection: Tcp.Connection, headers: Dictionary<String, Strin
     var count = 0
     while count < _most_header_lines {
         var line = connection.read_line()
-        fallback line
+        fallback line is String
         if line.is_empty {
             return true
         }
@@ -173,17 +173,17 @@ func _read_chunks(connection: Tcp.Connection): Buffer? {
     var finished = false
     while not finished {
         var size_line = connection.read_line()
-        fallback size_line
+        fallback size_line is String
         var size = _hex_value(size_line)
         fallback size >= 0
         fallback body.filled_bytes + size <= largest_body
         finished = size == 0
         if not finished {
             var chunk = connection._read_exactly(size)
-            fallback chunk
+            fallback chunk is Buffer
             body.append_buffer(chunk, 0, size)
             var ending = connection.read_line()
-            fallback ending
+            fallback ending is String
             fallback ending.is_empty
         }
     }

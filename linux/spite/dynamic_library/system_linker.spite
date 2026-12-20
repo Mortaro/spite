@@ -105,7 +105,7 @@ func closes(table: Long): Boolean {
     _closed(library)
     var header = _bytes_at(table, _table_header)
     var table_size = header.read_long_little_endian_at(24)
-    crash table_size
+    crash table_size is Long
     _unmapped(table, table_size)
     _handles.remove_at(table)
     return true
@@ -125,9 +125,9 @@ func _start(): Boolean {
     var linker_bytes = _whole_file(_linker_path)
     var auxiliary = _whole_file("/proc/self/auxv")
     var environment = _whole_file("/proc/self/environ")
-    fallback linker_bytes and auxiliary and environment
+    fallback linker_bytes is Buffer and auxiliary is Buffer and environment is Buffer
     var entry = linker_bytes.read_long_little_endian_at(24)
-    crash entry
+    crash entry is Long
     var linker_bias = _mapped_image(linker_bytes)
     fallback linker_bias != 0
     var area_size: Long = _area_size
@@ -316,7 +316,7 @@ func _fake_stack(image: Long, linker_bias: Long, auxiliary: Buffer, environment:
     while index < pair_count {
         var key = auxiliary.read_long_little_endian_at(index * 16)
         var value = auxiliary.read_long_little_endian_at(index * 16 + 8)
-        crash key and value
+        crash key is Long and value is Long
         if key == 0 {
             index = pair_count
         } else {
@@ -368,7 +368,7 @@ func _found_the_c_library(linker_bytes: Buffer, linker_bias: Long): Boolean {
     fallback debug_value != 0
     var debug = _bytes_at(linker_bias + debug_value, 16)
     var first = debug.read_long_little_endian_at(8)
-    crash first
+    crash first is Long
     var link = first
     var c_library_bias: Long = 0
     var c_library_path = ""
@@ -377,7 +377,7 @@ func _found_the_c_library(linker_bytes: Buffer, linker_bias: Long): Boolean {
         var bias = view.read_long_little_endian_at(0)
         var name_at = view.read_long_little_endian_at(8)
         var next = view.read_long_little_endian_at(24)
-        crash bias and name_at and next
+        crash bias is Long and name_at is Long and next is Long
         var name = _text_at(name_at)
         if name.ends_with("/{_c_library_name}") {
             c_library_bias = bias
@@ -387,7 +387,7 @@ func _found_the_c_library(linker_bytes: Buffer, linker_bias: Long): Boolean {
     }
     fallback c_library_bias != 0
     var c_library = _whole_file(c_library_path)
-    fallback c_library
+    fallback c_library is Buffer
     var opening = _symbol_value(c_library, "dlopen")
     var finding = _symbol_value(c_library, "dlsym")
     var closing = _symbol_value(c_library, "dlclose")
@@ -408,7 +408,7 @@ func _threads_prepared(linker_bytes: Buffer, linker_bias: Long, c_library: Buffe
     var sequence = _symbol_value(linker_bytes, "__rseq_offset")
     var field = _bytes_at(c_library_bias + identity_field, _identity_field_size)
     var read_identity_offset = field.read_integer_little_endian_at(8)
-    crash read_identity_offset
+    crash read_identity_offset is Integer
     var identity_offset: Long = read_identity_offset
     var cells = _bytes_at(_area, _code_at)
     cells.write_long_little_endian_at(_allocating_cell, linker_bias + allocating)
@@ -418,13 +418,13 @@ func _threads_prepared(linker_bytes: Buffer, linker_bias: Long, c_library: Buffe
     if sequence != 0 {
         var sequence_view = _bytes_at(linker_bias + sequence, 8)
         var read_offset = sequence_view.read_long_little_endian_at(0)
-        crash read_offset
+        crash read_offset is Long
         sequence_offset = read_offset
         cells.write_long_little_endian_at(_sequence_offset_cell, sequence_offset)
     }
     _write_the_thread_code(sequence != 0)
     var initial = cells.read_long_little_endian_at(_initial_cell)
-    crash initial
+    crash initial is Long
     var adopter = _new_block(linker_bias + allocating)
     fallback adopter != 0
     _fill(adopter, initial, sequence_offset)
@@ -443,7 +443,7 @@ func _fill(block: Long, initial: Long, sequence_offset: Long) {
     var first = _bytes_at(initial, _block_header_size)
     var stack_guard = first.read_long_little_endian_at(_stack_guard_at)
     var pointer_guard = first.read_long_little_endian_at(_pointer_guard_at)
-    crash stack_guard and pointer_guard
+    crash stack_guard is Long and pointer_guard is Long
     var header = _bytes_at(block, _block_header_size)
     header.write_long_little_endian_at(0, block)
     header.write_long_little_endian_at(_self_at, block)
@@ -490,14 +490,14 @@ func _table_for(library: Long): Long {
     var link = _bytes_at(library, 16)
     var bias = link.read_long_little_endian_at(0)
     var name_at = link.read_long_little_endian_at(8)
-    crash bias and name_at
+    crash bias is Long and name_at is Long
     var path = _text_at(name_at)
     var bytes = _whole_file(path)
-    fallback bytes
+    fallback bytes is Buffer
     var sections_at = bytes.read_integer_little_endian_at(40)
     var section_size = bytes.read_unsigned_short_little_endian_at(58)
     var section_count = bytes.read_unsigned_short_little_endian_at(60)
-    crash sections_at and section_size and section_count
+    crash sections_at is Integer and section_size is UnsignedShort and section_count is UnsignedShort
     var symbols_at = 0
     var symbol_count = 0
     var names_section = 0
@@ -509,7 +509,7 @@ func _table_for(library: Long): Long {
         var offset = bytes.read_integer_little_endian_at(at + 24)
         var size = bytes.read_integer_little_endian_at(at + 32)
         var linked = bytes.read_integer_little_endian_at(at + 40)
-        crash kind and offset and size and linked
+        crash kind is Integer and offset is Integer and size is Integer and linked is Integer
         if kind == _dynamic_symbols_section {
             symbols_at = offset
             symbol_count = size / _symbol_size
@@ -524,7 +524,7 @@ func _table_for(library: Long): Long {
     var names_address = bytes.read_long_little_endian_at(names_header + 16)
     var names_offset = bytes.read_integer_little_endian_at(names_header + 24)
     var names_size = bytes.read_long_little_endian_at(names_header + 32)
-    crash names_address and names_offset and names_size
+    crash names_address is Long and names_offset is Integer and names_size is Long
     var table_size = _table_header + _table_entry * symbol_count
     var mapped_table_size: Long = table_size
     var table = _mapped(mapped_table_size, _readable_writable)
@@ -538,14 +538,14 @@ func _table_for(library: Long): Long {
         var kinds = bytes.read_unsigned_short_little_endian_at(at + 4)
         var section = bytes.read_unsigned_short_little_endian_at(at + 6)
         var value = bytes.read_long_little_endian_at(at + 8)
-        crash name and kinds and section and value
+        crash name is Integer and kinds is UnsignedShort and section is UnsignedShort and value is Long
         var binding = kinds % 256 / 16
         var kind = kinds % 16
         var is_shared = _global_binding == binding or _weak_binding == binding
         var hidden = false
         if versions_at > 0 {
             var version = bytes.read_unsigned_short_little_endian_at(versions_at + index * 2)
-            crash version
+            crash version is UnsignedShort
             hidden = _hidden_version <= version
         }
         if name != 0 and section != 0 and is_shared and not hidden and _thread_local_symbol != kind {
@@ -553,7 +553,7 @@ func _table_for(library: Long): Long {
             if _indirect_function_symbol == kind {
                 var name_length = _name_length(bytes, names_offset + name)
                 var name_text = bytes.read_string_at(names_offset + name, name_length)
-                crash name_text
+                crash name_text is String
                 address = _found(library, name_text)
             }
             var entry_at = _table_header + count * _table_entry
@@ -586,7 +586,7 @@ func _symbol_value(bytes: Buffer, wanted: String): Long {
     var sections_at = bytes.read_integer_little_endian_at(40)
     var section_size = bytes.read_unsigned_short_little_endian_at(58)
     var section_count = bytes.read_unsigned_short_little_endian_at(60)
-    crash sections_at and section_size and section_count
+    crash sections_at is Integer and section_size is UnsignedShort and section_count is UnsignedShort
     var symbols_at = 0
     var symbol_count = 0
     var names_section = 0
@@ -598,7 +598,7 @@ func _symbol_value(bytes: Buffer, wanted: String): Long {
         var offset = bytes.read_integer_little_endian_at(at + 24)
         var size = bytes.read_integer_little_endian_at(at + 32)
         var linked = bytes.read_integer_little_endian_at(at + 40)
-        crash kind and offset and size and linked
+        crash kind is Integer and offset is Integer and size is Integer and linked is Integer
         if kind == _dynamic_symbols_section {
             symbols_at = offset
             symbol_count = size / _symbol_size
@@ -609,7 +609,7 @@ func _symbol_value(bytes: Buffer, wanted: String): Long {
         index = index + 1
     }
     var names_offset = bytes.read_integer_little_endian_at(sections_at + names_section * section_size + 24)
-    crash names_offset
+    crash names_offset is Integer
     var wanted_bytes: Buffer = wanted
     var wanted_count = wanted_bytes.filled_bytes
     index = 1
@@ -618,11 +618,11 @@ func _symbol_value(bytes: Buffer, wanted: String): Long {
         var name = bytes.read_integer_little_endian_at(at)
         var section = bytes.read_unsigned_short_little_endian_at(at + 6)
         var value = bytes.read_long_little_endian_at(at + 8)
-        crash name and section and value
+        crash name is Integer and section is UnsignedShort and value is Long
         var hidden = false
         if versions_at > 0 {
             var version = bytes.read_unsigned_short_little_endian_at(versions_at + index * 2)
-            crash version
+            crash version is UnsignedShort
             hidden = _hidden_version <= version
         }
         var name_at = names_offset + name
@@ -641,7 +641,7 @@ func _mapped_image(bytes: Buffer): Long {
     var headers_at = bytes.read_integer_little_endian_at(32)
     var header_size = bytes.read_unsigned_short_little_endian_at(54)
     var header_count = bytes.read_unsigned_short_little_endian_at(56)
-    crash headers_at and header_size and header_count
+    crash headers_at is Integer and header_size is UnsignedShort and header_count is UnsignedShort
     var lowest = -1
     var highest = 0
     var index = 0
@@ -650,7 +650,7 @@ func _mapped_image(bytes: Buffer): Long {
         var kind = bytes.read_integer_little_endian_at(at)
         var place = bytes.read_integer_little_endian_at(at + 16)
         var memory_size = bytes.read_integer_little_endian_at(at + 40)
-        crash kind and place and memory_size
+        crash kind is Integer and place is Integer and memory_size is Integer
         if kind == _loaded_segment {
             if lowest < 0 or place < lowest {
                 lowest = place
@@ -675,7 +675,7 @@ func _mapped_image(bytes: Buffer): Long {
         var file_place = bytes.read_integer_little_endian_at(at + 8)
         var place = bytes.read_integer_little_endian_at(at + 16)
         var file_size = bytes.read_integer_little_endian_at(at + 32)
-        crash kind and file_place and place and file_size
+        crash kind is Integer and file_place is Integer and place is Integer and file_size is Integer
         if kind == _loaded_segment and file_size > 0 {
             var segment = _bytes_at(bias + place, file_size)
             segment.write_buffer_at(0, bytes, file_place, file_size)
@@ -807,7 +807,7 @@ func _text_at(address: Long): String {
         at = page_end
     }
     var read = text.read_as_string()
-    crash read
+    crash read is String
     return read
 }
 

@@ -209,7 +209,7 @@ func _feed(): Boolean {
 
 func _flush(): Boolean {
     var bytes = _crypto.pending_bytes(_outgoing)
-    if not bytes {
+    if not bytes is Buffer {
         return true
     }
     return _transport.write_buffer(bytes)
@@ -219,7 +219,7 @@ func _client_refusal(host_name: String): String {
     var verdict = _ssl.verify_result(_session)
     if verdict == 0 {
         var reason = _crypto.last_error_reason()
-        if not reason {
+        if not reason is String {
             return _failed_handshake_refusal(host_name, "the server ended the connection")
         }
         return _failed_handshake_refusal(host_name, reason)

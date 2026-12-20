@@ -27,14 +27,14 @@ func exists(): Boolean {
         var place = _place_on_a_volume()
         if place {
             var found = place._preloaded_file_index()
-            if found {
+            if found is Integer {
                 return true
             }
             return false
         }
     }
     var status = _status_of(path)
-    fallback status
+    fallback status is Buffer
     var mode = _mode_in(status)
     return mode.bits_and(_type_mask) != _folder_type
 }
@@ -156,7 +156,7 @@ func _write_all(file: Integer, room: Buffer, bytes: Long): Long {
         var left: Integer? = bytes - total
         crash start and left
         var rest = room.read_buffer_at(start, left)
-        crash rest
+        crash rest is Buffer
         var rest_size: Long = left
         var more = _system.write_from(file, rest, rest_size)
         if more == _interrupted {
@@ -182,24 +182,24 @@ func _write_text(text: String, handle: Long): Long {
 
 func _modified_nanoseconds_since_1970(): Long? {
     var status = _status_of(path)
-    fallback status
+    fallback status is Buffer
     var seconds = status.read_long_little_endian_at(_modified_seconds_offset)
     var nanoseconds = status.read_unsigned_integer_little_endian_at(_modified_nanoseconds_offset)
-    crash seconds and nanoseconds
+    crash seconds is Long and nanoseconds is UnsignedInteger
     var part: Long = nanoseconds
     return seconds * _nanoseconds_per_second + part
 }
 
 func get_is_executable(): Boolean {
     var status = _status_of(path)
-    fallback status
+    fallback status is Buffer
     var mode = _mode_in(status)
     return mode.bits_and(_runnable_bits) != 0
 }
 
 func set_is_executable(value: Boolean) {
     var status = _status_of(path)
-    fallback status
+    fallback status is Buffer
     var mode = _mode_in(status)
     var permissions = mode.bits_and(_permission_bits)
     var run_bits_cleared = _runnable_bits.bits_inverted
@@ -227,6 +227,6 @@ func _status_of(of_path: String): Buffer? {
 
 func _mode_in(status: Buffer): Integer {
     var mode = status.read_unsigned_short_little_endian_at(_mode_offset)
-    crash mode
+    crash mode is UnsignedShort
     return mode
 }

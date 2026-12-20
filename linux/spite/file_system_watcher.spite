@@ -61,7 +61,7 @@ func _watch_tree(folder: String, root: String): Boolean {
     crash folder_path
     var directory = Directory(folder_path)
     var inside = directory._entry_names(true)
-    if inside {
+    if inside is List<String> {
         var index = 0
         while index < inside.count {
             var name = inside[index]
@@ -114,7 +114,7 @@ func _read_notices(room: Buffer, size: Integer) {
         var number = room.read_integer_little_endian_at(at)
         var mask = room.read_integer_little_endian_at(at + 4)
         var name_size = room.read_integer_little_endian_at(at + 12)
-        crash number and mask and name_size
+        crash number is Integer and mask is Integer and name_size is Integer
         var name_start = at + _notice_size
         var name_end = name_start
         var notice_end = name_start + name_size
@@ -122,7 +122,7 @@ func _read_notices(room: Buffer, size: Integer) {
             name_end = name_end + 1
         }
         var name = room.read_string_at(name_start, name_end - name_start)
-        if not name {
+        if not name is String {
             name = ""
         }
         crash name

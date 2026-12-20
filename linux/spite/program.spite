@@ -43,7 +43,7 @@ func executable_path(): String? {
 
 func environment(name: String): String? {
     var every = _read_whole_file("/proc/self/environ")
-    fallback every
+    fallback every is Buffer
     var pieces = _zero_separated(every)
     var wanted = "{name}="
     var index = 0
@@ -88,7 +88,7 @@ func _arguments(): List<String> {
 
 func _every_argument(): List<String> {
     var every = _read_whole_file("/proc/self/cmdline")
-    fallback every
+    fallback every is Buffer
     return _zero_separated(every)
 }
 
@@ -105,7 +105,7 @@ func _zero_separated(bytes: Buffer): List<String> {
         crash byte is Byte
         if byte == 0 {
             var piece = bytes.read_string_at(start, index - start)
-            if piece {
+            if piece is String {
                 pieces.append(piece)
             }
             start = index + 1
@@ -115,7 +115,7 @@ func _zero_separated(bytes: Buffer): List<String> {
     var byte_count = bytes.filled_bytes
     if start < byte_count {
         var last = bytes.read_string_at(start, byte_count - start)
-        if last {
+        if last is String {
             pieces.append(last)
         }
     }
