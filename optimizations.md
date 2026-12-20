@@ -1695,7 +1695,7 @@ What you can observe: the time and the same output. Not in `--hot-reload`, `--re
 func gather(items: List<Item>) {
     var texts = List<String>()
     var index = 0
-    while index < items.count() {
+    while index < items.count {
         var item = items[index]
         item.weigh()
         texts.append("{item.number}:{item.sum}")

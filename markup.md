@@ -740,7 +740,7 @@ var console = Console()
 
 func ACommentAmongTheChildren() {
     var panel = Panel()
-    console.print(panel.node.children.count())
+    console.print(panel.node.children.count)
 }
 ```
 ```gdscript title=a_comment_among_the_children/panel.spite
