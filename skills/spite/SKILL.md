@@ -288,7 +288,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   running, keeps the declared answer. Any copy keeps what it proved: `first_item(items: List<Console.Shown>):
   Console.Shown?` returning `items[0]` answers a `Crate?` when handed a `List<Crate>` (and an `Integer?` for
   `[4, 5]`), so write the function once for the widest type, never as a generic. A build reads only the files something names, packages' included, so a file
-  nothing names is not checked by `--build`, development or release, until a save or a typed line names it (`--check` reads and checks every file of the program and its packages), and a walk reads only what its next step keeps (`Theme.nested_classes["Dark"]`
+  nothing names is not checked by `--build`, development or release, until a save or a typed line names it, nor is a function nothing calls (`--check` reads and checks every file of the program and its packages, and every function in them), and a walk reads only what its next step keeps (`Theme.nested_classes["Dark"]`
   reads `dark.spite` alone). An instance's attributes are typed by what they hold,
   `Attribute<Integer>`, and reached by a name written in the code (`troll.attributes["health"]`, a name the class
   lacks is a compile error), a declaration kept in a `var`, or a walk: `held.attributes.each(set_integers)` with
