@@ -108,9 +108,8 @@ func default_of(answer: Model.Type): Compiler.Expression? {
     if answer.name == "String" {
         return text_literal("")
     }
-    var written = state.context.current_function.declaration
-    crash written
-    var callee = class_named_by(written.result)
+    crash state.context.current_function.declaration
+    var callee = class_named_by(state.context.current_function.declaration.result)
     var no_generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     var no_arguments = List<Compiler.Expression>()
     var made = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, no_generic_arguments, no_arguments)
@@ -141,7 +140,6 @@ func class_named_by(written: Compiler.Type?): Compiler.Expression {
     var index = 1
     while index < named.path.count() {
         var part = named.path[index]
-        crash part
         var member = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(callee, part)
         member.is_a_class_name = is_a_class_name(part)
         callee = member
