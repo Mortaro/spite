@@ -42,9 +42,10 @@ func imports_from_the_system(
     state: Generators.X64.EmitterState,
     found: LowIntermediaryRepresentation.Instructions.ForeignAddress,
 ): Boolean {
-    fallback found.is_a_system_import
-    var encoder = state.encoder
+    fallback state.program.imports_the_system
     var file_name = found.file_name.lower_case()
+    fallback names.system_libraries.contains(file_name)
+    var encoder = state.encoder
     var loaded = encoder.load_from_address(encoder.rax)
     var fixup = Generators.X64.Fixup(loaded, found.name, 0)
     if file_name == names.reload_kernel_library {

@@ -4120,7 +4120,7 @@ can observe: nothing but the time.
 
 A declared call through a `DynamicLibrary` whose file is a library every Windows system has (`kernel32.dll`,
 `ntdll.dll`, `user32.dll`, `gdi32.dll`, `advapi32.dll`, `bcrypt.dll`, `crypt32.dll`, `ncrypt.dll`, `secur32.dll`,
-`ws2_32.dll`, `ucrtbase.dll`; the list is `_system_libraries` in `low_intermediary_representation/lowering/calls.spite`)
+`ws2_32.dll`, `ucrtbase.dll`; the list is `system_libraries` in `generators/windows_x64/system_names.spite`)
 reads the function's address from the executable's import table, filled by Windows when the program starts, instead
 of asking `GetProcAddress` at the call's first run and keeping the answer in a slot (spite_compiler#893). The
 `Windows.*` singletons of the standard library (D4802) are all such calls, so `Windows.Kernel32().close_handle(h)`
