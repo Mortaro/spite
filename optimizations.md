@@ -1689,6 +1689,36 @@ otherwise it runs in order, so the bands never make one.
 
 What you can observe: the time and the same output. Not in `--hot-reload`, `--repl` or `--development` builds.
 
+### A pass may append to a list its function made
+
+```spite
+func gather(items: List<Item>) {
+    var texts = List<String>()
+    var index = 0
+    while index < items.count() {
+        var item = items[index]
+        item.weigh()
+        texts.append("{item.number}:{item.sum}")
+        index = index + 1
+    }
+    var joined = texts.join(", ")
+    console.print(joined)
+}
+```
+
+A loop in bands may append to a list held by a local of its function when the function made the list there and
+only ever calls the list's own functions on it (it never hands the list on, assigns it or subscribes to it), and
+the loop only appends to it. Each chunk of positions a band takes appends to a list of its own; after the loop the
+chunks' lists are appended in the order of their positions, so the list ends as running in order leaves it.
+
+A list given as a parameter is gathered the same way when the loop only appends to it and the function never
+assigns the parameter. Any other list of its type the passes read could be the same list, so each must be one a pass
+made, or a place outside the loop (a local, `this`, or an attribute of one that no pass writes); when the loop
+starts, it runs as one band if one of those places holds the very list it appends to. A list held by an attribute,
+or appended to by a function the pass calls, still keeps the loop in order.
+
+What you can observe: the time and the same output. Not in `--hot-reload`, `--repl` or `--development` builds.
+
 ### Calls in a row that only compute a number run at once
 
 ```spite

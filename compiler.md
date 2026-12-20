@@ -319,10 +319,9 @@ missing, never left to fail while running:
   a Windows library`, and a function of `"kernel"` that is no system call the build carries is refused too. A shared
   object is opened by Spite's own loader in the library's `linux` folder (`DynamicLibrary.load_file`,
   [foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)), and a call into it or a
-  `ForeignCallback` handed to it uses the System V convention, as every call of a Linux build does. The loader takes
-  a self-contained shared object: one that needs thread-local storage, start functions (`DT_INIT`, `.init_array`) or
-  relocations past addresses and symbols does not open (`load_file` answers `false`), so a library built on the C
-  library, which needs all three, does not open yet (Spite-Language/spite_standard_library#57);
+  `ForeignCallback` handed to it uses the System V convention, as every call of a Linux build does. The loader maps
+  a self-contained shared object itself; one built on the C library (`libc.so.6`, or one that needs it) is opened by
+  the system's own dynamic linker ([foreign_libraries.md](foreign_libraries.md#a-library-that-needs-the-c-library));
 - hot reload and the REPL inside a Linux program are refused by the Linux generator with `a Linux build cannot swap
   new code in yet` (Spite-Language/spite_compiler#297): the library's `linux` folder already swaps code in and reads
   typed lines through `Linux.Kernel` (a room kept near the program with `mmap`, the standard input read with `poll`

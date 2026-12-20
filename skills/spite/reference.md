@@ -88,7 +88,7 @@ Linux every build is the optimised one: `--optimized` only sets
 `Build.optimized` and does not make the program faster. A field of the program's `spite/build.spite` that no flag sets is
 read from its variable (`PLAYER_COUNT=2`), then from a `.env` line in the folder. `--target-operating-system=linux`
 writes a static ELF64 Linux executable (System V, threads and fault reports as on Windows, `--build` or `--check`
-only); what it does not build yet (a `.dll`, hot reload and the REPL inside the program) is refused while compiling; a self-contained `.so` (no thread-local storage, no start functions) opens through Spite's own loader and is called with the System V convention; files, folders, processes, sockets, time zones, secure random and decimal reading run on raw system calls, no libc; a compiler built for Linux builds for Linux when no target is given, itself included; `--target-operating-system=mac` is refused up front, no Mac executable is written yet
+only); what it does not build yet (a `.dll`, hot reload and the REPL inside the program) is refused while compiling; a self-contained `.so` opens through Spite's own loader and one built on the C library through the system's dynamic linker, both called with the System V convention; files, folders, processes, sockets, time zones, secure random and decimal reading run on raw system calls, no libc; a compiler built for Linux builds for Linux when no target is given, itself included; `--target-operating-system=mac` is refused up front, no Mac executable is written yet
 ([compiler.md](https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds)). Every answer is one JSON line. The
 REPL is in [repl.md](https://github.com/Spite-Language/spite_documentation/blob/master/repl.md).
 
@@ -189,7 +189,10 @@ A name that resolves to no class is `unknown type 'X'`, with `did you mean
 'Component.Eye'?` when a class ends the same way: an environment's folder (`server/`) is not part of the name. With
 exactly one such class, the compiler writes it in your file for you (`fixed:`), in a type, in a call and in an
 attribute's default (`Server.Component.Eye()` becomes `Component.Eye()`, `var request = Request()` becomes
-`Http.Request()`); in a loaded folder's file, which is never rewritten, it stays the error.
+`Http.Request()`); in a loaded folder's file, which is never rewritten, it stays the error. A name written with
+codegen values (`Node<Item>`) is written only as a class taking as many; a renamed library class is never written in
+for you. A fix that would leave the file as it was stops the compile with
+`this fix leaves the file as it was, so it is not made again and the compile stops: ...` instead of restarting.
 A program's settings and arguments reach it as typed, from bash, PowerShell or `cmd` alike:
 `/Game/Legacy/` stays `/Game/Legacy/`, so do not work around Git for Windows' path rewriting.
 
@@ -1563,7 +1566,8 @@ object that holds the loop when it writes each before reading it (each band work
 last position writes them back; one a pass may skip must not be read after the loop); a pass may read the other
 items when no pass changes one, read a singleton it names (bands run only when that singleton is already made as
 the loop starts), call a singleton that remembers answers by key in a list or dictionary only it uses (under its
-lock), and read files; bands take small chunks of the list in turn, so uneven
+lock), read files, and append to a list its function made and never hands on, or a list parameter it only appends to (each chunk gathers
+its own, joined in order after the loop); bands take small chunks of the list in turn, so uneven
 passes balance across the threads; what it runs at once prints what running in order prints, and the first crash stops
 the program. Counts are atomic only in code a band or other work runs; the code around the bands counts plainly.
 There is no lock, atomic or thread-local class to name: keep per-thread data in locals and shared data
