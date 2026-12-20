@@ -155,7 +155,7 @@ func StringMembers() {
     var missing = line.index_of("barbara")
     var first_length = first.length
     var tail = first.slice(1, first_length)
-    crash tail
+    crash tail is String
     var second = first[1]
     crash second
     console.print(shouted, count, missing, tail, second)
@@ -745,7 +745,7 @@ var console = Console()
 func ProcessTasks() {
     var listing = Process("echo", ["build", "finished"])
     var code = listing.run()
-    crash code
+    crash code is Integer
     console.print("exit code", code)
     var output = listing.read_output_as_string()
     crash output is String
@@ -809,7 +809,7 @@ func ProcessLimits() {
     timed.keeps_errors_apart = true
     timed.time_limit = Duration(_patience_seconds, 'seconds')
     var code = timed.run()
-    if not code {
+    if not code is Integer {
         console.print("stopped", timed.was_stopped)
         return
     }
