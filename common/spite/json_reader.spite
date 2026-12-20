@@ -2,6 +2,7 @@ generic $value_type
 
 var _members = Dictionary<String, Json>()
 var _unread = false
+var _missed = false
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
 func read(json: Json): $value_type? {
@@ -43,36 +44,24 @@ func read_attribute(attribute: Spite.AttributeDeclaration, created: $value_type)
     var member = _member_named(name)
     fallback member is Json
     var attribute_json = JsonReader<attribute.class>()
-    if not attribute_json.converts(member) {
-        _unread = true
-        return
-    }
     var kept = created.attributes[attribute].value
     created.attributes[attribute].value = attribute_json.read_or(member, kept)
-}
-
-# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
-func converts(json: Json): Boolean {
-    if $value_type == Null {
-        if not json.value is Json.Value {
-            return true
-        }
-        var inner = JsonReader<$value_type.value_type>()
-        return inner.converts(json)
+    if attribute_json._missed {
+        _unread = true
     }
-    var found = read(json)
-    return found is $value_type
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
 func read_or(json: Json, kept: $value_type): $value_type {
     var found = read(json)
     if $value_type == Null {
+        _missed = json.value is Json.Value and not found is $value_type.value_type
         return found
     }
     if found is $value_type {
         return found
     }
+    _missed = true
     return kept
 }
 
