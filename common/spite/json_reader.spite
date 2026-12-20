@@ -1,6 +1,7 @@
 generic $value_type
 
 var _members = Dictionary<String, Json>()
+var _unread = false
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
 func read(json: Json): $value_type? {
@@ -21,8 +22,10 @@ func object_of(json: Json): $value_type? {
     var members: Dictionary<String, Json>? = json
     fallback members is Dictionary<String, Json>
     _members = members
+    _unread = false
     var created = $value_type()
     read_attributes(created)
+    fallback not _unread
     return created
 }
 
@@ -40,8 +43,25 @@ func read_attribute(attribute: Spite.AttributeDeclaration, created: $value_type)
     var member = _member_named(name)
     fallback member is Json
     var attribute_json = JsonReader<attribute.class>()
+    if not attribute_json.converts(member) {
+        _unread = true
+        return
+    }
     var kept = created.attributes[attribute].value
     created.attributes[attribute].value = attribute_json.read_or(member, kept)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
+func converts(json: Json): Boolean {
+    if $value_type == Null {
+        if not json.value is Json.Value {
+            return true
+        }
+        var inner = JsonReader<$value_type.value_type>()
+        return inner.converts(json)
+    }
+    var found = read(json)
+    return found is $value_type
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
@@ -57,15 +77,18 @@ func read_or(json: Json, kept: $value_type): $value_type {
 }
 
 func _member_named(name: String): Json? {
-    var written = _members[name]
-    if written is Json {
-        return written
+    var spellings = [name, name.camel_case, name.pascal_case]
+    var keys = _members.keys
+    var found: Json? = null
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if spellings.contains(key) {
+            found = _members[key]
+        }
+        index = index + 1
     }
-    var camel = _members[name.camel_case]
-    if camel is Json {
-        return camel
-    }
-    return _members[name.pascal_case]
+    return found
 }
 
 func _read_present(json: Json): $value_type {
