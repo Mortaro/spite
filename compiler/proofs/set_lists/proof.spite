@@ -38,6 +38,8 @@ var queue_rewritten_names = ["count", "is_empty", "remove_first", "first", "get_
 var smallest_names = ["append", "count", "is_empty", "clear"]
 var smallest_taking_names = ["get_at", "remove_at"]
 var smallest_rewritten_names = ["append", "clear"]
+var smallest_entry_names = ["get_at", "set_at", "contains", "count", "is_empty", "remove_at", "clear"]
+var smallest_entry_rewritten_names = ["set_at", "remove_at", "clear"]
 var steady = SteadyKeys()
 var keyed_names = ["contains", "count", "is_empty", "remove_at", "clear", "keys", "equals"]
 var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kind> = ['present', 'nullable', 'proven']
@@ -90,6 +92,11 @@ func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     var region_end = -1
     var index = 0
     while index < block.statements.count() {
+        note_a_smallest_take(block, index)
+        index = index + 1
+    }
+    index = 0
+    while index < block.statements.count() {
         if region_end >= 0 and index > region_end {
             at_once = was_at_once
             in_bands_alone = was_in_bands_alone
@@ -112,7 +119,6 @@ func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
             crash before
             note_a_search_loop(before, statement)
         }
-        note_a_smallest_take(block, index)
         walk_a_statement(statement)
         index = index + 1
     }
@@ -695,13 +701,17 @@ func note_a_smallest_take(block: HighIntermediaryRepresentation.Statements.Block
     var statement = block.statements[index]
     crash statement
     fallback statement.class == HighIntermediaryRepresentation.Statements.While
-    var take = SmallestTake(block, index)
-    fallback take.matches()
+    var take = Smallest.Take(block, index, high)
+    if not take.matches() {
+        note_a_smallest_entry_take(block, index, statement)
+        return
+    }
     crash take.list
     var place = place_of(take.list)
-    var key = "{take.key.owner}.{take.key.name}"
+    var key = take.ordering.text()
     if not marking {
-        fallback holds_its_key(take.list.value_type, take.key) and steady.is_steady(take.key)
+        fallback holds_its_key(take.list.value_type, take.ordering.element)
+        fallback steady.are_steady(take.ordering.reads)
         take.calls.each(mark_in_a_take)
         places.note_a_take_of_the_smallest(place, key)
         return
@@ -710,12 +720,58 @@ func note_a_smallest_take(block: HighIntermediaryRepresentation.Statements.Block
     statement.takes_the_smallest = true
 }
 
-func holds_its_key(list_type: Model.Type, key: Model.AttributeModel): Boolean {
+# ../../../PROOFS.md#a-dictionary-used-only-as-a-priority-queue
+func note_a_smallest_entry_take(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    index: Integer,
+    loop: HighIntermediaryRepresentation.Statements.While,
+) {
+    var take = Smallest.EntryTake(block, index, high)
+    fallback take.matches()
+    crash take.dictionary
+    var place = place_of(take.dictionary)
+    var key = take.text()
+    if not marking {
+        take.calls.each(mark_in_a_take)
+        places.note_a_take_of_the_smallest(place, key)
+        return
+    }
+    fallback places.smallest_key_of(place) == key
+    loop.takes_the_smallest = true
+}
+
+# ../../../PROOFS.md#a-dictionary-used-only-as-a-priority-queue
+func note_a_smallest_entry_use(call: HighIntermediaryRepresentation.Values.Call, dictionary: String) {
+    fallback not marking
+    var name = call.function.name
+    var is_kept = smallest_entry_names.contains(name)
+    var is_taken = name == "keys" and call.in_a_smallest_take
+    if not is_kept and not is_taken {
+        places.note_a_use_beside_the_smallest(dictionary)
+        return
+    }
+    var writes = name == "set_at" or name == "clear" or name == "remove_at"
+    if writes and not is_made_by_its_band(call) {
+        note_a_use_at_once(dictionary)
+    }
+}
+
+# ../../../PROOFS.md#a-dictionary-used-only-as-a-priority-queue
+func mark_a_smallest_entry_call(call: HighIntermediaryRepresentation.Values.Call, dictionary: String) {
+    fallback marking
+    var name = call.function.name
+    fallback smallest_entry_rewritten_names.contains(name)
+    var key = places.smallest_key_of(dictionary)
+    fallback not key.is_empty()
+    call.smallest_by = key
+}
+
+func holds_its_key(list_type: Model.Type, key_owner: String): Boolean {
     var model = high.model.class_named(list_type.name)
     fallback model
     var element = model.bound_types["$element_type"]
     fallback element and element.kind == 'object' and not element.is_nullable
-    return element.name == key.owner
+    return element.name == key_owner
 }
 
 func mark_in_a_take(call: HighIntermediaryRepresentation.Values.Call) {
@@ -752,6 +808,8 @@ func mark_a_smallest_call(call: HighIntermediaryRepresentation.Values.Call, list
 func place_of_a_dictionary_call(call: HighIntermediaryRepresentation.Values.Call, dictionary: String): String {
     var arguments = places_of(call.arguments)
     var name = call.function.name
+    note_a_smallest_entry_use(call, dictionary)
+    mark_a_smallest_entry_call(call, dictionary)
     if name == "get_at" {
         return element_of(dictionary)
     }

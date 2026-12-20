@@ -235,9 +235,14 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-list-used-as-a-queue-keeps-where-it-starts)).
    It also marks each take of the smallest item of a list used only as a priority queue (`While.takes_the_smallest`)
    and each `append`, `clear` and taking `remove_at` of it (`Call.smallest_by`), and the pass `smallest_lists`,
-   right after `queued_lists`, turns the take's loop into `chosen = 0` and calls the functions it writes for them
-   (`append$smallest_by_<key>` and the rest), which keep the list as a heap
-   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap)).
+   right after `queued_lists`, turns the take's loop into `chosen = 0` (or, for a decimal key, a call of
+   `_take_place$smallest_by_<key>`) and calls the functions it writes for them (`append$smallest_by_<key>` and the
+   rest), which keep the list as a heap
+   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap)). A dictionary used only
+   as a priority queue is marked the same way (`Smallest.EntryTake`, and its `set_at`, `remove_at` and `clear`), and
+   the same pass reads `_keys` where the take copied `keys()`, turns the loop into a call of
+   `_take_key$smallest_by_<order>` and keeps the dictionary's entries as a heap
+   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap)).
 6. `untouched_attributes`: attributes nothing reads have no slot, and attributes nothing writes are rebuilt where
    they are read, from the walk `AttributeUses` that `ranges` ran too, run again over what passes built since. It hands each attribute of a class it shrinks, with whether it left it out, to
    `validators/high_intermediary_representation/recursive_default`, which decides whether a kept attribute of
