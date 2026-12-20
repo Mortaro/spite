@@ -67,6 +67,7 @@ var comparing_routine = -1
 var function_entry_label = -1
 var fault_handler_label = -1
 var resumable_table_label = -1
+var heap_state_label = -1
 
 var _no_such_thread = "FD"
 var _thread_block_size = "00 20 00 00"
@@ -92,6 +93,9 @@ var _map_anonymous_pages = "31 FF BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF F
 var _is_a_failed_call = "48 3D 00 F0 FF FF"
 var _answer_one = "B8 01 00 00 00"
 var _answer_zero = "31 C0"
+var _largest_pooled_block = "00 00 04 00"
+var _heap_chunk_size = "00 00 40 00"
+var _heap_state_size = 160
 
 func SystemRoutines(starting_state: EmitterState) {
     state = starting_state
@@ -775,41 +779,124 @@ func emit_the_writing() {
     land(done)
 }
 
+# ../../../ARCHITECTURE.md#the-heap-of-a-linux-build
 func emit_the_heap_allocating() {
-    code("49 8D 70 10")
-    code(_map_anonymous_pages)
-    code(_is_a_failed_call)
-    var failed = encoder.jump_if(_jump_if_above)
-    code("48 89 30 48 83 C0 10")
-    var done = encoder.jump()
-    land(failed)
-    code(_answer_zero)
-    land(done)
+    take_a_heap_block()
 }
 
+# ../../../ARCHITECTURE.md#the-heap-of-a-linux-build
 func emit_the_heap_freeing() {
     code("4D 85 C0")
     var nothing = encoder.jump_if(_jump_if_equal)
-    code("49 8D 78 F0 48 8B 37 B8 0B 00 00 00 0F 05")
+    give_a_heap_block_back()
     land(nothing)
     code(_answer_one)
 }
 
+# ../../../ARCHITECTURE.md#the-heap-of-a-linux-build
 func emit_the_heap_resizing() {
-    code("41 50 41 51 49 8D 71 10")
-    code(_map_anonymous_pages)
-    code(_is_a_failed_call)
-    var failed = encoder.jump_if(_jump_if_above)
-    code("41 59 41 58 49 8D 71 10 48 89 30 48 8D 78 10 50 49 8B 48 F0 48 83 E9 10 4C 39 C9")
+    code("49 8B 40 F0 48 83 F8 10")
+    var mapped = encoder.jump_if(_jump_if_above_or_equal)
+    code("89 C1 BA 20 00 00 00 48 D3 E2 48 83 EA 10 49 39 D1")
+    var outgrown = encoder.jump_if(_jump_if_above)
+    code("49 8B 48 F8 49 39 C9")
+    var shrinking = encoder.jump_if(_jump_if_below_or_equal)
+    code("49 8D 3C 08 4C 89 CA 48 29 CA 48 89 D1 31 C0 F3 AA")
+    land(shrinking)
+    code("4D 89 48 F8 4C 89 C0")
+    var kept = encoder.jump()
+    land(mapped)
+    land(outgrown)
+    code("41 50 41 51 4D 89 C8")
+    take_a_heap_block()
+    code("41 59 41 58 48 85 C0")
+    var failed = encoder.jump_if(_jump_if_equal)
+    code("49 8B 48 F8 4C 39 C9")
     var fits = encoder.jump_if(_jump_if_below_or_equal)
     code("4C 89 C9")
     land(fits)
-    code("4C 89 C6 F3 A4 49 8D 78 F0 48 8B 37 B8 0B 00 00 00 0F 05 58 48 83 C0 10")
-    var done = encoder.jump()
+    code("48 89 C7 4C 89 C6 F3 A4 50")
+    give_a_heap_block_back()
+    code("58")
     land(failed)
-    code("41 59 41 58")
+    land(kept)
+}
+
+# ../../../ARCHITECTURE.md#the-heap-of-a-linux-build
+func take_a_heap_block() {
+    code("4D 89 C1 49 8D 70 10 48 81 FE {_largest_pooled_block}")
+    var large = encoder.jump_if(_jump_if_above)
+    code("48 8D 46 FF 48 83 C8 1F 48 0F BD C8 4C 8D 51 FC BA 02 00 00 00 48 D3 E2")
+    var heap = heap_label()
+    at_label("48 8D 3D", heap)
+    take_the_heap_lock("B8 01 00 00 00 48 87 07 48 85 C0")
+    code("4A 8B 44 D7 18 48 85 C0")
+    var none_given_back = encoder.jump_if(_jump_if_equal)
+    code("4C 8B 18 4E 89 5C D7 18")
+    var taken = encoder.jump()
+    land(none_given_back)
+    code("48 8B 47 08 4C 8D 1C 10 4C 3B 5F 10")
+    var fits = encoder.jump_if(_jump_if_below_or_equal)
+    code(
+        "57 52 41 51 41 52 31 FF BE {_heap_chunk_size} BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05 41 5A 41 59 5A 5F",
+    )
+    code(_is_a_failed_call)
+    var no_chunk = encoder.jump_if(_jump_if_above)
+    code("4C 8D 98 {_heap_chunk_size} 4C 89 5F 10 4C 8D 1C 10")
+    land(fits)
+    code("4C 89 5F 08")
+    land(taken)
+    code("48 C7 07 00 00 00 00 4C 89 10 4C 89 48 08 4C 8D 40 10 4C 89 C7 4C 89 C9 31 C0 F3 AA 4C 89 C0")
+    var done = encoder.jump()
+    land(no_chunk)
+    code("48 C7 07 00 00 00 00")
+    code(_answer_zero)
+    var given_up = encoder.jump()
+    land(large)
+    code("41 51 56")
+    code(_map_anonymous_pages)
+    code("5E 41 59")
+    code(_is_a_failed_call)
+    var no_pages = encoder.jump_if(_jump_if_above)
+    code("48 89 30 4C 89 48 08 48 83 C0 10")
+    var mapped = encoder.jump()
+    land(no_pages)
     code(_answer_zero)
     land(done)
+    land(given_up)
+    land(mapped)
+}
+
+# ../../../ARCHITECTURE.md#the-heap-of-a-linux-build
+func give_a_heap_block_back() {
+    code("49 8D 40 F0 48 8B 30 48 83 FE 10")
+    var mapped = encoder.jump_if(_jump_if_above_or_equal)
+    var heap = heap_label()
+    at_label("48 8D 3D", heap)
+    take_the_heap_lock("B9 01 00 00 00 48 87 0F 48 85 C9")
+    code("48 8B 54 F7 18 48 89 10 48 89 44 F7 18 48 C7 07 00 00 00 00")
+    var done = encoder.jump()
+    land(mapped)
+    code("48 89 C7 B8 0B 00 00 00 0F 05")
+    land(done)
+}
+
+func take_the_heap_lock(trying: String) {
+    var spinning = encoder.position()
+    code(trying)
+    var held = encoder.jump_if(_jump_if_equal)
+    code("F3 90")
+    back(spinning)
+    land(held)
+}
+
+# ../../../ARCHITECTURE.md#the-heap-of-a-linux-build
+func heap_label(): Integer {
+    if heap_state_label < 0 {
+        heap_state_label = zeroed_label(_heap_state_size)
+        state.program.name_state(heap_state_label, "heap.blocks")
+    }
+    return heap_state_label
 }
 
 # ../../../ARCHITECTURE.md#the-linux-target
