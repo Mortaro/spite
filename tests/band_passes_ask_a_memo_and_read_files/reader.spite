@@ -1,0 +1,31 @@
+var shelf = Shelf()
+
+var seed: Integer
+var folder: String
+
+var _shelf_files = 5
+var _page_files = 7
+var _rounds = 30
+
+func Reader(starting_seed: Integer, starting_folder: String) {
+    seed = starting_seed
+    folder = starting_folder
+}
+
+func measured(): Integer {
+    var from_shelf = 0
+    var round = 0
+    while round < _rounds {
+        var shelf_number = (seed + round) % _shelf_files
+        var length = shelf.length_of("shelf_{shelf_number}")
+        from_shelf = from_shelf + length * (round + 1)
+        round = round + 1
+    }
+    var page_number = seed % _page_files
+    var page_path: Path? = "{folder}/page_{page_number}.txt"
+    crash page_path
+    var page = File(page_path).read_as_string()
+    crash page
+    var page_length = page.length()
+    return from_shelf * 3 + page_length + seed % 11
+}
