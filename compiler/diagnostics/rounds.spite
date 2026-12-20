@@ -31,6 +31,24 @@ func go_on_past(check: String) {
     run_the_rounds()
 }
 
+# ../../ARCHITECTURE.md#a-failure-stops-its-own-check
+func go_on_in_this_compile(check: String) {
+    gathering.a_failed_check(check)
+    gathering.failure_telling.tell_a_failure(gathering)
+    var listing = Listing(gathering.problems, gathering.program_folder, gathering.map, true)
+    var reached = gathering.failed_checks.count()
+    var has_enough = listing.is_the_program_list_full() or reached >= most_rounds
+    if has_enough {
+        gathering.looked_at_everything = false
+        gathering.tell()
+    }
+}
+
+# ../../DEVELOPMENT_BUILDS.md#how-a-start-runs-today-step-4
+func is_the_first_round(): Boolean {
+    return this_round() == first_round
+}
+
 func this_round(): Integer {
     var written = program.environment(round_name)
     if not written {
