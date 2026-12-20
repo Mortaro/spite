@@ -1,6 +1,8 @@
 var path = ""
 var class_name = ""
 var names = Mapping.Names()
+var lexer = AbstractSyntaxTree.Lexer("", 0)
+var borrowed = Validators.AbstractSyntaxTree.BorrowedWord.Validator()
 var function_names = List<String>()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
@@ -146,7 +148,7 @@ func refuse(
     }
     var made_class = constructed_class(inner)
     if not made_class.is_empty() {
-        var plain_name = names.snake_case_of(made_class)
+        var plain_name = name_for(made_class)
         var named = untaken_name(plain_name, found.function_name)
         text = "'{inner_text}' is constructed inside an argument of '{outer_text}': a constructor call is never an argument, so make it first on a line of its own, 'var {named} = {inner_text}', and pass '{named}'"
     }
@@ -233,7 +235,7 @@ func check_a_hoist(
     var callee_printer = Printers.Spite.ExpressionPrinter(made.callee)
     var made_written = callee_printer.text()
     fallback not symbols.is_a_singleton(made_written, walk.file.namespace)
-    var named = names.snake_case_of(made_class)
+    var named = name_for(made_class)
     fallback not taken.contains(named) and not walk.function_named(named)
     var attribute = walk.attribute_declarations.find_by_name(named)
     fallback not attribute
@@ -250,7 +252,16 @@ func check_a_hoist(
 # ../../../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
 func hoisted_name(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
     var made_class = constructed_class(made)
-    return names.snake_case_of(made_class)
+    return name_for(made_class)
+}
+
+# ../../../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
+func name_for(made_class: String): String {
+    var named = names.snake_case_of(made_class)
+    if lexer.keywords.contains(named) or borrowed.messages.contains(named) {
+        return "made_{named}"
+    }
+    return named
 }
 
 func declares_in(walk: AbstractSyntaxTree.Walk, function_name: String, named: String): Boolean {
