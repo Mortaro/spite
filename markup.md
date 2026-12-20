@@ -453,8 +453,10 @@ answers is left to `_:`.
 It is not written when a branch makes another tag, other props or other children, makes no tag (a chain without a
 last `else`), runs any other statement, gives a different `key`, or reads a local or a parameter the getter could not
 read, and when the chain sits inside another `if`, `while` or `switch`, or after a `fallback`, a `crash` or an `if`
-that returns, since the getter would not see what those narrowed. When the name is already taken (`box_background`, `get_box_background` or `set_box_background` is declared), it
-is an error naming the prop: rename what holds the name, or write the one tag yourself.
+that returns, since the getter would not see what those narrowed. When an earlier join in the same file already
+made the name, the next one counts on (`panel_title_2`, then `panel_title_3`). When the program declares the name
+(`box_background`, `get_box_background` or `set_box_background`), it is an error naming the prop: rename what holds
+the name, or write the one tag yourself.
 
 ### What a run costs
 
