@@ -5942,7 +5942,8 @@ runs. The proof records which classes and attributes the passes write through th
 driver first calls `<function>$band<n>$held_alone(start, end, ...)`, which walks every item, and everything
 reachable from it along attributes and list items that can lead to what is written, and asks that each object is
 held exactly once (`_item_held_once`, `_is_held_once`, one load each). Any object held twice runs the whole loop in
-order. Only what can lead to a write is walked: a pass that writes only its blocks never walks the instructions.
+order. Only what can lead to a write is walked: a pass that writes only its blocks never walks the instructions, and a
+text is never walked into, since no pass writes inside one (its word tables lead back to texts without end).
 Every class that walk would visit is read before any walk is built, so a loop whose walk would have to follow an
 attribute it cannot walk (a union or a function value) runs in order instead.
 
