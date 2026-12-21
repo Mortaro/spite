@@ -28,7 +28,7 @@ func resolve_ip_addresses(): List<IpAddress> {
     var no_service: Long = 0
     var answer = _address_information(this, no_service, hints, found)
     var read_first = found.read_long_little_endian_at(0)
-    crash read_first
+    crash read_first.class == Long
     var first = read_first
     if answer != 0 or first == 0 {
         return addresses
@@ -41,23 +41,23 @@ func resolve_ip_addresses(): List<IpAddress> {
         _copy_memory(entry, entry_place, entry_size)
         entry._take_written(48)
         var read_length = entry.read_integer_little_endian_at(16)
-        crash read_length
+        crash read_length.class == Integer
         var resolved_length = read_length
         if resolved_length > 28 {
             resolved_length = 28
         }
         var read_place = entry.read_long_little_endian_at(32)
-        crash read_place
+        crash read_place.class == Long
         var system_address = Buffer(28)
         var copied: Long = resolved_length
         _copy_memory(system_address, read_place, copied)
         system_address._take_written(resolved_length)
-        while system_address.count() < 28 {
+        while system_address.filled_bytes < 28 {
             system_address.append(0)
         }
         var address = IpAddress()
         if address._read_system_address(system_address) {
-            if address.is_ipv4() {
+            if address.is_ipv4 {
                 addresses.insert(ipv4_count, address)
                 ipv4_count = ipv4_count + 1
             } else {
@@ -65,7 +65,7 @@ func resolve_ip_addresses(): List<IpAddress> {
             }
         }
         var read_next = entry.read_long_little_endian_at(40)
-        crash read_next
+        crash read_next.class == Long
         entry_place = read_next
     }
     _free_address_information(first)
@@ -73,7 +73,7 @@ func resolve_ip_addresses(): List<IpAddress> {
 }
 
 func _to_wide(): Buffer {
-    var byte_count = length()
+    var byte_count = length
     var no_room: Long = 0
     var characters = _measured_multi_byte_to_wide_character(_utf8_code_page, 0, this, byte_count, no_room, 0)
     var room = Buffer(characters * 2 + 2)
@@ -92,11 +92,11 @@ func _long_path(): String {
         return this
     }
     var absolute = forward
-    var has_a_drive = forward.length() >= 2 and forward.byte_at(1) == 58
+    var has_a_drive = forward.length >= 2 and forward.byte_at(1) == 58
     if not has_a_drive {
         var running = Program()
         var working = running.working_directory()
-        if not working {
+        if working.class != String {
             return this
         }
         absolute = "{working}/{forward}"
@@ -105,9 +105,9 @@ func _long_path(): String {
     if not tidied {
         return this
     }
-    var backward = tidied.to_string().replace("/", "\\")
-    var from_a_drive_root = backward.length() > 2 and backward.byte_at(1) == 58 and backward.byte_at(2) == 92
-    if backward.length() <= _longest_classic_folder_path or not from_a_drive_root {
+    var backward = tidied._as_text().replace("/", "\\")
+    var from_a_drive_root = backward.length > 2 and backward.byte_at(1) == 58 and backward.byte_at(2) == 92
+    if backward.length <= _longest_classic_folder_path or not from_a_drive_root {
         return this
     }
     return "\\\\?\\{backward}"
@@ -126,12 +126,12 @@ func _address_information(node: String, service: Long, hints: Buffer, found: Buf
 # https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#memory-c-hands-out
 func _copy_memory(destination: Buffer, source: Long, size: Long) {
     var counted: Integer? = size
-    crash counted
+    crash counted.class == Integer
     var pointer: DynamicLibrary.CPointer = source
     var memory: DynamicLibrary.CMemory = pointer
     memory.size = counted
     var bytes: Buffer? = memory
-    crash bytes
+    crash bytes.class == Buffer
     destination.append_buffer(bytes, 0, counted)
 }
 

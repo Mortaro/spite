@@ -21,15 +21,15 @@ func swap_in(path: String, address: Long): String {
     crash file_path
     var file = File(file_path)
     var bytes = file.read_as_buffer()
-    if not bytes {
+    if bytes.class != Buffer {
         return "the new code '{path}' cannot be read"
     }
     var loaded_at = bytes.read_long_little_endian_at(0)
     var size = bytes.read_integer_little_endian_at(8)
     var slot_count = bytes.read_integer_little_endian_at(12)
-    crash loaded_at
-    crash size
-    crash slot_count
+    crash loaded_at.class == Long
+    crash size.class == Integer
+    crash slot_count.class == Integer
     var end = address + size
     if loaded_at != address or end > room_end {
         return "the new code '{path}' was compiled for another place than the room kept for it"
@@ -39,11 +39,11 @@ func swap_in(path: String, address: Long): String {
         return "the room for the new code could not be committed (VirtualAlloc at {address} for {size} bytes)"
     }
     var image = bytes.read_buffer_at(16, size)
-    crash image
+    crash image.class == Buffer
     _move_memory(address, image, size)
     var imports_at = 16 + size + 16 * slot_count
     var resolved = _resolve_the_imports(bytes, imports_at)
-    if not resolved.is_empty() {
+    if not resolved.is_empty {
         return resolved
     }
     var process = _current_process()
@@ -55,8 +55,8 @@ func swap_in(path: String, address: Long): String {
         var at = 16 + size + 16 * pair
         var slot = bytes.read_long_little_endian_at(at)
         var value = bytes.read_long_little_endian_at(at + 8)
-        crash slot
-        crash value
+        crash slot.class == Long
+        crash value.class == Long
         var running = _read_long(slot)
         _put_back_slots.append(slot)
         _put_back_values.append(running)
@@ -77,22 +77,22 @@ func _write_a_slot(slot: Long, value: Long) {
 # https://github.com/Spite-Language/spite_compiler/blob/master/HOT_RELOAD.md#system-functions-a-reload-adds
 func _resolve_the_imports(bytes: Buffer, start: Integer): String {
     var import_count = bytes.read_integer_little_endian_at(start)
-    crash import_count
+    crash import_count.class == Integer
     var at = start + 4
     var index = 0
     while index < import_count {
         var cell = bytes.read_long_little_endian_at(at)
-        crash cell
+        crash cell.class == Long
         at = at + 8
         var library_length = bytes.read_integer_little_endian_at(at)
-        crash library_length
+        crash library_length.class == Integer
         var library = bytes.read_string_at(at + 4, library_length)
-        crash library
+        crash library.class == String
         at = at + 4 + library_length
         var name_length = bytes.read_integer_little_endian_at(at)
-        crash name_length
+        crash name_length.class == Integer
         var name = bytes.read_string_at(at + 4, name_length)
-        crash name
+        crash name.class == String
         at = at + 4 + name_length
         var handle = _load_library(library)
         var found: Long = 0

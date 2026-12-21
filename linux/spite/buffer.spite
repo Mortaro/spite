@@ -9,13 +9,13 @@ func _read_wide_string_at(at: Integer, characters: Integer): String? {
     var index = 0
     while index < characters {
         var unit = read_unsigned_short_little_endian_at(at + index * 2)
-        fallback unit
+        fallback unit.class == UnsignedShort
         var code: Integer = unit
         index = index + 1
         if code >= _high_surrogates_start and code < _low_surrogates_start {
             fallback index < characters
             var low = read_unsigned_short_little_endian_at(at + index * 2)
-            fallback low
+            fallback low.class == UnsignedShort
             var low_code: Integer = low
             fallback low_code >= _low_surrogates_start and low_code < _low_surrogates_end
             code = 65536 + (code - _high_surrogates_start) * 1024 + (low_code - _low_surrogates_start)

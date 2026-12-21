@@ -5,9 +5,11 @@ var _smallest_value: Long = 0
 var _largest_value: Long = 4294967295
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
-func UnsignedInteger(from: Json.Value): UnsignedInteger? {
-    fallback from.class == Json.Number
-    return from.text
+func UnsignedInteger(from: Json): UnsignedInteger? {
+    var number: Double? = from
+    fallback number.class == Double and number.truncated == number
+    var converted: UnsignedInteger? = number
+    return converted
 }
 
 func UnsignedInteger(from: Null): UnsignedInteger? {
@@ -16,7 +18,7 @@ func UnsignedInteger(from: Null): UnsignedInteger? {
 
 func UnsignedInteger(from: String): UnsignedInteger? {
     var value: Long? = from
-    fallback value and value >= 0 and value <= UnsignedInteger.Largest()
+    fallback value.class == Long and value >= 0 and value <= UnsignedInteger.Largest()
     return value
 }
 
@@ -57,11 +59,11 @@ func get_this(): UnsignedInteger {
     return _buffer._read_unsigned_integer_at(0)
 }
 
-func to_buffer(): Buffer {
+func _bytes(): Buffer {
     return _buffer._copy_first_bytes(4)
 }
 
-func absolute(): UnsignedInteger {
+func get_absolute(): UnsignedInteger {
     return get_this()
 }
 
@@ -77,7 +79,7 @@ func bits_exclusive_or(other: UnsignedInteger): UnsignedInteger {
     return _bits_xor(other)
 }
 
-func bits_inverted(): UnsignedInteger {
+func get_bits_inverted(): UnsignedInteger {
     return _bits_not()
 }
 
@@ -119,11 +121,11 @@ func clamp(lowest: UnsignedInteger, highest: UnsignedInteger): UnsignedInteger {
     return value
 }
 
-func bits_as_signed(): Integer {
+func get_bits_as_signed(): Integer {
     return _bits_as_signed()
 }
 
-func bits_as_float(): Float {
+func get_bits_as_float(): Float {
     return _bits_as_float()
 }
 
@@ -193,20 +195,11 @@ func greater_than(other: UnsignedInteger): Boolean {
     return left > right
 }
 
-func to_string(): String {
+func _as_text(): String {
     var value: Long = get_this()
     var made = String()
     made._append_whole(value)
     return made
-}
-
-func to_debug(): String {
-    return to_string()
-}
-
-# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
-func to_json(): String {
-    return to_string()
 }
 
 func set_bit_count(): Integer {
@@ -221,7 +214,7 @@ func set_bit_count(): Integer {
     return count
 }
 
-func leading_zero_count(): Integer {
+func get_leading_zero_count(): Integer {
     var count = 0
     var index = 31
     while index >= 0 and not _bit_at(index) {
@@ -231,7 +224,7 @@ func leading_zero_count(): Integer {
     return count
 }
 
-func trailing_zero_count(): Integer {
+func get_trailing_zero_count(): Integer {
     var count = 0
     while count < 32 and not _bit_at(count) {
         count = count + 1

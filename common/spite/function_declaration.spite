@@ -15,7 +15,7 @@ var _is_resumable: Boolean
 var _has_facts: Boolean
 var _has_reach: Boolean
 var _returned_literal: String?
-var _called_on: Spite.Function<Console.Debuggable, Nothing>?
+var _called_on: Spite.Function<Console.Shown, Nothing>?
 var _reads: List<Spite.AttributeDeclaration>
 var _writes: List<Spite.AttributeDeclaration>
 var _signature: String
@@ -39,7 +39,7 @@ func FunctionDeclaration(
     starting_has_facts: Boolean,
     starting_has_reach: Boolean,
     starting_returned_literal: String?,
-    starting_called_on: Spite.Function<Console.Debuggable, Nothing>?,
+    starting_called_on: Spite.Function<Console.Shown, Nothing>?,
     starting_reads: List<Spite.AttributeDeclaration>,
     starting_writes: List<Spite.AttributeDeclaration>,
     starting_signature: String,
@@ -112,7 +112,7 @@ func get_is_resumable(): Boolean {
 }
 
 func get_returned_literal(): String {
-    crash _returned_literal
+    crash _returned_literal.class == String
     return _returned_literal
 }
 
@@ -158,27 +158,23 @@ func get_source_line(): Integer {
 }
 
 func argument_count(): Integer {
-    return _arguments.count()
+    return _arguments.count
 }
 
 func name_fits(pattern: String): Boolean {
     var opening = pattern.index_of("<")
     var closing = pattern.index_of(">")
-    if opening and closing {
+    if opening.class == Integer and closing.class == Integer {
         return _fits_around(pattern, opening, closing)
     }
     return _name == pattern
 }
 
-func to_string(): String {
+func _as_text(): String {
     return _name
 }
 
-func to_debug(): String {
-    return _name
-}
-
-func _call_on(instance: Console.Debuggable) {
+func _call_on(instance: Console.Shown) {
     crash _called_on
     var called = _called_on
     called(instance)
@@ -188,14 +184,14 @@ func _fits_around(pattern: String, opening: Integer, closing: Integer): Boolean 
     if closing < opening {
         return _name == pattern
     }
-    var pattern_length = pattern.length()
+    var pattern_length = pattern.length
     var prefix = pattern.slice(0, opening)
-    crash prefix
+    crash prefix.class == String
     var suffix = pattern.slice(closing + 1, pattern_length)
-    crash suffix
-    var prefix_length = prefix.length()
-    var suffix_length = suffix.length()
-    var name_length = _name.length()
+    crash suffix.class == String
+    var prefix_length = prefix.length
+    var suffix_length = suffix.length
+    var name_length = _name.length
     var long_enough = name_length > prefix_length + suffix_length
     return long_enough and _name.starts_with(prefix) and _name.ends_with(suffix)
 }

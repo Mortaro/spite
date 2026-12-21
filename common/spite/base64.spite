@@ -22,7 +22,7 @@ func decode_url(text: String): Buffer? {
 }
 
 func _encoded(bytes: Buffer, alphabet: String, padded: Boolean): String {
-    var count = bytes.count()
+    var count = bytes.filled_bytes
     var text = String()
     var index = 0
     while index < count {
@@ -60,7 +60,7 @@ func _encoded(bytes: Buffer, alphabet: String, padded: Boolean): String {
 
 func _byte_at(bytes: Buffer, index: Integer): Integer {
     var held = bytes[index]
-    crash held
+    crash held.class == Byte
     return held
 }
 
@@ -68,12 +68,12 @@ func _digit(alphabet: String, group: Integer, shift: Integer): String {
     var moved = group.shifted_right(shift)
     var value = moved.bits_and(63)
     var digit = alphabet.slice(value, value + 1)
-    crash digit
+    crash digit.class == String
     return digit
 }
 
 func _decoded(text: String, url: Boolean): Buffer? {
-    var written_length = text.length()
+    var written_length = text.length
     var length = written_length
     while length > 0 and text.byte_at(length - 1) == 61 {
         length = length - 1

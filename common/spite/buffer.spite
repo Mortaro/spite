@@ -1,7 +1,7 @@
 # https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-buffer
-var item_count = 0
+var filled_bytes = 0
+var reserved_bytes = 0
 
-var _capacity = 0
 var _is_foreign = false
 var _highest_continuation_byte = 191
 var _lowest_two_byte_lead = 194
@@ -16,9 +16,69 @@ var _lowest_second_after_lowest_four_byte_lead = 144
 var _highest_second_before_surrogates = 159
 var _highest_second_below_largest_code_point = 143
 
-func Buffer(size: Integer) {
-    crash size >= 0
-    _capacity = size
+func Buffer(starting_reserved_bytes: Integer) {
+    crash starting_reserved_bytes >= 0
+    reserved_bytes = starting_reserved_bytes
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-buffer
+func Buffer(from: Boolean): Buffer {
+    return from._bytes()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-buffer
+func Buffer(from: Byte): Buffer {
+    return from._bytes()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-buffer
+func Buffer(from: Double): Buffer {
+    return from._bytes()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-buffer
+func Buffer(from: Float): Buffer {
+    return from._bytes()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-buffer
+func Buffer(from: Integer): Buffer {
+    return from._bytes()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-buffer
+func Buffer(from: Long): Buffer {
+    return from._bytes()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-buffer
+func Buffer(from: Short): Buffer {
+    return from._bytes()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-buffer
+func Buffer(from: String): Buffer {
+    return from._bytes()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-buffer
+func Buffer(from: Tiny): Buffer {
+    return from._bytes()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-buffer
+func Buffer(from: UnsignedInteger): Buffer {
+    return from._bytes()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-buffer
+func Buffer(from: UnsignedLong): Buffer {
+    return from._bytes()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-buffer
+func Buffer(from: UnsignedShort): Buffer {
+    return from._bytes()
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#rooms
@@ -38,12 +98,8 @@ func Buffer(from: DynamicLibrary.CMemory): Buffer? {
     return made
 }
 
-func count(): Integer {
-    return item_count
-}
-
-func is_empty(): Boolean {
-    return item_count == 0
+func get_is_empty(): Boolean {
+    return filled_bytes == 0
 }
 
 func get_at(index: Integer): Byte? {
@@ -57,24 +113,33 @@ func set_at(index: Integer, value: Byte) {
 }
 
 func append(value: Byte) {
-    var at = item_count
-    item_count = at + 1
+    var at = filled_bytes
+    filled_bytes = at + 1
     _write_byte_at(at, value)
 }
 
 func truncate(kept_count: Integer) {
-    if kept_count >= 0 and kept_count < item_count {
-        item_count = kept_count
+    if kept_count >= 0 and kept_count < filled_bytes {
+        filled_bytes = kept_count
     }
 }
 
 func clear() {
-    item_count = 0
+    filled_bytes = 0
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-buffer
+func slice(start: Integer): Buffer {
+    crash start >= 0 and start <= filled_bytes
+    var wanted = filled_bytes - start
+    var sliced = Buffer(wanted)
+    sliced.append_buffer(this, start, wanted)
+    return sliced
 }
 
 func copy(): Buffer {
-    var copied = Buffer(item_count)
-    copied.append_buffer(this, 0, item_count)
+    var copied = Buffer(filled_bytes)
+    copied.append_buffer(this, 0, filled_bytes)
     return copied
 }
 
@@ -84,8 +149,8 @@ func read_tiny_at(at: Integer): Tiny? {
 }
 
 func append_tiny(value: Tiny) {
-    item_count = item_count + 1
-    write_tiny_at(item_count - 1, value)
+    filled_bytes = filled_bytes + 1
+    write_tiny_at(filled_bytes - 1, value)
 }
 
 func write_tiny_at(at: Integer, value: Tiny) {
@@ -99,8 +164,8 @@ func read_short_little_endian_at(at: Integer): Short? {
 }
 
 func append_short_little_endian(value: Short) {
-    item_count = item_count + 2
-    write_short_little_endian_at(item_count - 2, value)
+    filled_bytes = filled_bytes + 2
+    write_short_little_endian_at(filled_bytes - 2, value)
 }
 
 func write_short_little_endian_at(at: Integer, value: Short) {
@@ -114,8 +179,8 @@ func read_short_big_endian_at(at: Integer): Short? {
 }
 
 func append_short_big_endian(value: Short) {
-    item_count = item_count + 2
-    write_short_big_endian_at(item_count - 2, value)
+    filled_bytes = filled_bytes + 2
+    write_short_big_endian_at(filled_bytes - 2, value)
 }
 
 func write_short_big_endian_at(at: Integer, value: Short) {
@@ -129,8 +194,8 @@ func read_unsigned_short_little_endian_at(at: Integer): UnsignedShort? {
 }
 
 func append_unsigned_short_little_endian(value: UnsignedShort) {
-    item_count = item_count + 2
-    write_unsigned_short_little_endian_at(item_count - 2, value)
+    filled_bytes = filled_bytes + 2
+    write_unsigned_short_little_endian_at(filled_bytes - 2, value)
 }
 
 func write_unsigned_short_little_endian_at(at: Integer, value: UnsignedShort) {
@@ -144,8 +209,8 @@ func read_unsigned_short_big_endian_at(at: Integer): UnsignedShort? {
 }
 
 func append_unsigned_short_big_endian(value: UnsignedShort) {
-    item_count = item_count + 2
-    write_unsigned_short_big_endian_at(item_count - 2, value)
+    filled_bytes = filled_bytes + 2
+    write_unsigned_short_big_endian_at(filled_bytes - 2, value)
 }
 
 func write_unsigned_short_big_endian_at(at: Integer, value: UnsignedShort) {
@@ -159,8 +224,8 @@ func read_integer_little_endian_at(at: Integer): Integer? {
 }
 
 func append_integer_little_endian(value: Integer) {
-    item_count = item_count + 4
-    write_integer_little_endian_at(item_count - 4, value)
+    filled_bytes = filled_bytes + 4
+    write_integer_little_endian_at(filled_bytes - 4, value)
 }
 
 func write_integer_little_endian_at(at: Integer, value: Integer) {
@@ -174,8 +239,8 @@ func read_integer_big_endian_at(at: Integer): Integer? {
 }
 
 func append_integer_big_endian(value: Integer) {
-    item_count = item_count + 4
-    write_integer_big_endian_at(item_count - 4, value)
+    filled_bytes = filled_bytes + 4
+    write_integer_big_endian_at(filled_bytes - 4, value)
 }
 
 func write_integer_big_endian_at(at: Integer, value: Integer) {
@@ -189,8 +254,8 @@ func read_unsigned_integer_little_endian_at(at: Integer): UnsignedInteger? {
 }
 
 func append_unsigned_integer_little_endian(value: UnsignedInteger) {
-    item_count = item_count + 4
-    write_unsigned_integer_little_endian_at(item_count - 4, value)
+    filled_bytes = filled_bytes + 4
+    write_unsigned_integer_little_endian_at(filled_bytes - 4, value)
 }
 
 func write_unsigned_integer_little_endian_at(at: Integer, value: UnsignedInteger) {
@@ -204,8 +269,8 @@ func read_unsigned_integer_big_endian_at(at: Integer): UnsignedInteger? {
 }
 
 func append_unsigned_integer_big_endian(value: UnsignedInteger) {
-    item_count = item_count + 4
-    write_unsigned_integer_big_endian_at(item_count - 4, value)
+    filled_bytes = filled_bytes + 4
+    write_unsigned_integer_big_endian_at(filled_bytes - 4, value)
 }
 
 func write_unsigned_integer_big_endian_at(at: Integer, value: UnsignedInteger) {
@@ -219,8 +284,8 @@ func read_long_little_endian_at(at: Integer): Long? {
 }
 
 func append_long_little_endian(value: Long) {
-    item_count = item_count + 8
-    write_long_little_endian_at(item_count - 8, value)
+    filled_bytes = filled_bytes + 8
+    write_long_little_endian_at(filled_bytes - 8, value)
 }
 
 func write_long_little_endian_at(at: Integer, value: Long) {
@@ -234,8 +299,8 @@ func read_long_big_endian_at(at: Integer): Long? {
 }
 
 func append_long_big_endian(value: Long) {
-    item_count = item_count + 8
-    write_long_big_endian_at(item_count - 8, value)
+    filled_bytes = filled_bytes + 8
+    write_long_big_endian_at(filled_bytes - 8, value)
 }
 
 func write_long_big_endian_at(at: Integer, value: Long) {
@@ -249,8 +314,8 @@ func read_unsigned_long_little_endian_at(at: Integer): UnsignedLong? {
 }
 
 func append_unsigned_long_little_endian(value: UnsignedLong) {
-    item_count = item_count + 8
-    write_unsigned_long_little_endian_at(item_count - 8, value)
+    filled_bytes = filled_bytes + 8
+    write_unsigned_long_little_endian_at(filled_bytes - 8, value)
 }
 
 func write_unsigned_long_little_endian_at(at: Integer, value: UnsignedLong) {
@@ -264,8 +329,8 @@ func read_unsigned_long_big_endian_at(at: Integer): UnsignedLong? {
 }
 
 func append_unsigned_long_big_endian(value: UnsignedLong) {
-    item_count = item_count + 8
-    write_unsigned_long_big_endian_at(item_count - 8, value)
+    filled_bytes = filled_bytes + 8
+    write_unsigned_long_big_endian_at(filled_bytes - 8, value)
 }
 
 func write_unsigned_long_big_endian_at(at: Integer, value: UnsignedLong) {
@@ -279,8 +344,8 @@ func read_float_little_endian_at(at: Integer): Float? {
 }
 
 func append_float_little_endian(value: Float) {
-    item_count = item_count + 4
-    write_float_little_endian_at(item_count - 4, value)
+    filled_bytes = filled_bytes + 4
+    write_float_little_endian_at(filled_bytes - 4, value)
 }
 
 func write_float_little_endian_at(at: Integer, value: Float) {
@@ -294,8 +359,8 @@ func read_float_big_endian_at(at: Integer): Float? {
 }
 
 func append_float_big_endian(value: Float) {
-    item_count = item_count + 4
-    write_float_big_endian_at(item_count - 4, value)
+    filled_bytes = filled_bytes + 4
+    write_float_big_endian_at(filled_bytes - 4, value)
 }
 
 func write_float_big_endian_at(at: Integer, value: Float) {
@@ -309,8 +374,8 @@ func read_double_little_endian_at(at: Integer): Double? {
 }
 
 func append_double_little_endian(value: Double) {
-    item_count = item_count + 8
-    write_double_little_endian_at(item_count - 8, value)
+    filled_bytes = filled_bytes + 8
+    write_double_little_endian_at(filled_bytes - 8, value)
 }
 
 func write_double_little_endian_at(at: Integer, value: Double) {
@@ -324,8 +389,8 @@ func read_double_big_endian_at(at: Integer): Double? {
 }
 
 func append_double_big_endian(value: Double) {
-    item_count = item_count + 8
-    write_double_big_endian_at(item_count - 8, value)
+    filled_bytes = filled_bytes + 8
+    write_double_big_endian_at(filled_bytes - 8, value)
 }
 
 func write_double_big_endian_at(at: Integer, value: Double) {
@@ -334,8 +399,8 @@ func write_double_big_endian_at(at: Integer, value: Double) {
 }
 
 func equals(other: Buffer): Boolean {
-    fallback item_count == other.item_count
-    return _compare_bytes(other, 0, item_count) == 0
+    fallback filled_bytes == other.filled_bytes
+    return _compare_bytes(other, 0, filled_bytes) == 0
 }
 
 func read_buffer_at(at: Integer, wanted: Integer): Buffer? {
@@ -347,9 +412,9 @@ func read_buffer_at(at: Integer, wanted: Integer): Buffer? {
 }
 
 func append_buffer(other: Buffer, start: Integer, wanted: Integer) {
-    crash start >= 0 and wanted >= 0 and start <= other.item_count - wanted
-    var kept = item_count
-    item_count = kept + wanted
+    crash start >= 0 and wanted >= 0 and start <= other.filled_bytes - wanted
+    var kept = filled_bytes
+    filled_bytes = kept + wanted
     var index = 0
     while index < wanted {
         var copied = other._read_byte_at(start + index)
@@ -360,7 +425,7 @@ func append_buffer(other: Buffer, start: Integer, wanted: Integer) {
 
 func write_buffer_at(at: Integer, other: Buffer, start: Integer, wanted: Integer) {
     crash wanted >= 0 and _inside(at, wanted)
-    crash start >= 0 and start <= other.item_count - wanted
+    crash start >= 0 and start <= other.filled_bytes - wanted
     if at <= start {
         _copy_forward(at, other, start, wanted)
     } else {
@@ -369,16 +434,16 @@ func write_buffer_at(at: Integer, other: Buffer, start: Integer, wanted: Integer
 }
 
 func append_string(text: String) {
-    var bytes = text.to_buffer()
-    append_buffer(bytes, 0, bytes.item_count)
+    var bytes: Buffer = text
+    append_buffer(bytes, 0, bytes.filled_bytes)
 }
 
 func read_as_string(): String? {
-    return read_string_at(0, item_count)
+    return read_string_at(0, filled_bytes)
 }
 
 func read_string_at(at: Integer, wanted: Integer): String? {
-    crash at >= 0 and wanted >= 0 and at <= item_count - wanted
+    crash at >= 0 and wanted >= 0 and at <= filled_bytes - wanted
     var end = at + wanted
     var index = at
     while index < end {
@@ -466,8 +531,8 @@ func _read_double_big_endian_at(at: Integer): Double
 func _write_double_big_endian_at(at: Integer, value: Double)
 
 func _take_written(written_count: Integer) {
-    crash written_count >= 0 and written_count <= _capacity
-    item_count = written_count
+    crash written_count >= 0 and written_count <= reserved_bytes
+    filled_bytes = written_count
 }
 
 func _copy_first_bytes(width: Integer): Buffer {
@@ -477,7 +542,7 @@ func _copy_first_bytes(width: Integer): Buffer {
 }
 
 func _inside(at: Integer, width: Integer): Boolean {
-    return at >= 0 and at <= item_count - width
+    return at >= 0 and at <= filled_bytes - width
 }
 
 func _compare_bytes(other: Buffer, at: Integer, wanted: Integer): Integer {

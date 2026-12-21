@@ -31,12 +31,12 @@ func get_folder_name(): String {
         var place = _place_on_a_volume()
         if place {
             var volume_name = place._volume_name_of_a_root()
-            if volume_name {
+            if volume_name.class == String {
                 return volume_name
             }
         }
     }
-    var end = path.length()
+    var end = path.length
     while end > 1 and path.byte_at(end - 1) == 47 {
         end = end - 1
     }
@@ -45,19 +45,19 @@ func get_folder_name(): String {
         start = start - 1
     }
     var sliced = path.slice(start, end)
-    crash sliced
+    crash sliced.class == String
     return sliced
 }
 
-func to_string(): String {
+func _as_text(): String {
     return path
 }
 
 func remove_all(): Boolean {
     var found = entries()
-    fallback found
+    fallback found.class == List<Directory.Entry>
     var index = 0
-    while index < found.count() {
+    while index < found.count {
         var entry = found[index]
         var removed = _remove_entry(entry)
         fallback removed
@@ -69,9 +69,9 @@ func remove_all(): Boolean {
 func entries(): List<Entry>? {
     var result = List<Entry>()
     var folder_names = _sorted_names(true)
-    fallback folder_names
+    fallback folder_names.class == List<String>
     var index = 0
-    while index < folder_names.count() {
+    while index < folder_names.count {
         var folder_name = folder_names[index]
         var folder_path = _inside(folder_name)
         var inside_path: Path? = folder_path
@@ -81,9 +81,9 @@ func entries(): List<Entry>? {
         index = index + 1
     }
     var file_names = _sorted_names(false)
-    fallback file_names
+    fallback file_names.class == List<String>
     index = 0
-    while index < file_names.count() {
+    while index < file_names.count {
         var file_name = file_names[index]
         var file_path = _inside(file_name)
         var inside_path: Path? = file_path
@@ -118,16 +118,16 @@ func _inside(name: String): String {
 
 func _sorted_names(want_folders: Boolean): List<String>? {
     var names = _entry_names(want_folders)
-    fallback names
-    var count = names.count()
+    fallback names.class == List<String>
+    var count = names.count
     var index = 1
     while index < count {
         var inner = index
         while inner > 0 {
             var before = names[inner - 1]
-            crash before
+            crash before.class == String
             var here = names[inner]
-            crash here
+            crash here.class == String
             if here < before {
                 names.swap(inner - 1, inner)
             }

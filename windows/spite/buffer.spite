@@ -3,7 +3,7 @@ var _utf8_code_page = 65001
 # https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#a-struct-that-holds-pointers-text-and-structs
 func Buffer(from: DynamicLibrary.CWideString): Buffer? {
     var units = from._units
-    var count = units.count()
+    var count = units.filled_bytes
     var copied = Buffer(count)
     copied.append_buffer(units, 0, count)
     return copied
@@ -14,7 +14,7 @@ func _read_wide_string_at(at: Integer, characters: Integer): String? {
         return ""
     }
     var wide = read_buffer_at(at, characters * 2)
-    fallback wide and wide.count() == characters * 2
+    fallback wide.class == Buffer and wide.filled_bytes == characters * 2
     var only_valid = 128
     return _utf8_of_wide(_utf8_code_page, only_valid, wide, characters)
 }
@@ -24,8 +24,8 @@ func _wide_characters_before_zero(at: Integer, most: Integer): Integer {
     while found < most {
         var low = this[at + found * 2]
         var high = this[at + found * 2 + 1]
-        crash low
-        crash high
+        crash low.class == Byte
+        crash high.class == Byte
         if low == 0 and high == 0 {
             return found
         }
