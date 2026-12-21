@@ -352,6 +352,10 @@ func names_the_function(value: Compiler.Expression, function_name: String): Bool
     if mentions(value, function_name) {
         return true
     }
+    var read_name = getter_read_name(function_name)
+    if not read_name.is_empty and mentions(value, read_name) {
+        return true
+    }
     var index = 0
     while index < holders.count {
         var holder = holders[index]
@@ -363,8 +367,21 @@ func names_the_function(value: Compiler.Expression, function_name: String): Bool
     return false
 }
 
+# ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func getter_read_name(function_name: String): String {
+    fallback function_name.starts_with("get_")
+    var length = function_name.length
+    var read_name = function_name.slice(4, length)
+    crash read_name.class == String
+    return read_name
+}
+
 func block_names_the_function(block: AbstractSyntaxTree.Shapes.Statements.Block?, function_name: String): Boolean {
     if block_mentions(block, function_name) {
+        return true
+    }
+    var read_name = getter_read_name(function_name)
+    if not read_name.is_empty and block_mentions(block, read_name) {
         return true
     }
     var index = 0
