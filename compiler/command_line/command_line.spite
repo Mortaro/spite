@@ -39,8 +39,7 @@ func run() {
     only_checks = flags["check"] == "true"
     var asks_for_code = flags.contains("reload_at") or flags.contains("compile_server")
     reloads = asks_for_code and flags["writes_the_start"] != "true"
-    plan.decide(flags)
-    take_the_test_settings()
+    decide_the_plan()
     choose_the_standard_library()
     open_the_cache()
     if not reloads and not only_checks and not may_start_the_kept_build() {
@@ -49,6 +48,12 @@ func run() {
     if plan.has_a_session and runs_the_program() {
         remove_a_left_port_file()
     }
+}
+
+# ../../DEVELOPMENT_BUILDS.md#a-test-asks-for-every-function-to-be-checked
+func decide_the_plan() {
+    plan.decide(flags)
+    take_the_test_settings()
 }
 
 # ../../DEVELOPMENT_BUILDS.md#a-test-asks-for-every-function-to-be-checked
@@ -148,7 +153,7 @@ func take_the_build(model: Model.ProgramModel) {
     writes_low_ir = writes_low_ir or flags["low_ir"] == "true"
     choose_the_build()
     only_checks = flags["check"] == "true"
-    plan.decide(flags)
+    decide_the_plan()
     var command_line_rules = Validators.CommandLine.EveryRule()
     command_line_rules.check(flags)
     if reloads {
