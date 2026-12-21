@@ -17,7 +17,7 @@ type Part {
     equals: Spite.Function<Part, Boolean>
     less_than: Spite.Function<Part, Boolean>
     greater_than: Spite.Function<Part, Boolean>
-    square_root: Spite.Function<Part>
+    square_root: Part
 }
 
 var x: $number_type = 0.0
@@ -44,7 +44,7 @@ func set_parts(starting_x: $number_type, starting_y: $number_type, starting_z: $
 }
 
 func set_axis_angle(axis: Vector3<$number_type>, angle: $number_type) {
-    var unit = axis.normalized()
+    var unit = axis.normalized
     var half_angle = angle * 0.5
     var half_sine = _sine(half_angle)
     var half_cosine = _cosine(half_angle)
@@ -113,7 +113,7 @@ func set_rotation_columns(
     var trace = column_0_row_0 + column_1_row_1 + column_2_row_2
     if trace > 0.0 {
         var root = trace + 1.0
-        var root_size = root.square_root()
+        var root_size = root.square_root
         var twice = root_size * 2.0
         w = quarter * twice
         x = (column_1_row_2 - column_2_row_1) / twice
@@ -121,7 +121,7 @@ func set_rotation_columns(
         z = (column_0_row_1 - column_1_row_0) / twice
     } else if column_0_row_0 > column_1_row_1 and column_0_row_0 > column_2_row_2 {
         var root = one + column_0_row_0 - column_1_row_1 - column_2_row_2
-        var root_size = root.square_root()
+        var root_size = root.square_root
         var twice = root_size * 2.0
         w = (column_1_row_2 - column_2_row_1) / twice
         x = quarter * twice
@@ -129,7 +129,7 @@ func set_rotation_columns(
         z = (column_2_row_0 + column_0_row_2) / twice
     } else if column_1_row_1 > column_2_row_2 {
         var root = one + column_1_row_1 - column_0_row_0 - column_2_row_2
-        var root_size = root.square_root()
+        var root_size = root.square_root
         var twice = root_size * 2.0
         w = (column_2_row_0 - column_0_row_2) / twice
         x = (column_1_row_0 + column_0_row_1) / twice
@@ -137,7 +137,7 @@ func set_rotation_columns(
         z = (column_2_row_1 + column_1_row_2) / twice
     } else {
         var root = one + column_2_row_2 - column_0_row_0 - column_1_row_1
-        var root_size = root.square_root()
+        var root_size = root.square_root
         var twice = root_size * 2.0
         w = (column_0_row_1 - column_1_row_0) / twice
         x = (column_2_row_0 + column_0_row_2) / twice
@@ -173,25 +173,25 @@ func dot(other: Quaternion<$number_type>): $number_type {
     return x * other.x + y * other.y + z * other.z + w * other.w
 }
 
-func length(): $number_type {
+func get_length(): $number_type {
     var squared = x * x + y * y + z * z + w * w
-    return squared.square_root()
+    return squared.square_root
 }
 
-func normalized(): Quaternion<$number_type> {
+func get_normalized(): Quaternion<$number_type> {
     var one: $number_type = 1.0
     var unit = Quaternion<$number_type>()
     var squared = x * x + y * y + z * z + w * w
     if squared == 0.0 {
         return unit
     }
-    var size = squared.square_root()
+    var size = squared.square_root
     var inverse_length = one / size
     unit.set_parts(x * inverse_length, y * inverse_length, z * inverse_length, w * inverse_length)
     return unit
 }
 
-func conjugate(): Quaternion<$number_type> {
+func get_conjugate(): Quaternion<$number_type> {
     var flipped = Quaternion<$number_type>()
     var flipped_x = -x
     var flipped_y = -y
@@ -200,7 +200,7 @@ func conjugate(): Quaternion<$number_type> {
     return flipped
 }
 
-func inverse(): Quaternion<$number_type>? {
+func get_inverse(): Quaternion<$number_type>? {
     var one: $number_type = 1.0
     var squared = x * x + y * y + z * z + w * w
     fallback squared != 0.0
@@ -226,7 +226,7 @@ func normalized_interpolate(target: Quaternion<$number_type>, amount: $number_ty
         z + (target.z * direction - z) * amount,
         w + (target.w * direction - w) * amount,
     )
-    return blended.normalized()
+    return blended.normalized
 }
 
 func spherical_interpolate(target: Quaternion<$number_type>, amount: $number_type): Quaternion<$number_type> {
@@ -266,33 +266,30 @@ func to_matrix(): Matrix4<$number_type> {
     return matrix
 }
 
-func to_string(): String {
-    return "({x}, {y}, {z}, {w})"
-}
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
 func _sine(value: $number_type): $number_type {
     var wide: Double = value
-    var answer = wide.sine()
+    var answer = wide.sine
     var narrowed: $number_type? = answer
-    crash narrowed
+    crash narrowed.class == $number_type
     return narrowed
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
 func _cosine(value: $number_type): $number_type {
     var wide: Double = value
-    var answer = wide.cosine()
+    var answer = wide.cosine
     var narrowed: $number_type? = answer
-    crash narrowed
+    crash narrowed.class == $number_type
     return narrowed
 }
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
 func _arc_cosine(value: $number_type): $number_type {
     var wide: Double = value
-    var answer = wide.arc_cosine()
+    var answer = wide.arc_cosine
     var narrowed: $number_type? = answer
-    crash narrowed
+    crash narrowed.class == $number_type
     return narrowed
 }

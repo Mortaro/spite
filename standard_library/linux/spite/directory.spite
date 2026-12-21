@@ -24,7 +24,7 @@ func exists(): Boolean {
         var place = _place_on_a_volume()
         if place {
             var found = place._preloaded_folder_index()
-            if found {
+            if found.class == Integer {
                 return true
             }
             return false
@@ -58,7 +58,7 @@ func name_on_disk(): String {
 
 func _is_a_link(): Boolean {
     var status = _status_of(path, _no_following)
-    fallback status
+    fallback status.class == Buffer
     var mode = _mode_in(status)
     return mode.bits_and(_type_mask) == _link_type
 }
@@ -92,7 +92,7 @@ func _entry_names(want_folders: Boolean): List<String>? {
             more = false
         } else {
             var got_count: Integer? = got
-            crash got_count
+            crash got_count.class == Integer
             room._take_written(got_count)
             readable = _note_entries(room, got_count, want_folders, names)
         }
@@ -107,7 +107,7 @@ func _note_entries(room: Buffer, size: Integer, want_folders: Boolean, names: Li
     while offset < size {
         var entry_size = room.read_unsigned_short_little_endian_at(offset + _entry_size_offset)
         var kind_byte = room[offset + _entry_kind_offset]
-        crash entry_size and kind_byte
+        crash entry_size.class == UnsignedShort and kind_byte.class == Byte
         var kind: Integer = kind_byte
         var entry_bytes: Integer = entry_size
         fallback entry_bytes > _entry_name_offset
@@ -118,7 +118,7 @@ func _note_entries(room: Buffer, size: Integer, want_folders: Boolean, names: Li
             name_end = name_end + 1
         }
         var name = room.read_string_at(name_start, name_end - name_start)
-        fallback name
+        fallback name.class == String
         var listed = name != "." and name != ".."
         if listed {
             var is_folder = kind == _entry_folder
@@ -137,7 +137,7 @@ func _note_entries(room: Buffer, size: Integer, want_folders: Boolean, names: Li
 
 func _is_a_folder_at(folder_path: String): Boolean {
     var status = _status_of(folder_path, 0)
-    fallback status
+    fallback status.class == Buffer
     var mode = _mode_in(status)
     return mode.bits_and(_type_mask) == _folder_type
 }
@@ -156,6 +156,6 @@ func _status_of(of_path: String, flags: Integer): Buffer? {
 
 func _mode_in(status: Buffer): Integer {
     var mode = status.read_unsigned_short_little_endian_at(_mode_offset)
-    crash mode
+    crash mode.class == UnsignedShort
     return mode
 }

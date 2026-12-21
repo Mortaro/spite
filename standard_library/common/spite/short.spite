@@ -5,9 +5,11 @@ var _smallest_value: Long = -32768
 var _largest_value: Long = 32767
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
-func Short(from: Json.Value): Short? {
-    fallback from.class == Json.Number
-    return from.text
+func Short(from: Json): Short? {
+    var number: Double? = from
+    fallback number.class == Double and number.truncated == number
+    var converted: Short? = number
+    return converted
 }
 
 func Short(from: Null): Short? {
@@ -16,7 +18,7 @@ func Short(from: Null): Short? {
 
 func Short(from: String): Short? {
     var value: Long? = from
-    fallback value and value >= Short.Smallest() and value <= Short.Largest()
+    fallback value.class == Long and value >= Short.Smallest() and value <= Short.Largest()
     return value
 }
 
@@ -57,11 +59,11 @@ func get_this(): Short {
     return _buffer._read_short_at(0)
 }
 
-func to_buffer(): Buffer {
+func _bytes(): Buffer {
     return _buffer._copy_first_bytes(2)
 }
 
-func absolute(): Short {
+func get_absolute(): Short {
     var value = get_this()
     if value >= 0 {
         return value
@@ -82,7 +84,7 @@ func bits_exclusive_or(other: Short): Short {
     return _bits_xor(other)
 }
 
-func bits_inverted(): Short {
+func get_bits_inverted(): Short {
     return _bits_not()
 }
 
@@ -124,7 +126,7 @@ func clamp(lowest: Short, highest: Short): Short {
     return value
 }
 
-func bits_as_unsigned(): UnsignedShort {
+func get_bits_as_unsigned(): UnsignedShort {
     return _bits_as_unsigned()
 }
 
@@ -194,20 +196,11 @@ func greater_than(other: Short): Boolean {
     return left > right
 }
 
-func to_string(): String {
+func _as_text(): String {
     var value: Long = get_this()
     var made = String()
     made._append_whole(value)
     return made
-}
-
-func to_debug(): String {
-    return to_string()
-}
-
-# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
-func to_json(): String {
-    return to_string()
 }
 
 func set_bit_count(): Integer {
@@ -222,7 +215,7 @@ func set_bit_count(): Integer {
     return count
 }
 
-func leading_zero_count(): Integer {
+func get_leading_zero_count(): Integer {
     var count = 0
     var index = 15
     while index >= 0 and not _bit_at(index) {
@@ -232,7 +225,7 @@ func leading_zero_count(): Integer {
     return count
 }
 
-func trailing_zero_count(): Integer {
+func get_trailing_zero_count(): Integer {
     var count = 0
     while count < 16 and not _bit_at(count) {
         count = count + 1

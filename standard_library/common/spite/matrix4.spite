@@ -7,7 +7,7 @@ type Element {
     divide: Spite.Function<Element, Element>
     equals: Spite.Function<Element, Boolean>
     less_than: Spite.Function<Element, Boolean>
-    square_root: Spite.Function<Element>
+    square_root: Element
 }
 
 var column_0_row_0: $number_type = 1.0
@@ -94,7 +94,7 @@ func transform(vector: Vector4<$number_type>): Vector4<$number_type> {
     return Vector4<$number_type>(x_part, y_part, z_part, w_part)
 }
 
-func transposed(): Matrix4<$number_type> {
+func get_transposed(): Matrix4<$number_type> {
     var flipped = Matrix4<$number_type>()
     flipped.column_0_row_0 = column_0_row_0
     flipped.column_0_row_1 = column_1_row_0
@@ -119,11 +119,7 @@ func equals(other: Matrix4): Boolean {
     return column_0_row_0 == other.column_0_row_0 and column_0_row_1 == other.column_0_row_1 and column_0_row_2 == other.column_0_row_2 and column_0_row_3 == other.column_0_row_3 and column_1_row_0 == other.column_1_row_0 and column_1_row_1 == other.column_1_row_1 and column_1_row_2 == other.column_1_row_2 and column_1_row_3 == other.column_1_row_3 and column_2_row_0 == other.column_2_row_0 and column_2_row_1 == other.column_2_row_1 and column_2_row_2 == other.column_2_row_2 and column_2_row_3 == other.column_2_row_3 and column_3_row_0 == other.column_3_row_0 and column_3_row_1 == other.column_3_row_1 and column_3_row_2 == other.column_3_row_2 and column_3_row_3 == other.column_3_row_3
 }
 
-func to_string(): String {
-    return "[{column_0_row_0} {column_1_row_0} {column_2_row_0} {column_3_row_0}; {column_0_row_1} {column_1_row_1} {column_2_row_1} {column_3_row_1}; {column_0_row_2} {column_1_row_2} {column_2_row_2} {column_3_row_2}; {column_0_row_3} {column_1_row_3} {column_2_row_3} {column_3_row_3}]"
-}
-
-func determinant(): $number_type {
+func get_determinant(): $number_type {
     var cofactor_0 = column_1_row_1 * column_2_row_2 * column_3_row_3 - column_1_row_1 * column_2_row_3 * column_3_row_2 - column_2_row_1 * column_1_row_2 * column_3_row_3 + column_2_row_1 * column_1_row_3 * column_3_row_2 + column_3_row_1 * column_1_row_2 * column_2_row_3 - column_3_row_1 * column_1_row_3 * column_2_row_2
     var cofactor_4 = -column_1_row_0 * column_2_row_2 * column_3_row_3 + column_1_row_0 * column_2_row_3 * column_3_row_2 + column_2_row_0 * column_1_row_2 * column_3_row_3 - column_2_row_0 * column_1_row_3 * column_3_row_2 - column_3_row_0 * column_1_row_2 * column_2_row_3 + column_3_row_0 * column_1_row_3 * column_2_row_2
     var cofactor_8 = column_1_row_0 * column_2_row_1 * column_3_row_3 - column_1_row_0 * column_2_row_3 * column_3_row_1 - column_2_row_0 * column_1_row_1 * column_3_row_3 + column_2_row_0 * column_1_row_3 * column_3_row_1 + column_3_row_0 * column_1_row_1 * column_2_row_3 - column_3_row_0 * column_1_row_3 * column_2_row_1
@@ -131,7 +127,7 @@ func determinant(): $number_type {
     return column_0_row_0 * cofactor_0 + column_0_row_1 * cofactor_4 + column_0_row_2 * cofactor_8 + column_0_row_3 * cofactor_12
 }
 
-func inverse(): Matrix4<$number_type>? {
+func get_inverse(): Matrix4<$number_type>? {
     var one: $number_type = 1.0
     var inverted = Matrix4<$number_type>()
     inverted.column_0_row_0 = column_1_row_1 * column_2_row_2 * column_3_row_3 - column_1_row_1 * column_2_row_3 * column_3_row_2 - column_2_row_1 * column_1_row_2 * column_3_row_3 + column_2_row_1 * column_1_row_3 * column_3_row_2 + column_3_row_1 * column_1_row_2 * column_2_row_3 - column_3_row_1 * column_1_row_3 * column_2_row_2
@@ -263,17 +259,17 @@ func set_transform(
     column_3_row_2 = translation.z
 }
 
-func translation_part(): Vector3<$number_type> {
+func get_translation_part(): Vector3<$number_type> {
     return Vector3<$number_type>(column_3_row_0, column_3_row_1, column_3_row_2)
 }
 
-func scale_part(): Vector3<$number_type> {
+func get_scale_part(): Vector3<$number_type> {
     var x_squared = column_0_row_0 * column_0_row_0 + column_0_row_1 * column_0_row_1 + column_0_row_2 * column_0_row_2
-    var x_part = x_squared.square_root()
+    var x_part = x_squared.square_root
     var y_squared = column_1_row_0 * column_1_row_0 + column_1_row_1 * column_1_row_1 + column_1_row_2 * column_1_row_2
-    var y_part = y_squared.square_root()
+    var y_part = y_squared.square_root
     var z_squared = column_2_row_0 * column_2_row_0 + column_2_row_1 * column_2_row_1 + column_2_row_2 * column_2_row_2
-    var z_part = z_squared.square_root()
+    var z_part = z_squared.square_root
     var handedness = column_0_row_0 * (column_1_row_1 * column_2_row_2 - column_2_row_1 * column_1_row_2) - column_1_row_0 * (column_0_row_1 * column_2_row_2 - column_2_row_1 * column_0_row_2) + column_2_row_0 * (column_0_row_1 * column_1_row_2 - column_1_row_1 * column_0_row_2)
     if handedness < 0.0 {
         x_part = -x_part
@@ -281,9 +277,9 @@ func scale_part(): Vector3<$number_type> {
     return Vector3<$number_type>(x_part, y_part, z_part)
 }
 
-func rotation_part(): Quaternion<$number_type> {
+func get_rotation_part(): Quaternion<$number_type> {
     var one: $number_type = 1.0
-    var scale = scale_part()
+    var scale = scale_part
     var rotation = Quaternion<$number_type>()
     if scale.x == 0.0 or scale.y == 0.0 or scale.z == 0.0 {
         return rotation
@@ -316,9 +312,9 @@ func rotation_part(): Quaternion<$number_type> {
 
 func set_look_at(eye: Vector3<$number_type>, target: Vector3<$number_type>, up: Vector3<$number_type>) {
     var toward = target - eye
-    var forward = toward.normalized()
+    var forward = toward.normalized
     var sideways = forward.cross(up)
-    var side = sideways.normalized()
+    var side = sideways.normalized
     var true_up = side.cross(forward)
     column_0_row_0 = side.x
     column_1_row_0 = side.y
@@ -376,7 +372,7 @@ func set_orthographic(
     column_3_row_2 = -near / (far - near)
 }
 
-func normal_matrix(): Matrix3<$number_type>? {
+func get_normal_matrix(): Matrix3<$number_type>? {
     var upper = Matrix3<$number_type>()
     upper.column_0_row_0 = column_0_row_0
     upper.column_0_row_1 = column_0_row_1
@@ -387,9 +383,9 @@ func normal_matrix(): Matrix3<$number_type>? {
     upper.column_2_row_0 = column_2_row_0
     upper.column_2_row_1 = column_2_row_1
     upper.column_2_row_2 = column_2_row_2
-    var inverted = upper.inverse()
+    var inverted = upper.inverse
     fallback inverted
-    return inverted.transposed()
+    return inverted.transposed
 }
 
 func _set_in_column_0(row: Integer, value: $number_type) {
@@ -443,8 +439,8 @@ func _set_in_column_3(row: Integer, value: $number_type) {
 # https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
 func _tangent(value: $number_type): $number_type {
     var wide: Double = value
-    var answer = wide.tangent()
+    var answer = wide.tangent
     var narrowed: $number_type? = answer
-    crash narrowed
+    crash narrowed.class == $number_type
     return narrowed
 }
