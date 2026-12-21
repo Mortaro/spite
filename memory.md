@@ -382,7 +382,7 @@ func insert(entity: Integer, value: $component_type) {
 }
 
 func dense_index(entity: Integer): Integer {
-    crash dense_of[entity]
+    crash dense_of[entity].class == Integer
     return dense_of[entity]
 }
 ```
@@ -418,7 +418,7 @@ func fill_attribute(attribute: AttributeDeclaration, row: $row_type, rows: List<
     if attribute.class == Entity {
         row.attributes[attribute].value = Entity(entity)
     } else {
-        crash rows[attribute.index]
+        crash rows[attribute.index].class == Integer
         var stored_row = rows[attribute.index]
         crash Column<attribute.class>().values[stored_row]
         row.attributes[attribute].value = Column<attribute.class>().values[stored_row]
@@ -529,7 +529,7 @@ func run_phase_each(phase: FunctionDeclaration) {
 }
 
 func made_argument(argument: Argument, rows: List<Integer>): argument.class {
-    crash rows[argument.index]
+    crash rows[argument.index].class == Integer
     var stored_row = rows[argument.index]
     crash Column<argument.class>().values[stored_row]
     return Column<argument.class>().values[stored_row]

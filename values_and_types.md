@@ -557,7 +557,7 @@ type Measure {
 }
 
 func largest(values: List<$number_type>): $number_type {
-    crash values[0]
+    crash values[0].class == $number_type
     var best = values[0]
     var index = 1
     while index < values.count {

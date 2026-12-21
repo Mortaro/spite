@@ -112,7 +112,7 @@ func DictionaryTasks() {
     console.print("count", inventory_count)
     var has_shield = inventory.contains("shield")
     console.print("has shield", has_shield)
-    crash inventory["potion"]
+    crash inventory["potion"].class == Integer
     console.print("potions", inventory["potion"])
     console.print("shields", inventory["shield"] == 0)
     var total = 0
@@ -149,9 +149,9 @@ func DictionaryLiterals() {
     var plurals = {"cactus": "cacti", "foot": "feet"}
     var squares = {1: 1, 2: 4, 3: 9}
     var weights: Dictionary<String, Float> = {"feather": 0.01, "anvil": 50.0}
-    crash plurals["cactus"]
-    crash squares[3]
-    crash weights["anvil"]
+    crash plurals["cactus"].class == String
+    crash squares[3].class == Integer
+    crash weights["anvil"].class == Float
     console.print(plurals["cactus"], squares[3], weights["anvil"])
 }
 ```
@@ -198,10 +198,10 @@ func NumberKeysTasks() {
     names[11] = "moss"
     names[7] = "reed"
     names.remove_at(11)
-    crash names[7]
+    crash names[7].class == String
     console.print("seven", names[7])
     var ids = names.keys
-    crash ids[0]
+    crash ids[0].class == Integer
     var first_id = ids[0] + 100
     var joined_ids = ids.join(",")
     console.print("ids", joined_ids, "first plus 100", first_id)
@@ -227,7 +227,7 @@ func PartyKeys() {
     var other_ada = Player("ada")
     var parties = Dictionary<Player, String>()
     parties[ada] = "red team"
-    crash parties[ada]
+    crash parties[ada].class == String
     var other_found = parties.contains(other_ada)
     console.print(ada.name, "plays for", parties[ada], "and the other ada is found:", other_found)
 }
@@ -344,7 +344,7 @@ Each change is told once the list holds it, after the call that made it.
 var console = Console()
 
 func changed(change: ListChange<String>) {
-    if change.item {
+    if change.item.class == String {
         console.print(change.kind, change.index, change.item)
     } else {
         console.print(change.kind, change.index)
@@ -384,7 +384,7 @@ neither).
 var console = Console()
 
 func changed(change: DictionaryChange<String, Integer>) {
-    if change.key {
+    if change.key.class == String {
         console.print(change.kind, change.key)
     } else {
         console.print(change.kind)
@@ -492,7 +492,7 @@ func BulkRemovalDoc() {
     var kept = 0
     var row = 0
     while row < velocities.count {
-        crash entities[row]
+        crash entities[row].class == Integer
         var owner = entities[row]
         if not is_despawned(owner) {
             velocities.swap(row, kept)
@@ -629,7 +629,7 @@ func ListHelpers() {
     var all_done = chores.all_done()
     console.print("all done", all_done)
     var titles = chores.map_titles()
-    crash titles[0]
+    crash titles[0].class == String
     console.print("first title", titles[0])
     chores.each_finish()
     all_done = chores.all_done()
@@ -902,7 +902,7 @@ func PassedFunction() {
     var letters = names.filter(is_short).sum_by(doubled_length)
     console.print("letters, doubled:", letters)
     var first_long = names.find(is_long)
-    crash first_long
+    crash first_long.class == String
     console.print("first long name:", first_long)
 }
 
@@ -1010,7 +1010,7 @@ func PlainVector() {
     var found = List<Float>()
     weights.each(found.append)
     var heavy = weights.filter(is_heavy).sum_by(double_of)
-    crash weights[0]
+    crash weights[0].class == Float
     var first = weights[0]
     weights.append(8.0)
     var joined = found.join(", ")
@@ -1033,7 +1033,7 @@ func double_of(weight: Float): Float {
 
 `sum` adds a list's members with their own `+`, so it works on a list of any class that has one: numbers, text,
 or a class of yours with `func sum(other: Step): Step`. It answers the element's type, or `null` for an empty list,
-so `var total = counts.sum` is followed by `crash total` where the list cannot be empty. A list of a class without
+so `var total = counts.sum` is followed by `crash total.class == Integer` where the list cannot be empty. A list of a class without
 `+` is an error naming its missing `sum(other)`. `sum_by(measure)` adds what a function answers for each member
 instead, in the class that function answers, `0` for an empty list (above).
 
@@ -1043,10 +1043,10 @@ var console = Console()
 func ListSum() {
     var counts = [3, 4, 5]
     var total = counts.sum
-    crash total
+    crash total.class == Integer
     var words = ["ab", "cd"]
     var joined = words.sum
-    crash joined
+    crash joined.class == String
     var empty = List<Integer>()
     var nothing = empty.sum
     console.print(total, joined, nothing)

@@ -149,7 +149,7 @@ func StringMembers() {
     var line = "  ada, grace, linus  "
     var names = line.trimmed.split(", ")
     var first = names.first
-    crash first
+    crash first.class == String
     var shouted = first.upper_case
     var count: Integer = "3"
     var missing = line.index_of("barbara")
@@ -1728,7 +1728,7 @@ func ByteNumbers() {
     var records = read_records(message)
     console.print("records:", records)
     var missing = message.read_long_big_endian_at(6)
-    console.print("a read past the end is null:", not missing)
+    console.print("a read past the end is null:", missing.class == Null)
 }
 
 func read_records(message: Buffer): Integer {

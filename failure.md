@@ -487,7 +487,7 @@ func IndexReadsDoc() {
     }
     var ages = Dictionary<String, Integer>()
     ages["ada"] = 36
-    crash ages["ada"]
+    crash ages["ada"].class == Integer
     console.print("ada is", ages["ada"])
 }
 ```
@@ -684,7 +684,7 @@ func first_name(name: String): String {
     fallback not name.is_empty
     var words = name.split(" ")
     var first = words.first
-    crash first
+    crash first.class == String
     return first
 }
 
@@ -746,7 +746,7 @@ func LeavingIf() {
 }
 
 func price_or_zero(name: String): Integer {
-    fallback prices[name]
+    fallback prices[name].class == Integer
     return prices[name] * 100
 }
 ```
@@ -1010,7 +1010,7 @@ func CrashGuard() {
 }
 
 func full_name_length(key: String): Integer {
-    crash names[key]
+    crash names[key].class == String
     return names[key].length
 }
 

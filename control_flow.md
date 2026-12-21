@@ -568,7 +568,7 @@ func GenericClassTestDoc() {
     console.print(holds_words, holds_numbers)
     if counted.class == Storage<String> {
         var first = counted.items.first
-        crash first
+        crash first.class == String
         console.print(first)
     }
 }
@@ -623,10 +623,10 @@ func CodegenClassTestDoc() {
     items.append(42)
     var find_text = Find<String>()
     var text = find_text.first(items)
-    crash text
+    crash text.class == String
     var find_number = Find<Integer>()
     var number = find_number.first(items)
-    crash number
+    crash number.class == Integer
     console.print(text, number + 1)
 }
 ```
@@ -717,7 +717,7 @@ func show(scores: Dictionary<String, Integer>, name: String) {
     if found.class == Integer {
         console.print(name, "has", found)
     }
-    if not found {
+    if found.class == Null {
         console.print(name, "has no points")
     }
 }
