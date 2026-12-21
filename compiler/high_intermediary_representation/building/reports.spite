@@ -885,9 +885,21 @@ func gather_a_binary_conjunct(binary: AbstractSyntaxTree.Shapes.Expressions.Bina
         crash binary.right
         gather_the_conjuncts(binary.left)
         gather_the_conjuncts(binary.right)
+    } else if asks_presence(binary) {
+        crash binary.left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+        state.missing_conjuncts.append(binary.left.target)
     } else {
         state.missing_conjuncts.append(binary)
     }
+}
+
+# ../../../../spite_documentation/control_flow.md#presence-is-asked-with-the-class
+func asks_presence(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    fallback binary.is_a_type_test
+    var right = binary.right
+    var names = Model.LanguageNames()
+    var is_null = right.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and right.name == names.null_class
+    return is_null == (binary.operator == 'not_equal')
 }
 
 func gather_the_links(written: Compiler.Expression) {
