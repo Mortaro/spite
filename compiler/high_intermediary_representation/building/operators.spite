@@ -1520,7 +1520,7 @@ func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
         }
         return there
     }
-    if binary.is_a_type_test and asks_its_own_type(tested, member) {
+    if reads_the_class_of_its_value(binary) and asks_its_own_type(tested, member) {
         var present = HighIntermediaryRepresentation.Values.PresenceTest(tested)
         if binary.operator == 'not_equal' {
             return HighIntermediaryRepresentation.Values.Negation(present)
@@ -1660,7 +1660,7 @@ func class_tested_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         return asked
     }
     var left = binary.left
-    if binary.is_a_type_test and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+    if reads_the_class_of_its_value(binary) and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         return values.value_of(left.target, null)
     }
     var tested = values.value_of(binary.left, null)
@@ -1679,6 +1679,15 @@ func class_tested_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     }
     context.tell(rule_answer)
     return tested
+}
+
+# ../../../../spite_documentation/control_flow.md#presence-is-asked-with-the-class
+func reads_the_class_of_its_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    fallback binary.is_a_type_test
+    var left = binary.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var target = values.value_of(left.target, null)
+    return not declares_its_class(target.value_type)
 }
 
 func declares_its_class(of_type: Model.Type): Boolean {

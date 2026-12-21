@@ -1703,7 +1703,7 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     var tested_written = tested_of_a_test(binary)
     fallback not holds_an_untested_call(tested_written)
     crash tested_written
-    if binary.is_a_type_test and asks_presence(tested_written, member) {
+    if operators.reads_the_class_of_its_value(binary) and asks_presence(tested_written, member) {
         read_a_fact(tested_written)
         return
     }
@@ -1716,6 +1716,7 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
 
 # ../../../../spite_documentation/control_flow.md#presence-is-asked-with-the-class
 func read_a_presence_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    fallback Operators(state.values.context, state.values).reads_the_class_of_its_value(binary)
     var class_path = state.values.class_test_path_of(binary)
     fallback not class_path.is_empty
     var type_arguments = state.values.type_arguments_of(binary.right)
@@ -1742,7 +1743,7 @@ func asks_presence(tested_written: Compiler.Expression, member: Model.Type): Boo
 # ../../../../spite_documentation/control_flow.md#presence-is-asked-with-the-class
 func tested_of_a_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
     var left = binary.left
-    if binary.is_a_type_test and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+    if Operators(state.values.context, state.values).reads_the_class_of_its_value(binary) and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         return left.target
     }
     return class_tested_expression(left)
