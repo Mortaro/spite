@@ -116,7 +116,8 @@ func is_droppable(function: Model.FunctionModel): Boolean {
     fallback not function.is_a_constructor() and not protected_names.contains(function.name)
     var shape_key = "shape {function.name}"
     var shape_calls = counts[shape_key]
-    fallback shape_calls.class != Integer or shape_calls <= 0
+    var is_dispatched_to = shape_calls.class == Integer and shape_calls > 0
+    fallback not is_dispatched_to or program.never_made_classes.contains(function.owner)
     return not is_an_entry(function)
 }
 
