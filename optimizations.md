@@ -876,7 +876,7 @@ scan for the first item with the smallest key, and remove it:
 func cheapest(open: List<Step>): Step {
     var chosen = 0
     var index = 1
-    while index < open.count() {
+    while index < open.count {
         var step = open[index]
         var held = open[chosen]
         crash held
@@ -917,13 +917,13 @@ and per write:
 
 ```gdscript
 func cheapest(): Integer {
-    var nodes = open.keys()
+    var nodes = open.keys
     var best = nodes[0]
     crash best
     var best_cost = open[best]
     crash best_cost
     var index = 1
-    while index < nodes.count() {
+    while index < nodes.count {
         var node = nodes[index]
         var cost = open[node]
         crash cost
@@ -940,8 +940,8 @@ func cheapest(): Integer {
 
 Each take answers the key the scan answers: the entry written first of equal values (the last, for `<=`), or the
 smaller key when the comparison says so (`cost < best_cost or cost == best_cost and node < best`), and `nan` as for
-a list. Writing a node again keeps its place in `keys()`, as a plain dictionary does. Reading, writing, `contains`,
-`count`, `is_empty`, `remove_at` and `clear` keep the heap; `keys()` outside the take, `values()`, `each` and a copy
+a list. Writing a node again keeps its place in `keys`, as a plain dictionary does. Reading, writing, `contains`,
+`count`, `is_empty`, `remove_at` and `clear` keep the heap; `keys` outside the take, `values`, `each` and a copy
 keep it a plain dictionary. What you can notice is time and memory: beside its entries the dictionary keeps each entry's order and
 slot; the same 400 by 400 navigation search takes 13 ms with such a dictionary, where the plain scan took about
 210 ms and a heap written by hand 11 ms.
@@ -1755,7 +1755,7 @@ func length_of(name: String): Integer {
     crash file_path
     var text = File(file_path).read_as_string()
     crash text
-    var length = text.length()
+    var length = text.length
     known[name] = length
     return length
 }
