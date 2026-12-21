@@ -1120,7 +1120,7 @@ An object's `.functions` is a `Dictionary<String, Function>`: each function boun
 |---|---|---|
 | `.declaration` | its `FunctionDeclaration`, which answers `.arguments`, `.returns`, `.is_resumable`, `.returned_literal`, `.reads`, `.writes`, `.source_file` and `.source_line` | `troll.functions["alive"].declaration.returns` |
 | `.name` | its name | `troll.functions["hurt"].name` is `hurt` |
-| `.instance` | on a function value: the object it runs on, of its class when the function is named in the code, otherwise a `Console.Debuggable?` compared with `===` (read from an attribute or a list) | `shout.instance`, `bell.on_ring.instance === hearer` |
+| `.instance` | on a function value: the object it runs on, of its class when the function is named in the code, otherwise a `Console.Shown?` compared with `===` (read from an attribute or a list) | `shout.instance`, `bell.on_ring.instance === hearer` |
 | `call_function()` | calls it on its instance when it takes no arguments, dropping what it answers; on one that takes arguments it halts | `troll.functions["roar"].call_function()` |
 
 A function named without calling it (`troll.alive`) given where a `Function` is wanted is the same bound function.
@@ -1142,7 +1142,7 @@ same `Function` as if it were named there: the compiler knows every function the
 the one held by its signature and its address, and answers its declaration. `.instance`, the object it runs on, is answered on any function value:
 named in the code (`shout.instance`) it has the object's class; read from a place that only holds it at run time
 (`bell.on_ring.instance`, an item of a list of functions) it is found the same way, by its signature and its address,
-and is a `Console.Debuggable?`, compared with `===`, `null` when the value holds no function. A `Function` listed by `.functions` has none, since
+and is a `Console.Shown?`, compared with `===`, `null` when the value holds no function. A `Function` listed by `.functions` has none, since
 the object whose `.functions` was read is it. `.instance` is the instance a function or an attribute belongs to, as
 `Class.instances` holds the classes' instances; the `.owner` of an `Enum`, a `Union` or a `Type` stays `.owner`, since it is a class. A function's name is its
 declaration's, so `.name` is never empty. A `null` there stays `null`.
