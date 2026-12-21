@@ -12,7 +12,7 @@ var name = "troll"
 var health = 10
 
 func alive(): Boolean {
-    return health > 0 and not name.is_empty()
+    return health > 0 and not name.is_empty
 }
 ```
 ```gdscript title=every_class_an_object/every_class_an_object.spite entry
@@ -56,7 +56,7 @@ attribute, with no `()`, and none of them can be assigned. A list member templat
 so the names of every attribute are one call:
 
 ```gdscript
-var names = Monster.attributes.keys()
+var names = Monster.attributes.keys
 ```
 
 None of this costs anything when the program runs. `Monster` is named in the code, so the compiler knows the
@@ -133,7 +133,7 @@ bound to troll: alive
 
 A function taking attributes says which it takes: `heal` takes a `Attribute<Integer>`, so the walk
 calls it for `health` alone and `+ 5` is ordinary arithmetic; `show` takes a `Attribute<Console.Printable>`, so
-it is called for every attribute whose class has a `to_string()`. The walk compiles a copy for each attribute, and
+it is called for every attribute whose class has a text, `String(from:)`. The walk compiles a copy for each attribute, and
 in each `.value` has that attribute's own class, as a function taking a `type` is compiled for each class that
 reaches it: the body must make sense for each of them. The value type is a class, a union or a `type`, and a nullable
 attribute is walked only by a nullable one (`Attribute<Console.Printable?>`). A bare `Attribute` says nothing of its value and is refused, and a
@@ -168,7 +168,7 @@ The walked attribute is an object of the class its parameter declares, `Attribut
 `Attribute` in a walk over an instance), and not text. Its members are read while compiling, so
 `attribute.name` costs nothing; used whole it is that class's object, the same as `Monster.attributes["health"]`
 (or `troll.attributes["health"]`, a walked private attribute included): a hole or a `String` parameter shows its
-`to_string()`, its name, a local copy keeps its class, `.attributes` and `.functions` list the reflection object's
+text, its name, a local copy keeps its class, `.attributes` and `.functions` list the reflection object's
 own, it can be kept in a list, `==` with text compares its name, and `[0]`, `+` or `<` on it, or a `String` function, is the
 error that class's object gives. A template's attribute parameter is the same object, for the class the template
 walks (`describe_attribute` in `Tag` called as `tag.describe_cost()` sees `Tag.attributes["cost"]`), and so is a walked
@@ -190,7 +190,7 @@ func WalkedMemberText() {
 }
 
 func shout(attribute: AttributeDeclaration) {
-    var shouted = attribute.upper_case()
+    var shouted = attribute.upper_case
     console.print(shouted)
 }
 ```
@@ -396,7 +396,7 @@ answers, typed from the declaration (`var worth = call.call()` is an `Integer` f
 
 Calling a class known only while running makes an object of it, of the classes the compiler can make there, wherever
 the class object is held: `part()` with `part: Class`, an attribute `kind()`, or `thing.class()`. What it answers
-is a `Console.Debuggable`, the library's `type` every class fits, so the program says what it uses it through, and
+is a `Console.Shown`, the library's `type` every class fits, so the program says what it uses it through, and
 `if made.class == Gear` narrows it. A copy of a generic class `Class.instances` lists (`Custom<Glow>`) is made
 the same way. It halts, saying why, for the program's entry class and for a class whose constructor takes arguments. In a walk over classes each copy knows its class, so `part()` there is that class.
 
@@ -485,7 +485,7 @@ class name is the error that says to write `Health()`, since making one is nearl
 (a file is a class named after the file, so `class Health {` at the top of one is "there is no 'class' keyword"):
 
 ```gdscript title=passing_a_class/ui/pressed.spite
-func count(): Integer {
+func get_count(): Integer {
     return 1
 }
 ```
@@ -496,7 +496,7 @@ func amount(): Integer {
 ```
 ```gdscript title=passing_a_class/passing_a_class.spite entry
 type Component {
-    to_debug: Function<String>
+    class: Class
 }
 
 var console = Console()
@@ -510,7 +510,7 @@ func PassingAClass() {
     components.append(pressed)
     remove_component(Ui.Pressed)
     var kind: Class = Health
-    var kept = components.count()
+    var kept = components.count
     crash components[0]
     console.print(kept, components[0].class == kind, kind == Health)
 }
@@ -518,7 +518,7 @@ func PassingAClass() {
 func remove_component(component_class: Class) {
     var kept = List<Component>()
     var index = 0
-    while index < components.count() {
+    while index < components.count {
         var component = components[index]
         if component.class != component_class {
             kept.append(component)
@@ -641,7 +641,7 @@ finished its first hot-reload build (spite_compiler#857).
 |---|---|---|
 | `.name` | the class's own name, a `String`, without its outer classes however the class was reached (`.name_with_outer_classes` has them, as the class is written: a class of a repository's folder named like it is `Framework.Ui.TextField`, [packages.md](packages.md#a-repositorys-folder-named-like-it), and a class of the standard library is nested in `Spite`, so `String.name_with_outer_classes` is `Spite.String` and `Console.Look`'s is `Spite.Console.Look`, [packages.md](packages.md#the-spite-class-holds-the-library)); a copy of a generic class keeps the classes it was given, each without its outer classes | `Monster.name` is `Monster`, `Part.Axle.name` and a walk's `part.name` are `Axle`, and `Custom<Part.Glow>.name` is `Custom<Glow>` |
 | `.outer_class` | the `Class?` of the folder it sits in, `null` at a program's root | `Shop.Tools.Hammer.outer_class` is `Shop.Tools` |
-| `.nested_classes` | a `List<Class>`: the classes of its folder, its own file left out, then its folders' classes; empty for a file's class | `Shop.Tools.nested_classes.count()` |
+| `.nested_classes` | a `List<Class>`: the classes of its folder, its own file left out, then its folders' classes; empty for a file's class | `Shop.Tools.nested_classes.count` |
 | `.attributes` | a `Dictionary<String, AttributeDeclaration>` keyed by name, in declaration order | `Monster.attributes["health"]` |
 | `.functions` | a `Dictionary<String, FunctionDeclaration>` keyed by name, in the order they were made | `Monster.functions["alive"]` |
 | `.enums` | a `Dictionary<String, Enum>` of the enums it declares, keyed by name, in declaration order | `Player.enums["Job"]` |
@@ -652,9 +652,9 @@ finished its first hot-reload build (spite_compiler#857).
 | `.is_fixed_size` | its size is known while compiling: only numbers, `Boolean`s, enums and `String`s | `Vector3<Float>.is_fixed_size` is `true` |
 | `.is_list`, `.is_dictionary`, `.is_optional`, `.is_enum` | the kind of a type | `$value_type.is_list` |
 | `.generics` | a `Dictionary<String, Class>`: the class each `generic` line was given, keyed by its name without the `$`, in `generic`-line order; empty for a class that is not generic | `numbers.class.generics["element_type"]` of a `List<Integer>` is `Integer` |
-| `.source_files` | a `List<File>`: every file that declares or reopens the class, in load order | `Monster.source_files.first()` |
-| `.source_directories` | a `List<Directory>`: every folder that makes the class, in load order; empty for a file's class | `Shop.source_directories.first()` |
-| `.call_declarations` | a `List<Spite.CallDeclaration>`: every construction of the class the source writes, with its arguments as written and its place ([below](#the-calls-written-in-the-source)) | `Framework.Psd.call_declarations.count()` |
+| `.source_files` | a `List<File>`: every file that declares or reopens the class, in load order | `Monster.source_files.first` |
+| `.source_directories` | a `List<Directory>`: every folder that makes the class, in load order; empty for a file's class | `Shop.source_directories.first` |
+| `.call_declarations` | a `List<Spite.CallDeclaration>`: every construction of the class the source writes, with its arguments as written and its place ([below](#the-calls-written-in-the-source)) | `Framework.Psd.call_declarations.count` |
 | `.fingerprint` | a `Long` that names the class for good, between builds and between programs: worked out from `.name_with_outer_classes` alone, so it stays the same while the name does ([below](#a-fingerprint-names-a-declaration-for-good)) | `Monster.fingerprint` |
 | `shares_same_generic_template(other)` | whether both classes are copies of one generic class, whatever classes each was given; `false` when either is not a copy of a generic class ([below](#whether-two-classes-are-copies-of-one-generic-class)) | `Custom<Glow>.shares_same_generic_template(Custom<Bloom>)` is `true` |
 | `satisfies_type(...)` | whether it can stand in for a type, decided while compiling, or for a named value's class from the classes listed while compiling ([below](#whether-a-class-satisfies-a-type)); a class is never compared with a type, so `$item_type == Named` is written `$item_type.satisfies_type(Named)` | `Integer.satisfies_type(Number)` is `true` |
@@ -703,7 +703,8 @@ func SentAppearance() {
 func wear_if_received(part: Class) {
     if _received.contains(part.fingerprint) {
         var worn = part()
-        var shown = worn.to_debug()
+        var shown_description = Console.Description()
+        var shown = shown_description.of(worn)
         console.print("received", shown)
     }
 }
@@ -717,8 +718,8 @@ The full name is the one `.name_with_outer_classes` answers, so a class at a pro
 name (`SentAppearance.Look.Hair`), while a class of a folder the program loads does not (`Shared.Look.Hair` after
 `load "../shared"`): two programs that load one folder agree on its classes' fingerprints. Renaming a class or a
 function, or moving it to another folder, gives it a new fingerprint, and the language keeps no previous name, so
-saved data that names it by fingerprint is migrated like any other rename. `BinaryWriter` writes a `Class` value as
-its fingerprint and `BinaryReader` reads it back as the class of `Class.instances` that has it, so a `buff: Class`
+saved data that names it by fingerprint is migrated like any other rename. A `Class` value becomes bytes as
+its fingerprint and is read back as the class of `Class.instances` that has it, so a `buff: Class`
 attribute or a `List<Class>` of worn parts crosses with no code of the program's
 ([json.md](json.md#a-class-value-crosses-as-its-fingerprint)).
 
@@ -778,8 +779,8 @@ answers ([collections.md](collections.md#passing-a-function-for-each-element)). 
 is stored, so `$value_type.is_number` is an error naming `$value_type.satisfies_type(Number)`.
 
 The rule is the one the compiler checks every fit with ([values_and_types.md](values_and_types.md#what-fits-a-type)),
-numbers included: `Integer.satisfies_type(Textual)` is `true`, as `var shown: Textual = 5` compiles, and an enum
-satisfies a `type` that asks only for `to_string`.
+numbers included: with `type Measured { absolute: Integer }`, `Integer.satisfies_type(Measured)` is `true`, as
+`var shown: Measured = 5` compiles, and an enum satisfies `Console.Printable`, since its text is its name.
 
 The answer is decided while compiling, so it costs nothing at run time: asked of a class named in the code, `$T`
 (also `$T.element_type`, and a `T?` or an enum it is bound to), or a walk's `attribute.class`, it is a `true` or a `false`, and an `if` on it keeps only the branch taken. That is how a
@@ -840,10 +841,6 @@ var name = "rex"
 ```
 ```gdscript title=union_fits/rock.spite
 var weight = 3
-
-func to_string(): String {
-    return "rock {weight}"
-}
 ```
 ```gdscript title=union_fits/union_fits.spite entry
 union Pet {
@@ -963,7 +960,7 @@ func EnumDeclarations() {
     var tail = described.values["tail"]
     crash tail
     console.print(tail.name, tail.number, tail.index)
-    var names = described.values.keys().join(" ")
+    var names = described.values.keys.join(" ")
     console.print(names)
 }
 ```
@@ -1017,9 +1014,9 @@ var console = Console()
 func ClassDeclarations() {
     var replication = Component.unions["Replication"]
     crash replication
-    var members = replication.members.keys().join(", ")
+    var members = replication.members.keys.join(", ")
     console.print(replication.name_with_outer_classes, "holds", members)
-    var types = Component.types.keys().join(", ")
+    var types = Component.types.keys.join(", ")
     console.print("types:", types)
     var component = Component()
     var mirrored = Mirrored()
@@ -1060,7 +1057,7 @@ it answers); where the type is known while compiling, a walk over them is unroll
 
 ```gdscript title=type_value/type_value.spite entry
 type Shown {
-    to_debug: Function<String>
+    class: Class
     count: Integer
 }
 
@@ -1103,9 +1100,9 @@ object, so nothing in it can be called by itself.
 | `.is_resumable` | it can reach a wait (a sleep, a file or socket read), so it is also compiled as a state machine that can pause there and be resumed ([concurrency.md](concurrency.md)) | `load_each.is_resumable` |
 | `.returned_literal` | the text literal it returns | `greeting.returned_literal` is `grr` |
 | `.reads` | a `List<AttributeDeclaration>`: every attribute its code reads, of its own class and of the others it reaches through calls ([below](#what-a-function-reads-and-writes)) | `update_each.reads.map_names()` |
-| `.writes` | a `List<AttributeDeclaration>`: every attribute its code writes, the same way | `update_each.writes.count()` |
+| `.writes` | a `List<AttributeDeclaration>`: every attribute its code writes, the same way | `update_each.writes.count` |
 | `.calls` | a `List<FunctionDeclaration>`: the program's functions its own code calls directly ([below](#who-calls-whom)) | `update_each.calls.map_names()` |
-| `.called_by` | a `List<FunctionDeclaration>`: the program's functions whose own code calls it directly | `remember.called_by.count()` |
+| `.called_by` | a `List<FunctionDeclaration>`: the program's functions whose own code calls it directly | `remember.called_by.count` |
 | `.wrappers` | a `List<Function>`: the wrapper functions a package added to it while compiling, each bound to its singleton, the first to run first, empty when none; only a declaration has wrappers, a function value has none ([metaprogramming.md](metaprogramming.md#function-wrappers)); kept in the executable only when read while running | `open.wrappers.map_names()` |
 | `.source_file` | the `File` it is written in: the reopening's file for a function a reopening declares | `alive.source_file.path` |
 | `.source_line` | the line of its `func`, 1 for the first, in that file: the version the program runs, so a reopened function names the reopening's line; a function the compiler writes itself, as a class's constructor when none is written, answers 1 | `alive.source_line` |
@@ -1137,7 +1134,7 @@ the right read.
 #### A function value is a `Spite.Function`
 
 A function value is an instance of `Function`, so it fits any `type` whose members `Function` has
-(`type Shown { to_debug: Function<String> }`) like any other object. Named where it is made
+(`type Shown { class: Class }`) like any other object. Named where it is made
 (`var held: Shown = shout`), it is the bound
 function above. Read from a place that only holds it at run time, such as an attribute
 `var on_press: Function<Nothing>? = null` walked through `fresh.attributes` with `fresh: Shown`, it is the
@@ -1181,7 +1178,7 @@ declaration's, so `.name` is never empty. A `null` there stays `null`.
 | `.value` | on an instance's attribute only: that instance's value, typed by `Attribute<Value>`, read and written (`set_value(value)`, through the attribute's own class) | `troll.attributes["health"].value` |
 
 `.name` is the name as it is written. Another spelling of it is the `String`'s own:
-`attribute.name.camel_case()` is `buyPrice` and `attribute.name.pascal_case()` is `BuyPrice`
+`attribute.name.camel_case` is `buyPrice` and `attribute.name.pascal_case` is `BuyPrice`
 ([standard_library.md](standard_library.md#snake-camel-and-pascal-case)), and in a walk, where the name is known,
 the call is worked out while compiling.
 
@@ -1384,7 +1381,7 @@ a `Function`.
 | Member | Answers | Example |
 |---|---|---|
 | `.name` | the function the call names: a construction names its class's constructor, and a class that writes none by its simple name, the same as `.function_declaration.name` | `Psd`, `Box` |
-| `.arguments` | a `List<Spite.CallDeclaration.Argument>`, one for each argument written, in order | `call.arguments.first()` |
+| `.arguments` | a `List<Spite.CallDeclaration.Argument>`, one for each argument written, in order | `call.arguments.first` |
 | `.source_file` | the `File` the call is written in | `call.source_file.file_name` is `level.spite` |
 | `.source_line` | the line it is written on, 1 for the first | `call.source_line` |
 | `.function_declaration` | the `Spite.FunctionDeclaration` the call calls: for a construction, the class's constructor, the one the program runs, so a reopened constructor answers the reopening's `.source_file` and `.source_line` | `call.function_declaration.source_line` |
@@ -1427,7 +1424,7 @@ func WrittenCalls() {
 }
 
 func cook(call: CallDeclaration) {
-    var path = call.arguments.first()
+    var path = call.arguments.first
     crash path
     if path.is_computed {
         console.print("computed path in", call.source_file.file_name, "line", call.source_line)
@@ -1460,14 +1457,14 @@ Spite.Attribute<Integer> has no 'owner', it names it 'instance': write '.instanc
 ## Members are lists
 
 Every collection above is an ordinary `List` (and `.attributes` and `.functions` ordinary `Dictionary`s keyed by name), so everything a list has
-works on it: `[]` with a name answers the member or `null`, and `count()`, `each`, `filter` and every member
+works on it: `[]` with a name answers the member or `null`, and `count`, `each`, `filter` and every member
 template do what they do on any list.
 
 ```gdscript title=constant_selection/runner.spite
 var total = 0
 
 func update_each(amount: Integer, label: String) {
-    total = total + amount + label.length()
+    total = total + amount + label.length
 }
 
 func render_each(scale: Float) {
@@ -1500,7 +1497,7 @@ func walks_each(function: FunctionDeclaration): Boolean {
 }
 
 func describe(function: FunctionDeclaration) {
-    var count = function.arguments.count()
+    var count = function.arguments.count
     console.print(function.name, "takes", count)
     function.arguments.each(describe_taken)
 }
@@ -1528,7 +1525,7 @@ render_each takes 1
 writes one `describe` for each function of `Runner` the test can keep. It first compiles `walks_each` once for each
 function, where `function.name` is that function's name, and where that copy answers a constant `false` (`reset` does
 not end with `_each`), `describe` is never compiled for that function, so it may do what only the kept functions'
-arguments can: `reset` could take an argument of a class with no `to_string`. A test whose answer is known only
+arguments can: `reset` could take an argument of a class with no `String(from:)`. A test whose answer is known only
 when the program runs keeps a `describe` for every function. `filter_name_ends_with("_each")` keeps the same functions: a
 member template chains through a function of the member, and nothing in it is special to reflection
 ([collections.md](collections.md)). A name is selected, never built from text known only while running: `[]` takes a name written in the code, and
@@ -1572,10 +1569,10 @@ reflection on it is ordinary code that costs nothing at run time:
   them, and `value.class == part` narrows `value` to that class, so `value.render()` is a call of its function. A class known only at run time is not: a parameter, local or attribute holding a `Class` written
   where a type is (`List<kind>`, or `func made(kind: Class): kind`) is `'kind' is not a class known while
   compiling, so it cannot be a type here`.
-- **Asking a constant list is a constant too**: `Part.nested_classes.is_empty()` folds, as
-  do `count()`, `filter(...)` over the list and `map_names()`, so an `if` on them keeps one branch and the branch
-  not taken is never compiled. `first()`, `last()`, a whole number written in `[]` and a name in `[]`
-  (`Part.nested_classes["Alpha"]`) over a constant list of classes are the item itself, and no list is made; `first()`, `last()` and a
+- **Asking a constant list is a constant too**: `Part.nested_classes.is_empty` folds, as
+  do `count`, `filter(...)` over the list and `map_names()`, so an `if` on them keeps one branch and the branch
+  not taken is never compiled. `first`, `last`, a whole number written in `[]` and a name in `[]`
+  (`Part.nested_classes["Alpha"]`) over a constant list of classes are the item itself, and no list is made; `first`, `last` and a
   name answer it as a `T?` proven present, so a `crash` on a `var` holding one is already proven and is removed;
   `[n]` is the `T` itself. When there is no such item (an empty list, `[n]` past the end, a name no item has) the
   read stays at run time, so `[n]` past the end halts with its words and the name answers `null`.
@@ -1590,7 +1587,7 @@ reflection on it is ordinary code that costs nothing at run time:
   the enum even when a `shade.spite` exists, and `Shade.values` is its values.
 - **A walk over an instance's attributes reads the class's declaration** of what it stands for:
   `attribute.declaration.name`, `.index` and `.class` fold in each copy as `attribute.name` does, and so does
-  `attribute.declaration.name.pascal_case()`,
+  `attribute.declaration.name.pascal_case`,
   and in a template over functions `phase.returns`, `phase.is_resumable`, `phase.returned_literal`, `phase.reads`
   and `phase.writes` are what `Mover.functions["update_each"]` answers for the function the copy stands for.
 
@@ -1612,7 +1609,7 @@ var console = Console()
 func ConstantFolders() {
     var parts = Class.instances.filter(holds_parts)
     parts.each(make_every_class)
-    var count = Phase.values.count()
+    var count = Phase.values.count
     var last = Phase.values.find_by_name('finish')
     console.print(count, "phases, the last is", last)
 }
@@ -1627,7 +1624,8 @@ func make_every_class(folder: Class) {
 
 func make(part: Class) {
     var fresh = part()
-    var shown = fresh.to_debug()
+    var shown_description = Console.Description()
+    var shown = shown_description.of(fresh)
     console.print(part.name, shown)
 }
 ```
@@ -1657,8 +1655,8 @@ The compiler reads a class of your program only when something it is sure to nee
 ([compiler.md](compiler.md#every-function-is-checked)), and a reflection walk is no exception: it reads only the classes
 that get past what is asked of it right after it. A name in `[]` is decided from the folder alone, so
 `Gear.nested_classes["Wheel"]` and `Class.instances["Wheel"]` read the files named `wheel.spite` and no other;
-`Gear.nested_classes[1]`, `first()` and `is_empty()` read the folder's classes in their order only up to the one that
-answers. A question that needs every class (`count()`, `last()`, `map_names()`, `filter(...)`, `each(...)`) reads them
+`Gear.nested_classes[1]`, `first` and `is_empty` read the folder's classes in their order only up to the one that
+answers. A question that needs every class (`count`, `last`, `map_names()`, `filter(...)`, `each(...)`) reads them
 all, as before. The answers are the same either way: what is skipped is only what the answer never depended on, so a
 file the walk skips is not checked by a build, and a mistake in it is not reported until something reads it or
 `--check` reads every file.
@@ -1764,11 +1762,11 @@ func FirstCrate() {
     console.print(picked.name)
     var numbers = [4, 5]
     var number: Integer? = first_item(numbers)
-    crash number
+    crash number.class == Integer
     console.print(number + 1)
 }
 
-func first_item(items: List<Console.Debuggable>): Console.Debuggable? {
+func first_item(items: List<Console.Shown>): Console.Shown? {
     return items[0]
 }
 ```
@@ -1806,14 +1804,14 @@ func ListOfTheClassCompared() {
     var cameras = of_class(pieces, Camera)
     var first = cameras[0]
     crash first
-    var count = cameras.count()
+    var count = cameras.count
     console.print(count, first.lens, first.zoom)
 }
 
 func of_class(pieces: List<Piece>, wanted: Class): List<Piece> {
     var found = List<wanted>()
     var index = 0
-    while index < pieces.count() {
+    while index < pieces.count {
         var piece = pieces[index]
         if piece.class == wanted {
             found.append(piece)
@@ -1986,11 +1984,11 @@ var console = Console()
 func AttributeListing() {
     var gadget = Gadget()
     var attributes = gadget.attributes
-    console.print(attributes.count())
+    console.print(attributes.count)
 }
 ```
 ```diagnostic
-'gadget.attributes' lists an instance's attributes as a value, so which attribute each item is would be known only while running, and its value would have no one type: walk them, 'gadget.attributes.each(visit)' with 'visit' taking the 'Spite.Attribute<...>' it reads, index one by a name written in the code, 'gadget.attributes["health"]', or by a declaration kept in a 'var', and list their names through the class, as 'Monster.attributes.keys()'
+'gadget.attributes' lists an instance's attributes as a value, so which attribute each item is would be known only while running, and its value would have no one type: walk them, 'gadget.attributes.each(visit)' with 'visit' taking the 'Spite.Attribute<...>' it reads, index one by a name written in the code, 'gadget.attributes["health"]', or by a declaration kept in a 'var', and list their names through the class, as 'Monster.attributes.keys'
 ```
 
 Walk them instead, one function for each kind of value it reads, and the names come from the class:
@@ -2008,7 +2006,7 @@ func AttributeKinds() {
     gadget.attributes.each(double_whole)
     gadget.attributes.each(shout_text)
     gadget.attributes.each(show)
-    var names = Gadget.attributes.keys()
+    var names = Gadget.attributes.keys
     var listed = names.join(", ")
     console.print(listed)
 }
@@ -2018,7 +2016,7 @@ func double_whole(attribute: Attribute<Integer>) {
 }
 
 func shout_text(attribute: Attribute<String>) {
-    attribute.value = attribute.value.upper_case()
+    attribute.value = attribute.value.upper_case
 }
 
 func show(attribute: Attribute<Console.Printable>) {
@@ -2052,7 +2050,7 @@ func RunTimeType() {
     var power = Gadget.attributes["power"]
     var kept = List<AttributeDeclaration>()
     kept.append(power)
-    var first = kept.first()
+    var first = kept.first
     crash first
     var made = fresh(first)
     console.print(made)
@@ -2076,7 +2074,7 @@ and so does `.returned_literal` of a function whose body is not one `return` of 
 ```text
 spite> Monster.attributes.map_names()
 ["name", "health"]
-spite> Monster.attributes.count()
+spite> Monster.attributes.count
 2
 ```
 
@@ -2119,7 +2117,7 @@ var console = Console()
 
 func EveryClassOfTheProgram() {
     var classes = Class.instances
-    var class_count = classes.count()
+    var class_count = classes.count
     var found = classes["Monster"]
     crash found
     console.print("the program has", class_count, "classes, among them", found)
@@ -2163,7 +2161,7 @@ func GenericCopiesAreClasses() {
 
 func show(part: Class) {
     var shown = part.name_with_outer_classes
-    var given = part.generics.count()
+    var given = part.generics.count
     console.print(part.name, shown, given)
 }
 ```
@@ -2183,7 +2181,7 @@ same way, but its `.functions` is empty, since making one would run the program 
 `class`, `attributes` and `functions` belong to reflection on every class, so a class
 cannot declare an attribute or a function of its own by those names, nor a `get_` or `set_` function that would be
 read as one. One named `attributes` would otherwise hide the real list from everything that walks a class:
-`JsonReader` would read every key as a key the class does not have. The error names what the member means and a
+a conversion from `Json` would read every key as a key the class does not have. The error names what the member means and a
 name to use instead:
 
 ```gdscript title=reflection_names/reflection_names.spite entry error
@@ -2193,11 +2191,11 @@ var attributes = List<String>()
 
 func ReflectionNames() {
     attributes.append("heavy")
-    console.print(attributes.count())
+    console.print(attributes.count)
 }
 ```
 ```diagnostic
-the attribute 'attributes' has a name reflection gives every object: 'value.attributes' lists its attributes, and JsonReader, JsonWriter and every attribute walk read through it, and one of its own would hide it. Name it something else, like 'reflection_names_attributes'
+the attribute 'attributes' has a name reflection gives every object: 'value.attributes' lists its attributes, and the JSON and byte conversions and every attribute walk read through it, and one of its own would hide it. Name it something else, like 'reflection_names_attributes'
 ```
 
 The same goes for an attribute named `class` or `functions`, and for `get_class`, `get_functions` and the `set_`

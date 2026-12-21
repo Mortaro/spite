@@ -163,7 +163,7 @@ func get_children(): List<Component> {
 }
 
 func set_children(value: List<Component>) {
-    var frame = _children.first()
+    var frame = _children.first
     fallback frame.class == Frame
     frame.children = value
 }
@@ -258,7 +258,7 @@ object's class was already resolved, the compiler resolves that class again with
 
 ### A list a brace reads
 
-A `List` or `Dictionary` the brace reads (`items.count()`, `items[0]`, `prices["tea"]`) is followed through its own
+A `List` or `Dictionary` the brace reads (`items.count`, `items[0]`, `prices["tea"]`) is followed through its own
 `subscribe`: every change of the list runs the piece again, and assigning another list moves the subscription to it,
 the same way as another object above.
 This holds wherever the component's file is read, a class only a test class makes (`Test(Tests)`) included.
@@ -288,7 +288,7 @@ object's attributes it reads, and when the piece runs again it stops listening t
 locals hold this time. A local holding a list or dictionary is followed through what gave it its value, as the
 piece reads that line too: `var drawn = panel_layers()` runs the piece again when what `panel_layers` reads is
 written. The same holds for a list given among the children a tag is passed, since the block is made again with
-its line, and for a block after that line reading it (`while index < drawn.count()`). So the piece runs again when one of those
+its line, and for a block after that line reading it (`while index < drawn.count`). So the piece runs again when one of those
 objects is written, and for no other write:
 
 ```gdscript
@@ -310,7 +310,7 @@ func name_at(index: Integer): String {
 `board.chosen = 1` runs the piece, and so does `board.items[1].name = "lid"` while `chosen` is 1, since `found` held
 that item when the piece last ran; a write of another item's `name`, or of any other attribute, runs nothing. A local
 whose value is `var held = hero.belonging_at(slot)` follows the object `belonging_at` answered. A member of what a call answers when that answer is a
-number, a text or a `Boolean` (`points_left().to_string()`, `maximum_grade().maximum(1)`) reads nothing more than
+number, a text or a `Boolean` (`points_left().absolute`, `maximum_grade().maximum(1)`) reads nothing more than
 the call. A local the function makes itself (`var parts = List<String>()`, `var shown = Item()`) is its own, as the
 piece's other locals are. A chain through a followed local is followed link by link (`actor.position.x` listens to
 `actor` for `position`, and to the object `position` holds). A link whose class the compiler cannot read is
@@ -599,13 +599,13 @@ child shown only sometimes is an `if`, and a child per entry is a `while`:
 ```gdscript
 func Inventory() {
     <Panel title="Inventory">
-        var used = items.count()
+        var used = items.count
         <Note content="{used} of {capacity}" />
         if has_choice {
             <Note content="chosen" />
         }
         var index = 0
-        while index < items.count() {
+        while index < items.count {
             var item = items[index]
             <Note content={item.name} />
             index = index + 1
@@ -733,7 +733,7 @@ functions writes `top` (the constructor could have given it another value before
 A body of text and no tag, `<Text>Face</Text>`, is one `String` child: the text is one text literal with its
 `{holes}` in it, and the tag's children are that one text, `text_4.children = ["Face"]`. Its spaces and line breaks
 are each one space and it is trimmed at both ends, so `<Label>{count} items</Label>` assigns `["{count} items"]`, and
-each hole follows the rules of any hole: it shows through its `to_string`, and a value with none is refused at its
+each hole follows the rules of any hole: it shows through its `String(from:)`, and a value with none is refused at its
 line. A body of `{expressions}` alone, with no text beside them, is one `String` child too when every hole is
 text, a number or a `Boolean` (`<Ui.Text>{name}</Ui.Text>`, `<Ui.Text>{first}{last}</Ui.Text>`), live and under hot
 reload alike; a hole holding a piece of the tree, or a value the compiler cannot tell is text there, keeps the rule
@@ -758,7 +758,7 @@ var console = Console()
 
 func ACommentAmongTheChildren() {
     var panel = Panel()
-    console.print(panel.node.children.count())
+    console.print(panel.node.children.count)
 }
 ```
 ```gdscript title=a_comment_among_the_children/panel.spite
@@ -1078,14 +1078,14 @@ func MatchedAmongPassed() {
     var kept = after[0]
     var still = after[2]
     crash kept and still
-    var total = after.count()
+    var total = after.count
     console.print(kept === lit, kept.intensity, still === second, total)
     shown = false
     size = 1
     var fewer = node.find_all_children(Bloom)
     var first = fewer[0]
     crash first
-    var left = fewer.count()
+    var left = fewer.count
     console.print(first.key, left)
 }
 ```
@@ -1153,7 +1153,7 @@ func LocalAmongPassed() {
     var blooms = node.find_all_children(Bloom)
     var last = blooms[2]
     crash last
-    var count = blooms.count()
+    var count = blooms.count
     console.print(count, last.intensity)
 }
 ```
@@ -1204,7 +1204,7 @@ var node = TreeNode(this)
 func Shelf() {
     <Lamp />
     var lamps = node.find_all_children(Lamp)
-    var shown = lamps.count()
+    var shown = lamps.count
     <Label count={shown} />
 }
 

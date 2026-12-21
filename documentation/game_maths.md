@@ -4,11 +4,11 @@ The standard library has the maths a game engine is built on: `Vector2`, `Vector
 `Matrix4`, and `Quaternion`, with the boxes, planes, frustums and rays that culling and picking need,
 `Color` with the web's colour formats, the curves, easings, noise and half-precision floats that animation and
 rendering need, and `Random`, the seeded generator a game rolls with. They are plain classes in `common/` holding numbers and
-nothing else, so a binary writer writes each as just its numbers (a `BinaryWriter<Vector3<Float>>` makes 12 bytes, a
-`Matrix4<Float>` 64), the vectors, matrices and quaternions are fixed size, which a [list](collections.md#one-list) can lay out
+nothing else, so each becomes just its numbers as bytes (`var bytes: Buffer = position` makes 12 bytes for a `Vector3<Float>`, 64 for a
+`Matrix4<Float>`), the vectors, matrices and quaternions are fixed size, which a [list](collections.md#one-list) can lay out
 flat, and a program that uses none of them carries none of their code. They are built on the number classes' own
-maths (`square_root()`, `arc_cosine()`, see [values_and_types.md](values_and_types.md#maths-functions)) and on
-[angles](#angles) (`sine()`)
+maths (`square_root`, `arc_cosine`, see [values_and_types.md](values_and_types.md#maths-functions)) and on
+[angles](#angles) (`sine`)
 and every name is spelled out in full, except the type names themselves.
 
 ## Vectors
@@ -36,8 +36,8 @@ it, and a `Vector4` has none. A `Vector2` also has `perpendicular()`, itself tur
 ([angles](#angles)). A `Vector3` reads its parts by index too, `position[1]` being `y` (`null` outside 0 to 2,
 narrowed like any `[ ]`), and `largest_component()` and `smallest_component()` answer its largest and smallest part.
 `point.closest_point_on_segment(start, end)`, on a `Vector2` and a `Vector3`, is the point of the segment nearest
-`point`: an end when `point` lies beyond it, and `start` when the segment is a single point. `normalized()` of the zero vector stays the zero vector rather than becoming
-not-a-number, and `length_squared()` and `distance_squared_to(other)` skip the square root. `minimum` and `maximum` work part by part and pass not-a-number on, as the number
+`point`: an end when `point` lies beyond it, and `start` when the segment is a single point. `normalized` of the zero vector stays the zero vector rather than becoming
+not-a-number, and `length_squared` and `distance_squared_to(other)` skip the square root. `minimum` and `maximum` work part by part and pass not-a-number on, as the number
 classes do: a `nan` part stays `nan` in the answer, it is not ignored in favour of the other vector's part.
 
 ```gdscript title=game_vectors_basics/game_vectors_basics.spite entry
@@ -48,10 +48,10 @@ func GameVectorsBasics() {
     var velocity = Vector3(0.5, 0.0, -1.0)
     var moved = velocity.scaled(2.0)
     var next = position + moved
-    console.print("{next} {position.length()} {position.normalized()}")
+    console.print("{next} {position.length} {position.normalized}")
     var up = Vector3(0.0, 1.0, 0.0)
     console.print("{position.dot(up)} {position.cross(up)} {position.distance_to(next)}")
-    console.print("{position.linear_interpolate(next, 0.5)} {next.minimum(position)} {velocity.absolute()}")
+    console.print("{position.linear_interpolate(next, 0.5)} {next.minimum(position)} {velocity.absolute}")
 }
 ```
 ```output
@@ -61,9 +61,9 @@ func GameVectorsBasics() {
 ```
 
 Every member answers in the vector's own class. On whole numbers that truncates exactly as integer division does:
-`Vector2(5, 1).length()` is `5` and `Vector2(1, 1).length()` is `1`, so grid code compares `length_squared()`,
-which is exact, and `normalized()` snaps toward a grid direction; a part shorter than the whole length becomes `0`,
-so `Vector3(3, 4, 12).normalized()` is `(0, 0, 0)`:
+`Vector2(5, 1).length` is `5` and `Vector2(1, 1).length` is `1`, so grid code compares `length_squared`,
+which is exact, and `normalized` snaps toward a grid direction; a part shorter than the whole length becomes `0`,
+so `Vector3(3, 4, 12).normalized` is `(0, 0, 0)`:
 
 ```gdscript title=game_grid_vectors/game_grid_vectors.spite entry
 var console = Console()
@@ -71,13 +71,13 @@ var console = Console()
 func GameGridVectors() {
     var step = Vector2(5, 1)
     var diagonal = Vector2(1, 1)
-    var direction = step.normalized()
-    var step_length = step.length()
-    var diagonal_length = diagonal.length()
-    var diagonal_squared = diagonal.length_squared()
+    var direction = step.normalized
+    var step_length = step.length
+    var diagonal_length = diagonal.length
+    var diagonal_squared = diagonal.length_squared
     console.print(direction, step_length, diagonal_length, diagonal_squared)
     var precise = Vector3<Double>(1.0, 2.0, 2.0)
-    var unit = precise.normalized()
+    var unit = precise.normalized
     console.print(unit)
 }
 ```
@@ -117,11 +117,11 @@ func GameMatricesBasics() {
     var size = Vector3(2.0, 2.0, 2.0)
     model.set_transform(place, turn, size)
     var corner = Vector3(1.0, 1.0, 1.0)
-    console.print("{model.transform_point(corner)} {model.transform_direction(corner)} {model.determinant()}")
-    var inverse = model.inverse()
+    console.print("{model.transform_point(corner)} {model.transform_direction(corner)} {model.determinant}")
+    var inverse = model.inverse
     crash inverse
     var back = inverse.transform_point(corner)
-    console.print("{back} {model.translation_part()} {model.scale_part()}")
+    console.print("{back} {model.translation_part} {model.scale_part}")
     var projection = Matrix4<Float>()
     projection.set_orthographic(-2.0, 2.0, -1.0, 1.0, 1.0, 3.0)
     var seen = Vector3(2.0, 1.0, -1.0)
@@ -135,12 +135,12 @@ func GameMatricesBasics() {
 (1, -1, 0)
 ```
 
-`inverse()` answers `Matrix4?`: a matrix that flattens space has none, and that is a value to handle, not a crash.
-`translation_part()`, `scale_part()` and `rotation_part()` take a transform apart again (a scale part that is 0
-leaves no rotation to find, so `rotation_part()` answers no rotation then, and `normal_matrix()` answers `null`),
-`scale_part()` is the lengths of the first three columns, with the x one negative when the matrix mirrors,
-`transposed()` swaps rows and columns, `transform(vector)` multiplies a `Vector4`, `project_point(point)` divides by the `w` it makes, and
-`normal_matrix()` is the `Matrix3` that turns normals under a scaled model. `Matrix3` has the same shape for three
+`inverse` answers `Matrix4?`: a matrix that flattens space has none, and that is a value to handle, not a crash.
+`translation_part`, `scale_part` and `rotation_part` take a transform apart again (a scale part that is 0
+leaves no rotation to find, so `rotation_part` answers no rotation then, and `normal_matrix` answers `null`),
+`scale_part` is the lengths of the first three columns, with the x one negative when the matrix mirrors,
+`transposed` swaps rows and columns, `transform(vector)` multiplies a `Vector4`, `project_point(point)` divides by the `w` it makes, and
+`normal_matrix` is the `Matrix3` that turns normals under a scaled model. `Matrix3` has the same shape for three
 dimensions: `multiply`, `transform`, `transposed`, `determinant`, `inverse` and `set_rotation`.
 
 A matrix and a quaternion are generic over their number class, as a vector is, and nothing is inferred from an
@@ -175,12 +175,12 @@ kept true
 An angle is a `Radians` or a `Degrees`, each holding one `Float`, `amount`, so a number is never guessed to be in
 one unit or the other. Each has a conversion from the other ([classes_and_files.md](classes_and_files.md#constructors-conversions-and-presets)),
 so one is made from the other like any conversion: `var turned: Radians? = Degrees(90.0)` is a quarter turn, narrowed
-before use like any conversion's answer. `sine()`, `cosine()` and `tangent()` are the angle's and
+before use like any conversion's answer. `sine`, `cosine` and `tangent` are the angle's and
 answer a `Float`, the same digits a `Double`'s answer rounds to; a `Float` has none of them ("a Float has no
 function 'sine': an angle is a Radians or a Degrees, ..."), while a `Double` keeps its own, the base maths. A
-`Float`'s `arc_sine()`, `arc_cosine()`, `arc_tangent()` and `rise.arc_tangent_over(run)` answer a `Radians`. Two
+`Float`'s `arc_sine`, `arc_cosine`, `arc_tangent` and `rise.arc_tangent_over(run)` answer a `Radians`. Two
 angles of a unit add and subtract (`+`, `-`), scale by a `Float` (`*`, `/`), negate, and compare (`==`, `<`, `>`);
-`to_string()` is the amount alone. A vector, matrix or quaternion takes its angles as plain numbers of its own class
+its text, `String(from: angle)`, is the amount alone. A vector, matrix or quaternion takes its angles as plain numbers of its own class
 in radians (`set_axis_angle(axis, angle)`, `set_perspective(field_of_view, ...)`), so a `Double` rotation keeps its
 precision: pass `angle.amount`.
 
@@ -192,10 +192,10 @@ func GameAngles() {
     var turned: Radians? = right
     crash turned
     var flat = Degrees(0.0)
-    var level = flat.cosine()
+    var level = flat.cosine
     console.print("{turned} {level}")
     var ratio = 1.0
-    var arc = ratio.arc_tangent()
+    var arc = ratio.arc_tangent
     var arc_degrees: Degrees? = arc
     crash arc_degrees
     var slope_degrees = Degrees(30.0)
@@ -206,7 +206,7 @@ func GameAngles() {
 }
 
 func height_of(angle: Radians, length: Float): Float {
-    var sine = angle.sine()
+    var sine = angle.sine
     return sine * length
 }
 ```
@@ -224,11 +224,11 @@ turns about x first, then y, then z, as Blender's XYZ Euler does; the other orde
 `'zxy'` and `'zyx'`. `rotate(vector)` turns a vector, `a * b` is the rotation `b` then `a`,
 `spherical_interpolate(target, amount)` and `normalized_interpolate(target, amount)` blend two rotations along the
 shorter way, and `to_matrix()` is the same rotation as a `Matrix4`. `set_parts(x, y, z, w)` writes the four parts (x, y and
-z, then w), and `dot(other)`, `length()` and `conjugate()` are there for maths of your own. A target that is the same rotation written with
+z, then w), and `dot(other)`, `length` and `conjugate` are there for maths of your own. A target that is the same rotation written with
 every sign flipped gives the same answer, and two rotations closer than about 3.6 degrees give the same answer from
 either interpolation, since the spherical one hands such a pair to the normalized one. `==` compares all four parts
-exactly. A quaternion of four zeros is not a rotation: `normalized()` answers no rotation for it and `inverse()`
-answers `null`, which is why `inverse()` is a `Quaternion?`.
+exactly. A quaternion of four zeros is not a rotation: `normalized` answers no rotation for it and `inverse`
+answers `null`, which is why `inverse` is a `Quaternion?`.
 
 ```gdscript title=game_rotations_basics/game_rotations_basics.spite entry
 var console = Console()
@@ -240,7 +240,7 @@ func GameRotationsBasics() {
     turn.set_axis_angle(axis, quarter_turn)
     var along = Vector3(1.0, 0.0, 0.0)
     var turned = turn.rotate(along)
-    console.print("{turned.x.absolute() < 0.001} {turned.y > 0.999}")
+    console.print("{turned.x.absolute < 0.001} {turned.y > 0.999}")
     var still = Quaternion<Float>()
     var halfway = still.spherical_interpolate(turn, 0.5)
     var diagonal = halfway.rotate(along)
@@ -255,8 +255,8 @@ true true (0, 0, 0, 1)
 ## Boxes, frustums and rays
 
 `AxisAlignedBox(lowest, highest)` is a box along the axes, held as six `Float`s, `lowest_x` to `highest_z`, and read
-back as vectors with `lowest()` and `highest()`: `contains(point)`, `intersects(other)`,
-`united(other)`, `including(point)`, `center()`, `size()`, `expanded(margin)`, the box grown by `margin` on every
+back as vectors with `lowest` and `highest`: `contains(point)`, `intersects(other)`,
+`united(other)`, `including(point)`, `center`, `size`, `expanded(margin)`, the box grown by `margin` on every
 side, `closest_point(point)`, the point of the box nearest `point` (the point itself when it is inside), and
 `transformed(matrix)`, the box that holds the turned and moved one. `AxisAlignedBox.Empty()` is the box of no
 points, its lowest corner at the largest `Float` and its highest at the smallest, so `including` and `united` grow it
@@ -265,7 +265,7 @@ for an empty list. A `Plane()` is set with `set_point_normal(point, normal)` or 
 distance)`, and `signed_distance_to(point)` says how far in front of it a point is (negative behind it). A plane is its
 `normal_x`, `normal_y`, `normal_z` and `distance`: the points where the normal's dot product with the point, plus
 `distance`, is 0. A new
-`Plane()` is the floor through the origin facing up, `normal()` answers its normal, `set_point_normal` makes the
+`Plane()` is the floor through the origin facing up, `normal` answers its normal, `set_point_normal` makes the
 normal a unit one whatever length it was given, and `normalize()` does the same to a plane set by `set_parts`,
 scaling its distance with it. The faces of an `AxisAlignedBox` count as inside it for `contains`, and two boxes that
 only touch `intersect`. A `Frustum()` is set from a camera's view-projection matrix, `frustum.from_view_projection =
@@ -281,7 +281,7 @@ or the sphere's surface where the ray meets it, pointing out of the box or spher
 face it leaves by; `(0, 0, 0)` for a ray with no direction). The direction does not have to
 be of length 1, and the distance is counted in lengths of it, so a direction of length 2 halves the number. A ray
 parallel to a plane, passing beside a box, or pointing away from a triangle misses; a triangle is hit from either
-side. `origin()` and `direction()` read the ray back as vectors, `point_at(distance)` is the point that far along,
+side. `origin` and `direction` read the ray back as vectors, `point_at(distance)` is the point that far along,
 and a ray that starts inside a box hits it where it leaves. A ray parallel to a face of a box hits it when it runs
 inside that face's slab, a ray along a floor it starts on included, and misses when it runs beside it; a ray with no
 direction hits a box it starts in at 0.
@@ -325,8 +325,8 @@ and `hsla()` with commas or spaces and an alpha after a `/`, and the 148 CSS col
 `null` for text that names no colour, so `crash` it when the text is your own and a mistake would be a bug.
 The text is trimmed and read without regard to case, so `" Tomato "` and `"#FF6347"` are colours, and anything
 else (a wrong count of digits or numbers, a letter where a number goes, a missing `)`) is `null`.
-`named_hex(name)` answers a CSS name's `#rrggbb`, or `""` for a name it does not know. `to_string()` is
-`to_hexadecimal_string()`, which adds two digits for alpha when alpha is below 1 (`#33669940`).
+`named_hex(name)` answers a CSS name's `#rrggbb`, or `""` for a name it does not know. A colour's text,
+`String(from: Color)`, is `to_hexadecimal_string()`, which adds two digits for alpha when alpha is below 1 (`#33669940`).
 A colour writes itself back as `to_hexadecimal_string()`, `to_rgb_string()` and `to_hsl_string()`, and
 `to_linear()` and `to_standard_rgb()` convert between the sRGB a picker or a texture holds and the linear light a
 shader adds up, leaving alpha alone. `luminance()` is the brightness the eye sees, `0.2126 * red + 0.7152 * green +
@@ -409,7 +409,7 @@ A GPU often takes a 16-bit float. `value.to_half_precision()` turns a `Float` in
 turns them back exactly. The largest half is 65504, and from 65520 up (where rounding no longer lands on 65504)
 the answer is infinity; below about 6.1e-5 a half is subnormal, below about 6e-8 it is zero, and not-a-number stays
 not-a-number. Both are written in Spite over the bit views of
-[values_and_types.md](values_and_types.md#bitwise-functions) (`Float.bits()`, `UnsignedInteger.bits_as_float()`),
+[values_and_types.md](values_and_types.md#bitwise-functions) (`Float.bits`, `UnsignedInteger.bits_as_float`),
 which a program may use too.
 
 ```gdscript title=half_precision_basics/half_precision_basics.spite entry
@@ -421,7 +421,7 @@ func HalfPrecisionBasics() {
     var unpacked = packed.half_precision_to_float()
     var huge = 100000.0
     var one = 1.0
-    console.print("{packed} {unpacked} {huge.to_half_precision()} {one.bits()}")
+    console.print("{packed} {unpacked} {huge.to_half_precision()} {one.bits}")
 }
 ```
 ```output
@@ -458,7 +458,7 @@ passwords): its sequence can be worked out from a few of its numbers, so those c
 A list knows nothing of `Random`: the generator answers positions, and the list is read with its own `[]`, so the
 item keeps its type. A pick is `crates[dice.integer_between(0, last)]`, with `last` the list's count less one; on an
 empty list `last` is -1 and the roll crashes before `[]` runs. `random_list_item(crates)` picks from any list in one
-call and answers `null` for an empty one. It is declared over `List<Console.Debuggable>`, and the copy a call makes for
+call and answers `null` for an empty one. It is declared over `List<Console.Shown>`, and the copy a call makes for
 its list keeps the item's class, so it answers a `Crate?` for a `List<Crate>` and an `Integer?` for `[4, 5]`
 ([An answer keeps what was proven](reflection.md#an-answer-keeps-what-was-proven)): narrow it like any `T?`.
 
@@ -472,14 +472,14 @@ func GameRandomBasics() {
     var hit = dice.chance(0.25)
     console.print("{side} {shade} {hit}")
     var crates = ["wood", "iron", "gold"]
-    var last = crates.count() - 1
+    var last = crates.count - 1
     var place = dice.integer_between(0, last)
     var weights = [1.0, 0.0, 3.0]
     var heavy = dice.weighted_index(weights)
-    var count = crates.count()
+    var count = crates.count
     var two = dice.distinct_indices(2, count)
     var shuffled = dice.order(count)
-    console.print("{crates[place]} {heavy} {two.to_debug()} {shuffled.to_debug()}")
+    console.print("{crates[place]} {heavy} {two} {shuffled}")
     var saved = dice.state
     var next = dice.float()
     dice.state = saved
@@ -529,7 +529,7 @@ functions that keep nothing, given a new value, or returned) the compiler keeps 
 the function that made it writes it straight there
 ([optimizations.md](optimizations.md#objects-that-never-leave-their-function-live-in-registers-or-the-frame)), so
 `position = position + velocity.scaled(delta)` in a loop allocates nothing, and neither do `a + b + c` or
-`var offset = first - second` read only by `offset.length()`. An answer that is stored (in an attribute or a list) or printed
+`var offset = first - second` read only by `offset.length`. An answer that is stored (in an attribute or a list) or printed
 is an object on the heap, one allocation, as any object is.
 
 [Its benchmark](https://github.com/Spite-Language/spite_benchmarks/tree/master/game_maths) measures it against the same passes written in C with plain structs: a

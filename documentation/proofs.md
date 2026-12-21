@@ -28,17 +28,17 @@ accepted or refused whatever the optimisation settings.
 
 ## Which proofs apply to my code
 
-- **Reading a `T?`** (a `Monster?`, a `[]` read, `first()`): narrow the name or the path itself with `if`,
+- **Reading a `T?`** (a `Monster?`, a `[]` read, `first`): narrow the name or the path itself with `if`,
   `fallback`, `crash`, `while` or `switch`, or leave early with `if not value { return ... }`. A condition with a call
   in it narrows nothing: put the result in a `var` and narrow that.
   [Narrowing](#narrowing-a-t), [an `if` that leaves](#an-if-that-leaves-proves-the-rest).
 - **A call between your check and your read**: the proof survives unless the call may assign what you read or
   shrink a list you read. [A call keeps a proof](#a-call-keeps-a-proof-it-cannot-change).
-- **Reading `list[index]`**: a bound (`index < list.count()`), a count (`list.count() >= 3`), a count kept in a
-  `var`, or `not list.is_empty()` proves it. [Proven reads](#a-proven-count-or-bound-proves-a-read).
-- **Reading numbers from bytes**: one bound covers a header (`crash body + 13 <= bytes.count()`).
+- **Reading `list[index]`**: a bound (`index < list.count`), a count (`list.count >= 3`), a count kept in a
+  `var`, or `not list.is_empty` proves it. [Proven reads](#a-proven-count-or-bound-proves-a-read).
+- **Reading numbers from bytes**: one bound covers a header (`crash body + 13 <= bytes.filled_bytes`).
   [A read of a width](#a-proven-count-or-bound-proves-a-read-of-a-width).
-- **A tight loop over numbers**: `while index < values.count()` with `index = index + 1` last.
+- **A tight loop over numbers**: `while index < values.count` with `index = index + 1` last.
   [Counted loops](#a-counted-loop-reads-its-items-unchecked).
 - **Dividing whole numbers**: prove the divisor against a written `0`, or divide by a constant.
   [Proven divisor](#a-proven-divisor-is-not-checked).
@@ -63,13 +63,13 @@ accepted or refused whatever the optimisation settings.
 - **Rule**: the condition must be exactly a name or a path: names, `.member` and `[index]` links with no call in
   them. `if value { }` narrows its block and its `else` nothing; `fallback value` and `crash value` narrow the rest of
   the block; `while value { }` narrows the body; a `switch` case `T:` narrows its case. One check narrows every link
-  of a path, never a sibling path. Narrowing tests presence, never the value: a `0`, `false` or `""` that is there is
-  present.
+  of a path, never a sibling path. A condition narrows when it passes, and it tests the value's cast (a `0`, `false` or `""` is
+  false); `value.class == T` narrows on presence alone.
 - **Buys**: member reads, calls and stores through the value are accepted, with no further test.
 - **Falls back**: reading through an unproven `T?` is refused: `this value may be null (it is a Monster?), so
-  'name' cannot be read from it yet: narrow it first with 'if value { }', 'fallback value' or 'crash value'`. A
-  condition with a call (`if find(name) { }`) is not a path, and neither is a path holding one (`if thing.pop().held`,
-  `if not thing.items().is_empty()`): writing it again calls again, so it narrows nothing. A `[]` read through one
+  'name' cannot be read from it yet: narrow it first with 'if value.class == Monster { }', 'fallback value.class == Monster' or 'crash
+  value.class == Monster'`. A condition with a call (`if find(name) { }`) is not a path, and neither is a path holding one (`if thing.pop().held`,
+  `if not thing.items().is_empty`): writing it again calls again, so it narrows nothing. A `[]` read through one
   (`crash Store<$item>().values[index]`) still narrows, since the proven read tests what it finds. Keep the result in a `var`
   and narrow the `var`.
 
@@ -84,8 +84,8 @@ func Narrowing() {
 
 func first_length(names: List<String>): Integer {
     var first = names[0]
-    if first {
-        return first.length()
+    if first.class == String {
+        return first.length
     }
     return 0
 }
@@ -161,7 +161,7 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
   A `[]` or count proof is refused past a call that may shrink the list, however the call's answer is used: `'items[0]' was proven before line 9, where 'trim(...)' may shrink what it reads, ...`. The same holds for a shrink through
   a local or a parameter that may hold the same list (`var alias = items`, then `alias.clear()`), for a call or a write
   that may give the attribute holding the list another list (`shelf.renew()`), and for a count kept in a `var`
-  (`var total = items.count()`, then `trim()`, then `while index < total`). A list made in the function, or a `copy()`,
+  (`var total = items.count`, then `trimmed`, then `while index < total`). A list made in the function, or a `copy()`,
   is not counted until it is stored or passed. A proven read that still finds its list changed
   halts (see [a proven read halts outside its list](#a-proven-read-halts-outside-its-list)).
   When the call shrinks the list through other functions, the refusal names them, shortest chain first, so a
@@ -272,14 +272,14 @@ See [Switch over values](control_flow.md#switch-over-values).
 ### A proven count or bound proves a read
 
 - **Proves**: `list[index]` is there, so it answers `T`, not `T?`.
-- **Rule**: `index < list.count()` (also `- k`, `count() > index`, a count kept in a `var`) with any call-free
-  index, `base + k < list.count()` for small `k`, and the count facts `== k`, `>= k`, `> k`, `!= 0` and
-  `not is_empty()` prove the reads they cover, in `fallback`, `crash`, `if`, `while`, the right of an `and`, and after
-  an `if` that leaves. A bound written with `<=` (`crash p + k <= list.count()`) proves `list[p]` to
+- **Rule**: `index < list.count` (also `- k`, `count > index`, a count kept in a `var`) with any call-free
+  index, `base + k < list.count` for small `k`, and the count facts `== k`, `>= k`, `> k`, `!= 0` and
+  `not is_empty` prove the reads they cover, in `fallback`, `crash`, `if`, `while`, the right of an `and`, and after
+  an `if` that leaves. A bound written with `<=` (`crash p + k <= list.count`) proves `list[p]` to
   `list[p + k - 1]`. A proof is undone as in [assigning undoes a proof](#assigning-undoes-a-proof).
 - **Buys**: a proven read is a `T`.
 - **Falls back**: an unproven read is a `T?`; where a `T` is needed it is refused: `'...' may be missing, since
-  every '[ ]' answers a 'T?' ...: ..., or prove the count first, 'crash list.count() > 2'`. A `Dictionary` read is
+  every '[ ]' answers a 'T?' ...: ..., or prove the count first, 'crash list.count > 2'`. A `Dictionary` read is
   proven only by checking that key.
 
 ```gdscript title=proven_read/proven_read.spite entry
@@ -289,7 +289,7 @@ func ProvenRead() {
     var values = [4, 8, 15]
     var total = 0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         total = total + values[index]
         index = index + 1
     }
@@ -313,8 +313,8 @@ func ProvenRead() {
 - **Proves**: `buffer.read_tiny_at(p)` and `buffer.read_<number>_little_endian_at(p)` / `_big_endian_at(p)` answer the
   number, not a `T?`.
 - **Rule**: for a number of width w (1 for `tiny`, 2 for `short`, 4 for `integer` and `float`, 8 for
-  `long` and `double`, and the same for the unsigned forms), the read is proven where `buffer[p + w - 1]` is: by a bound (`while p + 3 < bytes.count()`),
-  a count, or a `<=` bound (`crash body + 10 <= header.count()` proves the reads at `body`, `body + 4` and
+  `long` and `double`, and the same for the unsigned forms), the read is proven where `buffer[p + w - 1]` is: by a bound (`while p + 3 < bytes.filled_bytes`),
+  a count, or a `<=` bound (`crash body + 10 <= header.count` proves the reads at `body`, `body + 4` and
   `body + 8` up to a short). The position is a name, a name plus a literal, or a literal.
 - **Buys**: a header or a record is read with one bound, and each read is a number.
 - **Falls back**: the read is a `T?` the program narrows. A proven read still answers null below 0 or past a
@@ -323,7 +323,7 @@ func ProvenRead() {
 ### An index offset by a base is proven by one guard
 
 - **Proves**: a slice of a list is readable.
-- **Rule**: the guard `base + width <= list.count()` (a `fallback` or `crash`, or the `if` that leaves on the
+- **Rule**: the guard `base + width <= list.count` (a `fallback` or `crash`, or the `if` that leaves on the
   opposite) with `while counter < width` proves `list[base + counter]` inside the loop, base, width and counter being
   names. Assigning `base` or `width`, or a call that shrinks the list, forgets the guard.
 - **Falls back**: the read is a `T?`. The guard proves only the top, so a negative base or counter halts at the read.
@@ -331,7 +331,7 @@ func ProvenRead() {
 ### A counted loop reads its items unchecked
 
 - **Proves**: a loop over a list needs no per-item test.
-- **Rule**: inside `while index < values.count()` with the counter stepped last, the count is read once and the
+- **Rule**: inside `while index < values.count` with the counter stepped last, the count is read once and the
   items are read with no test; the tests are made once, before the loop, where the loop's own test has not already
   proved them.
 - **Buys**: a tight loop over numbers costs a load per item.
@@ -392,7 +392,7 @@ func Ranged() {
     var values = [_two_billion, _two_billion, _two_billion]
     var sum: Long = 0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         sum = sum + values[index]
         index = index + 1
     }
@@ -540,7 +540,7 @@ func Ranged() {
 ### Local and variadic lists in the frame
 
 - **Proves**: a list never leaves its function.
-- **Rule**: a local list made by a literal and used only through `count()` and `[]`, never assigned again, lives in
+- **Rule**: a local list made by a literal and used only through `count` and `[]`, never assigned again, lives in
   the frame; a variadic list its callee only reads lives in the caller's frame.
 - **Falls back**: a heap list.
 
