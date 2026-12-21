@@ -692,7 +692,7 @@ A `_:` is refused anyway (above), but a switch shaped like this one never reache
 
 ## Presence is asked with the class
 
-Spite has no `is` operator (D5061): what a value is, is asked of its class, which is metaprogramming.
+Spite has no `is` operator (D5074): what a value is, is asked of its class, which is metaprogramming.
 `value.class == Class` is true when `value` holds a `Class` and false for another class or for `null`,
 `value.class != Class` is its opposite, and `value.class == Null` asks whether the value is missing. Asked of a value's own type
 it asks only whether the value is there: `count.class == Integer`, on an `Integer?`, is true for `0` too, and `if count`

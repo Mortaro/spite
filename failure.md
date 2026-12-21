@@ -86,7 +86,7 @@ There is one rule, and every form below follows it.
 | `while value { }` | the loop ends; inside the body, `value` is a `T` |
 | `switch value { Monster: ... Null: ... }` | runs the `Null` case |
 
-**A condition tests the value; its class tests presence alone** (D4940, D5010, D5061). A condition on a `T?` is false for
+**A condition tests the value; its class tests presence alone** (D4940, D5010, D5074). A condition on a `T?` is false for
 `null` and otherwise asks the value's own cast ([control_flow.md](control_flow.md#a-condition-is-the-cast-to-boolean)),
 so `if count` on an `Integer?` holding `0` skips its block, and `crash keys[index]` stops on an element holding
 `0.0`. Either way, a condition that passes narrows. To ask only whether a value is there, whatever it holds, write
