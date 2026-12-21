@@ -1148,7 +1148,7 @@ identity, and a `to_debug` answering a number would be shown as text; the parame
 | `greater_than` | `func greater_than(other: Class): Boolean` (`>` and `<=`) |
 
 Every `to_string()` and `to_debug()` of the library is written in its class in
-[spite_standard_library](https://github.com/Spite-Language/spite_standard_library), as readable Spite: the numbers,
+[the standard library](../standard_library/README.md), as readable Spite: the numbers,
 `Boolean`, `String`, `Rune`, the reflection classes, `List` and `Dictionary` (`to_debug()` only), and `Null`
 (`common/spite/null.spite`). A part only the compiler can do is an intrinsic the written function calls, as
 `Integer.to_string()` calls `_append_whole` for the digits. A null shown anywhere, in a hole, by `console.debug`,

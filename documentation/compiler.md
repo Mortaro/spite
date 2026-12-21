@@ -107,11 +107,11 @@ Live reload and the REPL run on Windows, so a Linux build (`--target-operating-s
 has no development build: with or without `--release` it is the optimised one.
 
 How the compiler is built from source, and how it is put together, is in
-[spite_compiler](https://github.com/Spite-Language/spite_compiler)'s
+the compiler's own
 [README.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/README.md) and
 [architecture.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/architecture.md); the programs that
 define what it must accept and refuse are in
-[spite_spec](https://github.com/Spite-Language/spite_spec). [Getting started](getting_started.md) installs it and
+[the specification](../specification/README.md). [Getting started](getting_started.md) installs it and
 runs a first program.
 
 ## Name the program
@@ -338,7 +338,7 @@ Windows compiler built with `--target-operating-system=linux`, and `spite_spec`'
 runs the Linux suite there, so a proof can be split between a Windows and a Linux machine.
 
 The spec suite runs on a Linux machine with one command from Windows
-([spite_spec's README](https://github.com/Spite-Language/spite_spec#the-suite-on-linux)): every test whose Linux
+([how the suite runs](../specification/README.md#running-them)): every test whose Linux
 build is not refused is built, copied over ssh and run there. A crash names its frames as on Windows (walked through
 the frame pointers, through resumable functions too), and the command line reaches the program with Windows' quoting,
 so the settings read the same. A native fault (a null read, a stack overflow, a division by zero, an illegal

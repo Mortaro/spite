@@ -1066,11 +1066,10 @@ that one.
 
 ## How the compiler is built
 
-The repositories sit side by side under one folder, as `gh repo clone` names them: this one as `spite_compiler`
-and [spite_standard_library](https://github.com/Spite-Language/spite_standard_library) beside it. The source is
-written to the language this compiler checks: it reads the standard library it preloads (the `spite_standard_library`
-cloned beside it, carried in the executable as `spite_standard_library://`, or `--standard-library-path=<folder>`), and every
-rule the programs of [spite_spec](https://github.com/Spite-Language/spite_spec) check holds in it.
+The compiler (`compiler/`) and the [standard library](../../standard_library/README.md) (`standard_library/`) sit side
+by side in one repository. The source is written to the language this compiler checks: it reads the standard library it
+preloads (carried in the executable as `spite_standard_library://`, or `--standard-library-path=<folder>`), and every
+rule the programs of the [specification](../../specification/README.md) check holds in it.
 Nothing else is needed: no link, no copied file, no chain of older compilers. Two compilers matter, the installed
 one and the one it builds, which becomes the installed one (D1887: "we just need the installed, and the new one we
 generate which becomes the installed, if you need history go to git"). `bash scripts/bootstrap.sh` does it:
@@ -1319,7 +1318,7 @@ step or proof tells through `Context.tell(answer)`, which asks the entry.
 - A rule that needs the whole program runs once the program is complete; a rule about one class runs per class,
   and a reload runs only those.
 - The message says what the old compiler's message says (the old compiler's diagnostic programs), in this compiler's
-  words, and a `conformance` test of [spite_spec](https://github.com/Spite-Language/spite_spec) pins it.
+  words, and a `conformance` test of the [specification](../../specification/README.md) pins it.
 
 ## Printers
 

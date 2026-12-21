@@ -399,7 +399,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   only reads: a brace or live block that assigns an attribute, writes through one or changes a list it holds is
   refused (write in a handler). See the markup section of [reference.md](reference.md).
 - A comment is one line outside functions and nothing but a link to a markdown heading, relative or
-  `https://github.com/Spite-Language/<repository>/blob/master/<page>.md#<anchor>`. Function bodies hold no
+  `https://github.com/<owner>/<repository>/blob/master/<page>.md#<anchor>`. Function bodies hold no
   blank lines: name the part and call it. A `# ` after a tag or on its own line among a tag's children is a comment
   too, refused there like any comment in a function (`<Label>#1</Label>` stays text).
 - Every object is a reference counted by the compiler. Two objects that hold each other (a parent and its

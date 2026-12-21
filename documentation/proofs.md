@@ -12,7 +12,7 @@ it keeps the run-time check. So each entry ends with **Falls back**: what happen
 what you write yourself. That is the part to read before relying on a proof.
 
 This page is a catalogue, not a second home for the rules. Each entry says in a few lines what is proven, and links
-the page that teaches the rule; the programs of [spite_spec](https://github.com/Spite-Language/spite_spec) hold its
+the page that teaches the rule; the programs of [the specification](../specification/README.md) hold its
 corner cases and exact errors, and where an entry and those programs differ, the programs decide. The optimisations built on these proofs are on
 [Optimisations](optimizations.md).
 

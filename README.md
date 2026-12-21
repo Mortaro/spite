@@ -148,10 +148,10 @@ isomorphic classes and the wire format, which the compiler does not build yet.
 ## About these pages
 
 Every titled Spite program on these pages is built by the runner of
-[spite_spec](https://github.com/Spite-Language/spite_spec#the-documentations-programs) with the rest of its programs,
+[the specification](specification/README.md#the-documentations-programs) with the rest of its programs,
 and run when its output is written under it, which it must print; one marked `error` must fail, and the compiler must
 print every line written under a program as a `diagnostic`. The formal definition of the
-language is the programs of [spite_spec](https://github.com/Spite-Language/spite_spec): a `tests/<name>` program for
+language is the programs of [the specification](specification/README.md): a `tests/<name>` program for
 each behaviour and a `conformance/<name>` program for each refusal, with its exact error text. These pages teach what
 those programs hold; where the two disagree, the programs decide and the page is the bug. The code blocks are fenced as `gdscript` because GitHub cannot highlight Spite yet; the code
 is Spite throughout.
@@ -167,18 +167,16 @@ For whoever writes or changes these pages:
 - **No em dashes**, and no two hyphens between spaces standing in for one. A table has one set of columns, so write
   one row per item rather than two tables side by side.
 
-## The repositories
+## What is in this repository
 
-Spite lives in the [Spite-Language](https://github.com/Spite-Language) organisation:
-
-| Repository | What it holds |
+| Folder | What it holds |
 | --- | --- |
-| [spite_documentation](https://github.com/Spite-Language/spite_documentation) | this tutorial, [WHY.md](documentation/WHY.md) and the skill for language models |
-| [spite_compiler](https://github.com/Spite-Language/spite_compiler) | the compiler, written in Spite and built by itself; how it works inside is in its [architecture.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/architecture.md) and [optimizations.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md) |
-| [spite_standard_library](https://github.com/Spite-Language/spite_standard_library) | the standard library |
-| [spite_spec](https://github.com/Spite-Language/spite_spec) | the specification, as programs every compiler must pass |
-| [spite_benchmarks](https://github.com/Spite-Language/spite_benchmarks) | plain Spite programs measured against hand-tuned C |
-| [mortaros_spite](https://github.com/Spite-Language/mortaros_spite) | every decision and why |
+| [documentation](documentation) | this tutorial, and [WHY.md](documentation/WHY.md) |
+| [compiler](compiler/documentation/README.md) | the compiler, written in Spite and built by itself; its own pages say how it works inside |
+| [standard_library](standard_library/README.md) | the classes every Spite program has |
+| [specification](specification/README.md) | the rules of the language, as programs every compiler must pass |
+| [decisions](decisions/DECISIONS.md) | every decision and why |
+| [skills](skills/spite/SKILL.md) | what a language model reads to write Spite |
 
 ---
 

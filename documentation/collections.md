@@ -524,7 +524,7 @@ func is_despawned(entity: Integer): Boolean {
 ```
 
 Each costs one walk over the collection, however many go: every element that stays is moved down at most once,
-and the ones removed are released at the end ([its benchmark](https://github.com/Spite-Language/spite_benchmarks/tree/master/removing_many_at_once) measures it
+and the ones removed are released at the end (its benchmark measures it
 against the same removal written in C). What stays keeps its order, which one `remove_swapping` per item does
 not. A test that is not a function of the element alone (a mask read by row) is written as the loop above:
 `swap` each row that stays down to the next free place, then `truncate`.

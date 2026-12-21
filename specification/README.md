@@ -1,10 +1,7 @@
-# SpiteSpec
+# The specification of Spite
 
-The tests of the new Spite compiler, kept out of the compiler's own repository so that they ship as a
-repository of their own, with the tests up to date, instead of mixed in with the compiler.
-
-The compiler is [spite_compiler](https://github.com/Spite-Language/spite_compiler). This repository holds the programs it is run on, and those programs are the specification of Spite: a rule is
-stated by the program that fails when it breaks, not by prose.
+This folder holds the programs the [compiler](../compiler/documentation/README.md) is tested on, and those programs are
+the specification of Spite: a rule is stated by the program that fails when it breaks, not by prose.
 
 ## Where a rule lives
 
@@ -224,8 +221,8 @@ One program by hand (the compiler builds it and runs it, or only builds it with 
 
 ## The documentation's programs
 
-The runner also builds the titled programs of [spite_documentation](https://github.com/Spite-Language/spite_documentation),
-cloned beside this repository (`--documentation=<folder>` names another). A run with no `--tests` runs them with the rest,
+The runner also builds the titled programs of the [documentation](../README.md)
+(`--documentation=<folder>` names another). A run with no `--tests` runs them with the rest,
 `--documentation=<folder>` alone runs only them, and each is `docs/<name>` in `--tests`, `--failed` and the failures. The
 rules are the documentation's:
 

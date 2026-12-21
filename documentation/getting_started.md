@@ -2,21 +2,21 @@
 
 ## Install the compiler
 
-The compiler is [spite_compiler](https://github.com/Spite-Language/spite_compiler), a program written in Spite that
-builds itself, runs on Windows x64 and writes machine code directly, for Windows x64 and Linux x64. It needs no C compiler, linker or other toolchain. Its
-standard library is [spite_standard_library](https://github.com/Spite-Language/spite_standard_library). Clone both
-side by side in one folder, under their own names, put the latest release's `spite.exe` and `spite.functions` in
-`spite_compiler/.spite/`, and build the compiler:
+Spite has no public release yet: the first one will be 0.0.1. Until then, these steps are for whoever already has a
+`spite.exe` with its `spite.functions`.
+
+The compiler is a program written in Spite that builds itself, runs on Windows x64 and writes machine code directly,
+for Windows x64 and Linux x64. It needs no C compiler, linker or other toolchain. Clone the repository, put
+`spite.exe` and `spite.functions` in `spite/compiler/.spite/`, and build the compiler:
 
 ```bash
-gh repo clone Spite-Language/spite_compiler
-gh repo clone Spite-Language/spite_standard_library
-bash spite_compiler/scripts/bootstrap.sh
+gh repo clone mortaro/spite
+bash spite/compiler/scripts/bootstrap.sh
 ```
 
-The script builds the source with the installed compiler, `spite_compiler/.spite/spite.exe`, until two builds write
+The script builds the source with the installed compiler, `spite/compiler/.spite/spite.exe`, until two builds write
 the same bytes, and installs that compiler in its place (the one before it is kept as `spite.exe.replaced<N>`); put
-that folder on your `PATH`. The latest compiler is what builds the next one, so an old release may no longer build
+that folder on your `PATH`. The latest compiler is what builds the next one, so an old compiler may no longer build
 today's source: a compiler built from a recent commit is the reliable start.
 [architecture.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/architecture.md) says how it is built.
 The compiler runs on Windows x64; a program it builds runs on Windows x64, or on Linux x64 with
@@ -34,11 +34,11 @@ folder it is run from.
 The compiler builds itself: given a `spite.exe`, it compiles its own folder into the next one.
 
 ```bash
-cd spite_compiler/compiler
+cd spite/compiler/compiler
 ../.spite/spite.exe --release --build --executable-path=../.spite/spite_next.exe
 ```
 
-It runs in the compiler's program folder, `compiler/`, and reads the standard library cloned beside it. The next compiler is kept when it rebuilds itself to the same bytes. Building
+It runs in the compiler's program folder, `compiler/compiler/`, and reads the repository's `standard_library/`. The next compiler is kept when it rebuilds itself to the same bytes. Building
 from nothing, through a chain of older compilers, is not kept working: the latest compiler builds the next
 ([architecture.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/architecture.md#how-the-compiler-is-built)).
 
@@ -59,7 +59,7 @@ The executable is `hello_world/.spite/build/hello_world.exe` (`hello_world/.spit
 type is its standard input, and the compiler exits with the program's exit code. The program is given no flags:
 it reads the settings its `Environment` declares ([programs.md](programs.md)) from the environment, and its
 executable takes them as flags, `.spite/build/hello_world.exe --volume=3`. Nothing is given by position. [compiler.md](compiler.md) lists every option. The programs that every compiler of Spite must pass, one
-for each rule, are in [spite_spec](https://github.com/Spite-Language/spite_spec).
+for each rule, are in [the specification](../specification/README.md).
 
 ### While you work on it: keep it running
 

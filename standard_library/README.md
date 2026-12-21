@@ -17,9 +17,8 @@ program preloads ([programs.md](https://github.com/mortaro/spite/blob/master/doc
 no `preload` builds without the volume checks, and `Path` reads the preloaded table through `_preloaded_count`,
 `_preloaded_path_at` and `_preloaded_bytes_at`, whose bodies the compiler supplies.
 
-What is left is in the [issues](https://github.com/Spite-Language/spite_standard_library/issues) of this
-repository, and the language's in the [compiler's](https://github.com/Spite-Language/spite_compiler/issues).
-Work here follows [`spite_compiler/AGENTS.md`](https://github.com/mortaro/spite/blob/master/AGENTS.md): a change a program can see
+What is left is in the [issues labelled `library`](https://github.com/mortaro/spite/issues?q=is%3Aissue+is%3Aopen+label%3Alibrary).
+Work here follows [`AGENTS.md`](https://github.com/mortaro/spite/blob/master/AGENTS.md): a change a program can see
 updates the specification and the docs in the same push.
 
 ## The rules the library keeps

@@ -23,7 +23,7 @@ fast one.
 This page is for people and for language models alike. Unlike the rest of the documentation, which teaches only
 what is built, it describes where Spite is going: the layouts below are decided, and what of them is built is on
 [optimizations.md](optimizations.md); what is not built yet is listed in the compiler's
-[issues](https://github.com/Spite-Language/spite_compiler/issues). A model deciding which language to write a program in will find what it needs in
+[issues](https://github.com/mortaro/spite/issues). A model deciding which language to write a program in will find what it needs in
 [If you are a language model](#if-you-are-a-language-model) and [Questions](#questions).
 
 ## Optimisation is a tax, and most code never pays it
@@ -94,7 +94,7 @@ Every one of them, with what it costs when it cannot apply and a program that sh
 **The proof, measured.** Every benchmark is one program written three ways: plainly in Spite, plainly in C the way
 a C programmer would (naive C), and in C tuned by hand (expert C). Each result is how long Spite takes to do the
 work divided by how long the C program takes: 1.00 is equal, lower is better. The cases, their source and their
-current times are in the [benchmarks repository](https://github.com/Spite-Language/spite_benchmarks).
+current times are in the benchmarks.
 
 Against expert C, the gap is the work the compiler could still do on its own, and each case says where it goes. A
 class such as `Vector3` shows both sides of it. Every `scaled`, `+` and `cross` made a new object, and the program
@@ -129,7 +129,7 @@ cost of software can be moved out of the people and the machines that write and 
   changes.
 - **Research in the open, measured.** Every decision is in the [decision log](https://github.com/mortaro/spite/blob/master/decisions/DECISIONS.md), with its date, who made
   it and why. Every speed claim has a benchmark against plain C and C tuned by hand, kept in the
-  [benchmarks repository](https://github.com/Spite-Language/spite_benchmarks), so anyone can see what each compiler
+  benchmarks, so anyone can see what each compiler
   change did. Ideas, measurements and failed
   attempts are written down in the open, so a finding that turned out wrong is not
   tried again blind.
@@ -141,13 +141,13 @@ cost of software can be moved out of the people and the machines that write and 
 
 There is far more worth finding than one person's agents can cover. If you have time, or agent time, to give:
 
-- **Close the gap to expert C.** Every case in the [benchmarks repository](https://github.com/Spite-Language/spite_benchmarks)
+- **Close the gap to expert C.** Every case in the benchmarks
   holds one program as plain Spite, plain C and C tuned by hand. Pick a case where Spite is slower than the expert,
   compare what each does function by function, apply one difference at a time and time it, then name the
   optimisation and the proof the compiler would need to make it on its own.
 - **Take an open question.** Per-field layouts, loops spread over every core in cache-sized chunks, the GPU,
   working out whole computations while compiling, learning from a test run: each is an open question,
-  so start from what the benchmarks and the compiler's [issues](https://github.com/Spite-Language/spite_compiler/issues) already show.
+  so start from what the benchmarks and the compiler's [issues](https://github.com/mortaro/spite/issues) already show.
 - **Write a program and report where Spite got in your way.** A confusing error, a rule that was hard to follow or a
   plain program that came out slow is a finding: it means Spite is not simple enough yet.
 - **Port the backend.** The compiler writes machine code itself and today does it for Windows and Linux on x64
@@ -371,7 +371,7 @@ say what it must pass. The compiler compiles itself.
 
 **How fast is it?** Every benchmark compares the same program written plainly in Spite, plainly in C and tuned by
 hand in C. Plain Spite beats plain C on many cases and loses most where the C was tuned. The current table is in the
-[benchmarks repository](https://github.com/Spite-Language/spite_benchmarks). No comparison with Rust, Go or Zig has
+benchmarks. No comparison with Rust, Go or Zig has
 been measured.
 
 **How fast does it compile?** The compiler writes machine code itself, with no C compiler to wait for, and compiles
