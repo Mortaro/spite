@@ -4,9 +4,8 @@ This repository holds `DECISIONS.md` for every Spite repository. These rules are
 
 ## Asking Mortaro
 
-- Questions go to Mortaro in the chat, when they come up (D5076). There is no inbox and no list of decisions to
-  confirm: `mortaros_notes.md` and `mortaros_missing_decisions.md` are no longer written, and go in the move to one
-  repository (D5075).
+- Questions go to Mortaro in the chat, when they come up (D5076). There is no notes inbox and no
+  list of decisions to confirm.
 
 ## Never lose a decision
 
