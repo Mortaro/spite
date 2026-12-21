@@ -1686,16 +1686,13 @@ func reads_the_class_of_its_value(binary: AbstractSyntaxTree.Shapes.Expressions.
     fallback binary.is_a_type_test
     var left = binary.left
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    var target_type = Written.Getters().written_type_of(context, left.target)
-    var reads_its_class = true
-    if target_type.class == Model.Type {
-        if not context.has_a_class(target_type.present()) {
-            var target = values.value_of(left.target, null)
-            target_type = target.value_type
-        }
-        reads_its_class = not declares_its_class(target_type)
+    var target = left.target
+    var target_type = Written.Getters().written_type_of(context, target)
+    if target.class != AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target_type.class == Null {
+        return true
     }
-    return reads_its_class
+    var built = values.value_of(target, null)
+    return not declares_its_class(built.value_type)
 }
 
 func declares_its_class(of_type: Model.Type): Boolean {
