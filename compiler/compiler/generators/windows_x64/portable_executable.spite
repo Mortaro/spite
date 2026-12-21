@@ -78,7 +78,7 @@ func PortableExecutable(starting_emitter: Emitter, starting_code: Buffer) {
 }
 
 func written(): Buffer {
-    var code_count_4 = code.count()
+    var code_count_4 = code.filled_bytes
     var code_room = aligned(code_count_4, section_alignment)
     data_address = text_address + code_room
     emitter.state.import_fixups.each(add_an_import)
@@ -104,22 +104,22 @@ func lay_out_the_data() {
     var offset = laid_out_the_imports()
     note_the_read_only_labels()
     var index = 0
-    while index < emitter.state.program.data.count() {
+    while index < emitter.state.program.data.count {
         label_offsets.append(0)
         index = index + 1
     }
     offset = laid_out_labels(offset, false)
     index = 0
-    while index < emitter.state.foreign_names.count() {
+    while index < emitter.state.foreign_names.count {
         slot_offsets.append(offset)
         offset = offset + 16
         index = index + 1
     }
     index = 0
-    while index < emitter.state.foreign_names.count() {
+    while index < emitter.state.foreign_names.count {
         var name = emitter.state.foreign_names[index]
         name_offsets.append(offset)
-        offset = offset + name.length() + 1
+        offset = offset + name.length + 1
         index = index + 1
     }
     if emitter.state.call_shape.has_read_only_data {
@@ -128,29 +128,29 @@ func lay_out_the_data() {
     }
     unwind_offset = aligned(offset, 4)
     lay_out_the_unwind_tables()
-    var unwind_count = unwind_bytes.count()
+    var unwind_count = unwind_bytes.filled_bytes
     fill_the_data(unwind_offset + unwind_count)
 }
 
 # ../../../OPTIMIZATIONS.md#a-call-to-a-system-library-is-an-import
 func laid_out_the_imports(): Integer {
     gather_the_groups()
-    var count = group_libraries.count()
+    var count = group_libraries.count
     descriptors_size = _descriptor_size * (count + 1)
     var offset = aligned(descriptors_size, _address_size)
     offset = laid_out_tables(group_lookups, offset)
     address_table_offset = offset
     offset = laid_out_tables(group_tables, offset)
     address_tables_size = offset - address_table_offset
-    if not emitter.state.library_imports.is_empty() {
+    if not emitter.state.library_imports.is_empty {
         var library_table = group_tables[1]
-        crash library_table
+        crash library_table.class == Integer
         library_address_table_offset = library_table
     }
     var index = 0
     while index < count {
         var names = group_names[index]
-        crash names
+        crash names.class == List<String>
         var hints = List<Integer>()
         offset = laid_out_hints(names, hints, offset)
         group_hints.append(hints)
@@ -163,7 +163,7 @@ func laid_out_the_imports(): Integer {
             offset = aligned(offset, _name_alignment)
         }
         group_name_offsets.append(offset)
-        offset = offset + library.length() + 1
+        offset = offset + library.length + 1
         index = index + 1
     }
     return aligned(offset, _address_size)
@@ -173,15 +173,15 @@ func gather_the_groups() {
     group_libraries.append(system_names.kernel_library)
     group_names.append(imports)
     var library_imports = emitter.state.library_imports
-    if not library_imports.is_empty() {
+    if not library_imports.is_empty {
         group_libraries.append(system_names.c_runtime_library)
         group_names.append(library_imports)
     }
     var index = 0
-    while index < emitter.state.system_libraries.count() {
+    while index < emitter.state.system_libraries.count {
         var library = emitter.state.system_libraries[index]
         var names = emitter.state.system_imports[index]
-        crash names
+        crash names.class == List<String>
         group_libraries.append(library)
         group_names.append(names)
         index = index + 1
@@ -191,10 +191,10 @@ func gather_the_groups() {
 func laid_out_tables(offsets: List<Integer>, start: Integer): Integer {
     var offset = start
     var index = 0
-    while index < group_names.count() {
+    while index < group_names.count {
         var names = group_names[index]
         offsets.append(offset)
-        offset = offset + _address_size * (names.count() + 1)
+        offset = offset + _address_size * (names.count + 1)
         index = index + 1
     }
     return offset
@@ -203,15 +203,15 @@ func laid_out_tables(offsets: List<Integer>, start: Integer): Integer {
 func note_the_read_only_labels() {
     var program = emitter.state.program
     var index = 0
-    while index < program.data.count() {
+    while index < program.data.count {
         read_only_labels.append(false)
         shared_labels.append(false)
         index = index + 1
     }
     fallback emitter.state.call_shape.has_read_only_data
     index = 0
-    var constants = program.constant_labels.keys()
-    while index < constants.count() {
+    var constants = program.constant_labels.keys
+    while index < constants.count {
         var label = constants[index]
         read_only_labels[label] = true
         shared_labels[label] = true
@@ -224,7 +224,7 @@ func note_the_read_only_labels() {
         read_only_labels[program.call_table] = true
     }
     index = 0
-    while index < program.pointer_labels.count() {
+    while index < program.pointer_labels.count {
         var filled = program.pointer_labels[index]
         shared_labels[filled] = false
         index = index + 1
@@ -235,20 +235,20 @@ func laid_out_labels(start: Integer, read_only: Boolean): Integer {
     var offset = start
     var laid_out = Dictionary<String, Integer>()
     var index = 0
-    while index < emitter.state.program.data.count() {
+    while index < emitter.state.program.data.count {
         if read_only_labels[index] == read_only {
             var bytes = emitter.state.program.data[index]
             var shared = shared_text_of(index, bytes)
             if laid_out.contains(shared) {
                 var known = laid_out[shared]
-                crash known
+                crash known.class == Integer
                 label_offsets[index] = known
             } else {
                 label_offsets[index] = offset
-                if not shared.is_empty() {
+                if not shared.is_empty {
                     laid_out[shared] = offset
                 }
-                var bytes_count = bytes.count()
+                var bytes_count = bytes.filled_bytes
                 offset = aligned(offset + bytes_count, 8)
             }
         }
@@ -261,7 +261,7 @@ func laid_out_labels(start: Integer, read_only: Boolean): Integer {
 func shared_text_of(label: Integer, bytes: Buffer): String {
     fallback shared_labels[label] == true
     var text = bytes.read_as_string()
-    if text {
+    if text.class == String {
         return text
     }
     return ""
@@ -273,7 +273,7 @@ func lay_out_the_unwind_tables() {
     var handler_address = 0
     if emitter.state.function_offsets.contains("_frame_handler") {
         var handler = emitter.state.function_offsets["_frame_handler"]
-        crash handler
+        crash handler.class == Integer
         handler_address = text_address + handler
     }
     unwind_entries = tables.entry_count()
@@ -283,10 +283,10 @@ func lay_out_the_unwind_tables() {
 func laid_out_hints(names: List<String>, offsets: List<Integer>, start: Integer): Integer {
     var offset = start
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         offsets.append(offset)
-        var name_length = name.length()
+        var name_length = name.length
         offset = aligned(offset + 2 + name_length + 1, 2)
         index = index + 1
     }
@@ -300,23 +300,23 @@ func fill_the_data(size: Integer) {
         index = index + 1
     }
     var group = 0
-    while group < group_libraries.count() {
+    while group < group_libraries.count {
         fill_a_group(group)
         group = group + 1
     }
     index = 0
-    while index < emitter.state.program.data.count() {
+    while index < emitter.state.program.data.count {
         var bytes = emitter.state.program.data[index]
         var label_offset = label_offsets[index]
-        crash label_offset
+        crash label_offset.class == Integer
         write_bytes_at(label_offset, bytes)
         index = index + 1
     }
     index = 0
-    while index < emitter.state.foreign_names.count() {
+    while index < emitter.state.foreign_names.count {
         var name = emitter.state.foreign_names[index]
         var name_offset = name_offsets[index]
-        crash name_offset
+        crash name_offset.class == Integer
         write_text_at(name_offset, name)
         index = index + 1
     }
@@ -332,12 +332,12 @@ func fill_a_group(group: Integer) {
     var lookup = group_lookups[group]
     var table = group_tables[group]
     var name_offset = group_name_offsets[group]
-    crash library
-    crash names
-    crash hints
-    crash lookup
-    crash table
-    crash name_offset
+    crash library.class == String
+    crash names.class == List<String>
+    crash hints.class == List<Integer>
+    crash lookup.class == Integer
+    crash table.class == Integer
+    crash name_offset.class == Integer
     var at = _descriptor_size * group
     data.write_integer_little_endian_at(at, data_address + lookup)
     data.write_integer_little_endian_at(at + _descriptor_name_at, data_address + name_offset)
@@ -350,17 +350,16 @@ func fill_a_group(group: Integer) {
 func fill_the_pointers() {
     var program = emitter.state.program
     var index = 0
-    while index < program.pointer_labels.count() {
+    while index < program.pointer_labels.count {
         var label = program.pointer_labels[index]
         var place = program.pointer_places[index]
         var target = program.pointer_targets[index]
         var target_label = program.pointer_target_labels[index]
-        crash label
-        crash place
-        crash target
-        crash target_label
+        crash place.class == Integer
+        crash target.class == Integer
+        crash target_label.class == Integer
         var label_offset = label_offsets[label]
-        crash label_offset
+        crash label_offset.class == Integer
         var address = label_address(target_label)
         data.write_long_little_endian_at(label_offset + place, address + target)
         index = index + 1
@@ -369,16 +368,16 @@ func fill_the_pointers() {
 
 # ../../../HOT_RELOAD.md#the-parts
 func fill_the_slots() {
-    var keys = emitter.state.call_shape.slot_labels.keys()
+    var keys = emitter.state.call_shape.slot_labels.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var label = emitter.state.call_shape.slot_labels[key]
         var body = emitter.state.call_shape.body_offsets[key]
-        crash label
-        crash body
+        crash label.class == Integer
+        crash body.class == Integer
         var label_offset = label_offsets[label]
-        crash label_offset
+        crash label_offset.class == Integer
         var address = code_address(body)
         data.write_long_little_endian_at(label_offset, address)
         index = index + 1
@@ -392,31 +391,31 @@ func code_address(offset: Integer): Long {
 
 func label_address(label: Integer): Long {
     var label_offset = label_offsets[label]
-    crash label_offset
+    crash label_offset.class == Integer
     var base = image_base + data_address
     return base + label_offset
 }
 
 func import_address(name: String): Long {
     var place = imports.index_of(name)
-    crash place
+    crash place.class == Integer
     var base = image_base + data_address
     return base + address_table_offset + 8 * place
 }
 
 func library_import_address(name: String): Long {
     var place = emitter.state.library_imports.index_of(name)
-    crash place
+    crash place.class == Integer
     var base = image_base + data_address
     return base + library_address_table_offset + 8 * place
 }
 
 func fill_the_hints(names: List<String>, offsets: List<Integer>, lookup_at: Integer, table_at: Integer) {
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var hint = offsets[index]
         var name = names[index]
-        crash hint
+        crash hint.class == Integer
         var hint_address: Long = data_address + hint
         data.write_long_little_endian_at(lookup_at + 8 * index, hint_address)
         data.write_long_little_endian_at(table_at + 8 * index, hint_address)
@@ -426,13 +425,13 @@ func fill_the_hints(names: List<String>, offsets: List<Integer>, lookup_at: Inte
 }
 
 func write_text_at(at: Integer, text: String) {
-    var bytes = text.to_buffer()
+    var bytes: Buffer = text
     write_bytes_at(at, bytes)
 }
 
 func write_bytes_at(at: Integer, bytes: Buffer) {
     var index = 0
-    while index < bytes.count() {
+    while index < bytes.filled_bytes {
         data[at + index] = bytes[index]
         index = index + 1
     }
@@ -453,7 +452,7 @@ func relative(at: Integer, target: Integer): Integer {
 
 func fix_an_import(fixup: Generators.X64.Fixup) {
     var place = imports.index_of(fixup.target)
-    crash place
+    crash place.class == Integer
     var target = data_address + address_table_offset + 8 * place
     var distance = relative(fixup.at, target)
     code.write_integer_little_endian_at(fixup.at, distance)
@@ -461,28 +460,28 @@ func fix_an_import(fixup: Generators.X64.Fixup) {
 
 func fix_a_library_import(fixup: Generators.X64.Fixup) {
     var place = emitter.state.library_imports.index_of(fixup.target)
-    crash place
+    crash place.class == Integer
     var target = data_address + library_address_table_offset + 8 * place
     var distance = relative(fixup.at, target)
     code.write_integer_little_endian_at(fixup.at, distance)
 }
 
 func fix_a_system_import(fixup: Generators.X64.Fixup) {
-    var first_system_group = group_libraries.count() - emitter.state.system_libraries.count()
+    var first_system_group = group_libraries.count - emitter.state.system_libraries.count
     var group = first_system_group + fixup.index
     var names = group_names[group]
     var table = group_tables[group]
-    crash names
-    crash table
+    crash names.class == List<String>
+    crash table.class == Integer
     var place = names.index_of(fixup.target)
-    crash place
+    crash place.class == Integer
     var distance = relative(fixup.at, data_address + table + _address_size * place)
     code.write_integer_little_endian_at(fixup.at, distance)
 }
 
 func fix_a_label(fixup: Generators.X64.Fixup) {
     var label_offset = label_offsets[fixup.index]
-    crash label_offset
+    crash label_offset.class == Integer
     var distance = relative(fixup.at, data_address + label_offset)
     code.write_integer_little_endian_at(fixup.at, distance)
 }
@@ -492,7 +491,7 @@ func fix_a_slot(fixup: Generators.X64.Fixup) {
     if fixup.target == "name" {
         target = name_offsets[fixup.index]
     }
-    crash target
+    crash target.class == Integer
     if fixup.target == "owner" {
         target = target + 8
     }
@@ -502,15 +501,14 @@ func fix_a_slot(fixup: Generators.X64.Fixup) {
 
 func write_padded(section: Buffer) {
     var index = 0
-    while index < section.count() {
+    while index < section.filled_bytes {
         var read = section[index]
-        crash read
         file.append(read)
         index = index + 1
     }
-    var file_count = file.count()
+    var file_count = file.filled_bytes
     var padded = aligned(file_count, file_alignment)
-    while file.count() < padded {
+    while file.filled_bytes < padded {
         file.append(0)
     }
 }
@@ -536,9 +534,9 @@ func write_the_headers() {
     word(_optional_header_size)
     word(34)
     write_the_optional_header()
-    var code_count_3 = code.count()
+    var code_count_3 = code.filled_bytes
     write_a_section(".text", code_count_3, text_address, _code_section_characteristics)
-    var data_count_3 = data.count()
+    var data_count_3 = data.filled_bytes
     if read_only_start > 0 {
         write_a_section(".data", read_only_start, data_address, _data_section_characteristics)
         var read_only_count = data_count_3 - read_only_start
@@ -547,17 +545,17 @@ func write_the_headers() {
     } else {
         write_a_section(".data", data_count_3, data_address, _data_section_characteristics)
     }
-    while file.count() < header_size {
+    while file.filled_bytes < header_size {
         file.append(0)
     }
 }
 
 func write_the_optional_header() {
-    var code_count_2 = code.count()
+    var code_count_2 = code.filled_bytes
     var code_size = aligned(code_count_2, file_alignment)
-    var data_count_2 = data.count()
+    var data_count_2 = data.filled_bytes
     var data_size = aligned(data_count_2, file_alignment)
-    var data_count = data.count()
+    var data_count = data.filled_bytes
     var image_size = data_address + aligned(data_count, section_alignment)
     var entry = text_address + emitter.entry_offset()
     word(_optional_header_magic_for_64_bits)
@@ -613,11 +611,11 @@ func write_the_directories() {
 }
 
 func write_a_section(name: String, size: Integer, address: Integer, characteristics: Long) {
-    var bytes = name.to_buffer()
+    var bytes: Buffer = name
     var index = 0
     while index < 8 {
         var read = bytes[index]
-        if read {
+        if read.class == Byte {
             file.append(read)
         } else {
             file.append(0)
@@ -639,7 +637,7 @@ func write_a_section(name: String, size: Integer, address: Integer, characterist
     var to_integer_2: Integer = low_half
     word(to_integer_2)
     var to_integer: Integer? = high_half
-    crash to_integer
+    crash to_integer.class == Integer
     word(to_integer)
 }
 
@@ -647,7 +645,7 @@ func raw_offset_of(address: Integer): Integer {
     if address == text_address {
         return header_size
     }
-    var code_count = code.count()
+    var code_count = code.filled_bytes
     var data_start = header_size + aligned(code_count, file_alignment)
     return data_start + address - data_address
 }
@@ -656,9 +654,9 @@ func word(value: Integer) {
     var low_byte = value % 256
     var high_byte = value / 256
     var low: Byte? = low_byte
-    crash low
+    crash low.class == Byte
     var high: Byte? = high_byte
-    crash high
+    crash high.class == Byte
     file.append(low)
     file.append(high)
 }

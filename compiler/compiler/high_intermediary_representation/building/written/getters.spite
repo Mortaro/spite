@@ -1,4 +1,4 @@
-# ../../../PROOFS.md#a-getter-narrows-while-it-only-reads
+# ../../../../PROOFS.md#a-getter-narrows-while-it-only-reads
 
 func reads_a_getter(context: Context, written: Compiler.Expression?): Boolean {
     fallback written
@@ -18,12 +18,12 @@ func reads_a_getter(context: Context, written: Compiler.Expression?): Boolean {
 }
 
 func names_an_own_getter(context: Context, name: String): Boolean {
-    fallback not context.scope.internal_name_of(name)
+    fallback context.scope.internal_name_of(name).class != String
     var owner = context.current_class
     var names = Model.AccessorNames()
     var getter_name = names.getter_of(name)
     var getter = owner.function_named(getter_name)
-    fallback getter and getter.parameters.is_empty()
+    fallback getter and getter.parameters.is_empty
     var attribute = owner.attribute_named(name)
     if not attribute {
         return true
@@ -44,7 +44,7 @@ func member_reads_a_getter(context: Context, member: AbstractSyntaxTree.Shapes.E
     var names = Model.AccessorNames()
     var getter_name = names.getter_of(member.name)
     var getter = owner.function_named(getter_name)
-    fallback getter and getter.parameters.is_empty()
+    fallback getter and getter.parameters.is_empty
     var is_outside = owner.key != context.current_class.key
     var attribute = owner.attribute_named(member.name)
     if is_outside or not attribute {
@@ -64,7 +64,7 @@ func either_index_reads_a_getter(
     return reads_a_getter(context, read.index)
 }
 
-# ../../../ARCHITECTURE.md#an-operator-chain-is-walked-in-a-loop
+# ../../../../ARCHITECTURE.md#an-operator-chain-is-walked-in-a-loop
 func either_side_reads_a_getter(
     context: Context,
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
@@ -78,7 +78,7 @@ func either_side_reads_a_getter(
         next = getter_left_link_of(lowest)
     }
     var found = reads_a_getter(context, lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while not found and index >= 0 {
         var link = links[index]
         crash link
@@ -119,7 +119,7 @@ func attribute_type_of(context: Context, member: AbstractSyntaxTree.Shapes.Expre
 
 func named_type_of(context: Context, name: String): Model.Type? {
     var internal_name = context.scope.internal_name_of(name)
-    if internal_name {
+    if internal_name.class == String {
         return context.scope.type_of(internal_name)
     }
     var attribute = context.current_class.attribute_named(name)

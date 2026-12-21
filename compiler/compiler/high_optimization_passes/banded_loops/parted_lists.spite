@@ -24,7 +24,7 @@ func candidates_in(
     loose_names = List<String>()
     var values = walk.values_in(middle)
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         if value.class == HighIntermediaryRepresentation.Values.Call and is_an_append(value) and (value.receiver and value.receiver.class == HighIntermediaryRepresentation.Values.LocalRead) {
             note_a_candidate(program, value.receiver.name, value.receiver.value_type, middle, enclosing, declared)
@@ -67,7 +67,7 @@ func note_a_candidate(
 func is_assigned(name: String, enclosing: HighIntermediaryRepresentation.Statements.Block?): Boolean {
     var statements = walk.statements_in(enclosing)
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Assign and statement.name == name {
             return true
@@ -92,9 +92,9 @@ func making_of(
 func note_the_makings_of(built: HighIntermediaryRepresentation.HighFunction) {
     var values = walk.values_in(built.body)
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
-        if value.class == HighIntermediaryRepresentation.Values.MakeObject and value.arguments.is_empty() and not value.skips_the_defaults {
+        if value.class == HighIntermediaryRepresentation.Values.MakeObject and value.arguments.is_empty and not value.skips_the_defaults {
             note_a_making(value)
         }
         index = index + 1
@@ -111,7 +111,7 @@ func note_a_making(making: HighIntermediaryRepresentation.Values.MakeObject) {
 func loose_types(): List<String> {
     var found = List<String>()
     var index = 0
-    while index < loose_names.count() {
+    while index < loose_names.count {
         var name = loose_names[index]
         var list_type = loose_type_of(name)
         if not found.contains(list_type.name) {
@@ -124,7 +124,7 @@ func loose_types(): List<String> {
 
 func loose_type_of(name: String): Model.Type {
     var place = names.index_of(name)
-    crash place
+    crash place.class == Integer
     var found = types[place]
     crash found
     return found
@@ -138,11 +138,11 @@ func is_made_once(name: String, enclosing: HighIntermediaryRepresentation.Statem
     var made = 0
     var statements = walk.statements_in(enclosing)
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == name {
             fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.MakeObject
-            fallback statement.value.arguments.is_empty()
+            fallback statement.value.arguments.is_empty
             found_making = statement.value
             made = made + 1
         }
@@ -159,7 +159,7 @@ func count_the_uses(name: String, block: HighIntermediaryRepresentation.Statemen
     appends = 0
     var values = walk.values_in(block)
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         if value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == name {
             reads = reads + 1

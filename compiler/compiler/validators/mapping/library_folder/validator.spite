@@ -19,7 +19,7 @@ func check(found: Mapping.MisplacedLibraryFolder, symbols: Symbols.SymbolTable):
         return answer
     }
     var others = found.beside.other_programs()
-    if not others.is_empty() {
+    if not others.is_empty {
         var named = others.join("', '")
         var advice = "move it to '../spite' if they should share it, and load it from '{program}.spite' with 'load \"../spite\"'"
         var shared = Diagnostics.Problem(
@@ -31,7 +31,7 @@ func check(found: Mapping.MisplacedLibraryFolder, symbols: Symbols.SymbolTable):
         return answer
     }
     var clashing = found.clashing_entry()
-    if not clashing.is_empty() {
+    if not clashing.is_empty {
         var advice = "move what 'spite/{clashing}' holds into it, remove 'spite/', and load '../spite' from '{program}.spite'"
         var clash = Diagnostics.Problem(found.path, 0, "{first}, and '../spite/{clashing}' is already there: {advice}")
         answer.mistakes.append(clash)
@@ -57,7 +57,7 @@ func check_the_load(symbols: Symbols.SymbolTable): Validators.Answer {
     var answer = Validators.Answer()
     fallback moves_beside_the_program()
     fallback table.may_fix_later(table.entry_path)
-    var loads_inside = load_of_the_folder_inside()
+    var loads_inside = load_of_the_folder_inside(table)
     if settings_rule.loads_the_folder_beside(table) and not loads_inside {
         return answer
     }
@@ -67,19 +67,19 @@ func check_the_load(symbols: Symbols.SymbolTable): Validators.Answer {
 
 func moves_beside_the_program(): Boolean {
     var index = 0
-    while index < table.map.misplaced_library_folders.count() {
+    while index < table.map.misplaced_library_folders.count {
         var found = table.map.misplaced_library_folders[index]
         var answer = check(found, table)
-        if answer.is_fixable() {
+        if answer.is_fixable {
             return true
         }
         index = index + 1
     }
     index = 0
-    while index < table.map.root_settings_files.count() {
+    while index < table.map.root_settings_files.count {
         var settings_file = table.map.root_settings_files[index]
         var settings_answer = settings_rule.check(settings_file, table)
-        if settings_answer.is_fixable() {
+        if settings_answer.is_fixable {
             return true
         }
         index = index + 1
@@ -88,11 +88,11 @@ func moves_beside_the_program(): Boolean {
 }
 
 # ../../../../../spite_documentation/packages.md#the-spite-folder-beside-the-program
-func load_of_the_folder_inside(): AbstractSyntaxTree.Shapes.Statements.LoadStatement? {
-    var constructor = entry_constructor()
+func load_of_the_folder_inside(symbols: Symbols.SymbolTable): AbstractSyntaxTree.Shapes.Statements.LoadStatement? {
+    var constructor = entry_constructor(symbols)
     fallback constructor and constructor.body
     var index = 0
-    while index < constructor.body.statements.count() {
+    while index < constructor.body.statements.count {
         var statement = constructor.body.statements[index]
         if statement.class == AbstractSyntaxTree.Shapes.Statements.LoadStatement and names_the_folder_inside(statement) {
             return statement
@@ -104,13 +104,13 @@ func load_of_the_folder_inside(): AbstractSyntaxTree.Shapes.Statements.LoadState
 
 func names_the_folder_inside(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement): Boolean {
     var written = settings_rule.reader.text_of(loaded)
-    fallback written
+    fallback written.class == String
     var forward = written.replace("\\", "/")
     var inside = ["spite", "spite/", "./spite", "./spite/"]
     return inside.contains(forward)
 }
 
 # ../../../../../spite_documentation/packages.md#the-spite-folder-beside-the-program
-func entry_constructor(): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
-    return settings_rule.entry_constructor_of(table)
+func entry_constructor(symbols: Symbols.SymbolTable): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
+    return settings_rule.entry_constructor_of(symbols)
 }

@@ -1,0 +1,56 @@
+# ../../../PROOFS.md#whether-a-function-is-pure
+
+var no_program = Model.ProgramModel()
+var no_built = List<HighIntermediaryRepresentation.HighFunction>()
+var no_exclusions = List<String>()
+var facts = Facts(no_program, no_built, no_exclusions)
+
+func Purity(starting_facts: Facts) {
+    facts = starting_facts
+}
+
+# ../../../PROOFS.md#whether-a-function-is-pure
+func study(functions: List<Model.FunctionModel>) {
+    var keys = functions.map(key_of)
+    facts.study(keys)
+}
+
+func key_of(function: Model.FunctionModel): String {
+    return function.key()
+}
+
+# ../../../PROOFS.md#whether-a-function-is-pure
+func impurity_of(function: Model.FunctionModel): String {
+    var key = function.key()
+    if facts.waits(key) {
+        return "it waits"
+    }
+    if facts.writes(function, "this") {
+        return "it changes its own object"
+    }
+    if facts.writes(function, "h:this") {
+        return "it changes what its object holds"
+    }
+    var index = 0
+    while index < function.parameters.count {
+        var parameter = function.parameters[index]
+        if facts.writes(function, "p:{parameter.name}") {
+            return "it changes '{parameter.name}'"
+        }
+        index = index + 1
+    }
+    if facts.writes_a_singleton(function) {
+        return "it changes a singleton"
+    }
+    if facts.calls_the_system(key) {
+        return "it calls the system"
+    }
+    return ""
+}
+
+# ../../../PROOFS.md#whether-a-function-is-pure
+func answers_a_copy_of_its_object(function: Model.FunctionModel): Boolean {
+    fallback function.answer and function.answer.kind == 'object' and function.answer.name == function.owner
+    var key = function.key()
+    return not facts.lists_a_return(key, "this") and not facts.lists_a_return(key, "h:this")
+}

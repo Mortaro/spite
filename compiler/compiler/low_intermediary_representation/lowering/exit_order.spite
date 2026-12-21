@@ -10,21 +10,21 @@ func ExitOrder(starting_model: Model.ProgramModel, starting_waits: HighIntermedi
 # ../../../../spite_documentation/classes_and_files.md#singletons
 func reads_of(class_key: String): List<String> {
     var known = reads_by_class[class_key]
-    if known {
+    if known.class == List<String> {
         return known
     }
     var held = List<String>()
     var found = List<String>()
     hold(class_key, held, found)
     var index = 0
-    while index < held.count() {
+    while index < held.count {
         var holder = held[index]
         read_the_drop_of(holder, found)
         index = index + 1
     }
     var others = List<String>()
     index = 0
-    while index < found.count() {
+    while index < found.count {
         var read = found[index]
         if read != class_key {
             others.append(read)
@@ -41,14 +41,14 @@ func hold(class_key: String, held: List<String>, found: List<String>) {
     fallback model_class
     held.append(class_key)
     var index = 0
-    while index < model_class.declared_attributes.count() {
+    while index < model_class.declared_attributes.count {
         var attribute = model_class.declared_attributes[index]
         hold_a_type(attribute.attribute_type, held, found)
         index = index + 1
     }
-    var bound_names = model_class.bound_types.keys()
+    var bound_names = model_class.bound_types.keys
     index = 0
-    while index < bound_names.count() {
+    while index < bound_names.count {
         var bound_name = bound_names[index]
         var bound = model_class.bound_types[bound_name]
         if bound {
@@ -60,7 +60,7 @@ func hold(class_key: String, held: List<String>, found: List<String>) {
 
 func hold_a_type(held_type: Model.Type, held: List<String>, found: List<String>) {
     var index = 0
-    while index < held_type.members.count() {
+    while index < held_type.members.count {
         var member = held_type.members[index]
         hold_a_type(member, held, found)
         index = index + 1
@@ -82,7 +82,7 @@ func read_the_drop_of(class_key: String, found: List<String>) {
     var drop_key = drop.key()
     var reached = waits.singletons_reached_from(drop_key)
     var index = 0
-    while index < reached.count() {
+    while index < reached.count {
         var read = reached[index]
         note(read, found)
         index = index + 1
@@ -100,7 +100,7 @@ func cycle_of(class_key: String): List<String> {
     reach_from(class_key, reached)
     var cycle = List<String>()
     var index = 0
-    while index < reached.count() {
+    while index < reached.count {
         var member = reached[index]
         if member == class_key or reaches(member, class_key) {
             cycle.append(member)
@@ -121,7 +121,7 @@ func reach_from(class_key: String, reached: List<String>) {
     reached.append(class_key)
     var read = reads_of(class_key)
     var index = 0
-    while index < read.count() {
+    while index < read.count {
         var next = read[index]
         reach_from(next, reached)
         index = index + 1

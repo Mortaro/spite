@@ -20,25 +20,25 @@ func check(
 ): Validators.Answer {
     var seen = List<String>()
     var index = 0
-    while index < written_flags.count() {
+    while index < written_flags.count {
         var written = written_flags[index]
         var written_answer = check_a_written_flag(written, seen)
-        if written_answer.is_a_mistake() {
+        if written_answer.is_a_mistake {
             return written_answer
         }
         seen.append(written)
         index = index + 1
     }
-    var names = flags.keys()
+    var names = flags.keys
     var name_index = 0
-    while name_index < names.count() {
+    while name_index < names.count {
         var name = names[name_index]
         var value = flags[name]
-        crash value
+        crash value.class == String
         var is_supplied = name == "program" and not written_flags.contains("program")
         if not is_supplied {
             var flag_answer = check_one(name, value, bare_flags, build)
-            if flag_answer.is_a_mistake() {
+            if flag_answer.is_a_mistake {
                 return flag_answer
             }
         }
@@ -54,23 +54,23 @@ func check_the_build_settings(flags: Dictionary<String, String>): Validators.Ans
         return mistake_of_both()
     }
     var release_answer = check_the_release(flags)
-    if release_answer.is_a_mistake() {
+    if release_answer.is_a_mistake {
         return release_answer
     }
     var reload_answer = check_the_reload_build(flags)
-    if reload_answer.is_a_mistake() {
+    if reload_answer.is_a_mistake {
         return reload_answer
     }
     var target_answer = check_the_target(flags)
-    if target_answer.is_a_mistake() {
+    if target_answer.is_a_mistake {
         return target_answer
     }
     var desugar_answer = check_the_desugaring(flags)
-    if desugar_answer.is_a_mistake() {
+    if desugar_answer.is_a_mistake {
         return desugar_answer
     }
     var port = flags["repl_port"]
-    fallback port
+    fallback port.class == String
     return check_the_port(port)
 }
 
@@ -79,7 +79,7 @@ func check_the_release(flags: Dictionary<String, String>): Validators.Answer {
     fallback flags["release"] == "true"
     var development_flags = ["development", "hot_reload", "repl"]
     var index = 0
-    while index < development_flags.count() {
+    while index < development_flags.count {
         var name = development_flags[index]
         if flags[name] == "true" {
             var flag = name.replace("_", "-")
@@ -88,7 +88,7 @@ func check_the_release(flags: Dictionary<String, String>): Validators.Answer {
         index = index + 1
     }
     var port = flags["repl_port"]
-    fallback port and port != "0"
+    fallback port.class == String and port != "0"
     return mistake_of_a_release("repl-port")
 }
 
@@ -110,7 +110,7 @@ func check_the_reload_build(flags: Dictionary<String, String>): Validators.Answe
 # ../../../../../spite_documentation/compiler.md#linux-builds
 func check_the_target(flags: Dictionary<String, String>): Validators.Answer {
     var target = flags["target_operating_system"]
-    fallback target and target != build.target_operating_system
+    fallback target.class == String and target != build.target_operating_system
     var system = "'--target-operating-system={target}' builds a program for another system than this compiler's ({build.target_operating_system})"
     if flags["hot_reload"] == "true" {
         return mistake("{system}, and '--hot-reload' reloads a program this compiler runs: leave out one of them")
@@ -127,7 +127,7 @@ func check_the_target(flags: Dictionary<String, String>): Validators.Answer {
 func check_the_desugaring(flags: Dictionary<String, String>): Validators.Answer {
     fallback flags["desugar"] == "true"
     var folder = flags["final_classes"]
-    fallback not folder or folder.is_empty()
+    fallback folder.class != String or folder.is_empty
     return mistake(
         "'--desugar' says how '--final-classes' writes the classes, and no '--final-classes' is given: give the folder too, spite --final-classes=.spite/final --desugar",
     )
@@ -141,18 +141,18 @@ func mistake_of_both(): Validators.Answer {
 
 func check_a_written_flag(written: String, seen: List<String>): Validators.Answer {
     var separator_answer = check_separator(written)
-    if separator_answer.is_a_mistake() {
+    if separator_answer.is_a_mistake {
         return separator_answer
     }
     var spelling_answer = check_spelling(written)
-    if spelling_answer.is_a_mistake() {
+    if spelling_answer.is_a_mistake {
         return spelling_answer
     }
     return check_once(written, seen)
 }
 
 func check_separator(written: String): Validators.Answer {
-    fallback written.is_empty()
+    fallback written.is_empty
     return mistake(
         "'--' is not a separator: a program's Build flags are given beside the compiler's, kebab-case like them: spite --optimized --player-count=2",
     )
@@ -160,14 +160,15 @@ func check_separator(written: String): Validators.Answer {
 
 func check_the_outputs(flags: Dictionary<String, String>): Validators.Answer {
     var reload_answer = check_the_reload(flags)
-    if reload_answer.is_a_mistake() {
+    if reload_answer.is_a_mistake {
         return reload_answer
     }
     fallback flags["check"] == "true"
     if flags["build"] == "true" {
         return mistake_of_both()
     }
-    fallback flags["executable_path"]
+    var executable_path = flags["executable_path"]
+    fallback executable_path.class == String
     return mistake(
         "'--executable-path' says where the executable goes, and '--check' builds none: leave out --check to build it",
     )
@@ -177,9 +178,9 @@ func check_the_outputs(flags: Dictionary<String, String>): Validators.Answer {
 func check_the_reload(flags: Dictionary<String, String>): Validators.Answer {
     fallback flags.contains("reload_at")
     var address = flags["reload_at"]
-    crash address
+    crash address.class == String
     var read_address: Long? = address
-    fallback not read_address or not flags.contains("executable_path")
+    fallback read_address.class != Long or not flags.contains("executable_path")
     return mistake(
         "'--reload-at' takes the address the running program keeps for the new code, and --executable-path the program: the program gives both",
     )
@@ -233,7 +234,7 @@ func check_one(name: String, value: String, bare_flags: List<String>, build: Mod
         return unknown_mistake(name, flag, build)
     }
     var value_answer = check_the_value(attribute, flag, value, bare_flags)
-    if value_answer.is_a_mistake() {
+    if value_answer.is_a_mistake {
         return value_answer
     }
     if name == "repl_port" {
@@ -253,7 +254,7 @@ func check_a_boolean_option(name: String, flag: String, value: String): Validato
 
 func unknown_mistake(name: String, flag: String, build: Model.ClassModel?): Validators.Answer {
     var removed = removed_reasons[name]
-    if removed {
+    if removed.class == String {
         return mistake("'--{flag}' is not a compiler option: {removed}")
     }
     if not build {
@@ -261,7 +262,7 @@ func unknown_mistake(name: String, flag: String, build: Model.ClassModel?): Vali
     }
     var options = List<String>()
     var index = 0
-    while index < build.declared_attributes.count() {
+    while index < build.declared_attributes.count {
         var attribute = build.declared_attributes[index]
         options.append(attribute.name)
         index = index + 1
@@ -296,7 +297,7 @@ func check_the_value(
     }
     fallback kind == "Integer"
     var number: Long? = value
-    fallback not number
+    fallback number.class != Long
     return mistake(
         "'--{flag}={value}' was given to the compiler, but 'Build.{attribute.name}' is an Integer: a whole number, like --{flag}=3",
     )
@@ -316,7 +317,7 @@ func check_the_variable(
     }
     fallback kind == "Integer"
     var number: Long? = value
-    fallback not number
+    fallback number.class != Long
     return mistake("{given}, which is an Integer: a whole number, like {variable}=3")
 }
 
@@ -329,7 +330,7 @@ func check_the_type_of(name: String, declared: Class): Validators.Answer {
 
 func check_the_port(value: String): Validators.Answer {
     var port: Long? = value
-    crash port
+    crash port.class == Long
     fallback port < smallest_port or port > largest_port
     return mistake("--repl-port takes a port number from 1 to 65535: spite --repl-port=4000")
 }

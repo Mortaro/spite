@@ -25,7 +25,10 @@ Every stage folder is a class, and its own file named for the folder (`proofs/pr
                                            for it, each read through abstract_syntax_tree's `run` (lexed, parsed,
                                            fixed by fixes/abstract_syntax_tree, written by `Fixes.Fixes` through
                                            printers/spite's Printer and read again, its tags desugared
-                                           by abstract_syntax_tree/markup); then
+                                           by abstract_syntax_tree/markup, and the members every class has
+                                           written into it by symbols/written_members: each attribute's getter
+                                           and setter, equals, copy and deep_copy, as plain Spite a written member
+                                           of the same name replaces); then
                                            validators/abstract_syntax_tree; once every class is read, fixes/symbols,
                                            then validators/mapping
     name_resolution                        the model; then validators/name_resolution, then a reopening that
@@ -146,6 +149,10 @@ clearing a function's facts once it has, so no fact outlives the round that prov
    frame).
 15. `reload_changed_classes`: in a reload compile (`--reload-at`), which of the program's files and classes changed
    since the running program's manifest; none answers `unchanged` before anything is lowered.
+16. `pure_boolean_casts`: every `Boolean(from:)` the program writes only reads, since conditions run it (D5010);
+   see `PROOFS.md`.
+17. `computed_attributes`: in a release build, a function of the program's files with no parameters that answers a
+   value and is pure is renamed to a getter and its calls written as reads (D5007); see `PROOFS.md`.
 The sites `recorded_sites` judges hold what the builder resolved where it recorded them (the names in scope with
 their narrowed types, the block and the statement's place in it); `PROOFS.md` lists them.
 
@@ -1000,7 +1007,15 @@ scheduler (`_scheduler_*`: the frames each thread steps, joins, sleeps, the poll
 the guards that cut a `to_debug()` cycle and a cycle of generated `equals` calls. A handle is a block the compiler lays out (`Spite.Work_of_<T>`: the frame
 it waits for, its answer and its presence); the resolver makes its class model with no source, and its functions
 have no body (`is_written_by_the_compiler`), so a call to one is an ordinary call. Only `to_debug` of a handle and
-the stand-in for a null in a shape (`Spite.Absent`) are high functions the builder writes. A program that makes no
+the stand-in for a null in a shape (`Spite.Absent`) are high functions the builder writes.
+
+A member a program can see (call, wrap, look up, reflect, reload) is never made here: symbols/written_members writes
+it into the class's tree right after reading (D5019), and from then on nothing knows it was written for the program.
+What plain Spite cannot say stays the builder's, reached from those members as helpers no program sees: the object a
+`copy()` makes without its constructor and the copy table of a `deep_copy()` (`_copy_of_this` and
+`_deep_copy_of_this`, `building/copying.spite`), and the guard that answers `true` for a comparison already under way
+between the same two objects, which the builder puts around any `equals` of a class that can reach itself, moving
+its body into `_equals_unguarded` (`building/equality.spite`). A program that makes no
 handle writes none of it, and a program that never starts calls in a row has no table.
 
 The rest is Spite code. What does not vary with the program is library code: the fault and crash reports

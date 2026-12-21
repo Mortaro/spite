@@ -26,7 +26,7 @@ func fix_a_block(block_found: AbstractSyntaxTree.Walk.Found.Block) {
     statements.each(make_relative)
     var written = written_loads(statements)
     var answer = overlapping_rule.check_an_inner_load(written, walked.file.path)
-    while answer.is_fixable() {
+    while answer.is_fixable {
         var inner = overlapping_rule.inner_load_index(written)
         remove_the_load(block_found, statements, inner, written)
         written = written_loads(statements)
@@ -42,10 +42,10 @@ func make_relative(statement: Compiler.WrittenStatement) {
 
 func make_a_load_relative(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement) {
     var written = reader.text_of(loaded)
-    fallback written
+    fallback written.class == String
     fallback questions.rewrites_a_load(loaded.keyword, written)
     var working = program.working_directory()
-    crash working
+    crash working.class == String
     relative_rule.keyword = loaded.keyword
     var relative = relative_rule.relative_of(written, walked.file.path, working)
     var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(relative, null)
@@ -67,11 +67,11 @@ func make_a_load_relative(loaded: AbstractSyntaxTree.Shapes.Statements.LoadState
 func written_loads(statements: List<Compiler.WrittenStatement>): List<String> {
     var written = List<String>()
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         if statement.class == AbstractSyntaxTree.Shapes.Statements.LoadStatement and not statement.preloads {
             var text = reader.text_of(statement)
-            if text {
+            if text.class == String {
                 written.append(text)
             } else {
                 written.append("")
@@ -89,10 +89,10 @@ func remove_the_load(
     written: List<String>,
 ) {
     var inner_text = written[inner]
-    crash inner_text
+    crash inner_text.class == String
     var counted = -1
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         if statement.class == AbstractSyntaxTree.Shapes.Statements.LoadStatement and not statement.preloads {
             counted = counted + 1

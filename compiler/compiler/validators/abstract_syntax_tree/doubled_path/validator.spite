@@ -5,7 +5,7 @@ func check(written: List<String>, table: Symbols.SymbolTable, from_namespace: St
     var answer = Validators.Answer()
     doubled_at = -1
     var index = 0
-    while index < written.count() - 1 {
+    while index < written.count - 1 {
         if names_its_folder_twice(written, index, table, from_namespace) {
             doubled_at = index
             answer.fix = joined_without(written, index + 1)
@@ -20,7 +20,7 @@ func check(written: List<String>, table: Symbols.SymbolTable, from_namespace: St
 func shortened_text(written: String, fix: String): String {
     var parts = written.split(".")
     var twice = parts[doubled_at]
-    crash twice
+    crash twice.class == String
     return "'{written}' names '{twice}' twice, and a folder is its own class: wrote '{fix}'"
 }
 
@@ -32,7 +32,7 @@ func names_its_folder_twice(
 ): Boolean {
     var name = written[index]
     var next = written[index + 1]
-    crash name and next
+    crash name.class == String and next.class == String
     fallback name == next
     var outer = joined_up_to(written, index + 1)
     var meant = table.entry_class_reached(outer, from_namespace)
@@ -48,7 +48,7 @@ func joined_up_to(parts: List<String>, end: Integer): String {
     var index = 0
     while index < end {
         var part = parts[index]
-        crash part
+        crash part.class == String
         taken.append(part)
         index = index + 1
     }
@@ -58,7 +58,7 @@ func joined_up_to(parts: List<String>, end: Integer): String {
 func joined_without(parts: List<String>, left_out: Integer): String {
     var taken = List<String>()
     var index = 0
-    while index < parts.count() {
+    while index < parts.count {
         var part = parts[index]
         if index != left_out {
             taken.append(part)

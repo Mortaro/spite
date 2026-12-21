@@ -97,10 +97,10 @@ func emit_the_routines(starting_stop_routine: Integer) {
 
 func note_a_function(function: LowIntermediaryRepresentation.LowFunction) {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if allocates_with(instruction) {
                 allocates = true
@@ -213,7 +213,7 @@ func lay_out_the_state() {
 
 func code(text: String) {
     var index = 0
-    var count = text.length()
+    var count = text.length
     while index + 1 < count {
         var high_code = text.byte_at(index)
         var low_code = text.byte_at(index + 1)
@@ -263,12 +263,12 @@ func back(target: Integer) {
 
 func stop(text: String) {
     var message = "spite: {text}\n"
-    var bytes = message.to_buffer()
+    var bytes: Buffer = message
     program.data.append(bytes)
-    var label = program.data.count() - 1
+    var label = program.data.count - 1
     program.constant_labels[label] = true
     at_label("48 8D 0D", label)
-    var length = bytes.count()
+    var length = bytes.filled_bytes
     encoder.move_small_immediate(encoder.rdx, length)
     call_routine(stop_routine)
     encoder.byte(_breakpoint)
@@ -962,7 +962,7 @@ func inlines_size(size: Long): Boolean {
 # ../../../OPTIMIZATIONS.md#small-blocks-come-from-the-compilers-own-free-lists
 func allocate_inline(size: Long) {
     var small_size: Integer? = size
-    crash small_size
+    crash small_size.class == Integer
     var size_class = (small_size + 15) / 8
     if size_class < 2 {
         size_class = 2

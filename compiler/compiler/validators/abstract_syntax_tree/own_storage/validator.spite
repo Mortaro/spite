@@ -5,7 +5,7 @@ func check(
 ): Validators.Answer {
     var answer = Validators.Answer()
     var name = attribute_of(function)
-    if not name.is_empty() and declares(file, name) and not takes_the_name(function, name) {
+    if not name.is_empty and declares(file, name) and not takes_the_name(function, name) {
         answer.fix = name
     }
     return answer
@@ -14,11 +14,11 @@ func check(
 func attribute_of(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
     var names = Model.AccessorNames()
     var written = names.written_by(function.name)
-    if not written.is_empty() and function.parameters.count() == 1 {
+    if not written.is_empty and function.parameters.count == 1 {
         return written
     }
     var read = names.read_by(function.name)
-    if not read.is_empty() and function.parameters.is_empty() and function.result {
+    if not read.is_empty and function.parameters.is_empty and function.result {
         return read
     }
     return ""
@@ -26,7 +26,7 @@ func attribute_of(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDecla
 
 func declares(file: AbstractSyntaxTree.Shapes.SourceFile, name: String): Boolean {
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == name {
             return true
@@ -38,7 +38,7 @@ func declares(file: AbstractSyntaxTree.Shapes.SourceFile, name: String): Boolean
 
 func takes_the_name(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if parameter.name == name {
             return true
@@ -49,7 +49,7 @@ func takes_the_name(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     holder.declarations.append(function)
     var walk = AbstractSyntaxTree.Walk(holder)
     var statement_index = 0
-    while statement_index < walk.statements.count() {
+    while statement_index < walk.statements.count {
         var found = walk.statements[statement_index]
         var statement = found.statement
         if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
@@ -88,7 +88,7 @@ func a_call_holds(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, na
 
 func an_item_holds(items: List<Compiler.Expression>, name: String): Boolean {
     var index = 0
-    while index < items.count() {
+    while index < items.count {
         var item = items[index]
         if holds_the_name(item, name) {
             return true
@@ -100,7 +100,7 @@ func an_item_holds(items: List<Compiler.Expression>, name: String): Boolean {
 
 func a_hole_holds(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral, name: String): Boolean {
     var index = 0
-    while index < literal.pieces.count() {
+    while index < literal.pieces.count {
         var piece = literal.pieces[index]
         if holds_the_name(piece.hole, name) {
             return true

@@ -69,7 +69,7 @@ func keep(built: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     high.context.fills.each(keep_a_fill_text)
     var index = 0
-    while index < high.model.order.count() {
+    while index < high.model.order.count {
         var model = high.model.order[index]
         var paths = model.file.written_paths()
         paths.each(keep_a_digest)
@@ -82,9 +82,9 @@ func keep(built: HighIntermediaryRepresentation.HighProgram) {
 func keep_the_session() {
     crash high.context
     var symbols = high.context.resolver.state.symbols
-    var typed_paths = symbols.typed_texts.keys()
+    var typed_paths = symbols.typed_texts.keys
     var index = 0
-    while index < typed_paths.count() {
+    while index < typed_paths.count {
         var path = typed_paths[index]
         if library.is_typed_lines(path) {
             typed_path = path.replace("\\", "/")
@@ -95,14 +95,14 @@ func keep_the_session() {
         }
         index = index + 1
     }
-    var generated_paths = symbols.generated_texts.keys()
+    var generated_paths = symbols.generated_texts.keys
     index = 0
-    while index < generated_paths.count() {
+    while index < generated_paths.count {
         var path = generated_paths[index]
         var forward = path.replace("\\", "/")
         if forward.ends_with("/.spite/build/spite/session.spite") {
             var text = symbols.generated_texts[path]
-            crash text
+            crash text.class == String
             kept_session_text = text
         }
         index = index + 1
@@ -141,7 +141,7 @@ func note_the_lines_of(block: HighIntermediaryRepresentation.Statements.Block?) 
 }
 
 func note_the_lines_of_a_statement(statement: Compiler.Statement) {
-    var line = statement.line.to_string()
+    var line: String = statement.line
     written_lines.append(line)
     switch statement {
         HighIntermediaryRepresentation.Statements.If: note_the_lines_of_an_if(statement)
@@ -166,7 +166,7 @@ func first_changed_line(key: String, before: String, now: String): String {
     var before_lines = before.split("\n")
     var now_lines = now.split("\n")
     var index = 0
-    while index < before_lines.count() and index < now_lines.count() {
+    while index < before_lines.count and index < now_lines.count {
         var was = before_lines[index]
         var became = now_lines[index]
         if was != became {
@@ -184,17 +184,17 @@ func changed_once_built(
     var changed = List<HighIntermediaryRepresentation.HighFunction>()
     lowered_keys = List<String>()
     first_lowered_change = ""
-    var keeps_the_facts = changed_default_classes.is_empty()
+    var keeps_the_facts = changed_default_classes.is_empty
     var index = 0
-    while index < rebuilt.count() {
+    while index < rebuilt.count {
         var built = rebuilt[index]
         var key = built.function.key()
         var before = plain_texts[key]
         var is_changed_defaults = built.function.name == "_attribute_defaults" and changed_default_classes.contains(built.function.owner)
         var now = plain_text(built)
         var runs = runs_in_the_program(key)
-        var is_same = keeps_the_facts and before and runs and not is_changed_defaults and before == now
-        if not is_same and before and first_lowered_change.is_empty() {
+        var is_same = keeps_the_facts and before.class == String and runs and not is_changed_defaults and before == now
+        if not is_same and before.class == String and first_lowered_change.is_empty {
             first_lowered_change = first_changed_line(key, before, now)
         }
         if not is_same {
@@ -223,11 +223,11 @@ func keep_a_digest(written: String) {
 # ../../../DEVELOPMENT_BUILDS.md#how-a-start-runs-today-step-4
 func take_the_fixed_files(paths: List<String>, texts: Dictionary<String, String>) {
     var index = 0
-    while index < paths.count() {
+    while index < paths.count {
         var path = paths[index]
         var text = texts[path]
         var forward = path.replace("\\", "/")
-        if text and file_digests.contains(forward) {
+        if text.class == String and file_digests.contains(forward) {
             file_digests[forward] = digest_of_a_text(text)
         }
         index = index + 1
@@ -235,9 +235,9 @@ func take_the_fixed_files(paths: List<String>, texts: Dictionary<String, String>
 }
 
 func digest_of_a_text(text: String): String {
-    var bytes = text.to_buffer()
+    var bytes: Buffer = text
     var digest = Model.Digest()
-    var bytes_count = bytes.count()
+    var bytes_count = bytes.filled_bytes
     digest.add_bytes(bytes, 0, bytes_count)
     return digest.digest_text()
 }
@@ -249,7 +249,7 @@ func is_the_programs(built: HighIntermediaryRepresentation.HighFunction): Boolea
 }
 
 func is_program_code(path: String): Boolean {
-    return not path.is_empty() and not library.holds(path) and not library.is_typed_code(path)
+    return not path.is_empty and not library.holds(path) and not library.is_typed_code(path)
 }
 
 func masked_text(built: HighIntermediaryRepresentation.HighFunction): String {
@@ -287,7 +287,7 @@ func answered(address: String): List<String> {
     if not runs_what_was_kept(command_line.reload_host) {
         return full("{mismatch}: the program runs other code than the server built")
     }
-    var keys = file_digests.keys()
+    var keys = file_digests.keys
     keys.each(note_a_change)
     if line_meets_a_changed_file() {
         return full(
@@ -302,7 +302,7 @@ func answered(address: String): List<String> {
         }
         return full(mismatch)
     }
-    if changed_paths.is_empty() and not takes_the_line {
+    if changed_paths.is_empty and not takes_the_line {
         if adds_a_file() {
             return full(mismatch)
         }
@@ -310,11 +310,11 @@ func answered(address: String): List<String> {
         answer.append("unchanged")
         return answer
     }
-    if not changed_paths.is_empty() and not pairs_the_changed_trees() {
+    if not changed_paths.is_empty and not pairs_the_changed_trees() {
         checks.forget_what_was_found()
         var fresh = fresh_model()
         changed_paths.each(note_the_digest_now)
-        if not fresh or gathering.has_found_something() {
+        if not fresh or gathering.has_found_something {
             return full("the changed files do not compile")
         }
         if not pairs_the_changed_classes(fresh) {
@@ -323,20 +323,20 @@ func answered(address: String): List<String> {
     }
     var parsed = clock.now()
     crash high.context
-    var facts_count = high.context.facts_asked.count()
-    var made_count = high.context.made_classes.count()
-    var literal_count = high.context.literal_sites.count()
+    var facts_count = high.context.facts_asked.count
+    var made_count = high.context.made_classes.count
+    var literal_count = high.context.literal_sites.count
     var fillers_count = high.context.fillers_added
     grown_types.count_the_fillers(high)
-    checks.sites_before = high.context.recorded_sites.count()
-    checks.reads_before = high.context.narrowed_reads.count()
+    checks.sites_before = high.context.recorded_sites.count
+    checks.reads_before = high.context.narrowed_reads.count
     gathering.goes_on = true
     var rebuilt = rebuilt_functions()
     var literals = Proofs.LiteralConversions.Proof()
     literals.prove_the_new(high.context, literal_count)
     gathering.goes_on = false
     var built = clock.now()
-    if gathering.has_found_something() {
+    if gathering.has_found_something {
         if the_typed_line_was_refused() {
             return refusal_of_the_typed_line()
         }
@@ -349,7 +349,7 @@ func answered(address: String): List<String> {
             "the new code asks reflection of something the running program never described, so the reflection is described again",
         )
     }
-    if rebuilt.is_empty() {
+    if rebuilt.is_empty {
         return full("the changed functions could not be built again")
     }
     if literals.gave_up > 0 {
@@ -363,7 +363,7 @@ func answered(address: String): List<String> {
     if not keeps_every_reach(rebuilt) {
         var first_differing = mismatch.split(" ")
         studied_again = first_differing[0]
-        crash studied_again
+        crash studied_again.class == String
         if not keeps_the_program_facts(rebuilt, facts_count, made_count) {
             return full(mismatch)
         }
@@ -397,7 +397,7 @@ func answered(address: String): List<String> {
     var building_milliseconds = building.total('milliseconds')
     var writing_milliseconds = writing.total('milliseconds')
     spent = "parsed {parsing_milliseconds} ms, built {building_milliseconds} ms, {defaults_spent}, lowered and written {writing_milliseconds} ms ({lowering_spent})"
-    if not studies_spent.is_empty() {
+    if not studies_spent.is_empty {
         spent = "{spent}, studied again ({studies_spent})"
     }
     changed_paths.each(keep_the_new_digest)
@@ -417,23 +417,23 @@ func took_the_typed_line(): Boolean {
     fallback file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    fallback text
+    fallback text.class == String
     var typed = HighIntermediaryRepresentation.Building.Reload.SessionFile()
     typed.read(text)
     mismatch = "the line loads a file"
-    fallback typed.loaded.is_empty()
+    fallback typed.loaded.is_empty
     crash high.context
     var entry = high.model.class_named(high.model.entry)
     var owner = high.model.class_named("Spite.Session")
     var kept_tree = kept_trees[typed_path]
     mismatch = "the server built no session"
-    fallback entry and owner and kept_tree and not kept_session_text.is_empty()
+    fallback entry and owner and kept_tree and not kept_session_text.is_empty
     var writer = HighIntermediaryRepresentation.Building.Reload.Session(high.context, typed)
     var session_text = writer.source(entry)
     var typed_text = writer.typed_source()
     gathering.typed.hold(typed_path, writer.shown_lines)
     mismatch = "the line keeps a variable"
-    fallback writer.line_variables.is_empty()
+    fallback writer.line_variables.is_empty
     mismatch = "the session keeps other variables than the server built"
     fallback session_text == kept_session_text
     mismatch = "the line does not compile"
@@ -450,7 +450,7 @@ func took_the_typed_line(): Boolean {
 
 # ../../../HOT_RELOAD.md#a-compile-server-answers-a-typed-line
 func line_meets_a_changed_file(): Boolean {
-    fallback takes_the_line and not changed_paths.is_empty()
+    fallback takes_the_line and not changed_paths.is_empty
     return command_line.flags["hot_reload"] != "true"
 }
 
@@ -463,7 +463,7 @@ func is_not_of_the_session(line: String): Boolean {
 func note_what_the_answer_changed() {
     crash high.context
     var grew = high.context.fillers_added != fillers_as_built
-    if grew or not changed_paths.is_empty() {
+    if grew or not changed_paths.is_empty {
         keeps_the_build = false
     }
 }
@@ -492,18 +492,16 @@ func note_a_dispatcher(built: HighIntermediaryRepresentation.HighFunction) {
 func the_typed_line_was_refused(): Boolean {
     fallback takes_the_line
     var found = gathering.problems.filter(checks.is_a_refusal)
-    var first = found.first()
-    fallback first
-    return not first.typed_line.is_empty()
+    fallback found.first
+    return not found.first.typed_line.is_empty
 }
 
 # ../../../HOT_RELOAD.md#a-mistake-in-a-typed-line-is-answered-by-the-server
 func refusal_of_the_typed_line(): List<String> {
     var found = gathering.problems.filter(checks.is_a_refusal)
-    var first = found.first()
-    crash first
+    crash found.first
     var only = List<Diagnostics.Problem>()
-    only.append(first)
+    only.append(found.first)
     var text = checks.listed_and_forgotten(only)
     var told = List<String>()
     told.append("stopped 1")
@@ -513,11 +511,11 @@ func refusal_of_the_typed_line(): List<String> {
 }
 
 func stops_the_answer(told: List<String>): Boolean {
-    return not told.is_empty() and told[0] == "stopped 1"
+    return not told.is_empty and told[0] == "stopped 1"
 }
 
 func answers_in_full(told: List<String>): Boolean {
-    return not told.is_empty() and told[0] == "full"
+    return not told.is_empty and told[0] == "full"
 }
 
 func full(reason: String): List<String> {
@@ -532,7 +530,7 @@ func runs_the_files_on_disk(): Boolean {
     command_line.read_the_reload_host()
     crash command_line.reload_host
     var index = 0
-    while index < command_line.reload_host.file_paths.count() {
+    while index < command_line.reload_host.file_paths.count {
         var path = command_line.reload_host.file_paths[index]
         var running = command_line.reload_host.file_digests[path]
         fallback running == digest_of(path)
@@ -543,7 +541,7 @@ func runs_the_files_on_disk(): Boolean {
 
 func runs_what_was_kept(host: Model.ReloadHost): Boolean {
     var running_index = 0
-    while running_index < host.file_paths.count() {
+    while running_index < host.file_paths.count {
         var running_path = host.file_paths[running_index]
         var is_typed = library.is_typed_code(running_path)
         var is_missing = host.file_digests[running_path] == "missing"
@@ -551,14 +549,14 @@ func runs_what_was_kept(host: Model.ReloadHost): Boolean {
         fallback is_typed or is_missing or file_digests.contains(running_path)
         running_index = running_index + 1
     }
-    var keys = file_digests.keys()
+    var keys = file_digests.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var path = keys[index]
         var kept = file_digests[path]
         var running = host.file_digests[path]
         mismatch = "{path} (kept {kept}, running {running})"
-        fallback kept and running and kept == running
+        fallback kept.class == String and running.class == String and kept == running
         index = index + 1
     }
     return true
@@ -569,14 +567,14 @@ func adds_a_file(): Boolean {
     var mapping = Mapping(command_line.program_folder)
     var map = mapping.run()
     checks.forget_what_was_found()
-    var namespaces = map.classes_by_namespace.keys()
+    var namespaces = map.classes_by_namespace.keys
     var index = 0
-    while index < namespaces.count() {
+    while index < namespaces.count {
         var namespace = namespaces[index]
         var files = map.classes_by_namespace[namespace]
-        crash files
+        crash files.class == List<Compiler.Mapping.ClassFile>
         var file_index = 0
-        while file_index < files.count() {
+        while file_index < files.count {
             var class_file = files[file_index]
             var path = class_file.path.replace("\\", "/")
             if is_program_code(path) and not file_digests.contains(path) {
@@ -593,7 +591,7 @@ func adds_a_file(): Boolean {
 func note_a_change(path: String) {
     var now = digest_of(path)
     var kept = file_digests[path]
-    fallback kept and kept != now
+    fallback kept.class == String and kept != now
     changed_paths.append(path)
     changed_digests[path] = now
 }
@@ -604,7 +602,7 @@ func note_the_digest_now(path: String) {
 
 func keep_the_new_digest(path: String) {
     var now = changed_digests[path]
-    crash now
+    crash now.class == String
     file_digests[path] = now
 }
 
@@ -627,9 +625,9 @@ func fresh_model(): Model.ProgramModel? {
 func pairs_the_changed_classes(fresh: Model.ProgramModel): Boolean {
     var fresh_classes = classes_of_the_changed(fresh)
     var kept_count = 0
-    var keys = skeletons.keys()
+    var keys = skeletons.keys
     var key_index = 0
-    while key_index < keys.count() {
+    while key_index < keys.count {
         var key = keys[key_index]
         var kept_model = high.model.class_named(key)
         if kept_model and is_in_a_changed_file(kept_model) {
@@ -637,19 +635,19 @@ func pairs_the_changed_classes(fresh: Model.ProgramModel): Boolean {
         }
         key_index = key_index + 1
     }
-    fallback kept_count == fresh_classes.count()
+    fallback kept_count == fresh_classes.count
     var index = 0
-    while index < fresh_classes.count() {
+    while index < fresh_classes.count {
         var now = fresh_classes[index]
         var kept_skeleton = skeletons[now.key]
-        fallback kept_skeleton
+        fallback kept_skeleton.class == String
         var now_skeleton = skeleton_of(now)
         var private_functions = "func {now.key}._"
         fallback kept_skeleton == now_skeleton or only_adds_private_parts(kept_skeleton, now_skeleton, private_functions)
         index = index + 1
     }
     index = 0
-    while index < fresh_classes.count() {
+    while index < fresh_classes.count {
         var now = fresh_classes[index]
         var kept = high.model.class_named(now.key)
         crash kept
@@ -666,11 +664,11 @@ func pairs_the_changed_classes(fresh: Model.ProgramModel): Boolean {
 # ../../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
 func keep_the_skeletons(model: Model.ProgramModel) {
     var index = 0
-    while index < model.order.count() {
+    while index < model.order.count {
         var class_model = model.order[index]
         var paths = class_model.file.written_paths()
         var path = ""
-        if not paths.is_empty() {
+        if not paths.is_empty {
             path = paths[0].replace("\\", "/")
         }
         if is_program_code(path) {
@@ -684,7 +682,7 @@ func keep_the_skeletons(model: Model.ProgramModel) {
 func classes_of_the_changed(program: Model.ProgramModel): List<Model.ClassModel> {
     var found = List<Model.ClassModel>()
     var index = 0
-    while index < program.order.count() {
+    while index < program.order.count {
         var model = program.order[index]
         if is_in_a_changed_file(model) {
             found.append(model)
@@ -697,7 +695,7 @@ func classes_of_the_changed(program: Model.ProgramModel): List<Model.ClassModel>
 func is_in_a_changed_file(model: Model.ClassModel): Boolean {
     var paths = model.file.written_paths()
     var index = 0
-    while index < paths.count() {
+    while index < paths.count {
         var path = paths[index].replace("\\", "/")
         if changed_paths.contains(path) {
             return true
@@ -710,26 +708,26 @@ func is_in_a_changed_file(model: Model.ClassModel): Boolean {
 # ../../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
 func skeleton_of(model: Model.ClassModel): String {
     var parts = List<String>()
-    parts.append("class {model.key} {model.is_singleton} {model.left_out_attributes.count()}")
-    var bound = model.bound_types.keys()
+    parts.append("class {model.key} {model.is_singleton} {model.left_out_attributes.count}")
+    var bound = model.bound_types.keys
     var bound_text = bound.join(",")
     parts.append(bound_text)
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var shown = type_text(attribute.attribute_type)
         parts.append("var {attribute.name}: {shown}")
         index = index + 1
     }
     index = 0
-    while index < model.declared_functions.count() {
+    while index < model.declared_functions.count {
         var function = model.declared_functions[index]
         var signature = signature_of(function)
         parts.append(signature)
         index = index + 1
     }
     index = 0
-    while index < model.enums.count() {
+    while index < model.enums.count {
         var enumeration = model.enums[index]
         var values = enumeration.described()
         parts.append("enum {enumeration.key} {values}")
@@ -743,13 +741,13 @@ func only_adds_private_parts(kept_skeleton: String, now_skeleton: String, privat
     var kept_lines = kept_skeleton.split("\n")
     var now_lines = now_skeleton.split("\n")
     var index = 0
-    while index < kept_lines.count() {
+    while index < kept_lines.count {
         var kept_line = kept_lines[index]
         fallback now_lines.contains(kept_line) or only_takes_back(kept_line)
         index = index + 1
     }
     index = 0
-    while index < now_lines.count() {
+    while index < now_lines.count {
         var now_line = now_lines[index]
         var is_private = now_line.starts_with("var _") or now_line.starts_with(private_functions)
         fallback kept_lines.contains(now_line) or is_private
@@ -765,7 +763,7 @@ func only_takes_back(kept_line: String): Boolean {
 
 func add_the_new_attributes(kept: Model.ClassModel, now: Model.ClassModel) {
     var index = 0
-    while index < now.declared_attributes.count() {
+    while index < now.declared_attributes.count {
         var attribute = now.declared_attributes[index]
         if not kept.attribute_named(attribute.name) {
             kept.declared_attributes.append(attribute)
@@ -789,18 +787,18 @@ func lays_out_the_new_attributes(): Boolean {
     var host = high.model.reload_host
     crash host
     var index = 0
-    while index < added_attribute_classes.count() {
+    while index < added_attribute_classes.count {
         var key = added_attribute_classes[index]
         var model = high.model.class_named(key)
         crash model
         high.layout.lay_out_to_move(model)
         var described = host.layouts[key]
         mismatch = "the new attributes of {key} do not fit in its running objects"
-        fallback described
+        fallback described.class == String
         var parts = described.split(";")
         var size = high.layout.sizes[key]
-        crash size
-        fallback parts[0] == size.to_string()
+        crash size.class == Integer
+        fallback parts[0] == "{size}"
         index = index + 1
     }
     return true
@@ -819,12 +817,12 @@ func keep_a_default(attribute: Model.AttributeModel) {
 # ../../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
 func note_the_changed_defaults(kept: Model.ClassModel, now: Model.ClassModel) {
     var index = 0
-    while index < now.declared_attributes.count() {
+    while index < now.declared_attributes.count {
         var attribute = now.declared_attributes[index]
         var key = "{now.key}.{attribute.name}"
         var written = default_text(attribute)
         var before = kept_defaults[key]
-        if before and before != written {
+        if before.class == String and before != written {
             var kept_attribute = kept.attribute_named(attribute.name)
             crash kept_attribute
             kept_attribute.declaration = attribute.declaration
@@ -847,7 +845,7 @@ func default_text(attribute: Model.AttributeModel): String {
 func signature_of(function: Model.FunctionModel): String {
     var parameters = List<String>()
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         var shown = type_text(parameter.parameter_type)
         parameters.append("{parameter.name}: {shown}")
@@ -875,12 +873,12 @@ func type_text(of_type: Model.Type): String {
 func pair_the_functions(kept: Model.ClassModel, now: Model.ClassModel) {
     var paired = List<Integer>()
     var index = 0
-    while index < now.declared_functions.count() {
+    while index < now.declared_functions.count {
         var new_function = now.declared_functions[index]
         var signature = signature_of(new_function)
         var kept_index = 0
         var found = false
-        while not found and kept_index < kept.declared_functions.count() {
+        while not found and kept_index < kept.declared_functions.count {
             var old_function = kept.declared_functions[kept_index]
             if not paired.contains(kept_index) and signature_of(old_function) == signature {
                 found = true
@@ -915,7 +913,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     var models = List<Model.FunctionModel>()
     high.built_functions.each(rebuild_a_reader_of_a_changed_default)
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var built = high.built_functions[index]
         var swapped = new_declaration_of(built)
         var is_changed_defaults = built.function.name == "_attribute_defaults" and changed_default_classes.contains(built.function.owner)
@@ -934,13 +932,13 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
         }
         index = index + 1
     }
-    if models.is_empty() and changed_default_classes.is_empty() {
+    if models.is_empty and changed_default_classes.is_empty {
         return nothing_built
     }
     high.built_functions = kept
     var queued = List<String>()
     var queued_index = 0
-    while queued_index < context.queued.count() {
+    while queued_index < context.queued.count {
         var key = context.queued[queued_index]
         if not rebuilt_keys.contains(key) {
             queued.append(key)
@@ -954,11 +952,11 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     notes.forget_the_calls_of(rebuilt_keys)
     var builder = HighIntermediaryRepresentation.Builder(high.model, context.resolver)
     builder.continue_from(high)
-    var first = high.built_functions.count()
+    var first = high.built_functions.count
     changed_default_classes.each(builder.build_defaults)
     var defaults_made = List<HighIntermediaryRepresentation.HighFunction>()
     var built_index = first
-    while built_index < high.built_functions.count() {
+    while built_index < high.built_functions.count {
         var made = high.built_functions[built_index]
         defaults_made.append(made)
         built_index = built_index + 1
@@ -980,7 +978,7 @@ func fill_the_reflection_again(builder: HighIntermediaryRepresentation.Builder, 
     var context = high.context
     var again = List<String>()
     var index = 0
-    while index < context.filled.count() {
+    while index < context.filled.count {
         var known = context.filled[index]
         if describes_a_change(known, changed_calls) {
             again.append(known)
@@ -988,7 +986,7 @@ func fill_the_reflection_again(builder: HighIntermediaryRepresentation.Builder, 
         index = index + 1
     }
     index = 0
-    while index < again.count() {
+    while index < again.count {
         var known = again[index]
         var filled = builder.reflection_filled_again(known)
         if filled {
@@ -996,7 +994,7 @@ func fill_the_reflection_again(builder: HighIntermediaryRepresentation.Builder, 
         }
         index = index + 1
     }
-    reflection_grew = not context.unfilled.is_empty() or not context.waiting.is_empty()
+    reflection_grew = not context.unfilled.is_empty or not context.waiting.is_empty
 }
 
 # ../../../HOT_RELOAD.md#a-reload-refreshes-what-reflection-answers
@@ -1006,7 +1004,7 @@ func refill_if_changed(filled: HighIntermediaryRepresentation.HighFunction) {
     fallback kept_fill_texts[key] != now
     kept_fill_texts[key] = now
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var built = high.built_functions[index]
         if built.function.key() == key {
             high.built_functions[index] = filled
@@ -1020,22 +1018,22 @@ func refill_if_changed(filled: HighIntermediaryRepresentation.HighFunction) {
 # ../../../HOT_RELOAD.md#a-reload-refreshes-what-reflection-answers
 func describes_a_change(known: String, changed_calls: List<String>): Boolean {
     var colon = known.index_of(":")
-    fallback colon
-    var known_length = known.length()
+    fallback colon.class == Integer
+    var known_length = known.length
     var described = known.slice(colon + 1, known_length)
-    fallback described
+    fallback described.class == String
     var base = described
     if base.ends_with("?") {
-        var described_length = described.length()
+        var described_length = described.length
         var sliced_base = described.slice(0, described_length - 1)
-        crash sliced_base
+        crash sliced_base.class == String
         base = sliced_base
     }
     if changed_calls.contains(base) {
         return true
     }
     var index = 0
-    while index < changed_paths.count() {
+    while index < changed_paths.count {
         var path = changed_paths[index]
         var owner = class_of_the_file(path)
         if owner and (base == owner.key or base.starts_with("{owner.key}.")) {
@@ -1048,16 +1046,16 @@ func describes_a_change(known: String, changed_calls: List<String>): Boolean {
 
 # ../../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
 func rebuild_a_reader_of_a_changed_default(built: HighIntermediaryRepresentation.HighFunction) {
-    fallback built.function.declaration and not changed_default_names.is_empty()
+    fallback built.function.declaration and not changed_default_names.is_empty
     fallback not new_declaration_of(built)
     var text = raw_texts[built.function.key()]
-    fallback text
+    fallback text.class == String
     var index = 0
-    while index < changed_default_names.count() {
+    while index < changed_default_names.count {
         var key = changed_default_names[index]
         var parts = key.split(".")
-        var name = parts[parts.count() - 1]
-        crash name
+        var name = parts[parts.count - 1]
+        crash name.class == String
         if not name.starts_with("_") and text.contains(name) {
             var declaration = built.function.declaration
             replaced[place_of(declaration)] = declaration
@@ -1087,7 +1085,7 @@ func keeps_every_reach(rebuilt: List<HighIntermediaryRepresentation.HighFunction
     var differing = List<String>()
     var first_texts = ""
     var index = 0
-    while index < rebuilt.count() {
+    while index < rebuilt.count {
         var built = rebuilt[index]
         var key = built.function.key()
         var is_changed_defaults = built.function.name == "_attribute_defaults" and changed_default_classes.contains(built.function.owner)
@@ -1097,20 +1095,20 @@ func keeps_every_reach(rebuilt: List<HighIntermediaryRepresentation.HighFunction
         }
         var now = masked_text(built)
         var is_same = false
-        if before {
+        if before.class == String {
             is_same = before == now
         }
         if not is_same {
             differing.append(key)
         }
-        if not is_same and first_texts.is_empty() and before {
+        if not is_same and first_texts.is_empty and before.class == String {
             first_texts = "\n{before}\n{now}"
         }
         index = index + 1
     }
     var keys = differing.join(", ")
     mismatch = "{keys}{first_texts}"
-    return differing.is_empty()
+    return differing.is_empty
 }
 
 # ../../../HOT_RELOAD.md#a-reload-asks-again-which-defaults-a-constructor-leaves-out
@@ -1129,20 +1127,20 @@ func keeps_the_left_out_defaults(
     var asking_milliseconds = asking.total('milliseconds')
     defaults_spent = "defaults asked again {asking_milliseconds} ms"
     var differing = difference("which constructors leave defaults out", keys_before, high.trimmed_keys)
-    if not differing.is_empty() {
+    if not differing.is_empty {
         mismatch = "{differing}, so the code that makes their objects must be built again"
         return false
     }
-    var keys = high.left_out_by_constructor.keys()
+    var keys = high.left_out_by_constructor.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var now = high.left_out_by_constructor[key]
-        crash now
+        crash now.class == List<String>
         var now_text = now.join(", ")
         var before_text = ""
         var before = left_out_before[key]
-        if before {
+        if before.class == List<String> {
             before_text = before.join(", ")
         }
         if now_text != before_text {
@@ -1161,7 +1159,7 @@ func built_named(
     key: String,
 ): HighIntermediaryRepresentation.HighFunction? {
     var index = 0
-    while index < built.count() {
+    while index < built.count {
         var function = built[index]
         if function.function.key() == key {
             return function
@@ -1196,7 +1194,7 @@ func keep_the_routines(whole: LowIntermediaryRepresentation.LoweredProgram) {
 # ../../../OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
 func reads_the_live_memory(rebuilt: List<HighIntermediaryRepresentation.HighFunction>): Boolean {
     var index = 0
-    while index < rebuilt.count() {
+    while index < rebuilt.count {
         var built = rebuilt[index]
         var key = built.function.key()
         if key == "Program.live_allocations" or key == "Program.live_bytes" {
@@ -1213,14 +1211,14 @@ func wrote_the_reload(host: Model.ReloadHost, rebuilt: List<HighIntermediaryRepr
     var lowered = lowered_alone(host, rebuilt)
     var unwritten = first_unwritten_call(lowered)
     var called = built_named(high.built_functions, unwritten)
-    while called and rebuilt.count() < high.built_functions.count() {
+    while called and rebuilt.count < high.built_functions.count {
         rebuilt.append(called)
         lowered = lowered_alone(host, rebuilt)
         unwritten = first_unwritten_call(lowered)
         called = built_named(high.built_functions, unwritten)
     }
     mismatch = "the new code calls {unwritten}, which the running program never had"
-    fallback unwritten.is_empty()
+    fallback unwritten.is_empty
     var lowering_finished = clock.now()
     var generator = command_line.plan.windows_generator(lowered)
     answer = outputs.written_reload(high, generator)
@@ -1276,15 +1274,15 @@ func keeps_the_program_facts(
     var reached = mismatch
     crash high.context
     mismatch = "{reached} calls, reads, writes or makes other things than before, and the new code asks what a function does"
-    fallback high.context.facts_asked.count() == facts_count
+    fallback high.context.facts_asked.count == facts_count
     mismatch = "{reached} calls, reads, writes or makes other things than before, and the new code makes a class the program never made"
-    fallback high.context.made_classes.count() == made_count
+    fallback high.context.made_classes.count == made_count
     var old_waits = high.waits
     crash high.assignments
     crash old_waits
     var studies_started = clock.now()
     var studied = StudiedWrites(high.assignments, rebuilt)
-    var taken_before = high.assignments.taken_as_values.count()
+    var taken_before = high.assignments.taken_as_values.count
     var assignments = high.assignments
     assignments.read_again(rebuilt)
     var assigned = clock.now()
@@ -1297,7 +1295,7 @@ func keeps_the_program_facts(
         old_waits.started = started_before
         old_waits.touching = touching_before
         waits = HighIntermediaryRepresentation.Waits(high)
-        if waits.locks_any() {
+        if waits.locks_any {
             waits.find_the_shared_loops(high, assignments)
         }
     }
@@ -1312,10 +1310,10 @@ func keeps_the_program_facts(
     }
     studies_spent = "what calls write {assigning_milliseconds} ms, which functions wait {waiting_milliseconds} ms, {waits_study}"
     var differing = waits_differ(old_waits, waits)
-    if differing.is_empty() {
+    if differing.is_empty {
         differing = studied.grown(taken_before, added_attribute_names)
     }
-    if not differing.is_empty() {
+    if not differing.is_empty {
         mismatch = "{reached} calls, reads, writes or makes other things than before, and {differing}"
         return false
     }
@@ -1330,9 +1328,9 @@ func keeps_what_waits(
     rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
 ): Boolean {
     studies_spent = "a call is deferred"
-    fallback waits.deferred_keys.count() == high.deferred_functions.count()
+    fallback waits.deferred_keys.count == high.deferred_functions.count
     var index = 0
-    while index < rebuilt.count() {
+    while index < rebuilt.count {
         var built = rebuilt[index]
         var key = built.function.key()
         var written = assignments.written_directly_by(key)
@@ -1349,10 +1347,10 @@ func keeps_what_waits(
 func names_a_singleton(attribute_key: String): Boolean {
     fallback not attribute_key.starts_with("[") and attribute_key != "*"
     var parts = attribute_key.split(".")
-    if parts.count() < 2 {
+    if parts.count < 2 {
         return true
     }
-    var last = parts.count() - 1
+    var last = parts.count - 1
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = high.model.class_named(owner_key)
@@ -1377,13 +1375,13 @@ func waits_differ(before: HighIntermediaryRepresentation.Waits, after: HighInter
 }
 
 func found_or(found: String, what: String, before: List<String>, after: List<String>): String {
-    fallback found.is_empty()
+    fallback found.is_empty
     return difference(what, before, after)
 }
 
 func difference(what: String, before: List<String>, after: List<String>): String {
     var index = 0
-    while index < after.count() {
+    while index < after.count {
         var item = after[index]
         if not before.contains(item) {
             return "{what} changed ({item} now)"
@@ -1391,7 +1389,7 @@ func difference(what: String, before: List<String>, after: List<String>): String
         index = index + 1
     }
     index = 0
-    while index < before.count() {
+    while index < before.count {
         var item = before[index]
         if not after.contains(item) {
             return "{what} changed ({item} no longer)"
@@ -1403,9 +1401,9 @@ func difference(what: String, before: List<String>, after: List<String>): String
 
 # ../../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
 func keep_the_trees(symbols: Symbols.SymbolTable) {
-    var paths = symbols.files.keys()
+    var paths = symbols.files.keys
     var index = 0
-    while index < paths.count() {
+    while index < paths.count {
         var path = paths[index]
         var forward = path.replace("\\", "/")
         var tree = symbols.files[path]
@@ -1427,7 +1425,7 @@ func pairs_the_changed_trees(): Boolean {
     fresh_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
     new_functions = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>>()
     var index = 0
-    while index < changed_paths.count() {
+    while index < changed_paths.count {
         var path = changed_paths[index]
         var kept_tree = kept_trees[path]
         fallback kept_tree
@@ -1442,7 +1440,7 @@ func pairs_the_changed_trees(): Boolean {
         index = index + 1
     }
     index = 0
-    while index < changed_paths.count() {
+    while index < changed_paths.count {
         var path = changed_paths[index]
         var tree = fresh_trees[path]
         crash tree
@@ -1452,7 +1450,7 @@ func pairs_the_changed_trees(): Boolean {
         index = index + 1
     }
     index = 0
-    while index < changed_paths.count() {
+    while index < changed_paths.count {
         var path = changed_paths[index]
         var tree = fresh_trees[path]
         crash tree
@@ -1470,10 +1468,10 @@ func pairs_the_changed_trees(): Boolean {
 
 func class_of_the_file(path: String): Model.ClassModel? {
     var index = 0
-    while index < high.model.order.count() {
+    while index < high.model.order.count {
         var model = high.model.order[index]
         var paths = model.file.written_paths()
-        if paths.count() == 1 and paths[0].replace("\\", "/") == path {
+        if paths.count == 1 and paths[0].replace("\\", "/") == path {
             return model
         }
         index = index + 1
@@ -1490,7 +1488,7 @@ func parsed_again(
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    fallback text
+    fallback text.class == String
     return parsed_a_text(path, text, kept_tree, owner)
 }
 
@@ -1506,10 +1504,10 @@ func parsed_a_text(
     var parsing = AbstractSyntaxTree(path, kept_tree.namespace, text)
     var tree = file_reading.tree_of(parsing, false)
     var desugaring = Symbols.Desugaring(symbols)
-    if not gathering.has_found_something() {
+    if not gathering.has_found_something {
         desugaring.run(parsing, tree)
     }
-    if not gathering.has_found_something() {
+    if not gathering.has_found_something {
         var links = Symbols.LinkedFiles(tree)
         var rules = Validators.AbstractSyntaxTree.EveryRule()
         var class_name = owner.file.class_name()
@@ -1519,14 +1517,16 @@ func parsed_a_text(
         take_a_fresh_walk(symbols, walk, class_name)
     }
     gathering.goes_on = false
-    fallback not gathering.has_found_something()
+    fallback not gathering.has_found_something
+    var members = Symbols.WrittenMembers()
+    members.write_into(tree)
     return tree
 }
 
 # ../../../HOT_RELOAD.md#a-compile-server-answers-a-typed-line
 func take_a_fresh_walk(symbols: Symbols.SymbolTable, fresh: AbstractSyntaxTree.Walk, class_name: String) {
     var index = 0
-    while index < symbols.walks.count() {
+    while index < symbols.walks.count {
         var walk = symbols.walks[index]
         if walk.file.path == fresh.file.path {
             symbols.walks[index] = fresh
@@ -1542,7 +1542,7 @@ func take_a_fresh_walk(symbols: Symbols.SymbolTable, fresh: AbstractSyntaxTree.W
 func shape_of(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
     var lines = List<String>()
     var index = 0
-    while index < tree.declarations.count() {
+    while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         var line = shape_line(declaration)
         lines.append(line)
@@ -1569,7 +1569,7 @@ func shape_line(declaration: Compiler.Declaration): String {
 func signature_line(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
     var parameters = List<String>()
     var index = 0
-    while index < declaration.parameters.count() {
+    while index < declaration.parameters.count {
         var parameter = declaration.parameters[index]
         var written_type = "inferred"
         if parameter.declared_type {
@@ -1594,7 +1594,7 @@ func written_type_text(written: Compiler.Type): String {
 func pairs_a_tree(owner: Model.ClassModel, path: String, tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
     var paired = List<Integer>()
     var index = 0
-    while index < tree.declarations.count() {
+    while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
             var kept_index = kept_function_for(owner, path, declaration, paired)
@@ -1612,7 +1612,7 @@ func pairs_a_tree(owner: Model.ClassModel, path: String, tree: AbstractSyntaxTre
         index = index + 1
     }
     index = 0
-    while index < owner.declared_functions.count() {
+    while index < owner.declared_functions.count {
         var function = owner.declared_functions[index]
         var is_from_the_file = function.declaration and function.declaration.path.replace("\\", "/") == path
         fallback not is_from_the_file or paired.contains(index)
@@ -1629,7 +1629,7 @@ func kept_function_for(
 ): Integer {
     var wanted = signature_line(declaration)
     var index = 0
-    while index < owner.declared_functions.count() {
+    while index < owner.declared_functions.count {
         var function = owner.declared_functions[index]
         if function.declaration and not paired.contains(index) {
             var is_from_the_file = function.declaration.path.replace("\\", "/") == path
@@ -1648,14 +1648,14 @@ func note_a_new_function(path: String, declaration: AbstractSyntaxTree.Shapes.De
         new_functions[path] = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
     }
     var noted = new_functions[path]
-    crash noted
+    crash noted.class == List<Compiler.AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>
     noted.append(declaration)
 }
 
 # ../../../HOT_RELOAD.md#a-new-private-function-is-swapped-in
 func read_the_new_functions(owner: Model.ClassModel, path: String) {
     var noted = new_functions[path]
-    fallback noted
+    fallback noted.class == List<Compiler.AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>
     crash high.context
     var reading = NameResolution.Reading(high.context.resolver.state)
     var outer = reading.state.context
@@ -1667,7 +1667,7 @@ func read_the_new_functions(owner: Model.ClassModel, path: String) {
 # ../../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
 func read_the_new_attributes(owner: Model.ClassModel, tree: AbstractSyntaxTree.Shapes.SourceFile) {
     var index = 0
-    while index < tree.declarations.count() {
+    while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
             read_a_new_attribute(owner, declaration)
@@ -1702,7 +1702,7 @@ func read_a_new_attribute(
 
 func take_the_new_defaults(owner: Model.ClassModel, tree: AbstractSyntaxTree.Shapes.SourceFile) {
     var index = 0
-    while index < tree.declarations.count() {
+    while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
             take_a_new_default(owner, declaration)
@@ -1725,7 +1725,7 @@ func take_a_new_default(
     }
     attribute.declaration = declaration
     var before = kept_defaults[key]
-    fallback before and before != written
+    fallback before.class == String and before != written
     changed_default_names.append(key)
     kept_defaults[key] = written
     if not changed_default_classes.contains(owner.key) {

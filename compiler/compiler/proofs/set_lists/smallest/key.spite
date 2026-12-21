@@ -45,13 +45,13 @@ func is_read_from(value: Compiler.Value?, names: List<String>): Boolean {
         return true
     }
     fallback value.class == HighIntermediaryRepresentation.Values.Call
-    if value.arguments.is_empty() {
+    if value.arguments.is_empty {
         fallback value.receiver and value.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
         fallback names.contains(value.receiver.name)
         item = value.receiver.name
         return reads_the_function(value.function)
     }
-    fallback value.arguments.count() == 1
+    fallback value.arguments.count == 1
     if value.receiver {
         fallback value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
     }
@@ -79,11 +79,11 @@ func is_decimal(): Boolean {
 
 # ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
 func reads_the_function(function: Model.FunctionModel): Boolean {
-    if function.parameters.is_empty() {
+    if function.parameters.is_empty {
         is_through_this = true
         element = function.owner
     } else {
-        fallback function.parameters.count() == 1
+        fallback function.parameters.count == 1
         var parameter = function.parameters[0]
         var given = parameter.parameter_type
         fallback given.kind == 'object' and not given.is_nullable
@@ -94,7 +94,7 @@ func reads_the_function(function: Model.FunctionModel): Boolean {
     var built = built_function(wanted)
     fallback built
     var statements = built.body.statements
-    fallback statements.count() == 1
+    fallback statements.count == 1
     var answering = statements[0]
     fallback answering.class == HighIntermediaryRepresentation.Statements.Return
     fallback answering.value
@@ -114,7 +114,7 @@ func reads_the_function(function: Model.FunctionModel): Boolean {
 
 func built_function(wanted: String): HighIntermediaryRepresentation.HighFunction? {
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var function = high.built_functions[index]
         if function.function.key() == wanted {
             return function
@@ -159,10 +159,10 @@ func reads_the_subject(read: HighIntermediaryRepresentation.Values.AttributeRead
 # ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
 func text(): String {
     var named = "{attribute.owner}.{attribute.name}"
-    if not function_key.is_empty() {
+    if not function_key.is_empty {
         named = "{through_mark}{function_key}"
     }
-    if not tie.name.is_empty() {
+    if not tie.name.is_empty {
         named = "{named}{tie_mark}{tie.name}"
     }
     if is_latest {
@@ -173,11 +173,11 @@ func text(): String {
 
 func suffix(): String {
     var named = attribute.name
-    if not function_key.is_empty() {
+    if not function_key.is_empty {
         var plain_key = function_key.replace(".", "_")
         named = "through_{plain_key}"
     }
-    if not tie.name.is_empty() {
+    if not tie.name.is_empty {
         named = "{named}_then_{tie.name}"
     }
     if is_latest {
@@ -194,12 +194,12 @@ func read_from(written: String): Boolean {
         named = written.replace(latest_mark, "")
     }
     var tie_at = named.index_of(tie_mark)
-    if tie_at {
-        var named_length = named.length()
-        var mark_length = tie_mark.length()
+    if tie_at.class == Integer {
+        var named_length = named.length
+        var mark_length = tie_mark.length
         var tie_name = named.slice(tie_at + mark_length, named_length)
         var key_name = named.slice(0, tie_at)
-        fallback tie_name and key_name
+        fallback tie_name.class == String and key_name.class == String
         fallback reads_the_key(key_name)
         return is_broken_by(tie_name)
     }
@@ -215,7 +215,7 @@ func reads_the_key(named: String): Boolean {
     }
     var parts = named.split(".")
     var name = parts.remove_last()
-    crash name
+    crash name.class == String
     var owner = parts.join(".")
     var owning = high.model.class_named(owner)
     fallback owning
@@ -250,7 +250,7 @@ func breaks_ties_with(found: Model.AttributeModel): Boolean {
 
 # ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
 func key_of_an_item(read_item: HighIntermediaryRepresentation.Values.LocalRead): Compiler.Value {
-    if function_key.is_empty() or not expression {
+    if function_key.is_empty or not expression {
         return HighIntermediaryRepresentation.Values.AttributeRead(read_item, attribute)
     }
     return copied(expression, read_item)

@@ -62,7 +62,7 @@ func counts_a_step(): Boolean {
 
 func run_block(block: HighIntermediaryRepresentation.Statements.Block) {
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         fallback not failed and not frame.is_returning
         var statement = block.statements[index]
         run_statement(statement)
@@ -200,7 +200,7 @@ func evaluated(value: Compiler.Value?): Held {
 }
 
 func text_held(text: String): Held {
-    var size = text.length()
+    var size = text.length
     var buffer = HeldObject("Buffer")
     var index = 0
     while index < size {
@@ -209,8 +209,8 @@ func text_held(text: String): Held {
         index = index + 1
     }
     var count: Long = size
-    buffer.held_attributes["item_count"] = numbers.whole_held(count)
-    buffer.held_attributes["_capacity"] = numbers.whole_held(count)
+    buffer.held_attributes["filled_bytes"] = numbers.whole_held(count)
+    buffer.held_attributes["reserved_bytes"] = numbers.whole_held(count)
     var buffer_held = Held('object')
     buffer_held.object = buffer
     var made = HeldObject("String")
@@ -252,7 +252,7 @@ func attribute_read(read: HighIntermediaryRepresentation.Values.AttributeRead): 
 
 func chunks_of(class_key: String): Dictionary<String, List<Compiler.Statement>> {
     var known = default_chunks[class_key]
-    if known {
+    if known.class == Dictionary<String, List<Compiler.Statement>> {
         return known
     }
     var chunks = Dictionary<String, List<Compiler.Statement>>()
@@ -261,7 +261,7 @@ func chunks_of(class_key: String): Dictionary<String, List<Compiler.Statement>> 
     fallback defaults
     var pending = List<Compiler.Statement>()
     var index = 0
-    while index < defaults.body.statements.count() {
+    while index < defaults.body.statements.count {
         var statement = defaults.body.statements[index]
         pending.append(statement)
         if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
@@ -276,12 +276,12 @@ func chunks_of(class_key: String): Dictionary<String, List<Compiler.Statement>> 
 func attribute_default(object: HeldObject, name: String): Held {
     var chunks = chunks_of(object.class_key)
     var chunk = chunks[name]
-    if not chunk {
+    if chunk.class != List<Compiler.Statement> {
         return given_up()
     }
     var caller = frame
     frame = Frame(nothing)
-    var last = chunk.count() - 1
+    var last = chunk.count - 1
     var index = 0
     while index < last {
         var statement = chunk[index]
@@ -304,7 +304,7 @@ func evaluated_list(values: List<Compiler.Value>): List<Held> {
 
 func a_fallback_noted(call: HighIntermediaryRepresentation.Values.Call): Held {
     var arguments = evaluated_list(call.arguments)
-    if call.function.name != "failed" or arguments.count() != 2 {
+    if call.function.name != "failed" or arguments.count != 2 {
         return given_up()
     }
     var streams = arguments[1]
@@ -336,6 +336,10 @@ func function_called(function: Model.FunctionModel, receiver: Held, arguments: L
     }
     var key = function.key()
     var found = built_functions[key]
+    var unguarded = built_functions["{function.owner}._equals_unguarded"]
+    if function.name == "equals" and unguarded {
+        found = unguarded
+    }
     if not found {
         var answer = intrinsics.answer_of(function, receiver, arguments)
         if answer {
@@ -349,9 +353,9 @@ func function_called(function: Model.FunctionModel, receiver: Held, arguments: L
     var caller = frame
     frame = Frame(receiver)
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
-        if index >= arguments.count() {
+        if index >= arguments.count {
             frame = caller
             return given_up()
         }
@@ -370,7 +374,7 @@ func function_called(function: Model.FunctionModel, receiver: Held, arguments: L
 func made_object(made: HighIntermediaryRepresentation.Values.MakeObject): Held {
     var key = made.value_type.name
     var model = program.class_named(key)
-    if not model or not made.foreign_place.is_empty() or made.skips_the_defaults {
+    if not model or not made.foreign_place.is_empty or made.skips_the_defaults {
         return given_up()
     }
     if model.is_singleton {
@@ -429,7 +433,7 @@ func operated(operation: HighIntermediaryRepresentation.Values.MachineOperation)
         }
     }
     var held = first_held(lowest, is_counted)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -501,7 +505,7 @@ func negated(negation: HighIntermediaryRepresentation.Values.Negation): Held {
 
 # ../../../PROOFS.md#a-literal-that-converts-is-a-t
 func decimal_read(type_name: String, arguments: List<Held>): Held {
-    if arguments.is_empty() {
+    if arguments.is_empty {
         return given_up()
     }
     var text = arguments[0]
@@ -573,7 +577,7 @@ func number_room(room: HighIntermediaryRepresentation.Values.NumberRoom): Held {
     var made = evaluated(room.made)
     var number = evaluated(room.number)
     var object = numbers.object_in(made)
-    if failed or not object or room.width > object.bytes.count() {
+    if failed or not object or room.width > object.bytes.count {
         return given_up()
     }
     var is_a_number = number.kind == 'whole' or number.kind == 'decimal'
@@ -613,10 +617,10 @@ func enum_text(asked: HighIntermediaryRepresentation.Values.EnumText): Held {
         return given_up()
     }
     var index = 0
-    while index < asked.enumeration.numbers.count() {
+    while index < asked.enumeration.numbers.count {
         if asked.enumeration.numbers[index] == number.whole {
             var name = asked.enumeration.values[index]
-            if not name {
+            if name.class != String {
                 return given_up()
             }
             return text_held(name)
@@ -634,11 +638,11 @@ func enum_from_text(asked: HighIntermediaryRepresentation.Values.EnumFromText): 
     }
     var written = intrinsics.text_of(object)
     var place = asked.enumeration.values.index_of(written)
-    if not place {
+    if place.class != Integer {
         return Held('absent')
     }
     var number = asked.enumeration.numbers[place]
-    if not number {
+    if number.class != Long {
         return given_up()
     }
     return numbers.whole_held(number)

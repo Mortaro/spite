@@ -87,7 +87,7 @@ func translate_a_decimal_link(
 
 # ../../../OPTIMIZATIONS.md#a-decimal-sum-is-split-into-lanes-only-where-every-partial-sum-is-exact
 func bound_the_sum(accumulator: Integer, is_double: Boolean) {
-    if state.looping.most_trips >= 0 or state.sum_terms.count() > 0 {
+    if state.looping.most_trips >= 0 or state.sum_terms.count > 0 {
         state.failed = true
         return
     }
@@ -119,24 +119,24 @@ func term_fact(term: Integer): Exact {
 }
 
 func settle_the_sum() {
-    if not state.sum_terms.is_empty() {
+    if not state.sum_terms.is_empty {
         var start = state.sum_start
         if start.is_empty or not start.is_known or start.negative_zero {
             state.failed = true
             return
         }
         var exponent = 100000
-        if not start.is_zero() {
+        if not start.is_zero {
             exponent = start.exponent
         }
         var index = 0
-        while index < state.sum_terms.count() {
+        while index < state.sum_terms.count {
             var term = state.sum_terms[index]
             if term.is_empty or not term.is_known {
                 state.failed = true
                 return
             }
-            if not term.is_zero() {
+            if not term.is_zero {
                 exponent = exponent.minimum(term.exponent)
             }
             index = index + 1
@@ -154,7 +154,7 @@ func settle_the_sum() {
         }
         var each: Long = 0
         index = 0
-        while index < state.sum_terms.count() {
+        while index < state.sum_terms.count {
             var counted = state.sum_terms[index]
             if not state.sums.aligns(counted, exponent) {
                 state.failed = true
@@ -192,39 +192,38 @@ func entering_fact(register: Integer, size: Integer): Exact {
     var result = Exact()
     var visited = List<Boolean>()
     var block_index = 0
-    while block_index < state.function.blocks.count() {
+    while block_index < state.function.blocks.count {
         visited.append(false)
         block_index = block_index + 1
     }
     var waiting = List<Integer>()
     var coming = loop_finding.predecessors_of(state.header)
     var index = 0
-    while index < coming.count() {
+    while index < coming.count {
         var from_block = coming[index]
-        crash from_block
         if state.in_path[from_block] != true {
             waiting.append(from_block)
         }
         index = index + 1
     }
     var walked = 0
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         walked = walked + 1
-        var last_index = waiting.count() - 1
+        var last_index = waiting.count - 1
         var block_at = waiting[last_index]
-        crash block_at
+        crash block_at.class == Integer
         waiting.remove_at(last_index)
         if block_at == state.header or state.in_path[block_at] == true or walked > _most_blocks_walked {
-            return state.sums.unknown_fact()
+            return state.sums.unknown_fact
         }
         if visited[block_at] != true {
             visited[block_at] = true
             var found = fact_defined_in(block_at, register, size)
-            if found {
+            if found.class == Exact {
                 result = state.sums.joined_or_taken(result, found)
             } else if block_at == 0 {
                 if register >= state.function.parameter_count {
-                    return state.sums.unknown_fact()
+                    return state.sums.unknown_fact
                 }
                 var parameter = state.sums.decimal_of(state.function_index, register, size)
                 result = state.sums.joined_or_taken(result, parameter)
@@ -235,7 +234,7 @@ func entering_fact(register: Integer, size: Integer): Exact {
         }
     }
     if result.is_empty {
-        return state.sums.unknown_fact()
+        return state.sums.unknown_fact
     }
     return result
 }
@@ -243,7 +242,7 @@ func entering_fact(register: Integer, size: Integer): Exact {
 func fact_defined_in(block_index: Integer, register: Integer, size: Integer): Exact? {
     var block = state.function.blocks[block_index]
     crash block
-    var place = block.instructions.count() - 1
+    var place = block.instructions.count - 1
     while place >= 0 {
         var instruction = block.instructions[place]
         crash instruction

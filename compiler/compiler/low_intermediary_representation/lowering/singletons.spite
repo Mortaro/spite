@@ -184,7 +184,7 @@ func used_after_its_turn(class_key: String): String {
     }
     var order = ExitOrder(state.layout.program, state.waits)
     var cycle = order.cycle_of(class_key)
-    if cycle.count() < 2 {
+    if cycle.count < 2 {
         return kept
     }
     var named = cycle.copy()
@@ -194,12 +194,12 @@ func used_after_its_turn(class_key: String): String {
 }
 
 func singleton_slot_key(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): String {
-    if made.arguments.is_empty() {
+    if made.arguments.is_empty {
         return class_key
     }
     var written = List<String>()
     var index = 0
-    while index < made.arguments.count() {
+    while index < made.arguments.count {
         var argument = made.arguments[index]
         var shown = literal_key_of(argument)
         written.append(shown)
@@ -211,13 +211,14 @@ func singleton_slot_key(class_key: String, made: HighIntermediaryRepresentation.
 
 func literal_key_of(value: Compiler.Value): String {
     if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        return value.number.to_string()
+        return value.number
     }
     if value.class == HighIntermediaryRepresentation.Values.DecimalNumber {
         return value.written
     }
     if value.class == HighIntermediaryRepresentation.Values.TextConstant {
-        return value.text.to_debug()
+        var description = Console.Description()
+        return description.of(value.text)
     }
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
         crash value.converted
@@ -233,7 +234,7 @@ func read_first(this_register: Integer) {
     var read = state.waits.own_reads_of(state.function.key)
     lock_the_singleton()
     var index = 0
-    while index < read.count() {
+    while index < read.count {
         var name = read[index]
         var attribute = attribute_named(name)
         var loaded = values.load_attribute_in(this_register, attribute, name)
@@ -246,12 +247,12 @@ func read_first(this_register: Integer) {
 func attribute_named(name: String): Model.AttributeModel {
     var parts = name.split(".")
     var attribute_name = parts.remove_last()
-    crash attribute_name
+    crash attribute_name.class == String
     var owner_key = parts.join(".")
     var owner = state.layout.program.class_named(owner_key)
     crash owner
     var index = 0
-    while index < owner.declared_attributes.count() {
+    while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
         if attribute.name == attribute_name {
             return attribute
@@ -287,7 +288,7 @@ func lock_a_singleton(class_key: String) {
     var owner_test = LowIntermediaryRepresentation.Instructions.Branch(mine, taken, unowned)
     lowering.emit(owner_test)
     lowering.switch_to(unowned)
-    if state.waits and state.waits.skips_locks_while_idle() {
+    if state.waits and state.waits.skips_locks_while_idle {
         claim_while_idle(slot, thread, trying, taken)
     } else {
         lowering.jump_to(trying)
@@ -530,7 +531,7 @@ func stop_in_a_circle(class_key: String) {
         circle = state.waits.circle_of(class_key)
     }
     var message = "spite: singleton '{class_key}' is asked for while it is being made: a singleton cannot reach itself as it initialises\n"
-    if not circle.is_empty() {
+    if not circle.is_empty {
         message = "spite: singleton {circle}: singletons initialise each other in a circle\n"
     }
     var label = lowering.text_label(message)
@@ -679,7 +680,7 @@ func slot_label_of(class_key: String): Integer {
 func record_label_of(class_key: String): Integer {
     var lowering = FunctionLowering(state)
     var known = state.known_singleton(class_key)
-    if known {
+    if known.class == Integer {
         return known
     }
     var empty = Buffer()

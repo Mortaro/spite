@@ -39,7 +39,7 @@ func add_the_late_fillers(asked: HighIntermediaryRepresentation.Values.Class.OfV
     crash asked.described
     var now = candidates_of(asked.described.value_type)
     var index = 0
-    while index < now.count() {
+    while index < now.count {
         var candidate = now[index]
         if not asked.candidates.contains(candidate) {
             asked.candidates.append(candidate)
@@ -55,7 +55,7 @@ func candidates_of(described_type: Model.Type): List<String> {
     if described_type.kind == 'shape' {
         var fillers = state.context.program.fillers_of(described_type.name)
         var index = 0
-        while index < fillers.count() {
+        while index < fillers.count {
             var filler = fillers[index]
             found.append(filler.name)
             index = index + 1
@@ -64,7 +64,7 @@ func candidates_of(described_type: Model.Type): List<String> {
     }
     var made = fitting.union_model_of(described_type)
     var member_index = 0
-    while member_index < made.members.count() {
+    while member_index < made.members.count {
         var member = made.members[member_index]
         found.append(member.name)
         member_index = member_index + 1
@@ -79,7 +79,7 @@ func every_class(): Compiler.Value {
     var listed = collections.new_list(list_type)
     var keys = classes_of_the_program()
     var key_index = 0
-    while key_index < keys.count() {
+    while key_index < keys.count {
         var key = keys[key_index]
         var described = class_objects.class_object(key)
         collections.append_to(listed, described)
@@ -100,10 +100,10 @@ func classes_of_the_program(): List<String> {
     var shown_names = List<String>()
     var keys_by_shown = Dictionary<String, String>()
     var index = 0
-    while index < state.context.program.order.count() {
+    while index < state.context.program.order.count {
         var model = state.context.program.order[index]
-        var bound = model.bound_types.keys()
-        var is_a_class_of_its_own = bound.is_empty() and not model.is_an_object_literal
+        var bound = model.bound_types.keys
+        var is_a_class_of_its_own = bound.is_empty and not model.is_an_object_literal
         var is_listed = is_a_class_of_its_own or copies.contains(model.key)
         if described_names.is_the_programs(model.file.path, folder_map) and is_listed {
             described_names.insert_in_order(shown_names, model.shown)
@@ -113,10 +113,10 @@ func classes_of_the_program(): List<String> {
     }
     var keys = List<String>()
     var shown_index = 0
-    while shown_index < shown_names.count() {
+    while shown_index < shown_names.count {
         var shown = shown_names[shown_index]
         var key = keys_by_shown[shown]
-        crash key
+        crash key.class == String
         keys.append(key)
         shown_index = shown_index + 1
     }
@@ -160,7 +160,7 @@ func made_anew(): Model.FunctionModel {
 # ../../../../spite_documentation/reflection.md#a-call-built-before-it-runs
 func remake_the_making() {
     fallback state.context.made_anew
-    var described = described_class_count()
+    var described = described_class_count
     fallback described != state.context.made_anew_classes
     var class_type = writing.reflection_type("Spite.Class")
     var made_type = made_anew_type()
@@ -168,10 +168,10 @@ func remake_the_making() {
     remade.body = making_body(class_type, made_type)
 }
 
-func described_class_count(): Integer {
+func get_described_class_count(): Integer {
     var count = 0
     var index = 0
-    while index < state.context.reflected.count() {
+    while index < state.context.reflected.count {
         var known = state.context.reflected[index]
         if known.starts_with("Spite.Class:") {
             count = count + 1
@@ -185,7 +185,7 @@ func making_body(class_type: Model.Type, made_type: Model.Type): HighIntermediar
     var listed = classes_of_the_program()
     var keys = List<String>()
     var index = 0
-    while index < listed.count() {
+    while index < listed.count {
         var listed_key = listed[index]
         var model = state.context.program.class_named(listed_key)
         crash model
@@ -210,33 +210,33 @@ func making_body(class_type: Model.Type, made_type: Model.Type): HighIntermediar
     ]
     var others = List<String>()
     var reflected_index = 0
-    while reflected_index < state.context.reflected.count() {
+    while reflected_index < state.context.reflected.count {
         var reflected = state.context.reflected[reflected_index]
         var other = described_library_class(reflected, keys, plain_names)
-        if other {
+        if other.class == String {
             described_names.insert_in_order(others, other)
         }
         reflected_index = reflected_index + 1
     }
-    state.context.made_anew_classes = described_class_count()
+    state.context.made_anew_classes = described_class_count
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var own = HighIntermediaryRepresentation.Values.ThisRead(class_type)
     var key_index = 0
-    while key_index < keys.count() {
+    while key_index < keys.count {
         var key = keys[key_index]
         var branch = making_branch(own, key, made_type)
         body.statements.append(branch)
         key_index = key_index + 1
     }
     var other_index = 0
-    while other_index < others.count() {
+    while other_index < others.count {
         var other_key = others[other_index]
         var other_branch = making_branch(own, other_key, made_type)
         body.statements.append(other_branch)
         other_index = other_index + 1
     }
     var plain_index = 0
-    while plain_index < plain_names.count() {
+    while plain_index < plain_names.count {
         var plain_name = plain_names[plain_index]
         var plain_model = state.context.program.class_named(plain_name)
         if plain_model {
@@ -254,16 +254,16 @@ func making_body(class_type: Model.Type, made_type: Model.Type): HighIntermediar
 func described_library_class(reflected: String, keys: List<String>, plain_names: List<String>): String? {
     var prefix = "Spite.Class:"
     fallback reflected.starts_with(prefix)
-    var prefix_length = prefix.length()
-    var reflected_length = reflected.length()
+    var prefix_length = prefix.length
+    var reflected_length = reflected.length
     var key = reflected.slice(prefix_length, reflected_length)
-    crash key
+    crash key.class == String
     fallback not keys.contains(key) and not plain_names.contains(key)
     var model = state.context.program.class_named(key)
     fallback model
-    var bound = model.bound_types.keys()
+    var bound = model.bound_types.keys
     var is_a_template = state.context.resolver.monomorphiser.is_a_template(model.file)
-    fallback not model.is_singleton and bound.is_empty() and not is_a_template
+    fallback not model.is_singleton and bound.is_empty and not is_a_template
     return key
 }
 
@@ -279,7 +279,7 @@ func making_branch(own: Compiler.Value, key: String, made_type: Model.Type): Com
     var constructor = state.values.constructor_of(model)
     var takes_nothing = true
     if constructor {
-        takes_nothing = constructor.parameters.is_empty()
+        takes_nothing = constructor.parameters.is_empty
     }
     if key == state.context.program.entry {
         var entered = HighIntermediaryRepresentation.Statements.Stop(
@@ -340,7 +340,7 @@ func made_of_a_class(
 
 # ../../../../spite_documentation/reflection.md#a-call-built-before-it-runs
 func made_anew_type(): Model.Type {
-    var path = ["Console", "Debuggable"]
+    var path = ["Console", "Shown"]
     var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     return state.context.resolver.types.class_type_in(
         path,

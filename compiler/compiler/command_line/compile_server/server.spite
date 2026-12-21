@@ -28,7 +28,7 @@ func asks(): Boolean {
 # ../../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
 func serve() {
     var id = command_line.flags["compile_server"]
-    crash id
+    crash id.class == String
     var launch = Launch(command_line)
     fallback not launch.is_stopped(id)
     launch.watch_the_program_for(id)
@@ -108,7 +108,7 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     outputs.write_the_started_program(kept, low, generator)
     var launch = Launch(command_line)
     var id = command_line.flags["compile_server"]
-    crash id
+    crash id.class == String
     launch.write_the_port(listening_port_now, id)
     var ready_path = command_line.beside_the_executable("development_start")
     launch.write_a_file(ready_path, "ready")
@@ -134,8 +134,8 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var writing_ms = writing.total('milliseconds')
     var digesting_ms = digesting.total('milliseconds')
     var noting_ms = noting.total('milliseconds')
-    var waiting = low.compiled_on_first_call.count()
-    var every = low.lowered_functions.count()
+    var waiting = low.compiled_on_first_call.count
+    var every = low.lowered_functions.count
     var log_path = command_line.beside_the_executable("compile_server.log")
     launch.append_a_line(
         log_path,
@@ -186,7 +186,7 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
     gathering.goes_on = true
     var proven = proofs.run(built)
     gathering.goes_on = false
-    fallback not gathering.has_found_something()
+    fallback not gathering.has_found_something
     var high_passes = command_line.plan.high_passes()
     return high_passes.run(proven)
 }
@@ -194,7 +194,7 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
 # ../../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
 func answers(connection: Tcp.Connection, quick: QuickReload): Boolean {
     var asked = connection.read_line()
-    if asked and asked.starts_with("settled ") {
+    if asked.class == String and asked.starts_with("settled ") {
         var settled = ["settled"]
         write_every_line(connection, settled)
         return true
@@ -202,7 +202,7 @@ func answers(connection: Tcp.Connection, quick: QuickReload): Boolean {
     var launch = Launch(command_line)
     var asked_path = command_line.beside_the_executable("compile_server_asks")
     launch.remove_a_file(asked_path)
-    if not asked or asked == "stop" {
+    if asked.class != String or asked == "stop" {
         connection.close()
         return false
     }
@@ -221,14 +221,14 @@ func answers(connection: Tcp.Connection, quick: QuickReload): Boolean {
         return answered_a_first_call(connection, quick, words)
     }
     var address = words[1]
-    crash address
+    crash address.class == String
     var marker = command_line.beside_the_executable("compile_server_answering")
     if asking == "program" and ended_answering(marker, address) {
         launch.remove_a_file(marker)
         return answered_in_full(connection, address, "the server before this one ended while it answered this question")
     }
     launch.write_a_file(marker, address)
-    quick.takes_the_line = words.count() > 2 and words[2] == "typed"
+    quick.takes_the_line = words.count > 2 and words[2] == "typed"
     gathering.answers_a_question = true
     var goes_on = answered_the_question(connection, quick, words, address)
     gathering.answers_a_question = false
@@ -263,7 +263,7 @@ func answered_about_its_rest(connection: Tcp.Connection, quick: QuickReload, wor
     var launch = Launch(command_line)
     var log_path = command_line.beside_the_executable("compile_server.log")
     var asking = words[0]
-    var keeps_the_build = holds_the_program and quick.keeps_the_build and not kept_build_mark.is_empty()
+    var keeps_the_build = holds_the_program and quick.keeps_the_build and not kept_build_mark.is_empty
     if asking == "ended" {
         if not resting and not keeps_the_build {
             launch.append_a_line(log_path, "ended with its program: it holds other code than the kept build")
@@ -284,10 +284,10 @@ func answered_about_its_rest(connection: Tcp.Connection, quick: QuickReload, wor
         return true
     }
     var said = ""
-    if words.count() > 1 {
+    if words.count > 1 {
         said = words[1]
     }
-    if asking == "quiet" and resting and said == rests.to_string() {
+    if asking == "quiet" and resting and said == "{rests}" {
         if keeps_the_build and still_holds_the_kept_build(launch, log_path) {
             write_the_whole_build(quick, launch, log_path)
         }
@@ -335,7 +335,7 @@ func write_the_whole_build(quick: QuickReload, launch: Launch, log_path: String)
 
 func ends(connection: Tcp.Connection, launch: Launch): Boolean {
     var id = command_line.flags["compile_server"]
-    crash id
+    crash id.class == String
     var stop_path = launch.stop_path_of(id)
     launch.write_a_file(stop_path, id)
     var ending = ["ending"]
@@ -350,8 +350,8 @@ func ended_answering(marker: String, address: String): Boolean {
     var file = File(marker_path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text
-    return text.trim() == address
+    fallback text.class == String
+    return text.trimmed == address
 }
 
 # ../../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
@@ -402,7 +402,7 @@ func answered_the_question(
     var spent = finished - started
     var took = spent.total('milliseconds')
     var first = "nothing"
-    if not told.is_empty() {
+    if not told.is_empty {
         first = told[0]
     }
     var said = told.join(" | ")
@@ -419,11 +419,11 @@ func answered_the_question(
         launch.append_a_line(log_path, "translated {translated}")
         var lowered = quick.lowered_keys.join(", ")
         launch.append_a_line(log_path, "lowered {lowered}")
-        if not quick.first_lowered_change.is_empty() {
+        if not quick.first_lowered_change.is_empty {
             launch.append_a_line(log_path, "first change {quick.first_lowered_change}")
         }
         launch.append_a_line(log_path, "spent {quick.spent}")
-        if quick.studied_again and not quick.studied_again.is_empty() {
+        if quick.studied_again.class == String and not quick.studied_again.is_empty {
             launch.append_a_line(log_path, "studied the program again for {quick.studied_again}")
         }
     }
@@ -433,17 +433,17 @@ func answered_the_question(
         return answered_in_full(connection, address, reason)
     }
     var checks_the_line = asking == "program" and quick.takes_the_line
-    if checks_the_line and not quick.checks.checked_the_line(quick.high, quick.typed_path).is_empty() {
+    if checks_the_line and not quick.checks.checked_the_line(quick.high, quick.typed_path).is_empty {
         return answered_in_full(connection, address, "the checks refuse the typed line")
     }
-    if asking == "program" and goes_on and not quick_call.answer.is_empty() {
+    if asking == "program" and goes_on and not quick_call.answer.is_empty {
         quick_call.write_the_call()
         quick_call.told.each(told.append)
     }
     told.append("end")
     var sends = true
     var index = 0
-    while sends and index < told.count() {
+    while sends and index < told.count {
         var line = told[index]
         sends = connection.write_line(line)
         index = index + 1
@@ -461,12 +461,12 @@ func answered_in_full(connection: Tcp.Connection, address: String, reason: Strin
     first_calls.forget_the_start()
     var launch = Launch(command_line)
     var id = command_line.flags["compile_server"]
-    crash id
+    crash id.class == String
     launch.forget_the_port(id)
     var log_path = command_line.beside_the_executable("compile_server.log")
     var started = clock.now()
     var compiler = program.executable_path()
-    crash compiler
+    crash compiler.class == String
     var words = launch.argument_words()
     var executable = command_line.executable_path().replace("\\", "/")
     words.append("--executable-path={executable}")
@@ -480,13 +480,13 @@ func answered_in_full(connection: Tcp.Connection, address: String, reason: Strin
     var printed = compiling.read_output_as_string()
     var told = List<String>()
     var status = -1
-    if code {
+    if code.class == Integer {
         status = code
     }
     if status != 0 {
         told.append("stopped {status}")
     }
-    if printed {
+    if printed.class == String {
         var printed_lines = printed.split("\n")
         printed_lines.each(told.append)
     }
@@ -508,9 +508,9 @@ func answered_in_full(connection: Tcp.Connection, address: String, reason: Strin
 # ../../../HOT_RELOAD.md#the-program-asks-the-compile-server-itself
 func asks_this_server(words: List<String>): Boolean {
     var id = command_line.flags["compile_server"]
-    crash id
+    crash id.class == String
     var index = 0
-    while index < words.count() {
+    while index < words.count {
         var word = words[index]
         if word.starts_with("id=") {
             return word == "id={id}"
@@ -524,7 +524,7 @@ func asks_this_server(words: List<String>): Boolean {
 func write_every_line(connection: Tcp.Connection, lines: List<String>) {
     var sends = true
     var index = 0
-    while sends and index < lines.count() {
+    while sends and index < lines.count {
         var line = lines[index]
         sends = connection.write_line(line)
         index = index + 1
@@ -546,8 +546,8 @@ func tell_the_checks_after_the_swap(quick: QuickReload, launch: Launch, log_path
         )
         return
     }
-    if refusals.is_empty() {
-        if not quick.refusals_after_the_swap.is_empty() {
+    if refusals.is_empty {
+        if not quick.refusals_after_the_swap.is_empty {
             quick.refusals_after_the_swap = ""
             launch.tell_the_console("spite: the checks after the swap pass again")
         }

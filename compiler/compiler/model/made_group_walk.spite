@@ -42,7 +42,7 @@ func read_the_root(function: FunctionModel) {
     owner_class = function.owner
     function_key = function.key()
     var index = 0
-    while index < declaration.parameters.count() {
+    while index < declaration.parameters.count {
         var parameter = declaration.parameters[index]
         locals.append(parameter.name)
         index = index + 1
@@ -52,12 +52,12 @@ func read_the_root(function: FunctionModel) {
 
 func note_the_classes_reaching() {
     reaching.append(back_class)
-    var keys = classes.keys()
+    var keys = classes.keys
     var grew = true
     while grew {
         grew = false
         var index = 0
-        while index < keys.count() {
+        while index < keys.count {
             var key = keys[index]
             var model = classes[key]
             if model and not reaching.contains(key) and may_reach(model) {
@@ -71,16 +71,16 @@ func note_the_classes_reaching() {
 
 func may_reach(model: ClassModel): Boolean {
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if may_hold(attribute.attribute_type) {
             return true
         }
         index = index + 1
     }
-    var names = model.bound_types.keys()
+    var names = model.bound_types.keys
     index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var bound = model.bound_types[name]
         if bound and may_hold(bound) {
@@ -115,23 +115,23 @@ func value_of_a_type(held: Type): String {
         return "*"
     }
     fallback not model.is_singleton
-    if model.bound_types.count() != 0 {
+    if model.bound_types.count != 0 {
         return "*"
     }
     return held.name
 }
 
 func is_in_the_group(value: String): Boolean {
-    return not value.is_empty() and value != "?"
+    return not value.is_empty and value != "?"
 }
 
 func class_of(value: String): String {
     if not value.starts_with("=") {
         return value
     }
-    var length = value.length()
+    var length = value.length
     var sliced = value.slice(1, length)
-    crash sliced
+    crash sliced.class == String
     return sliced
 }
 
@@ -182,7 +182,7 @@ func read_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement) 
 func read_switch(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement) {
     read(statement.value)
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         read_block(switch_case.body)
         index = index + 1
@@ -251,7 +251,7 @@ func let_go_of(value: String) {
 
 func write_a_name(name: String, value: String) {
     var known = group[name]
-    if known {
+    if known.class == String {
         write_a_name_in_the_group(name, known, value)
         return
     }
@@ -259,7 +259,7 @@ func write_a_name(name: String, value: String) {
         let_go_of(value)
         return
     }
-    if this_class.is_empty() {
+    if this_class.is_empty {
         let_go_of(value)
         return
     }
@@ -353,11 +353,11 @@ func value_found(expression: Compiler.Expression?): String {
 
 func value_of_a_name(name: String): String {
     var known = group[name]
-    if known {
+    if known.class == String {
         return known
     }
     fallback not locals.contains(name)
-    fallback not this_class.is_empty()
+    fallback not this_class.is_empty
     var model = classes[this_class]
     fallback model
     var attribute = model.attribute_named(name)
@@ -396,7 +396,7 @@ func value_of_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpre
 
 func value_of_a_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): String {
     var index = 0
-    while index < text.pieces.count() {
+    while index < text.pieces.count {
         var piece = text.pieces[index]
         keep_out(piece.hole)
         index = index + 1
@@ -445,7 +445,7 @@ func keep_out(expression: Compiler.Expression?) {
 func value_of_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
     var values = List<String>()
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         var value = value_of(argument)
         values.append(value)
@@ -482,7 +482,7 @@ func call_a_name(
         return ""
     }
     var made = constructors[name]
-    if made {
+    if made.class == String {
         return make(made, values)
     }
     var owner = classes[owner_class]
@@ -494,7 +494,7 @@ func call_a_name(
         let_go_of_any(values)
         return ""
     }
-    if not this_class.is_empty() or has_one_in_the_group(values) {
+    if not this_class.is_empty or has_one_in_the_group(values) {
         walk_a_call(call, function, this_class, values)
     }
     return ""
@@ -561,7 +561,7 @@ func walk_a_call(
     values: List<String>,
 ) {
     var is_written = function.is_synthetic or function.is_written_by_the_compiler
-    if is_written or function.is_a_member_template() or function.is_a_walk_copy() {
+    if is_written or function.is_a_member_template() or function.is_a_walk_copy {
         leaves = true
         return
     }
@@ -577,12 +577,12 @@ func walk_a_call(
 
 func note_a_site(key: String, site: String) {
     var known = sites[key]
-    if not known {
+    if known.class != List<String> {
         var made = List<String>()
         sites[key] = made
         known = made
     }
-    crash known
+    crash known.class == List<String>
     fallback not known.contains(site)
     known.append(site)
 }
@@ -628,10 +628,10 @@ func bind_the_parameters(
     values: List<String>,
 ) {
     var index = 0
-    while index < declaration.parameters.count() {
+    while index < declaration.parameters.count {
         var parameter = declaration.parameters[index]
         var value = ""
-        if index < values.count() {
+        if index < values.count {
             value = values[index]
         }
         if parameter.is_variadic {
@@ -648,7 +648,7 @@ func bind_the_parameters(
 
 func let_go_of_any_from(values: List<String>, first: Integer) {
     var index = first
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         let_go_of(value)
         index = index + 1
@@ -673,7 +673,7 @@ func make(class_key: String, values: List<String>): String {
         walk_the_making(model)
     }
     var index = 0
-    while index < model.declared_functions.count() {
+    while index < model.declared_functions.count {
         var function = model.declared_functions[index]
         if function.is_a_constructor() {
             walk_a_function(function, receiver, values, true)

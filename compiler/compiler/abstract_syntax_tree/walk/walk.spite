@@ -65,7 +65,7 @@ func read_statement(statement: Compiler.WrittenStatement) {
         AbstractSyntaxTree.Shapes.Statements.VariableStatement: read_expression(statement.value)
         AbstractSyntaxTree.Shapes.Statements.ReturnStatement: read_expression(statement.value)
     }
-    found.expressions_after = expressions.count()
+    found.expressions_after = expressions.count
 }
 
 func read_assert(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement) {
@@ -94,7 +94,7 @@ func read_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
         read_block(current.then_branch)
         link = current.else_if()
         if link {
-            if opened.is_empty() {
+            if opened.is_empty {
                 outer = holder
             }
             var found = entered_link(current, link)
@@ -103,9 +103,9 @@ func read_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
             read_block(current.else_branch)
         }
     }
-    fallback not opened.is_empty()
-    var count = expressions.count()
-    var index = opened.count() - 1
+    fallback not opened.is_empty
+    var count = expressions.count
+    var index = opened.count - 1
     while index >= 0 {
         var found = opened[index]
         crash found
@@ -148,7 +148,7 @@ func read_case(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase) {
 func read_expression(expression: Compiler.Expression?) {
     fallback expression
     var found = Found.Expression(expression, line, function_name)
-    found.place = expressions.count()
+    found.place = expressions.count
     expressions.append(found)
     switch expression {
         AbstractSyntaxTree.Shapes.Expressions.TextLiteral: expression.pieces.each(read_piece)
@@ -174,7 +174,7 @@ func read_piece(piece: AbstractSyntaxTree.Shapes.Expressions.TextPiece) {
 }
 
 func read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
-    var place_of_the_callee = expressions.count()
+    var place_of_the_callee = expressions.count
     read_expression(call.callee)
     var callee = expressions[place_of_the_callee]
     if callee {
@@ -196,12 +196,12 @@ func read_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
     while link {
         var current = link
         link = null
-        var place_of_the_left = expressions.count()
+        var place_of_the_left = expressions.count
         places_of_the_left.append(place_of_the_left)
         var left = current.left
         if left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
             var found = Found.Expression(left, line, function_name)
-            found.place = expressions.count()
+            found.place = expressions.count
             expressions.append(found)
             links.append(left)
             link = left
@@ -209,19 +209,19 @@ func read_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
             read_expression(left)
         }
     }
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var current = links[index]
         var place_of_the_left = places_of_the_left[index]
         crash current
-        crash place_of_the_left
+        crash place_of_the_left.class == Integer
         read_the_right(current, place_of_the_left)
         index = index - 1
     }
 }
 
 func read_the_right(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, place_of_the_left: Integer) {
-    var place_of_the_right = expressions.count()
+    var place_of_the_right = expressions.count
     read_expression(binary.right)
     fallback is_in_a_crash and is_a_comparison(binary.operator)
     if binary.left {
@@ -257,7 +257,7 @@ func function_named(name: String): AbstractSyntaxTree.Shapes.Declarations.Functi
 # ../../../PROOFS.md#a-write-to-an-object-only-this-function-holds-must-be-read
 func names(name: String): Boolean {
     var index = 0
-    while index < expressions.count() {
+    while index < expressions.count {
         var found = expressions[index]
         if is_the_name(found.expression, name) {
             return true
@@ -270,7 +270,7 @@ func names(name: String): Boolean {
 # ../../../PROOFS.md#a-write-to-an-object-only-this-function-holds-must-be-read
 func assigns(name: String): Boolean {
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var found = statements[index]
         if is_an_assignment_to(found.statement, name) {
             return true

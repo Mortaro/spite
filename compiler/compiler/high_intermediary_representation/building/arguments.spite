@@ -15,7 +15,7 @@ func run_time_arguments_of(
     made: Model.ClassModel,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ): List<Compiler.Expression> {
-    if made.key == "Buffer" and call.arguments.is_empty() {
+    if made.key == "Buffer" and call.arguments.is_empty {
         var no_room = List<Compiler.Expression>()
         var nothing_kept = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('integer_literal', "0")
         no_room.append(nothing_kept)
@@ -26,7 +26,7 @@ func run_time_arguments_of(
 
 func fitted_arguments(function: Model.FunctionModel, written: List<Compiler.Expression>): List<Compiler.Value> {
     var spread = spread_arguments(function, written)
-    if spread {
+    if spread.class == List<Compiler.Value> {
         return spread
     }
     var shown = "{function.owner}.{function.name}"
@@ -35,7 +35,7 @@ func fitted_arguments(function: Model.FunctionModel, written: List<Compiler.Expr
 }
 
 func spread_arguments(function: Model.FunctionModel, written: List<Compiler.Expression>): List<Compiler.Value>? {
-    fallback written.count() == 1
+    fallback written.count == 1
     var only = written[0]
     if only.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
         return spread_of(function, only)
@@ -59,7 +59,7 @@ func spread_by(function: Model.FunctionModel, name: String, written: List<Compil
     var owner = context.current_class
     fallback not owner.function_named(name)
     var index = 0
-    while index < owner.declared_functions.count() {
+    while index < owner.declared_functions.count {
         var template = owner.declared_functions[index]
         var is_singular = template.is_a_member_template() and not values.template_takes_a_plural(template)
         if is_singular and templates.walks_by_the_name(template, name) {
@@ -91,7 +91,7 @@ func spread_over(
     var arguments = List<Compiler.Value>()
     var word = values.walked_word(template)
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         var called_name = template.name.replace(word, parameter.name)
         var made = templates.member_template_of(owner, called_name)
@@ -176,7 +176,7 @@ func arguments_for(
     context.tell(argument_count_answer)
     var desugaring = HighIntermediaryRepresentation.Desugaring.VariadicCalls()
     var plain = desugaring.plain_arguments(parameters, written)
-    var fixed_count = parameters.count()
+    var fixed_count = parameters.count
     var passed_function = Validators.HighIntermediaryRepresentation.PassedFunction.Validator()
     var fitting = Fitting(context, values)
     var index = 0

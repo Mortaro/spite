@@ -35,7 +35,7 @@ func reaches(of_type: Model.Type?): Boolean {
         is_walkable = false
         return false
     }
-    fallback of_type.kind == 'object'
+    fallback of_type.kind == 'object' and of_type.name != "String"
     return class_reaches(of_type.name)
 }
 
@@ -56,7 +56,7 @@ func class_reaches(class_key: String): Boolean {
     visiting.append(class_key)
     var found = false
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if is_walked(attribute) {
             found = true
@@ -67,7 +67,7 @@ func class_reaches(class_key: String): Boolean {
     if element and reaches(element) {
         found = true
     }
-    crash visiting.remove_last()
+    crash visiting.remove_last().class == String
     if found {
         reaching.append(class_key)
     } else {
@@ -108,7 +108,7 @@ func checks_the_walk(class_key: String) {
     }
     fallback not model.function_named(walk_name)
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if is_walked(attribute) and attribute.attribute_type.kind == 'object' {
             checks_the_walk(attribute.attribute_type.name)
@@ -131,7 +131,7 @@ func checks_an_item(element: Model.Type) {
         return
     }
     var index = 0
-    while index < element.members.count() {
+    while index < element.members.count {
         var member = element.members[index]
         if reaches(member) {
             checks_the_walk(member.name)
@@ -151,7 +151,7 @@ func walk_of(class_key: String): Model.FunctionModel? {
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var own_type = model.type_of_an_instance()
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if is_walked(attribute) {
             walk_an_attribute(body, attribute, own_type)
@@ -257,7 +257,7 @@ func walk_an_item(block: HighIntermediaryRepresentation.Statements.Block, elemen
         return
     }
     var index = 0
-    while index < element.members.count() {
+    while index < element.members.count {
         var member = element.members[index]
         if reaches(member) {
             walk_a_member(block, element, member)

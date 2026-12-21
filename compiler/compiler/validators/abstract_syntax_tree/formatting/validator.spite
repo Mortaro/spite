@@ -37,7 +37,7 @@ func check_the_texts(
     var printed = texts_of(read_again)
     var lost = first_text_missing_from(held, printed)
     var gained = first_text_missing_from(printed, held)
-    var kept = not lost and not gained
+    var kept = lost.class != String and gained.class != String
     fallback not kept
     var was = shown(lost)
     var now = shown(gained)
@@ -49,7 +49,7 @@ func check_the_texts(
 func replace_the_texts(written: AbstractSyntaxTree.Shapes.SourceFile, held: List<String>) {
     var walked = AbstractSyntaxTree.Walk(written)
     var index = 0
-    while index < walked.expressions.count() {
+    while index < walked.expressions.count {
         var found = walked.expressions[index]
         crash found.expression
         var replacement = replacements.replacement_of(found.expression)
@@ -71,7 +71,7 @@ func texts_inside(expression: Compiler.Expression): List<String> {
 }
 
 func shown(text: String?): String {
-    if text {
+    if text.class == String {
         return "'{text}'"
     }
     return "nothing"
@@ -81,7 +81,7 @@ func texts_of(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
     var walked = AbstractSyntaxTree.Walk(tree)
     var texts = List<String>()
     var index = 0
-    while index < walked.expressions.count() {
+    while index < walked.expressions.count {
         var found = walked.expressions[index]
         var expression = found.expression
         if expression.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
@@ -96,7 +96,7 @@ func texts_of(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
 func value_of(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): String {
     var values = List<String>()
     var index = 0
-    while index < literal.pieces.count() {
+    while index < literal.pieces.count {
         var piece = literal.pieces[index]
         var value = piece.value()
         values.append(value)
@@ -111,10 +111,10 @@ func value_of(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Strin
 func first_text_missing_from(texts: List<String>, others: List<String>): String? {
     var left = others.copy()
     var index = 0
-    while index < texts.count() {
+    while index < texts.count {
         var text = texts[index]
         var at = left.index_of(text)
-        if not at {
+        if at.class != Integer {
             return text
         }
         left.remove_at(at)

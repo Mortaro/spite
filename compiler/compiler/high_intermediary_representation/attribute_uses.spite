@@ -27,7 +27,7 @@ var loop_depth = 0
 var in_defaults = false
 var defaults = Dictionary<String, HighFunction>()
 var numbers = Dictionary<String, Compiler.Value>()
-var protected_names = ["_buffer", "_length", "item_count", "handle", "address", "context", "_function", "_cell"]
+var protected_names = ["_buffer", "_length", "filled_bytes", "handle", "address", "context", "_function", "_cell"]
 
 func read_the_program(high: HighProgram) {
     crash high.context
@@ -77,13 +77,13 @@ func note_the_numbers_of(model: Model.ClassModel) {
     var found = defaults[model.key]
     fallback found
     var spans = spans_of(model, found.body)
-    fallback spans.count() == model.declared_attributes.count()
+    fallback spans.count == model.declared_attributes.count
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var span = spans[index]
-        crash span
-        if span.count() == 1 and is_never_written(attribute) {
+        crash span.class == List<Compiler.Statement>
+        if span.count == 1 and is_never_written(attribute) {
             note_a_number(attribute, span)
         }
         index = index + 1
@@ -91,14 +91,13 @@ func note_the_numbers_of(model: Model.ClassModel) {
 }
 
 func note_a_number(attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
-    var only = span.first()
-    crash only
-    if only.class == Statements.Assign.Attribute {
-        var is_a_number = only.value.class == Values.WholeNumber or is_a_written_decimal(only.value)
-        if only.value and is_a_number {
+    crash span.first
+    if span.first.class == Statements.Assign.Attribute {
+        var is_a_number = span.first.value.class == Values.WholeNumber or is_a_written_decimal(span.first.value)
+        if span.first.value and is_a_number {
             var key = key_of(attribute)
-            if was_proven_running(key, only.value) {
-                numbers[key] = only.value
+            if was_proven_running(key, span.first.value) {
+                numbers[key] = span.first.value
             }
         }
     }
@@ -124,12 +123,12 @@ func spans_of(model: Model.ClassModel, body: Statements.Block): List<List<Compil
     var unmatched = List<List<Compiler.Statement>>()
     var span = List<Compiler.Statement>()
     var index = 0
-    while index < body.statements.count() {
+    while index < body.statements.count {
         var statement = body.statements[index]
         span.append(statement)
         var closed = closed_attribute(model, statement)
         if closed != "" {
-            var position = spans.count()
+            var position = spans.count
             if not is_the_next(model, position, closed) {
                 return unmatched
             }
@@ -138,7 +137,7 @@ func spans_of(model: Model.ClassModel, body: Statements.Block): List<List<Compil
         }
         index = index + 1
     }
-    if not span.is_empty() {
+    if not span.is_empty {
         return unmatched
     }
     return spans
@@ -248,7 +247,7 @@ func read_an_assignment(name: String, value: Compiler.Value?) {
 
 func spoil_the_local(name: String) {
     var key = held_locals[name]
-    fallback key
+    fallback key.class == String
     add(spoiled, key)
 }
 
@@ -279,7 +278,7 @@ func read_a_shape_write(statement: Statements.Assign.ThroughShape) {
 func note_the_fillers(shape_key: String, member: String, is_a_write: Boolean) {
     var fillers = context.program.fillers_of(shape_key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         note_a_filler(filler, member, is_a_write)
         index = index + 1
@@ -350,7 +349,7 @@ func look_in_a_chain(operation: Values.MachineOperation) {
         next = look_left_link_of(lowest)
     }
     look(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -377,7 +376,7 @@ func write_a_passed_struct(argument: Compiler.Value) {
     var waiting = List<String>()
     waiting.append(argument.value_type.name)
     var done = 0
-    while done < waiting.count() {
+    while done < waiting.count {
         var shape_key = waiting[done]
         write_a_struct(shape_key, waiting)
         done = done + 1
@@ -388,7 +387,7 @@ func write_a_struct(shape_key: String, waiting: List<String>) {
     var shape = context.program.shape_keyed(shape_key)
     crash shape
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         if member.is_an_attribute {
             note_the_fillers(shape.key, member.name, true)
@@ -407,9 +406,8 @@ func note_a_held_field(member: Model.FunctionModel, waiting: List<String>) {
     fallback member.answer.kind == 'object' and member.answer.name.starts_with("DynamicLibrary.")
     var model = context.program.class_named(member.answer.name)
     fallback model
-    var held = model.held_by_c()
-    fallback held
-    var key = key_of(held)
+    fallback model.held_by_c
+    var key = key_of(model.held_by_c)
     add(read_keys, key)
 }
 
@@ -419,7 +417,7 @@ func look_a_value_call(call: Values.Function.ValueCall) {
 }
 
 func look_a_shape_call(call: Values.ShapeCall) {
-    var reads_an_attribute = call.member.is_an_attribute or call.arguments.is_empty()
+    var reads_an_attribute = call.member.is_an_attribute or call.arguments.is_empty
     if reads_an_attribute and not call.member.is_a_function_member {
         note_the_shape_read(call.shape.key, call.member.name)
     }
@@ -431,7 +429,7 @@ func note_the_shape_read(shape_key: String, member: String) {
     var fillers = context.program.fillers_of(shape_key)
     var every_filler_holds_it = true
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         if not holds_the_attribute(filler, member) {
             every_filler_holds_it = false
@@ -474,7 +472,7 @@ func receive_a_read(call: Values.Call, read: Values.AttributeRead) {
 
 func receive_a_local(call: Values.Call, local: Values.LocalRead) {
     var key = held_locals[local.name]
-    fallback key
+    fallback key.class == String
     receiving_calls.append(call)
     receiving_keys.append(key)
 }
@@ -506,7 +504,7 @@ func judge_the_receivers() {
     facts = Building.Facts(context.program, built, no_exclusions)
     var asked = List<String>()
     var index = 0
-    while index < receiving_calls.count() {
+    while index < receiving_calls.count {
         var call = receiving_calls[index]
         var key = call.function.key()
         var is_built = facts.bodies.contains(key)
@@ -515,14 +513,14 @@ func judge_the_receivers() {
         }
         index = index + 1
     }
-    if not asked.is_empty() {
+    if not asked.is_empty {
         facts.study(asked)
     }
     var judged = 0
-    while judged < receiving_calls.count() {
+    while judged < receiving_calls.count {
         var receiving = receiving_calls[judged]
         var receiving_key = receiving_keys[judged]
-        crash receiving_key
+        crash receiving_key.class == String
         if not leaves_its_receiver(receiving) {
             add(spoiled, receiving_key)
         }

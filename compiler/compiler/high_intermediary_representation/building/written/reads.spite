@@ -1,0 +1,36 @@
+# ../../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func read_named(written: Compiler.Expression?, name: String): AbstractSyntaxTree.Shapes.Expressions.MemberExpression? {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        fallback is_named(written.name, name)
+        return written
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback written.arguments.is_empty and written.generic_arguments.is_empty
+    var callee = written.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback is_named(callee.name, name)
+    return callee
+}
+
+# ../../../../../spite_documentation/memory.md#the-buffer
+func is_named(read: String, name: String): Boolean {
+    if read == name {
+        return true
+    }
+    return name == "count" and read == "filled_bytes"
+}
+
+# ../../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func is_a_read(written: Compiler.Expression?): Boolean {
+    var is_a_member = written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return is_a_member or written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+}
+
+# ../../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func reads_a_count(written: Compiler.Expression?): Boolean {
+    var callee = read_named(written, "count")
+    if callee {
+        return true
+    }
+    return false
+}

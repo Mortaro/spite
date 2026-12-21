@@ -34,7 +34,7 @@ func reason_for(site: Site): String {
     var work = reached_from(site.callees, no_arities)
     var rest = rest_of(site)
     var conflict = work.conflict_with(rest)
-    fallback not conflict.is_empty()
+    fallback not conflict.is_empty
     return "what runs after it before its wait ends touches {conflict}, which it touches too"
 }
 
@@ -49,12 +49,12 @@ func rest_of(site: Site): Accesses {
     visited.append(site.holder)
     var pending = List<String>()
     pending.append(site.holder)
-    while not pending.is_empty() {
+    while not pending.is_empty {
         var key = pending.remove_last()
-        crash key
+        crash key.class == String
         var callers = own_callers_of(key)
         var index = 0
-        while index < callers.count() {
+        while index < callers.count {
             var caller = callers[index]
             if not visited.contains(caller) {
                 visited.append(caller)
@@ -75,7 +75,7 @@ func reached_from(roots: List<String>, counts: List<Integer>): Accesses {
     var start = Accesses(program)
     reach.append_all(roots, start.outer_callees)
     var index = 0
-    while index < counts.count() {
+    while index < counts.count {
         var count = counts[index]
         start.value_call_arities.append(count)
         index = index + 1
@@ -90,14 +90,14 @@ func reached_from_an_access(start: Accesses): Accesses {
     var shared = List<String>()
     var kept = List<String>()
     queue_the_callees(start, false, joined, shared, kept)
-    while not shared.is_empty() or not kept.is_empty() {
-        if not kept.is_empty() {
+    while not shared.is_empty or not kept.is_empty {
+        if not kept.is_empty {
             var kept_key = kept.remove_last()
-            crash kept_key
+            crash kept_key.class == String
             visit_a_callee(kept_key, true, joined, seen, shared, kept)
         } else {
             var key = shared.remove_last()
-            crash key
+            crash key.class == String
             visit_a_callee(key, false, joined, seen, shared, kept)
         }
     }
@@ -153,7 +153,7 @@ func queue_the_callees(
 
 func hands_on_what_it_made(summary: Accesses): Boolean {
     var index = 0
-    while index < summary.made_callees.count() {
+    while index < summary.made_callees.count {
         var key = summary.made_callees[index]
         if hands_on_its_object(key) {
             return true
@@ -174,7 +174,7 @@ func hands_on_its_object(key: String): Boolean {
     var summary = summary_of(key)
     var hands = summary.hands_on_this
     var index = 0
-    while index < summary.own_callees.count() and not hands {
+    while index < summary.own_callees.count and not hands {
         var callee = summary.own_callees[index]
         hands = hands_on_its_object(callee)
         index = index + 1
@@ -204,7 +204,7 @@ func summary_of(key: String): Accesses {
 func own_callers_of(key: String): List<String> {
     note_the_own_callers()
     var callers = own_callers[key]
-    if callers {
+    if callers.class == List<String> {
         return callers
     }
     return List<String>()
@@ -215,7 +215,7 @@ func note_the_own_callers() {
     has_own_callers = true
     var keys = reach.reached.copy()
     var index = 0
-    while index < reach.loop_holders.count() {
+    while index < reach.loop_holders.count {
         var holder = reach.loop_holders[index]
         if not keys.contains(holder) {
             keys.append(holder)
@@ -223,7 +223,7 @@ func note_the_own_callers() {
         index = index + 1
     }
     var key_index = 0
-    while key_index < keys.count() {
+    while key_index < keys.count {
         var key = keys[key_index]
         if bodies.contains(key) {
             note_the_own_callees(key)
@@ -235,13 +235,13 @@ func note_the_own_callers() {
 func note_the_own_callees(key: String) {
     var summary = summary_of(key)
     var index = 0
-    while index < summary.own_callees.count() {
+    while index < summary.own_callees.count {
         var callee = summary.own_callees[index]
         if not own_callers.contains(callee) {
             own_callers[callee] = List<String>()
         }
         var callers = own_callers[callee]
-        crash callers
+        crash callers.class == List<String>
         if not callers.contains(key) {
             callers.append(key)
         }
@@ -276,7 +276,7 @@ func summary_of_a_value(value: Compiler.Value?): Accesses {
 
 func walk_block(block: HighIntermediaryRepresentation.Statements.Block?, after: Accesses) {
     fallback block
-    var count = block.statements.count()
+    var count = block.statements.count
     var suffixes = List<Accesses>()
     suffixes.append(after)
     var index = count - 1
@@ -284,7 +284,7 @@ func walk_block(block: HighIntermediaryRepresentation.Statements.Block?, after: 
         var statement = block.statements[index]
         crash statement
         var summary = summary_of_a_statement(statement)
-        var last = suffixes.count() - 1
+        var last = suffixes.count - 1
         var later = suffixes[last]
         crash later
         summary.add(later)
@@ -326,7 +326,7 @@ func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Eva
 
 # ../../../../OPTIMIZATIONS.md#a-started-call-keeps-the-order-of-what-follows-it
 func walk_a_value(statement: Compiler.Statement, value: Compiler.Value?, after: Accesses) {
-    fallback not target_callee.is_empty()
+    fallback not target_callee.is_empty
     var summary = summary_of_a_statement(statement)
     fallback summary.own_callees.contains(target_callee)
     if not is_the_own_call(value) {
@@ -359,7 +359,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If, after: Acc
 }
 
 func note_a_condition(condition: Compiler.Value?, whole: Accesses, after: Accesses) {
-    fallback not target_callee.is_empty()
+    fallback not target_callee.is_empty
     var summary = summary_of_a_value(condition)
     fallback summary.own_callees.contains(target_callee)
     found.add(whole)

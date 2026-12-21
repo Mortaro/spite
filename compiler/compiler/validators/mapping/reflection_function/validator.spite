@@ -30,12 +30,13 @@ func check(walk: AbstractSyntaxTree.Walk, reopened_class: String, library_names:
 }
 
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    fallback function.source == "written"
     var getter = "get_{function.name}"
     fallback reflection_names.contains(function.name) or reflection_names.contains(getter)
     var text = "'{function.name}' is a reflection function of {class_name}, and reflection functions cannot be replaced: a reopening may add functions of its own, so give this one a name the reflection class does not have"
     var problem = Diagnostics.Problem(path, function.line, text)
     problem.class_name = class_name
     problem.function_name = function.name
-    problem.is_among_the_attributes = function.name.is_empty()
+    problem.is_among_the_attributes = function.name.is_empty
     answer.mistakes.append(problem)
 }

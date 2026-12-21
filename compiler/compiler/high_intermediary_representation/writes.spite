@@ -1,6 +1,6 @@
 # ../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
 func undoes(read: NarrowedRead, index: Integer): Boolean {
-    crash read.writes
+    crash read.writes.class == Dictionary<Integer, Compiler.Statement>
     var write = read.writes[index]
     fallback write
     if write.class == Statements.Assign.Attribute {
@@ -22,7 +22,7 @@ func undoes(read: NarrowedRead, index: Integer): Boolean {
 
 # ../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
 func renews_a_list(read: NarrowedRead, index: Integer): Boolean {
-    crash read.writes
+    crash read.writes.class == Dictionary<Integer, Compiler.Statement>
     var write = read.writes[index]
     fallback write
     if write.class == Statements.Assign.Attribute {
@@ -100,7 +100,7 @@ func gather_an_attribute(read: Values.AttributeRead, model: Model.ProgramModel, 
 func gather_a_member(call: Values.ShapeCall, model: Model.ProgramModel, found: List<Model.AttributeModel>) {
     var fillers = model.fillers_of(call.shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         var attribute = Model.AttributeModel(call.member.name, filler.name, call.value_type, null, false)
         found.append(attribute)
@@ -115,11 +115,11 @@ func attribute_a_getter_reads(
     index: Integer,
     attributes: List<Model.AttributeModel>,
 ): Model.AttributeModel? {
-    crash read.writes
+    crash read.writes.class == Dictionary<Integer, Compiler.Statement>
     var write = read.writes[index]
     fallback write
     var attribute_index = 0
-    while attribute_index < attributes.count() {
+    while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
         if writes_the_attribute(write, attribute) {
             return attribute
@@ -141,7 +141,7 @@ func writes_the_attribute(write: Compiler.Statement, attribute: Model.AttributeM
 }
 
 func written_name(read: NarrowedRead, index: Integer): String {
-    crash read.writes
+    crash read.writes.class == Dictionary<Integer, Compiler.Statement>
     var write = read.writes[index]
     crash write
     if write.class == Statements.Assign.Attribute {

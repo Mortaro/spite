@@ -64,16 +64,13 @@ func text_of(described: Model.Type): String {
         return "Dictionary<{key_text}, {value_text}>"
     }
     var shown = outside_its_root(model.shown)
-    if model.function_named("to_buffer") {
-        return "{shown}(to_buffer)"
-    }
     if writing.contains(model.key) {
         return shown
     }
     writing.append(model.key)
     var members = List<String>()
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if is_carried(attribute) {
             var attribute_text = text_of(attribute.attribute_type)
@@ -81,7 +78,7 @@ func text_of(described: Model.Type): String {
         }
         index = index + 1
     }
-    crash writing.remove_last()
+    crash writing.remove_last().class == String
     var joined = members.join(";")
     return "{shown}\{{joined}}"
 }
@@ -98,9 +95,9 @@ func is_carried(attribute: Model.AttributeModel): Boolean {
 
 func enum_text_of(described: Model.Type): String {
     var parts = described.name.split(".")
-    var last = parts.count() - 1
+    var last = parts.count - 1
     var simple = parts[last]
-    crash simple
+    crash simple.class == String
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = context.program.class_named(owner_key)
@@ -117,9 +114,8 @@ func enum_text_of(described: Model.Type): String {
 func values_text_of(made: Model.EnumModel): String {
     var is_numbered = false
     var index = 0
-    while index < made.numbers.count() {
+    while index < made.numbers.count {
         var number = made.numbers[index]
-        crash number
         if number != index {
             is_numbered = true
         }
@@ -143,14 +139,14 @@ func shape_text_of(described: Model.Type): String {
     writing.append(shape.key)
     var members = List<String>()
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         crash member.answer
         var member_text = text_of(member.answer)
         members.append("{member.name}:{member_text}")
         index = index + 1
     }
-    crash writing.remove_last()
+    crash writing.remove_last().class == String
     var joined = members.join(";")
     return "{shown}\{{joined}}"
 }
@@ -163,7 +159,7 @@ func outside_its_root(name: String): String {
 
 func add_text(walked: String) {
     var index = 0
-    while index < walked.length() {
+    while index < walked.length {
         var code: Long = walked.byte_at(index)
         add_code(code)
         index = index + 1

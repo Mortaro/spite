@@ -3,10 +3,9 @@ func check_a_volume(
     context: HighIntermediaryRepresentation.Building.Context,
     arguments: List<Compiler.Value>,
 ): Validators.Answer {
-    var name_value = arguments.first()
-    fallback name_value
-    fallback name_value.class == HighIntermediaryRepresentation.Values.TextConstant
-    var name = name_value.text
+    fallback arguments.first
+    fallback arguments.first.class == HighIntermediaryRepresentation.Values.TextConstant
+    var name = arguments.first.text
     var preloads = context.resolver.state.symbols.preloads
     var volume = preloads.volume_named(name)
     fallback not volume
@@ -21,9 +20,10 @@ func check_a_volume(
 func check_the_reads(preloads: Symbols.Preloads, made: List<String>): Validators.Answer {
     var answer = Validators.Answer()
     var index = 0
-    while index < preloads.volumes.count() {
+    while index < preloads.volumes.count {
         var volume = preloads.volumes[index]
-        var made_as = volume.name.to_debug()
+        var description = Console.Description()
+        var made_as = description.of(volume.name)
         if not made.contains(made_as) {
             var problem = Diagnostics.Problem(
                 volume.preloaded_from,

@@ -25,7 +25,7 @@ func check_a_rewrite(
     name: String,
     refused: Validators.Answer,
 ): Validators.Answer {
-    fallback refused.is_a_mistake()
+    fallback refused.is_a_mistake
     if name == "set_at" {
         var statement = context.block_statements[context.block_index]
         fallback statement and statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
@@ -34,7 +34,7 @@ func check_a_rewrite(
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
     fallback sites.tree_of(context)
     var fixable = Validators.Answer()
-    fixable.fix = "write the operator in place of '{name}' with {call.arguments.count()} arguments"
+    fixable.fix = "write the operator in place of '{name}' with {call.arguments.count} arguments"
     return fixable
 }
 
@@ -52,7 +52,7 @@ func operator_kind(name: String): AbstractSyntaxTree.Tokens.Token.Kind {
         'greater'
     ]
     var position = names.index_of(name)
-    crash position
+    crash position.class == Integer
     var kind = kinds[position]
     crash kind
     return kind
@@ -92,20 +92,20 @@ func refuse_an_operator_name(
     is_on_a_number: Boolean,
 ): Validators.Answer {
     var path = context.path()
-    fallback not context.resolver.state.symbols.generated_texts[path]
-    var written_count = call.arguments.count()
-    fallback function.name == name and function.parameters.count() == written_count
+    var generated_text = context.resolver.state.symbols.generated_texts[path]
+    fallback generated_text.class != String
+    var written_count = call.arguments.count
+    fallback function.name == name and function.parameters.count == written_count
     var operator = operator_written(name, written_count)
-    fallback not operator.is_empty()
-    var first_parameter = function.parameters.first()
-    if first_parameter {
-        var parameter_kind = first_parameter.parameter_type.kind
+    fallback not operator.is_empty
+    if function.parameters.first {
+        var parameter_kind = function.parameters.first.parameter_type.kind
         fallback parameter_kind != 'function'
         fallback name != "equals" or parameter_kind == 'object' or is_on_a_number
     }
     var written_arguments = List<String>()
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         var argument_printer = Printers.Spite.ExpressionPrinter(argument)
         var argument_text = argument_printer.text()
@@ -114,9 +114,8 @@ func refuse_an_operator_name(
     }
     var written = operator_call_written(name, operator, receiver_text, written_arguments)
     var text = "'{name}' is what '{operator}' calls: write '{written}'"
-    var first = written_arguments.first()
-    if name == "equals" and first {
-        text = "{text}, or '{receiver_text} != {first}' for 'not {receiver_text}.equals({first})'"
+    if name == "equals" and written_arguments.first.class == String {
+        text = "{text}, or '{receiver_text} != {written_arguments.first}' for 'not {receiver_text}.equals({written_arguments.first})'"
     }
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     return rules.mistake(context, text)
@@ -126,12 +125,12 @@ func operator_written(name: String, written_count: Integer): String {
     var binary = ["sum", "subtract", "multiply", "divide", "remainder", "equals", "less_than", "greater_than"]
     var operators = ["+", "-", "*", "/", "%", "==", "<", ">"]
     var position = binary.index_of(name)
-    if position and written_count == 1 {
+    if position.class == Integer and written_count == 1 {
         var found = operators[position]
-        crash found
+        crash found.class == String
         return found
     }
-    var is_a_negation = name == "negate" and written_count == 0
+    var is_a_negation = name == "get_negated" and written_count == 0
     if is_a_negation {
         return "-"
     }
@@ -147,16 +146,16 @@ func operator_written(name: String, written_count: Integer): String {
 }
 
 func operator_call_written(name: String, operator: String, receiver: String, arguments: List<String>): String {
-    var first = arguments.first()
-    if not first {
+    var first = arguments.first
+    if first.class != String {
         return "{operator}{receiver}"
     }
     if name == "get_at" {
         return "{receiver}[{first}]"
     }
     if name == "set_at" {
-        var second = arguments.last()
-        crash second
+        var second = arguments.last
+        crash second.class == String
         return "{receiver}[{first}] = {second}"
     }
     return "{receiver} {operator} {first}"

@@ -32,7 +32,7 @@ func runs_to_its_end(
 ): List<HighIntermediaryRepresentation.Values.MakeObject>? {
     var question = question_of(made)
     var known = answered[question]
-    if known {
+    if known.class == List<Compiler.HighIntermediaryRepresentation.Values.MakeObject> {
         return known
     }
     fallback not refused.contains(question)
@@ -77,7 +77,7 @@ func question_of(made: HighIntermediaryRepresentation.Values.MakeObject): String
         question = "{question} skips"
     }
     var index = 0
-    while index < made.arguments.count() {
+    while index < made.arguments.count {
         var argument = made.arguments[index]
         var shown = shown_argument(argument)
         fallback shown != ""
@@ -95,7 +95,7 @@ func shown_argument(argument: Compiler.Value): String {
         return "null"
     }
     if argument.class == HighIntermediaryRepresentation.Values.TextConstant {
-        var length = argument.text.length()
+        var length = argument.text.length
         return "text{length}:{argument.text}"
     }
     var is_a_name = argument.class == HighIntermediaryRepresentation.Values.LocalRead
@@ -223,11 +223,10 @@ func text_of(constant: HighIntermediaryRepresentation.Values.TextConstant): Valu
     var buffer_numbers = meanings.text_buffer_numbers(constant.text)
     hold_the_numbers(buffer, buffer_numbers)
     var storage = Bytes()
-    var written = constant.text.to_buffer()
+    var written: Buffer = constant.text
     var index = 0
-    while index < written.count() {
+    while index < written.filled_bytes {
         var code = written[index]
-        crash code
         var byte = number_of(code)
         var cell = Cell(byte, 1, 1)
         storage.write(index, cell)
@@ -240,12 +239,12 @@ func text_of(constant: HighIntermediaryRepresentation.Values.TextConstant): Valu
 }
 
 func hold_the_numbers(object: Object, held: Dictionary<String, Integer>) {
-    var names = held.keys()
+    var names = held.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var number = held[name]
-        crash number
+        crash number.class == Integer
         object.held_values[name] = number_of(number)
         index = index + 1
     }
@@ -312,7 +311,7 @@ func narrowed(conversion: HighIntermediaryRepresentation.Values.Conversion, inne
     crash conversion.converted
     var bounds = meanings.range_bounds(conversion.converted.value_type, conversion.value_type)
     var index = 0
-    while index < bounds.count() {
+    while index < bounds.count {
         var bound = bounds[index]
         var fits = numbers.compared(bound.comparison, inner.number, bound.limit, bound.compares_signed)
         if not fits and conversion.answers_null_when_it_does_not_fit {
@@ -354,11 +353,11 @@ func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
 }
 
 func a_singleton_used(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
-    if not made.arguments.is_empty() {
+    if not made.arguments.is_empty {
         return failed()
     }
     var index = 0
-    while index < singletons_made.count() {
+    while index < singletons_made.count {
         var known = singletons_made[index]
         if known.value_type.name == made.value_type.name {
             return unknown()
@@ -412,8 +411,8 @@ func shape_called(call: HighIntermediaryRepresentation.Values.ShapeCall): Value 
 
 # ../../../OPTIMIZATIONS.md#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet
 func is_kept_quiet(arguments: List<Value>): Boolean {
-    var streams = arguments.last()
-    fallback streams and arguments.count() == 2
+    var streams = arguments.last
+    fallback streams and arguments.count == 2
     return streams.kind == 'number' and streams.number == 0
 }
 
@@ -642,7 +641,7 @@ func run(key: String, receiver: Object, arguments: List<Value>) {
     depth = depth + 1
     var parameters = function.function.parameters
     var index = 0
-    while index < parameters.count() and index < arguments.count() {
+    while index < parameters.count and index < arguments.count {
         var parameter = parameters[index]
         var argument = arguments[index]
         locals[parameter.name] = argument
@@ -662,7 +661,7 @@ func run(key: String, receiver: Object, arguments: List<Value>) {
 func run_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() and not has_failed and not has_returned {
+    while index < block.statements.count and not has_failed and not has_returned {
         var statement = block.statements[index]
         run_statement(statement)
         index = index + 1

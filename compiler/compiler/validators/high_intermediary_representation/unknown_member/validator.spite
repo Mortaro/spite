@@ -8,7 +8,7 @@ func check_a_function(
 ): Validators.Answer {
     fallback not function
     var advice = advice_for_member(shown, name)
-    if not advice.is_empty() {
+    if not advice.is_empty {
         return mistake(context, advice)
     }
     var article = every_rule.article_of(shown)
@@ -24,7 +24,7 @@ func check_a_member(
     fallback not function
     var shown = context.shown(receiver_type)
     var hole_advice = advice_for_a_hole(context.current_function, name)
-    if not hole_advice.is_empty() {
+    if not hole_advice.is_empty {
         var article = every_rule.article_of(shown)
         return mistake(context, "{article} {shown} has no function '{name}': {hole_advice}")
     }
@@ -32,15 +32,15 @@ func check_a_member(
     if reopening and not function {
         var article = every_rule.article_of(shown)
         var parts = reopening.path.replace("\\", "/").split("/")
-        var file_name = parts.last()
-        crash file_name
+        var file_name = parts.last
+        crash file_name.class == String
         return mistake(
             context,
             "{article} {shown} has no attribute or function '{name}': '{file_name}' is the program's own class '{reopening.namespace}', since a file named like a class of the standard library makes a class of its own; to add '{name}' to {shown}, move that file to '../spite/{file_name}', beside the program's folder, and load that folder with 'load \"../spite\"'",
         )
     }
     var private_advice = advice_for_a_private_function(context, function, receiver_type, name)
-    if not private_advice.is_empty() {
+    if not private_advice.is_empty {
         return mistake(context, private_advice)
     }
     return check_a_function(context, function, shown, name)
@@ -82,7 +82,7 @@ func an_old_reopening(
     fallback library.holds(model.file.path)
     var map = context.resolver.state.symbols.map
     var index = 0
-    while index < map.roots.count() {
+    while index < map.roots.count {
         var root = map.roots[index]
         var held = root.file_named(model.shown)
         if map.makes_a_class(root) and held {
@@ -94,10 +94,10 @@ func an_old_reopening(
 }
 
 func advice_for_a_hole(current: Model.FunctionModel, name: String): String {
-    var binding = current.binding_or_empty()
-    var bound_pattern = binding.pattern_or_empty()
+    var binding = current.binding_or_empty
+    var bound_pattern = binding.pattern_or_empty
     var word = current.bound_parameter()
-    var is_bound = not word.is_empty() and not bound_pattern.pattern.is_empty()
+    var is_bound = not word.is_empty and not bound_pattern.pattern.is_empty
     fallback is_bound and name != bound_pattern.pattern
     var words = name.split("_")
     fallback words.contains(word)
@@ -109,7 +109,7 @@ func advice_for_a_hole(current: Model.FunctionModel, name: String): String {
 func holed(pattern: String, word: String): String {
     var words = pattern.split("_")
     var index = 0
-    while index < words.count() {
+    while index < words.count {
         if words[index] == word {
             words[index] = "<{word}>"
         }
@@ -163,8 +163,10 @@ func check_a_spelling(
 ): Validators.Answer {
     fallback not owner.function_named(callee.name)
     var spelled = spelled_member(owner.shown, callee.name)
-    fallback not spelled.is_empty()
-    fallback owner.function_named(spelled)
+    fallback not spelled.is_empty
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(spelled)
+    fallback owner.function_named(spelled) or owner.function_named(getter_name)
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
     fallback sites.tree_of(context)
     var fixable = Validators.Answer()
@@ -179,14 +181,11 @@ func spelled_member(shown: String, name: String): String {
         return "{name}_case"
     }
     fallback every_rule.is_a_number(shown)
-    if name == "text" {
-        return "to_string"
-    }
     var is_decimal = shown == "Float" or shown == "Double"
     var whole_spellings = ["abs", "min", "max"]
     fallback is_decimal or whole_spellings.contains(name)
     var on_an_angle = angle_function(shown, name)
-    fallback on_an_angle.is_empty()
+    fallback on_an_angle.is_empty
     return maths_spelling(name)
 }
 
@@ -195,7 +194,7 @@ func angle_function(shown: String, name: String): String {
     fallback shown == "Float"
     var spelled = name
     var spelling = maths_spelling(name)
-    if not spelling.is_empty() {
+    if not spelling.is_empty {
         spelled = spelling
     }
     var on_an_angle = ["sine", "cosine", "tangent"]
@@ -207,7 +206,7 @@ func angle_function(shown: String, name: String): String {
 # ../../../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
 func check_a_read_through(shown: String, name: String): Validators.Answer {
     var through = read_through(shown, name)
-    fallback not through.is_empty()
+    fallback not through.is_empty
     var fixable = Validators.Answer()
     fixable.fix = through
     return fixable
@@ -270,18 +269,18 @@ func advice_for_member(shown: String, name: String): String {
         return list_advice(name)
     }
     if shown == "Buffer" and name.starts_with("write_") and not name.ends_with("_at") {
-        var length = name.length()
+        var length = name.length
         var rest = name.slice(6, length)
-        crash rest
+        crash rest.class == String
         return "Buffer has no method '{name}': write '{name}_at(position, value)', or 'append_{rest}(value)' to add at the end"
     }
     if shown.starts_with("Dictionary<") and name.starts_with("remove_where") {
-        return "a Dictionary has no '{name}': its templates work on a copy of its values, so removing from it would change nothing: walk 'keys()' and call 'remove_at(key)' for each key to remove"
+        return "a Dictionary has no '{name}': its templates work on a copy of its values, so removing from it would change nothing: walk 'keys' and call 'remove_at(key)' for each key to remove"
     }
     if shown.starts_with("Vector<") and name == "each" {
-        var shown_length = shown.length()
+        var shown_length = shown.length
         var element = shown.slice(7, shown_length)
-        crash element
+        crash element.class == String
         if element != "String>" {
             return "'each' passes each item to a function, and an item of a Vector is borrowed from it, never passed on: give the item's class a function and call it with a member template, such as 'each_<function>()'"
         }
@@ -301,13 +300,13 @@ func is_a_byte_function(name: String): Boolean {
     var prefixes = ["read_", "append_", "write_"]
     var rest = ""
     var index = 0
-    while index < prefixes.count() {
+    while index < prefixes.count {
         var prefix = prefixes[index]
         if name.starts_with(prefix) {
-            var length = name.length()
-            var prefix_length = prefix.length()
+            var length = name.length
+            var prefix_length = prefix.length
             var sliced_rest = name.slice(prefix_length, length)
-            crash sliced_rest
+            crash sliced_rest.class == String
             rest = sliced_rest
         }
         index = index + 1
@@ -336,20 +335,20 @@ func without_suffix(text: String, suffix: String): String {
     if not text.ends_with(suffix) {
         return text
     }
-    var length = text.length()
-    var suffix_length = suffix.length()
+    var length = text.length
+    var suffix_length = suffix.length
     var sliced = text.slice(0, length - suffix_length)
-    crash sliced
+    crash sliced.class == String
     return sliced
 }
 
 func number_advice(shown: String, name: String): String {
     var on_an_angle = angle_function(shown, name)
-    if not on_an_angle.is_empty() {
-        return "a Float has no function '{name}': an angle is a Radians or a Degrees, and '{on_an_angle}()' is the angle's, so the unit is never guessed: write 'var angle = Radians(value)' and call 'angle.{on_an_angle}()'"
+    if not on_an_angle.is_empty {
+        return "a Float has no function '{name}': an angle is a Radians or a Degrees, and '{on_an_angle}' is the angle's, so the unit is never guessed: write 'var angle = Radians(value)' and read 'angle.{on_an_angle}'"
     }
     if name == "text" {
-        return "{shown} turns into text with 'to_string()', a cast like 'to_integer()': write 'to_string()'"
+        return "{shown} turns into text by its cast to String: write 'var text: String = value', or the hole '\"\{value}\"'"
     }
     var bitwise = [
         "shifted_left"
@@ -370,7 +369,7 @@ func number_advice(shown: String, name: String): String {
     var whole_spellings = ["abs", "min", "max"]
     fallback is_decimal or whole_spellings.contains(name)
     var spelling = maths_spelling(name)
-    fallback not spelling.is_empty()
+    fallback not spelling.is_empty
     return "{shown} has no function '{name}': Spite spells it '{spelling}', since no name is abbreviated"
 }
 
@@ -418,7 +417,7 @@ func maths_spelling(name: String): String {
         "logarithm_base_10"
         "logarithm"
         "ceiling"
-        "truncate"
+        "truncated"
         "absolute"
         "absolute"
         "minimum"
@@ -430,10 +429,11 @@ func maths_spelling(name: String): String {
         "is_finite"
     ]
     var index = 0
-    while index < others.count() {
+    while index < others.count {
         if others[index] == name {
-            crash spellings[index]
-            return spellings[index]
+            var spelling = spellings[index]
+            crash spelling.class == String
+            return spelling
         }
         index = index + 1
     }

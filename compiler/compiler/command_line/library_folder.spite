@@ -12,19 +12,19 @@ var system = "windows"
 # ../../../spite_documentation/compiler.md#where-the-standard-library-comes-from
 func find(flags: Dictionary<String, String>, bare_flags: List<String>, program_folder: String) {
     var target = flags["target_operating_system"]
-    if target and systems.contains(target) {
+    if target.class == String and systems.contains(target) {
         system = target
     }
     var given = flags["standard_library_path"]
-    if given {
+    if given.class == String {
         is_given = true
         written = given
-        is_bare = bare_flags.contains("standard_library_path") or given.is_empty()
+        is_bare = bare_flags.contains("standard_library_path") or given.is_empty
         folder = resolved(given, program_folder)
     } else {
         folder = "{library.name}:/"
     }
-    fallback not is_bare and not folder.is_empty()
+    fallback not is_bare and not folder.is_empty
     exists = holds_a_folder("{folder}/")
     fallback exists
     if not holds_a_folder("{folder}/common") {
@@ -38,11 +38,11 @@ func resolved(given: String, program_folder: String): String {
     var written_path: Path? = given
     fallback written_path
     if written_path.is_rooted {
-        return written_path.to_string()
+        return written_path
     }
     var joined: Path? = "{program_folder}/{given}"
     crash joined
-    return joined.to_string()
+    return joined
 }
 
 func holds_a_folder(path: String): Boolean {

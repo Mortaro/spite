@@ -140,7 +140,7 @@ func raise_the_first_threads_stack_limit() {
 func emit_the_routines() {
     var names = List<String>()
     var index = 0
-    while index < state.import_fixups.count() {
+    while index < state.import_fixups.count {
         var fixup = state.import_fixups[index]
         if not names.contains(fixup.target) {
             names.append(fixup.target)
@@ -148,7 +148,7 @@ func emit_the_routines() {
         index = index + 1
     }
     index = 0
-    while index < state.library_imports.count() {
+    while index < state.library_imports.count {
         var library_name = state.library_imports[index]
         if not names.contains(library_name) {
             names.append(library_name)
@@ -158,7 +158,7 @@ func emit_the_routines() {
     if state.carries_every_routine {
         var every = every_routine()
         index = 0
-        while index < every.count() {
+        while index < every.count {
             var routine = every[index]
             if not names.contains(routine) {
                 names.append(routine)
@@ -176,7 +176,7 @@ func emit_the_routines() {
 # ../../../ARCHITECTURE.md#the-linux-target
 func every_routine(): List<String> {
     var bodies = simple_bodies()
-    var every = bodies.keys()
+    var every = bodies.keys
     var written = written_routines()
     written.each(every.append)
     return every
@@ -184,7 +184,7 @@ func every_routine(): List<String> {
 
 # ../../../ARCHITECTURE.md#the-targets
 func emit_the_carried_functions() {
-    var library_bytes = "kernel".to_buffer()
+    var library_bytes: Buffer = "kernel"
     library_bytes.append(0)
     c_library_label = text_label(library_bytes)
     var bodies = Dictionary<String, String>()
@@ -193,24 +193,24 @@ func emit_the_carried_functions() {
     bodies["strlen"] = "31 C0 80 3C 07 00 74 05 48 FF C0 EB F5 C3"
     bodies["exit"] = "B8 E7 00 00 00 0F 05"
     bodies["_exit"] = "B8 E7 00 00 00 0F 05"
-    var system_calls = system_call_numbers.keys()
+    var system_calls = system_call_numbers.keys
     var call_index = 0
-    while call_index < system_calls.count() {
+    while call_index < system_calls.count {
         var call_name = system_calls[call_index]
         var number = system_call_numbers[call_name]
-        crash call_name and number
+        crash number.class == Integer
         bodies[call_name] = system_call_body(number)
         carried_names.append(call_name)
         call_index = call_index + 1
     }
     var index = 0
-    while index < carried_names.count() {
+    while index < carried_names.count {
         var name = carried_names[index]
         encoder.align_to(16)
         var carried_at = encoder.position()
         carried_offsets.append(carried_at)
         emit_a_carried_body(name, bodies)
-        var name_bytes = name.to_buffer()
+        var name_bytes: Buffer = name
         name_bytes.append(0)
         var label = text_label(name_bytes)
         carried_name_labels.append(label)
@@ -241,7 +241,7 @@ func hexadecimal_byte(value: Integer): String {
     var digits = "0123456789ABCDEF"
     var high_digit = digits.slice(value / 16, value / 16 + 1)
     var low_digit = digits.slice(value % 16, value % 16 + 1)
-    crash high_digit and low_digit
+    crash high_digit.class == String and low_digit.class == String
     return "{high_digit}{low_digit}"
 }
 
@@ -251,7 +251,7 @@ func emit_a_carried_body(name: String, bodies: Dictionary<String, String>) {
         return
     }
     var body = bodies[name]
-    crash body
+    crash body.class == String
     code(body)
 }
 
@@ -273,11 +273,11 @@ func emit_the_function_finding() {
     var in_a_shared_object = encoder.jump_if(_jump_if_not_equal)
     var found_jumps = List<Integer>()
     var index = 0
-    while index < carried_names.count() {
+    while index < carried_names.count {
         var label = carried_name_labels[index]
         var offset = carried_offsets[index]
-        crash label
-        crash offset
+        crash label.class == Integer
+        crash offset.class == Integer
         at_label("48 8D 3D", label)
         code("48 89 D6")
         call_at(comparing_routine)
@@ -327,7 +327,7 @@ func call_at(routine: Integer) {
 
 func text_label(bytes: Buffer): Integer {
     state.program.data.append(bytes)
-    var label = state.program.data.count() - 1
+    var label = state.program.data.count - 1
     state.program.constant_labels[label] = true
     return label
 }
@@ -335,7 +335,7 @@ func text_label(bytes: Buffer): Integer {
 # ../../../ARCHITECTURE.md#the-linux-target
 func carried(): List<String> {
     var every = ["write", "isatty", "strlen", "exit", "_exit", "c_thread_makers"]
-    var system_calls = system_call_numbers.keys()
+    var system_calls = system_call_numbers.keys
     system_calls.each(every.append)
     return every
 }
@@ -343,7 +343,7 @@ func carried(): List<String> {
 # ../../../ARCHITECTURE.md#the-linux-target
 func answers(name: String): Boolean {
     var simple = simple_body(name)
-    if simple {
+    if simple.class == String {
         return true
     }
     var written = written_routines()
@@ -399,7 +399,7 @@ func emit_a_routine(name: String) {
 
 func emit_the_body(name: String) {
     var simple = simple_body(name)
-    if simple {
+    if simple.class == String {
         code(simple)
     } else if name == "LoadLibraryA" {
         emit_the_library_opening()
@@ -722,7 +722,7 @@ func emit_the_fault_listening() {
     code("48 89 44 24 10 48 C7 44 24 18 00 00 00 00")
     var signals = ["0B", "07", "08", "04"]
     var index = 0
-    while index < signals.count() {
+    while index < signals.count {
         var signal = signals[index]
         code("BF {signal} 00 00 00 48 89 E6 31 D2 41 BA 08 00 00 00 B8 0D 00 00 00 0F 05")
         index = index + 1
@@ -1047,7 +1047,7 @@ func emit_the_unwinding() {
 # ../../../ARCHITECTURE.md#the-linux-target
 func resumable_table(): Integer {
     var room = Buffer()
-    var count = state.resumable_starts.count()
+    var count = state.resumable_starts.count
     append_a_dword(room, count)
     append_a_dword(room, 0)
     var index = 0
@@ -1055,14 +1055,14 @@ func resumable_table(): Integer {
         var start = state.resumable_starts[index]
         var end = state.resumable_ends[index]
         var outgoing = state.resumable_rooms[index]
-        crash start and end and outgoing
+        crash start.class == Integer and end.class == Integer and outgoing.class == Integer
         append_a_dword(room, start)
         append_a_dword(room, end)
         append_a_dword(room, outgoing)
         index = index + 1
     }
     state.program.data.append(room)
-    var label = state.program.data.count() - 1
+    var label = state.program.data.count - 1
     state.program.constant_labels[label] = true
     return label
 }
@@ -1072,7 +1072,7 @@ func append_a_dword(room: Buffer, value: Integer) {
     var index = 0
     while index < 4 {
         var low: Byte? = rest % 256
-        crash low
+        crash low.class == Byte
         room.append(low)
         rest = rest / 256
         index = index + 1
@@ -1109,12 +1109,12 @@ func write_the_backslashes(copying: Integer) {
 
 func write_and_leave(text: String) {
     var message = "spite: {text}\n"
-    var bytes = message.to_buffer()
+    var bytes: Buffer = message
     state.program.data.append(bytes)
-    var label = state.program.data.count() - 1
+    var label = state.program.data.count - 1
     state.program.constant_labels[label] = true
     at_label("48 8D 35", label)
-    var length = bytes.count()
+    var length = bytes.filled_bytes
     code("BA")
     encoder.dword(length)
     code("BF 02 00 00 00 B8 01 00 00 00 0F 05 BF 01 00 00 00 B8 E7 00 00 00 0F 05")
@@ -1123,19 +1123,19 @@ func write_and_leave(text: String) {
 func constant_label(text: String): Integer {
     var room = Buffer()
     var index = 0
-    var count = text.length()
+    var count = text.length
     while index + 1 < count {
         var high_code = text.byte_at(index)
         var low_code = text.byte_at(index + 1)
         var high = digit_of(high_code)
         var low = digit_of(low_code)
         var value: Byte? = high * 16 + low
-        crash value
+        crash value.class == Byte
         room.append(value)
         index = index + 3
     }
     state.program.data.append(room)
-    var label = state.program.data.count() - 1
+    var label = state.program.data.count - 1
     state.program.constant_labels[label] = true
     return label
 }
@@ -1148,12 +1148,12 @@ func zeroed_label(size: Integer): Integer {
         index = index + 1
     }
     state.program.data.append(room)
-    return state.program.data.count() - 1
+    return state.program.data.count - 1
 }
 
 func code(text: String) {
     var index = 0
-    var count = text.length()
+    var count = text.length
     while index + 1 < count {
         var high_code = text.byte_at(index)
         var low_code = text.byte_at(index + 1)

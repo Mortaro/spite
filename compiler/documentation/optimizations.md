@@ -35,7 +35,7 @@ func first_of(rows: List<Integer>, at: Integer): Integer {
 
 func second_of(rows: List<Integer>, at: Integer): Integer {
     var found = rows[at]
-    crash found
+    crash found.class == Integer
     return found
 }
 ```
@@ -750,7 +750,7 @@ program where no function keeps a text's `Buffer` (none stores, answers or retai
 `return`, or handed to a call that keeps it, a text in a program that hands a text's `Buffer` out, and a text in a
 function that waits. There it is a heap text made in one block, exactly as before. A text longer than 47 bytes is
 made on the heap even where it could live in the frame. A foreign call handed a text in the frame reads its bytes
-where they are, as it reads a heap text's, and `to_buffer()` copies them into a `Buffer` of its own.
+where they are, as it reads a heap text's, and `Buffer(from: text)` copies them into a `Buffer` of its own.
 
 **What a program can observe:** fewer allocations under `--debug-memory`, `program.live_allocations()` and
 `program.live_bytes()`, and the time. Text, comparisons, hashing and every function on `String` answer the same.
@@ -1034,7 +1034,7 @@ overlap end as the loop leaves them; the compiler's own copies of whole objects,
 run backwards when the target is after the source. A loop of that shape is one that reads one byte of a buffer at
 a start plus the index, writes it to a buffer at a start plus the index, and steps the index by one up to an end,
 where the buffers, the starts and the end are names the loop does not assign. `String`'s `_append_text`, `slice`, `sum`,
-`replace`, `split`, `trim`, `to_buffer`, `upper_case` and `lower_case`, and `Buffer`'s `append_buffer`, `copy`,
+`replace`, `split`, `trim`, `Buffer(from: text)`, `upper_case` and `lower_case`, and `Buffer`'s `append_buffer`, `copy`,
 `read_buffer_at` and `read_string_at` are each one copy per run instead of a call per byte. `equals`, `starts_with`, `ends_with`,
 `contains`, `index_of`, `split` and `replace` compare eight bytes at a time (one 64-bit load from each side), and
 look for a match only where the first byte matches. A number's `to_string()` counts its digits, makes room once
@@ -2857,8 +2857,8 @@ bytes are ever used, the buffer starts with those, and it never starts one large
 **When it applies:** to a local made by `Buffer(n)` with `n` a number, declared once and outside every loop, never
 assigned again, whose every read is a call of its own on it: appends of one number (`append`, `append_integer_little_endian`
 and the like, each adding as many bytes as the number's class holds, read from its `set_this`), made outside every
-loop, and functions that read or write only bytes already appended (`count`, `get_at`, `set_at`, the `read_` and
-`write_` functions, `truncate`, `clear`, `copy`). The bytes appended in all are its start, when they are fewer than
+loop, its `filled_bytes`, and functions that read or write only bytes already appended (`is_empty`, `get_at`, `set_at`,
+the `read_` and `write_` functions, `truncate`, `clear`, `copy`, `slice`). The bytes appended in all are its start, when they are fewer than
 `n`. A start that fits the room inside the buffer (48 bytes) then needs no block at all
 ([a buffer that never leaves its function lives in the frame](#a-buffer-that-never-leaves-its-function-lives-in-the-frame)).
 
@@ -4353,7 +4353,7 @@ func half_of(value: Float): Float {
 `divide` reads both operands with `get_this()`, and each read is the register that holds the number. Before, every
 `get_this()` allocated a `Buffer` of four bytes, stored the number in it and loaded it again, so every library
 function of a number (`sum`, `minimum`, `to_string`, `bits`, the maths) paid an allocation per operand. When it does
-not apply: a read at another offset or of another width, and `to_buffer()`, which still copies the bytes into a
+not apply: a read at another offset or of another width, and `Buffer(from: value)`, which still copies the bytes into a
 `Buffer` the caller keeps. What a user can observe: the time, and no allocation under `--debug-memory`.
 
 ## The stack guard is a call of the system
@@ -5468,7 +5468,7 @@ func count_words(words: List<String>): Dictionary<String, Integer> {
     while index < words.count() {
         var word = words[index]
         var seen = counts[word]
-        if seen {
+        if seen.class == Integer {
             counts[word] = seen + 1
         } else {
             counts[word] = 1
@@ -6198,7 +6198,8 @@ runs. The proof records which classes and attributes the passes write through th
 driver first calls `<function>$band<n>$held_alone(start, end, ...)`, which walks every item, and everything
 reachable from it along attributes and list items that can lead to what is written, and asks that each object is
 held exactly once (`_item_held_once`, `_is_held_once`, one load each). Any object held twice runs the whole loop in
-order. Only what can lead to a write is walked: a pass that writes only its blocks never walks the instructions.
+order. Only what can lead to a write is walked: a pass that writes only its blocks never walks the instructions, and a
+text is never walked into, since no pass writes inside one (its word tables lead back to texts without end).
 Every class that walk would visit is read before any walk is built, so a loop whose walk would have to follow an
 attribute it cannot walk (a union or a function value) runs in order instead.
 
@@ -7149,6 +7150,8 @@ access runs them. A setter that only stores its parameter and a getter that only
 or one the class writes that way (a template's too), are compiled as the plain write and read of the field, and
 `attributes["x"].value` with a name known while compiling is the plain field as well (no `Spite.Attribute` is made).
 A compiler-written accessor is made as a small function only where a `Spite.Call` runs it, and inlined like any other.
+A program none of whose files writes `.wrappers.append(` wraps nothing, so its accessors are inlined; one that does
+keeps every accessor a call, so a wrapper appended to it runs.
 A lookup by a name known while compiling (`Watched.functions["set_{name}"]` in a walk) held in a `var` that only an
 `if` and a `Spite.Call` read is never made at run time: the `if` keeps one branch and the call is direct.
 

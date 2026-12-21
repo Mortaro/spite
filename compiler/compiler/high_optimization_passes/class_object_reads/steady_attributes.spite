@@ -20,7 +20,7 @@ func note_the_program(high_program: HighIntermediaryRepresentation.HighProgram) 
     spoiled = Dictionary<String, Boolean>()
     shape_members = Dictionary<String, Boolean>()
     skipping_owners = Dictionary<String, Boolean>()
-    var shapes = high.model.shapes.values()
+    var shapes = high.model.shapes.values
     shapes.each(note_a_shape)
     high.built_functions.each(note_a_function)
 }
@@ -45,7 +45,7 @@ func object_read_by(
     fallback not spoiled.contains(key) and not shape_members.contains(attribute.name)
     fallback not skipping_owners.contains(attribute.owner)
     var written = default_writes[key]
-    fallback written and written == defaults_counts[attribute.owner]
+    fallback written.class == Integer and written == defaults_counts[attribute.owner]
     return objects[key]
 }
 
@@ -54,7 +54,7 @@ func note_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     var owner = function.function.owner
     if is_a_defaults_function(function.function) {
         var counted = defaults_counts[owner]
-        if counted {
+        if counted.class == Integer {
             defaults_counts[owner] = counted + 1
         } else {
             defaults_counts[owner] = 1
@@ -62,7 +62,7 @@ func note_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     }
     var is_escaped = false
     var index = 0
-    while index < function.body.statements.count() {
+    while index < function.body.statements.count {
         var statement = function.body.statements[index]
         var is_a_default = is_a_default_write(statement)
         if is_a_default and statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
@@ -107,7 +107,7 @@ func note_a_default(written: HighIntermediaryRepresentation.Statements.Assign.At
         objects[key] = object
     }
     var count = default_writes[key]
-    if count {
+    if count.class == Integer {
         default_writes[key] = count + 1
     } else {
         default_writes[key] = 1

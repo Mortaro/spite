@@ -267,8 +267,8 @@ func write_a_label(label: Integer) {
     var fixup = Generators.X64.Fixup(at, "", label)
     state.data_fixups.append(fixup)
     var bytes = state.program.data[label]
-    crash bytes
-    var length = bytes.count()
+    crash bytes.class == Buffer
+    var length = bytes.filled_bytes
     encoder.move_small_immediate(encoder.rdx, length)
     fixups.call_routine(state.text_writer)
 }
@@ -293,14 +293,14 @@ func stop_with_pieces(texts: List<String>, numbers: List<Integer>, signed_number
     keep_the_numbers(numbers)
     gate_the_crash()
     var index = 0
-    while index < texts.count() {
+    while index < texts.count {
         var piece = texts[index]
         var label = label_of_text(piece)
         write_a_label(label)
-        if index < numbers.count() {
+        if index < numbers.count {
             var number = numbers[index]
             var sign = signed_numbers[index]
-            crash sign
+            crash sign.class == Integer
             write_a_number(number, sign == 1)
         }
         index = index + 1
@@ -311,9 +311,8 @@ func stop_with_pieces(texts: List<String>, numbers: List<Integer>, signed_number
 # ../../../OPTIMIZATIONS.md#a-value-leaves-a-scratch-register-only-around-a-call
 func keep_the_numbers(numbers: List<Integer>) {
     var index = 0
-    while index < numbers.count() {
+    while index < numbers.count {
         var number = numbers[index]
-        crash number
         var home = state.allocation.answers.home_of(number)
         if state.allocation.answers.is_a_volatile_home(home) {
             var frame_slot = state.allocation.answers.frame_slot_of(number)
@@ -324,18 +323,18 @@ func keep_the_numbers(numbers: List<Integer>) {
 }
 
 func label_of_text(text: String): Integer {
-    var bytes = text.to_buffer()
+    var bytes: Buffer = text
     state.program.data.append(bytes)
-    var label = state.program.data.count() - 1
+    var label = state.program.data.count - 1
     state.program.constant_labels[label] = true
     return label
 }
 
 func stop_with(text: String, line: Integer) {
     var message = "spite: {text} in {state.current_key} at line {line}\n"
-    var bytes = message.to_buffer()
+    var bytes: Buffer = message
     state.program.data.append(bytes)
-    var label = state.program.data.count() - 1
+    var label = state.program.data.count - 1
     state.program.constant_labels[label] = true
     load_message(label)
 }
@@ -345,8 +344,8 @@ func load_message(label: Integer) {
     var fixup = Generators.X64.Fixup(at, "", label)
     state.data_fixups.append(fixup)
     var bytes = state.program.data[label]
-    crash bytes
-    var length = bytes.count()
+    crash bytes.class == Buffer
+    var length = bytes.filled_bytes
     encoder.move_small_immediate(encoder.rdx, length)
     var call_at = encoder.call_relative()
     var stop_fixup = Generators.X64.Fixup(call_at, "", 0)

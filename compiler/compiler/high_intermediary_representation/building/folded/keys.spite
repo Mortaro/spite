@@ -61,13 +61,13 @@ func read_live(place: String, shown_place: String) {
 }
 
 func reads_a_key_map(function: Model.FunctionModel): Boolean {
-    var binding = function.binding_or_empty()
-    var bound_pattern = binding.pattern_or_empty()
-    fallback not function.bound_parameter().is_empty() and not bound_pattern.binds_a_function_declaration
+    var binding = function.binding_or_empty
+    var bound_pattern = binding.pattern_or_empty
+    fallback not function.bound_parameter().is_empty and not bound_pattern.binds_a_function_declaration
     var owner = context.program.class_named(function.owner)
     fallback owner
     var index = 0
-    while index < owner.declared_attributes.count() {
+    while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
         if is_a_key_map(attribute.attribute_type) {
             return true
@@ -103,7 +103,7 @@ func is_folded(written: Compiler.Expression?): Boolean {
 
 func is_written_out(literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral): Boolean {
     var index = 0
-    while index < literal.pairs.count() {
+    while index < literal.pairs.count {
         var pair = literal.pairs[index]
         fallback is_a_written_out_pair(pair)
         index = index + 1
@@ -122,15 +122,15 @@ func names_an_attribute(written: Compiler.Expression?): Boolean {
     if written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
         var listed = written.target
         var symbol = values.key_name_of(written.index)
-        if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and symbol {
-            return listed.name == "attributes" and not symbol.is_empty()
+        if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and symbol.class == String {
+            return listed.name == "attributes" and not symbol.is_empty
         }
     }
     return false
 }
 
 func is_a_plain_text(written: Compiler.Expression?): Boolean {
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and written.pieces.count() == 1 {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and written.pieces.count == 1 {
         var piece = written.pieces[0]
         return not piece.hole
     }
@@ -154,7 +154,7 @@ func record_without_a_table(
 func is_an_empty_map(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
     var callee = call.callee
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return callee.name == "Dictionary" and call.arguments.is_empty()
+        return callee.name == "Dictionary" and call.arguments.is_empty
     }
     return false
 }
@@ -177,7 +177,7 @@ func record_the_literal(
     var keys = List<String>()
     var pieces = List<String>()
     var index = 0
-    while index < literal.pairs.count() {
+    while index < literal.pairs.count {
         var pair = literal.pairs[index]
         var rules_answer = rules.check_an_entry(context, pair, shown_place)
         rules_answer.tell()
@@ -192,7 +192,7 @@ func record_the_literal(
     }
     var canonical = pieces.join("\n")
     var known = context.folded_key_maps[place]
-    if known {
+    if known.class == String {
         if known != canonical and has_a_table(attribute) {
             read_live(place, shown_place)
         }
@@ -204,10 +204,10 @@ func record_the_literal(
     rules_answer.tell()
     context.folded_key_maps[place] = canonical
     var position = 0
-    while position < names.count() {
+    while position < names.count {
         var name = names[position]
         var key = keys[position]
-        crash key
+        crash key.class == String
         context.folded_keys["{place}|{name}"] = key
         position = position + 1
     }
@@ -226,7 +226,7 @@ func attribute_named_by(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpres
     var listed = index.target
     var name = ""
     var symbol = values.key_name_of(index.index)
-    if symbol {
+    if symbol.class == String {
         name = symbol
     }
     var rules_answer = rules.check_an_attributes_read(context, listed, name, shown_place)
@@ -286,7 +286,7 @@ func is_tabled(declared: Model.AttributeModel): Boolean {
 
 func make_every_table(model: Model.ClassModel) {
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if is_a_key_map(attribute.attribute_type) and has_a_table(attribute) {
             make_the_slots(attribute)
@@ -302,7 +302,7 @@ func make_the_slots(attribute: Model.AttributeModel) {
     crash owner
     var model = context.class_of(described)
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var tabled = model.declared_attributes[index]
         var name = slot_name_of(attribute, tabled.name)
         if is_tabled(tabled) and not owner.attribute_named(name) {
@@ -350,7 +350,7 @@ func filled_table(object: Compiler.Value, attribute: Model.AttributeModel): List
     var declared = HighIntermediaryRepresentation.Statements.Declare(counted, integer, zero, context.line, "")
     made.append(declared)
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var tabled = model.declared_attributes[index]
         var name = slot_name_of(attribute, tabled.name)
         var slot = owner.attribute_named(name)
@@ -440,7 +440,7 @@ func every_key_tabled(
 ): Compiler.Statement {
     var integer = context.scalar_type("Integer")
     var dictionary = context.class_of(attribute.attribute_type)
-    var counter = dictionary.function_named("count")
+    var counter = dictionary.function_named("get_count")
     crash counter
     context.need(counter)
     var target = fresh_object(object)
@@ -462,7 +462,7 @@ func every_key_tabled(
     var shown_class = every_rule.plain_class_name(described_model.shown)
     var function = context.current_function
     var file_path = context.path()
-    var message = "spite: '{shown_place}' gives a key to an attribute that is not one of the public attributes of '{shown_class}' that hold a value, at {file_path}:{context.line} in {function.shown_owner()}.{function.name}"
+    var message = "spite: '{shown_place}' gives a key to an attribute that is not one of the public attributes of '{shown_class}' that hold a value, at {file_path}:{context.line} in {function.shown_owner}.{function.name}"
     var stopped = HighIntermediaryRepresentation.Statements.Stop(message, context.line)
     var failed = HighIntermediaryRepresentation.Statements.Block(0)
     failed.statements.append(stopped)
@@ -476,13 +476,13 @@ func table_read(attribute: Model.AttributeModel, function: Model.FunctionModel):
     var described = described_type_of(attribute)
     crash described
     var walked = walked_class_of(function)
-    if not walked.is_empty() and walked != described.name {
+    if not walked.is_empty and walked != described.name {
         return HighIntermediaryRepresentation.Values.NullConstant(nullable_text)
     }
     make_the_slots(attribute)
     var owner = context.program.class_named(attribute.owner)
     crash owner
-    var binding = function.binding_or_empty()
+    var binding = function.binding_or_empty
     var name = slot_name_of(attribute, binding.member)
     var slot = owner.attribute_named(name)
     if not slot {
@@ -499,11 +499,11 @@ func live_read(attribute: Model.AttributeModel, function: Model.FunctionModel): 
     var described = described_type_of(attribute)
     crash described
     var walked = walked_class_of(function)
-    if not walked.is_empty() and walked != described.name {
+    if not walked.is_empty and walked != described.name {
         return HighIntermediaryRepresentation.Values.NullConstant(nullable_text)
     }
     var own = literals.this_value()
-    var binding = function.binding_or_empty()
+    var binding = function.binding_or_empty
     return keyed_read(own, attribute, described, binding.member)
 }
 
@@ -529,7 +529,7 @@ func named_attribute_key(
 ): Compiler.Value? {
     var listed = index.target
     var symbol = values.key_name_of(index.index)
-    fallback symbol
+    fallback symbol.class == String
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and listed.name == "attributes" {
         check_the_attribute(listed.target, symbol)
         var found = values.value_of(index, null)
@@ -582,9 +582,9 @@ func check_a_passed_map(value: Compiler.Value, called: String) {
 
 func folded_read(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Compiler.Value? {
     var function = context.current_function
-    var binding = function.binding_or_empty()
-    var bound_pattern = binding.pattern_or_empty()
-    fallback not function.bound_parameter().is_empty() and not bound_pattern.binds_a_function_declaration
+    var binding = function.binding_or_empty
+    var bound_pattern = binding.pattern_or_empty
+    fallback not function.bound_parameter().is_empty and not bound_pattern.binds_a_function_declaration
     var asked = index.index
     var target = index.target
     var names_the_walked = false
@@ -599,7 +599,7 @@ func folded_read(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
 }
 
 func folded_attribute_read(name: String, function: Model.FunctionModel): Compiler.Value? {
-    fallback not context.scope.internal_name_of(name)
+    fallback context.scope.internal_name_of(name).class != String
     var attribute = context.current_class.attribute_named(name)
     fallback attribute
     fallback is_a_key_map(attribute.attribute_type)
@@ -615,9 +615,9 @@ func folded_attribute_read(name: String, function: Model.FunctionModel): Compile
     }
     var key_type = context.text()
     var nullable_text = key_type.nullable()
-    var binding = function.binding_or_empty()
+    var binding = function.binding_or_empty
     var key = context.folded_keys["{place}|{binding.member}"]
-    if key {
+    if key.class == String {
         var constant = values.described_text(key)
         return HighIntermediaryRepresentation.Values.Conversion(nullable_text, 'nullable', constant, "")
     }

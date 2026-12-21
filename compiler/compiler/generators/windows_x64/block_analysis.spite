@@ -9,18 +9,17 @@ func BlockAnalysis(starting_state: EmitterState) {
 func find_the_loop_heads(function: LowIntermediaryRepresentation.LowFunction) {
     state.loop_heads = List<Boolean>()
     var index = 0
-    while index < function.blocks.count() {
+    while index < function.blocks.count {
         state.loop_heads.append(false)
         index = index + 1
     }
     var position = 0
-    while position < state.allocation.state.layout.count() {
+    while position < state.allocation.state.layout.count {
         var block_index = state.allocation.state.layout[position]
         var block = function.blocks[block_index]
         crash block
-        var last = block.instructions.last()
-        if last {
-            note_a_back_edge(last, position)
+        if block.instructions.last {
+            note_a_back_edge(block.instructions.last, position)
         }
         position = position + 1
     }
@@ -37,7 +36,7 @@ func note_a_back_edge(last: Compiler.Instruction, position: Integer) {
 }
 
 func note_a_head(target: Integer, position: Integer) {
-    fallback target >= 0 and target < state.allocation.state.layout_positions.count()
+    fallback target >= 0 and target < state.allocation.state.layout_positions.count
     var target_position = state.allocation.state.layout_positions[target]
     if target_position >= 0 and target_position <= position {
         state.loop_heads[target] = true
@@ -47,10 +46,10 @@ func note_a_head(target: Integer, position: Integer) {
 func most_arguments_of(function: LowIntermediaryRepresentation.LowFunction): Integer {
     var most = 0
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             var count = argument_count_of(instruction)
             if count > most {
@@ -65,13 +64,13 @@ func most_arguments_of(function: LowIntermediaryRepresentation.LowFunction): Int
 
 func argument_count_of(instruction: Compiler.Instruction?): Integer {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        return instruction.arguments.count()
+        return instruction.arguments.count
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt {
-        return instruction.arguments.count()
+        return instruction.arguments.count
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.ImportCall or instruction.class == LowIntermediaryRepresentation.Instructions.ThreadPrimitive {
-        return instruction.arguments.count()
+        return instruction.arguments.count
     }
     return 4
 }
@@ -79,17 +78,16 @@ func argument_count_of(instruction: Compiler.Instruction?): Integer {
 # ../../../OPTIMIZATIONS.md#a-loop-tests-its-condition-at-the-bottom
 func rotates_into(head: Integer): Boolean {
     var head_position = state.allocation.state.layout_positions[head]
-    crash head_position
+    crash head_position.class == Integer
     fallback head_position >= 0 and head_position <= state.current_block
     fallback state.loop_heads[head] == true and not edge_moves.moves_at_the_tail(head) and not state.allocation.answers.moves_at_the_head(head)
     var block = state.allocation.state.function.blocks[head]
     crash block
-    var count = block.instructions.count()
+    var count = block.instructions.count
     fallback count >= 1 and count <= 4
-    var last = block.instructions.last()
-    crash last
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        return tests_and_leaves(head, last, block)
+    crash block.instructions.last
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        return tests_and_leaves(head, block.instructions.last, block)
     }
     return false
 }
@@ -104,7 +102,7 @@ func tests_and_leaves(
     var false_moves = state.allocation.answers.moves_on_the_edge(head, branch.when_false)
     fallback not true_moves and not false_moves
     var index = 0
-    while index + 1 < block.instructions.count() {
+    while index + 1 < block.instructions.count {
         var instruction = block.instructions[index]
         fallback repeats_freely(instruction)
         index = index + 1
@@ -120,16 +118,15 @@ func follows_a_rotating_head(
 ): Boolean {
     fallback position >= 1
     var previous = state.allocation.state.layout[position - 1]
-    crash previous
+    crash previous.class == Integer
     fallback state.loop_heads[previous] == true
     var head = function.blocks[previous]
     crash head
-    var count = head.instructions.count()
+    var count = head.instructions.count
     fallback count >= 1 and count <= 4
-    var last = head.instructions.last()
-    crash last
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var enters = last.when_true == block_index or last.when_false == block_index
+    crash head.instructions.last
+    if head.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        var enters = head.instructions.last.when_true == block_index or head.instructions.last.when_false == block_index
         return enters and tests_freely(head)
     }
     return false
@@ -137,7 +134,7 @@ func follows_a_rotating_head(
 
 func tests_freely(head: LowIntermediaryRepresentation.LowBlock): Boolean {
     var index = 0
-    while index + 1 < head.instructions.count() {
+    while index + 1 < head.instructions.count {
         var instruction = head.instructions[index]
         fallback repeats_freely(instruction)
         index = index + 1

@@ -15,17 +15,17 @@ func ImportCall(starting_state: Generators.LinuxX64.EmitterState) {
 # ../../../../ARCHITECTURE.md#the-targets
 func emit(calling: LowIntermediaryRepresentation.Instructions.ImportCall) {
     var stacked = 4
-    while stacked < calling.arguments.count() {
+    while stacked < calling.arguments.count {
         var passed = calling.arguments[stacked]
         frames.read_into(encoder.rax, passed)
         encoder.store_outgoing(stacked)
         stacked = stacked + 1
     }
     var index = 0
-    while index < calling.arguments.count() and index < 4 {
+    while index < calling.arguments.count and index < 4 {
         var argument = calling.arguments[index]
         var register = routine_registers[index]
-        crash register
+        crash register.class == Integer
         frames.read_into(register, argument)
         var size = decimal_size_at(calling.decimal_sizes, index)
         if size > 0 {
@@ -33,7 +33,7 @@ func emit(calling: LowIntermediaryRepresentation.Instructions.ImportCall) {
         }
         index = index + 1
     }
-    if calling.family.is_empty() {
+    if calling.family.is_empty {
         fixups.call_import(calling.name)
     } else {
         var routine = routines.routine_name(calling.family, calling.name, calling.answer_decimal_size)
@@ -48,7 +48,7 @@ func emit(calling: LowIntermediaryRepresentation.Instructions.ImportCall) {
 }
 
 func decimal_size_at(sizes: List<Integer>, index: Integer): Integer {
-    if index < sizes.count() {
+    if index < sizes.count {
         return sizes[index]
     }
     return 0

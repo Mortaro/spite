@@ -11,13 +11,29 @@ func Copying(starting_context: Context, starting_values: Values) {
     values = starting_values
 }
 
+# ../../../../spite_documentation/functions_and_operators.md#functions-the-compiler-calls-by-name
+func helper_named(model: Model.ClassModel, name: String): Model.FunctionModel? {
+    var is_shallow = name == "_copy_of_this"
+    var is_deep = name == "_deep_copy_of_this"
+    fallback is_shallow or is_deep
+    var made = model.function_named(name)
+    if made {
+        return made
+    }
+    return copy_of(model, is_deep)
+}
+
 func copy_of(model: Model.ClassModel, is_deep: Boolean): Model.FunctionModel {
-    var name = "copy"
+    var name = "_copy_of_this"
     if is_deep {
-        name = "deep_copy"
+        name = "_deep_copy_of_this"
     }
     if model.key == "String" {
-        return text_copy_of(model, name)
+        var text_name = "copy"
+        if is_deep {
+            text_name = "deep_copy"
+        }
+        return text_copy_of(model, text_name)
     }
     if is_deep and uses_a_table(model) {
         return table_copy_of(model)
@@ -49,7 +65,7 @@ func copy_of(model: Model.ClassModel, is_deep: Boolean): Model.FunctionModel {
     var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "copied")
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var read = HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
         var bound = context.program.function_held_back(attribute)
@@ -230,7 +246,7 @@ func two_ways_can_meet(model: Model.ClassModel): Boolean {
     }
     var reached = List<String>()
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if needs_its_own(attribute.attribute_type) {
             var reachable = classes_reached_from(attribute.attribute_type)
@@ -245,9 +261,9 @@ func two_ways_can_meet(model: Model.ClassModel): Boolean {
 }
 
 func holds_items(model: Model.ClassModel): Boolean {
-    var bound = model.bound_types.keys()
+    var bound = model.bound_types.keys
     var index = 0
-    while index < bound.count() {
+    while index < bound.count {
         var name = bound[index]
         var bound_type = model.bound_types[name]
         crash bound_type
@@ -265,7 +281,7 @@ func classes_reached_from(held: Model.Type): List<String> {
     add_a_held_key(found, held)
     var reached = List<String>()
     var index = 0
-    while index < found.count() {
+    while index < found.count {
         var key = found[index]
         var model = context.program.class_named(key)
         if model and not model.is_singleton and not reached.contains(key) {
@@ -284,9 +300,9 @@ func copied_keys_of(model: Model.ClassModel): List<String> {
         return held_class_keys(model)
     }
     var keys = List<String>()
-    var bound = model.bound_types.keys()
+    var bound = model.bound_types.keys
     var index = 0
-    while index < bound.count() {
+    while index < bound.count {
         var name = bound[index]
         var bound_type = model.bound_types[name]
         crash bound_type
@@ -298,7 +314,7 @@ func copied_keys_of(model: Model.ClassModel): List<String> {
 
 func meets(reachable: List<String>, reached: List<String>): Boolean {
     var index = 0
-    while index < reachable.count() {
+    while index < reachable.count {
         var key = reachable[index]
         if reached.contains(key) {
             return true
@@ -310,7 +326,7 @@ func meets(reachable: List<String>, reached: List<String>): Boolean {
 
 func add_the_new(keys: List<String>, more: List<String>) {
     var index = 0
-    while index < more.count() {
+    while index < more.count {
         var key = more[index]
         if not keys.contains(key) {
             keys.append(key)
@@ -326,7 +342,7 @@ func walks_into_a_cycle(current: Model.ClassModel, walking: List<String>, finish
     walking.append(current.key)
     var held = copied_keys_of(current)
     var index = 0
-    while index < held.count() {
+    while index < held.count {
         var key = held[index]
         if walking.contains(key) {
             return true
@@ -337,7 +353,7 @@ func walks_into_a_cycle(current: Model.ClassModel, walking: List<String>, finish
         }
         index = index + 1
     }
-    crash walking.remove_last()
+    crash walking.remove_last().class == String
     finished.append(current.key)
     return false
 }
@@ -345,16 +361,16 @@ func walks_into_a_cycle(current: Model.ClassModel, walking: List<String>, finish
 # ../../../PROOFS.md#a-deep-copy-copies-a-graph-with-its-shape
 func holds_a_type(model: Model.ClassModel): Boolean {
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if attribute.attribute_type.kind == 'shape' {
             return true
         }
         index = index + 1
     }
-    var bound = model.bound_types.keys()
+    var bound = model.bound_types.keys
     var bound_index = 0
-    while bound_index < bound.count() {
+    while bound_index < bound.count {
         var name = bound[bound_index]
         var bound_type = model.bound_types[name]
         crash bound_type
@@ -369,14 +385,14 @@ func holds_a_type(model: Model.ClassModel): Boolean {
 func held_class_keys(model: Model.ClassModel): List<String> {
     var keys = List<String>()
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         add_a_held_key(keys, attribute.attribute_type)
         index = index + 1
     }
-    var bound = model.bound_types.keys()
+    var bound = model.bound_types.keys
     var bound_index = 0
-    while bound_index < bound.count() {
+    while bound_index < bound.count {
         var name = bound[bound_index]
         var bound_type = model.bound_types[name]
         crash bound_type
@@ -401,7 +417,7 @@ func add_the_members(keys: List<String>, held: Model.Type) {
     var fitting = Fitting(values.context, values)
     var united = fitting.union_model_of(held)
     var index = 0
-    while index < united.members.count() {
+    while index < united.members.count {
         var member = united.members[index]
         add_a_held_key(keys, member)
         index = index + 1
@@ -419,7 +435,7 @@ func copy_table(): Model.ClassModel {
 func shared_table_copy_of(model: Model.ClassModel): Model.FunctionModel? {
     var namespace = model.file.namespace
     var is_a_collection = namespace == "List" or namespace == "Dictionary"
-    fallback is_a_collection and model.bound_types.count() > 0 and items_use_a_table(model)
+    fallback is_a_collection and model.bound_types.count > 0 and items_use_a_table(model)
     var known = model.function_named("_deep_copy_through_a_table")
     if known {
         return known
@@ -435,7 +451,7 @@ func items_use_a_table(model: Model.ClassModel): Boolean {
 }
 
 func table_copy_of(model: Model.ClassModel): Model.FunctionModel {
-    return copy_through_one_table(model, "deep_copy")
+    return copy_through_one_table(model, "_deep_copy_of_this")
 }
 
 func copy_through_one_table(model: Model.ClassModel, name: String): Model.FunctionModel {
@@ -589,7 +605,7 @@ func held_copied_in(value: Compiler.Value, table: Compiler.Value): Compiler.Valu
     if not held.is_nullable or not needs_its_own(present_type) {
         return deep_copied_in(value, table)
     }
-    var outer_name = "held_{statements.count()}"
+    var outer_name = "held_{statements.count}"
     var declared_held = HighIntermediaryRepresentation.Statements.Declare(outer_name, held, value, 0, "")
     statements.append(declared_held)
     var held_read = HighIntermediaryRepresentation.Values.LocalRead(held, outer_name)
@@ -619,7 +635,7 @@ func copy_a_dictionary_through_the_table(model: Model.ClassModel, own_type: Mode
     var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "copied")
     remember_the_copy(own_type, copied, table)
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var read = HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
         var held = attribute.attribute_type
@@ -654,10 +670,19 @@ func copy_itself_once(own_type: Model.Type, table_type: Model.Type) {
 }
 
 func copies_itself(declared: Model.FunctionModel?): Boolean {
-    if declared {
-        return not declared.is_synthetic
-    }
-    return false
+    fallback declared
+    fallback not declared.is_synthetic
+    return not only_calls_the_helper(declared)
+}
+
+func only_calls_the_helper(declared: Model.FunctionModel): Boolean {
+    fallback declared.declaration
+    fallback declared.declaration.body and declared.declaration.body.statements.count == 1
+    var only = declared.declaration.body.statements[0]
+    fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    fallback only.value and only.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback only.value.callee and only.value.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return only.value.callee.name == "_deep_copy_of_this"
 }
 
 func copy_through_the_table(model: Model.ClassModel, own_type: Model.Type, table_type: Model.Type) {
@@ -672,7 +697,7 @@ func copy_through_the_table(model: Model.ClassModel, own_type: Model.Type, table
     var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "copied")
     remember_the_copy(own_type, copied, table)
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var read = HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
         var is_owned = not context.program.holds_no_count(attribute)
@@ -732,7 +757,7 @@ func remember_the_copy(own_type: Model.Type, copied: Compiler.Value, table: Comp
 
 func points_back(model: Model.ClassModel): Boolean {
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if context.program.holds_no_count(attribute) {
             return true
@@ -784,7 +809,7 @@ func settling_of(model: Model.ClassModel, table_type: Model.Type): Model.Functio
     model.declared_functions.append(made)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if context.program.holds_no_count(attribute) {
             settle_a_back_reference(body, attribute, own_type, table_type)

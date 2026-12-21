@@ -5,9 +5,7 @@ var encoder = Generators.X64.Encoder()
 var fixups = Fixups(state)
 
 var _room = 40
-var _thread = 8
 var _stack = 16
-var _resume = 24
 var _first_kept = 32
 var _first_kept_decimal = 96
 var _inside = 256
@@ -91,10 +89,10 @@ func CrashRescues(starting_state: EmitterState) {
 func arms_the_rescue(function: LowIntermediaryRepresentation.LowFunction): Boolean {
     fallback function.checks_points and not function.is_resumable
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.function == "_rescued_check_point" {
                 return true
@@ -270,9 +268,8 @@ func data_reference(label: Integer) {
 
 func keep_the_registers() {
     var index = 0
-    while index < _kept_registers.count() {
+    while index < _kept_registers.count {
         var register = _kept_registers[index]
-        crash register
         write_at_rax(register, _first_kept + 8 * index)
         index = index + 1
     }
@@ -294,9 +291,8 @@ func keep_the_registers() {
 
 func restore_the_kept_registers() {
     var index = 0
-    while index < _kept_registers.count() {
+    while index < _kept_registers.count {
         var register = _kept_registers[index]
-        crash register
         load_from_r11(register, _first_kept + 8 * index)
         index = index + 1
     }

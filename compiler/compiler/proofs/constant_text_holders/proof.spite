@@ -16,12 +16,12 @@ var keyed_names = ["get_at", "set_at", "contains", "remove_at"]
 var compared = List<HighIntermediaryRepresentation.Values.Call>()
 var compared_receivers = List<String>()
 var compared_arguments = List<String>()
-var item_reading_names = ["get_at", "first", "last", "remove_last", "remove_first", "find"]
+var item_reading_names = ["get_at", "get_first", "get_last", "remove_last", "remove_first", "find"]
 var item_writing_names = ["append", "prepend", "set_at", "insert"]
-var copying_names = ["copy", "filter", "sort_by", "values"]
+var copying_names = ["copy", "filter", "sort_by", "get_values"]
 var reading_names = [
-    "count"
-    "is_empty"
+    "get_count"
+    "get_is_empty"
     "contains"
     "index_of"
     "remove_at"
@@ -37,7 +37,7 @@ var reading_names = [
     "all"
     "sum_by"
     "remove_where"
-    "keys"
+    "get_keys"
     "deep_copy"
     "join"
     "sum"
@@ -87,12 +87,12 @@ func taint_an_unseen_entry(function: HighIntermediaryRepresentation.HighFunction
 
 func mark_the_comparisons() {
     var index = 0
-    while index < compared.count() {
+    while index < compared.count {
         var call = compared[index]
         var receiver = compared_receivers[index]
         var argument = compared_arguments[index]
-        crash receiver
-        crash argument
+        crash receiver.class == String
+        crash argument.class == String
         var both = places.holds_only_constants(receiver) and places.holds_only_constants(argument)
         call.compares_constant_texts = both
         index = index + 1
@@ -103,10 +103,10 @@ func mark_the_comparisons() {
 func mark_the_dictionaries() {
     var proven = Dictionary<String, Boolean>()
     var index = 0
-    while index < dictionary_owners.count() {
+    while index < dictionary_owners.count {
         var owner = dictionary_owners[index]
         var family = dictionary_families[index]
-        crash family
+        crash family.class == String
         var keys = places.key_of(family)
         if places.holds_only_constants(keys) {
             proven[owner] = true
@@ -117,7 +117,7 @@ func mark_the_dictionaries() {
     }
     var rewriting = HighOptimizationPasses.Rewriting(this)
     index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var function = high.built_functions[index]
         marked_owner = function.function.owner
         var is_proven = proven.contains(marked_owner) and not refused_dictionaries.contains(marked_owner)
@@ -170,7 +170,7 @@ func is_followed(of_type: Model.Type): Boolean {
 func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         walk_a_statement(statement)
         index = index + 1
@@ -288,7 +288,7 @@ func fresh_tainted(of_type: Model.Type): String {
 
 func walk(value: Compiler.Value?) {
     var place = optional_place_of(value)
-    fallback not place.is_empty()
+    fallback not place.is_empty
 }
 
 func optional_place_of(value: Compiler.Value?): String {
@@ -299,7 +299,7 @@ func optional_place_of(value: Compiler.Value?): String {
 # ../../../PROOFS.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address
 func place_of(value: Compiler.Value): String {
     var place = place_by_its_form(value)
-    if not place.is_empty() or value.class == HighIntermediaryRepresentation.Values.NullConstant {
+    if not place.is_empty or value.class == HighIntermediaryRepresentation.Values.NullConstant {
         return place
     }
     return fresh_tainted(value.value_type)
@@ -351,7 +351,7 @@ func walked_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineO
         next = walked_left_link_of(lowest)
     }
     escape(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -404,7 +404,7 @@ func place_of_a_making(made: HighIntermediaryRepresentation.Values.MakeObject): 
     if made.constructor {
         var given = places_of(made.arguments)
         hand_to(made.constructor, made.arguments, given)
-    } else if not made.arguments.is_empty() {
+    } else if not made.arguments.is_empty {
         made.arguments.each(escape_a_value)
         taint_the_attributes_of(made.value_type)
         return fresh_tainted(made.value_type)
@@ -419,7 +419,7 @@ func taint_the_attributes_of(made_type: Model.Type) {
     var model = high.model.class_named(made_type.name)
     fallback model
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         places.taint("{model.key}.{attribute.name}")
         index = index + 1
@@ -448,7 +448,7 @@ func taint_a_function(function: Model.FunctionModel) {
     var key = function.key()
     places.taint("{key} answers")
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         places.taint("{key}|{parameter.name}")
         index = index + 1
@@ -465,7 +465,7 @@ func place_of_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall
 func taint_the_fillers(shape: Model.ShapeModel, member: String) {
     var fillers = high.model.fillers_of(shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         refuse_a_dictionary(filler.name)
         places.taint("{filler.name}.{member}")
@@ -500,7 +500,7 @@ func place_of_a_call(call: HighIntermediaryRepresentation.Values.Call): String {
 # ../../../PROOFS.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address
 func note_a_comparison(call: HighIntermediaryRepresentation.Values.Call, receiver: String, given: List<String>) {
     var function = call.function
-    fallback function.name == "equals" and function.owner == "String" and given.count() == 1
+    fallback function.name == "equals" and function.owner == "String" and given.count == 1
     fallback is_the_librarys(function)
     var argument = given[0]
     compared.append(call)
@@ -525,11 +525,11 @@ func hand_to(function: Model.FunctionModel, arguments: List<Compiler.Value>, giv
     called_keys[key] = true
     var is_built = is_walked(function)
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
         var place = given[index]
-        crash place
-        if index < function.parameters.count() {
+        crash place.class == String
+        if index < function.parameters.count {
             var parameter = function.parameters[index]
             var parameter_place = "{key}|{parameter.name}"
             give_a_place(parameter_place, place, argument.value_type)
@@ -541,7 +541,7 @@ func hand_to(function: Model.FunctionModel, arguments: List<Compiler.Value>, giv
         }
         index = index + 1
     }
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var left_out = function.parameters[index]
         places.taint("{key}|{left_out.name}")
         index = index + 1
@@ -560,7 +560,7 @@ func place_of_a_collection_call(
     if is_a_dictionary {
         note_a_dictionary_use(call, collection, given)
     }
-    if is_a_dictionary and name == "keys" {
+    if is_a_dictionary and name == "get_keys" {
         var listed = places.fresh()
         var listed_items = places.element_of(listed)
         var held_keys = places.key_of(collection)
@@ -579,13 +579,12 @@ func place_of_a_collection_call(
     if item_reading_names.contains(name) {
         return places.element_of(collection)
     }
-    if item_writing_names.contains(name) and not given.is_empty() {
-        var stored = given.last()
-        crash stored
+    if item_writing_names.contains(name) and not given.is_empty {
+        var stored = given.last
+        crash stored.class == String
         var held = places.element_of(collection)
-        var stored_value = call.arguments.last()
-        crash stored_value
-        give_a_place(held, stored, stored_value.value_type)
+        crash call.arguments.last
+        give_a_place(held, stored, call.arguments.last.value_type)
         return ""
     }
     if copying_names.contains(name) and is_a_collection(call.value_type) {
@@ -613,7 +612,7 @@ func note_a_dictionary_use(call: HighIntermediaryRepresentation.Values.Call, col
     fallback owner != walked_owner
     dictionary_owners.append(owner)
     dictionary_families.append(collection)
-    fallback keyed_names.contains(call.function.name) and not given.is_empty()
+    fallback keyed_names.contains(call.function.name) and not given.is_empty
     var key = given[0]
     var held_keys = places.key_of(collection)
     places.flow(key, held_keys)

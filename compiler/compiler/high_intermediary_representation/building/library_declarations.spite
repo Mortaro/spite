@@ -29,7 +29,7 @@ func made_from(
     crash named.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     crash named.target.target
     var key = values.known_key_name_of(named.index)
-    fallback key
+    fallback key.class == String
     var line = context.line
     var library = values.value_of(named.target.target, null)
     context.line = line
@@ -40,7 +40,7 @@ func made_from(
     var shown = shown_declarations()
     var found_answer = rule.check_a_declared_function(context, shown, key, holder_text)
     context.tell(found_answer)
-    fallback not shown.is_empty()
+    fallback not shown.is_empty
     var entry = written_declarations[0]
     crash entry
     if handed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
@@ -66,7 +66,7 @@ func made_from(
 func shown_declarations(): List<String> {
     var shown = List<String>()
     var index = 0
-    while index < written_declarations.count() {
+    while index < written_declarations.count {
         var declaration = written_declarations[index]
         var printer = Printers.Spite.ExpressionPrinter(declaration)
         var text = printer.text()
@@ -101,7 +101,7 @@ func entry_read_by(handed: Compiler.Expression): AbstractSyntaxTree.Shapes.Expre
     var walk = AbstractSyntaxTree.Walk(no_file)
     walk.read_function(context.current_function.declaration)
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         if found.statement and found.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and found.statement.name == handed.name {
             fallback found.statement.value
@@ -129,13 +129,14 @@ func gather_the_writes(library: Compiler.Value, holder: Compiler.Expression, key
     is_written_on_every_path = false
     loaded_file = ""
     var holder_name = name_of_a_holder(holder)
-    fallback not holder_name.is_empty()
-    if library.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        var owner = context.program.class_named(library.attribute.owner)
+    fallback not holder_name.is_empty
+    var owner_key = owner_of_a_holder(library, holder_name)
+    if not owner_key.is_empty {
+        var owner = context.program.class_named(owner_key)
         fallback owner
         var simple = owner.file.class_name()
         var index = 0
-        while index < owner.declared_functions.count() {
+        while index < owner.declared_functions.count {
             var function = owner.declared_functions[index]
             if function.declaration and function.declaration.body {
                 var is_the_constructor = function.declaration.is_a_constructor_of(simple)
@@ -148,6 +149,17 @@ func gather_the_writes(library: Compiler.Value, holder: Compiler.Expression, key
     fallback context.current_function.declaration
     fallback context.current_function.declaration.body
     gather_in(context.current_function.declaration.body, holder_name, key, true)
+}
+
+# ../../../../spite_documentation/foreign_libraries.md#declaring-a-foreign-function
+func owner_of_a_holder(library: Compiler.Value, holder_name: String): String {
+    if library.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return library.attribute.owner
+    }
+    fallback library.class == HighIntermediaryRepresentation.Values.Call
+    var owner = context.program.class_named(library.function.owner)
+    fallback owner and owner.attribute_named(holder_name)
+    return library.function.owner
 }
 
 func name_of_a_holder(holder: Compiler.Expression?): String {
@@ -167,7 +179,7 @@ func gather_in(
 ) {
     var on_every_path = counts_its_paths
     var index = 0
-    while index < body.statements.count() {
+    while index < body.statements.count {
         var statement = body.statements[index]
         if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
             on_every_path = false
@@ -216,9 +228,9 @@ func note_a_load(statement: Compiler.WrittenStatement, holder_name: String) {
     var callee = called.callee
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.name == "load_file"
     fallback name_of_a_holder(callee.target) == holder_name
-    fallback called.arguments.count() == 1
+    fallback called.arguments.count == 1
     var file = values.key_name_of(called.arguments[0])
-    fallback file
+    fallback file.class == String
     loaded_file = file
 }
 
@@ -245,7 +257,7 @@ func declaration_made_by(written: Compiler.Expression?): AbstractSyntaxTree.Shap
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     var path = values.class_path_of(written.callee)
     var joined = path.join(".")
-    var count = written.arguments.count()
+    var count = written.arguments.count
     fallback joined == "DynamicLibrary.FunctionDeclaration" and count == 3
     return written
 }
@@ -254,12 +266,12 @@ func declaration_made_by(written: Compiler.Expression?): AbstractSyntaxTree.Shap
 func is_named_by_an_export(entry: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
     var named = entry.arguments[0]
     fallback named
-    return not values.key_name_of(named)
+    return values.key_name_of(named).class != String
 }
 
 func symbol_of(entry: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
     var symbol = values.key_name_of(entry.arguments[0])
-    if symbol {
+    if symbol.class == String {
         return symbol
     }
     var named = entry.arguments[0]
@@ -290,7 +302,7 @@ func declared_function(key: String, entry: AbstractSyntaxTree.Shapes.Expressions
     fallback listed
     fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral
     var index = 0
-    while index < listed.entries.count() {
+    while index < listed.entries.count {
         var argument = listed.entries[index]
         var parameter = parameter_written_as(argument)
         fallback parameter
@@ -303,9 +315,9 @@ func declared_function(key: String, entry: AbstractSyntaxTree.Shapes.Expressions
 func parameter_written_as(written: Compiler.Expression?): Model.ParameterModel? {
     fallback written
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
-    fallback written.arguments.count() == 2
+    fallback written.arguments.count == 2
     var name = values.key_name_of(written.arguments[0])
-    fallback name
+    fallback name.class == String
     var parameter_type = type_written_as(written.arguments[1])
     fallback parameter_type
     if parameter_type.kind == 'shape' {
@@ -318,7 +330,7 @@ func parameter_written_as(written: Compiler.Expression?): Model.ParameterModel? 
 func type_written_as(written: Compiler.Expression?): Model.Type? {
     fallback written
     var path = values.class_path_of(written)
-    fallback not path.is_empty()
+    fallback not path.is_empty
     var arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         arguments = written.generic_arguments
@@ -332,17 +344,17 @@ func type_written_as(written: Compiler.Expression?): Model.Type? {
 
 func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_name: String): Compiler.Value? {
     var symbol = context.known_foreign_symbols[call_name]
-    fallback symbol
+    fallback symbol.class == String
     var declared = context.known_calls[call_name]
     crash declared
     var holder = context.known_foreign_holders[call_name]
     crash holder
     var file_name = context.known_foreign_files[call_name]
-    crash file_name
+    crash file_name.class == String
     var known_call = Validators.HighIntermediaryRepresentation.KnownCall.Validator()
     var arguments = List<Compiler.Value>()
     var index = 0
-    while index < declared.parameters.count() {
+    while index < declared.parameters.count {
         var parameter = declared.parameters[index]
         var key = "{call_name}.{parameter.name}"
         var filled = context.known_call_arguments[key]
@@ -354,7 +366,7 @@ func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_
             declared.name,
         )
         context.tell(filled_answer)
-        if not filled {
+        if filled.class != String {
             return values.unbuilt()
         }
         var known = KnownCalls(context, values)
@@ -364,7 +376,7 @@ func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_
     }
     var collections = Collections(context, values)
     var kept = context.known_foreign_declarations[call_name]
-    if kept {
+    if kept.class == String {
         return call_through_the_export(call, kept, symbol, arguments, declared.answer)
     }
     var line = context.line
@@ -415,7 +427,7 @@ func only_calls_read(model: Model.ClassModel, holder_name: String): Boolean {
     var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
     var walk = AbstractSyntaxTree.Walk(no_file)
     var index = 0
-    while index < model.declared_functions.count() {
+    while index < model.declared_functions.count {
         var function = model.declared_functions[index]
         if function.declaration {
             walk.read_function(function.declaration)
@@ -426,7 +438,7 @@ func only_calls_read(model: Model.ClassModel, holder_name: String): Boolean {
     var written_count = 0
     var called_count = 0
     var place = 0
-    while place < walk.expressions.count() {
+    while place < walk.expressions.count {
         var found = walk.expressions[place]
         var expression = found.expression
         if is_the_holders_functions(expression, holder_name) {
@@ -438,7 +450,7 @@ func only_calls_read(model: Model.ClassModel, holder_name: String): Boolean {
         place = place + 1
     }
     var statement_place = 0
-    while statement_place < walk.statements.count() {
+    while statement_place < walk.statements.count {
         var found_statement = walk.statements[statement_place]
         if found_statement.statement and declaration_target_of(found_statement.statement, holder_name) {
             written_count = written_count + 1
@@ -457,7 +469,7 @@ func is_the_holders_functions(expression: Compiler.Expression?, holder_name: Str
 func is_a_call_of_an_entry(expression: Compiler.Expression?, holder_name: String): Boolean {
     fallback expression
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
-    fallback expression.arguments.count() == 1
+    fallback expression.arguments.count == 1
     var path = values.class_path_of(expression.callee)
     var joined = path.join(".")
     fallback joined == "DynamicLibrary.Call"

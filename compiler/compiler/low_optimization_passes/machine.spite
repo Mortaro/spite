@@ -46,13 +46,13 @@ var _low_32_bits_mask: Long = 4294967295
 func Machine(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
     var index = 0
-    while index < program.data.count() {
+    while index < program.data.count {
         read_only.append(false)
         index = index + 1
     }
     index = 0
-    var constants = program.constant_labels.keys()
-    while index < constants.count() {
+    var constants = program.constant_labels.keys
+    while index < constants.count {
         var label = constants[index]
         read_only[label] = true
         index = index + 1
@@ -118,11 +118,11 @@ func reset() {
 }
 
 func object_count(): Integer {
-    return words.count()
+    return words.count
 }
 
 func begin_watch() {
-    watermark = words.count()
+    watermark = words.count
     saved_objects.clear()
     saved_words.clear()
     saved_tags.clear()
@@ -139,11 +139,11 @@ func touch(object: Integer) {
 }
 
 func own(object: Integer) {
-    fallback object < owned.count() and owned[object] == false
+    fallback object < owned.count and owned[object] == false
     var held = words[object]
     var held_tags = word_tags[object]
-    crash held
-    crash held_tags
+    crash held.class == List<Long>
+    crash held_tags.class == List<Integer>
     var word_copy = held.copy()
     var tag_copy = held_tags.copy()
     words[object] = word_copy
@@ -155,8 +155,8 @@ func remember(object: Integer) {
     fallback object < watermark and not saved_objects.contains(object)
     var held = words[object]
     var held_tags = word_tags[object]
-    crash held
-    crash held_tags
+    crash held.class == List<Long>
+    crash held_tags.class == List<Integer>
     var word_copy = held.copy()
     var tag_copy = held_tags.copy()
     saved_objects.append(object)
@@ -167,12 +167,12 @@ func remember(object: Integer) {
 
 func restore_the_watched() {
     var index = 0
-    while index < saved_objects.count() {
+    while index < saved_objects.count {
         var object = saved_objects[index]
         var before = saved_words[index]
         var before_tags = saved_tags[index]
-        crash before
-        crash before_tags
+        crash before.class == List<Long>
+        crash before_tags.class == List<Integer>
         words[object] = before
         word_tags[object] = before_tags
         freed[object] = saved_freed[index] == true
@@ -182,7 +182,7 @@ func restore_the_watched() {
 
 func changed_since_watch(): Boolean {
     var index = 0
-    while index < saved_objects.count() {
+    while index < saved_objects.count {
         var object = saved_objects[index]
         if object_differs(index, object) {
             return true
@@ -199,15 +199,15 @@ func object_differs(saved_index: Integer, object: Integer): Boolean {
     var before_tags = saved_tags[saved_index]
     var now = words[object]
     var now_tags = word_tags[object]
-    crash before
-    crash before_tags
-    crash now
-    crash now_tags
-    if was_freed != is_freed or before.count() != now.count() {
+    crash before.class == List<Long>
+    crash before_tags.class == List<Integer>
+    crash now.class == List<Long>
+    crash now_tags.class == List<Integer>
+    if was_freed != is_freed or before.count != now.count {
         return true
     }
     var index = 0
-    while index < now.count() {
+    while index < now.count {
         if before[index] != now[index] or before_tags[index] != now_tags[index] {
             return true
         }
@@ -221,7 +221,7 @@ func allocated(size: Long): Integer {
         return -1
     }
     var byte_count: Integer? = size
-    crash byte_count
+    crash byte_count.class == Integer
     var word_count = (byte_count + 7) / 8
     if memory_words + word_count > most_memory_words {
         return -1
@@ -241,7 +241,7 @@ func allocated(size: Long): Integer {
     freed.append(false)
     poisoned.append(false)
     owned.append(true)
-    var made = words.count() - 1
+    var made = words.count - 1
     class_ids[made] = 0
     return made
 }
@@ -250,8 +250,8 @@ func allocated(size: Long): Integer {
 func fill_from(object: Integer, from: Integer) {
     fallback program.fills_fresh_memory
     var held = words[object]
-    crash held
-    var end = held.count() * 8
+    crash held.class == List<Long>
+    var end = held.count * 8
     var at = from
     while at < end {
         if at % 8 == 0 and at + 8 <= end {
@@ -266,45 +266,45 @@ func fill_from(object: Integer, from: Integer) {
 
 func class_id_of(object: Integer): Integer {
     var found = class_ids[object]
-    if found {
+    if found.class == Integer {
         return found
     }
     return 0
 }
 
 func is_live(object: Integer): Boolean {
-    fallback object >= 0 and object < words.count()
+    fallback object >= 0 and object < words.count
     return freed[object] == false and poisoned[object] == false
 }
 
 func reaches(object: Integer, at: Long, size: Integer): Boolean {
     fallback is_live(object)
     var room = sizes[object]
-    crash room
+    crash room.class == Integer
     return at >= 0 and at <= room - size
 }
 
 func word_of(object: Integer, slot: Integer): Long {
     var held = words[object]
-    crash held
+    crash held.class == List<Long>
     var word = held[slot]
-    crash word
+    crash word.class == Long
     return word
 }
 
 func tag_in(object: Integer, slot: Integer): Integer {
     var held_tags = word_tags[object]
-    crash held_tags
+    crash held_tags.class == List<Integer>
     var tag = held_tags[slot]
-    crash tag
+    crash tag.class == Integer
     return tag
 }
 
 func put_word(object: Integer, slot: Integer, word: Long, tag: Integer) {
     var held = words[object]
     var held_tags = word_tags[object]
-    crash held
-    crash held_tags
+    crash held.class == List<Long>
+    crash held_tags.class == List<Integer>
     held[slot] = word
     held_tags[slot] = tag
 }
@@ -322,7 +322,7 @@ func put_byte(object: Integer, at: Integer, value: Long) {
     var shift = 8 * (at % 8)
     var mask: Long = _byte_mask
     mask = mask.shifted_left(shift)
-    var kept = mask.bits_inverted()
+    var kept = mask.bits_inverted
     var cleared = word.bits_and(kept)
     var low = value.bits_and(_byte_mask)
     var placed = low.shifted_left(shift)
@@ -631,7 +631,7 @@ func bitwise(
 # ../../PROOFS.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing
 func wrapped(operation: LowIntermediaryRepresentation.Instructions.Arithmetic, left: Long, right: Long): Long {
     var result = numbers.wrapped(operation.operator, left, right)
-    crash result
+    crash result.class == Long
     return result
 }
 
@@ -722,7 +722,7 @@ func are_distinct(left_tag: Integer, left: Long, right_tag: Integer, right: Long
 
 func is_a_place(tag: Integer): Boolean {
     if is_object(tag) {
-        return tag < freed.count() and freed[tag] == false
+        return tag < freed.count and freed[tag] == false
     }
     return tag != -1
 }
@@ -730,12 +730,12 @@ func is_a_place(tag: Integer): Boolean {
 func float_of(bits: Long): Float {
     var masked = bits.bits_and(_low_32_bits_mask)
     var narrow: UnsignedInteger? = masked
-    crash narrow
-    return narrow.bits_as_float()
+    crash narrow.class == UnsignedInteger
+    return narrow.bits_as_float
 }
 
 func float_bits(value: Float): Long {
-    return value.bits()
+    return value.bits
 }
 
 func decimal_operands_plain(left_tag: Integer, right_tag: Integer): Boolean {
@@ -753,15 +753,15 @@ func decimal_arithmetic(
     }
     var left_bits = frame.value_of(operation.left)
     var right_bits = frame.value_of(operation.right)
-    var left = left_bits.bits_as_double()
-    var right = right_bits.bits_as_double()
+    var left = left_bits.bits_as_double
+    var right = right_bits.bits_as_double
     if not operation.is_double {
         var narrow_left = float_of(left_bits)
         var narrow_right = float_of(right_bits)
         left = narrow_left
         right = narrow_right
     }
-    if left.is_not_a_number() or right.is_not_a_number() {
+    if left.is_not_a_number or right.is_not_a_number {
         return failure()
     }
     if operation.operator == 'divide' and right == 0.0 {
@@ -774,9 +774,9 @@ func decimal_arithmetic(
         return double_arithmetic(operation, frame, left, right)
     }
     var narrow_left_value: Float? = left
-    crash narrow_left_value
+    crash narrow_left_value.class == Float
     var narrow_right_value: Float? = right
-    crash narrow_right_value
+    crash narrow_right_value.class == Float
     return float_arithmetic(operation, frame, narrow_left_value, narrow_right_value)
 }
 
@@ -792,7 +792,7 @@ func double_arithmetic(
         'subtract': result = left - right
         'multiply': result = left * right
         'divide': result = left / right
-        'square_root': result = left.square_root()
+        'square_root': result = left.square_root
         'remainder': return failure()
         'bits_and': return failure()
         'bits_or': return failure()
@@ -800,10 +800,10 @@ func double_arithmetic(
         'shift_left': return failure()
         'shift_right': return failure()
     }
-    if result.is_not_a_number() {
+    if result.is_not_a_number {
         return failure()
     }
-    var bits = result.bits()
+    var bits = result.bits
     frame.set(operation.target, bits, -1)
     return 0
 }
@@ -820,7 +820,7 @@ func float_arithmetic(
         'subtract': result = left - right
         'multiply': result = left * right
         'divide': result = left / right
-        'square_root': result = left.square_root()
+        'square_root': result = left.square_root
         'remainder': return failure()
         'bits_and': return failure()
         'bits_or': return failure()
@@ -828,7 +828,7 @@ func float_arithmetic(
         'shift_left': return failure()
         'shift_right': return failure()
     }
-    if result.is_not_a_number() {
+    if result.is_not_a_number {
         return failure()
     }
     var bits = float_bits(result)
@@ -844,15 +844,15 @@ func decimal_compare(test: LowIntermediaryRepresentation.Instructions.Decimal.Co
     }
     var left_bits = frame.value_of(test.left)
     var right_bits = frame.value_of(test.right)
-    var left = left_bits.bits_as_double()
-    var right = right_bits.bits_as_double()
+    var left = left_bits.bits_as_double
+    var right = right_bits.bits_as_double
     if not test.is_double {
         var narrow_left = float_of(left_bits)
         var narrow_right = float_of(right_bits)
         left = narrow_left
         right = narrow_right
     }
-    if left.is_not_a_number() or right.is_not_a_number() {
+    if left.is_not_a_number or right.is_not_a_number {
         return failure()
     }
     var holds = decimals_compared(test.comparison, left, right)
@@ -890,19 +890,19 @@ func decimal_conversion(
     if conversion.from_decimal_size == 0 {
         return whole_into_decimal(conversion, frame, source)
     }
-    var value = source.bits_as_double()
+    var value = source.bits_as_double
     if conversion.from_decimal_size == 4 {
         var narrow = float_of(source)
         value = narrow
     }
-    if value.is_not_a_number() {
+    if value.is_not_a_number {
         return failure()
     }
     if conversion.to_decimal_size == 0 {
         return decimal_into_whole(conversion, frame, value)
     }
     if conversion.to_decimal_size == 8 {
-        var wide_bits = value.bits()
+        var wide_bits = value.bits
         frame.set(conversion.target, wide_bits, -1)
         return 0
     }
@@ -912,7 +912,7 @@ func decimal_conversion(
         return failure()
     }
     var rounded: Float? = value
-    crash rounded
+    crash rounded.class == Float
     var rounded_bits = float_bits(rounded)
     frame.set(conversion.target, rounded_bits, -1)
     return 0
@@ -925,7 +925,7 @@ func whole_into_decimal(
 ): Integer {
     if conversion.to_decimal_size == 8 {
         var wide: Double = source
-        var wide_bits = wide.bits()
+        var wide_bits = wide.bits
         frame.set(conversion.target, wide_bits, -1)
         return 0
     }
@@ -946,9 +946,9 @@ func decimal_into_whole(
     if value >= limit or value <= lowest {
         return failure()
     }
-    var truncated = value.truncate()
+    var truncated = value.truncated
     var whole: Long? = truncated
-    crash whole
+    crash whole.class == Long
     var size = numbers.size_of_width(conversion.whole_width)
     var kept = numbers.extended(whole, size, conversion.whole_is_signed)
     frame.set(conversion.target, kept, -1)
@@ -966,9 +966,9 @@ func read_memory(loaded: LowIntermediaryRepresentation.Instructions.Load, frame:
     if is_the_shared_rooms_count(tag, at, size) {
         var label = label_of(tag)
         var bytes = program.data[label]
-        crash bytes
+        crash bytes.class == Buffer
         var count = bytes.read_long_little_endian_at(8)
-        crash count
+        crash count.class == Long
         frame.set(loaded.target, count, -1)
         return 0
     }
@@ -1002,7 +1002,7 @@ func load_from_object(
         return failure()
     }
     var place: Integer? = at
-    crash place
+    crash place.class == Integer
     var aligned_word = size == 8 and place % 8 == 0
     if aligned_word and not loaded.is_swapped {
         var word = word_of(object, place / 8)
@@ -1029,21 +1029,21 @@ func load_from_data(
     at: Long,
     size: Integer,
 ): Integer {
-    if label < 0 or label >= read_only.count() or read_only[label] != true {
+    if label < 0 or label >= read_only.count or read_only[label] != true {
         return failure()
     }
     var bytes = program.data[label]
-    crash bytes
-    if at < 0 or at > bytes.count() - size {
+    crash bytes.class == Buffer
+    if at < 0 or at > bytes.filled_bytes - size {
         return failure()
     }
     var place: Integer? = at
-    crash place
+    crash place.class == Integer
     var value: Long = 0
     var index = 0
     while index < size {
         var read = bytes[place + index]
-        crash read
+        crash read.class == Byte
         var wide: Long = read
         var placed = wide.shifted_left(8 * index)
         value = value.bits_or(placed)
@@ -1064,7 +1064,7 @@ func write_memory(stored: LowIntermediaryRepresentation.Instructions.Store, fram
         return failure()
     }
     var place: Integer? = at
-    crash place
+    crash place.class == Integer
     var value = frame.value_of(stored.source)
     var tag = frame.tag_of(stored.source)
     var aligned_word = size == 8 and place % 8 == 0
@@ -1095,13 +1095,13 @@ func copy_bytes(copying: LowIntermediaryRepresentation.Instructions.CopyBytes, f
         return failure()
     }
     var count: Integer? = wide_count
-    crash count
+    crash count.class == Integer
     fallback count != 0
     if not reaches(object, base, count) {
         return failure()
     }
     var place: Integer? = base
-    crash place
+    crash place.class == Integer
     var source = frame.tag_of(copying.source)
     var source_base = frame.value_of(copying.source)
     if is_object(source) and source != object and words_line_up(source_base, place) {
@@ -1111,14 +1111,14 @@ func copy_bytes(copying: LowIntermediaryRepresentation.Instructions.CopyBytes, f
         return failure()
     }
     var bytes = source_bytes(copying, frame, count)
-    if bytes.count() != count {
+    if bytes.count != count {
         return failure()
     }
     touch(object)
     var index = 0
     while index < count {
         var value = bytes[index]
-        crash value
+        crash value.class == Long
         put_byte(object, place + index, value)
         index = index + 1
     }
@@ -1136,7 +1136,7 @@ func copy_words(source: Integer, source_base: Long, object: Integer, place: Inte
         return failure()
     }
     var start: Integer? = source_base
-    crash start
+    crash start.class == Integer
     var index = 0
     while index < count {
         var whole = (start + index) % 8 == 0 and count - index >= 8
@@ -1192,7 +1192,7 @@ func object_bytes(object: Integer, base: Long, count: Integer): List<Long> {
         return bytes
     }
     var place: Integer? = base
-    crash place
+    crash place.class == Integer
     if any_tag_in(object, place, count) {
         return bytes
     }
@@ -1207,20 +1207,20 @@ func object_bytes(object: Integer, base: Long, count: Integer): List<Long> {
 
 func data_bytes(label: Integer, base: Long, count: Integer): List<Long> {
     var bytes = List<Long>()
-    if label < 0 or label >= read_only.count() or read_only[label] != true {
+    if label < 0 or label >= read_only.count or read_only[label] != true {
         return bytes
     }
     var held = program.data[label]
-    crash held
-    if base < 0 or base > held.count() - count {
+    crash held.class == Buffer
+    if base < 0 or base > held.filled_bytes - count {
         return bytes
     }
     var place: Integer? = base
-    crash place
+    crash place.class == Integer
     var index = 0
     while index < count {
         var read = held[place + index]
-        crash read
+        crash read.class == Byte
         var wide: Long = read
         bytes.append(wide)
         index = index + 1
@@ -1229,7 +1229,8 @@ func data_bytes(label: Integer, base: Long, count: Integer): List<Long> {
 }
 
 func data_address(address: LowIntermediaryRepresentation.Instructions.DataAddress, frame: Frame): Integer {
-    if program.constant_text_buffers[address.label] {
+    var text_buffer = program.constant_text_buffers[address.label]
+    if text_buffer.class == Integer {
         return constant_text(address, frame)
     }
     var tag = data_tag(address.label)
@@ -1242,9 +1243,9 @@ func constant_text(address: LowIntermediaryRepresentation.Instructions.DataAddre
     var label = address.label
     var held = program.data[label]
     var buffer_at = program.constant_text_buffers[label]
-    crash held
-    crash buffer_at
-    var size = held.count()
+    crash held.class == Buffer
+    crash buffer_at.class == Integer
+    var size = held.filled_bytes
     var object = allocated(size)
     if object < 0 {
         return failure()
@@ -1252,21 +1253,21 @@ func constant_text(address: LowIntermediaryRepresentation.Instructions.DataAddre
     class_ids[object] = program.text_class_id
     var word_size = 8
     var slot = 0
-    while slot * word_size < held.count() {
+    while slot * word_size < held.filled_bytes {
         var word = held.read_long_little_endian_at(slot * word_size)
-        crash word
+        crash word.class == Long
         put_word(object, slot, word, -1)
         slot = slot + 1
     }
     var buffer_count_slot = buffer_at / word_size + 1
     var index = 0
-    while index < program.pointer_labels.count() {
+    while index < program.pointer_labels.count {
         var pointing = program.pointer_labels[index]
         if pointing == label {
             var place = program.pointer_places[index]
             var pointed = program.pointer_targets[index]
-            crash place
-            crash pointed
+            crash place.class == Integer
+            crash pointed.class == Integer
             var target: Long = pointed
             put_word(object, place / word_size, target, object)
         }
@@ -1280,7 +1281,7 @@ func constant_text(address: LowIntermediaryRepresentation.Instructions.DataAddre
 # ../../OPTIMIZATIONS.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address
 func note_a_constant_text(object: Integer, label: Integer, buffer_count_slot: Integer) {
     var held = words[object]
-    crash held
+    crash held.class == List<Long>
     text_labels[object] = label
     text_words[object] = held.copy()
     text_count_slots[object] = buffer_count_slot
@@ -1291,21 +1292,20 @@ func untouched_text_label(object: Integer): Integer {
     var label = text_labels[object]
     var made = text_words[object]
     var buffer_count_slot = text_count_slots[object]
-    if not label or not made or not buffer_count_slot or not is_live(object) {
+    if label.class != Integer or made.class != List<Long> or buffer_count_slot.class != Integer or not is_live(object) {
         return -1
     }
     var held = words[object]
-    crash held
-    if held.count() != made.count() {
+    crash held.class == List<Long>
+    if held.count != made.count {
         return -1
     }
     var slot = 0
-    while slot < held.count() {
+    while slot < held.count {
         var is_a_count = slot == 1 or slot == buffer_count_slot
         var word = held[slot]
         var first = made[slot]
-        crash word
-        crash first
+        crash first.class == Long
         if not is_a_count and word != first {
             return -1
         }
@@ -1329,11 +1329,11 @@ func is_the_same_text(left_tag: Integer, right_tag: Integer): Boolean {
 
 func function_address(address: LowIntermediaryRepresentation.Instructions.FunctionAddress, frame: Frame): Integer {
     var index = function_names.index_of(address.function)
-    if not index {
+    if index.class != Integer {
         function_names.append(address.function)
-        index = function_names.count() - 1
+        index = function_names.count - 1
     }
-    crash index
+    crash index.class == Integer
     var tag = function_tag_base - index
     frame.set(address.target, 0, tag)
     return 0
@@ -1366,7 +1366,7 @@ func retain(held: LowIntermediaryRepresentation.Instructions.Retain, frame: Fram
         return failure()
     }
     var place: Integer? = at
-    crash place
+    crash place.class == Integer
     if tag_in(object, place / 8) != -1 {
         return failure()
     }
@@ -1412,7 +1412,7 @@ func resize(resizing: LowIntermediaryRepresentation.Instructions.Resize, frame: 
         move_the_words(object, made)
         if program.fills_fresh_memory {
             var kept_size = sizes[object]
-            crash kept_size
+            crash kept_size.class == Integer
             fill_from(made, kept_size)
         }
         touch(object)
@@ -1425,10 +1425,10 @@ func resize(resizing: LowIntermediaryRepresentation.Instructions.Resize, frame: 
 func move_the_words(object: Integer, made: Integer) {
     var held = words[object]
     var room = words[made]
-    crash held
-    crash room
+    crash held.class == List<Long>
+    crash room.class == List<Long>
     var index = 0
-    while index < held.count() and index < room.count() {
+    while index < held.count and index < room.count {
         var word = word_of(object, index)
         var tag = tag_in(object, index)
         put_word(made, index, word, tag)
@@ -1443,7 +1443,7 @@ func call(called: LowIntermediaryRepresentation.Instructions.Call, frame: Frame)
     var values = List<Long>()
     var argument_tags = List<Integer>()
     var index = 0
-    while index < called.arguments.count() {
+    while index < called.arguments.count {
         var argument = called.arguments[index]
         var value = frame.value_of(argument)
         var tag = frame.tag_of(argument)
@@ -1468,11 +1468,11 @@ func call_at(called: LowIntermediaryRepresentation.Instructions.CallAt, frame: F
     }
     var index = function_of(tag)
     var name = function_names[index]
-    crash name
+    crash name.class == String
     var values = List<Long>()
     var argument_tags = List<Integer>()
     var position = 0
-    while position < called.arguments.count() {
+    while position < called.arguments.count {
         var argument = called.arguments[position]
         var value = frame.value_of(argument)
         var argument_tag = frame.tag_of(argument)
@@ -1503,17 +1503,17 @@ func run_function(
     argument_tags: List<Integer>,
 ): Boolean {
     var total = register_totals[callee.key]
-    crash total
-    var fits = callee.parameter_count == values.count() and callee.parameter_count <= total
+    crash total.class == Integer
+    var fits = callee.parameter_count == values.count and callee.parameter_count <= total
     if failed or callee.is_resumable or not fits or depth >= deepest {
         return ruled_out()
     }
     var frame = Frame(total)
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         var tag = argument_tags[index]
-        crash tag
+        crash tag.class == Integer
         frame.set(index, value, tag)
         index = index + 1
     }
@@ -1527,11 +1527,11 @@ func run_function(
 }
 
 func stepped(callee: LowIntermediaryRepresentation.LowFunction, frame: Frame): Integer {
-    if frame.block < 0 or frame.block >= callee.blocks.count() {
+    if frame.block < 0 or frame.block >= callee.blocks.count {
         return failure()
     }
     var block = callee.blocks[frame.block]
-    if frame.position >= block.instructions.count() {
+    if frame.position >= block.instructions.count {
         frame.block = frame.block + 1
         frame.position = 0
         return 0
@@ -1551,7 +1551,7 @@ func poison(object: Integer) {
     var waiting = List<Integer>()
     waiting.append(object)
     var index = 0
-    while index < waiting.count() {
+    while index < waiting.count {
         var next = waiting[index]
         poison_one(next, waiting)
         index = index + 1
@@ -1559,12 +1559,12 @@ func poison(object: Integer) {
 }
 
 func poison_one(object: Integer, waiting: List<Integer>) {
-    fallback object >= 0 and object < poisoned.count() and poisoned[object] == false
+    fallback object >= 0 and object < poisoned.count and poisoned[object] == false
     poisoned[object] = true
     var held_tags = word_tags[object]
-    crash held_tags
+    crash held_tags.class == List<Integer>
     var index = 0
-    while index < held_tags.count() {
+    while index < held_tags.count {
         var tag = held_tags[index]
         if tag >= 0 {
             waiting.append(tag)

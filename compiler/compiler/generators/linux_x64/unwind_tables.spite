@@ -37,8 +37,8 @@ func add_a_routine(start: Integer, end: Integer, room: Integer) {
 }
 
 func entry_count(): Integer {
-    var routines = routine_starts.count()
-    return starts.count() + routines
+    var routines = routine_starts.count
+    return starts.count + routines
 }
 
 func written(text_address: Integer, table_address: Integer, handler_address: Integer): Buffer {
@@ -47,28 +47,28 @@ func written(text_address: Integer, table_address: Integer, handler_address: Int
     var placed = Dictionary<String, Integer>()
     var informations_address = table_address + _entry_size * entry_count()
     var routine = 0
-    while routine < routine_starts.count() {
+    while routine < routine_starts.count {
         var routine_start = routine_starts[routine]
         var routine_end = routine_ends[routine]
         var room = routine_rooms[routine]
-        crash routine_start
-        crash routine_end
-        crash room
+        crash routine_start.class == Integer
+        crash routine_end.class == Integer
+        crash room.class == Integer
         var described = routine_information(room)
         var routine_at = placed_information(informations, placed, "routine {room}", described)
         add_an_entry(entries, text_address, routine_start, routine_end, informations_address + routine_at)
         routine = routine + 1
     }
     var index = 0
-    while index < starts.count() {
+    while index < starts.count {
         var start = starts[index]
         var end = ends[index]
         var prologue = prologues[index]
         var allocated = allocations[index]
-        crash start
-        crash end
-        crash prologue
-        crash allocated
+        crash start.class == Integer
+        crash end.class == Integer
+        crash prologue.class == Integer
+        crash allocated.class == Integer
         var information = function_information(prologue, allocated, handler_address)
         var key = "{prologue}\t{allocated}"
         var at = placed_information(informations, placed, key, information)
@@ -76,9 +76,9 @@ func written(text_address: Integer, table_address: Integer, handler_address: Int
         index = index + 1
     }
     var copied = 0
-    while copied < informations.count() {
+    while copied < informations.filled_bytes {
         var read = informations[copied]
-        crash read
+        crash read.class == Byte
         entries.append(read)
         copied = copied + 1
     }
@@ -99,14 +99,14 @@ func placed_information(
 ): Integer {
     if placed.contains(key) {
         var known = placed[key]
-        crash known
+        crash known.class == Integer
         return known
     }
-    var at = informations.count()
+    var at = informations.filled_bytes
     var index = 0
-    while index < information.count() {
+    while index < information.filled_bytes {
         var read = information[index]
-        crash read
+        crash read.class == Byte
         informations.append(read)
         index = index + 1
     }
@@ -181,6 +181,6 @@ func add_a_resumable_prologue(information: Buffer, version: Integer, prologue: I
 
 func append_a_byte(buffer: Buffer, value: Integer) {
     var narrowed: Byte? = value
-    crash narrowed
+    crash narrowed.class == Byte
     buffer.append(narrowed)
 }

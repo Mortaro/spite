@@ -10,7 +10,7 @@ func GeneratedMembers(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
 func last_line(): Integer {
     var last = 0
     var index = 0
-    while index < file.comments.count() {
+    while index < file.comments.count {
         var comment = file.comments[index]
         if comment.line > last {
             last = comment.line
@@ -18,7 +18,7 @@ func last_line(): Integer {
         index = index + 1
     }
     index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         var declared_last = last_line_of(declaration)
         if declared_last > last {
@@ -43,7 +43,7 @@ func last_line_in(block: AbstractSyntaxTree.Shapes.Statements.Block?): Integer {
     fallback block
     var last = block.line
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         var inner = last_line_of_a_statement(statement)
         if inner > last {
@@ -88,7 +88,7 @@ func last_line_of_branches(statement: AbstractSyntaxTree.Shapes.Statements.IfSta
 func last_line_of_cases(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement): Integer {
     var last = statement.line
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         var inner = last_line_in(switch_case.body)
         if inner > last {
@@ -103,7 +103,7 @@ func last_line_of_markup(element: AbstractSyntaxTree.Shapes.Markup.Element?): In
     fallback element
     var last = element.line
     var index = 0
-    while index < element.written_attributes.count() {
+    while index < element.written_attributes.count {
         var attribute = element.written_attributes[index]
         if attribute.line > last {
             last = attribute.line
@@ -111,7 +111,7 @@ func last_line_of_markup(element: AbstractSyntaxTree.Shapes.Markup.Element?): In
         index = index + 1
     }
     index = 0
-    while index < element.children.count() {
+    while index < element.children.count {
         var child = element.children[index]
         var inner = child.line
         if child.element {
@@ -181,7 +181,7 @@ func place_for_an_attribute(): Integer {
     var after_defaults = -1
     var first_member = -1
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var held = file.declarations[index]
         if holds_a_default(held) {
             after_defaults = index + 1
@@ -200,7 +200,7 @@ func place_for_an_attribute(): Integer {
     if first_member >= 0 {
         return first_member
     }
-    return file.declarations.count()
+    return file.declarations.count
 }
 
 func holds_a_default(declaration: Compiler.Declaration): Boolean {
@@ -254,15 +254,15 @@ func type_of_a_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExp
 func type_of_a_list_literal(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral): String {
     var entry_type = ""
     var index = 0
-    while index < literal.entries.count() {
+    while index < literal.entries.count {
         var entry = literal.entries[index]
         var this_type = type_of_a_value(entry)
-        fallback not this_type.is_empty()
-        fallback entry_type.is_empty() or entry_type == this_type
+        fallback not this_type.is_empty
+        fallback entry_type.is_empty or entry_type == this_type
         entry_type = this_type
         index = index + 1
     }
-    fallback not entry_type.is_empty()
+    fallback not entry_type.is_empty
     return "List<{entry_type}>"
 }
 
@@ -271,16 +271,16 @@ func made_type_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): S
     var printer = Printers.Spite.ExpressionPrinter(call.callee)
     var printed = printer.text()
     var first = printed.slice(0, 1)
-    fallback first and first != first.lower_case()
+    fallback first.class == String and first != first.lower_case
     var last = last_name_of(call.callee)
     var last_first = last.slice(0, 1)
-    fallback last_first and last_first != last_first.lower_case()
-    if printed.contains("<") or call.generic_arguments.is_empty() {
+    fallback last_first.class == String and last_first != last_first.lower_case
+    if printed.contains("<") or call.generic_arguments.is_empty {
         return printed
     }
     var written = List<String>()
     var index = 0
-    while index < call.generic_arguments.count() {
+    while index < call.generic_arguments.count {
         var argument = call.generic_arguments[index]
         var shown = written_argument(argument)
         written.append(shown)
@@ -320,16 +320,16 @@ func setter_of(name: String): String {
     if not name.starts_with("_") {
         return "set_{name}"
     }
-    var name_length = name.length()
+    var name_length = name.length
     var bare = name.slice(1, name_length)
-    crash bare
+    crash bare.class == String
     return "_set_{bare}"
 }
 
 # ../../../../spite_documentation/compiler.md#inspect-merged-classes
 func makes_the_call(body: AbstractSyntaxTree.Shapes.Statements.Block, written: String): Boolean {
     var index = 0
-    while index < body.statements.count() {
+    while index < body.statements.count {
         var statement = body.statements[index]
         if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement and written_call_text(statement.value) == written {
             return true
@@ -357,7 +357,7 @@ func parsed_compiler_declarations(text: String, line: Integer): List<Compiler.De
 
 func declarations_parsed(text: String, line: Integer, numbers_are_the_compilers: Boolean): List<Compiler.Declaration> {
     var printed_lines = text.split("\n")
-    next_line = line + printed_lines.count() + 1
+    next_line = line + printed_lines.count + 1
     var lexer = AbstractSyntaxTree.Lexer(text, line)
     var made_tokens = lexer.tokens_of()
     var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
@@ -384,7 +384,7 @@ func setter_type_of(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribut
 # ../../../../spite_documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func take_the_attribute_types(made: List<Compiler.Declaration>) {
     var index = 0
-    while index < made.count() {
+    while index < made.count {
         var declaration = made[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
             take_the_attribute_type(declaration)
@@ -394,19 +394,19 @@ func take_the_attribute_types(made: List<Compiler.Declaration>) {
 }
 
 func take_the_attribute_type(setter: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    var parameter = setter.parameters.first()
-    fallback parameter and setter.parameters.count() == 1
+    var parameter = setter.parameters.first
+    fallback parameter and setter.parameters.count == 1
     var written = parameter.declared_type
-    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.path.count() == 1
-    var name = written.path.first()
-    crash name
+    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.path.count == 1
+    var name = written.path.first
+    crash name.class == String
     fallback setter.name == setter_of(name) and is_an_untyped_attribute(name)
     written.names_an_attributes_type = true
 }
 
 func is_an_untyped_attribute(name: String): Boolean {
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == name {
             return not declaration.declared_type

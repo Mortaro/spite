@@ -77,12 +77,12 @@ func destroy_the_singletons() {
 
 # ../../../ARCHITECTURE.md#the-list-let-go-at-exit
 func find_who_goes_first(order: ExitOrder) {
-    var slot_keys = lowering.state.singleton_slots.keys()
+    var slot_keys = lowering.state.singleton_slots.keys
     var index = 0
-    while index < slot_keys.count() {
+    while index < slot_keys.count {
         var slot_key = slot_keys[index]
         var first = slots_going_before(slot_key, slot_keys, order)
-        if not first.is_empty() {
+        if not first.is_empty {
             going_first[slot_key] = first
         }
         index = index + 1
@@ -96,7 +96,7 @@ func slots_going_before(slot_key: String, slot_keys: List<String>, order: ExitOr
         return first
     }
     var index = 0
-    while index < slot_keys.count() {
+    while index < slot_keys.count {
         var other = slot_keys[index]
         var other_class = class_of(other)
         if other != slot_key and is_a_singleton(other_class) and reads(order, other_class, class_key) {
@@ -114,11 +114,11 @@ func reads(order: ExitOrder, reader: String, read: String): Boolean {
 
 func class_of(slot_key: String): String {
     var cut = slot_key.index_of("(")
-    if not cut {
+    if cut.class != Integer {
         return slot_key
     }
     var class_key = slot_key.slice(0, cut)
-    crash class_key
+    crash class_key.class == String
     return class_key
 }
 
@@ -131,12 +131,12 @@ func is_a_singleton(class_key: String): Boolean {
 # ../../../ARCHITECTURE.md#the-list-let-go-at-exit
 func let_go_first_of(record: Integer) {
     var here = MachineWriting(lowering)
-    var turned = going_first.keys()
+    var turned = going_first.keys
     var index = 0
-    while index < turned.count() {
+    while index < turned.count {
         var slot_key = turned[index]
         var label = lowering.state.singleton_slots[slot_key]
-        crash label
+        crash label.class == Integer
         var slot = here.data_at(label)
         var same = here.compared('equal', record, slot)
         var after = here.opened_when(same)
@@ -150,13 +150,13 @@ func let_go_first_of(record: Integer) {
 
 # ../../../ARCHITECTURE.md#the-list-let-go-at-exit
 func write_the_turns() {
-    var turned = going_first.keys()
+    var turned = going_first.keys
     turned.each(write_a_turn)
 }
 
 func write_a_turn(slot_key: String) {
     var first = going_first[slot_key]
-    crash first
+    crash first.class == List<String>
     var key = turn_key_of(slot_key)
     machine.begin(key, 0)
     first.each(let_go_early)
@@ -166,13 +166,13 @@ func write_a_turn(slot_key: String) {
 
 func turn_key_of(slot_key: String): String {
     var label = lowering.state.singleton_slots[slot_key]
-    crash label
+    crash label.class == Integer
     return "_let_go_before_{label}"
 }
 
 func let_go_early(slot_key: String) {
     var label = lowering.state.singleton_slots[slot_key]
-    crash label
+    crash label.class == Integer
     var slot = machine.data_at(label)
     var turn = machine.loaded(slot, 16)
     var is_made = machine.compared_to('equal', turn, 2)

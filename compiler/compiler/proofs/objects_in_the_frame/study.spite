@@ -36,7 +36,7 @@ func Study(
 }
 
 func placed(): LowIntermediaryRepresentation.PlacedObjects? {
-    fallback not function.is_resumable and allocates_anything()
+    fallback not function.is_resumable and allocates_anything
     facts.register_total = operands.most_register_of(function)
     fill_the_registers()
     read_the_definitions()
@@ -55,16 +55,16 @@ func placed(): LowIntermediaryRepresentation.PlacedObjects? {
         index = index + 1
     }
     choose_the_modes()
-    fallback any_mode()
+    fallback any_mode
     return facts
 }
 
-func allocates_anything(): Boolean {
+func get_allocates_anything(): Boolean {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
                 return true
@@ -90,10 +90,10 @@ func fill_the_registers() {
 
 func read_the_definitions() {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             operands.read(instruction)
             operands.defines.each(count_a_definition)
@@ -102,7 +102,7 @@ func read_the_definitions() {
         block_index = block_index + 1
     }
     block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(note_the_shape)
         block_index = block_index + 1
@@ -111,7 +111,7 @@ func read_the_definitions() {
 
 func count_a_definition(register: Integer) {
     var count = definition_counts[register]
-    crash count
+    crash count.class == Integer
     definition_counts[register] = count + 1
 }
 
@@ -209,16 +209,16 @@ func join_the_copies() {
         find_where_the_room_is_held()
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         room_now = Dictionary<Integer, Boolean>()
         if follows {
             var entering = holding_the_room[block_index]
-            crash entering
+            crash entering.class == Dictionary<Integer, Boolean>
             room_now = entering.copy()
         }
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             join_a_copy(instruction)
             if follows {
@@ -240,10 +240,10 @@ func join_a_copy(instruction: Compiler.Instruction) {
 
 func addresses_the_shared_room(): Boolean {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if is_the_shared_room(instruction) {
                 return true
@@ -270,9 +270,8 @@ func follow_the_room(instruction: Compiler.Instruction, held: Dictionary<Integer
     var holds = is_the_shared_room(instruction) or copies_the_room(instruction, held)
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var defined = operands.defines[index]
-        crash defined
         if holds {
             held[defined] = true
         } else {
@@ -287,7 +286,7 @@ func find_where_the_room_is_held() {
     holding_the_room = List<Dictionary<Integer, Boolean>>()
     var visited = List<Boolean>()
     var index = 0
-    while index < function.blocks.count() {
+    while index < function.blocks.count {
         var nothing_held = Dictionary<Integer, Boolean>()
         holding_the_room.append(nothing_held)
         visited.append(false)
@@ -297,7 +296,7 @@ func find_where_the_room_is_held() {
     while changed {
         changed = false
         var block_index = 0
-        while block_index < function.blocks.count() {
+        while block_index < function.blocks.count {
             if meet_the_room(block_index, visited) {
                 changed = true
             }
@@ -314,7 +313,7 @@ func meet_the_room(block_index: Integer, visited: List<Boolean>): Boolean {
         predecessors = List<Integer>()
     }
     var predecessor_index = 0
-    while predecessor_index < predecessors.count() {
+    while predecessor_index < predecessors.count {
         var predecessor = predecessors[predecessor_index]
         if visited[predecessor] == true {
             var leaving = room_leaving(predecessor)
@@ -331,7 +330,7 @@ func meet_the_room(block_index: Integer, visited: List<Boolean>): Boolean {
     var changed = visited[block_index] != true
     visited[block_index] = true
     var before = holding_the_room[block_index]
-    crash before
+    crash before.class == Dictionary<Integer, Boolean>
     if not same_holders(before, held) {
         changed = true
     }
@@ -341,12 +340,12 @@ func meet_the_room(block_index: Integer, visited: List<Boolean>): Boolean {
 
 func room_leaving(block_index: Integer): Dictionary<Integer, Boolean> {
     var entering = holding_the_room[block_index]
-    crash entering
+    crash entering.class == Dictionary<Integer, Boolean>
     var held = entering.copy()
     var block = function.blocks[block_index]
     crash block
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         follow_the_room(instruction, held)
         index = index + 1
@@ -359,9 +358,9 @@ func held_by_both(
     second: Dictionary<Integer, Boolean>,
 ): Dictionary<Integer, Boolean> {
     var both = Dictionary<Integer, Boolean>()
-    var registers = first.keys()
+    var registers = first.keys
     var index = 0
-    while index < registers.count() {
+    while index < registers.count {
         var register = registers[index]
         if second[register] == true {
             both[register] = true
@@ -372,10 +371,10 @@ func held_by_both(
 }
 
 func same_holders(before: Dictionary<Integer, Boolean>, now: Dictionary<Integer, Boolean>): Boolean {
-    fallback before.count() == now.count()
-    var registers = now.keys()
+    fallback before.count == now.count
+    var registers = now.keys
     var index = 0
-    while index < registers.count() {
+    while index < registers.count {
         var register = registers[index]
         fallback before[register] == true
         index = index + 1
@@ -420,7 +419,7 @@ func mark_holding_the_room(register: Integer) {
 # ../../../OPTIMIZATIONS.md#a-class-word-nothing-reads-is-left-out
 func note_the_allocated_classes() {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(note_an_allocated_class)
         block_index = block_index + 1
@@ -431,7 +430,7 @@ func note_an_allocated_class(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Allocate
     var root = facts.root_of(instruction.target)
     var earlier = facts.allocation_classes[root]
-    crash earlier
+    crash earlier.class == Integer
     if earlier == 0 {
         facts.allocation_classes[root] = instruction.class_id
     } else if earlier != instruction.class_id {
@@ -443,7 +442,7 @@ func note_an_allocated_class(instruction: Compiler.Instruction) {
     }
     wordless_roots[root] = true
     var known = class_ids[root]
-    crash known
+    crash known.class == Long
     var class_number: Long = instruction.class_id
     if worded_roots[root] == true or known != -1 and known != class_number {
         class_ids[root] = -2
@@ -461,7 +460,7 @@ func mark_escaped(register: Integer) {
 
 func study_the_uses() {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(study_an_instruction)
         block_index = block_index + 1
@@ -559,11 +558,11 @@ func study_an_allocation(allocate: LowIntermediaryRepresentation.Instructions.Al
         return
     }
     var value = facts.constant_values[allocate.size]
-    crash value
+    crash value.class == Long
     var size: Integer? = value
-    crash size
+    crash size.class == Integer
     var earlier = facts.allocation_sizes[root]
-    crash earlier
+    crash earlier.class == Integer
     if earlier >= 0 and earlier != size {
         escaped[root] = true
     }
@@ -609,13 +608,13 @@ func note_the_class(root: Integer, stored: LowIntermediaryRepresentation.Instruc
         return
     }
     var known = class_ids[root]
-    crash known
+    crash known.class == Long
     if stored.width != 'bits_64' or facts.constant_known[stored.source] != true {
         class_ids[root] = -2
         return
     }
     var value = facts.constant_values[stored.source]
-    crash value
+    crash value.class == Long
     if known == -1 or known == value {
         class_ids[root] = value
         return
@@ -624,10 +623,10 @@ func note_the_class(root: Integer, stored: LowIntermediaryRepresentation.Instruc
 }
 
 func study_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
-    fallback call.function != "_release" or call.arguments.count() != 1
+    fallback call.function != "_release" or call.arguments.count != 1
     fallback call.function != "_cycle_suspect"
     var frees = call.function == "_free_by_class" or call.function == "_free_String"
-    if frees and call.arguments.count() == 1 {
+    if frees and call.arguments.count == 1 {
         freeing_calls.append(call)
         return
     }
@@ -636,7 +635,7 @@ func study_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
 
 func study_the_arguments(call: LowIntermediaryRepresentation.Instructions.Call) {
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         if argument >= 0 {
             var root = facts.root_of(argument)
@@ -655,12 +654,12 @@ func study_the_arguments(call: LowIntermediaryRepresentation.Instructions.Call) 
 
 func note_a_field(root: Integer, offset: Integer, bytes: Integer, sign: Integer) {
     var index = 0
-    while index < facts.field_roots.count() {
+    while index < facts.field_roots.count {
         var owner = facts.field_roots[index]
         var start = facts.field_offsets[index]
         var width = facts.field_widths[index]
-        crash start
-        crash width
+        crash start.class == Integer
+        crash width.class == Integer
         if owner == root {
             if start == offset and width == bytes {
                 widen_the_sign(index, sign)
@@ -677,13 +676,13 @@ func note_a_field(root: Integer, offset: Integer, bytes: Integer, sign: Integer)
     facts.field_widths.append(bytes)
     facts.field_signs.append(sign)
     var count = facts.field_counts[root]
-    crash count
+    crash count.class == Integer
     facts.field_counts[root] = count + 1
 }
 
 func widen_the_sign(index: Integer, sign: Integer) {
     var known = facts.field_signs[index]
-    crash known
+    crash known.class == Integer
     fallback sign != 0 and known != sign
     if known == 0 {
         facts.field_signs[index] = sign
@@ -710,12 +709,12 @@ func choose_a_mode(root: Integer) {
     }
     fallback fields_fit(root)
     var class_id = class_ids[root]
-    crash class_id
+    crash class_id.class == Long
     fallback class_id >= 0
     var class_number: Integer? = class_id
-    crash class_number
+    crash class_number.class == Integer
     var free_key = program.free_keys[class_number]
-    fallback free_key
+    fallback free_key.class == String
     if free_key == "_free_Buffer" {
         choose_a_room_for_bytes(root)
         return
@@ -739,7 +738,7 @@ func choose_a_mode(root: Integer) {
         return
     }
     var size = facts.allocation_sizes[root]
-    crash size
+    crash size.class == Integer
     fallback is_plain and size <= largest_room and not is_returned
     if one_at_a_time or not flow.allocates_in_a_loop(function, members) {
         facts.modes[root] = 3
@@ -750,7 +749,7 @@ func choose_a_mode(root: Integer) {
 func choose_a_room_for_bytes(root: Integer) {
     fallback program.buffer_inside_flag >= 0 and returned[root] != true
     var size = facts.allocation_sizes[root]
-    crash size
+    crash size.class == Integer
     fallback size <= largest_room and not flagged_by_its_function(root)
     var members = members_of(root)
     if flow.holds_one_at_a_time(function, members) or not flow.allocates_in_a_loop(function, members) {
@@ -762,7 +761,7 @@ func choose_a_room_for_bytes(root: Integer) {
 # ../../../OPTIMIZATIONS.md#a-short-text-that-never-leaves-its-function-lives-in-the-frame
 func choose_a_room_for_a_text(root: Integer) {
     var class_id = class_ids[root]
-    crash class_id
+    crash class_id.class == Long
     var text_class: Long = program.text_class_id
     fallback returned[root] != true and class_id == text_class
     fallback marks_its_place_bytewise(root) and keeping.keeps_no_text_buffer(program)
@@ -780,7 +779,7 @@ func settle_the_derivations() {
     while changed {
         changed = false
         var index = 0
-        while index < derivations.count() {
+        while index < derivations.count {
             var instruction = derivations[index]
             if derive(instruction) {
                 changed = true
@@ -792,7 +791,7 @@ func settle_the_derivations() {
         }
     }
     var settling = 0
-    while settling < derivations.count() {
+    while settling < derivations.count {
         var instruction = derivations[settling]
         if derived_text_of(instruction.target) < 0 {
             operands.read(instruction)
@@ -820,10 +819,10 @@ func derive(instruction: LowIntermediaryRepresentation.Instructions.Arithmetic):
 func derive_the_buffer_reads(): Boolean {
     var found = false
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if derive_a_buffer_read(instruction) {
                 found = true
@@ -857,7 +856,7 @@ func text_of(register: Integer): Integer {
         return root
     }
     var known = derived_from[root]
-    crash known
+    crash known.class == Integer
     return known
 }
 
@@ -865,16 +864,16 @@ func derived_text_of(register: Integer): Integer {
     fallback register >= 0 and register < facts.register_total
     var root = facts.root_of(register)
     var known = derived_from[root]
-    crash known
+    crash known.class == Integer
     return known
 }
 
 func settle_the_freeing_calls() {
     var index = 0
-    while index < freeing_calls.count() {
+    while index < freeing_calls.count {
         var call = freeing_calls[index]
         var argument = call.arguments[0]
-        crash argument
+        crash argument.class == Integer
         var root = facts.root_of(argument)
         if texts[root] != true {
             study_the_arguments(call)
@@ -885,7 +884,7 @@ func settle_the_freeing_calls() {
 
 func study_the_derived() {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(study_a_derived_use)
         block_index = block_index + 1
@@ -896,9 +895,8 @@ func study_a_derived_use(instruction: Compiler.Instruction) {
     operands.read(instruction)
     var used_registers = operands.uses.copy()
     var index = 0
-    while index < used_registers.count() {
+    while index < used_registers.count {
         var used = used_registers[index]
-        crash used
         var text = derived_text_of(used)
         if text >= 0 and not keeps_the_text_inside(instruction, used, text) {
             escaped[text] = true
@@ -959,7 +957,7 @@ func stores_inside(stored: LowIntermediaryRepresentation.Instructions.Store, use
 func reads_only(call: LowIntermediaryRepresentation.Instructions.Call, used: Integer): Boolean {
     fallback call.function != "_release" and call.function != "_free_by_class"
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         fallback argument != used or keeping.keeps_nothing_of(call.function, index)
         index = index + 1
@@ -970,12 +968,12 @@ func reads_only(call: LowIntermediaryRepresentation.Instructions.Call, used: Int
 func marks_its_place_bytewise(root: Integer): Boolean {
     var flag = program.text_flag
     var index = 0
-    while index < facts.field_roots.count() {
+    while index < facts.field_roots.count {
         var owner = facts.field_roots[index]
         var start = facts.field_offsets[index]
         var width = facts.field_widths[index]
-        crash start
-        crash width
+        crash start.class == Integer
+        crash width.class == Integer
         var covers = owner == root and start <= flag and flag < start + width
         fallback not covers or start == flag and width == 1
         index = index + 1
@@ -985,12 +983,12 @@ func marks_its_place_bytewise(root: Integer): Boolean {
 
 func flagged_by_its_function(root: Integer): Boolean {
     var index = 0
-    while index < facts.field_roots.count() {
+    while index < facts.field_roots.count {
         var owner = facts.field_roots[index]
         var start = facts.field_offsets[index]
         var width = facts.field_widths[index]
-        crash start
-        crash width
+        crash start.class == Integer
+        crash width.class == Integer
         var flag = program.buffer_inside_flag
         if owner == root and start <= flag + 1 and flag < start + width {
             return true
@@ -1013,14 +1011,14 @@ func members_of(root: Integer): List<Boolean> {
 
 func fields_fit(root: Integer): Boolean {
     var size = facts.allocation_sizes[root]
-    crash size
+    crash size.class == Integer
     var index = 0
-    while index < facts.field_roots.count() {
+    while index < facts.field_roots.count {
         var owner = facts.field_roots[index]
         var start = facts.field_offsets[index]
         var width = facts.field_widths[index]
-        crash start
-        crash width
+        crash start.class == Integer
+        crash width.class == Integer
         fallback owner != root or start >= 0 and start + width <= size
         index = index + 1
     }
@@ -1029,10 +1027,10 @@ func fields_fit(root: Integer): Boolean {
 
 func fits_in_registers(root: Integer): Boolean {
     var count = facts.field_counts[root]
-    crash count
+    crash count.class == Integer
     fallback count <= largest_field_count
     var index = 0
-    while index < facts.field_roots.count() {
+    while index < facts.field_roots.count {
         var owner = facts.field_roots[index]
         var sign = facts.field_signs[index]
         fallback owner != root or sign != 3
@@ -1055,10 +1053,10 @@ func read_the_free(root: Integer, freeing: LowIntermediaryRepresentation.LowFunc
     }
     fallback released
     facts.free_children[root] = children
-    facts.plain[root] = children.is_empty()
+    facts.plain[root] = children.is_empty
     fallback escaped[root] != true
     var child_index = 0
-    while child_index < children.count() {
+    while child_index < children.count {
         var child = children[child_index]
         var field = facts.field_of(root, child)
         if field < 0 {
@@ -1070,9 +1068,9 @@ func read_the_free(root: Integer, freeing: LowIntermediaryRepresentation.LowFunc
 }
 
 func released_children(freeing: LowIntermediaryRepresentation.LowFunction, children: List<Integer>): Boolean {
-    fallback freeing.blocks.count() == 1
+    fallback freeing.blocks.count == 1
     var block = freeing.blocks[0]
-    var count = block.instructions.count()
+    var count = block.instructions.count
     fallback count >= 2
     var index = 0
     while index + 2 < count {
@@ -1095,7 +1093,7 @@ func inlined_children(freeing: LowIntermediaryRepresentation.LowFunction, childr
     var reading = InlinedFree(freeing)
     fallback reading.read()
     var index = 0
-    while index < reading.offsets.count() {
+    while index < reading.offsets.count {
         var offset = reading.offsets[index]
         children.append(offset)
         index = index + 1
@@ -1105,9 +1103,9 @@ func inlined_children(freeing: LowIntermediaryRepresentation.LowFunction, childr
 
 # ../../../OPTIMIZATIONS.md#freeing-a-deep-structure-takes-no-stack-per-level
 func children_left_pending(freeing: LowIntermediaryRepresentation.LowFunction, children: List<Integer>): Boolean {
-    var length = freeing.key.length()
+    var length = freeing.key.length
     var class_key = freeing.key.slice(6, length)
-    crash class_key
+    crash class_key.class == String
     var onto = keeping.function_named("_free_onto_{class_key}")
     fallback onto
     return inlined_children(onto, children)
@@ -1119,7 +1117,7 @@ func released_offset(loaded: Compiler.Instruction, called: Compiler.Instruction)
             return -1
         }
         if called.class == LowIntermediaryRepresentation.Instructions.Call {
-            var releases = called.function == "_release" and called.arguments.count() == 1
+            var releases = called.function == "_release" and called.arguments.count == 1
             var is_an_attribute = loaded.offset >= 16 or loaded.offset == 0
             if releases and called.arguments.contains(loaded.target) and is_an_attribute {
                 return loaded.offset
@@ -1143,7 +1141,7 @@ func returns_nothing(instruction: Compiler.Instruction): Boolean {
     return false
 }
 
-func any_mode(): Boolean {
+func get_any_mode(): Boolean {
     var root = 0
     while root < facts.register_total {
         if facts.modes[root] != 0 {

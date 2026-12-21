@@ -3,14 +3,15 @@ var class_name = ""
 var own_name = ""
 var sources = List<String>()
 var gathered = Validators.Answer()
+var plain_answers = ["String", "Boolean", "Buffer"]
 
 # ../../../../../spite_documentation/classes_and_files.md#constructors-conversions-and-presets
 func check(file: AbstractSyntaxTree.Shapes.SourceFile, starting_class_name: String): Validators.Answer {
     gathered = Validators.Answer()
     path = file.path
     var segments = starting_class_name.split(".")
-    var simple = segments.last()
-    crash simple
+    var simple = segments.last
+    crash simple.class == String
     class_name = simple
     own_name = own_name_of(file)
     sources = List<String>()
@@ -25,7 +26,7 @@ func check_declaration(declaration: Compiler.Declaration) {
 }
 
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    var takes_values = not function.parameters.is_empty()
+    var takes_values = not function.parameters.is_empty
     if function.name == class_name and function.result and takes_values and not function.is_a_conversion() {
         refuse(
             function.line,
@@ -40,17 +41,19 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     }
 }
 
+# ../../../../../spite_documentation/classes_and_files.md#constructors-conversions-and-presets
 func check_conversion(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     var made = result_name(function)
-    var unqualified = made.split(".").last()
-    crash unqualified
+    var unqualified = made.split(".").last
+    crash unqualified.class == String
     var answered = function.name
     if function.name == class_name {
         answered = own_name
     }
     var names_its_copy = answered != function.name and unqualified == "{answered}?"
     var names_itself = made == "{answered}?" or names_its_copy
-    if not names_itself {
+    var answers_plainly = made == answered and plain_answers.contains(made)
+    if not names_itself and not answers_plainly {
         refuse(
             function.line,
             "the conversion '{function.name}' answers '{made}', but a conversion always answers its class's '?', whether or not it can fail: write ': {answered}?' and answer null for a value it cannot convert",
@@ -80,14 +83,14 @@ func check_preset(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDecla
 func own_name_of(file: AbstractSyntaxTree.Shapes.SourceFile): String {
     var names = List<String>()
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
             names.append(declaration.name)
         }
         index = index + 1
     }
-    if names.is_empty() {
+    if names.is_empty {
         return class_name
     }
     return "{class_name}<{names.join(", ")}>"
@@ -112,9 +115,8 @@ func check_a_conversion_parameter(
     starting_class_name: String,
 ): Validators.Answer {
     var segments = starting_class_name.split(".")
-    var simple = segments.last()
-    fallback simple and function.name == simple and function.result and function.body
-    fallback function.parameters.count() == 1 and not function.is_a_conversion()
+    fallback segments.last.class == String and function.name == segments.last and function.result and function.body
+    fallback function.parameters.count == 1 and not function.is_a_conversion()
     var only = function.parameters[0]
     fallback not walk.function_named("from") and not walk.function_named(only.name)
     var attribute = walk.attribute_declarations.find_by_name("from")

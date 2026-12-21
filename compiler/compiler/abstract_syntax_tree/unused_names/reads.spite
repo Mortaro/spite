@@ -51,7 +51,7 @@ func read_type_arguments(
     found: AbstractSyntaxTree.Walk.Found.Expression,
 ) {
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
         read_a_type(argument.type_reference, found)
         index = index + 1
@@ -60,7 +60,7 @@ func read_type_arguments(
 
 func read_a_type(written: Compiler.Type?, found: AbstractSyntaxTree.Walk.Found.Expression) {
     fallback written
-    if written.path.count() == 1 {
+    if written.path.count == 1 {
         var name = written.path[0]
         note_a_read(name, found)
         type_reads.append(name)
@@ -90,10 +90,10 @@ func forget_a_written_name(assignment: AbstractSyntaxTree.Shapes.Statements.Assi
 
 func forget_one_read(name: String, line: Integer) {
     var index = 0
-    while index < reads.count() {
+    while index < reads.count {
         var read = reads[index]
         var read_line = read_lines[index]
-        crash read_line
+        crash read_line.class == Integer
         if read == name and read_line == line {
             reads.remove_at(index)
             read_lines.remove_at(index)
@@ -103,7 +103,7 @@ func forget_one_read(name: String, line: Integer) {
         index = index + 1
     }
     var place = reads.index_of(name)
-    fallback place
+    fallback place.class == Integer
     reads.remove_at(place)
     read_lines.remove_at(place)
     read_places.remove_at(place)
@@ -113,12 +113,12 @@ func is_read_while_declared(local: AbstractSyntaxTree.Shapes.Statements.Variable
     var until = next_declaration_line(local)
     var end = end_of(local)
     var index = 0
-    while index < reads.count() {
+    while index < reads.count {
         var read = reads[index]
         var read_line = read_lines[index]
-        crash read_line
+        crash read_line.class == Integer
         var read_place = read_places[index]
-        crash read_place
+        crash read_place.class == Integer
         var is_in_reach = read_place >= end and read_line <= until
         if read == local.name and is_in_reach {
             return true
@@ -131,11 +131,11 @@ func is_read_while_declared(local: AbstractSyntaxTree.Shapes.Statements.Variable
 # ../../../../spite_documentation/markup.md#positions
 func end_of(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Integer {
     var index = 0
-    while index < declared.count() {
+    while index < declared.count {
         var other = declared[index]
         if other.line == local.line and other.name == local.name {
             var end = declared_ends[index]
-            crash end
+            crash end.class == Integer
             return end
         }
         index = index + 1
@@ -146,7 +146,7 @@ func end_of(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Inte
 func next_declaration_line(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Integer {
     var nearest = farthest_line
     var index = 0
-    while index < declared.count() {
+    while index < declared.count {
         var other = declared[index]
         var is_later = other.name == local.name and other.line > local.line
         if is_later and other.line < nearest {
@@ -173,7 +173,7 @@ func does_nothing(value: Compiler.Expression?): Boolean {
 
 func holds_no_hole(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Boolean {
     var index = 0
-    while index < text.pieces.count() {
+    while index < text.pieces.count {
         var piece = text.pieces[index]
         fallback not piece.hole
         index = index + 1

@@ -8,12 +8,11 @@ func Translating(starting_state: VectorLoopState) {
 func translate_the_path() {
     var guard_translating = GuardTranslating(state)
     var path_index = 0
-    while path_index < state.path.count() and not state.failed {
+    while path_index < state.path.count and not state.failed {
         var block_index = state.path[path_index]
-        crash block_index
         var block = state.function.blocks[block_index]
         crash block
-        var count = block.instructions.count()
+        var count = block.instructions.count
         var place = 0
         while place + 1 < count and not state.failed {
             var instruction = block.instructions[place]
@@ -21,10 +20,9 @@ func translate_the_path() {
             translate(instruction, is_checked)
             place = place + 1
         }
-        var last = block.instructions.last()
-        crash last
-        if last.class == LowIntermediaryRepresentation.Instructions.Branch and not state.failed {
-            guard_translating.translate_a_guard(last)
+        crash block.instructions.last
+        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch and not state.failed {
+            guard_translating.translate_a_guard(block.instructions.last)
         }
         path_index = path_index + 1
     }
@@ -112,7 +110,7 @@ func zero_lane(format: LowIntermediaryRepresentation.Vector.Step.Format): Intege
     key = key - code
     if state.broadcast_keys.contains(key) {
         var held = state.broadcast_keys[key]
-        crash held
+        crash held.class == Integer
         return held
     }
     var lane = lanes.new_lane(format)

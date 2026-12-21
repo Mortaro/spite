@@ -10,7 +10,7 @@ func read_the_program(low: LowIntermediaryRepresentation.LoweredProgram) {
     while changed {
         changed = false
         var index = 0
-        while index < low.lowered_functions.count() {
+        while index < low.lowered_functions.count {
             var function = low.lowered_functions[index]
             if answering.contains(function.key) and not answers_only_constants(function) {
                 answering.remove_at(function.key)
@@ -23,13 +23,13 @@ func read_the_program(low: LowIntermediaryRepresentation.LoweredProgram) {
 
 func note_the_constant_labels(low: LowIntermediaryRepresentation.LoweredProgram) {
     var index = 0
-    while index < low.data.count() {
+    while index < low.data.count {
         labels.append(false)
         index = index + 1
     }
-    var texts = low.constant_text_buffers.keys()
+    var texts = low.constant_text_buffers.keys
     texts.each(note_a_label)
-    var objects = low.static_objects.values()
+    var objects = low.static_objects.values
     objects.each(note_a_label)
     if low.empty_room >= 0 {
         note_a_label(low.empty_room)
@@ -47,10 +47,10 @@ func note_a_candidate(function: LowIntermediaryRepresentation.LowFunction) {
 
 func answers_anything(function: LowIntermediaryRepresentation.LowFunction): Boolean {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Return and instruction.source >= 0 {
                 return true
@@ -65,10 +65,10 @@ func answers_anything(function: LowIntermediaryRepresentation.LowFunction): Bool
 func answers_only_constants(function: LowIntermediaryRepresentation.LowFunction): Boolean {
     var registers = ConstantRegisters(function, labels, answering)
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Return {
                 fallback instruction.source < 0 or registers.holds_a_constant(instruction.source)

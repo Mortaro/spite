@@ -2,10 +2,9 @@ func check(context: HighIntermediaryRepresentation.Building.Context, value_type:
     fallback not context.has_a_class(value_type)
     var shown = context.shown(value_type)
     if shown.ends_with("?") {
-        return mistake(
-            context,
-            "this value may be null (it is a {shown}): narrow it first with 'if value \{ }', 'fallback value' or 'crash value'",
-        )
+        var present_value = Validators.HighIntermediaryRepresentation.PresentValue.Validator()
+        var narrowing = present_value.narrowing_advice(shown)
+        return mistake(context, "this value may be null (it is a {shown}): {narrowing}")
     }
     return mistake(context, "a {shown} has no attributes or functions to reach with '.'")
 }

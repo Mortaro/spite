@@ -28,16 +28,16 @@ func values_of(value: Compiler.Value?): ValueSet {
     }
     var combinations = 1
     var index = 0
-    while index < input_sets.count() {
+    while index < input_sets.count {
         var set = input_sets[index]
         if set.is_any {
             answer.make_any()
             return answer
         }
-        if set.items.is_empty() {
+        if set.items.is_empty {
             return answer
         }
-        combinations = combinations * set.items.count()
+        combinations = combinations * set.items.count
         if combinations > _most_combinations {
             answer.make_any()
             return answer
@@ -51,7 +51,7 @@ func values_of(value: Compiler.Value?): ValueSet {
 func enumerate(value: Compiler.Value, answer: ValueSet) {
     var positions = List<Integer>()
     var index = 0
-    while index < input_sets.count() {
+    while index < input_sets.count {
         positions.append(0)
         index = index + 1
     }
@@ -60,7 +60,7 @@ func enumerate(value: Compiler.Value, answer: ValueSet) {
         choose(positions)
         occurrence = 0
         var item = evaluated(value)
-        if item.is_empty() {
+        if item.is_empty {
             answer.make_any()
             return
         }
@@ -72,12 +72,12 @@ func enumerate(value: Compiler.Value, answer: ValueSet) {
 func choose(positions: List<Integer>) {
     chosen = List<String>()
     var index = 0
-    while index < positions.count() {
+    while index < positions.count {
         var set = input_sets[index]
         var position = positions[index]
-        crash set and position
+        crash set and position.class == Integer
         var item = set.items[position]
-        crash item
+        crash item.class == String
         chosen.append(item)
         index = index + 1
     }
@@ -85,11 +85,11 @@ func choose(positions: List<Integer>) {
 
 func advanced(positions: List<Integer>): Boolean {
     var index = 0
-    while index < positions.count() {
+    while index < positions.count {
         var set = input_sets[index]
         var position = positions[index]
-        crash set and position
-        if position + 1 < set.items.count() {
+        crash set and position.class == Integer
+        if position + 1 < set.items.count {
             positions[index] = position + 1
             return true
         }
@@ -140,7 +140,7 @@ func is_a_comparison(operation: HighIntermediaryRepresentation.Values.MachineOpe
 func is_a_text_comparison(call: HighIntermediaryRepresentation.Values.Call): Boolean {
     var function = call.function
     var is_equals = function.owner == "String" and function.name == "equals"
-    return is_equals and call.receiver and call.arguments.count() == 1
+    return is_equals and call.receiver and call.arguments.count == 1
 }
 
 func collect(value: Compiler.Value?) {
@@ -172,7 +172,7 @@ func collect_an_operation(operation: HighIntermediaryRepresentation.Values.Machi
 
 func collect_an_input(value: Compiler.Value) {
     var key = input_key(value)
-    if key.is_empty() {
+    if key.is_empty {
         is_unsupported = true
         return
     }
@@ -251,9 +251,9 @@ func evaluated(value: Compiler.Value?): String {
     }
     var key = input_key(value)
     var position = inputs.index_of(key)
-    fallback position
+    fallback position.class == Integer
     var item = chosen[position]
-    crash item
+    crash item.class == String
     return item
 }
 
@@ -268,7 +268,7 @@ func turned(item: String): String {
 }
 
 func presence_of(item: String): String {
-    fallback not item.is_empty()
+    fallback not item.is_empty
     if item == "null" {
         return "n:0"
     }
@@ -289,7 +289,7 @@ func compared(
     left: String,
     right: String,
 ): String {
-    fallback not left.is_empty() and not right.is_empty()
+    fallback not left.is_empty and not right.is_empty
     if operator == 'and' or operator == 'or' {
         return joined_truths(operator == 'and', left, right)
     }

@@ -22,7 +22,7 @@ func may_reach(comparer: Model.FunctionModel, taken: Model.FunctionModel): Boole
         return true
     }
     var flowing = context.compared_flows[comparer_key]
-    if not flowing {
+    if flowing.class != List<String> {
         return not context.follows_the_comparisons
     }
     var taken_key = taken.key()
@@ -31,14 +31,14 @@ func may_reach(comparer: Model.FunctionModel, taken: Model.FunctionModel): Boole
 
 # ../../../PROOFS.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison
 func follow() {
-    fallback context.plan.follows_the_compared_flows and not context.function_comparers.is_empty()
+    fallback context.plan.follows_the_compared_flows and not context.function_comparers.is_empty
     var no_more = List<HighIntermediaryRepresentation.HighFunction>()
     var reach = reach_over(no_more)
     var flows = Dictionary<String, List<String>>()
     var anything = List<String>()
     var shown = List<String>()
     var index = 0
-    while index < context.function_comparers.count() {
+    while index < context.function_comparers.count {
         var comparer = context.function_comparers[index]
         var key = comparer.function.key()
         if reach.is_followed(key, "left") {
@@ -61,14 +61,14 @@ func follow() {
 
 # ../../../PROOFS.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison
 func check_the_late_flows(built: List<HighIntermediaryRepresentation.HighFunction>) {
-    fallback context.plan.follows_the_compared_flows and not context.compared_flows.is_empty()
+    fallback context.plan.follows_the_compared_flows and not context.compared_flows.is_empty
     var reach = reach_over(built)
     var index = 0
-    while index < context.function_comparers.count() {
+    while index < context.function_comparers.count {
         var comparer = context.function_comparers[index]
         var key = comparer.function.key()
         var flowing = context.compared_flows[key]
-        if flowing {
+        if flowing.class == List<String> {
             var is_followed = reach.is_followed(key, "left")
             crash is_followed
             var keys = reach.held_by(key, "left")
@@ -100,7 +100,7 @@ func walk(function: HighIntermediaryRepresentation.HighFunction) {
 
 func forget_the_compared_counts() {
     var index = 0
-    while index < context.function_comparer_counts.count() {
+    while index < context.function_comparer_counts.count {
         context.function_comparer_counts[index] = -1
         index = index + 1
     }

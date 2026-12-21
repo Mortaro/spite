@@ -25,7 +25,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     reach_from(high.context, high.built_functions, high.entry)
     var kept = List<HighIntermediaryRepresentation.HighFunction>()
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var built = high.built_functions[index]
         var key = built.function.key()
         if reached.contains(key) {
@@ -87,7 +87,7 @@ func note_a_function(built: HighIntermediaryRepresentation.HighFunction) {
         note_one_named_for_its_class(function)
     }
     var named = by_name[function.name]
-    if named {
+    if named.class == List<String> {
         named.append(key)
         return
     }
@@ -123,7 +123,7 @@ func reach_the_side_functions(context: HighIntermediaryRepresentation.Building.C
     context.function_comparers.each(reach_a_side_function)
     context.value_finders.each(reach_a_side_function)
     context.synthetic_functions.each(reach_a_side_function)
-    var fillers = context.reach_fillers.values()
+    var fillers = context.reach_fillers.values
     fillers.each(reach_a_side_function)
     context.taken_functions.each(reach_a_function)
     context.described_functions.each(reach_a_function)
@@ -159,14 +159,14 @@ func wait_for(key: String) {
 }
 
 func wait_for_each(keys: List<String>?) {
-    fallback keys
+    fallback keys.class == List<String>
     keys.each(wait_for)
 }
 
 func settle() {
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var key = waiting.remove_first()
-        crash key
+        crash key.class == String
         queued.remove_at(key)
         walk(key)
     }
@@ -174,10 +174,10 @@ func settle() {
 
 # ../../../PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
 func forced_the_unknown(): Boolean {
-    var keys = undecided.keys()
+    var keys = undecided.keys
     var forced_one = false
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         if not forced.contains(key) {
             forced[key] = true
@@ -210,7 +210,7 @@ func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
 func walked_and_left(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         if walked_a_statement_and_left(statement) {
             return true
@@ -310,11 +310,11 @@ func outcome_of(condition: Compiler.Value?): String {
     if set.is_any {
         return "both"
     }
-    if set.items.is_empty() {
+    if set.items.is_empty {
         has_an_unknown = true
         return "none"
     }
-    if set.items.count() != 1 {
+    if set.items.count != 1 {
         return "both"
     }
     if set.items.contains("n:1") {
@@ -363,7 +363,7 @@ func waits_for_its_class(function: Model.FunctionModel): Boolean {
 func note_one_named_for_its_class(function: Model.FunctionModel) {
     var key = function.key()
     var named = named_for_their_class[function.owner]
-    if named {
+    if named.class == List<String> {
         named.append(key)
         return
     }
@@ -385,7 +385,7 @@ func reach_a_function(function: Model.FunctionModel) {
 }
 
 func reach_each(keys: List<String>?) {
-    fallback keys
+    fallback keys.class == List<String>
     keys.each(reach)
 }
 
@@ -399,11 +399,11 @@ func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     var sets = known.parameters_of(built.function)
     var arguments = call.arguments
     var changed = false
-    if arguments.count() != sets.count() {
+    if arguments.count != sets.count {
         changed = made_each_any(sets)
     } else {
         var index = 0
-        while index < arguments.count() {
+        while index < arguments.count {
             var argument = arguments[index]
             var held = sets[index]
             crash held
@@ -422,7 +422,7 @@ func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
 func made_each_any(sets: List<ValueSet>): Boolean {
     var changed = false
     var index = 0
-    while index < sets.count() {
+    while index < sets.count {
         var held = sets[index]
         if held.made_any() {
             changed = true
@@ -435,7 +435,7 @@ func made_each_any(sets: List<ValueSet>): Boolean {
 func note_a_caller(key: String) {
     var calling = callers[key]
     var walked = known.walked_key
-    if calling {
+    if calling.class == List<String> {
         if not calling.contains(walked) {
             calling.append(walked)
         }
@@ -454,13 +454,13 @@ func decided_block(
     decided.case_written = block.case_written
     decided.switch_line = block.switch_line
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         var kept = decided_statement(statement)
         if kept {
             decided.statements.append(kept)
             if leaves(kept) {
-                index = block.statements.count()
+                index = block.statements.count
             }
         }
         index = index + 1
@@ -522,9 +522,8 @@ func leaves(statement: Compiler.Statement): Boolean {
         return true
     }
     if statement.class == HighIntermediaryRepresentation.Statements.Block {
-        var last = statement.statements.last()
-        fallback last
-        return leaves(last)
+        fallback statement.statements.last
+        return leaves(statement.statements.last)
     }
     return false
 }

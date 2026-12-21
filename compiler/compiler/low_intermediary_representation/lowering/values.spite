@@ -26,12 +26,12 @@ func lower_decimal_number(number: HighIntermediaryRepresentation.Values.DecimalN
     var bits: Long = 0
     if number.value_type.name == "Float" {
         var parsed_float: Float? = number.written
-        crash parsed_float
-        bits = parsed_float.bits()
+        crash parsed_float.class == Float
+        bits = parsed_float.bits
     } else {
         var parsed: Double? = number.written
-        crash parsed
-        bits = parsed.bits()
+        crash parsed.class == Double
+        bits = parsed.bits
     }
     var register = lowering.constant(bits)
     return lowering.single(register)
@@ -50,7 +50,7 @@ func lower_null(null_type: Model.Type): Lowered {
 func lower_this(): Lowered {
     var lowering = FunctionLowering(state)
     var this_register = state.locals["this"]
-    crash this_register
+    crash this_register.class == Integer
     return lowering.single(this_register)
 }
 
@@ -62,9 +62,9 @@ func lower_local(read: HighIntermediaryRepresentation.Values.LocalRead): Lowered
         return columns.handed_out_whole(read.value_type.name)
     }
     var register = state.locals[read.name]
-    crash register
+    crash register.class == Integer
     var presence = state.local_presences[read.name]
-    if presence and read.value_type.is_nullable {
+    if presence.class == Integer and read.value_type.is_nullable {
         return Lowered(register, presence)
     }
     return lowering.single(register)
@@ -121,7 +121,7 @@ func lower_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead):
 func read_first_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Lowered? {
     fallback read.object and read.object.class == HighIntermediaryRepresentation.Values.ThisRead
     var register = state.read_first["{read.attribute.owner}.{read.attribute.name}"]
-    fallback register
+    fallback register.class == Integer
     var lowering = FunctionLowering(state)
     return lowering.single(register)
 }
@@ -191,9 +191,9 @@ func load_attribute_in(object_register: Integer, attribute: Model.AttributeModel
     }
     var presence = lowering.new_register()
     var presence_offset = state.layout.presence_offset_of(attribute)
-    var presence_width = lowering.width_of_a_presence()
+    var presence_width = lowering.width_of_a_presence
     var presence_region = ""
-    if not region.is_empty() {
+    if not region.is_empty {
         presence_region = "{region}?"
     }
     var loaded_presence = LowIntermediaryRepresentation.Instructions.Load(
@@ -239,7 +239,7 @@ func store_the_part_inside(object: Integer, attribute: Model.AttributeModel, val
     var stored_count = LowIntermediaryRepresentation.Instructions.Store(part.value, 8, count, 'bits_64', "", false)
     lowering.emit(stored_count)
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var copied = model.declared_attributes[index]
         copy_a_number(value.value, part.value, copied)
         index = index + 1
@@ -348,8 +348,8 @@ func shared_empty_room(): Integer {
 
 # ../../../OPTIMIZATIONS.md#an-empty-list-holds-no-room-of-its-own
 func starts_with_the_shared_room(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
-    fallback state.program.settings.shares_the_empty_room and not made.skips_the_defaults and made.trimmed_defaults_key.is_empty()
-    fallback not made.constructor and made.arguments.is_empty()
+    fallback state.program.settings.shares_the_empty_room and not made.skips_the_defaults and made.trimmed_defaults_key.is_empty
+    fallback not made.constructor and made.arguments.is_empty
     fallback not state.layout.columnar.contains(class_key) and not state.layout.is_back_held(class_key)
     var owner = state.layout.program.class_named(class_key)
     fallback owner and owner.bound_types["$element_type"]
@@ -384,7 +384,7 @@ func static_object_of(class_key: String): Integer {
     var lowering = FunctionLowering(state)
     var known = state.known_static(class_key)
     var label = 0
-    if known {
+    if known.class == Integer {
         label = known
     } else {
         label = static_object_label(class_key)
@@ -422,7 +422,7 @@ func make_object_for(class_key: String, made: HighIntermediaryRepresentation.Val
     if made.skips_the_defaults {
         return make_object_with(class_key, "")
     }
-    if not made.trimmed_defaults_key.is_empty() {
+    if not made.trimmed_defaults_key.is_empty {
         return make_object_with(class_key, "{made.trimmed_defaults_key}$defaults")
     }
     if made.constructor {
@@ -477,7 +477,7 @@ func make_object_with(class_key: String, defaults_key: String): Integer {
         var stored_back = LowIntermediaryRepresentation.Instructions.Store(object, back_slot, one, 'bits_64', "", false)
         lowering.emit(stored_back)
     }
-    if not defaults_key.is_empty() {
+    if not defaults_key.is_empty {
         var arguments = List<Integer>()
         arguments.append(object)
         var defaults = LowIntermediaryRepresentation.Instructions.Call(-1, defaults_key, arguments, -1, false)
@@ -530,7 +530,7 @@ func lower_operation(operation: HighIntermediaryRepresentation.Values.MachineOpe
         next = operation_link_of(lowest.left)
     }
     var left = lowering.lower_value(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -657,8 +657,8 @@ func lower_logic(operation: HighIntermediaryRepresentation.Values.MachineOperati
     if operation.operator == 'or' {
         test = LowIntermediaryRepresentation.Instructions.Branch(left.value, after, right_block)
     }
-    var pending_before = state.pending_releases.count()
-    var statement_before = state.statement_releases.count()
+    var pending_before = state.pending_releases.count
+    var statement_before = state.statement_releases.count
     lowering.switch_to(right_block)
     var right = lowering.lower_value(operation.right)
     var copied_right = LowIntermediaryRepresentation.Instructions.Copy(target, right.value)
@@ -675,7 +675,7 @@ func lower_logic(operation: HighIntermediaryRepresentation.Values.MachineOperati
 func clear_the_skipped(releases: List<Integer>, first: Integer) {
     var lowering = FunctionLowering(state)
     var index = first
-    while index < releases.count() {
+    while index < releases.count {
         var released = releases[index]
         var zero = LowIntermediaryRepresentation.Instructions.Constant(released, 0)
         lowering.emit(zero)
@@ -826,7 +826,7 @@ func fits_in_place(present: Model.Type, member: Model.Type): Boolean {
         return member.name == present.name and member.kind == present.kind
     }
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         if filler.name == present.name and filler.kind == present.kind {
             return true
@@ -849,7 +849,7 @@ func test_the_classes(fillers: List<Model.Type>, class_id: Integer, target: Inte
     var cleared = LowIntermediaryRepresentation.Instructions.Copy(target, zero)
     lowering.emit(cleared)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         var is_held = filler.kind == 'object' or filler.kind == 'scalar' or filler.kind == 'enumeration'
         if is_held and not filler.is_a_walked_name {
@@ -905,7 +905,7 @@ func lower_number_room(room: HighIntermediaryRepresentation.Values.NumberRoom): 
     lowering.emit(stored)
     var buffer_model = state.layout.program.class_named("Buffer")
     crash buffer_model
-    var count_attribute = buffer_model.attribute_named("item_count")
+    var count_attribute = buffer_model.attribute_named("filled_bytes")
     crash count_attribute
     var count_offset = state.layout.offset_of(count_attribute)
     var counted = lowering.constant(room.width)
@@ -1014,7 +1014,7 @@ func reflection_object_of(kind: String): Integer {
     var model = state.layout.program.class_named(kind)
     crash model
     var index = 0
-    while index < model.declared_functions.count() {
+    while index < model.declared_functions.count {
         var declared = model.declared_functions[index]
         var constructor_key = declared.key()
         if declared.is_a_constructor() and state.trimmed_keys.contains(constructor_key) {
@@ -1043,7 +1043,7 @@ func lower_class_of_value(made: HighIntermediaryRepresentation.Values.Class.OfVa
     lowering.emit(loaded)
     var after = lowering.new_block()
     var index = 0
-    while index < made.candidates.count() {
+    while index < made.candidates.count {
         var candidate = made.candidates[index]
         var wanted = state.layout.class_id_of(candidate)
         var wanted_register = lowering.constant(wanted)

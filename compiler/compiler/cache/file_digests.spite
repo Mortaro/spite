@@ -18,14 +18,14 @@ func read_from(program_folder: String) {
     var file = File(file_path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text
+    fallback text.class == String
     var lines = text.split("\n")
     lines.each(keep_a_line)
 }
 
 func keep_a_line(line: String) {
     var parts = line.split("\t")
-    fallback parts.count() == 4
+    fallback parts.count == 4
     var digest = parts[0]
     var size = parts[1]
     var modified = parts[2]
@@ -40,19 +40,19 @@ func digest_of(path: String, text: String, is_on_disk: Boolean): String {
         stamp = stamp_of(path, text)
     }
     var known = kept[path]
-    if not stamp.is_empty() and known and known.starts_with("{stamp}\t") {
-        var start = stamp.length() + 1
-        var end = known.length()
+    if not stamp.is_empty and known.class == String and known.starts_with("{stamp}\t") {
+        var start = stamp.length + 1
+        var end = known.length
         var digest = known.slice(start, end)
-        crash digest
+        crash digest.class == String
         seen[path] = known
         return digest
     }
-    var bytes = text.to_buffer()
+    var bytes: Buffer = text
     var hashed = hashing.hash(bytes)
     var hexadecimal = Hexadecimal()
     var digest = hexadecimal.of(hashed)
-    if not stamp.is_empty() {
+    if not stamp.is_empty {
         seen[path] = "{stamp}\t{digest}"
     }
     return digest
@@ -70,25 +70,25 @@ func stamp_of(path: String, text: String): String {
     fallback settled_nanoseconds > _settled_nanoseconds
     var since = written.since_1970
     var nanoseconds = since.total('nanoseconds')
-    var size = text.length()
+    var size = text.length
     return "{size}\t{nanoseconds}"
 }
 
 # ../../DEVELOPMENT_BUILDS.md#where-it-lives
 func write_into(program_folder: String) {
-    fallback not seen.is_empty()
+    fallback not seen.is_empty
     var lines = List<String>()
-    var paths = seen.keys()
+    var paths = seen.keys
     var index = 0
-    while index < paths.count() {
+    while index < paths.count {
         var path = paths[index]
         var stamped = seen[path]
-        crash stamped
+        crash stamped.class == String
         var parts = stamped.split("\t")
         var size = parts[0]
         var modified = parts[1]
         var digest = parts[2]
-        crash size and modified and digest
+        crash size.class == String and modified.class == String and digest.class == String
         lines.append("{digest}\t{size}\t{modified}\t{path}\n")
         index = index + 1
     }

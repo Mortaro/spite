@@ -29,9 +29,9 @@ func RegisterRanges(register_total: Integer, block_total: Integer) {
 }
 
 func learn(register: Integer, low: Long, high: Long) {
-    crash register >= 0 and register < known.count()
+    crash register >= 0 and register < known.count
     var floor = lows[register]
-    crash floor
+    crash floor.class == Long
     var kept = low
     if floor > kept and floor <= high {
         kept = floor
@@ -43,12 +43,12 @@ func learn(register: Integer, low: Long, high: Long) {
 }
 
 func set_floor(register: Integer, low: Long) {
-    crash register >= 0 and register < known.count() and not is_known(register)
+    crash register >= 0 and register < known.count and not is_known(register)
     lows[register] = low
 }
 
 func start_the_facts_of(block_index: Integer) {
-    first_facts[block_index] = fact_registers.count()
+    first_facts[block_index] = fact_registers.count
 }
 
 func add_a_fact(block_index: Integer, register: Integer, low: Long, high: Long) {
@@ -56,46 +56,45 @@ func add_a_fact(block_index: Integer, register: Integer, low: Long, high: Long) 
     fact_lows.append(low)
     fact_highs.append(high)
     var count = fact_counts[block_index]
-    crash count
+    crash count.class == Integer
     fact_counts[block_index] = count + 1
 }
 
 func is_known(register: Integer): Boolean {
-    fallback register >= 0 and register < known.count()
+    fallback register >= 0 and register < known.count
     return known[register] == true
 }
 
 func low_of(register: Integer): Long {
-    if register < 0 or register >= known.count() {
+    if register < 0 or register >= known.count {
         return smallest
     }
     var value = lows[register]
-    crash value
+    crash value.class == Long
     return value
 }
 
 func high_of(register: Integer): Long {
-    if register < 0 or register >= known.count() {
+    if register < 0 or register >= known.count {
         return largest
     }
     var value = highs[register]
-    crash value
+    crash value.class == Long
     return value
 }
 
 func low_at(block_index: Integer, register: Integer): Long {
     var low = low_of(register)
-    if block_index < 0 or block_index >= first_facts.count() {
+    if block_index < 0 or block_index >= first_facts.count {
         return low
     }
     var first = first_facts[block_index]
     var count = fact_counts[block_index]
-    crash first
-    crash count
+    crash count.class == Integer
     var index = first
     while index < first + count {
         var fact_low = fact_lows[index]
-        crash fact_low
+        crash fact_low.class == Long
         if fact_registers[index] == register and fact_low > low {
             low = fact_low
         }
@@ -106,17 +105,16 @@ func low_at(block_index: Integer, register: Integer): Long {
 
 func high_at(block_index: Integer, register: Integer): Long {
     var high = high_of(register)
-    if block_index < 0 or block_index >= first_facts.count() {
+    if block_index < 0 or block_index >= first_facts.count {
         return high
     }
     var first = first_facts[block_index]
     var count = fact_counts[block_index]
-    crash first
-    crash count
+    crash count.class == Integer
     var index = first
     while index < first + count {
         var fact_high = fact_highs[index]
-        crash fact_high
+        crash fact_high.class == Long
         if fact_registers[index] == register and fact_high < high {
             high = fact_high
         }
@@ -126,7 +124,7 @@ func high_at(block_index: Integer, register: Integer): Long {
 }
 
 func is_known_at(block_index: Integer, register: Integer): Boolean {
-    fallback register >= 0 and register < known.count()
+    fallback register >= 0 and register < known.count
     var low = low_at(block_index, register)
     var high = high_at(block_index, register)
     return low >= 0 - largest_bound and high <= largest_bound and low <= high

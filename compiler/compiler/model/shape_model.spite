@@ -14,9 +14,20 @@ func member_named(wanted: String): FunctionModel? {
 }
 
 # ../../../spite_documentation/values_and_types.md#null-is-the-one-null
+# ../../../spite_documentation/standard_library.md#console
+func get_is_met_by_every_value(): Boolean {
+    var index = 0
+    while index < members.count {
+        var member = members[index]
+        fallback member.is_met_by_every_value
+        index = index + 1
+    }
+    return true
+}
+
 func is_answered_by_null(null_class: ClassModel?): Boolean {
     var index = 0
-    while index < members.count() {
+    while index < members.count {
         var member = members[index]
         fallback is_a_member_null_answers(member, null_class)
         index = index + 1
@@ -26,8 +37,11 @@ func is_answered_by_null(null_class: ClassModel?): Boolean {
 
 # ../../../spite_documentation/values_and_types.md#null-is-the-one-null
 func is_a_member_null_answers(member: FunctionModel, null_class: ClassModel?): Boolean {
-    fallback null_class and member.parameters.is_empty() and not member.is_an_attribute
+    if member.is_met_by_every_value {
+        return true
+    }
+    fallback null_class and member.parameters.is_empty and not member.is_an_attribute
     var answered = null_class.function_named(member.name)
-    fallback answered and answered.parameters.is_empty() and answered.answer and member.answer
+    fallback answered and answered.parameters.is_empty and answered.answer and member.answer
     return answered.answer.is_the_same_as(member.answer)
 }

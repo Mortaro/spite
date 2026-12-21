@@ -37,10 +37,10 @@ func WrittenTexts(high: HighIntermediaryRepresentation.HighProgram) {
 func study(): Boolean {
     program.built_functions.each(note_a_body)
     program.built_functions.each(wait_for)
-    while not waiting.is_empty() {
-        var key = waiting.last()
-        crash key
-        var left = waiting.count() - 1
+    while not waiting.is_empty {
+        var key = waiting.last
+        crash key.class == String
+        var left = waiting.count - 1
         waiting.truncate(left)
         is_waiting[key] = false
         summarise(key)
@@ -75,9 +75,9 @@ func wait_for(function: HighIntermediaryRepresentation.HighFunction) {
 
 func wake_the_callers(key: String) {
     var known = callers[key]
-    fallback known
+    fallback known.class == List<String>
     var index = 0
-    while index < known.count() {
+    while index < known.count {
         var caller = known[index]
         var function = bodies[caller]
         if function {
@@ -127,20 +127,20 @@ func summarise(key: String) {
     crash function
     var escaped_before = slots_of(escaping, key)
     var mutated_before = slots_of(mutated, key)
-    var escaped_count = escaped_before.count()
-    var mutated_count = mutated_before.count()
+    var escaped_count = escaped_before.count
+    var mutated_count = mutated_before.count
     start_walking(function)
     walk_block(function.body)
     var escaped_after = slots_of(escaping, key)
     var mutated_after = slots_of(mutated, key)
-    if escaped_after.count() != escaped_count or mutated_after.count() != mutated_count {
+    if escaped_after.count != escaped_count or mutated_after.count != mutated_count {
         wake_the_callers(key)
     }
 }
 
 func slots_of(table: Dictionary<String, List<String>>, key: String): List<String> {
     var known = table[key]
-    if known {
+    if known.class == List<String> {
         return known
     }
     var made = List<String>()
@@ -251,7 +251,7 @@ func walk_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assi
 func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate, guarding: String) {
     kept(evaluated.waited)
     fallback evaluated.value
-    if evaluated.value.class == HighIntermediaryRepresentation.Values.Call and not guarding.is_empty() {
+    if evaluated.value.class == HighIntermediaryRepresentation.Values.Call and not guarding.is_empty {
         var is_the_append = evaluated.value.function.name == "_append_text"
         if evaluated.value.receiver and is_the_append and uses.is_the_local(evaluated.value.receiver, guarding) {
             evaluated.value.arguments.each(kept_present)
@@ -351,7 +351,7 @@ func kept_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOpe
         next = kept_left_link_of(lowest)
     }
     read(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -407,7 +407,7 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     }
     var parameters = function.parameters
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         var slot = slot_at(parameters, index)
         handed(argument, function, slot)
@@ -416,7 +416,7 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
 }
 
 func slot_at(parameters: List<Model.ParameterModel>, index: Integer): String {
-    if index < parameters.count() {
+    if index < parameters.count {
         var parameter = parameters[index]
         return parameter.name
     }
@@ -443,7 +443,7 @@ func listen_to(function: Model.FunctionModel) {
 }
 
 func slot_mutates(function: Model.FunctionModel, slot: String): Boolean {
-    fallback not slot.is_empty()
+    fallback not slot.is_empty
     var key = function.key()
     if bodies[key] {
         listen_to(function)
@@ -456,7 +456,7 @@ func slot_mutates(function: Model.FunctionModel, slot: String): Boolean {
 }
 
 func slot_escapes(function: Model.FunctionModel, slot: String): Boolean {
-    if slot.is_empty() {
+    if slot.is_empty {
         return true
     }
     var key = function.key()
@@ -543,7 +543,7 @@ func writes_a_text(function: Model.FunctionModel): Boolean {
         return true
     }
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         var kind = parameter.parameter_type
         var holds_a_text = kind.name == "String" or kind.name == "Buffer"
@@ -556,9 +556,9 @@ func writes_a_text(function: Model.FunctionModel): Boolean {
 }
 
 func check_the_shape_members() {
-    var keys = mutated.keys()
+    var keys = mutated.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var function = bodies[key]
         if function and shape_members.contains(function.function.name) and writes_a_text(function.function) {
@@ -576,7 +576,7 @@ func check_the_written_locals(function: HighIntermediaryRepresentation.HighFunct
     walk_block(function.body)
     var written = mutated_names.copy()
     var index = 0
-    while index < written.count() {
+    while index < written.count {
         var name = written[index]
         written_local = name
         check_the_starts(function, name)
@@ -593,11 +593,11 @@ func check_the_starts(function: HighIntermediaryRepresentation.HighFunction, nam
     gather_the_starts(function.body, name, starts)
     var lines = start_lines.copy()
     var index = 0
-    while index < starts.count() {
+    while index < starts.count {
         var start = starts[index]
         if not is_fresh(start) {
             var line = lines[index]
-            crash line
+            crash line.class == Integer
             walked_line = line
             fail("`{name}` is written in place, but it starts from a text something else may hold")
         }
@@ -612,7 +612,7 @@ func gather_the_starts(
 ) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         gather_a_start(statement, name, starts)
         index = index + 1
@@ -662,7 +662,7 @@ func is_fresh(value: Compiler.Value): Boolean {
     }
     if value.class == HighIntermediaryRepresentation.Values.TextConstant {
         value.stays_fresh = true
-        if value.fresh_reason.is_empty() {
+        if value.fresh_reason.is_empty {
             value.fresh_reason = why_it_stays_fresh()
         }
         return true
@@ -679,7 +679,7 @@ func is_fresh(value: Compiler.Value): Boolean {
 func answers_fresh(function: Model.FunctionModel): Boolean {
     var key = function.key()
     var known = answers[key]
-    if known {
+    if known.class == Integer {
         return known == answers_fresh_text
     }
     answers[key] = 1
@@ -687,13 +687,13 @@ func answers_fresh(function: Model.FunctionModel): Boolean {
     fallback body
     var returned = List<Compiler.Value>()
     gather_the_answers(body.body, returned)
-    var fresh = not returned.is_empty()
+    var fresh = not returned.is_empty
     var outer_answering = answering_function
-    if outer_answering.is_empty() {
+    if outer_answering.is_empty {
         answering_function = function.name
     }
     var index = 0
-    while index < returned.count() and fresh {
+    while index < returned.count and fresh {
         var answer = returned[index]
         fresh = is_a_fresh_answer(body, answer)
         index = index + 1
@@ -708,7 +708,7 @@ func answers_fresh(function: Model.FunctionModel): Boolean {
 func gather_the_answers(block: HighIntermediaryRepresentation.Statements.Block?, returned: List<Compiler.Value>) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         gather_an_answer(statement, returned)
         index = index + 1
@@ -754,7 +754,7 @@ func is_a_fresh_local(function: HighIntermediaryRepresentation.HighFunction, nam
     fallback not names_a_parameter(function.function, name)
     var starts = List<Compiler.Value>()
     gather_the_starts(function.body, name, starts)
-    fallback not starts.is_empty() and starts.all(is_fresh)
+    fallback not starts.is_empty and starts.all(is_fresh)
     var outer_key = walked_key
     var outer_parameters = walked_parameters
     var outer_aliases = aliases
@@ -773,7 +773,7 @@ func is_a_fresh_local(function: HighIntermediaryRepresentation.HighFunction, nam
     gather_the_answers(function.body, returns)
     var answered = 0
     var index = 0
-    while index < returns.count() {
+    while index < returns.count {
         var returned = returns[index]
         if uses.is_the_local(returned, name) {
             answered = answered + 1
@@ -792,7 +792,7 @@ func is_a_fresh_local(function: HighIntermediaryRepresentation.HighFunction, nam
 }
 
 func why_it_stays_fresh(): String {
-    if answering_function.is_empty() {
+    if answering_function.is_empty {
         return "it starts `{written_local}`, which is written in place, so each evaluation makes a text of its own"
     }
     return "`{answering_function}()` answers it, and that answer starts `{written_local}`, which is written in place, so each evaluation makes a text of its own"
@@ -800,7 +800,7 @@ func why_it_stays_fresh(): String {
 
 func names_a_parameter(function: Model.FunctionModel, name: String): Boolean {
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if parameter.name == name {
             return true
@@ -814,7 +814,7 @@ func check_the_holding(block: HighIntermediaryRepresentation.Statements.Block?, 
     fallback block
     var statements = block.statements
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         var declares_it = statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == name
         if declares_it {
@@ -862,7 +862,7 @@ func check_a_holding_from(statements: List<Compiler.Statement>, declared_at: Int
 func held_through(statements: List<Compiler.Statement>, from: Integer, state: Integer): Integer {
     var held = state
     var index = from
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         held = held_after(statement, held)
         index = index + 1
@@ -917,10 +917,10 @@ func held_after_an_if(branch: HighIntermediaryRepresentation.Statements.If, stat
             link = next
         }
     }
-    var index = then_states.count() - 1
+    var index = then_states.count - 1
     while index >= 0 {
         var then_state = then_states[index]
-        crash then_state
+        crash then_state.class == Integer
         held = joined(then_state, held)
         index = index - 1
     }

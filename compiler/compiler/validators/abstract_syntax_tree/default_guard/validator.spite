@@ -19,7 +19,7 @@ func note_an_else_if(found: AbstractSyntaxTree.Walk.Found.Statement) {
     var statement = found.statement
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
     fallback statement.else_branch
-    fallback statement.else_branch.is_an_else_if and statement.else_branch.statements.count() == 1
+    fallback statement.else_branch.is_an_else_if and statement.else_branch.statements.count == 1
     var inner = statement.else_branch.statements[0]
     else_if_lines.append(inner.line)
 }
@@ -50,7 +50,7 @@ func check_fallback(
 func check_if(found: AbstractSyntaxTree.Walk.Found.Statement, guard: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     fallback not guard.else_branch
     crash guard.then_branch
-    fallback guard.then_branch.statements.count() == 1
+    fallback guard.then_branch.statements.count == 1
     fallback not defaults.asks_an_unwritten_question(guard.condition)
     var only = guard.then_branch.statements[0]
     if only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
@@ -130,7 +130,7 @@ func refuse(found: AbstractSyntaxTree.Walk.Found.Statement, line: Integer, text:
     var problem = Diagnostics.Problem(walk.file.path, line, text)
     problem.class_name = class_name
     problem.function_name = found.function_name
-    problem.is_among_the_attributes = found.function_name.is_empty()
+    problem.is_among_the_attributes = found.function_name.is_empty
     gathered.mistakes.append(problem)
 }
 
@@ -160,7 +160,7 @@ func turns_into_a_fallback(
 ): Boolean {
     fallback not guard.else_branch
     crash guard.then_branch
-    fallback guard.then_branch.statements.count() == 1
+    fallback guard.then_branch.statements.count == 1
     fallback not defaults.asks_an_unwritten_question(guard.condition)
     fallback not else_if_lines.contains(guard.line)
     fallback not holds_a_comment(guard.line, guard.then_branch.end_line)
@@ -189,12 +189,12 @@ func hoists_a_guard(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
     var statement = found.statement
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
     fallback statement.else_branch and not else_if_lines.contains(statement.line)
-    fallback statement.else_branch.is_an_else_if and statement.else_branch.statements.count() == 1
+    fallback statement.else_branch.is_an_else_if and statement.else_branch.statements.count == 1
     var guard = statement.else_branch.statements[0]
     fallback guard.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
     fallback not guard.else_branch
     crash guard.then_branch
-    fallback guard.then_branch.statements.count() == 1
+    fallback guard.then_branch.statements.count == 1
     var only = guard.then_branch.statements[0]
     fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
     var function = walk.function_named(found.function_name)
@@ -213,7 +213,7 @@ func hoists_a_guard(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
 
 func holds_a_comment(first_line: Integer, last_line: Integer): Boolean {
     var index = 0
-    while index < walk.file.comments.count() {
+    while index < walk.file.comments.count {
         var comment = walk.file.comments[index]
         if comment.line >= first_line and comment.line <= last_line {
             return true

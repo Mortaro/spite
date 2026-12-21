@@ -350,6 +350,24 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/a_drop_in_a_cycle_through_drops_runs_anywhere, conformance/a_drop_made_by_a_foreign_callback_runs_anywhere,
   tests/hot_reload_takes_back_a_proof_a_local_drop_gave.
 
+### A drop of an object a singleton keeps never runs
+
+- **Status**: built, for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: a singleton lives as long as the program, so an object made straight into one of its attributes by the
+  attribute's default (`var watcher = FileSystemWatcher()` in a `singleton`) is never let go while the program runs
+  when nothing writes that attribute again, by its name or through a shape. When every object of a class is made
+  that way, the class's `drop()` never runs at a call, and no call counts it.
+- **Buys**: a development build proves what a release build proves. Its hot reload keeps a `FileSystemWatcher` in
+  the `HotReload` singleton, whose drop reaches a write of a list's length; counted at every call, it took back every
+  proof of a list read through a getter (`if names.first.class == String { return names.first }`), in development builds
+  only (D4530).
+- **Falls back**: a class made any other way, or kept in an attribute something writes again, keeps its drop as
+  [A drop whose objects stay where they are made runs only there](#a-drop-whose-objects-stay-where-they-are-made-runs-only-there)
+  decides it.
+- **Lives in**: `high_intermediary_representation/local_drops.spite` (`is_kept_for_the_run`, `kept_making`), asked by
+  `assignments.spite` (`read_a_function`).
+- **Checked by**: tests/a_drop_a_singleton_keeps_keeps_a_proof.
+
 ### An assignment lets go of what it overwrites
 
 - **Status**: built (spite_compiler#924), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
@@ -510,7 +528,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   null, whatever made it (D1447: a call's answer, a copy of an attribute or another local, a proven `[]` read);
   in a generic class or a walk only a written type or a construction makes it plain, since its type may differ per
   instance. The plain-value refusal judges a local by the type it is declared with (written, or the type of its first
-  value), so a local declared `T?` and narrowed since is refused as narrowed instead.
+  value), so a local declared `T?` and narrowed since is refused as narrowed instead. A value whose class `Boolean`
+  converts from (`String`, a list, a number, a `Sized` value: D5010) is never a plain value: its check asks the cast,
+  emptiness or zero, not presence, so it stays.
 - **Falls back**: the redundant check is refused; a check the compiler cannot prove redundant (two equal checks
   with a statement between, a condition with a call, a stronger check after a weaker one) stays.
 - **Lives in**: the proof `proofs/proven_checks`, judging what `statements.spite` recorded
@@ -559,7 +579,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   literal cannot reach a run.
 - **Falls back**: the evaluator (`proofs/literal_conversions/evaluator.spite`) walks the high representation over its
   own model of objects, and reads a decimal itself where the library reads one (`Double._decimal_of`, `Float._decimal_of`,
-  which each system's folder implements, D4802), so it never asks a system library; it stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
+  which each system's folder implements, D4802), so it never asks a system library. An `equals` the builder guards
+  against a cycle (D5031) runs as its `_equals_unguarded`, since no comparison is under way while it folds a literal.
+  It stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
   a foreign call, a singleton, a write through a `this` it did not
   make, a function value, a reflected class, a `stop`, an arithmetic that would halt or overflow, a read past a
   buffer, or more than 1 000 000 steps for one literal (20 000 000 for all the literals written in the program's own
@@ -1309,6 +1331,44 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Lives in**: the proof `proofs/compile_time_facts` answers the fact; `fills.spite` (`fill_the_state`,
   `every_writer_can_be_built`, `writes_its_object`) asks it.
 - **Checked by**: tests/class_walk, tests/run_time_kinds, tests/reflection_objects, tests/stateful_singleton_writes.
+
+### Whether a function is pure
+
+- **Status**: built.
+- **Rule**: a function is pure when it does not wait, writes neither its own object (nor anything it holds) nor a
+  singleton, and reaches no call of the system (a foreign function, a file, the clock); writing an object it makes
+  itself is not a write a caller sees. One that answers a new object of its own class (a copy) is not read as a value.
+- **Buys**: a function with no parameters that is pure is a computed attribute
+  ([below](#a-function-that-only-reads-is-a-computed-attribute)).
+- **How**: `building/purity.spite` asks the study (`building/facts.spite`): `waits`, `writes(function, "this")`,
+  `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call. It
+  does not follow into `Spite.Fault`, the report a stop writes: a call that stops never answers its caller, so what
+  the report asks of the system is no effect a caller sees.
+
+### A cast to Boolean only reads
+
+A condition runs `Boolean(from: x)` ([control_flow.md](../spite_documentation/control_flow.md#a-condition-is-the-cast-to-boolean)),
+so a program's own cast must not change what it tests. Every `Boolean(from:)` the program writes (the library's are
+read by hand) is studied as [a pure function](#whether-a-function-is-pure): one that waits, changes its object, a
+singleton or anything it holds, or reaches the system is refused at its line. The proof studies only the casts and
+what they call, so it runs in every build.
+
+### A function that only reads is a computed attribute
+
+- **Status**: built (D5007, D5008).
+- **Rule**: a function of the program's own files with no parameters that answers a value and is
+  [pure](#whether-a-function-is-pure) is a getter: the fix renames `name()` to `get_name()` (a verb to its value,
+  `negate` to `get_negated`) and writes every call as a read
+  ([functions_and_operators.md](../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute)).
+  It stays a function when a copy of it is impure or answers a copy of its object, when it is taken as a value or
+  wrapped, when a `type` lists it as a function, when its name is a conversion (`to_*`), an accessor, a tag, a local
+  or a parameter in its file, or an attribute or getter of its class, and when another class keeps a function or a
+  function attribute of that name.
+- **How**: the proof `computed_attributes` (every build, after every other proof, so a development build renames
+  what a release build renames) groups the built copies by declaration, asks
+  `validators/high_intermediary_representation/computed_attribute` of each alone and then against every class of the
+  program, and hands each that passes to `fixes/after_building/computed_attribute`, which reads the program's files
+  as written (`building/computed_reads.spite`), markup included.
 
 ### What a function reads and writes
 

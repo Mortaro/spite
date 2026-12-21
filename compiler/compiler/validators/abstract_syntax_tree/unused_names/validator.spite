@@ -6,6 +6,7 @@ var function_line = 0
 var attribute_names = List<String>()
 var replacing = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
 var replaces = false
+var typed_names = List<String>()
 var reading = AbstractSyntaxTree.UnusedNames.Reads()
 var dictated = AbstractSyntaxTree.UnusedNames.Dictated()
 var gathered = Validators.Answer()
@@ -35,7 +36,23 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     reading.declared.each(check_local)
     fallback not dictated.is_dictated(function, attribute_names)
     replaces = replaces_another(function)
+    typed_names = names_typed_by(function)
     function.parameters.each(check_parameter)
+}
+
+# ../../../../../spite_documentation/metaprogramming.md#the-wrappers-signature
+func names_typed_by(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): List<String> {
+    var typed = List<String>()
+    if function.result {
+        var printer = Printers.Spite.TypePrinter(function.result)
+        var written = printer.text()
+        var parts = written.split(".")
+        if parts.count > 1 {
+            var first = parts[0]
+            typed.append(first)
+        }
+    }
+    return typed
 }
 
 func check_local(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
@@ -51,7 +68,7 @@ func check_local(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement) 
 }
 
 func check_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
-    var is_read = reading.reads.contains(parameter.name)
+    var is_read = reading.reads.contains(parameter.name) or typed_names.contains(parameter.name)
     var is_ignored = parameter.name.starts_with("_")
     if is_ignored and is_read {
         refuse(
@@ -70,7 +87,7 @@ func check_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter
 # ../../../../../spite_documentation/style.md#nothing-unused
 func replaces_another(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
     var index = 0
-    while index < replacing.count() {
+    while index < replacing.count {
         var replacement = replacing[index]
         var is_this_one = replacement.path == walk.file.path and replacement.line == function.line
         if is_this_one and replacement.name == function.name {
@@ -107,7 +124,7 @@ func refuse(line: Integer, text: String) {
     var problem = Diagnostics.Problem(walk.file.path, line, text)
     problem.class_name = class_name
     problem.function_name = function_name
-    problem.is_among_the_attributes = function_name.is_empty()
+    problem.is_among_the_attributes = function_name.is_empty
     gathered.mistakes.append(problem)
 }
 
@@ -150,7 +167,7 @@ func is_written(name: String): Boolean {
 func every_write_may_go(name: String): Boolean {
     var declared = 0
     var index = 0
-    while index < reading.declared.count() {
+    while index < reading.declared.count {
         var local = reading.declared[index]
         if local.name == name {
             declared = declared + 1
@@ -159,7 +176,7 @@ func every_write_may_go(name: String): Boolean {
     }
     fallback declared == 1
     index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         if is_a_write_of(found, name) {
             fallback write_may_go(found)
@@ -173,7 +190,7 @@ func write_may_go(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
     var statement = found.statement
     crash found.holder
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
-    return reading.does_nothing(statement.value) and found.holder.statements.count() > 1
+    return reading.does_nothing(statement.value) and found.holder.statements.count > 1
 }
 
 func is_a_write_of(found: AbstractSyntaxTree.Walk.Found.Statement, name: String): Boolean {
@@ -189,7 +206,7 @@ func is_a_write_of(found: AbstractSyntaxTree.Walk.Found.Statement, name: String)
 func writes_of(name: String): List<AbstractSyntaxTree.Walk.Found.Statement> {
     var writes = List<AbstractSyntaxTree.Walk.Found.Statement>()
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         if is_a_write_of(found, name) {
             writes.append(found)

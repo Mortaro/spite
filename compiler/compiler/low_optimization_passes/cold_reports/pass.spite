@@ -20,7 +20,7 @@ func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
 func transformed() {
     program.lowered_functions.each(cool)
     var index = 0
-    while index < made.count() {
+    while index < made.count {
         var cold = made[index]
         program.lowered_functions.append(cold)
         index = index + 1
@@ -35,7 +35,7 @@ func cool(cooled: LowIntermediaryRepresentation.LowFunction) {
     register_total = operands.most_register_of(cooled)
     emptied = List<Boolean>()
     var index = 0
-    while index < function.blocks.count() {
+    while index < function.blocks.count {
         emptied.append(false)
         index = index + 1
     }
@@ -51,7 +51,7 @@ func moved_one_region(): Boolean {
     find_the_stops()
     find_the_entries()
     var index = 0
-    while index < function.blocks.count() {
+    while index < function.blocks.count {
         if is_an_entry(index) and is_movable_from(index) {
             move_the_region(index)
             return true
@@ -67,23 +67,23 @@ func find_the_stops() {
     var predecessors = List<List<Integer>>()
     var waiting = List<Integer>()
     var index = 0
-    while index < function.blocks.count() {
+    while index < function.blocks.count {
         returns.append(false)
         var coming = List<Integer>()
         predecessors.append(coming)
         index = index + 1
     }
     index = 0
-    while index < function.blocks.count() {
+    while index < function.blocks.count {
         var next = successors_of(index)
         var leaves_the_function = false
         var position = 0
-        while position < next.count() {
+        while position < next.count {
             var following = next[position]
-            var is_known = following >= 0 and following < returns.count()
+            var is_known = following >= 0 and following < returns.count
             if is_known {
                 var coming = predecessors[following]
-                crash coming
+                crash coming.class == List<Integer>
                 coming.append(index)
             } else {
                 leaves_the_function = true
@@ -96,13 +96,13 @@ func find_the_stops() {
         }
         index = index + 1
     }
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var returning = waiting.remove_last()
-        crash returning
+        crash returning.class == Integer
         var coming = predecessors[returning]
-        crash coming
+        crash coming.class == List<Integer>
         var position = 0
-        while position < coming.count() {
+        while position < coming.count {
             var from = coming[position]
             if returns[from] != true {
                 returns[from] = true
@@ -113,7 +113,7 @@ func find_the_stops() {
     }
     stops = List<Boolean>()
     var stop_index = 0
-    while stop_index < returns.count() {
+    while stop_index < returns.count {
         var returning = returns[stop_index] == true
         stops.append(not returning)
         stop_index = stop_index + 1
@@ -123,7 +123,7 @@ func find_the_stops() {
 func may_return_here(index: Integer): Boolean {
     var block = function.blocks[index]
     crash block
-    var last = block.instructions.last()
+    var last = block.instructions.last
     if not last {
         return true
     }
@@ -169,7 +169,7 @@ func may_return_here(index: Integer): Boolean {
 }
 
 func stops_at(index: Integer): Boolean {
-    fallback index >= 0 and index < stops.count()
+    fallback index >= 0 and index < stops.count
     return stops[index] == true
 }
 
@@ -177,7 +177,7 @@ func successors_of(index: Integer): List<Integer> {
     var found = List<Integer>()
     var block = function.blocks[index]
     crash block
-    var last = block.instructions.last()
+    var last = block.instructions.last
     if last.class == LowIntermediaryRepresentation.Instructions.Jump {
         found.append(last.block)
     }
@@ -191,12 +191,12 @@ func successors_of(index: Integer): List<Integer> {
 func find_the_entries() {
     entered = List<Boolean>()
     var index = 0
-    while index < function.blocks.count() {
+    while index < function.blocks.count {
         entered.append(false)
         index = index + 1
     }
     var from = 0
-    while from < function.blocks.count() {
+    while from < function.blocks.count {
         if not stops_at(from) {
             var next = successors_of(from)
             next.each(enter)
@@ -206,7 +206,7 @@ func find_the_entries() {
 }
 
 func enter(index: Integer) {
-    if index >= 0 and index < entered.count() {
+    if index >= 0 and index < entered.count {
         entered[index] = true
     }
 }
@@ -220,13 +220,13 @@ func is_movable_from(entry: Integer): Boolean {
     region = List<Integer>()
     in_region = List<Boolean>()
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         in_region.append(false)
         block_index = block_index + 1
     }
     add_to_the_region(entry)
     var position = 0
-    while position < region.count() {
+    while position < region.count {
         var here = region[position]
         var next = successors_of(here)
         next.each(add_to_the_region)
@@ -243,16 +243,16 @@ func add_to_the_region(block_index: Integer) {
 }
 
 func is_in_the_region(block_index: Integer): Boolean {
-    fallback block_index >= 0 and block_index < in_region.count()
+    fallback block_index >= 0 and block_index < in_region.count
     return in_region[block_index] == true
 }
 
 func is_closed(entry: Integer): Boolean {
     var from = 0
-    while from < function.blocks.count() {
+    while from < function.blocks.count {
         var next = successors_of(from)
         var index = 0
-        while index < next.count() {
+        while index < next.count {
             var following = next[index]
             var enters = following != entry and is_in_the_region(following)
             fallback not enters or is_in_the_region(from)
@@ -266,11 +266,11 @@ func is_closed(entry: Integer): Boolean {
 func is_worth_moving(): Boolean {
     var count = 0
     var index = 0
-    while index < region.count() {
+    while index < region.count {
         var at = region[index]
         var block = function.blocks[at]
         crash block
-        count = count + block.instructions.count()
+        count = count + block.instructions.count
         index = index + 1
     }
     return count >= smallest_region
@@ -278,12 +278,12 @@ func is_worth_moving(): Boolean {
 
 func is_supported(): Boolean {
     var index = 0
-    while index < region.count() {
+    while index < region.count {
         var at = region[index]
         var block = function.blocks[at]
         crash block
         var instruction_index = 0
-        while instruction_index < block.instructions.count() {
+        while instruction_index < block.instructions.count {
             var instruction = block.instructions[instruction_index]
             fallback is_movable(instruction)
             instruction_index = instruction_index + 1
@@ -342,7 +342,7 @@ func lives_are_untouched(): Boolean {
     var written_outside = defined_outside()
     var outside = marks_of(written_outside)
     var index = 0
-    while index < used.count() {
+    while index < used.count {
         var register = used[index]
         var is_both = defined[register] == true and outside[register] == true
         fallback not is_both
@@ -359,7 +359,7 @@ func marks_of(registers: List<Integer>): List<Boolean> {
         register = register + 1
     }
     var index = 0
-    while index < registers.count() {
+    while index < registers.count {
         var marked = registers[index]
         marks[marked] = true
         index = index + 1
@@ -375,11 +375,11 @@ func defined_outside(): List<Integer> {
         parameter = parameter + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         if not is_in_the_region(block_index) {
             var index = 0
-            while index < block.instructions.count() {
+            while index < block.instructions.count {
                 var instruction = block.instructions[index]
                 operands.read(instruction)
                 operands.defines.each(found.append)
@@ -394,12 +394,12 @@ func defined_outside(): List<Integer> {
 func registers_of(wants_uses: Boolean): List<Integer> {
     var found = List<Integer>()
     var index = 0
-    while index < region.count() {
+    while index < region.count {
         var at = region[index]
         var block = function.blocks[at]
         crash block
         var instruction_index = 0
-        while instruction_index < block.instructions.count() {
+        while instruction_index < block.instructions.count {
             var instruction = block.instructions[instruction_index]
             operands.read(instruction)
             if wants_uses {
@@ -433,7 +433,7 @@ func move_the_region(entry: Integer) {
     var written = registers_of(false)
     var defined = marks_of(written)
     var incoming = live_ins(defined)
-    var shift = incoming.count()
+    var shift = incoming.count
     var key = "{function.key}$cold{cold_count}"
     cold_count = cold_count + 1
     var cold = LowIntermediaryRepresentation.LowFunction(key, shift)
@@ -459,7 +459,7 @@ func move_the_region(entry: Integer) {
     }
     var line = 0
     var index = 0
-    while index < region.count() {
+    while index < region.count {
         var at = region[index]
         var block = function.blocks[at]
         crash block
@@ -484,7 +484,7 @@ func cooled_block(block: LowIntermediaryRepresentation.LowBlock, renaming: LowOp
     block.place = ""
     var line = 0
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         renaming.rename(instruction)
         renaming.rename_definitions(instruction)
@@ -503,12 +503,12 @@ func cooled_block(block: LowIntermediaryRepresentation.LowBlock, renaming: LowOp
 func note_the_region_positions() {
     region_positions = List<Integer>()
     var index = 0
-    while index < function.blocks.count() {
+    while index < function.blocks.count {
         region_positions.append(-1)
         index = index + 1
     }
     var position = 0
-    while position < region.count() {
+    while position < region.count {
         var at = region[position]
         region_positions[at] = position
         position = position + 1
@@ -516,7 +516,7 @@ func note_the_region_positions() {
 }
 
 func point_into_the_region(block: LowIntermediaryRepresentation.LowBlock) {
-    var last = block.instructions.last()
+    var last = block.instructions.last
     if last.class == LowIntermediaryRepresentation.Instructions.Jump {
         last.block = position_of(last.block)
     }
@@ -528,7 +528,7 @@ func point_into_the_region(block: LowIntermediaryRepresentation.LowBlock) {
 
 func position_of(block_index: Integer): Integer {
     var found = region_positions[block_index]
-    crash found
+    crash found.class == Integer
     crash found >= 0
     return found
 }
@@ -537,8 +537,8 @@ func leave_out_the_emptied() {
     var positions = List<Integer>()
     var kept = List<LowIntermediaryRepresentation.LowBlock>()
     var index = 0
-    while index < function.blocks.count() {
-        var position = kept.count()
+    while index < function.blocks.count {
+        var position = kept.count
         positions.append(position)
         var block = function.blocks[index]
         if emptied[index] != true {
@@ -548,7 +548,7 @@ func leave_out_the_emptied() {
     }
     function.blocks = kept
     var block_index = 0
-    while block_index < kept.count() {
+    while block_index < kept.count {
         var block = kept[block_index]
         point_past_the_emptied(block, positions)
         block_index = block_index + 1
@@ -556,7 +556,7 @@ func leave_out_the_emptied() {
 }
 
 func point_past_the_emptied(block: LowIntermediaryRepresentation.LowBlock, positions: List<Integer>) {
-    var last = block.instructions.last()
+    var last = block.instructions.last
     if last.class == LowIntermediaryRepresentation.Instructions.Jump {
         last.block = kept_position(last.block, positions)
     }
@@ -567,13 +567,11 @@ func point_past_the_emptied(block: LowIntermediaryRepresentation.LowBlock, posit
 }
 
 func kept_position(block_index: Integer, positions: List<Integer>): Integer {
-    if block_index < 0 or block_index >= positions.count() {
+    if block_index < 0 or block_index >= positions.count {
         return block_index
     }
     crash emptied[block_index] != true
-    var found = positions[block_index]
-    crash found
-    return found
+    return positions[block_index]
 }
 
 func write_the_call(entry: Integer, key: String, incoming: List<Integer>, line: Integer) {
@@ -591,7 +589,7 @@ func halt_label(): Integer {
     if empty_label < 0 {
         var nothing = Buffer()
         program.data.append(nothing)
-        empty_label = program.data.count() - 1
+        empty_label = program.data.count - 1
         program.constant_labels[empty_label] = true
     }
     return empty_label
