@@ -1,14 +1,14 @@
 #!/bin/bash
 # scripts/release_identity.sh OLD NEW [--tests=<prefix>,...] [--jobs=N] [--no-compiler]: release identity
-# (DEVELOPMENT_BUILDS.md, section 9, "Release identity"). Builds the compiler (compiler/ with spite/ beside it) and
-# every program of ../spite_spec/tests with `--build`, once with the compiler OLD and once with NEW, and compares the
+# (documentation/development_builds.md, section 9, "Release identity"). Builds the compiler (compiler/ with spite/ beside it) and
+# every program of ../specification/tests with `--build`, once with the compiler OLD and once with NEW, and compares the
 # executables and their .functions byte for byte. Prints every program that differs, the first one again at the end,
 # and how many are identical; leaves 1 when any differs.
 #
 # - Each program is built in a fresh copy of its folder, the same folder for both compilers, so paths written into a
-#   build are the same, inside a copy of the repositories as they sit side by side (spite_spec/tests/<name>, the
+#   build are the same, inside a copy of the repositories as they sit side by side (specification/tests/<name>, the
 #   library, spite_documentation), so the links in comments resolve. Each is built with its flags.txt flags plus
-#   --build and that copy of ../spite_standard_library (unless the flags name their own library).
+#   --build and that copy of ../standard_library (unless the flags name their own library).
 # - Both compilers run from the same path, a hard link compilers/<name>/spite.exe (with its .functions), because a
 #   --hot-reload or --repl build writes the path of the compiler that built it into the program, to call it again.
 # - A test whose flags say --check builds nothing and is left out. One that neither compiler builds is counted apart.
@@ -32,17 +32,17 @@ for argument in "$@"; do
 done
 
 here=$(cd "$(dirname "$0")/.." && pwd)
-spec=$(cd "$here/../spite_spec" && pwd) || exit 2
-library=$(cd "$here/../spite_standard_library" && pwd) || exit 2
-documentation=$(cd "$here/../spite_documentation" && pwd) || exit 2
+spec=$(cd "$here/../specification" && pwd) || exit 2
+library=$(cd "$here/../standard_library" && pwd) || exit 2
+documentation=$(cd "$here/../documentation" && pwd) || exit 2
 old=$(cd "$(dirname "$old")" && pwd)/$(basename "$old")
 new=$(cd "$(dirname "$new")" && pwd)/$(basename "$new")
 folder=${RELEASE_IDENTITY_FOLDER:-$here/.spite/release_identity}
 rm -rf "${folder:?}"
 # every copy sits where the runner's would, beside the library and spite_documentation its comments link to
 repositories=$folder/repositories
-mkdir -p "$repositories/spite_spec/tests" "$folder/built" "$folder/results"
-# the optimised build: --release for a compiler that takes it (spite_compiler#729), nothing for one from before it
+mkdir -p "$repositories/specification/tests" "$folder/built" "$folder/results"
+# the optimised build: --release for a compiler that takes it (mortaro/spite#729), nothing for one from before it
 old_release=$(bash "$here/scripts/release_flag.sh" "$old")
 new_release=$(bash "$here/scripts/release_flag.sh" "$new")
 export old new folder repositories old_release new_release
@@ -107,7 +107,7 @@ compare() {
         if [ ! -f "$first" ] && [ ! -f "$second" ]; then
             continue
         fi
-        # a compiler from before spite_compiler#877 writes no "# source" line into .functions: then the new one's
+        # a compiler from before mortaro/spite#877 writes no "# source" line into .functions: then the new one's
         # .functions is compared without it
         if [ "$extension" = functions ] && [ -f "$first" ] && [ -f "$second" ] &&
             ! sed -n 2p "$first" | grep -q '^# source ' && sed -n 2p "$second" | grep -q '^# source '; then
@@ -128,7 +128,7 @@ compare() {
 one_test() {
     local name=$1
     local source=$spec/tests/$name
-    local copy=$repositories/spite_spec/tests/$name
+    local copy=$repositories/specification/tests/$name
     local flags=""
     if [ -f "$source/flags.txt" ]; then
         flags=$(tr -d '\r' < "$source/flags.txt")
@@ -136,7 +136,7 @@ one_test() {
     case " $flags " in
         *" --check"*) echo "left out: --check" > "$folder/results/$name"; return ;;
     esac
-    local library_flag="--standard-library-path=$repositories/spite_standard_library"
+    local library_flag="--standard-library-path=$repositories/standard_library"
     case " $flags " in
         *"--standard-library-path"*) library_flag="" ;;
     esac
@@ -158,21 +158,21 @@ one_test() {
 }
 export -f copy_fresh build_with compare one_test
 export spec
-copy_fresh "$library" "$repositories/spite_standard_library"
-copy_fresh "$documentation" "$repositories/spite_documentation"
+copy_fresh "$library" "$repositories/standard_library"
+copy_fresh "$documentation" "$repositories/documentation"
 
 if [ "$with_compiler" = 1 ]; then
     echo "building the compiler with both"
     statuses=""
-    # the compiler preloads ../../spite_standard_library and its comments link to this repository's pages and to
+    # the compiler preloads ../../standard_library and its comments link to this repository's pages and to
     # ../spite_documentation
     for which in old new; do
-        copy_fresh "$here" "$repositories/spite_compiler"
-        build_with "$which" compiler "$repositories/spite_compiler/compiler" --build \
-            "--standard-library-path=$repositories/spite_standard_library"
+        copy_fresh "$here" "$repositories/compiler"
+        build_with "$which" compiler "$repositories/compiler/compiler" --build \
+            "--standard-library-path=$repositories/standard_library"
         statuses="$statuses $?"
     done
-    rm -rf "${repositories:?}/spite_compiler"
+    rm -rf "${repositories:?}/compiler"
     # shellcheck disable=SC2086
     compare compiler compiler $statuses
     mv "$folder/results/compiler" "$folder/compiler_result"
@@ -191,7 +191,7 @@ if [ -n "$prefixes" ]; then
     done
     names=$kept
 fi
-echo "building $(echo $names | wc -w) programs of spite_spec/tests with both, $jobs at once"
+echo "building $(echo $names | wc -w) programs of specification/tests with both, $jobs at once"
 echo $names | tr ' ' '\n' | xargs -P "$jobs" -I{} bash -c 'one_test "$@"' _ {}
 
 identical=0

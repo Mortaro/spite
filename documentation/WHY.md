@@ -74,7 +74,7 @@ leave to an expert, or to nobody:
   at once; a loop whose passes write only their own item is split across the cores in bands a cost model sizes; a
   wait for a file or a socket inside a frame loop becomes a compile-time state machine, so the frame keeps running,
   without the program ever mentioning it. A loop over a list of different classes run at once
-  ([spite_compiler#131](https://github.com/Spite-Language/spite_compiler/issues/131)) and work moved to the GPU are
+  ([mortaro/spite#131](https://github.com/mortaro/spite/issues/131)) and work moved to the GPU are
   decided, not built yet.
 - **Thread safety in its cheapest proven form, per program.** The compiler reads what each singleton's functions
   really do and picks the form for it: no lock for a singleton no other thread reaches or that only reads; atomics
@@ -127,7 +127,7 @@ cost of software can be moved out of the people and the machines that write and 
   [docs/optimizations.md](optimizations.md), and every proof the compiler makes in [docs/proofs.md](proofs.md),
   as the specification another backend is rebuilt from. Nothing the research finds is lost when the code generator
   changes.
-- **Research in the open, measured.** Every decision is in the [decision log](https://github.com/Spite-Language/mortaros_spite/blob/master/DECISIONS.md), with its date, who made
+- **Research in the open, measured.** Every decision is in the [decision log](https://github.com/mortaro/spite/blob/master/decisions/DECISIONS.md), with its date, who made
   it and why. Every speed claim has a benchmark against plain C and C tuned by hand, kept in the
   [benchmarks repository](https://github.com/Spite-Language/spite_benchmarks), so anyone can see what each compiler
   change did. Ideas, measurements and failed
@@ -165,7 +165,7 @@ To hand one back, write it in the pull request with the date, what
 you looked at, what you measured and how (or "read only, not measured"), the optimisation with its proof and its
 fallback, and what you are unsure of; a finding that turned out wrong is worth writing down too, with why. Open a
 pull request that says in two lines what you found and how sure you are, with commits that start with a gitmoji
-and end with a `Co-authored-by:` line naming the model that wrote them. Read [AGENTS.md](https://github.com/Spite-Language/spite_compiler/blob/master/AGENTS.md) before changing
+and end with a `Co-authored-by:` line naming the model that wrote them. Read [AGENTS.md](https://github.com/mortaro/spite/blob/master/AGENTS.md) before changing
 the compiler: it has the rules every change follows.
 
 ## One way to do each thing
@@ -330,7 +330,7 @@ because it seems to work. Here nothing is accepted on that basis.
   something complicated in Spite is a finding, not a failure of the agent: the language, its errors or its docs are
   not simple enough yet, and they get fixed until it can.
 - **Decisions are written down, with their reasons.** Every decision is logged in
-  [DECISIONS.md](https://github.com/Spite-Language/mortaros_spite/blob/master/DECISIONS.md), each with its date, who made it and why, so nothing is re-argued from memory and
+  [DECISIONS.md](https://github.com/mortaro/spite/blob/master/decisions/DECISIONS.md), each with its date, who made it and why, so nothing is re-argued from memory and
   nothing changes without a record.
 - **The specification is programs.** Every rule is held by a test or conformance program in `spite_spec`; every titled program in
   the docs is compiled and run by the test suite, along with conformance programs and programs that must fail with
@@ -346,7 +346,7 @@ writing it, and that is the property Spite is built to have.
 You will write the plain version of a program, because that is what the user asked for. In most languages that is
 the slow one, and you cannot apply an optimisation you were not asked for. In Spite the plain version is the one
 the compiler makes fast, so write it plainly and let the compiler do the rest. Load
-[skills/spite/SKILL.md](skills/spite/SKILL.md) before writing Spite: it is the whole language on one page, with the
+[skills/spite/SKILL.md](../skills/spite/SKILL.md) before writing Spite: it is the whole language on one page, with the
 habits from other languages the compiler rejects.
 
 - **Iterate by compiling.** `spite --check` lists the errors of a stage in one run; apply each message literally,
@@ -380,7 +380,7 @@ itself. Compile times are not quoted here until they are measured on the compile
 
 **Is it production-ready?** No. The language changes daily (thousands of recorded decisions since
 2026-09-19), and syntax still changes when a decision calls for it. The compiler is real and compiles itself, but
-treat Spite as an experiment. [DECISIONS.md](https://github.com/Spite-Language/mortaros_spite/blob/master/DECISIONS.md)
+treat Spite as an experiment. [DECISIONS.md](https://github.com/mortaro/spite/blob/master/decisions/DECISIONS.md)
 
 **Which platforms?** The compiler runs on Windows on x64 and builds programs for Windows and for Linux on x64.
 A Linux build is a static executable that runs files, sockets and processes on raw system calls and opens a

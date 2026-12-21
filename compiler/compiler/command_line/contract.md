@@ -10,7 +10,7 @@ is a reload or a `--check`, and a port file a run before it left (`.spite/build/
 the port in the port file of the folder it runs in), handing the port, or the port file's text, to
 `validators/command_line/connect_port` and what the socket answered to `validators/command_line/connection`, `settings_file.spite` reads the `.env` file and
 `reload_host_reader.spite` reads a running program's manifest, and `quick_call.spite` answers a REPL line that only calls
-a function of the entry with literals without compiling anything (`../HOT_RELOAD.md#a-line-that-only-calls-a-function`). `compile_server/` is the compile server a `--hot-reload` or REPL run starts beside the program (its own `contract.md`). `library_folder.spite` finds the standard library
+a function of the entry with literals without compiling anything (`documentation/hot_reload.md#a-line-that-only-calls-a-function`). `compile_server/` is the compile server a `--hot-reload` or REPL run starts beside the program (its own `contract.md`). `library_folder.spite` finds the standard library
 (`--standard-library-path`, else the volume of the library the compiler preloads when it is built) and what it
 holds, which `validators/command_line/standard_library` judges before `Mapping.StandardLibrary` keeps it.
 

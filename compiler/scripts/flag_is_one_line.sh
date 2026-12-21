@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shows that a flag of the compiler is one line (spite_compiler#306, command_line/contract.md): builds a copy of this
+# Shows that a flag of the compiler is one line (mortaro/spite#306, command_line/contract.md): builds a copy of this
 # source with one more setting in spite/environment.spite, and checks that the copy reads it and the installed compiler does not.
 # It builds a whole compiler, so it is a script and not a spite_spec test.
 #
@@ -17,7 +17,7 @@ failed=0
 windows() { cygpath -w "$1"; }
 
 clean() {
-  for name in spite_standard_library spite_spec spite_documentation; do
+  for name in standard_library spite_spec spite_documentation; do
     [ -e "$work/$name" ] && cmd //c "rmdir $(windows "$work/$name")" > /dev/null
   done
   rm -rf "$work"
@@ -40,25 +40,25 @@ ask() {
 
 clean
 mkdir -p "$work/spare_program"
-for name in spite_standard_library spite_spec spite_documentation; do
+for name in standard_library spite_spec spite_documentation; do
   cmd //c "mklink /J $(windows "$work/$name") $(windows "$parent/$name")" > /dev/null
 done
-mkdir -p "$work/spite_compiler"
-(cd "$here" && tar --exclude=./.spite --exclude=./.git -cf - .) | (cd "$work/spite_compiler" && tar -xf -)
-sed -i 's/^var connect = 0/var spare_flag = false\nvar connect = 0/' "$work/spite_compiler/spite/environment.spite"
-grep -q "^var spare_flag = false" "$work/spite_compiler/spite/environment.spite" || { echo "FAILED: the line was not added"; exit 1; }
+mkdir -p "$work/compiler"
+(cd "$here" && tar --exclude=./.spite --exclude=./.git -cf - .) | (cd "$work/compiler" && tar -xf -)
+sed -i 's/^var connect = 0/var spare_flag = false\nvar connect = 0/' "$work/compiler/spite/environment.spite"
+grep -q "^var spare_flag = false" "$work/compiler/spite/environment.spite" || { echo "FAILED: the line was not added"; exit 1; }
 
 cat > "$work/spare_program/spare_program.spite" <<'SPITE'
 var console = Console()
 
 func SpareProgram() {
-    load "../spite_standard_library/windows"
+    load "../standard_library/windows"
     console.print("spare")
 }
 SPITE
 
 start=$SECONDS
-(cd "$work/spite_compiler" && "$compiler" $(bash "$here/scripts/release_flag.sh" "$compiler") --build --executable-path=../spare_compiler.exe) > "$work/build.txt" 2>&1
+(cd "$work/compiler" && "$compiler" $(bash "$here/scripts/release_flag.sh" "$compiler") --build --executable-path=../spare_compiler.exe) > "$work/build.txt" 2>&1
 built=$?
 echo "the copy built in $((SECONDS - start)) seconds"
 if [ $built -ne 0 ] || [ ! -f "$work/spare_compiler.exe" ]; then

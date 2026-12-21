@@ -13,7 +13,7 @@ as it is ...`) and the next compile or reload reads your text. A file you move o
 out of that compile, as if it was never there. A statement shape the compiler refuses but cannot fix (a walk in
 markup) is told with the rest of the errors in one compile. The list is under
 [the compiler fixes](#the-compiler-fixes-what-has-one-fix).
-The [documentation](https://github.com/Spite-Language/spite_documentation/blob/master/README.md) has a page for
+The [documentation](https://github.com/mortaro/spite/blob/master/README.md) has a page for
 each part of the language; this page is the working set.
 
 Code blocks are fenced as `gdscript` only so GitHub colours them: GitHub has no Spite highlighter yet. Every
@@ -89,8 +89,8 @@ Linux every build is the optimised one: `--optimized` only sets
 read from its variable (`PLAYER_COUNT=2`), then from a `.env` line in the folder. `--target-operating-system=linux`
 writes a static ELF64 Linux executable (System V, threads and fault reports as on Windows, `--build` or `--check`
 only); what it does not build yet (a `.dll`, hot reload and the REPL inside the program) is refused while compiling; a self-contained `.so` opens through Spite's own loader and one built on the C library through the system's dynamic linker, both called with the System V convention; files, folders, processes, sockets, time zones, secure random and decimal reading run on raw system calls, no libc; a compiler built for Linux builds for Linux when no target is given, itself included; `--target-operating-system=mac` is refused up front, no Mac executable is written yet
-([compiler.md](https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds)). Every answer is one JSON line. The
-REPL is in [repl.md](https://github.com/Spite-Language/spite_documentation/blob/master/repl.md).
+([compiler.md](https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds)). Every answer is one JSON line. The
+REPL is in [repl.md](https://github.com/mortaro/spite/blob/master/documentation/repl.md).
 
 A program lives in its own folder, and `spite` run in it runs it. Every program has the standard library with no
 `load` line: the compiler reads the folder of the system it compiles for (`windows`, or `--target-operating-system`'s),
@@ -342,7 +342,7 @@ func is_alive(): Boolean {
 - A file holds at most 1200 statements, its file content budget: more is an error (`this file holds 1201 statements, over its file content budget of 1200: ...`), with no way to lift it; it is told alone (no fix is written and the file's other mistakes wait), and a file of any length (an `else if` chain of thousands of links) gets it, never a crash. Every statement counts as one at any depth, and so does a class-level `var`; a statement spread over many lines is one. Comments, blank lines, closing braces, function headers, the entries of an enum, union or type, and the cases of a `switch` (the `switch` itself is one) count nothing, so an enum or an exhaustive switch over it can be any size. Get back within it by cleaning up, not by cutting the file at the number: group state into an object, and give each concern a file of its own.
 - A comment is one line, right above a function or at the top of the file (the class's heading; one anywhere else
   between declarations is moved there), and nothing but a link to a markdown heading:
-  `# notes.md#why-this-exists` (relative to the folder of the file it is in, like `load`; the file and the heading must exist; anchors as GitHub makes them, a repeated heading's second one `#details-1`). One inside a function or inside an `enum`, `union` or `type` body is an error. A link may be absolute, `# https://github.com/Spite-Language/spite_documentation/blob/master/style.md#comments-are-links`: the page after `/blob/master/` is checked where its folder (under a folder of the repository's name) is found beside the file's folder or one above it, and not checked where there is none; any other absolute link is an error. The standard library's comments are checked too and are absolute only (a relative one there is an error); a package's comments are not checked, so their links never stop a build.
+  `# notes.md#why-this-exists` (relative to the folder of the file it is in, like `load`; the file and the heading must exist; anchors as GitHub makes them, a repeated heading's second one `#details-1`). One inside a function or inside an `enum`, `union` or `type` body is an error. A link may be absolute, `# https://github.com/mortaro/spite/blob/master/documentation/style.md#comments-are-links`: the page after `/blob/master/` is checked where its folder (under a folder of the repository's name) is found beside the file's folder or one above it, and not checked where there is none; any other absolute link is an error. The standard library's comments are checked too and are absolute only (a relative one there is an error); a package's comments are not checked, so their links never stop a build.
   Anything else, including `//` and `/* */`, is an error. If the code already says it, do not write it.
 
 ## The compiler fixes: what has one fix
@@ -610,7 +610,7 @@ its read is the error everywhere.
 - Do not hand-optimise: the compiler folds `Build` fields and codegen tests, fuses chains, appends to text in
   place, puts short-lived buffers in the frame, keeps only the branch a constant every call passes takes and shakes
   out what is unused, on its own. Every such optimisation,
-  and what it could ever change that you see, is in [optimizations.md](https://github.com/Spite-Language/spite_documentation/blob/master/optimizations.md).
+  and what it could ever change that you see, is in [optimizations.md](https://github.com/mortaro/spite/blob/master/documentation/optimizations.md).
 - On a list or dictionary of a class or of text: `filter_<member>()`, `count_<member>()`, `any_`, `all_` (a `Boolean` member),
   `sum_<member>()` (a number), `sort_by_<member>()`, `find_by_<member>(value)` (a `T?`),
   `find_index_by_<member>(value)` (an `Integer?`, on a list, never a dictionary), `map_<members>()`,
@@ -803,7 +803,7 @@ its read is the error everywhere.
   compiler can know, a `crash` naming its cause where only the run can. Never let a caller get a default it cannot
   tell from a real answer, lose a write, skip a step, leak or hang. When a function cannot answer, its result says
   so (`T?`, or an empty list), or it returns a value you chose on purpose, or it crashes because a caller broke the
-  rule ([failure.md](https://github.com/Spite-Language/spite_documentation/blob/master/failure.md#nothing-fails-silently)).
+  rule ([failure.md](https://github.com/mortaro/spite/blob/master/documentation/failure.md#nothing-fails-silently)).
 - A call that answers a value is never a line of its own: use the answer (keep, pass, return or compare it), or at
   least `fallback file.write_string(text)` to carry on without it or `crash file.write_string(text)` when its absence
   is a bug (`answers a 'Boolean' and drops it`). Only a function that answers nothing is called as a statement. A walk
@@ -852,7 +852,7 @@ its read is the error everywhere.
   A list proof also falls to a shrink through anything that may be the same list: a local (`var alias = items`, `alias.clear()`), a parameter, a call or write that gives the attribute a new list (`shelf.renew()`), and a count kept in a `var` before such a call (`var total = items.count()`, `trim()`, `while index < total` is refused). A list made in the function, or a `copy()`, counts only once it is stored or passed.
 - A `T?` number of any width is narrowed before arithmetic, a comparison, a store or a call: `total + pair` with a `Short?` `pair` is an error (`this value may be null (it is a Short?), but an Integer is needed: ...`), and so is `-pair`. A `Short?` widens into an `Integer?` keeping its null. Only `==` and `!=` need no narrowing.
 - Every proof the compiler makes (narrowing, proven `[]` reads, a proven divisor, frame objects,
-  singleton locks) is listed in [proofs.md](https://github.com/Spite-Language/spite_documentation/blob/master/proofs.md), with when it does **not** apply. Read its "Which proofs
+  singleton locks) is listed in [proofs.md](https://github.com/mortaro/spite/blob/master/documentation/proofs.md), with when it does **not** apply. Read its "Which proofs
   apply to my code" first: where a proof does not hold, you write the check yourself.
 - A `switch` is over a union, a `T?`, an enum or a `Boolean`, and names every member or value: there is no `_:`,
   so a member added later is an error at every switch until it has a case. A member is its whole class, not its last name: a union holding `First.Item` and `Second.Item` needs both cases (`this switch over 'Held' has no case for Second.Item: ...`). Cases may share a one-line body
@@ -903,7 +903,7 @@ its read is the error everywhere.
   and `true` (as on a `Boolean`), so `crash flags[index]` on a `List<Boolean?>` halts on `false` as well as on a
   missing element: a missing flag is never a yes, and the line checks the same on a `Boolean` and a `Boolean?`. There
   is no `flag != null`: to test that it is there alone, `crash flag == true or flag == false`
-  ([failure.md](../../failure.md#crash-on-a-boolean-halts-on-false-too)).
+  ([failure.md](../../documentation/failure.md#crash-on-a-boolean-halts-on-false-too)).
 - There are no exceptions and no error values. Three outcomes only:
   - the compiler can know it: a compile error;
   - absence is fine: `fallback condition` ends the function when the condition is false, answering what the answer
@@ -960,16 +960,16 @@ its read is the error everywhere.
   Spite line that called it (start there). A C++ exception thrown out of a foreign call into a callback and caught further out is
   reported as `code=0xe06d7363` with that `foreign=` call: Spite has no exceptions, so catch it on the library's side. `stack-overflow` with `repeated=` on a frame is a recursion that never
   stops (a frame holds only as many slots as values are live at once, however many values its function made). The line in `path:line` is where the function starts, not the faulting line
-  ([failure.md](https://github.com/Spite-Language/spite_documentation/blob/master/failure.md#what-a-native-fault-reports)).
+  ([failure.md](https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports)).
   A fault a foreign library catches itself (`__try`/`__except`, or its own handler, as graphics drivers do) is left
   to it and the call returns normally; only a fault no library takes is reported
-  ([failure.md](https://github.com/Spite-Language/spite_documentation/blob/master/failure.md#a-fault-a-foreign-library-catches-itself)).
+  ([failure.md](https://github.com/mortaro/spite/blob/master/documentation/failure.md#a-fault-a-foreign-library-catches-itself)).
 - A test is a function named `test` or `test_...` that takes nothing and crashes when wrong, in a class of a
   folder of its own (the entry class's functions are not found). A test program loads the project and runs
   `var tester = Test(Checks)` (a `Class`, the folder's; it runs the classes nested in it, then those nested in
   them, recursively) then `tester.run()`: each class is built with its constructor (the setup) and each test
   runs in a run of its own, printing `pass`/`fail` per test and a count, exiting 1 when any fails; `SPITE_TEST=<Class>.<test>`
-  runs one ([testing.md](https://github.com/Spite-Language/spite_documentation/blob/master/testing.md)).
+  runs one ([testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)).
   A package keeps its own tests in a folder of its own (`pkg/pkg/tests/`); a check program in another folder
   runs them with `Test(Pkg.Tests)` alone: naming a folder's class keeps its `load`; a build checks the package files
   something names, and `--check` checks every file of the program and its packages.
@@ -985,13 +985,13 @@ its read is the error everywhere.
   written at the call (`closest(this, Camera)` with `wanted: Class`), `value.class == wanted` proves `value` a
   `Camera`, and when every non-`null` `return` is a local or parameter so proven (no write between), the call answers
   `Camera?` for a declared `Piece?` (`Camera` for `Piece`); otherwise, and for a class known only while running, the
-  declared answer ([reflection.md](../../reflection.md#a-class-compared-is-proven)). A `type` written at the call to a
+  declared answer ([reflection.md](../../documentation/reflection.md#a-class-compared-is-proven)). A `type` written at the call to a
   function's one `Type` parameter makes a copy too, where `value.class.satisfies_type(wanted)` proves `value` of
   that type, so `closest(this, Zoomed)` answers `Zoomed?` (the type asked for, not the declared one) when every
-  non-`null` return is so proven ([reflection.md](../../reflection.md#a-type-asked-is-proven)). A copy made per argument type keeps
+  non-`null` return is so proven ([reflection.md](../../documentation/reflection.md#a-type-asked-is-proven)). A copy made per argument type keeps
   what it proved the same way: in the copy for a `List<Crate>`, a returned `items[0]` or a returned retyped parameter
   makes the call answer `Crate?` for a declared `Console.Debuggable?`, when every non-`null` return agrees
-  ([reflection.md](../../reflection.md#an-answer-keeps-what-was-proven)). A member by name is `[]` and answers a `T?`
+  ([reflection.md](../../documentation/reflection.md#an-answer-keeps-what-was-proven)). A member by name is `[]` and answers a `T?`
   (`Runner.functions["run_each"]`); a selection is a member template (`Runner.functions.filter_name_ends_with("_each")`).
   `var walked = Runner.functions.filter(walks_each)` then `walked.each(run)` compiles `run` only for the functions
   whose `walks_each` copy is not a constant `false` (`function.name` is known in each copy), so a function the
@@ -1010,7 +1010,7 @@ its read is the error everywhere.
   `return` (`if is_sized(part)` with `return part.satisfies_type(Sized)`), read with the arguments in place of its
   parameters, so such a helper decides which `Reader<part>` copies a walk makes, as the inline
   test does.
-  [reflection.md](https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md#a-function-that-answers-a-question-while-compiling) A number's, `Boolean`'s or `String`'s `.attributes` is empty.
+  [reflection.md](https://github.com/mortaro/spite/blob/master/documentation/reflection.md#a-function-that-answers-a-question-while-compiling) A number's, `Boolean`'s or `String`'s `.attributes` is empty.
   The walked attribute is an object of its declared class, not text: its members fold, and used whole it is that
   class's object (`Monster.attributes["health"]`, or the instance's `Attribute`), so a hole or a `String`
   parameter shows its name, a copy or a list keeps it, `.attributes`/`.functions` list its own, `"health" == attribute`
@@ -1100,10 +1100,10 @@ its read is the error everywhere.
   `Vector3<Float>.is_fixed_size` (a generic class is named with its codegen values), `Monster.is_singleton`. `.returns` is exactly the declared answer: a `Class` (`Integer?` too), a `Union` (a union, and `Nothing`, the
   empty union, for a function that answers nothing, never `null`) or a `Type`; read `.name` on any, compare with `== Integer` or `== Nothing`; only `.outer_class` and a bound attribute's `.value` can be `null`. A reflection field the program never reads costs nothing: it has no slot and is not built, so reading more of a class is what pays; a write to it still runs a call or a making that does something. A class's `.generics` is a
   `Dictionary<String, Class>` of its `generic` lines by name without the `$`
-  (`numbers.class.generics["element_type"]` of a `List<Integer>` is `Integer`); there is no `.element_type` on a class. [reflection.md](https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md)
+  (`numbers.class.generics["element_type"]` of a `List<Integer>` is `Integer`); there is no `.element_type` on a class. [reflection.md](https://github.com/mortaro/spite/blob/master/documentation/reflection.md)
 - In a copy (a generic class, a walk, a function copied for the `Class` or `type` a call hands it), a test that copy
   decides (`wanted.class == Class`) leaves out the branch it rules out in that copy
-  alone: the source keeps both, and no `fixed:` line removes a test only one copy decides. [reflection.md](https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md#a-class-or-a-type-in-one-parameter)
+  alone: the source keeps both, and no `fixed:` line removes a test only one copy decides. [reflection.md](https://github.com/mortaro/spite/blob/master/documentation/reflection.md#a-class-or-a-type-in-one-parameter)
 - In a generic class, `if $value_type == List { }` (also `Dictionary`, `Null` for any `T?`, `Enum` for any enum,
   or an exact class) is decided while compiling, and `$value_type.element_type` names what the type holds. Against a
   `type` or a union ask instead: `if $value_type.satisfies_type(Named) { }` (`$value_type == Named`, and a walk's
@@ -1296,7 +1296,7 @@ its read is the error everywhere.
 - The compiler turns tags into ordinary statements before it resolves a name; nothing later knows they were tags,
   and a function with tags builds to the same program as the same function written by hand. A component is built
   from its constructor, and the code there whose result reaches a tag runs again when what it reads is written.
-  [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md)
+  [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md)
 - A tag stands after `return` or `var name =` (or on its own line in a constructor, below). `return <View padding={24} wrap><Text content="Face" /></View>`
   is `var view_1 = View()`, `view_1.padding = 24` (through `set_padding` when there is one), `view_1.wrap = true`,
   `var text_1 = Text()`, `text_1.content = "Face"`, `view_1.children = [text_1]`, `return view_1`: the tag first,
@@ -1353,10 +1353,10 @@ its read is the error everywhere.
   was written on, so an error inside a `{expression}` or a live `while` names the line written and the constructor (`(in Shelf.Shelf)`), never a generated `_live_` name. A `{list}` on its own
   line at the top level of a constructor that assembles tags is a child of `this`, as inside a tag: a list's entries
   are attached in order between the tags around it, live the same way, and the formatter keeps it on one line.
-  [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-brace-runs-again-when-what-it-reads-is-written)
-  [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-local-is-followed-by-what-it-holds)
-  [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-live-block-among-the-children)
-  [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-constructor-assembles-its-tags)
+  [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written)
+  [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-local-is-followed-by-what-it-holds)
+  [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-live-block-among-the-children)
+  [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-constructor-assembles-its-tags)
 - A class joins a tree the language keeps by declaring `var node = TreeNode(this)` (a generic library class in
   plain Spite, handed its object; a program writes no tree type: every `TreeNode(this)` written without one is a
   `TreeNode<Spite.Tree.Placed>`, a type the compiler writes, so any such class goes under any other; a library names
@@ -1406,8 +1406,8 @@ its read is the error everywhere.
   block made nothing is lost when the object before its brace leaves the tree. A class that writes no `{children}` holds its children itself.
   `{children}` inside `<Camera>` proves `find_first_parent(Camera)` for every child passed there (not from a brace in a live
   block, nor when the tag hands them again).
-  [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#children-made-where-the-brace-is)
-  [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-tree-the-language-keeps)
+  [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#children-made-where-the-brace-is)
+  [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-tree-the-language-keeps)
 - `name="text"` (a text literal, with its conversions), `name='value'` (an enum value), `name={expression}`, and a bare
   `name` for `true`. An unknown attribute, or a class whose constructor takes parameters, is the ordinary error. An
   error about one attribute (through a setter or a lowercase tag's parameter) names the attribute's line, as an error about
@@ -1420,7 +1420,7 @@ its read is the error everywhere.
   "has no attribute or function 'children'" error at the tag's line. Spite declares `children` on no class.
 - A default a tag assigns at once is never made: `var children = List<Component>()` costs nothing on a tag that sets
   its children, unless the class sets them through `set_children`, a call that may read the default.
-  [optimizations.md](https://github.com/Spite-Language/spite_documentation/blob/master/optimizations.md#a-default-replaced-right-after-its-making-is-never-made)
+  [optimizations.md](https://github.com/mortaro/spite/blob/master/documentation/optimizations.md#a-default-replaced-right-after-its-making-is-never-made)
 - `{expression}` as a child is one entry of that list, in its place among the nested tags; a call is held
   in a local first (`badge_6` for `badge()`). A whole list is the attribute instead:
   `<View children={buttons} />`, which is also how a child shown only sometimes is written (build the list with an
@@ -1505,7 +1505,7 @@ a generic class of yours bound to `Byte` that keeps a list of it), and a list ha
 error naming `Buffer`). A `Buffer` is still a run of bytes (`count()`, `is_empty()`, `buffer[index]`, `append(byte)`, `truncate(count)`,
 `clear()`, `copy()`; it has no `each` or other list templates, so walk it with a `while` and an index) and adds:
 made with `Buffer()` (how much room it keeps is the compiler's; memory a foreign function writes into is a room
-declared with it, never a `Buffer` sized by hand, see [foreign_libraries.md](../../foreign_libraries.md#rooms)),
+declared with it, never a `Buffer` sized by hand, see [foreign_libraries.md](../../documentation/foreign_libraries.md#rooms)),
 a byte order named in every number of two bytes or more (`_little_endian` or `_big_endian` after the number, like
 `read_integer_big_endian_at(position)`; `byte` and `tiny` have none),
 no reading position: every read is `read_<number>_at(position): <number>?` and a walk keeps its own `var at = 0`
@@ -1564,7 +1564,7 @@ in singletons, written plainly: the compiler gives each singleton the cheapest s
 (no lock, atomics, calls made in order after a loop, a lock), and `--optimization-report` names it. There is no
 `async`/`await`: a function
 that reads, sleeps or waits is an ordinary function, and the compiler suspends it there when something else can
-run ([concurrency.md](https://github.com/Spite-Language/spite_documentation/blob/master/concurrency.md)), wherever the
+run ([concurrency.md](https://github.com/mortaro/spite/blob/master/documentation/concurrency.md)), wherever the
 wait is written (an `and`, a function value, a constructor), keeping the written order: in `count + bump()`,
 `count` is read before `bump()` waits.
 `$system_type.functions["update_each"].is_resumable` is decided while compiling (and `phase.is_resumable` for each
@@ -1586,17 +1586,17 @@ number 1 (from 0) is given or anything reached through it (handing it to `each(f
 counts only when `f` writes that parameter; storing it, as in `kept.append(row.counter)`, is not a change, but a
 write through what holds it later in the same function is); an engine writes `crash not update.arguments[1].is_mutated`
 to make a system that breaks its rule a compile error
-([metaprogramming.md](https://github.com/Spite-Language/spite_documentation/blob/master/metaprogramming.md#asking-a-question-while-compiling)).
+([metaprogramming.md](https://github.com/mortaro/spite/blob/master/documentation/metaprogramming.md#asking-a-question-while-compiling)).
 `JsonWriter<T>()` made once, then `write(value): String`, writes JSON, and `JsonReader<T>()`, then
 `read(text): T?`, reads it (the class `Json` only holds `Json.Value`, below; `read` is `null` on text that is not one whole value, `{} x`
-or a missing brace) (`crash` it when bad text is a bug), for any class, list, dictionary, enum, number, `Boolean`, `String` or `T?`; `JsonWriter` writes each value by calling its `to_json()`, which every type answers (a class that declares none answers the object of its attributes, written by the compiler; one that declares `func to_json(): String` is written by it everywhere, a list element or an attribute included), so it also writes any union whose members all answer it, `Json.Value` included (`JsonWriter<Json.Value>()` writes back what `JsonReader<Json.Value>()` read), and an enum value's `to_json()` is its quoted name ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json));
+or a missing brace) (`crash` it when bad text is a bug), for any class, list, dictionary, enum, number, `Boolean`, `String` or `T?`; `JsonWriter` writes each value by calling its `to_json()`, which every type answers (a class that declares none answers the object of its attributes, written by the compiler; one that declares `func to_json(): String` is written by it everywhere, a list element or an attribute included), so it also writes any union whose members all answer it, `Json.Value` included (`JsonWriter<Json.Value>()` writes back what `JsonReader<Json.Value>()` read), and an enum value's `to_json()` is its quoted name ([json.md](https://github.com/mortaro/spite/blob/master/documentation/json.md#every-type-answers-to_json));
 `read` skips unknown keys, keeps defaults for missing ones, reads a camelCase or PascalCase key (`buyPrice`,
 `BuyPrice`) into its snake_case attribute (`buy_price`) when no attribute has the key's exact name, so never
 rename attributes to match foreign JSON, and is `null` on a value of the wrong kind (`3.7` for an `Integer`
 too); an enum reads back only as one of its values' names. A read class needs a constructor without parameters
 (the reader fills it) or a conversion such as `func Version(from: String): Version?` (the reader converts what it
 reads, from whatever the conversion takes, text or a number; with several conversions, the first one declared); a class whose first conversion takes a `Json.Value` (`func Temperature(from: Json.Value): Temperature?`) is handed the whole JSON value, a union of `Json.Number` and `Json.Text` (`text`), `Json.Flag` (`is_true`), `Json.Array` (`items: List<Json.Value?>`) and `Json.Object` (`members: Dictionary<String, Json.Value?>`), JSON `null` being a `null` `Json.Value?`, and builds itself from it, which is how numbers, `String` and `Boolean` are read; `JsonReader<Json.Value>()` reads any JSON to walk with a `switch`
-([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value)); `BinaryReader` needs the constructor. A key that is not an attribute's name goes in the serializer's
+([json.md](https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-converts-from-a-json-value)); `BinaryReader` needs the constructor. A key that is not an attribute's name goes in the serializer's
 `keys`, a map keyed by the attribute: a literal
 (`writer.keys = {Order.attributes["buy_price"]: "price"}`) is folded into the code, a map made at run time (in a
 loop, from a function) is copied when set and turned into a table by the compiler, and a map that is mixed,
@@ -1618,7 +1618,7 @@ holding another object crosses as a copy of it: naming an object the other end h
 gives the object). A class whose constructor takes arguments is read when the constructor only stores each parameter (numbers, text,
 enum values) in a public attribute of its own, one line each in parameter order, with no setter of the class's own
 (`Vector3<Float>` in a list, `Color`): it is made through that constructor with the values read, bytes unchanged; any
-other such class is refused by the reader ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md#values-that-cross-between-programs)).
+other such class is refused by the reader ([json.md](https://github.com/mortaro/spite/blob/master/documentation/json.md#values-that-cross-between-programs)).
 A socket's or a file's bytes are a `Buffer` already, read the same way. The pair is a typed serializer, the binary twin of the JSON one: whole values in, whole values out; single numbers at positions are the `Buffer`'s own reads. To catch two ends built from
 different classes, write `writer.schema()` (a `Long` the compiler works out from the classes, free to ask) once at
 the start of a file or connection and compare it with `reader.schema()` before reading. Attributes named `_...`
@@ -1626,7 +1626,7 @@ and attributes holding a singleton are left out of both. A JSON key that is not 
 given to the serializer, keyed by the attribute (`{MeshRecord.attributes["minimum_level_of_detail"]: "min_lod"}`);
 a class never declares `json_key_<attribute>()`, which is an error; a writer given `keys` walks the class's attributes itself, so the class's own `to_json()` is not used by it. A function value anywhere in what they see, a `type` for JSON and a `type` asking for a function for bytes, a union for the readers and `BinaryWriter`, and for `JsonWriter` a union with a member that answers no `to_json()`, is a compile error at
 the line that makes the writer or reader (`JsonReader cannot read 'Owner': 'Owner.pet' is the union Pet, ...`, `... 'Holder.pets' is the union Pet, and its member Dog answers no to_json(): ...`):
-keep what they see to the kinds above ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md)).
+keep what they see to the kinds above ([json.md](https://github.com/mortaro/spite/blob/master/documentation/json.md)).
 Measure with `clock.elapsed()` (`var clock = Clock()` beside the attributes, a singleton), the monotonic clock: a `Duration`; subtract two readings (`clock.elapsed() - started`). Every wait is a `Duration` too: `var frame_time = Duration(16, 'milliseconds')`, then `program.sleep(frame_time)`. `duration.fraction('seconds')` is its length as a `Float` (`1.5` for 1500 milliseconds), the step a frame multiplies by.
 To time one function, `var benchmark = Benchmark(work)` calls `work` (no arguments, passed by name) once between two
 readings: `benchmark.answer` is what it answered (a `Benchmark<Nothing>` for one that answers nothing) and
@@ -1643,7 +1643,7 @@ reads a local reading: `var zones = TimeZones()`, `zones.find("America/New_York"
 IANA identifier. Text reads ISO 8601 through each type's conversion (`var read: Instant? = "2024-03-10T07:00:00Z"`,
 `Date?`, `Duration?`, ...) and `to_string()` writes it. `Date(2023, 2, 29)` halts, so read outside text
 with `var read: Date? = text`, which answers `null`, as a leap second and a bracketed zone that disagrees with the offset
-do ([time.md](https://github.com/Spite-Language/spite_documentation/blob/master/time.md)).
+do ([time.md](https://github.com/mortaro/spite/blob/master/documentation/time.md)).
 `DynamicLibrary()` is a plain class: `load_file(path)` opens a native library and answers whether it opened (`LoadLibrary`/`dlopen`), `file_name` and `handle` say what is open, `drop()` closes it, and `exports` is a `List<DynamicLibrary.Export>` (`name`, `address`) read from the file's export table on first read (on Linux the shared object's defined symbols, empty for `"kernel"`; one that needs `libc.so.6` is opened through the system's own dynamic linker, its calls running at once on every thread and free to call back into Spite), searched with `exports.find_by_name(...)`. A wrapper's constructor loads the file and writes each function it calls into `declarations`, a `Dictionary<String, DynamicLibrary.FunctionDeclaration>`: `c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", DynamicLibrary.CString)], DynamicLibrary.CSize)`, the key the Spite name, then the C name or an `Export`, C's arguments in order (`DynamicLibrary.Argument(name, class)`) and its answer. An entry is a description, never callable: `var call = DynamicLibrary.Call(c_runtime.declarations["length_of"])`, `call.arguments["text"] = text` (cast to the declared class when filled, taken as for a `Call`), `return call.call()`. The compiler follows the declarations written into `declarations` while compiling, types `call.arguments` by them and makes each call one direct call through the address looked up at that call's first run (a missing function halts there, naming it and the file); one name written with two declarations is a compile error, and an entry written only on some paths (in an `if`, a loop, or outside the constructor) is read into a variable and guarded before `DynamicLibrary.Call` takes it. A declaration naming an `Export` (from `exports`, or `DynamicLibrary.Export(name, address)` for an address C hands out) calls through that address. C's types are the C classes, each made by a cast with no `null` path and cast back: `CString`, `CWideString` (Windows), `CBool` (4 bytes), `CInt`, `CLong` (32 bits on Windows, 64 on Linux), `CSize`, `CPointer`, back into `String`, `Boolean`, `Integer`, `Long`; a plain number, `String`, `Buffer`, a list of numbers or a number-only `type` (by address, `null` as `NULL`; by value as `DynamicLibrary.CValue<T>`, in a register when 1, 2, 4 or 8 bytes, else through a copy's address, and an answer declared `CValue<T>` is a new `T`) still crosses as before; a `type` passed by address may also hold another `type` inline, a `T?` as a pointer to it, `String` (`char*`), `CWideString` (`wchar_t*`), `Buffer`, a list of numbers or a number C class, laid out by C's alignment, with C's writes coming back into its numbers and the structs it reaches (`Buffer(from: wide)` gives a `CWideString`'s UTF-16 bytes); a C enum is a Spite enum with every value numbered, an unlisted answer halting at the call. Memory C writes into is a room, `DynamicLibrary.CBuffer(size)` (set `count` to what C wrote, then cast into `Buffer` or `String`) or `DynamicLibrary.CWideBuffer(size)` (Windows), with the retry for a short room written in Spite. `c_runtime.strlen(...)` by its C name is a compile error whose words write the declaration. The standard library declares its system calls in public singletons, one per library, in each system's folder: `Windows.Kernel32`, `Windows.Ucrt`, `Windows.Ws2`, `Windows.Bcrypt`, `Windows.Icu`, `Windows.Secur32`, `Windows.Crypt32`, `Windows.Ncrypt`, `Linux.Kernel`, `Linux.Ssl` and `Linux.Crypto`, each with Spite-named functions (`Windows.Kernel32().move_file(from, to, 0)`); every library class reaches the system through them, and a program naming `Windows.` builds only for Windows. In an optimised build a call whose file every Windows has (`kernel32.dll`, `user32.dll`, `bcrypt.dll`, `ws2_32.dll`, `ucrtbase.dll`, ...) is bound in the import table, with no lookup at run time; `icu.dll` and your own libraries stay lazy. The standard library's
 `windows/`, `linux/` and `mac/` folders reopen the classes each system changes (docs/foreign_libraries.md).
 C calls back into Spite without any C written: a function value given as a foreign call's argument is a C function
@@ -1748,7 +1748,7 @@ in a `cdylib`, Zig `export fn` in a dynamic library, Go `//export` with `-buildm
   a class instance, exceptions and panics (catch them on the library's side and answer a status), generics (export
   one function per type), a union past its first member, varargs, function-like macros, and memory another runtime owns (give it back through
   the library's own function, in `drop()`).
-  [foreign_libraries.md](https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#libraries-written-in-other-languages)
+  [foreign_libraries.md](https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#libraries-written-in-other-languages)
 
 ## Habits from other languages that Spite rejects
 
@@ -1810,7 +1810,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `text[0].unicode` | `'text[0]' may be missing, since every '[ ]' answers a 'T?'` | `crash text[0]` first (`text[0].to_string()` needs none: `null` answers it too): `text[index]` is the `Rune` of the character at that byte, `null` out of range or inside one |
 | `// comment`, `/* comment */` | `Spite has no '//': a comment is one line starting with '#' and holding a link to a heading` (`'/* */'` the same) | nothing, or `# docs/page.md#section` on its own line outside a function |
 | `;` at the end of a line | fixed for you (removed, with a `fixed:` line) | nothing |
-| `var memory = Memory()`, an allocator | `unknown type 'Memory'` | nothing: the compiler places memory; a container of your own is written over a `List` or a `Buffer` ([memory.md](https://github.com/Spite-Language/spite_documentation/blob/master/memory.md)) |
+| `var memory = Memory()`, an allocator | `unknown type 'Memory'` | nothing: the compiler places memory; a container of your own is written over a `List` or a `Buffer` ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)) |
 | `--repl_port=4000` | `'--repl_port' is written '--repl-port'` | kebab-case flags; the `Build` field behind it stays `repl_port` |
 | `spite -- --player-count=2` | `'--' is not a separator` | `spite --player-count=2`: Build flags sit beside the compiler's |
 | `spite --player_count=2` | `'--player_count' is written '--player-count'` | flags are kebab-case on the command line |

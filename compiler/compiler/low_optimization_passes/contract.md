@@ -9,7 +9,7 @@ The passes that transform the low representation, in the order `build_plan/low_p
 - `operands.spite`, `flow.spite`, `block_edges.spite`, `dominance.spite`, `register_lives.spite` and `singleton_tests.spite`: what several passes read the same way.
 - `machine.spite` and `frame.spite`: the machine that runs low instructions while compiling, which `compile_time_evaluation` and `constant_folding` read.
 
-`../ARCHITECTURE.md#the-low-passes-in-order` says what each pass does.
+`documentation/architecture.md#the-low-passes-in-order` says what each pass does.
 
 ## Copies
 

@@ -13,7 +13,7 @@ in your file and prints a `fixed:` line.
 The whole language, every rule the compiler enforces and the habits from other languages it rejects, is in
 [reference.md](reference.md) beside this file. Read it before writing more than a few lines of Spite: each habit
 it lists costs a compile round trip to rediscover. The full documentation is
-[docs/](https://github.com/Spite-Language/spite_documentation/blob/master/README.md).
+[docs/](https://github.com/mortaro/spite/blob/master/README.md).
 
 ## The flow: one running program, every change through it
 
@@ -115,7 +115,7 @@ Leave the loop only when you need to:
 - `spite --check` formats and compiles every file of the program and of everything it loads, without building or
   running: for a program that cannot stay running, or a whole-tree proof before a merge, never to validate one edit, (on a terminal it shows a progress line while it reruns, gone before the list); `spite --build` writes the executable without running it.
   Every compile formats first; there is no `spite format`.
-- A full run from a fresh start, and the tests (`spite` in `tests`, [docs/testing.md](https://github.com/Spite-Language/spite_documentation/blob/master/testing.md)),
+- A full run from a fresh start, and the tests (`spite` in `tests`, [docs/testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)),
   before you call the work done.
 - A development build proves only locals present, never attributes (a running object may hold a
   `null` an older version stored), so an attribute a normal build proves present is narrowed as usual there.
@@ -140,7 +140,7 @@ mistake, one for each broken statement. A later stage does not run on a broken i
 once every file reads clean, and the errors that need the whole build (unread names, proven checks, a value that may
 be null) once it builds, so a clean list can be followed by a new one. A failure at run time is a `spite: the program stopped at ...` or `spite.fault` line naming the file (from the program's folder, as `shop/orders/cart.spite`), the line
 and the values there: open that line, and do not add logging. The REPL is in
-[docs/repl.md](https://github.com/Spite-Language/spite_documentation/blob/master/repl.md).
+[docs/repl.md](https://github.com/mortaro/spite/blob/master/documentation/repl.md).
 
 Write the plain, readable version first. Do not hand-optimise: the compiler fuses chains, specialises generics,
 places memory, removes what is unused (a branch only a constant no call passes would run included) and gives freed
@@ -196,7 +196,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - What crosses is numbers, `Boolean`, text, lists of numbers and number-only `type`s; a class instance never does.
   Exceptions, generics, varargs and another runtime's memory cannot cross: wrap them on the library's side.
 
-[docs/foreign_libraries.md](https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#a-binding-speaks-spite)
+[docs/foreign_libraries.md](https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-binding-speaks-spite)
 
 ## Rules that matter most
 
@@ -297,7 +297,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `call.arguments["amount"]` reads or replaces an argument, `call.call()` (or `wrapped(arguments)`) runs the next wrapper
   or the body, and not calling on skips the call. A branch `if wrapped.returns == Nothing` that runs `call.call()` and returns
   serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. A setter the compiler writes is wrapped like a written one (`Seat.functions["set_gold"]`), running on every write but a default. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
-  nothing more. [metaprogramming.md](https://github.com/Spite-Language/spite_documentation/blob/master/metaprogramming.md#function-wrappers)
+  nothing more. [metaprogramming.md](https://github.com/mortaro/spite/blob/master/documentation/metaprogramming.md#function-wrappers)
 - No exceptions and no error values. Absence is a `T?` the caller must narrow (`if`, `fallback`, `crash`, `switch`).
   `null` only goes where a `T?` is wanted: given to any type without `?` (assigned, passed, appended, answered or
   declared) it is a compile error, never a silent `0`, `""`, first enum value or default object.

@@ -43,7 +43,7 @@ Where a program goes parallel shows in the low representation by name (D4432): a
 (`wait on the condition r6, giving back the lock r4 while it waits`), wake (`wake one thread waiting on the condition
 r6`), let a thread go, read the clock and pause with instructions of their own. No system's function (`CreateThread`,
 a futex) is named there: each system writes its own form of them
-([the list](https://github.com/Spite-Language/spite_compiler/blob/master/OPTIMIZATIONS.md#the-thread-primitives-are-instructions-of-their-own)).
+([the list](https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#the-thread-primitives-are-instructions-of-their-own)).
 
 Every drop, free and retain also ends with ` | site: ` and where it comes from: the name it lets go (a local, a
 parameter, an attribute, or `a made Badge` for a value nothing names), the line, and why it happens there, for example
@@ -108,8 +108,8 @@ has no development build: with or without `--release` it is the optimised one.
 
 How the compiler is built from source, and how it is put together, is in
 [spite_compiler](https://github.com/Spite-Language/spite_compiler)'s
-[README.md](https://github.com/Spite-Language/spite_compiler/blob/master/README.md) and
-[ARCHITECTURE.md](https://github.com/Spite-Language/spite_compiler/blob/master/ARCHITECTURE.md); the programs that
+[README.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/README.md) and
+[architecture.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/architecture.md); the programs that
 define what it must accept and refuse are in
 [spite_spec](https://github.com/Spite-Language/spite_spec). [Getting started](getting_started.md) installs it and
 runs a first program.
@@ -269,7 +269,7 @@ version for every file both systems read.
 
 Today it keeps each file's tokens and tree, as read, and its tree once its markup is lowered, kept with the answers it
 got from the classes it names (is a class a singleton, does a tag take children), so a file is lowered again only when
-one of those answers changes; the code built from it comes next (spite_compiler#860). Many compiles may share it at once,
+one of those answers changes; the code built from it comes next (mortaro/spite#860). Many compiles may share it at once,
 in one program or in many: an entry is written once and never changed, a writer writes it beside the others and gives
 it its name in one step, and an entry that is cut short or changed is not used, so the file is read again and the
 entry written again. A file that does not read cleanly is never kept: its mistakes are told on every compile.
@@ -323,7 +323,7 @@ missing, never left to fail while running:
   a self-contained shared object itself; one built on the C library (`libc.so.6`, or one that needs it) is opened by
   the system's own dynamic linker ([foreign_libraries.md](foreign_libraries.md#a-library-that-needs-the-c-library));
 - hot reload and the REPL inside a Linux program are refused by the Linux generator with `a Linux build cannot swap
-  new code in yet` (Spite-Language/spite_compiler#297): the library's `linux` folder already swaps code in and reads
+  new code in yet` (mortaro/spite#297): the library's `linux` folder already swaps code in and reads
   typed lines through `Linux.Kernel` (a room kept near the program with `mmap`, the standard input read with `poll`
   and `read`), and the Linux generator writes the reload host, the reload library, the crash rescues and the first-call
   stub, but the compile server still starts through `cmd.exe` and translates for Windows;
@@ -491,7 +491,7 @@ change. Which optimisation applies in which build is in [optimizations.md](optim
 `--check` compiles every function of your classes outside a generic class, called or not, so a mistake in one nobody
 calls is reported like any other. Every other build, `--build`, a run and a development build alike, checks and fixes
 only what the program reaches: a mistake in a function nothing calls waits until something calls it, as a mistake in
-a file nothing names does (spite_compiler#872). For `--build` and running, your classes are the
+a file nothing names does (mortaro/spite#872). For `--build` and running, your classes are the
 ones the program names, from the entry on: a file nothing names, in the program's folder, a folder it loads or a
 package ([packages.md](packages.md#a-loaded-package-is-read-as-far-as-it-is-used)), is only looked through for the
 `load`s it writes, which apply as if it were read, so skipping it never changes what builds. It is not checked or

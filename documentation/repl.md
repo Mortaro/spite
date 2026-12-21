@@ -440,7 +440,7 @@ error: the reload was refused, and the program keeps all of its code: the change
 A REPL line is held to the same proofs: a line that would break one is refused the same way, naming "this line". A
 proof about what an attribute holds (never null, a number nothing writes) also rests on the values the running
 objects already hold, so a reload keeps such a proof only when the running program had it too
-([PROOFS.md](https://github.com/Spite-Language/spite_compiler/blob/master/PROOFS.md#a-reload-keeps-only-what-the-running-program-proved)).
+([proofs.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/proofs.md#a-reload-keeps-only-what-the-running-program-proved)).
 
 ### A reload whose new code crashes
 

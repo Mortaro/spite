@@ -10,7 +10,7 @@ func TypedCopies(starting_context: Context, starting_values: Values) {
     values = starting_values
 }
 
-# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+# ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func retyped_names(function: Model.FunctionModel): List<String> {
     fallback is_copied_per_type(function)
     var key = function.key()
@@ -32,7 +32,7 @@ func retyped_names(function: Model.FunctionModel): List<String> {
     return names
 }
 
-# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+# ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func keeps_its_type(function: Model.FunctionModel, name: String): Boolean {
     var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
     var walk = AbstractSyntaxTree.Walk(no_file)
@@ -60,7 +60,7 @@ func takes_the_name(statement: Compiler.WrittenStatement?, name: String): Boolea
     return false
 }
 
-# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+# ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func is_copied_per_type(function: Model.FunctionModel): Boolean {
     var is_plain = not function.is_a_member_template() and not function.is_synthetic
     fallback is_plain and not function.is_written_by_the_compiler and not function.is_an_attribute
@@ -74,7 +74,7 @@ func is_a_conversion(function: Model.FunctionModel): Boolean {
     return function.declared.is_a_conversion or function.declared.is_a_preset
 }
 
-# ../../../ARCHITECTURE.md#a-walk-stops-where-it-passed-before
+# ../../../documentation/architecture.md#a-walk-stops-where-it-passed-before
 func grows_on_the_way(function_key: String, size: Integer): Boolean {
     fallback context.current_function.typed_copy and context.current_function.typed_copy.passed.contains(function_key)
     var place = context.current_function.typed_copy.passed.index_of(function_key)
@@ -84,7 +84,7 @@ func grows_on_the_way(function_key: String, size: Integer): Boolean {
     return size > before
 }
 
-# ../../../ARCHITECTURE.md#a-walk-stops-where-it-passed-before
+# ../../../documentation/architecture.md#a-walk-stops-where-it-passed-before
 func size_of_the_parameters(parameters: List<Model.ParameterModel>): Integer {
     var size = 0
     var index = 0
@@ -113,7 +113,7 @@ func size_of(taken: Model.Type): Integer {
     return size
 }
 
-# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+# ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func is_open(taken: Model.Type): Boolean {
     if taken.kind == 'union' or taken.kind == 'shape' {
         return true
@@ -127,7 +127,7 @@ func is_open(taken: Model.Type): Boolean {
     return bound.any(is_open)
 }
 
-# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+# ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func answers_an_open_type(taken: Model.Type): Boolean {
     var signature = taken.signature_or_empty()
     fallback signature.answer
@@ -135,7 +135,7 @@ func answers_an_open_type(taken: Model.Type): Boolean {
     return answer.kind == 'union' or answer.kind == 'shape'
 }
 
-# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+# ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func copied_function_type(given: Model.Type, wanted: Model.Type): Model.Type? {
     fallback wanted.is_nullable or not given.is_nullable
     var present = given.present()
@@ -165,7 +165,7 @@ func copied_function_type(given: Model.Type, wanted: Model.Type): Model.Type? {
     return present
 }
 
-# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+# ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func copied_type(given: Model.Type, wanted: Model.Type): Model.Type? {
     var function_type = copied_function_type(given, wanted)
     if function_type {
@@ -196,14 +196,14 @@ func fits_as_a_copy(given: Model.Type, wanted: Model.Type): Boolean {
     return fills_the_generic(given, wanted)
 }
 
-# ../../../PROOFS.md#unused-is-an-error
+# ../../../documentation/proofs.md#unused-is-an-error
 func note_a_copied_fit(given: Model.Type, wanted: Model.Type) {
     var fit = "{given.name}>{wanted.name}"
     fallback not context.copied_fits.contains(fit)
     context.copied_fits.append(fit)
 }
 
-# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+# ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func fills_the_generic(given: Model.Type, wanted: Model.Type): Boolean {
     fallback given.kind == 'object' and wanted.kind == 'object'
     fallback context.has_a_class(given) and context.has_a_class(wanted)
@@ -236,7 +236,7 @@ func fits_inside(given: Model.Type, wanted: Model.Type): Boolean {
     return false
 }
 
-# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+# ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func copy_for(function: Model.FunctionModel, arguments: List<Compiler.Value>): Model.FunctionModel {
     var taken = List<Model.ParameterModel>()
     var named = List<String>()
@@ -320,7 +320,7 @@ func copy_for(function: Model.FunctionModel, arguments: List<Compiler.Value>): M
     return made
 }
 
-# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+# ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func is_another_type(given: Model.Type, wanted: Model.Type): Boolean {
     if given.kind == 'function' and wanted.kind == 'function' {
         var copied = copied_function_type(given, wanted)
@@ -332,7 +332,7 @@ func is_another_type(given: Model.Type, wanted: Model.Type): Boolean {
     return not given.is_the_same_as(wanted)
 }
 
-# ../../../ARCHITECTURE.md#a-walk-stops-where-it-passed-before
+# ../../../documentation/architecture.md#a-walk-stops-where-it-passed-before
 func as_written(function: Model.FunctionModel, arguments: List<Compiler.Value>) {
     var fitting = Fitting(context, values)
     var index = 0
@@ -347,7 +347,7 @@ func as_written(function: Model.FunctionModel, arguments: List<Compiler.Value>) 
     }
 }
 
-# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+# ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func as_declared(written: Compiler.Expression?, value: Compiler.Value): Compiler.Value {
     if not context.current_function.typed_copy {
         return value
@@ -372,7 +372,7 @@ func as_declared_in(copy: Model.TypedCopy, name: String, value: Compiler.Value):
     return value
 }
 
-# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+# ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func judge_a_member_assigned_through_its_type(
     written: Compiler.Expression?,
     owner: Model.ClassModel,

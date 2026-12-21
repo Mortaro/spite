@@ -1,6 +1,6 @@
 #!/bin/bash
 # scripts/release_flag.sh <compiler>: prints --release when the compiler takes it, and nothing for a compiler from
-# before it (spite_compiler#729). A build without --release is the development build; before #729 a plain build was
+# before it (mortaro/spite#729). A build without --release is the development build; before #729 a plain build was
 # already the optimised one, so a script asking for the optimised build adds what this prints:
 #     (cd compiler && "$compiler" $(bash ../scripts/release_flag.sh "$compiler") --build ...)
 # It checks a one-line program with the flag: an older compiler refuses the flag it does not know.

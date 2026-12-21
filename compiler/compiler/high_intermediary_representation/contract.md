@@ -21,7 +21,7 @@ like "is this call ever reached" or "may this value be null" has no answer on th
 - `builder.spite`: builds every reached function, one at a time, as names ask for them, through `building/`; then,
   when the plan's `UnreachedChecking` (declared in `high_intermediary_representation.spite`) is `every_function_checked.spite` (`--check`),
   builds the functions nobody calls for their errors and puts back what they made (`building/checkpoint.spite`,
-  `building/model_checkpoint.spite`, [ARCHITECTURE.md](../../ARCHITECTURE.md#checking-the-functions-nobody-calls));
+  `building/model_checkpoint.spite`, [architecture.md](../../documentation/architecture.md#checking-the-functions-nobody-calls));
   `reached_functions_checked.spite`, every other build's, leaves them unbuilt.
 - `desugaring`: the typed desugar (D5050, D5140): the plain Spite of a form whose plain form needs the types of the
   copy being built, which the builder asks for when it reaches the form and builds instead; new nodes, never placed
@@ -58,12 +58,12 @@ like "is this call ever reached" or "may this value be null" has no answer on th
   the compiler writes for each kept name and class.
 - `building/typed_copies.spite`: the copy of a function whose parameter is a union or a `type` (or a generic holding
   one) for the types a call hands it (`Model.TypedCopy` on the copy), which the builder builds like any function, so
-  each copy is checked as written for its types ([ARCHITECTURE.md](../../ARCHITECTURE.md#a-call-copies-a-function-taking-a-union-or-a-type)).
+  each copy is checked as written for its types ([architecture.md](../../documentation/architecture.md#a-call-copies-a-function-taking-a-union-or-a-type)).
 - `statements` and `values`: the representation itself, data only, one file per kind; the unions of both are
   declared in `compiler.spite`. `values/written_operation.spite` is no value: it is the words a
   `MachineOperation` the source wrote holds.
 - `ownership`: which parameters a function keeps and how a value is used, which the lowering counts with.
-- `layout/` (`layout/layout.spite`, with `layout/packed.spite` and `layout/movable.spite`, the class placing the plan chooses, [ARCHITECTURE.md](../../ARCHITECTURE.md#a-class-layout-is-packed-or-movable)), `waits.spite`, `assignments.spite`, `singleton_forms.spite`, `coarse_loops.spite`, `quiet_values.spite`,
+- `layout/` (`layout/layout.spite`, with `layout/packed.spite` and `layout/movable.spite`, the class placing the plan chooses, [architecture.md](../../documentation/architecture.md#a-class-layout-is-packed-or-movable)), `waits.spite`, `assignments.spite`, `singleton_forms.spite`, `coarse_loops.spite`, `quiet_values.spite`,
   `list_gets.spite` and `setup_list_walk.spite`: what the high passes record on the program for the lowering.
 - `presence_facts.spite` and `narrowed_read.spite`: what is proven present and what is narrowed; `writes.spite`: which write undoes a narrowed read, for the proofs that ask.
 - `made_once.spite`: which attributes only their own default gives a value, a new object, so a constructor's write through one is to an object its own construction made (`assignments.spite`).

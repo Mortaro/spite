@@ -1,11 +1,11 @@
 # Development builds
 
 How a `--hot-reload`, `--repl` or `--check` build starts from a shared cache and loads lazily, and why its answers
-are the release build's answers (spite_compiler#860, D4530). This is a design; what is built so far is step 2a, the
-build plan (`compiler/build_plan/`, spite_compiler#862: the plan chooses the proof and pass lists, and no pass or proof
+are the release build's answers (mortaro/spite#860, D4530). This is a design; what is built so far is step 2a, the
+build plan (`compiler/build_plan/`, mortaro/spite#862: the plan chooses the proof and pass lists, and no pass or proof
 tests the mode), step 3, the store, the file entry and the desugared entry with its recorded answers
 (`compiler/cache/`, its `contract.md`), and step 4's first form
-(spite_compiler#866: machine code on a function's first call, `compiler/development/`). The rows it asks for are
+(mortaro/spite#866: machine code on a function's first call, `compiler/development/`). The rows it asks for are
 D4531-D4539 in mortaros_spite/DECISIONS.md, step 3's are D4550-D4555 and D4740-D4743, and step 4's D4570-D4579.
 
 His rule, the one every part below is checked against: "we can have different performances in them, but absolutely
@@ -113,8 +113,8 @@ interface digest, and only entries that asked about that class are rebuilt.
 
 A file the build rewrites (the formatter, a fix with one answer) goes on with the tree the formatter's safety check
 read back from the text it wrote, under the same settings the first reading had (`AbstractSyntaxTree.again`), so its
-entry is kept under the key the next build asks with and the next build hits it (spite_compiler#889); the text is
-parsed once after the rewrite, not again after saving (spite_compiler#967).
+entry is kept under the key the next build asks with and the next build hits it (mortaro/spite#889); the text is
+parsed once after the rewrite, not again after saving (mortaro/spite#967).
 
 ### What invalidates what
 
@@ -130,7 +130,7 @@ parsed once after the rewrite, not again after saving (spite_compiler#967).
 
 ### Where it lives
 
-In the folder `--cache-path` names, one tree per compiler digest (D5009, spite_compiler#897): the program's own
+In the folder `--cache-path` names, one tree per compiler digest (D5009, mortaro/spite#897): the program's own
 `.spite/cache/` by default, or a folder several programs name, which they then share. The flag, `CACHE_PATH` in the
 environment or the program's `.env` set it, like any other setting. The sweep removes only a compiler's tree (a folder
 holding `last_used`), so a folder named for the cache that holds other things keeps them.
@@ -213,8 +213,8 @@ runs the program itself exactly as before, so errors are told the same way. Only
 starts through the server (`Rounds.is_the_first_round`): a later round is the same command line run again for a
 failed check, and a server it started would fail on the same mistake and, telling it, remove the rounds' ledger
 (`.spite/failed_checks.txt`), so every round failed the same check again up to `most_rounds` before anything was
-told (spite_compiler#978). `--build`, `--check`, Linux and
-`--release` builds never start this way. Since spite_compiler#729 (D4690, D4700) this is what a plain `spite` run on
+told (mortaro/spite#978). `--build`, `--check`, Linux and
+`--release` builds never start this way. Since mortaro/spite#729 (D4690, D4700) this is what a plain `spite` run on
 Windows is: a build without `--release` is the development build, with the REPL on a free port.
 
 ### What is written whole at the start
@@ -228,7 +228,7 @@ calls, function addresses and thread starts the lowering found:
   before the entry;
 - everything `_start` reaches (D4661): the program's own run. On a big program, leaving what the entry reaches to
   its first calls cost more than writing it, since every first call is a round trip that writes and reads the whole
-  manifest: Slop's slop_check made 2,659 of them before its first line (spite_compiler#881). What waits is what
+  manifest: Slop's slop_check made 2,659 of them before its first line (mortaro/spite#881). What waits is what
   nothing in the program calls, takes the address of or starts a thread on: an inspectable build's other
   functions (D1385), which a typed line or reflection may still call;
 - the last session's start profile (`<program>/.spite/start_profile`: the functions first-called in the first
@@ -263,10 +263,10 @@ the same order. Then it asks like any other process.
 
 ### A library put back after a crash goes to no other process
 
-A save whose new code crashes right after its swap is put back by the program ([HOT_RELOAD.md](HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running)):
+A save whose new code crashes right after its swap is put back by the program ([hot_reload.md](hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running)):
 the slots get their running addresses again and `<program>.reload_before` becomes the running manifest
 again. The library still sits at its room address, and a second process would take it `behind` and run the code
-that crashed (spite_compiler#885). So the server keeps, for each library it hands out, the digest of the running
+that crashed (mortaro/spite#885). So the server keeps, for each library it hands out, the digest of the running
 manifest it was swapped in over (`CommandLine.CompileServer.PutBacks`). Before each question it looks at the last
 one: when `<program>.reload_before` is gone and the running manifest is again the one that library was swapped in
 over, it was put back. The server then writes the library again with no slot in it (`<library>_put_back`: the same
@@ -313,11 +313,11 @@ start's lowering (a reload answered `unchanged` keeps it); then a first call low
 does, and the kept build stays as it is. A server writes nothing either when the kept build on disk is no longer
 the one it holds (its manifest and key digest to another mark: a later build of the same folder, with its own
 server, wrote them since): it logs `left the kept build alone: a later build wrote it since` and ends, so an
-older server never puts its program back over a newer one (spite_compiler#961).
+older server never puts its program back over a newer one (mortaro/spite#961).
 
 ### What waits for the first call
 
-- **Machine code.** Every function starts with `jmp [slot]` already (HOT_RELOAD.md, "The parts"). At start a slot
+- **Machine code.** Every function starts with `jmp [slot]` already (hot_reload.md, "The parts"). At start a slot
   holds the address of a shared stub. The stub asks the compile server for the function, the server takes its code
   from the cache or lowers and emits it, the program copies the code into its reload room and writes the slot. This
   is the same path a reload's swap uses today; only the reason is new.
@@ -327,7 +327,7 @@ older server never puts its program back over a newer one (spite_compiler#961).
   following the call graph from the summaries, up to a budget. It also compiles the last session's start profile
   (the functions that ran in the first seconds) before the entry runs. The profile only orders work. It never
   changes an answer.
-- **Reflection fills.** A class object is already filled only when its slot is first read (PROOFS.md, "A class
+- **Reflection fills.** A class object is already filled only when its slot is first read (proofs.md, "A class
   object is filled only where it is read"). A fill is a function like any other, so it is compiled on first use.
 - **Dispatchers.** A dispatch over a `type` is a function. It is compiled with the set of classes the summaries say
   reach the `type`, and compiled again when that set grows (as D4254 already does for a reload).
@@ -348,7 +348,7 @@ There is no third way. No answer is ever guessed, and no answer is "whatever is 
 | answer | how | hard part and how it is handled |
 |---|---|---|
 | `Spite.Class.instances` (the program's classes) | from summaries: every program file's declared classes plus the copies it writes (`making.spite:92-113`, `copies_written.spite:61-72`), sorted by shown name as today | it needs every program file, reached or not. A start lists and digests every file (step 1 of section 3), and a file's class list is in its cheap file entry, so no file is parsed again when unchanged |
-| `.functions`, `.attributes`, walks over them | from the class's interface entry, in declared order | a walk over a constant list is unrolled into calls of per-class copies (PROOFS.md, "A walk over known classes"). The copies are built and checked before start (step 4), so a walk's answers and errors are the release build's. hb1's fix must land first: today a swap build lists compiler-made `_live_` attributes and a release build does not, which is already a result that differs |
+| `.functions`, `.attributes`, walks over them | from the class's interface entry, in declared order | a walk over a constant list is unrolled into calls of per-class copies (proofs.md, "A walk over known classes"). The copies are built and checked before start (step 4), so a walk's answers and errors are the release build's. hb1's fix must land first: today a swap build lists compiler-made `_live_` attributes and a release build does not, which is already a result that differs |
 | tree-shaken reflection (D57) | from summaries: which reflection features any reached function asks for | release emits fills only for what is read; a development build compiles a fill on first read. Both answer the whole list on the first read, so a program sees the same thing. D57's "asks at compile time and gets it whole" holds: what is asked is known from the summaries before start |
 | singletons and their circles | from summaries: each class's defaults and constructor calls, through the call graph (`model/binding_circles.spite:10`, `model/call_cycles.spite`) | a circle is a refusal, so it is settled before start. The making order at run time is the code's own, the same in both builds |
 | cross-call facts: what a call may write (`Assignments`), which functions wait (`Waits`), locked or shared singletons | from summaries, as a fixpoint over the call graph; recomputed incrementally when a summary changes | a changed answer (a function now waits) is recorded in every entry that read it, so those entries are rebuilt, and running code is swapped through the slots, as `QuickReload.keeps_the_program_facts` already decides today |
@@ -362,7 +362,7 @@ There is no third way. No answer is ever guessed, and no answer is "whatever is 
 The cases that are genuinely hard:
 
 1. **Compile errors inside copies.** A mistake that only one specialisation makes is told when that copy is built
-   (ARCHITECTURE.md, "A call copies a function taking a union or a type"). Building copies lazily would let a
+   (architecture.md, "A call copies a function taking a union or a type"). Building copies lazily would let a
    development program run code a release build refuses. So copies are built before start, and their cost is paid
    once per content through the cache. On a cold cache of a never-seen big program this is the slow part (section
    6). Open question 1.
@@ -554,7 +554,7 @@ The read also found inconsistencies the plan removes by construction: `split_cla
 
 ### A function's lowering writes only its own unit
 
-Step 5 (spite_compiler#867). Lowering one built function writes a `LoweredUnit`
+Step 5 (mortaro/spite#867). Lowering one built function writes a `LoweredUnit`
 (`low_intermediary_representation/lowered_unit.spite`), never the program:
 
 - its data, under labels of its own (`-2 - index`), and the pointers, constant marks, text sizes and state names on them;
@@ -577,7 +577,7 @@ function, whichever thread lowered which unit.
 The number classes are settled when building starts: `Model.ScalarAnswers` asks the scalar reader once about every
 class of the model that declares `set_this`, and the layout, the singleton forms, the attribute uses and the lowering
 read those answers, never the reader, so lowering a function reads no file and writes no diagnostics (D4885). What
-still keeps the `map` over the built functions in order (spite_compiler#866 box 3) is the whole-program questions the
+still keeps the `map` over the built functions in order (mortaro/spite#866 box 3) is the whole-program questions the
 lowering asks of shared objects that answer lazily: `Assignments` fills its call-graph reaches on demand and keeps its
 reading in attributes, and the makers' loop notes what it made once in the program. Making those safe for bands is the
 compiler's work (D184: a copy per thread, a lock, or settling, as the compiler chooses), not a change to their source.
@@ -591,7 +591,7 @@ of a `type` is named by a digest of what it is, not by how many came before.
 
 ### What a function's build shares with other functions
 
-Step 6's typed-body entry (spite_compiler#868) can keep a function's high IR only when building it writes its own
+Step 6's typed-body entry (mortaro/spite#868) can keep a function's high IR only when building it writes its own
 entry and reads nothing but answers it records. `Builder.start` sets 61 of the building context's attributes afresh
 for each function; about 145 outlive one function, in four groups:
 
@@ -616,7 +616,7 @@ reader waits until the answers are decided, comparers, finders, describers and f
 again on their own, and a copy's name comes from its content. The six that differed were numbering inside the body:
 two named a crash report's hidden locals from a count the whole program shared, and four `crash` sites hashed
 another identity when built a second time. The hidden locals are now numbered by each function from 1
-(ARCHITECTURE.md, "A refusal names what the program wrote"). The four sites were the body's own tree: a `crash`,
+(architecture.md, "A refusal names what the program wrote"). The four sites were the body's own tree: a `crash`,
 `if` or `fallback` on a path through a `T?` is built with each link tested first (`crash found.statement` as
 `crash found and found.statement`, `operators.spite`: `with_its_links`), and that linked condition was left in the
 tree, so a second build hashed the linked text. The linked condition is marked (`joins_the_links`), and each build
@@ -629,14 +629,14 @@ main thread:
 
 | | spec runner, cold `--development --build` (5.3 s) | spec runner, warm `--check` (4.8 s) | the compiler's own source, warm `--development --check` (cold: 81 s, 2.1 GB) |
 |---|---|---|---|
-| frame starts (`Frame.Starts.start_what_the_frames_reach`, spite_compiler#963) | 49% | 58% | under 1% |
+| frame starts (`Frame.Starts.start_what_the_frames_reach`, mortaro/spite#963) | 49% | 58% | under 1% |
 | building the bodies | 10.5% | 14% | 28% |
 | back references learned from every body (`Model.BackReferences.learn`) | under 1% | under 1% | 15% |
 | symbols stage | 13.5% (desugared reading 4.5%) | 14% | 26% (file rules 8%, fixes asking the symbols 5%) |
 | proofs | 4% | 7% | 19% |
 
 A warm build takes as long as a cold one today: the file and desugared entries skip only the reading. On a small
-program spite_compiler#963 is the lever; on a program the size of the compiler the typed bodies, the back references
+program mortaro/spite#963 is the lever; on a program the size of the compiler the typed bodies, the back references
 (a whole-program answer from summaries) and the judges are, in that order.
 
 The file rules (`Validators.AbstractSyntaxTree.EveryRule.check`) ran again for every unchanged file. They ask other
@@ -652,7 +652,7 @@ compiler's warm check) ask through the same object: the singleton marks of the f
 binds as locals, the conversions a hoisted constructor may be, and whether an absolute `load` is rewritten; a file
 they leave alone is kept as the fixed entry (`cache/contract.md`, "The fixed entry", D4890). The tag fixes, which read
 a tag's class, run on every read. Asking a kept file's questions again costs about half of what the rules or fixes
-cost, almost all of it class lookups (spite_compiler#963 makes them cheap): on the compiler's warm check the fixes
+cost, almost all of it class lookups (mortaro/spite#963 makes them cheap): on the compiler's warm check the fixes
 went from 4.0% of the samples to 2.2%, below what the wall time shows (75.5 s before, 75.2 s after, three runs each;
 the spec runner's warm check 5.36 s and 5.32 s, ten runs each).
 
@@ -679,7 +679,7 @@ summary's stores, so the closing-slot study has to stop depending on that order 
    program with `--build`; the executables and their `.functions` are compared byte for byte
    (`scripts/release_identity.sh <old> <new>`). A step that
    must change names (step 5) says so and compares behaviour instead, once. Each build asks for the optimised one with
-   `--release` (`scripts/release_flag.sh`: nothing for a compiler from before spite_compiler#729), unless the test's
+   `--release` (`scripts/release_flag.sh`: nothing for a compiler from before mortaro/spite#729), unless the test's
    flags ask for a development build.
 2. **Same answers in both builds.** A suite list of programs that print reflection, `Class.instances`, walks,
    singletons and their making order, crash reports, and refusals is run in a release build and a development
@@ -688,13 +688,13 @@ summary's stores, so the closing-slot study has to stop depending on that order 
    `development`, `swaps`, `holds`, `translates_alone` and the names the stages hold the mode in, outside
    `build_plan/` and `command_line/` (its header has the rule). The count may only go down; by the script's rule it
    starts at 260 (the appendix's 228 plus the predicates wrapping `Inspection` and lines the read missed), is 188
-   after step 2a, and reads 0 since train nr6 (spite_compiler#864).
+   after step 2a, and reads 0 since train nr6 (mortaro/spite#864).
 4. **Cache on equals cache off.** Each check above runs once with an empty cache and once with a warm one.
 
 ### A test asks for every function to be checked
 
-Since spite_compiler#872 part 1 (D4540), only `--check` builds the functions nothing calls for their mistakes
-(`BuildPlan.unreached_checking()`, [ARCHITECTURE.md](ARCHITECTURE.md#checking-the-functions-nobody-calls)); every
+Since mortaro/spite#872 part 1 (D4540), only `--check` builds the functions nothing calls for their mistakes
+(`BuildPlan.unreached_checking()`, [architecture.md](architecture.md#checking-the-functions-nobody-calls)); every
 other build refuses and fixes only what the program reaches. A conformance or docs test is about a rule, reached or
 not, and many of them also need what only a build finds (lowering, the proofs that run when the program is lowered),
 so the spec runner compiles them with `SPITE_CHECKS_EVERY_FUNCTION=true` in the environment. `command_line` reads it

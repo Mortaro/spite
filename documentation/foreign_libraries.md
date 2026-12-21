@@ -392,7 +392,7 @@ through them. They grow with what the library needs; they are not a copy of the 
 A call through one whose library every Windows has (`kernel32.dll`, `user32.dll`, `bcrypt.dll`, `ws2_32.dll`,
 `ucrtbase.dll` and the like) costs what a C call costs: the optimised build binds it in the executable's import
 table, with nothing looked up when the program runs
-([how](https://github.com/Spite-Language/spite_compiler/blob/master/OPTIMIZATIONS.md#a-call-to-a-system-library-is-an-import)).
+([how](https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#a-call-to-a-system-library-is-an-import)).
 A library a machine may lack (`icu.dll`, your own) keeps the lazy loading above.
 
 ```gdscript title=windows_namespace/windows_namespace.spite entry system=windows

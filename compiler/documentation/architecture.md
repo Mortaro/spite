@@ -60,7 +60,7 @@ lets go of the high program too, keeping only its crash sites (`HighProgram.with
 outputs let go of the symbols and the model (`Outputs.let_go_of_the_sources`). The high side is read again only by
 a reload (`--hot-reload` or a session's reload, which keep the whole program for the next one, D569), and by
 `--high-ir`, `--optimization-report` and `--final-classes`, which keep it as before. Measured on the compiler's own
-`--build` (spite_compiler#684): the live heap when the low passes start goes from about 3.6 GB to 2.9 GB.
+`--build` (mortaro/spite#684): the live heap when the low passes start goes from about 3.6 GB to 2.9 GB.
 
 ## A stage's passes
 
@@ -75,7 +75,7 @@ registered:
 | high_optimization_passes | `HighOptimizationPass` | `optimized(HighIntermediaryRepresentation.HighProgram)` |
 | low_optimization_passes | `LowOptimizationPass` | `optimized(LowIntermediaryRepresentation.LoweredProgram)` |
 
-The build's plan chooses the passes (`build_plan/`, [DEVELOPMENT_BUILDS.md](DEVELOPMENT_BUILDS.md#the-rule), D4531):
+The build's plan chooses the passes (`build_plan/`, [development_builds.md](development_builds.md#the-rule), D4531):
 `build_plan/proof_list.spite`, `high_pass_list.spite` and `low_pass_list.spite` each register, in their own setup, in
 order, with the stage's `register(pass)`, the passes the plan runs, each made there and never changed; the stage's
 `run` runs them in that order. That setup is the stage's list: there is no `every_pass.spite` or `every_proof.spite`
@@ -147,7 +147,7 @@ clearing a function's facts once it has, so no fact outlives the round that prov
 15. `reload_changed_classes`: in a reload compile (`--reload-at`), which of the program's files and classes changed
    since the running program's manifest; none answers `unchanged` before anything is lowered.
 The sites `recorded_sites` judges hold what the builder resolved where it recorded them (the names in scope with
-their narrowed types, the block and the statement's place in it); `PROOFS.md` lists them.
+their narrowed types, the block and the statement's place in it); `proofs.md` lists them.
 
 ### The low proofs, where they run
 
@@ -163,37 +163,37 @@ their narrowed types, the block and the statement's place in it); `PROOFS.md` li
 
 Before them, the proof `fixpoint_loops` (registered through `HighOptimizationPasses.Proving`) studies each
 fixed-point loop and records, for the optimisation report, which obligation keeps its passes from being skipped
-([PROOFS.md](PROOFS.md#a-pass-whose-inputs-did-not-change-is-skipped-in-a-fixed-point-loop)); it changes nothing.
+([proofs.md](proofs.md#a-pass-whose-inputs-did-not-change-is-skipped-in-a-fixed-point-loop)); it changes nothing.
 Then `fixpoint_worklists` replaces each loop the proof accepted in a production build with a worklist
-([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed)).
+([optimizations.md](optimizations.md#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed)).
 
 First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not built is never told, so its
    `notify` and `unsubscribe` calls are left out, with the locals only they read, its attributes nothing else touches
    are absent, and the observer and change classes no kept code names leave `HighProgram.model.order`
-   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#an-observer-nothing-subscribes-to-is-never-told)); before that it marks each
+   ([optimizations.md](optimizations.md#an-observer-nothing-subscribes-to-is-never-told)); before that it marks each
    function value handed to an observer to hold its owner back
-   ([PROOFS.md](PROOFS.md#a-function-subscribed-to-an-observer-holds-its-owner-back)). A build that inspects the
+   ([proofs.md](proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back)). A build that inspects the
    running program keeps every observer, so there `told_when_subscribed` only makes a change once its observer has
    a link, and tells it then
-   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-change-is-made-only-for-an-observer-someone-subscribed-to)). `FunctionBuilding` runs the
+   ([optimizations.md](optimizations.md#a-change-is-made-only-for-an-observer-someone-subscribed-to)). `FunctionBuilding` runs the
    same leaving out over the functions a later pass builds, and it runs once more right before `untouched_attributes`, for the classes a pass made since (`indexed_lists` makes a `Dictionary` for its index).
    Then `folded_runs`: in a loop whose body is setter calls and locals, a setter that stores and then calls functions
    that only store what nothing in the loop reads stores in the loop, and those calls run once after it, when it
-   wrote ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-setters-calls-run-once-after-a-loop-of-writes)).
+   wrote ([optimizations.md](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes)).
    Right after it, the proof `children_stay_with_their_owner`, registered through `HighOptimizationPasses.Proving`
    so it reads the program without the telling nobody hears: in a lowered build, a back attribute that cannot be null
    (`var parent: Parent`) whose children never outlive their owner holds no count
-   (`BackReferences.hold_back_without_null`, read by `holds_no_count` from the layout on); see `PROOFS.md`.
+   (`BackReferences.hold_back_without_null`, read by `holds_no_count` from the layout on); see `proofs.md`.
    Then, in a build that does not hold the program for a reload, `passed_constants`: a parameter every call hands
    the same constants, an attribute every write gives a few constants and an answer every `return` gives them
    decide the `if`s they test, and the functions only the branches left out reached leave
    `HighProgram.built_functions` before any study reads them
-   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant)).
+   ([optimizations.md](optimizations.md#a-parameter-every-call-passes-the-same-constant-is-that-constant)).
 0. `literal_answers`: a number or an enum value the proof `literal_conversions` worked out replaces its call.
    Right after it, `folded_lookups`: a `node.find_first_parent(Kind)` the placement proof found at one distance is that many
-   parent reads ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-lookup-at-one-distance-reads-its-parents)). Then `walked_lists`: a list of a few plain items made only to be handed to a function whose body only
+   parent reads ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)). Then `walked_lists`: a list of a few plain items made only to be handed to a function whose body only
    walks it (`proofs/walked_lists`, asked per call) is a call of the function's copy taking the items
-   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-list-made-only-to-be-walked-is-never-made)).
+   ([optimizations.md](optimizations.md#a-list-made-only-to-be-walked-is-never-made)).
 1. `setup_list_calls`: each recorded loop over a setup's list is one direct call per item, to the function of the
    item's class. This is what makes a stage's `run` direct calls in order.
 2. `fused_chains`: a `List` or `Vector` template called on the answer of `filter_` and `map_` steps is one call to
@@ -211,21 +211,21 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    what each class object's fill hands the reflection attributes only their constructor writes
    (`HighProgram.steady_class_object_values`), and the pass `class_object_reads` turns a call that only answers one
    of them, on a known class object, into that constant, leaving out a local holding a class object nothing reads
-   any more ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-read-of-what-a-class-object-holds-is-its-answer)).
+   any more ([optimizations.md](optimizations.md#a-read-of-what-a-class-object-holds-is-its-answer)).
    Right before the next, `unread_fields`: a field of a reflection class nothing reads has no slot, no write and no
    constructor argument. Then `unread_fills` hands each fill whose class object no function and no reached fill
-   reads any more to the next ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-class-object-nothing-reads-is-never-filled)),
+   reads any more to the next ([optimizations.md](optimizations.md#a-class-object-nothing-reads-is-never-filled)),
    after leaving out of each fill the collections nothing reads (`unread_parts.spite`). Then `static_class_objects`
    records each class object kept that no `drop()` at exit can see (`HighProgram.static_class_objects`): the lowering
    writes it in the executable's data, whole when its fill only gives it constants and class objects, and otherwise
-   runs its fill once before the entry ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-class-object-is-static-data)).
+   runs its fill once before the entry ([optimizations.md](optimizations.md#a-class-object-is-static-data)).
 5. `unreached_functions`: a function only the calls those passes replaced reached is dropped.
    Right after it, `constant_texts` proves that the program writes a text only while one local holds it; where it
    does, it marks each literal nothing writes into to live in the executable's data (`TextConstant.lives_in_data`)
    and turns a split only searched into a call of `String._holds_piece`, which it writes
-   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-text-literal-is-made-once-in-the-programs-data)); an interpolation only
+   ([optimizations.md](optimizations.md#a-text-literal-is-made-once-in-the-programs-data)); an interpolation only
    compared becomes a call of a comparison it writes on `String` that matches the pieces in place
-   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#an-interpolation-only-compared-is-compared-in-place)).
+   ([optimizations.md](optimizations.md#an-interpolation-only-compared-is-compared-in-place)).
    After it, the proof `set_lists`, registered through `HighOptimizationPasses.Proving`, marks each `contains`,
    `index_of` and `append` of a list used only as a set, and each loop searching one (`Call.is_on_a_set`,
    `While.searches_a_set`), and the pass `indexed_lists` calls the functions it writes for them (`contains$set`,
@@ -235,17 +235,17 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    The same walk marks each `count`, `is_empty`, `remove_first`, `first`, `get_at` and `clear` of a list used only
    as a queue (`Call.is_on_a_queue`), and the pass `queued_lists`, right after `indexed_lists`, calls the functions
    it writes for them (`remove_first$queue` and the rest), which keep where the list starts in a slot of their own
-   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-list-used-as-a-queue-keeps-where-it-starts)).
+   ([optimizations.md](optimizations.md#a-list-used-as-a-queue-keeps-where-it-starts)).
    It also marks each take of the smallest item of a list used only as a priority queue (`While.takes_the_smallest`)
    and each `append`, `clear` and taking `remove_at` of it (`Call.smallest_by`), and the pass `smallest_lists`,
    right after `queued_lists`, turns the take's loop into `chosen = 0` (or, for a decimal key, a call of
    `_take_place$smallest_by_<key>`) and calls the functions it writes for them (`append$smallest_by_<key>` and the
    rest), which keep the list as a heap
-   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap)). A dictionary used only
+   ([optimizations.md](optimizations.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap)). A dictionary used only
    as a priority queue is marked the same way (`Smallest.EntryTake`, and its `get_at`, `set_at`, `remove_at` and
    `clear`), and the same pass reads `_keys` where the take copied `keys()`, turns the loop into a call of
    `_take_key$smallest_by_<order>` and keeps the dictionary's entries as a heap
-   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap)); the moves of an
+   ([optimizations.md](optimizations.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap)); the moves of an
    entry and the walk of its slots are written by `entry_holes.spite`, the slot kept for each place by
    `entry_slots.spite`.
 6. `untouched_attributes`: attributes nothing reads have no slot, and attributes nothing writes are rebuilt where
@@ -289,7 +289,7 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    lowering counts plainly. After it, the proof `constant_text_holders` follows every text from where it is made to
    where it is compared and marks each `String.equals` whose two sides only ever hold literals living in the data
    (`Call.compares_constant_texts`); the lowering compares their addresses
-   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address)).
+   ([optimizations.md](optimizations.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address)).
    It runs on the final representation because identity, unlike equality, is not kept by the passes: a read
    `untouched_attributes` rebuilds, for one, makes its text again.
 
@@ -323,11 +323,11 @@ identical bytes.
 
 Every function of the program's own classes outside a generic class is built in a build that checks everything
 (`--check`), called or not, so a mistake in it is refused the way one in a reached function is. Every other build
-refuses only in what the program reaches (D4540, spite_compiler#872): the plan hands the builder its
+refuses only in what the program reaches (D4540, mortaro/spite#872): the plan hands the builder its
 `UnreachedChecking` (`BuildPlan.unreached_checking()`), `EveryFunctionChecked` for `--check`, else
 `ReachedFunctionsChecked`, which builds none of them. Until #872 part 4 names the flag that asks a build for both, the
 spec runner sets `SPITE_CHECKS_EVERY_FUNCTION=true` for conformance and docs tests, which `command_line` reads
-([DEVELOPMENT_BUILDS.md](DEVELOPMENT_BUILDS.md#a-test-asks-for-every-function-to-be-checked)). One that takes a member a walk hands it (as
+([development_builds.md](development_builds.md#a-test-asks-for-every-function-to-be-checked)). One that takes a member a walk hands it (as
 `check_the_unreached` says) is built per member walked, never on its own, and so is a wrapper, whose answer is its
 wrapped function's (`: wrapped.returns`): it is built per function it wraps. A build that checks them, inspectable or not
 (D3740), does so once the reached program is built (`Builder.check_the_unreached`), in the same
@@ -410,10 +410,10 @@ one per write and joined again once copies are read through); then direct calls 
 and the cleaning again on the functions it changed; then, on every function again, leaving out the counts of data
 constants, releasing in place, vector loops,
 and the last shaping of blocks, live values and copy coalescing. A build that swaps code (`--hot-reload`, `--repl`,
-`--repl-port`), and a held development build (`--development --hot-reload=false`, spite_compiler#946), runs none of
+`--repl-port`), and a held development build (`--development --hot-reload=false`, mortaro/spite#946), runs none of
 them (`LowPassList`, D3746, extending D3624): the lowered code goes straight
 to the generator, so it starts fast and a reload can tell a function unchanged from its lowered code
-([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-writes-only-the-functions-whose-lowered-code-changed)).
+([hot_reload.md](hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed)).
 
 ## The folders
 
@@ -438,7 +438,7 @@ folders and flags that exist. The size of every file is held by `validators/abst
 | emitter | `generators/<target>/instructions/<instruction>.spite` per instruction kind |
 | builder (`high_intermediary_representation/building`, `low_intermediary_representation/lowering`) | flat folders of one file per concern; a hub holding the exhaustive `switch`, and a `<hub>_state.spite` where the concerns share one state object: `lowering/function_lowering.spite` (`FunctionLoweringState`), `building/statements.spite` (`StatementsState`), `building/reflection.spite` (`ReflectionState`); `building/values.spite` has no state file, since its concerns take the `Values`. `low_optimization_passes/vector_loops` (`VectorLoopState`) is a pass split the same way |
 | helper | next to what uses it: beside the one pass or proof that reads it; in the stage folder when several passes read it (`high_optimization_passes/references.spite`, `low_optimization_passes/machine.spite`); on the representation when proofs share it (`high_intermediary_representation/writes.spite`); in the tree's folder when rules and fixes share it (`abstract_syntax_tree/unused_names`). A pass may run another pass's `Pass` (`known_headers`, `partial_evaluation`), which is no helper (D1925) |
-| other | `diagnostics`, `model`, `folder_layout`, `generators/<target>`, `development` (what a development start leaves to the first call), what the stages share: no stage of their own, so no layout beyond the emitter's; `cache` (its `contract.md`), the machine-wide store that sits at stage boundaries, which no stage knows it reads from ([DEVELOPMENT_BUILDS.md](DEVELOPMENT_BUILDS.md#2-the-cache)) |
+| other | `diagnostics`, `model`, `folder_layout`, `generators/<target>`, `development` (what a development start leaves to the first call), what the stages share: no stage of their own, so no layout beyond the emitter's; `cache` (its `contract.md`), the machine-wide store that sits at stage boundaries, which no stage knows it reads from ([development_builds.md](development_builds.md#2-the-cache)) |
 
 The passes and proofs are registered in the constructor of the plan's list for their stage (`build_plan/`), in order;
 that constructor takes the place of an `every_pass.spite` or `every_proof.spite`, and is the list a pass folder is
@@ -465,17 +465,17 @@ collaborators that write one kind of function (`working`, `settling`, `callbacks
 
 Where a build that swaps code lowers a program differently, the lowering reads a setting the plan gives it, never the
 mode: `BuildPlan.lowering_settings()` fills a `LowIntermediaryRepresentation.LoweringSettings`, which the lowering keeps
-on the program (`program.settings`; D4531, spite_compiler#863). Each is what a plan that swaps code needs, since a reload
+on the program (`program.settings`; D4531, mortaro/spite#863). Each is what a plan that swaps code needs, since a reload
 replaces code and state the build cannot see:
 
 | setting | read by | a plan that swaps code |
 |---|---|---|
-| `shares_the_empty_room` | `values.spite`, `statements.spite`, `intrinsics.spite` ([an empty list holds no room of its own](OPTIMIZATIONS.md#an-empty-list-holds-no-room-of-its-own)) | false: each list makes its own |
-| `follows_parameters` | `unreached_holders.spite` ([a store into an object no object holds closes no cycle](OPTIMIZATIONS.md#a-store-into-an-object-no-object-holds-closes-no-cycle)) | false: a reload makes calls this build does not see |
+| `shares_the_empty_room` | `values.spite`, `statements.spite`, `intrinsics.spite` ([an empty list holds no room of its own](optimizations.md#an-empty-list-holds-no-room-of-its-own)) | false: each list makes its own |
+| `follows_parameters` | `unreached_holders.spite` ([a store into an object no object holds closes no cycle](optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle)) | false: a reload makes calls this build does not see |
 | `marks_every_suspect` | `lowering.spite` | true: every closing store marks its suspect |
 | `frees_every_cycle_at_the_end` | `lowering.spite` | true |
 | `passes_foreign_faults` | `lowering.spite` (the fault handler) | false: a fault is reported, never passed back to a foreign caller |
-| `names_its_state` | `lowered_program.spite` (`name_state`, [the manifest](HOT_RELOAD.md#the-manifest)) | true |
+| `names_its_state` | `lowered_program.spite` (`name_state`, [the manifest](hot_reload.md#the-manifest)) | true |
 | `settles_after_a_reload` | `intrinsics.spite` (the call of `_reload_settle`) | true |
 
 `checks_the_memory` is not the mode but the `--debug-memory` option: the lowering counts and checks every allocation and
@@ -484,17 +484,17 @@ reports the memory at the end.
 ### The lowering is given what a development build adds
 
 What only a build that swaps code lowers is a `LowIntermediaryRepresentation.LoweringAdditions` the plan hands the
-lowering (`BuildPlan.lowering_additions()`, D4531, spite_compiler#864). `development/reload_additions.spite` counts
+lowering (`BuildPlan.lowering_additions()`, D4531, mortaro/spite#864). `development/reload_additions.spite` counts
 every allocation in a very large program, and otherwise lays out the blocks a reload walks
-([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)) and, in a build
+([optimizations.md](optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)) and, in a build
 with a session or one whose code reads its live allocations, counts in each thread's allocator state
-([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-session-counts-its-memory-in-each-threads-state)). A release build counts
+([optimizations.md](optimizations.md#a-session-counts-its-memory-in-each-threads-state)). A release build counts
 every allocation when its code reads its live allocations. It lays out the
 reload point (the prompt's flag and objects, the check point, the crash rescue rooms, the stop of every thread); in
 `_start` it starts the reloader and its alarm thread before the entry, serves the prompt after it in a build with a
 session, stops the check points before the entry object is let go, and ends the pieces through `_ends`, which a
 reload can swap; and after the fault handler it writes the stack guard and the settling a reload runs, with the fills, texts and defaults it
-reads again ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes)).
+reads again ([hot_reload.md](hot_reload.md#a-reload-moves-objects-to-new-attributes)).
 `low_intermediary_representation/no_additions.spite` adds nothing. The lowering does not ask which one it was given.
 
 ## A checked operation is two instructions
@@ -594,7 +594,7 @@ as well, since judging one reads `Build` as it always did.
 ## A class of the library keeps its key
 
 Every class of the standard library is in a `spite/` folder of the library (`common/spite/string.spite`), so each is
-`Spite.<Name>` (spite_compiler#706). Inside the compiler a class is known by its key, and every class kept the key it
+`Spite.<Name>` (mortaro/spite#706). Inside the compiler a class is known by its key, and every class kept the key it
 had before the move: `Mapping.StandardLibrary.key_of` drops the implied `Spite.` from a library class's key unless the
 class is one the compiler builds itself (`keyed_in_the_namespace`: `Spite.Class`, `Spite.Function` and the other
 reflection and machinery classes), so `String` is still `"String"` and `Spite.Class` still `"Spite.Class"`. No
@@ -656,8 +656,8 @@ program that prints a crash's report and the parts of the failed condition it sh
 from the front with an index, building each in the order it was asked for (what it asks for goes on the end and is
 reached in the same walk), and clears the list once the walk reaches its end. Taking each one off the front instead
 moved every function still waiting, once per function built: on a program of 7,200 files that was 69% of a
-20-minute check (spite_compiler#812). The index walk is a hand-written form kept only until the compiler makes a
-`remove_first` loop cheap itself (spite_compiler#828); then the plain loop comes back.
+20-minute check (mortaro/spite#812). The index walk is a hand-written form kept only until the compiler makes a
+`remove_first` loop cheap itself (mortaro/spite#828); then the plain loop comes back.
 
 ### An else-if chain is built in a loop
 
@@ -685,7 +685,7 @@ put back, a list replaced) it keeps per link and does from the last link back, s
 the nested calls took and no executable changes bytes. The lowering keeps what `lower_block` and `lower_statement`
 would hold for each link in an `ElseIfLink` (`low_intermediary_representation/lowering/ifs.spite`). Each turn takes
 the next link of the chain, so the loop ends with the chain and needs no cap. Freeing a chain is the free functions'
-work ([Freeing a chain takes no stack per link](OPTIMIZATIONS.md#freeing-a-chain-takes-no-stack-per-link)).
+work ([Freeing a chain takes no stack per link](optimizations.md#freeing-a-chain-takes-no-stack-per-link)).
 Sampled on a 597-link chain and the 1201-case `switch` of `tests/file_content_budget`, no stage after the parser goes
 deeper than it does for a 20-link chain; the deepest stack of a build is the formatter's (#608).
 
@@ -790,49 +790,49 @@ the rest skips, and liveness runs after the flow because it walks the blocks in 
 
 Two things a build that swaps code writes differently are implementations of one contract each, declared in
 `generators/x64/x64.spite`, and the plan hands the target the one it chose (`BuildPlan.call_shape()` and
-`value_allocation()`, D4531, spite_compiler#863); no emitter, executable writer or allocator asks the mode:
+`value_allocation()`, D4531, mortaro/spite#863); no emitter, executable writer or allocator asks the mode:
 
 - **`CallShape`**: how a function starts and how a call of a shared routine is noted. `x64/direct/` starts a function
   aligned to 16 bytes, notes nothing and keeps the constants in a read-only section. `x64/slotted/` aligns each
   function to 32 bytes and starts it with `jmp [slot]`, a slot of eight bytes of data it names `slot.<key>`, and
   keeps the slots and body offsets the executable fills and a reload library writes
-  ([HOT_RELOAD.md](HOT_RELOAD.md#the-parts)); it notes each call of a routine so a reload can find it, and keeps
+  ([hot_reload.md](hot_reload.md#the-parts)); it notes each call of a routine so a reload can find it, and keeps
   every label writable. A target writes a reload host when the shape wrote slots.
 - **`ValueAllocation`**: `x64/allocation/registers.spite` allocates registers (`Allocation.allocate`);
   `x64/allocation/own_slots.spite` gives each value its own frame slot and stops there
-  (`Allocation.give_each_value_its_slot`, [HOT_RELOAD.md](HOT_RELOAD.md#a-development-build-keeps-each-value-in-its-own-frame-slot)),
+  (`Allocation.give_each_value_its_slot`, [hot_reload.md](hot_reload.md#a-development-build-keeps-each-value-in-its-own-frame-slot)),
   as `allocate` does for a resumable function.
 
 A plan that swaps code chooses `Slotted` and `OwnSlots`, a held development build `Direct` and `OwnSlots` (it is
-the same plain translation, spite_compiler#946), and every other plan `Direct` and `Registers`, which write the bytes
+the same plain translation, mortaro/spite#946), and every other plan `Direct` and `Registers`, which write the bytes
 a release build wrote before.
 
 ### The allocator keeps its blocks plainly or walkably
 
 The small-block allocator each target writes (`small_blocks.spite`) keeps its chunks and large blocks through a
 `Generators.X64.BlockKeeping` (`generators/x64/x64.spite`) the plan picks from the lowered program
-(`BuildPlan.block_keeping(low)`, D4531, spite_compiler#864). `x64/plain_blocks.spite` lays out the allocator's state
+(`BuildPlan.block_keeping(low)`, D4531, mortaro/spite#864). `x64/plain_blocks.spite` lays out the allocator's state
 itself and lists nothing. `x64/walked_blocks.spite`, for a lowering that laid out blocks to walk, takes the state the
 lowering made, keeps each block's class tag, and links every chunk and large block into lists a reload walks to find
-the running program's objects ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)).
+the running program's objects ([optimizations.md](optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)).
 A plain keeping also says whether each allocation is counted (`counts_each_allocation`, for a lowering that counts the memory: the tracked routines, no inlined blocks, the class id in the header). Both write their code through `x64/routine_code.spite`. The allocator itself never asks which it was given.
 
 ### Markup is given its live hooks by the plan
 
 The markup desugarer writes plain code; what a build that reloads adds to it is a set of settings the plan hands it
-(`BuildPlan.live_settings()`, an `AbstractSyntaxTree.Markup.LiveSettings`, D4531, spite_compiler#864): tags named by
+(`BuildPlan.live_settings()`, an `AbstractSyntaxTree.Markup.LiveSettings`, D4531, mortaro/spite#864): tags named by
 their place so a reload finds them again (`names_tags_by_place`), every brace kept as a piece a reload runs again
 (`keeps_every_brace_live`), every setter kept (`keeps_every_setter`), the writes dispatched through `_live_written`
 (`dispatches_the_writes`), an assembling constructor run again when the tags change (`assembles_again`), tags a
 maker passes kept (`passes_tags_again`), and the `_live_reload` pings and their listeners (`listens_to_reloads`)
-([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-that-changes-the-tags)). A `--hot-reload` or `--repl` build turns them all
+([hot_reload.md](hot_reload.md#a-reload-that-changes-the-tags)). A `--hot-reload` or `--repl` build turns them all
 on; every other build none, and writes the code a release build wrote before. The desugared entry of the cache is
 kept under them.
 
 ### The plan chooses which files are read
 
 Which of the program's files the symbols stage reads is a `Symbols.ProgramReading` the plan hands it
-(`BuildPlan.program_reading()`, D4531, spite_compiler#864). `symbols/reached_files.spite` starts from the program's
+(`BuildPlan.program_reading()`, D4531, mortaro/spite#864). `symbols/reached_files.spite` starts from the program's
 root, follows the loads, and reads a file only once something names it or it reopens a class from outside; the
 rest is only noted for its mentions. `symbols/every_file.spite`, for `--check` and for a session without hot reload
 (`--repl --hot-reload=false`, whose lines are compiled against the files as the program loaded them), reads every file
@@ -841,11 +841,11 @@ of the program; a hot-reload build, a session included, reads as a release build
 ### The plan chooses what a build writes
 
 Once the generator has run, `outputs/outputs.spite` hands the program to an `Outputs.ProgramWriting` the plan chose
-(`BuildPlan.program_writing()`, D4531, spite_compiler#864). `outputs/executable_writing.spite` writes the crash map,
+(`BuildPlan.program_writing()`, D4531, mortaro/spite#864). `outputs/executable_writing.spite` writes the crash map,
 the executable and its class names and runs the program when asked. `outputs/hosted_executable_writing.spite`, for a
 plan that swaps code on Windows, also writes the reload host and keeps the build for the compile server
-([HOT_RELOAD.md](HOT_RELOAD.md#the-manifest)). `outputs/reload_writing.spite`, for the reload plan, writes the reload
-library and tells what it changed ([HOT_RELOAD.md](HOT_RELOAD.md#the-parts)). Whether the sources are kept after
+([hot_reload.md](hot_reload.md#the-manifest)). `outputs/reload_writing.spite`, for the reload plan, writes the reload
+library and tells what it changed ([hot_reload.md](hot_reload.md#the-parts)). Whether the sources are kept after
 lowering is the writing's answer too (`reads_the_sources`): the two that write a host or a reload read them.
 
 ### A session is wired in by the plan
@@ -854,7 +854,7 @@ A build that swaps code adds the reloader (`Spite.ReloadPoint`) to the program o
 `Development.Reloading` the plan picks (`BuildPlan.reloading()`: `development/added_reloader.spite`, or
 `development/no_reloader.spite`, which adds nothing); the builder does not ask whether the build swaps. Whether the
 program also takes lines at a console or a port is a `Development.SessionWiring` (`development/development.spite`)
-the plan hands the builder (`BuildPlan.session()`, D4531, spite_compiler#864). `development/session.spite` writes the
+the plan hands the builder (`BuildPlan.session()`, D4531, mortaro/spite#864). `development/session.spite` writes the
 typed session and its typed lines, holds the program in `start`, starts the loop on the console or on a port (the one
 asked, or one it chooses and leaves in `<program>.repl_port`), and makes `serve` the program's prompt;
 `development/no_session.spite` writes a `start` with no program and nothing else. The builder and the reload point's
@@ -864,12 +864,12 @@ source writer (`building/reload/source.spite`) never ask whether there is a sess
 
 Where a class's attributes sit is decided by `high_intermediary_representation/layout/layout.spite` (`Layout`, made
 by the `layouts_by_use` pass) through a `Layout.ClassPlacing` the plan hands it (`BuildPlan.class_layout()`, D4531,
-spite_compiler#863). `layout/packed.spite` lays out every class in place and seeds no class id. `layout/movable.spite`,
+mortaro/spite#863). `layout/packed.spite` lays out every class in place and seeds no class id. `layout/movable.spite`,
 for a plan that swaps code, seeds the class ids from the running program and lays out each of the program's own
-classes to move ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes)): an attribute keeps the
+classes to move ([hot_reload.md](hot_reload.md#a-reload-moves-objects-to-new-attributes)): an attribute keeps the
 place the running program gave it, a new one takes a hole or the end, and the size leaves room to grow. The running
 layouts it reads are those of the running program's host (`ProgramModel.running`, an empty host when nothing runs
-yet, [HOT_RELOAD.md](HOT_RELOAD.md#a-reload-reaches-only-what-the-running-program-has)). No other line of
+yet, [hot_reload.md](hot_reload.md#a-reload-reaches-only-what-the-running-program-has)). No other line of
 the layout asks the mode.
 
 ### The Linux target
@@ -919,7 +919,7 @@ that is not the owner gets a block of its own (its identity, its `fs` at `0x1F10
 such block is kept on a list (`c_thread.adopted`, linked through `0x1F18`): a thread that needs one first walks the list
 for a block whose thread has ended (`tgkill` with signal 0 answers that no such thread is left) and takes it with a
 compare-exchange of the identity at `0x48`, with what that thread left in it, and maps a new one only when none has
-ended (Spite-Language/spite_compiler#913).
+ended (mortaro/spite#913).
 That block stays when the thread ends, since C ends its threads without telling Spite.
 
 What a Linux build cannot do is refused while compiling, never left to the run. Before emitting, `refusals.spite`
@@ -942,7 +942,7 @@ record's thread identity when the thread ends and wakes its futex, which `WaitFo
 `let_the_thread_go` gives the region back once the thread ended. A lock is a futex word (0 free, 1 held, 2 held with sleepers), a
 condition variable a futex sequence a wake steps (a sleeper may wake early, as on Windows), `Sleep(0)` is
 `sched_yield`, and `processor_count` counts the processors `sched_getaffinity` allows.
-A hot-reload build writes the Windows parts (HOT_RELOAD.md) from the same files: `function_spans`, `reference`,
+A hot-reload build writes the Windows parts (hot_reload.md) from the same files: `function_spans`, `reference`,
 `reload_host_writing` and `reload_library` read the ELF writer's addresses (`import_address` is a cell of the table of
 routine addresses). The routines code reaches by offset (the stop routine, `_start`, the small blocks, the crash
 rescues and the first-call stub) end at `routines_end` and make the routines' digest; the system routines after the
@@ -957,7 +957,7 @@ reloader, `ReloadPoint.first_call`'s receiver and start) and `pause` for `Sleep`
 `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` (`rt_sigprocmask`) before it goes on at the armed record's stack; the
 stack guard needs no rearming (`rearm_the_guard` answers 1: a thread's guard page stays). What a Linux build cannot
 do yet is refused by the target: a hot-reload or REPL build by `refusals.spite` (`check_the_swaps`,
-spite_compiler#297), since every reload asks the compile server, which is started through `cmd.exe` and translates
+mortaro/spite#297), since every reload asks the compile server, which is started through `cmd.exe` and translates
 with the Windows generator.
 A crash report walks its callers through the frame pointers: `RtlCaptureContext`, `RtlLookupFunctionEntry` and
 `RtlVirtualUnwind` are routines that read the `rbp` chain (every code address has an entry, a frame pointer of zero
@@ -980,7 +980,7 @@ kernel ends the program as it would have.
 
 #### The heap of a Linux build
 
-`HeapAlloc`, `HeapFree` and `HeapReAlloc` keep a heap of their own (spite_compiler#845): the small block allocator
+`HeapAlloc`, `HeapFree` and `HeapReAlloc` keep a heap of their own (mortaro/spite#845): the small block allocator
 takes its large blocks from them (over 1016 bytes), as the lowering does for its own tables (the pending frees, the trial
 deletion's sets, the singletons kept to the end). A block keeps 16 bytes before it: its size class and the bytes
 asked. A block of at most 256 KiB, header included, is rounded up to a power of two from 32 bytes. It comes from a
@@ -1008,7 +1008,7 @@ The rest is Spite code. What does not vary with the program is library code: the
 table `Spite.CopyTable` (`spite_standard_library/common/spite/`), read like any library class the first time a program needs one, so a program that never needs one reads none of it. These four and `Spite.Tree` are `Symbols.MachineryNames`: a program that names one, reopens one from a `spite/` folder of
 its own, or names any `Spite.Internal` name is refused, a crash inside one names no values, and the `Spite`
 class's reflected `nested_classes` leave them out. The reloader
-`Spite.HotReload` and the REPL's console `Spite.ReadEvaluatePrintLoop` are library code too (HOT_RELOAD.md), and so
+`Spite.HotReload` and the REPL's console `Spite.ReadEvaluatePrintLoop` are library code too (hot_reload.md), and so
 are the classes markup needs: `Spite.Tree` (the type `Placed` of a program's tree), `Spite.Taking` and `Spite.Taken<T>`
 (a tag a running piece takes back) and `TreeNode.remove_children` (how a live block takes its last run's tags out). What
 the compiler writes as text is only what varies with the program (D4445): as a generated class under the program's
@@ -1025,7 +1025,7 @@ formatter writes it.
 
 Beside every executable the compiler writes `<name>.functions`: one line per function of the code, its start and
 end as offsets from the start of the code section and its key (`# spite functions 1`, then `start\tend\tkey` in
-hexadecimal). A function [folded into an identical one](OPTIMIZATIONS.md#identical-functions-are-folded-into-one)
+hexadecimal). A function [folded into an identical one](optimizations.md#identical-functions-are-folded-into-one)
 has a line after them with the kept function's span and a fourth field, `folded into <kept key>`, so the map names
 every function the program has; the fault report reads only the three-field lines. Nothing of it is in the
 executable. When a native fault halts the program, the fault report reads that
@@ -1043,7 +1043,7 @@ leaves, and a call that never returns ends with `int3`, so its return address st
 whose last instruction is a call (`encoder.keep_a_last_call_inside`), which never returns. A free function whose last
 step frees another object leaves its frame (`mov rsp, rbp`, `pop rbp`) and jumps to that free, an epilogue the unwinder
 reads like one ending in `ret`
-([Freeing a chain takes no stack per link](OPTIMIZATIONS.md#freeing-a-chain-takes-no-stack-per-link)). The
+([Freeing a chain takes no stack per link](optimizations.md#freeing-a-chain-takes-no-stack-per-link)). The
 lowering writes three handlers (`lowering.spite`): `_fault_handler`, the vectored one, reports at once unless this
 thread is in a foreign call and the fault is outside the program's own code, and then leaves it to the library's
 own handlers; the current foreign-call site and library are kept in two thread slots (`TlsAlloc` at the start), so
@@ -1055,9 +1055,9 @@ that reaches the bottom of a thread with no Spite frame on the way. All three ca
 (`RtlLookupFunctionEntry`, `RtlVirtualUnwind`) and hands the report a chain of the return addresses that land in a
 Spite function (an entry of the program's own image that names `_frame_handler`), since `rbp` in a resumable
 function is its heap frame. Code a reload swapped in has no entries: an address inside a reload's place record
-(HOT_RELOAD.md, "Crash reports inside reloaded code") is a caller too, and the walk steps out of it through `rbp`
+(hot_reload.md, "Crash reports inside reloaded code") is a caller too, and the walk steps out of it through `rbp`
 when `rbp` points into the stack within 16 MiB (a resumable function swapped in ends the walk), so every build walks
-the same frames (spite_compiler#874). A stop's
+the same frames (mortaro/spite#874). A stop's
 `spite.frame` lines walk the same way: `_callers`, which `Spite.Fault.frames` reads, captures the current context
 (`RtlCaptureContext`) and steps it out into a chain of up to 257 callers on the heap, so a walk deeper than the 256
 the library reads still says `more`. An
@@ -1079,7 +1079,7 @@ generate which becomes the installed, if you need history go to git"). `bash scr
    clone.
 2. **It builds the source**, about ten minutes. The program's folder is `compiler/`, one level down, with the
    `spite/` folder it loads (`load "../spite"`, its settings) beside it, since the standard library is reopened from a
-   `spite` folder beside the program (spite_compiler#718); the paths written into the compiler are the same in every
+   `spite` folder beside the program (mortaro/spite#718); the paths written into the compiler are the same in every
    checkout.
 3. **The compiler builds itself** until two builds write the same bytes. That fixed point becomes the installed
    `.spite/spite.exe`, and the one before it is kept as `spite.exe.replaced<N>`. An installed compiler built from
@@ -1126,8 +1126,8 @@ A refusal stops the check it happened in, and the compile goes on to the other c
 
 | The check | What a refusal does | Why |
 |---|---|---|
-| a rule of `validators/abstract_syntax_tree` on a read file, a proof | `Failure` keeps the problem and returns, and the walk goes on (`gathering.goes_on`); a rule gathers every mistake it finds into its one answer | they only read a whole tree or program; the compile server's rebuild of changed functions goes on the same way, and a read the building cannot make stands in as `Values.unbuilt()`, a null of type `nothing`, and the class asked of such a value (a call on it, a hole showing it) as the class being built (`Context.class_of`), since the answer is the gathered refusal and that build is thrown away (spite_compiler#805) |
-| a rule that asks for another shape of a statement the builder builds the same either way (a `while` that is a template walk, an `if` chain that is a switch, a rest case, a returned local, a call on the same instance) when its fix cannot be written (a file holding markup) | `Context.tell_and_go_on` gathers it like a proof and the building goes on (spite_compiler#812) | the statement builds the same, so nothing is left half way; a round each cost a whole compile, which on a program of 7,000 files was 5 to 20 minutes per such line |
+| a rule of `validators/abstract_syntax_tree` on a read file, a proof | `Failure` keeps the problem and returns, and the walk goes on (`gathering.goes_on`); a rule gathers every mistake it finds into its one answer | they only read a whole tree or program; the compile server's rebuild of changed functions goes on the same way, and a read the building cannot make stands in as `Values.unbuilt()`, a null of type `nothing`, and the class asked of such a value (a call on it, a hole showing it) as the class being built (`Context.class_of`), since the answer is the gathered refusal and that build is thrown away (mortaro/spite#805) |
+| a rule that asks for another shape of a statement the builder builds the same either way (a `while` that is a template walk, an `if` chain that is a switch, a rest case, a returned local, a call on the same instance) when its fix cannot be written (a file holding markup) | `Context.tell_and_go_on` gathers it like a proof and the building goes on (mortaro/spite#812) | the statement builds the same, so nothing is left half way; a round each cost a whole compile, which on a program of 7,000 files was 5 to 20 minutes per such line |
 | reading a file (its lexer and parser), building a function or a class's defaults | a new round: `Diagnostics.Rounds` runs the compiler again, and that run skips the failed check | a step cannot be left half way, and nothing in the language unwinds it. A fresh run has no half-built state, so it cannot echo |
 | anything else (the command line, the mapping, name resolution, the steps after the proofs) | everything found so far is told and the compile ends | nothing can go on without it |
 
@@ -1157,7 +1157,7 @@ validator only ever sees what stays an error:
 | Layer | Entry, called from | Rules |
 |---|---|---|
 | tokens | `fixes/tokens/every_fix.spite`'s `fixed`, per file between the lexer and the spelling rules, so they see only what stays an error (`AbstractSyntaxTree.run`) | `byte_order_mark` (one at the very start of a file, which the lexer steps over), `line_break`, `misspelt_keyword`, `borrowed_word` (`import "folder"` or `require "folder"` alone on a line inside a function becomes `load "folder"`; `nil`, `let`, `const`, `fn`, `def`, `elif`), `written_number` (an exponent or a misplaced `_`), `compound_assignment` (`+=` and the rest, `++`, `--`), `borrowed_form` (`assert`, `load(...)`, `new X(`, `this.`/`self.`), `borrowed_mark` (`&&`, `\|\|`, `!`, a line-ending `;`, `&Type`, from the lexer's unread marks), `walked_index` (`value[attribute]` in a template over attributes), `written_declaration` (`enum X = {`, entry commas, a missing answer `:`, shape parameter names), `replaced_class` (`Nullable<T>`, `Vector`/`Items` of a plain class, `Parallel(f)`), `generic_line` (`generics $a` and `generic $a, $b`, one `generic` line each), `generic_place` (a `generic` line inside a function, and a function's `<$a, $b>` list, become `generic` lines at the top of the file, the lines between moving down) and `left_over` (code after a `}` on its line), which move the tokens after them one line down so the parser reads them on a line of their own; and after the parse, `missing_colon` (a case or a written key the parser stopped at for a missing `:`, with more on its line, gets the `:` and the file is parsed again) |
-| syntax tree | `fixes/abstract_syntax_tree/every_fix.spite`'s `fixed`, per file as it is read (`SymbolTable.read_class`) | `misplaced_comment`, `declaration_order` (the printer prints declarations in the enforced order: attributes holding singletons, public, then private ones, each group apart by one blank line, and public functions before private ones; whether an attribute holds a singleton is marked on its declaration by `Symbols.SingletonAttributes` (from `fixed_with_the_answers` and `Desugaring.run`, looking a class not mapped yet up in the folders the file's own loads name) before the fixes and the rules read the file; the order rule accepts a singleton attribute in its own visibility group too, so a file it never rewrites is not refused over what the reading program happened to load first), `type_member_form`, `after_return`, `local_names`, `null_class_test` (`value.class == Null` in a condition becomes `not value`), `default_guard`, `own_storage` (a bare attribute name inside its own setter or getter becomes `attributes["x"].value`, rebuilt as new nodes so no proof about a written node is undone); before them, right after the first parse, `doubled_path` (`Framework.Framework.Component` becomes `Framework.Component`, a folder being its own class) and then `own_namespace` (`Sidebar.Picker` inside `sidebar/` becomes `Picker`, in code and in tags): each takes the symbol table to look the mapped classes up and answers the text with the path cut where the tokens spell it, and `SymbolTable.read_class` reads the file again, `singleton_function` (`is_singleton()` returning `true` becomes the `singleton` line), `empty_constructor`, `load_path` (a `load` of an absolute path becomes relative to its file; of two loads in one block, one inside the other, the inner goes), `repeated_entry` (an enum value, a union member or a dictionary entry written twice alike loses the second), `joined_text` (`"a " + name`), `constructor_argument` (a constructor passed as an argument is made first as a local named for its class), `lone_hole` (`"{x}"` becomes `x` where the place converts it, `x.to_string()` elsewhere), `switch_cases` (a case written twice alike goes; a switch asking one case becomes `return`, one case and `_:` an `if` returning early, all cases but one alike an `if`/`else`; a `_:` after two named cases or more is left to `rest_case` after building, which knows the members), `nested_if` (an `if` holding only an `if`); with the symbol table, asked through `Symbols.FileQuestions` so a file they leave alone is kept as the fixed entry (`fixed_with_the_answers`, [cache contract](compiler/cache/contract.md#the-fixed-entry)), `singleton_binding` (a singleton bound as a local or made inline is bound once beside the attributes); after them, every time, the tag fixes (`fixed_with_the_tags`: `same_tag_branches`, `default_prop`), which read the tag's class |
+| syntax tree | `fixes/abstract_syntax_tree/every_fix.spite`'s `fixed`, per file as it is read (`SymbolTable.read_class`) | `misplaced_comment`, `declaration_order` (the printer prints declarations in the enforced order: attributes holding singletons, public, then private ones, each group apart by one blank line, and public functions before private ones; whether an attribute holds a singleton is marked on its declaration by `Symbols.SingletonAttributes` (from `fixed_with_the_answers` and `Desugaring.run`, looking a class not mapped yet up in the folders the file's own loads name) before the fixes and the rules read the file; the order rule accepts a singleton attribute in its own visibility group too, so a file it never rewrites is not refused over what the reading program happened to load first), `type_member_form`, `after_return`, `local_names`, `null_class_test` (`value.class == Null` in a condition becomes `not value`), `default_guard`, `own_storage` (a bare attribute name inside its own setter or getter becomes `attributes["x"].value`, rebuilt as new nodes so no proof about a written node is undone); before them, right after the first parse, `doubled_path` (`Framework.Framework.Component` becomes `Framework.Component`, a folder being its own class) and then `own_namespace` (`Sidebar.Picker` inside `sidebar/` becomes `Picker`, in code and in tags): each takes the symbol table to look the mapped classes up and answers the text with the path cut where the tokens spell it, and `SymbolTable.read_class` reads the file again, `singleton_function` (`is_singleton()` returning `true` becomes the `singleton` line), `empty_constructor`, `load_path` (a `load` of an absolute path becomes relative to its file; of two loads in one block, one inside the other, the inner goes), `repeated_entry` (an enum value, a union member or a dictionary entry written twice alike loses the second), `joined_text` (`"a " + name`), `constructor_argument` (a constructor passed as an argument is made first as a local named for its class), `lone_hole` (`"{x}"` becomes `x` where the place converts it, `x.to_string()` elsewhere), `switch_cases` (a case written twice alike goes; a switch asking one case becomes `return`, one case and `_:` an `if` returning early, all cases but one alike an `if`/`else`; a `_:` after two named cases or more is left to `rest_case` after building, which knows the members), `nested_if` (an `if` holding only an `if`); with the symbol table, asked through `Symbols.FileQuestions` so a file they leave alone is kept as the fixed entry (`fixed_with_the_answers`, [cache contract](../compiler/cache/contract.md#the-fixed-entry)), `singleton_binding` (a singleton bound as a local or made inline is bound once beside the attributes); after them, every time, the tag fixes (`fixed_with_the_tags`: `same_tag_branches`, `default_prop`), which read the tag's class |
 | symbols | `fixes/symbols/every_fix.spite`'s `fixed`, once, when every class is read (`Symbols.run`), and it writes and restarts right there | `misnamed_path` (a file or folder of the program the mapping noted as having one right spelling is renamed, with the last segment of every `load` naming it, unless a `load` it cannot rewrite reaches it; what stays is refused by `validators/mapping/misnamed_path`), `library_load` (a `load` of the standard library in use goes: every program has it), `unneeded_load`, `repeated_declaration` (a `union` or `type` two classes of a root declare with one name and content moves to the class of the lowest folder holding every copy, where every class inside names it plainly); `fixed_while_reading` runs first, before a reading error is told: `misnamed_member` (an attribute, function or enum value the `names` rule held for its one snake_case spelling, renamed in every program file) and `old_spelling` (asked by `type_use` while a file is read: `Int`, `Bool`, `LocalDate` and the rest) |
 | after building | `fixes/after_building/every_fix.spite`: `fixed_a_check` from the proof `proven_checks` before each refusal, `fixed_a_terminal_if` from `guard_asserts`, `fixed_a_walk` before the rules after building, `fixed_an_attribute` from `every_attribute_is_read`, `fixed_a_comparison` from `Operators.binary_value` while building, `fixed_a_negated_order` from `Crashes.judge_a_negated_order` while building a `fallback`, `fixed_a_type_test` and `fixed_the_type_tests_of` from `Statements` before a statement is built, `fixed_a_renamed_member` from `RenamedReads` while building a member read, `fixed_a_template_walk` from `Loops` before a `while` is built, `fixed_a_switch_chain` from `Ifs` before an `if` is built, `fixed_a_rest_case` from `Switches` while it reads a switch's cover | `proven_check` (a `crash` or `fallback` line that proves nothing), `decided_condition` (an `if`, a `while` or a `fallback` decided while compiling), `known_if` (an `if` on what is already narrowed, proven or a decided class test), `terminal_if`, `copy_to_narrow`, `ignored_parameter` (an unread parameter of a function that replaces another by reopening becomes `_name`), `unread_plain_local`, `unread_attribute`, `swapped_comparison` (`count < total` with a wider `total` becomes `total > count`: the tree's sides swap in place, since the build already read them), `negated_order` (`fallback not (count < 0 or count > limit)` becomes `fallback count >= 0 and count <= limit` when every order it turns compares whole numbers: the syntax-tree `default_guard` cannot see types and keeps the `not`, and building notes each order's types in `Context.orders`), `type_test` (`value.class == AnyCustom` against a `type` or a union, in an `if`, `while`, `fallback`, `return` or local's value, through `and`, `or` and `not`, becomes `value.class.satisfies_type(AnyCustom)`, and `!=` its `not`: the call replaces the binary in its parent before the statement is built), `renamed_member` (a read of a library member that was renamed, `call.line` on a `Spite.CallDeclaration` or `.owner` on a `Spite.Function` or a `Spite.Attribute`, takes the new name, `call.source_line` or `.instance`, in the tree in place; a function value's is fixed by `fixed_a_renamed_function_value` from `Reads.function_value_member`); while building and resolving names: `respelled_member`, `suggested_type`, `generic_arguments`, `symbol_for_text`, `operator_call` (through a `type` or a union too, and `set_at` on a line of its own as `[] =`), `accessor_call` (with `get_attribute('x')`, `set_attribute('x', value)` and `get_this()`), `memory_read` (`_memory` in a number's own class becomes `this`), `conversion_by_name`, `class_test_on_a_value`, `returned_local`; `template_walk` (a `while` a template says becomes that template's line, the counter, the result's empty start and a returned answer after it going: the rule writes the line and the fixer parses it), `switch_chain` (three `if`s or more comparing one enum value with its values and returning become one `switch`, when they name every value, a trailing `return` or `crash` going, or when one statement after them, or their `else`, becomes the case of the values they leave out), `rest_case` (a `_:` after cases naming every member or value goes; any other `_:` in a program's file is the error), `suggested_type` names a class in a call too (`Server.Component.Eye()` becomes `Component.Eye()`: `Types.called_path_at` finds the written path on the line in the file's tree, and the fix registers its replacement; a loaded folder's file, never rewritten, keeps the error), `generic_arguments` removes `<...>` after a codegen value inside a generic class too, since it means nothing in every instance alike, and `accessor_call` writes `count.set_this(4)` as `count = 4`. An expression these replace is registered with `Printers.Spite.Replacements` and printed in place of the one written, since the build is still reading the tree (a slot assigned while building made the proofs distrust every read across it) |
 
@@ -1240,7 +1240,7 @@ and a refusal that prints a part of that condition prints it with `Context.writt
 instead of the local (`crash thing.pop().class == Thing`: "'thing.pop()' is a Thing here, ..."). Paths and keys
 still print the hidden name, since a second `thing.pop()` is another call. Each function numbers its own hidden locals from 1, and
 `Builder.start` empties `reported_texts`, so a body's names never depend on which functions were built before it
-(DEVELOPMENT_BUILDS.md, "What a function's build shares with other functions").
+(development_builds.md, "What a function's build shares with other functions").
 
 ## Validators
 
@@ -1248,7 +1248,7 @@ still print the hidden name, since a second `thing.pop()` is another call. Each 
 needs. The folder is named after the rule, and the validator holds every word of its error.
 
 Anything that can go wrong hands its state to a validator, which answers fine, fixable or a mistake (D2005,
-spite_compiler#407). The answer is one class for every rule, `validators/answer.spite` (`Validators.Answer`): `fix`
+mortaro/spite#407). The answer is one class for every rule, `validators/answer.spite` (`Validators.Answer`): `fix`
 names the fix when one can be done, `mistakes` holds the problems with the rule's words in the order it found them,
 and `tell()` stops with each
 (D2006). A validator never applies a fix and never does IO: a step that writes, removes, moves, connects or runs git
@@ -1281,7 +1281,7 @@ step or proof tells through `Context.tell(answer)`, which asks the entry.
   judges the sites the proofs have not judged yet before it ends the compile, so the earliest error is the one told;
   the wording helpers the rules share (`article_of`, `is_a_number`, `plain_class_name`,
   `shown_function_name`) sit beside it. A check still
-  written inside a step moves behind its layer's entry (spite_compiler#243).
+  written inside a step moves behind its layer's entry (mortaro/spite#243).
 - A rule is a `check` or `check_...` that receives the data it is about (what the resolver found, the built value,
   the site a proof recorded) and decides: a step never tests the condition and then asks a validator to word it.
   Name resolution hands its rules a `NameResolution.Place`, which finds the function a message names only when one
@@ -1311,7 +1311,7 @@ step or proof tells through `Context.tell(answer)`, which asks the entry.
   refused. It judges samples
   written for it (a printer, a validator handed a Boolean that does IO and rewrites, a caller handing words, a
   fixer that decides, a rule that stops in place), to show each is refused.
-- A file over its file content budget ([the rule](https://github.com/Spite-Language/spite_documentation/blob/master/style.md#the-file-content-budget))
+- A file over its file content budget ([the rule](https://github.com/mortaro/spite/blob/master/documentation/style.md#the-file-content-budget))
   is told alone, by `validators/abstract_syntax_tree/file_content_budget` as soon as the file is parsed: the file is
   then read no further, so no fix or walk meets a tree of any length (D2594). No list or flag excuses a file.
 - A file's rules read one `AbstractSyntaxTree.Walk.Walk`: every block, statement and expression of the file with
@@ -1352,7 +1352,7 @@ D1087), and nothing that builds a representation also optimises it.
 what breaks it to its validator (D1072). A proof that decides whether code is accepted runs here, after every
 function is built and before any optimisation, so what a program may say never depends on how well it is optimised;
 a proof that only makes code cheaper records its facts for the passes after it, where those facts exist: on the
-high representation as a `Proof`, or on the low representation as a `LowProof` run among the low passes. `PROOFS.md` lists every proof, the
+high representation as a `Proof`, or on the low representation as a `LowProof` run among the low passes. `proofs.md` lists every proof, the
 pass that makes it, and the ones still made inside a step or a pass, with why.
 
 ## A walk stops where it passed before
@@ -1402,10 +1402,10 @@ answer walk followed one template, never a second.
     a list's items, the attributes that hold objects, and a buffer's bytes. A class whose links can hold a structure
     as deep as itself (`lowering/deep_links.spite`) is freed onto a pending list, its `_free_<class>` calling
     `_free_onto_<class>` and `_free_the_pending` (`lowering/pending_frees.spite`)
-    ([Freeing a deep structure takes no stack per level](OPTIMIZATIONS.md#freeing-a-deep-structure-takes-no-stack-per-level)).
+    ([Freeing a deep structure takes no stack per level](optimizations.md#freeing-a-deep-structure-takes-no-stack-per-level)).
   - a cycle no proven form frees is freed by a count that knows it: the holder of a store that can close a cycle
     is a suspect, and trial deletion from the suspects runs at drop points and at the end
-    ([A cycle is freed by a count that knows it](OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it)).
+    ([A cycle is freed by a count that knows it](optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it)).
 - A `Buffer`'s room is sized by the compiler (D659): a buffer proven never to grow keeps its bytes inside the
   value that holds it, exactly `size` of them; every other buffer keeps a heap block that grows.
 - A class whose only memory is a room of at most 8 bytes, and nothing else, is a number: its value travels in a
@@ -1414,7 +1414,7 @@ answer walk followed one template, never a second.
 ### A drop carries its place
 
 Every `_release`, retain and `free` the lowering writes carries a `LowIntermediaryRepresentation.DropSite`
-(spite_compiler#692): the line of the statement it is written for, the name it drops (a local, a parameter, an
+(mortaro/spite#692): the line of the statement it is written for, the name it drops (a local, a parameter, an
 attribute, or `a made <class>` for a temporary) and why it happens there: the end of its scope, the function
 returning, an overwrite, a hidden name, the last use, or a proof (D2595's cleared closing slot, D755's back reference,
 D2690's held-back owner, a cycle suspect or drop point). `Counting` makes them (`drop_site`) and `emit` gives any left

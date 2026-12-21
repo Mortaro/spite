@@ -1,5 +1,5 @@
 #!/bin/bash
-# cache_shared_by_two_compiles.sh COMPILER SLOP [LIBRARY]: spite_compiler#865's test of the machine-wide cache.
+# cache_shared_by_two_compiles.sh COMPILER SLOP [LIBRARY]: mortaro/spite#865's test of the machine-wide cache.
 # Two different Slop programs (checks/hot_reload_check and checks/navigation_check of the Slop folder SLOP, a copy:
 # a --check may rewrite it) are checked once each with an empty cache of their own (the expected answers), then both
 # at once on one fresh shared cache, then each again on that warm cache. It passes when every answer (exit code and

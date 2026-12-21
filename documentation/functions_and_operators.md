@@ -741,7 +741,7 @@ is what '===' calls: write 'first === second', or 'first !== second' for 'not fi
 Use `===` as little as possible: only where the program really means one object, such as checking that a
 `deep_copy()` made a new object, that a back reference points at this very node, or which child of a tree an event
 reached. Asking which object a value is pins it: the compiler can no longer choose to share a copy with its original or to copy where it would share
-([A deep copy nothing changes is the original](https://github.com/Spite-Language/spite_compiler/blob/master/OPTIMIZATIONS.md#a-deep-copy-nothing-changes-is-the-original)),
+([A deep copy nothing changes is the original](https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#a-deep-copy-nothing-changes-is-the-original)),
 so a class asked about anywhere is copied as written. `==` asks only the value, which a shared copy answers alike.
 
 ### Comparing function values

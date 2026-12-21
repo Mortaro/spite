@@ -13,17 +13,17 @@ stated by the program that fails when it breaks, not by prose.
   its error in `expected_errors.txt`. One fault per program, so its words are the rule's; a program about how several
   mistakes are listed together (`several_syntax_mistakes_are_listed_together`) holds several on purpose.
 - **How to write Spite**, the rules and limits a person needs and what an error means, is taught by
-  [spite_documentation](https://github.com/Spite-Language/spite_documentation/blob/master/README.md), one page per
+  [spite_documentation](https://github.com/mortaro/spite/blob/master/README.md), one page per
   part of the language; its titled code blocks run as tests too.
 - **What an agent needs to write Spite** is in the documentation's
-  [skill](https://github.com/Spite-Language/spite_documentation/blob/master/skills/spite/SKILL.md) (`SKILL.md`,
+  [skill](https://github.com/mortaro/spite/blob/master/skills/spite/SKILL.md) (`SKILL.md`,
   `reference.md`).
 - **Why** a rule is what it is, is its row in
-  [DECISIONS.md](https://github.com/Spite-Language/mortaros_spite/blob/master/DECISIONS.md).
+  [DECISIONS.md](https://github.com/mortaro/spite/blob/master/decisions/DECISIONS.md).
 
 A change to a rule changes its program here and its docs page, the skill included, in the same push. Where a page
 and a program disagree, the program decides and the page is the bug. There is no Markdown specification here any
-more: it was retired once every rule it stated had its program or its docs page (spite_compiler#24).
+more: it was retired once every rule it stated had its program or its docs page (mortaro/spite#24).
 
 ## The shape
 
@@ -50,7 +50,7 @@ write the same words, and a conformance test that fails is a part of the port st
 ### A program beside its `spite` folder
 
 A test that reopens the standard library holds its program one level down, with the `spite` folder it loads beside
-it, as every program does ([packages.md](../spite_documentation/packages.md#the-spite-folder-beside-the-program)):
+it, as every program does ([packages.md](../documentation/packages.md#the-spite-folder-beside-the-program)):
 
     tests/<name>/<name>/<name>.spite          the program, whose entry loads "../spite"
     tests/<name>/spite/environment.spite      its reopenings of the library
@@ -73,7 +73,7 @@ same name with `_on_linux` (or `linux_namespace` for `windows_namespace`), with 
 
 A test that runs on Windows never listens on an address other than loopback (`listen_locally`, `127.0.0.1` or `::1`):
 Windows Defender Firewall asks once for every executable that does, and every worktree builds its tests at a new path,
-so each suite would wait on a prompt no one is there to answer (spite_spec#9). A test that needs every address, like
+so each suite would wait on a prompt no one is there to answer (mortaro/spite#1111). A test that needs every address, like
 tests/a_linux_server_listens_on_both_ip_versions, runs on Linux only.
 
 ### The suite on Linux
@@ -108,7 +108,7 @@ must be a repository there, with its history: the `merged_versions` and `pinned_
 
 ### Which build a test is
 
-A build without `--release` is the development build (spite_compiler#729, D4700), so the runner builds every test
+A build without `--release` is the development build (mortaro/spite#729, D4700), so the runner builds every test
 with its `flags.txt` plus `--release`, the optimised build a program ships as, unless those flags ask for a development
 build themselves: `--development`, `--hot-reload`, `--repl` or `--repl-port` (`--hot-reload=false` included, which keeps
 an inspectable build that swaps nothing). A development run says on its error output which port it listens on
@@ -131,7 +131,7 @@ and on Linux alike.
 ### A rule is checked in every function
 
 A build refuses and fixes only what the program reaches; `--check` checks every function, called or not
-(spite_compiler#872, D4540). A `conformance/` test or a program of the documentation shows a rule, which holds in a
+(mortaro/spite#872, D4540). A `conformance/` test or a program of the documentation shows a rule, which holds in a
 function nothing calls too, and it is built, so the runner compiles it with `SPITE_CHECKS_EVERY_FUNCTION=true` set,
 which makes that build check every function as `--check` does (`every_function_checked`). A `tests/` program is
 compiled without it, as a program is. The variable is a bridge for this runner alone: it lasts only until #872
@@ -140,11 +140,11 @@ part 4 names the flag that validates the whole codebase, which then replaces it 
 ### The same answers in both builds
 
 A development build may be slower or faster than a release build, never answer differently (D4530,
-[DEVELOPMENT_BUILDS.md](https://github.com/Spite-Language/spite_compiler/blob/master/DEVELOPMENT_BUILDS.md)).
+[development_builds.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/development_builds.md)).
 `runner.exe --both` checks it: each test of `tests/` is built twice in a fresh copy, with its `flags.txt` plus `--build`
 (and `--release`, [Which build a test is](#which-build-a-test-is)) and then plus `--hot-reload --build`, and both executables are run alone as the runner runs any test. A test with no
 `arguments.txt` that compiles is then started a third time as a `--hot-reload` run (no `--build`), whose executable
-compiles each function at its first call through its compile server (spite_compiler#866), and what that run prints
+compiles each function at its first call through its compile server (mortaro/spite#866), and what that run prints
 is compared too (the compiler's `fixed:`, `formatted`, progress and listening lines left out). It fails when the exit codes or what they print differ, or when only one of them compiles; the
 expected files are not read. Each
 `conformance/` program is compiled both ways and must be refused with the same words. With no `--tests`, it runs the
@@ -156,7 +156,7 @@ program starts, the judging proofs' included (D4671).
 
 A test whose compile prints a `fixed:` line is compiled again in its copy, which now holds the rewritten source. The
 second compile must fix nothing more and refuse nothing the first did not (the same words, at any line), so a fix
-never writes code the same compiler refuses (spite_compiler#666).
+never writes code the same compiler refuses (mortaro/spite#666).
 
 ## The format
 
@@ -168,7 +168,7 @@ beside this one; a test whose `flags.txt` names `--standard-library-path` keeps 
 ## Running them
 
 The runner is a Spite program, `runner/runner.spite`, built by the compiler it runs the tests with: install the compiler as
-[getting_started.md](https://github.com/Spite-Language/spite_documentation/blob/master/getting_started.md#install-the-compiler)
+[getting_started.md](https://github.com/mortaro/spite/blob/master/documentation/getting_started.md#install-the-compiler)
 says, in `../spite_compiler/.spite/` (`bash scripts/bootstrap.sh` there then rebuilds it from source). Run from this folder:
 
     (cd runner && ../../spite_compiler/.spite/spite.exe --build)
@@ -204,7 +204,7 @@ and prints each failed build as it happens.
 ### One cache for every test
 
 Every copy is a fresh folder, so a build would find its own `.spite/cache` empty
-([compiler.md](https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#the-content-cache)). The
+([compiler.md](https://github.com/mortaro/spite/blob/master/documentation/compiler.md#the-content-cache)). The
 runner, and `runner/suite_on_linux.sh`, hand every test build `--cache-path=.suite_cache` instead, a folder in this one
 that is kept between runs, so the standard library and every file the tests share are read once for all of them. A
 build with the cache makes the same executable as one without it, so no answer changes (D4530). A test that compiles a

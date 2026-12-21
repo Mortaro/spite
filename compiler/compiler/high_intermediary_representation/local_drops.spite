@@ -1,4 +1,4 @@
-# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+# ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 
 var classes = List<String>()
 var drop_by_class = Dictionary<String, String>()
@@ -12,14 +12,14 @@ var walked_escapes = List<String>()
 var walked_starts = List<String>()
 var walked_locals = Dictionary<String, List<String>>()
 
-# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+# ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 func read(model: Model.ProgramModel, functions: List<HighFunction>) {
     program_model = model
     functions.each(walk_a_function)
     classes = decided()
 }
 
-# ../../HOT_RELOAD.md#a-drop-kept-local-is-asked-again-after-a-save
+# ../../documentation/hot_reload.md#a-drop-kept-local-is-asked-again-after-a-save
 func read_again(functions: List<HighFunction>): List<String> {
     functions.each(walk_a_function)
     var now = decided()
@@ -39,7 +39,7 @@ func read_again(functions: List<HighFunction>): List<String> {
     return gone
 }
 
-# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+# ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 func drops_made_by(function_key: String): List<String> {
     var found = List<String>()
     var made = made_by[function_key]
@@ -98,14 +98,14 @@ func started_work(): List<String> {
     return found
 }
 
-# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+# ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 func let_go_everywhere(class_key: String) {
     var place = classes.index_of(class_key)
     fallback place
     classes.remove_at(place)
 }
 
-# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+# ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 func decided(): List<String> {
     var escaping = List<String>()
     var keys = escaped_by.keys()
@@ -132,7 +132,7 @@ func decided(): List<String> {
     return found
 }
 
-# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+# ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 func holds_nothing_that_drops(class_key: String): Boolean {
     var model = program_model.class_named(class_key)
     fallback model
@@ -190,7 +190,7 @@ func walk_a_statement(statement: Compiler.Statement) {
     }
 }
 
-# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+# ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 func walk_a_kept_value(name: String, value: Compiler.Value?) {
     fallback value
     if value.class == Values.MakeObject {
@@ -209,7 +209,7 @@ func walk_a_kept_value(name: String, value: Compiler.Value?) {
     walk_a_value(value)
 }
 
-# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+# ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 func walk_a_write_through(object: Compiler.Value?, value: Compiler.Value?) {
     walk_a_held_object(object)
     walk_a_value(value)
@@ -266,14 +266,14 @@ func walk_a_value(value: Compiler.Value?) {
     }
 }
 
-# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+# ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 func walk_a_held_object(object: Compiler.Value?) {
     fallback object
     fallback object.class != Values.LocalRead and object.class != Values.ThisRead
     walk_a_value(object)
 }
 
-# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+# ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 func walk_a_call(call: Values.Call) {
     walk_a_value(call.receiver)
     call.arguments.each(walk_a_value)
@@ -289,7 +289,7 @@ func walk_a_shape_call(call: Values.ShapeCall) {
     call.arguments.each(walk_a_value)
 }
 
-# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+# ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 func walk_a_conversion(conversion: Values.Conversion) {
     if conversion.kind == 'into_handle' and conversion.converted {
         note_a_start(conversion.converted)
@@ -317,7 +317,7 @@ func note_a_shape_start(work: Values.ShapeCall) {
     }
 }
 
-# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+# ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 func walk_a_loose_making(made: Values.MakeObject) {
     var class_key = made.value_type.name
     note_once(walked_made, class_key)
@@ -325,7 +325,7 @@ func walk_a_loose_making(made: Values.MakeObject) {
     made.arguments.each(walk_a_value)
 }
 
-# ../../PROOFS.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
+# ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
 func note_a_local_use(name: String) {
     var held = walked_locals[name]
     fallback held

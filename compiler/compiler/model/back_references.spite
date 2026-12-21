@@ -112,7 +112,7 @@ func learn(program: ProgramModel) {
     program.order.each(read_the_class)
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func callers_of_the_changed(): List<String> {
     var waiting = List<String>()
     var index = 0
@@ -183,7 +183,7 @@ func count_a_name(function: FunctionModel) {
     named_counts[function.name] = count
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func summarize_the_class(model: ClassModel) {
     fallback model.bound_types.count() == 0
     model.declared_functions.each(summarize_a_function)
@@ -222,7 +222,7 @@ func summarize_a_function(function: FunctionModel) {
     }
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func summary_key_of(function: FunctionModel): String {
     if named_counts[function.name] == 1 {
         return function.name
@@ -303,7 +303,7 @@ func keep_the_summarized(
     }
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func keep_in_a_summary(
     summary: List<BackReferenceStore>,
     summary_by_ends: Dictionary<String, List<BackReferenceStore>>,
@@ -319,7 +319,7 @@ func keep_in_a_summary(
     same_ends.append(kept)
 }
 
-# ../../PROOFS.md#the-back-reference-study-finds-a-store-by-its-ends
+# ../../documentation/proofs.md#the-back-reference-study-finds-a-store-by-its-ends
 func stores_with_the_ends(
     by_ends: Dictionary<String, List<BackReferenceStore>>,
     ends: String,
@@ -394,7 +394,7 @@ func expand_a_call(name: String, receiver_key: String, arguments: List<Compiler.
     }
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func follow_a_store(store: BackReferenceStore, holder: String, value: String, summary_key: String) {
     fallback not holder.is_empty() and not store.attribute.is_empty() and not value.is_empty()
     if store.is_left_out or deepens_around_a_cycle(store, holder, value, summary_key) {
@@ -406,7 +406,7 @@ func follow_a_store(store: BackReferenceStore, holder: String, value: String, su
     stores.append(followed)
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func fold_a_store(holder: String, attribute: String, value: String) {
     var holder_head = head_of(holder)
     var value_head = head_of(value)
@@ -437,7 +437,7 @@ func parts_of(key: String): Integer {
     return parts.count()
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func is_made_by_this_reading(key: String): Boolean {
     return key.starts_with("#{reading_key}:")
 }
@@ -546,7 +546,7 @@ func start_reading(function: FunctionModel, declaration: AbstractSyntaxTree.Shap
     read_block(declaration.body)
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func note_a_store_left_out(store: BackReferenceStore) {
     var is_holder_made = store.holder.starts_with("#")
     var is_value_made = store.value.starts_with("#")
@@ -567,7 +567,7 @@ func note_the_ends_of(store: BackReferenceStore) {
     same_ends.append(store)
 }
 
-# ../../PROOFS.md#the-back-reference-study-finds-a-store-by-its-ends
+# ../../documentation/proofs.md#the-back-reference-study-finds-a-store-by-its-ends
 func link_back(store: BackReferenceStore) {
     var turned_ends = stores_by_ends["{store.value}|{store.holder}"]
     fallback turned_ends
@@ -614,7 +614,7 @@ func read_statement(statement: Compiler.WrittenStatement) {
     }
 }
 
-# ../../ARCHITECTURE.md#an-else-if-chain-is-walked-in-a-loop
+# ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
 func read_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     var link: AbstractSyntaxTree.Shapes.Statements.IfStatement? = statement
     while link {
@@ -891,14 +891,14 @@ func points_back(program: ProgramModel, attribute: AttributeModel): Boolean {
     return held_back_without_null.contains("{attribute.owner}.{attribute.name}")
 }
 
-# ../../PROOFS.md#children-that-never-outlive-their-owner-point-back-without-a-count
+# ../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
 func hold_back_without_null(attribute: AttributeModel) {
     var key = "{attribute.owner}.{attribute.name}"
     fallback not counted_keys.contains(key) and not held_back_without_null.contains(key)
     held_back_without_null.append(key)
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func is_held_back_by_every_class(program: ProgramModel, attribute: AttributeModel, holder: ClassModel): Boolean {
     var keys = classes_held_by(program, attribute)
     fallback not keys.is_empty()
@@ -913,7 +913,7 @@ func is_held_back_by_every_class(program: ProgramModel, attribute: AttributeMode
     return true
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func classes_held_by(program: ProgramModel, attribute: AttributeModel): List<String> {
     var held = attribute.attribute_type
     var keys = List<String>()
@@ -1020,7 +1020,7 @@ func holds_as_an_item(program: ProgramModel, model: ClassModel, key: String): Bo
     return false
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func is_an_item_of_the_class(program: ProgramModel, item: Type, key: String): Boolean {
     if item.kind == 'union' {
         return is_a_member_of_the_union(program, item, key)
@@ -1069,7 +1069,7 @@ func fits_the_shape(program: ProgramModel, item: Type, key: String): Boolean {
     return true
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func note_a_link_made_side_by_side(link: String, store: BackReferenceStore, other: BackReferenceStore) {
     if is_a_path_pair(store) {
         note_a_path_pair(link, store)
@@ -1104,7 +1104,7 @@ func made_place(key: String): Integer {
     return place
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func pair_stays_in_its_function(store: BackReferenceStore, other: BackReferenceStore): Boolean {
     var holder_class = classes_of_the_made[store.holder]
     var value_class = classes_of_the_made[store.value]
@@ -1184,14 +1184,14 @@ func closes_a_pair(store: BackReferenceStore): Boolean {
     return false
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func is_linked_side_by_side(link: String, other_way: String, attribute: AttributeModel): Boolean {
     fallback linked_side_by_side.contains(link) and not linked_side_by_side.contains(other_way)
     fallback not leaving_side_by_side.contains(link) and not leaving_side_by_side.contains(other_way)
     return not is_stored_apart(attribute)
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func is_stored_apart(attribute: AttributeModel): Boolean {
     var functions = stored_apart[attribute.name]
     fallback functions
@@ -1209,7 +1209,7 @@ func is_stored_apart(attribute: AttributeModel): Boolean {
     return false
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func excused_functions(attribute_key: String): List<String> {
     var settled = settled_excuses[attribute_key]
     if settled {
@@ -1355,7 +1355,7 @@ func count_a_mention(counts: Dictionary<String, Integer>, name: String) {
     counts[name] = count
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func is_a_path_pair(store: BackReferenceStore): Boolean {
     fallback is_made_by_this_reading(store.holder) and is_made_plainly_here(store.value)
     return not is_made_plainly_here(store.holder)
@@ -1372,7 +1372,7 @@ func note_a_path_pair(link: String, store: BackReferenceStore) {
     }
 }
 
-# ../../PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func path_pair_stays(store: BackReferenceStore): Boolean {
     var back_class = class_of_key(store.holder)
     fallback not back_class.is_empty()
@@ -1442,7 +1442,7 @@ func add_the_sites(excused: String, sites: List<String>) {
     }
 }
 
-# ../../PROOFS.md#a-pair-linked-through-one-attribute-is-cleared-when-it-goes
+# ../../documentation/proofs.md#a-pair-linked-through-one-attribute-is-cleared-when-it-goes
 func closing_slot_of(program: ProgramModel, function_key: String, local: String): AttributeModel? {
     learn(program)
     var slot = closing_slots["{function_key}|{local}"]
@@ -1457,8 +1457,8 @@ func closing_slot_of(program: ProgramModel, function_key: String, local: String)
     return model.attribute_named(name)
 }
 
-# ../../PROOFS.md#a-pair-linked-through-one-attribute-is-cleared-when-it-goes
-# ../../PROOFS.md#the-back-reference-study-finds-a-store-by-its-ends
+# ../../documentation/proofs.md#a-pair-linked-through-one-attribute-is-cleared-when-it-goes
+# ../../documentation/proofs.md#the-back-reference-study-finds-a-store-by-its-ends
 func note_the_closing_slots(function_key: String) {
     var earlier_by_ends = Dictionary<String, List<BackReferenceStore>>()
     var later = 0

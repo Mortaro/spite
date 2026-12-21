@@ -1,5 +1,5 @@
 #!/bin/bash
-# cache_moves_with_its_folder.sh COMPILER ROOT CHECK [LIBRARY]: spite_compiler#865's test that a cache folder can be sent to someone.
+# cache_moves_with_its_folder.sh COMPILER ROOT CHECK [LIBRARY]: mortaro/spite#865's test that a cache folder can be sent to someone.
 # ROOT is a program's repository (Slop, say) and CHECK the folder of one program in it (checks/hot_reload_check).
 # The program is checked once from a copy of ROOT with an empty cache of its own; then the cache folder and ROOT are
 # both copied to other paths, and the program is checked again from the new copy with the copied cache. It passes when

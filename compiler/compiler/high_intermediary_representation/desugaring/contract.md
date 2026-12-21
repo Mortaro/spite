@@ -39,7 +39,7 @@ has no line of its own, so it is made on the call's line and each value is fitte
 written argument and its plain form are kept for the copy being built (`Context.plain_form_of`), so a rule that reads
 call shapes reads the cast: the loop rule (`validators/high_intermediary_representation/template_walk`), asked once
 the loop's body is built, sees `show(index.to_string())`, which does more than hand each number over, and leaves the
-loop as written (spite_compiler#966). A fix keeps writing the autocast (`show(index)`, D5054): the plain form is
+loop as written (mortaro/spite#966). A fix keeps writing the autocast (`show(index)`, D5054): the plain form is
 never printed. An argument its parameter's class converts (`paint(text)` with `paint(color: Color)` and
 `func Color(from: String): Color?`) is noted the same way as `Color(text)`, built by the fitting as before (its
 literal and foreign-class checks stay there), so the loop rule sees that call too. Casts with no Spite spelling (a

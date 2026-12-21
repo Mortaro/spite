@@ -18,14 +18,14 @@ compiler. Then
     bash spite_compiler/scripts/bootstrap.sh
 
 builds the source with the installed compiler until two builds write the same bytes, and installs that compiler as
-`spite_compiler/.spite/spite.exe`, keeping the one before it as `spite.exe.replaced<N>` (`ARCHITECTURE.md`, "How the
+`spite_compiler/.spite/spite.exe`, keeping the one before it as `spite.exe.replaced<N>` (`architecture.md`, "How the
 compiler is built"). Day to day the compiler builds itself, run in its program's folder, `compiler/` (the compiler builds the folder it runs in; `spite/` beside
 it holds the compiler's settings, which `compiler/compiler.spite` loads with `load "../spite"`):
 
     cd compiler
     ../.spite/spite.exe --release --build --executable-path=../.spite/spite_next.exe
 
-The compiler carries every class it adds to a program inside its own executable (`ARCHITECTURE.md`), so a release
+The compiler carries every class it adds to a program inside its own executable (`architecture.md`), so a release
 is `spite.exe` and its `.functions` file. Only Mortaro publishes one, with `scripts/release.sh` (D1761).
 
 ## Run it
@@ -56,5 +56,5 @@ From the clone of [spite_spec](https://github.com/Spite-Language/spite_spec) bes
 
 ## Read next
 
-`ARCHITECTURE.md` (how it is put together), the [issues](https://github.com/Spite-Language/spite_compiler/issues) (what is left), `HOT_RELOAD.md`, and each folder's
+`architecture.md` (how it is put together), the [issues](https://github.com/Spite-Language/spite_compiler/issues) (what is left), `hot_reload.md`, and each folder's
 `contract.md`.

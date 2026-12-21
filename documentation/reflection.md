@@ -633,7 +633,7 @@ The state the compiler writes into a class for its tags (`_live_count_0`, `_live
 over them lists it, in any build: a walk over a component's attributes sees what its file writes, whatever the build
 adds for its tags. A build that swaps code keeps a handle for each tag of an assembly, and a framework that walks the
 attributes of every component made a function per tag per walk for it: a game with 112,000 tags in its map blocks never
-finished its first hot-reload build (spite_compiler#857).
+finished its first hot-reload build (mortaro/spite#857).
 
 ### `Spite.Class`
 

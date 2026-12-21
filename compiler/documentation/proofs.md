@@ -24,7 +24,7 @@ high representation once it is built and before any optimisation pass, so what a
 how well it is optimised. A proof that only makes code **cheaper** runs where its facts exist (after inlining, for
 placing objects in the frame) and records its fact; the optimisation passes read those facts rather than proving
 anything themselves. A proof on the low representation is a `LowProof`, in its own folder of `proofs/` like every
-proof, registered among the low passes right before the pass that reads its facts. `ARCHITECTURE.md` lists the
+proof, registered among the low passes right before the pass that reads its facts. `architecture.md` lists the
 order.
 
 Of the 92 proofs the old compiler made, 41 are built, 31 are partly built and 20 are missing (audit of
@@ -67,7 +67,7 @@ The builder also lists every site in the order it recorded them (`context.record
 the builder still makes itself first asks the same walk to judge what was recorded before it
 (`Context.judge_what_is_recorded`, from `EveryRule.tell`; the proofs stage hands its walk to the high
 representation stage before the build), leaving out `present_values`, since "every assignment is present" is only known once
-every function is built ([A failure stops its own check](ARCHITECTURE.md#a-failure-stops-its-own-check)). The rules of
+every function is built ([A failure stops its own check](architecture.md#a-failure-stops-its-own-check)). The rules of
 the syntax tree that need the built program run as the proof `proofs/rules_after_building`, right after the walk.
 
 ## Presence and control flow
@@ -78,8 +78,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Rule**: only a call-free name or path narrows, for every fact a condition proves (presence, a class, a count, a bound): a path holding a call anywhere (`thing.pop().held`, `items[next()]`) narrows nothing, since writing it again calls again, except the list of a `[]` read (`crash Store<$item>().values[index]`), whose proven read still tests what it finds; `if` narrows its block and not its `else`; `fallback` and `crash`
   narrow the rest of the block; `while` narrows its body; a `switch` `T:` case narrows its case; one check narrows
   every link of the path before it. It tests presence, never the value
-  ([failure.md](../spite_documentation/failure.md#nothing-fails-silently),
-  [control_flow.md](../spite_documentation/control_flow.md)).
+  ([failure.md](../../documentation/failure.md#nothing-fails-silently),
+  [control_flow.md](../../documentation/control_flow.md)).
 - **Buys**: reads, calls and stores through a `T?` are accepted, and the narrowed read has no test.
 - **Falls back**: refused, "this value may be null (it is a ...), so '...' cannot be read from it yet: narrow it
   first with 'if value { }', 'fallback value' or 'crash value'". Put a call's result in a `var` and narrow that.
@@ -103,7 +103,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Rule**: each side of an `and` holds where the whole holds, and later sides see the earlier ones narrowed; the
   right side of an `or` sees the left side's opposite. This holds in every condition, `while` and a plain
   expression included, and a `while` body starts with every side of its `and` narrowed. No side of an `or` narrows
-  where the whole holds ([failure.md](../spite_documentation/failure.md#nothing-fails-silently)).
+  where the whole holds ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: one line proves several reads (`if node and node.ready`).
 - **Falls back**: the sides are tested in order, so a later side is never read unproven.
 - **Lives in**: embedded, `statements.spite` (`read_a_binary_fact`), `loops.spite` (`read_a_present_side`),
@@ -119,7 +119,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### A chain of `or` reads each left side once
 
-- **Status**: built (batch bq1, spite_compiler#850), for [Every side of an `and` narrows](#every-side-of-an-and-narrows).
+- **Status**: built (batch bq1, mortaro/spite#850), for [Every side of an `and` narrows](#every-side-of-an-and-narrows).
 - **Rule**: the right side of each link of `a or b or c ...` sees the opposite of everything to its left, and those
   facts are the facts of the link below plus the opposite of that link's own right side. The builder remembers the
   facts it read for the last left side (`Context.negated_reading`) and a link whose left side is that one takes them
@@ -139,8 +139,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   every case leaves, an `if`/`else` that both leave), the opposite of its condition holds: each `or`
   side written `not path` narrows that path, each side read with the sides before it narrowed (`if not holder or
   not holder.weapon { return }` proves both), and other sides turned around prove `[]` reads and divisors
-  ([failure.md](../spite_documentation/failure.md#nothing-fails-silently),
-  [control_flow.md](../spite_documentation/control_flow.md#switch-over-values)).
+  ([failure.md](../../documentation/failure.md#nothing-fails-silently),
+  [control_flow.md](../../documentation/control_flow.md#switch-over-values)).
 - **Buys**: guards read as answers: `if not monster { return }` and the rest reads `monster`, and `if not found or
   found.count() == 0 { return }` proves `found[0]`.
 - **Falls back**: the rest stays unproven, and a read of it is refused.
@@ -163,7 +163,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   other path keeps it undone: a block that falls through, an `else` that falls through, a loop inside the leaving
   block that goes around. An `else` starts from what was proven before its `then`, and after the `if` a path stays
   narrowed only where every branch that falls through kept it (`Scope.start_the_other_branch`, `join_the_branches`)
-  ([failure.md](../spite_documentation/failure.md#nothing-fails-silently)).
+  ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: nothing stale is read: a narrowed read has no run-time test.
 - **Falls back**: refused, "assigning to '...' inside this loop undoes a narrowing made before the loop, and the
   next pass would read it unproven: narrow it inside the loop instead"; after the assignment, a read is refused
@@ -187,7 +187,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### A call handed what holds a path may change it
 
-- **Status**: built (D2703 to D2706, to confirm; spite_compiler#666).
+- **Status**: built (D2703 to D2706, to confirm; mortaro/spite#666).
 - **Rule**: when a rule decides a written proof is needless (a copy made to narrow, a check after a call), a call handed an object on the path, as an argument or the receiver, counts as one that may change the path, whatever it reaches: after `var cu = bunda.cu`, `clean(bunda)` and `bunda.clean()` keep the copy, and so does a function value bound to `bunda`. `this` is never such a holder (D2706): after `var cu = this.cu`, an own call such as `clean()` is followed by what it can write, like any call. A call handed only the copy (`clean(cu)`), or nothing on the path, is followed as [a call keeps a proof](#a-call-keeps-a-proof-it-cannot-change) follows it. The refusal of a narrowed read past a call is unchanged: it still follows the call.
 - **Buys**: a file loaded by several programs settles. What a call reaches depends on the program (shape fillers, function values, a generic bound by reflection), so the same `unmount` was a needless copy in one program and a kept one in another, and the fix one wrote the other refused.
 - **How**: `NarrowedRead.path_value` holds the read's path (the copied value for a copy); `KeptCopies.is_handed_what_holds_it` collects the objects along it and compares them with what each call between the copy and the read is handed (`Writes.is_the_same_place`).
@@ -210,7 +210,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   the loop if the body hands it on), are not writes to anything a proof reads (`Assignments.hand_on`, which marks the write `is_to_a_fresh_object`);
   nor, for what a call reaches, is a constructor's write through an attribute of its own object that nothing but its
   default ever gives a value, and that default a new object (`var workshop = Workshop()`, then `workshop.hero = this`):
-  that object is made by the same construction, after any proof the caller holds (`MadeOnce`, `Assignments.writes_through_what_it_made`; spite_compiler#848). A call the constructor makes on that object, a setter's included (`workshop.hero = this` through `set_hero`), reaches what the callee calls, but its writes to its own object are writes to the new object (`Assignments.key_on_what_it_made`, read again as `<function>@made`); a wait writes nothing in a program that makes no `Concurrent` or
+  that object is made by the same construction, after any proof the caller holds (`MadeOnce`, `Assignments.writes_through_what_it_made`; mortaro/spite#848). A call the constructor makes on that object, a setter's included (`workshop.hero = this` through `set_hero`), reaches what the callee calls, but its writes to its own object are writes to the new object (`Assignments.key_on_what_it_made`, read again as `<function>@made`); a wait writes nothing in a program that makes no `Concurrent` or
   `Parallel`, and in one that does it reaches the work the compiler started (every call it starts, through what
   that call reaches), which may run while it waits, so what that work writes counts and nothing else does
   (`Assignments.note_a_wait`, `note_the_started`, shown as "work the compiler started"; a started call on an
@@ -219,7 +219,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   foreign call reaches the functions handed to a `ForeignCallback` (`Assignments.note_a_callback`), which C may call
   back, and through them what they call and take as values, never every function value; a
   `drop()` that may run is followed too. Inside a loop, a call anywhere in the body undoes a narrowing made before
-  the loop for the next pass ([failure.md](../spite_documentation/failure.md#nothing-fails-silently)).
+  the loop for the next pass ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
   "Before the loop" is told by the scope the narrowing lives in (`NarrowedRead.proven_in_frame` against the loop's
   base, `statements.spite`: `extend_the_reads_over_the_loop`), not by the calls logged since, so a check right
   before the `while`, with nothing logged between, counts too; a copy made right before it the same way. A check
@@ -269,7 +269,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### A getter narrows while it only reads
 
-- **Status**: built (spite_compiler#370).
+- **Status**: built (mortaro/spite#370).
 - **Rule**: a path read through a getter (`thing.reading` running `get_reading()`) is narrowed by a check like an
   attribute, and each read runs the getter again. A getter that reaches a write of any attribute, or a foreign call,
   may change what it answers, so a read of it after the check is refused. One that only reads keeps the proof
@@ -296,7 +296,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### A call through a function value reaches what flows into it
 
-- **Status**: built (spite_compiler#640), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Status**: built (mortaro/spite#640), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
 - **Rule**: one flow over the whole built program answers which functions a call through a function value may run.
   Every function taken as a value (`clearer.clear`) flows from where it is taken into the places it is written:
   a local or a parameter of one function, an attribute of a class (every object of the class shares it), what a
@@ -321,7 +321,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### A drop whose objects stay where they are made runs only there
 
-- **Status**: built (spite_compiler#908), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Status**: built (mortaro/spite#908), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
 - **Rule**: a class's `drop()` runs where its objects are let go. When every object of the class is made into a local
   or a parameter of a function and never leaves it, the drop runs only inside that function, so it counts only in that
   function's calls (and in what its callers reach through them), not as a `drop()` that may run at every call. An
@@ -342,7 +342,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Falls back**: the drop counts as one that may run at every call, the refusal of
   [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change) naming "a call here, through
   '<Class>.drop'". After a save, a class that no longer stays local builds the program again
-  ([HOT_RELOAD.md](HOT_RELOAD.md#a-drop-kept-local-is-asked-again-after-a-save)).
+  ([hot_reload.md](hot_reload.md#a-drop-kept-local-is-asked-again-after-a-save)).
 - **Lives in**: `high_intermediary_representation/local_drops.spite` (`LocalDrops`), asked by `assignments.spite`
   (`read_a_function`, `keep_the_local_drops_apart`, `note_the_drops_that_may_run`).
 - **Checked by**: tests/a_repl_build_builds_what_a_plain_build_builds, tests/a_drop_kept_local_keeps_a_proof,
@@ -352,7 +352,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### An assignment lets go of what it overwrites
 
-- **Status**: built (spite_compiler#924), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Status**: built (mortaro/spite#924), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
 - **Rule**: an assignment over a value that may hold an object (`x = null`, `x = other`, `this.x = ...`,
   `holder.x = ...`, a write through a type) lets go of the object it overwrites, and when that was the last
   reference, its `drop()` runs right there. So the assignment counts like a call that runs nothing but the drops that
@@ -383,8 +383,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### An accessor is called where its attribute is written and read
 
-- **Status**: built (batch hf1, spite_compiler#769, D4185, for the ones the compiler writes; batch bq1,
-  spite_compiler#851, D4640, for the ones the class writes), for [A call through a function value reaches what flows
+- **Status**: built (batch hf1, mortaro/spite#769, D4185, for the ones the compiler writes; batch bq1,
+  mortaro/spite#851, D4640, for the ones the class writes), for [A call through a function value reaches what flows
   into it](#a-call-through-a-function-value-reaches-what-flows-into-it).
 - **Rule**: an attribute's `set_x` and `get_x`, the ones the compiler writes and the ones the class writes alike, run
   at every write and read of `x`, which every flow already follows as the write and the read themselves, and nothing
@@ -427,7 +427,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### A followed list tells only its own changes
 
-- **Status**: built (spite_compiler#710, D3491; widened by spite_compiler#713, D3520), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Status**: built (mortaro/spite#710, D3491; widened by mortaro/spite#713, D3520), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
 - **Rule**: every `List` or `Dictionary` of the program's functions is followed through the places that hold it:
   attributes (read or written by any class, through its getter and setter or not), locals, the parameters of program
   functions and constructors, and the answers of program functions. Places a list flows between are one group
@@ -436,10 +436,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   reads, as `equals` does), a `type`, a conversion that is not a presence test, a value call's, shape call's or
   foreign call's answer, the parameters and answer of a function taken as a value, filling a `type`'s member or never
   called in the program; only a fresh list (`List<String>()`, `copy()`), `null` or a list of the group is written into
-  it. A function subscribed only to lists of groups not lost (a live piece's `_live_heard_<n>_<k>`, spite_compiler#675)
+  it. A function subscribed only to lists of groups not lost (a live piece's `_live_heard_<n>_<k>`, mortaro/spite#675)
   is then reached by each call of a collection function that changes a list and tells its subscribers whose receiver
   or argument is a place of its group, not by every `notify` of the list's observer: an `append` on another
-  `List<String>` anywhere else in the program reaches no live piece ([markup.md](../spite_documentation/markup.md#a-list-a-brace-reads)).
+  `List<String>` anywhere else in the program reaches no live piece ([markup.md](../../documentation/markup.md#a-list-a-brace-reads)).
 - **Buys**: a narrowing across an `append` on an unrelated list of the same type is kept, also when the live piece
   reads a public list attribute that another class writes through its setter or changes in place (`shelf.names =
   ["pot", "pan"]`, `shelf.names.append("cup")`); before #713 the list had to be private and only its class's functions
@@ -455,7 +455,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### A setter's calls in a loop of writes are seen only after it
 
-- **Status**: built (spite_compiler#483, D3572).
+- **Status**: built (mortaro/spite#483, D3572).
 - **Rule**: `folded_runs` (`high_optimization_passes/folded_runs/effects.spite`) proves a function silent when its body
   is only stores into attributes, calls of setters that store their one parameter into an attribute of their object
   and then call silent functions of it with no arguments, and `if not this.x is present { return }`; every value it
@@ -468,7 +468,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   loop never gives, and what the calls write is neither read by them, by the loop, nor stored by a setter of the loop.
   A silent call run again on what it reads writes the same values, so the runs a loop skips leave nothing the program
   can see, and the run after the loop writes what the last write's run would have.
-- **Buys**: [A setter's calls run once after a loop of writes](OPTIMIZATIONS.md#a-setters-calls-run-once-after-a-loop-of-writes).
+- **Buys**: [A setter's calls run once after a loop of writes](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes).
 - **Falls back**: the setter runs on every write, and the report says why.
 - **Checked by**: tests/live_writes_in_a_loop_run_the_piece_once, tests/live_writes_read_between_keep_every_run,
   tests/live_writes_to_a_printing_piece_keep_every_run.
@@ -477,7 +477,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 - **Status**: built, by construction.
 - **Rule**: an address read out of an object counts as a use of that object, so the object is let go only after the
-  address's last use ([memory.md](../spite_documentation/memory.md)).
+  address's last use ([memory.md](../../documentation/memory.md)).
 - **Buys**: no address outlives its object.
 - **Falls back**: nothing to fall back to: the library has no `Memory.Address`, and every object is let go at the
   end of its block or statement, never earlier. The rule comes back with addresses or with a release at last use.
@@ -493,7 +493,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   after `name != 0` or `name > 0`, `name > 0` after `name > 0`), a class test the type already answers, the same
   call-free condition on the very next statement of the same block, a `fallback`/`crash` that folds true, and a check
   of a value that cannot be null are refused, naming where it was proven
-  ([failure.md](../spite_documentation/failure.md#nothing-fails-silently)).
+  ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
   Where the check is a line of its own or an `if`, in a program's own file, `fixes/after_building` rewrites it before the refusal.
   A check after a write or a call that undoes the proof is a new proof, not a repeat: the builder reads the attribute itself for it
   (`Values.note_a_rechecked_read`) and narrows again, and only the whole build answers which it is, by what `a call keeps a proof` answers (`KeptCopies.may_change_under`).
@@ -533,7 +533,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   the function, then narrowed (by `fallback`, `crash`, `if`, `while`, `switch`, `not` of it or an `and` side), is
   refused: narrow the source itself. `if not copy { }` tests it whether or not its block leaves. A snapshot taken
   before its source changes is allowed
-  ([failure.md](../spite_documentation/failure.md#nothing-fails-silently)).
+  ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
   A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`kept_copies.spite`: `getter_may_change_under`), and one through a getter that only reads is a copy like any other.
   A local whose source (an attribute, or one along its path) a call or a write through any object may change between the copy and a read of the local keeps a value, so it is not a copy: the builder records those reads as `NarrowedRead`s with their `copy_line`, and `proven_checks` asks the question `narrowings_kept_across_calls` asks, plus one of its own: a call handed an object on the path keeps the copy in every program ([A call handed what holds a path may change it](#a-call-handed-what-holds-a-path-may-change-it)). In a file other programs load too (a package's, a loaded folder's, the library's), any call between the copy and a read (a getter read there included) keeps it, while a copy with no call before its read, through a getter or not, stays the error (`conformance/library_copy_to_narrow`), since what a call reaches and assigns depends on the program loading the file (#711, #809).
   The fix renames every use of the copy, and a copy of a copy names the first source: each `Fixes.Renaming` also renames a path an earlier one wrote that starts at its name, and rewrites the source of a later one in the same function that does (`fixes.spite`: `rename_every_use`).
@@ -563,9 +563,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   a foreign call, a singleton, a write through a `this` it did not
   make, a function value, a reflected class, a `stop`, an arithmetic that would halt or overflow, a read past a
   buffer, or more than 1 000 000 steps for one literal (20 000 000 for all the literals written in the program's own
-  classes). A literal in a library class counts only its own 1 000 000 (spite_compiler#798). A literal the compiler
+  classes). A literal in a library class counts only its own 1 000 000 (mortaro/spite#798). A literal the compiler
   makes up (a reflected class's `source_files` and `source_directories` paths) counts no steps at all, in any class:
-  its text is where the program's folder sits, so no budget may depend on it (spite_compiler#801). The program's
+  its text is where the program's folder sits, so no budget may depend on it (mortaro/spite#801). The program's
   20 000 000 are spent only by text the program wrote, so its literals are proven the same wherever its folder sits.
   A literal is remembered by its conversion, its text and the budget it ran under, so a program literal past the
   program's budget never leaves the compiler's path with the same text unproven. A local holding a literal is not
@@ -588,7 +588,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   assigning an attribute from the same attribute) and an `else` taken only when the name tested is null keep the
   proof. The proofs are run together until neither proves more, so a local holding a proven answer, or an answer
   returning a proven attribute, is proven too
-  ([failure.md](../spite_documentation/failure.md#nothing-fails-silently)).
+  ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: `var shown: Monster? = Monster()`, never assigned null, reads `shown.name` with no narrowing; an
   `fallback`, `crash` or `if` on such a name is the "already narrowed" error: "'shown' is already narrowed by the
   proof that every value it can hold is present: remove this check".
@@ -628,7 +628,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   (`remove()`), or placed by a live block; when the lookup is read in a function the object's constructor or defaults
   reach (before its tag places it), or that the making of a class it is placed under, below `Kind`, reaches: through
   any call, another object's function, a function value of that many parameters, a member of a `type` by its name
-  or a constructor (D3544, spite_compiler#715); and when the class is placed by no tag. Where a proven lookup is not
+  or a constructor (D3544, mortaro/spite#715); and when the class is placed by no tag. Where a proven lookup is not
   folded, its answer is still tested where it is read, so a proof that is wrong halts with
   `spite: 'node.find_first_parent(Camera)' was proven present by where its class is placed, but it found nothing there: the
   object was read before its tag placed it, at ...` (D3545).
@@ -639,7 +639,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   passed children places (`places_what_was_passed`, `may_drop_what_was_passed`). For a proven lookup it also counts
   how many parents up the nearest `Kind` is from each placement (`steps_of`): one distance is kept on the call
   (`placed_steps`), which `folded_lookups` turns into that many parent reads
-  ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-lookup-at-one-distance-reads-its-parents)); otherwise the call keeps why it
+  ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)); otherwise the call keeps why it
   walks (`walk_reason`) for `--optimization-report`.
 - **Checked by**: tests/a_tag_places_its_object_through_node, tests/a_passed_child_is_made_where_the_brace_is,
   tests/passed_children_go_through_another_wrapper; conformance/a_placement_with_nothing_wanted_above_it,
@@ -669,7 +669,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built, wider than the old rule.
 - **Rule**: `if value == Monster { }` narrows the block to `Monster`, on a name, a member path, or a side of an
   `and`; a null tests false; in a generic class a test that cannot hold folds to false; `!=`, the `else` and a
-  leaving `if` narrow nothing ([values_and_types.md](../spite_documentation/values_and_types.md#unions)).
+  leaving `if` narrow nothing ([values_and_types.md](../../documentation/values_and_types.md#unions)).
 - **Buys**: a member's attributes and functions are read inside the block.
 - **Falls back**: a member read without the test is refused; use a `switch`.
 - **Lives in**: embedded, `statements.spite` (`read_a_binary_fact`), `operators.spite` (`class_test_value`, `same_class`).
@@ -681,7 +681,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built.
 - **Rule**: a path ends at a `return`, a bare `crash`, an `if`/`else` whose branches both end, a `switch` whose every
   case ends, or a folded condition whose taken branch ends; a function that answers something and
-  has a path that reaches its end is refused ([failure.md](../spite_documentation/failure.md#fallback-is-a-guard)).
+  has a path that reaches its end is refused ([failure.md](../../documentation/failure.md#fallback-is-a-guard)).
 - **Buys**: no caller gets a value nobody wrote.
 - **Falls back**: refused, "'...' answers ..., but ... it reaches its end without a 'return' ...: end that path with
   'return <value>', or with 'crash' if it cannot happen".
@@ -697,7 +697,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   with no constructor or a constructor without parameters. It is refused where the answer type has no such value (an
   enum, a class whose constructor takes arguments, a singleton) and in a constructor; an `if` that only returns that
   value, or a last `if` with no `else` that only checks presence, is refused naming the `fallback`
-  ([failure.md](../spite_documentation/failure.md#fallback-is-a-guard)).
+  ([failure.md](../../documentation/failure.md#fallback-is-a-guard)).
 - **Buys**: a guard written once, whose answer the answer type states.
 - **Falls back**: refused, "'fallback' returns what the answer type builds with no arguments, and a ... has none ...".
 - **Lives in**: `desugaring/fallbacks.spite` (`plain_return`, `is_built_with_no_arguments`), the proof `proofs/guard_asserts`,
@@ -715,8 +715,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Rule**: a switch over a union covers every member; over a `T?` of a class or a union it covers the class (or
   every member) and `Null`; over an enum or a `Boolean` every value. There is no `_:`, and a switch over a whole
   number or a text is refused; a repeated case is an error
-  ([control_flow.md](../spite_documentation/control_flow.md#switch-over-values),
-  [values_and_types.md](../spite_documentation/values_and_types.md#unions)).
+  ([control_flow.md](../../documentation/control_flow.md#switch-over-values),
+  [values_and_types.md](../../documentation/values_and_types.md#unions)).
 - **Buys**: a member, a value or a null added later cannot be forgotten.
 - **Falls back**: refused, "this switch over '...' has no case for ...: add the cases"; over a `T?`, "this switch
   over 'target' has no case for Null: 'target' is a Monster?, and a switch over a 'T?' covers its value and null, so
@@ -742,7 +742,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   index (`code - 32 < glyphs.count()` proves `glyphs[code - 32]`), `base + k < list.count()` for k from 1 to 63, and
   the count facts `== k`, `>= k`, `> k`, `!= 0` and `not is_empty()` (at most 64 indices) prove `list[...]`, in
   `fallback`, `crash`, `if`, `while`, the right of an `and`, and after an `if` that leaves
-  ([failure.md](../spite_documentation/failure.md#nothing-fails-silently)).
+  ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: a proven read answers `T`, not `T?`.
 - **Bounds written with `<=`**: `crash p + k <= list.count()` (in a `fallback`, a `crash` or an `if`), and the `if
   p + k > list.count()` that leaves, prove `list[p]` to `list[p + k - 1]`, as `p + (k - 1) < list.count()` would.
@@ -767,7 +767,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built.
 - **Rule**: a read proven by a bound or a count keeps one never-taken test against the list's length, which halts
   naming the read: a bound proves only the top of an index, and the list may have changed
-  ([failure.md](../spite_documentation/failure.md#nothing-fails-silently)).
+  ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: a wrong or stale proof halts, never reads out of bounds.
 - **Falls back**: "spite: '...' is outside its list: a bound proves only the top of an index, and this one is below 0
   or the list changed, at ...".
@@ -783,7 +783,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `float`, 8 for `long` and `double`) answers the number, not a `T?`, where `buffer[p + w - 1]` is proven: by a
   bound (`while p + 3 < bytes.count()`), a count, or a `<=` bound (`crash body + 10 <= header.count()` proves the
   reads at `body`, `body + 4` and `body + 8` up to a short). The position is a name, a name plus a literal, or a
-  literal ([failure.md](../spite_documentation/failure.md#nothing-fails-silently)).
+  literal ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: a header or a record is read with one bound, and each read is a number.
 - **Falls back**: the read is a `T?` the program narrows. A proven read still answers null below 0 or past a
   changed buffer, and then halts: "spite: 'header.read_integer_little_endian_at(body)' is outside its list: a
@@ -799,7 +799,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   list.count()` that leaves), with `while row < rows` and inside it `while column < stride`, proves
   `list[row * stride + column]` in the inner loop: `row * stride + column` is below `rows * stride`. The four are
   names. Assigning `rows` or `stride`, or a call that shrinks the list, forgets the guard; assigning `row` or
-  `column` forgets the read ([failure.md](../spite_documentation/failure.md#nothing-fails-silently)).
+  `column` forgets the read ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: the cells of an area are read with one guard, each a `T`.
 - **Missing**: the reads of a width (`read_<number>_at`) at a cell.
 - **Falls back**: the read is a `T?` and is narrowed, or refused where a `T` is needed. The guard proves only the top:
@@ -815,7 +815,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Rule**: the guard `base + width <= list.count()` (a `fallback` or a `crash`), or the `if base + width >
   list.count()` that leaves, with `while counter < width`, proves `list[base + counter]` inside the loop, base and
   width and counter being names. Assigning `base` or `width`, or a call that shrinks the list, forgets the guard
-  ([failure.md](../spite_documentation/failure.md#nothing-fails-silently)).
+  ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: a slice of a list is read with one guard.
 - **Falls back**: the read is a `T?` and is narrowed. The guard proves only the top: a negative base or counter
   halts at the read, as every proven read does ("... is outside its list ...").
@@ -828,7 +828,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: partly built (done differently).
 - **Rule**: inside `while index < values.count()` with the counter stepped last, the count is read once and the
   items with no test; a second list indexed by the counter is tested once before the loop
-  ([failure.md](../spite_documentation/failure.md#nothing-fails-silently)). A window read
+  ([failure.md](../../documentation/failure.md#nothing-fails-silently)). A window read
   `values[at + k]` is proven by a test of `at + m` against the same count on the one way into it, `k <= m`, with
   `at` never negative and not written in between, so `while at + 2 < values.count()` proves `values[at]`,
   `values[at + 1]` and `values[at + 2]`; and a test of a compare's answer against zero (what `crash values[pick]`
@@ -869,7 +869,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 - **Status**: built (by ranges, wider than the old rule).
 - **Rule**: a divisor that is a non-zero constant, or whose range leaves out 0 (and -1 when the dividend may be the
-  smallest value), is divided with no test ([values_and_types.md](../spite_documentation/values_and_types.md#numeric-types-and-the-casting-rule)).
+  smallest value), is divided with no test ([values_and_types.md](../../documentation/values_and_types.md#numeric-types-and-the-casting-rule)).
   A local tested `!= 0` (`crash parts != 0`, `if parts == 0 { return }`, the block of `if parts != 0 { }`) is not zero
   until it is assigned, which a range cannot say, so the ranges keep it as a fact beside the range (D1450); it is
   divided with no test when its range also leaves out -1 or the dividend's range leaves out the smallest value.
@@ -888,7 +888,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 - **Status**: built.
 - **Rule**: a whole-number `/` or `%` whose divisor is a constant expression equal to zero is refused
-  ([values_and_types.md](../spite_documentation/values_and_types.md#numeric-types-and-the-casting-rule)).
+  ([values_and_types.md](../../documentation/values_and_types.md#numeric-types-and-the-casting-rule)).
 - **Buys**: a division that always halts never compiles.
 - **Falls back**: refused, "'...' divides by zero, which always halts the program ...".
 - **Lives in**: `validators/high_intermediary_representation/division_by_zero`, handed the folded divisor by
@@ -901,7 +901,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Rule**: every whole-number `+`, `-`, `*`, unary `-` and the smallest value divided by -1 halt if
   it does not fit (a narrowing is judged while compiling, [below](#a-number-that-may-not-fit-is-narrowed)); the step of a counter under its bound carries no check, nor does constant arithmetic; constant
   arithmetic that does not fit is a compile error
-  ([values_and_types.md](../spite_documentation/values_and_types.md#numeric-types-and-the-casting-rule)).
+  ([values_and_types.md](../../documentation/values_and_types.md#numeric-types-and-the-casting-rule)).
 - **Buys**: no wrapped number is ever read.
 - **Missing**: a `Long` counter whose bound has no range keeps its check. Interactive builds prove ranges like
   every build: a range is about a function's own locals, which nothing typed at the REPL and no reload writes. The constant overflow error is made for `Integer` arithmetic only, as the old compiler made it: other
@@ -920,11 +920,11 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   does not fit (D1895). Into a `T?` it is that `null`; into a plain number it is refused unless the ranges prove it
   fits, so the failure moves from run time to compile time. A decimal into a whole number, and a `Double` into a
   `Float`, are written on their own line, a declaration or an assignment, never as an argument, a `return` or an
-  operand (D1896, D1899) ([values_and_types.md](../spite_documentation/values_and_types.md#a-number-that-may-not-fit-is-narrowed)).
+  operand (D1896, D1899) ([values_and_types.md](../../documentation/values_and_types.md#a-number-that-may-not-fit-is-narrowed)).
 - **Buys**: no narrowing halts at run time; a narrowing the ranges prove has no check at all, into a `T?` too, where
   it is present with no test, and a `crash`, `fallback` or `if` on a local only such narrowings assign is answered by
   the high pass `answered_facts` and left out with its cold path
-  ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-check-of-a-narrowing-the-ranges-prove-is-not-made), #596).
+  ([optimizations.md](optimizations.md#a-check-of-a-narrowing-the-ranges-prove-is-not-made), #596).
 - **Falls back**: refused, "this value is an Integer, which may not fit in a Tiny: write 'var converted: Tiny? =
   value' on its own line ..., or bound the value first with a condition ('if value >= smallest and value <= largest
   { }')", the condition naming only the side the value can pass (`value <= largest` for an `UnsignedInteger` into an
@@ -952,7 +952,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   by its range, and any unsigned receiver by the bits it keeps (from 0 to 2^(width - count) - 1, so
   `hashed._shifted_right(32)` of an `UnsignedLong` fits an `UnsignedInteger`, #594); loops widen counters and
   count passes; a total holds at most `passes` terms
-  ([values_and_types.md](../spite_documentation/proofs.md#a-range-proves-arithmetic-fits)). A range is kept only
+  ([values_and_types.md](../../documentation/proofs.md#a-range-proves-arithmetic-fits)). A range is kept only
   within 2^62 either way, so the proof's own arithmetic on bounds never overflows; an 8-byte local a condition bounds
   on one side only keeps that side apart (`name|floor`, `name|ceiling`), read only by the next condition on it, which
   makes a range once both sides are within the limit (#594). A local declared `T?` gets the range its present value
@@ -1021,8 +1021,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   holds that number wherever it is read, so the proof `ranges` reads it as that number's range (a decimal's as the
   bound of [a decimal range](#a-range-proves-a-decimal-fits)): after
   `var _hundred = 100`, `floor.minimum(_hundred)` runs to at most 100, and `fallback amount < _thousand` bounds
-  `amount` as `amount < 1000` does ([values_and_types.md](../spite_documentation/values_and_types.md#named-numbers)).
-  What writes an attribute is what [untouched attributes](OPTIMIZATIONS.md#untouched-attributes-have-no-slot)
+  `amount` as `amount < 1000` does ([values_and_types.md](../../documentation/values_and_types.md#named-numbers)).
+  What writes an attribute is what [untouched attributes](optimizations.md#untouched-attributes-have-no-slot)
   counts: an assignment outside its default, a write through a shape its class fills, a struct handed to a foreign
   function; the slots the lowering writes (`_length`, `_buffer`, ...) and the classes of a fixed layout (`Buffer`,
   the scalars, `Spite.*`) count as written.
@@ -1054,9 +1054,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   against zero (`crash` and `fallback` write that). A write of the register inside those blocks drops what the test
   proved. A write's bounds are worked out with what holds in the block it is in, so a number tested to be between
   0 and 65 535 and then taken apart gives parts that are never negative.
-- **Buys**: arithmetic left unchecked ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#arithmetic-whose-operands-bounds-prove-it-fits-is-not-checked)),
+- **Buys**: arithmetic left unchecked ([optimizations.md](optimizations.md#arithmetic-whose-operands-bounds-prove-it-fits-is-not-checked)),
   tests answered while compiling, and divisions by powers of two that are shifts
-  ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-number-never-negative-divided-by-a-power-of-two-is-a-shift)).
+  ([optimizations.md](optimizations.md#a-number-never-negative-divided-by-a-power-of-two-is-a-shift)).
 - **Falls back**: a register with no bounds keeps every check and every test, and its divisions round toward zero
   with the sign correction.
 - **Lives in**: the low proof `proofs/register_ranges`, recorded on each function (`LowFunction.register_ranges`)
@@ -1068,11 +1068,11 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built.
 - **Rule**: in arithmetic and bitwise functions, a right side with more bits (or a decimal beside a whole number)
   is refused, naming the turned-around form, unless it is a literal within the left type
-  ([values_and_types.md](../spite_documentation/values_and_types.md#numeric-types-and-the-casting-rule)). A
+  ([values_and_types.md](../../documentation/values_and_types.md#numeric-types-and-the-casting-rule)). A
   comparison is a call on its left side instead: its right side is fitted like an argument and refused with the
   assignment's words, or the sides are swapped with a `fixed:` line when the swapped form fits
   (`validators/high_intermediary_representation/swapped_comparison`,
-  [functions_and_operators.md](../spite_documentation/functions_and_operators.md#a-comparison-is-a-call-on-its-left-side)).
+  [functions_and_operators.md](../../documentation/functions_and_operators.md#a-comparison-is-a-call-on-its-left-side)).
 - **Buys**: nothing is cut to fit.
 - **Falls back**: refused, "'...' is added in Integer, since arithmetic takes the left side's type, and the right
   side is a Long, which would be cut to fit: write the Long first ...". A literal out of the left type's range gets
@@ -1090,11 +1090,11 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 - **Status**: built (wider than the old rule).
 - **Rule**: a maths member whose receiver and arguments are known is answered by the compiler, a not-a-number answer
-  excepted ([standard_library.md](../spite_documentation/standard_library.md#maths)).
+  excepted ([standard_library.md](../../documentation/standard_library.md#maths)).
 - **Buys**: no call at run time.
 - **Falls back**: the call of the library's Spite function (D4813), or one instruction.
 - **Lives in**: the passes `low_optimization_passes/compile_time_evaluation` and `constant_folding`; see
-  `OPTIMIZATIONS.md`.
+  `optimizations.md`.
 - **Checked by**: tests/maths_folding; conformance/maths_constant_assigned, conformance/maths_constant_called,
   conformance/maths_constant_on_value.
 
@@ -1121,7 +1121,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Rule**: an `if` on a Build field, a codegen value, a type test, a walk's `attribute.class` or name test, a class
   test the value's type answers, or a compile-time question (and `not`, `and`, `or`, `==`, `!=` over them) keeps
   only its taken branch; only what survives is compiled
-  ([metaprogramming.md](../spite_documentation/metaprogramming.md)).
+  ([metaprogramming.md](../../documentation/metaprogramming.md)).
 - **Buys**: generic code compiles only the branch its class takes.
 - **Missing**: a codegen number compared with a literal folds only when one side is a call. `function_waits`,
   `function_writes_parameter` and `is_stateful` keep one branch since D4875 (see
@@ -1140,7 +1140,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### A split class behaves as the class
 
-- **Status**: partly built (D1846, spite_compiler#309).
+- **Status**: partly built (D1846, mortaro/spite#309).
 - **Rule**: an attribute its constructor sets from a parameter before anything else, and that nothing else
   writes, holds for the whole life of an object the value the constructor was given, so every object made with a
   literal there holds that literal. A call whose receiver or argument can only be such objects, on every path the
@@ -1154,7 +1154,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   the test; the attribute keeps its slot.
 - **Falls back**: the run-time test, the same answer, and so does a call past the evaluation's size budgets (64
   split copies in a program, a callee of at most 4 000 instructions), which are budgets, not round limits
-  ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#what-the-evaluation-while-compiling-stops-at)).
+  ([optimizations.md](optimizations.md#what-the-evaluation-while-compiling-stops-at)).
 - **Lives in**: the high pass `high_optimization_passes/split_classes` (which values reach which calls) and
   `low_optimization_passes/compile_time_evaluation/partial_evaluation.spite` (`trusts_the_split`, the copies),
   embedded in an optimisation, since the facts are only worth proving for the copies it makes.
@@ -1163,7 +1163,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### A parameter every call passes the same constant is that constant
 
-- **Status**: built (D4930, spite_compiler#930).
+- **Status**: built (D4930, mortaro/spite#930).
 - **Rule**: a value that only ever holds a few constants (at most 8: numbers, `Boolean`s, texts, `null`) holds one
   of them. A parameter holds what every call the program can run hands it, an attribute what every write the
   program can run gives it (its default included), and an answer what every `return` the function can run gives.
@@ -1205,8 +1205,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Rule**: waiting spreads from `sleep`, console, file and socket reads and joins, through calls, function values
   (to every function taken as a value with the same signature) and `type` dispatch, to a fixed point; letting go of
   a `Concurrent` waits; where it cannot tell, the answer is true
-  ([metaprogramming.md](../spite_documentation/metaprogramming.md#walking-a-programs-structure),
-  [concurrency.md](../spite_documentation/concurrency.md)).
+  ([metaprogramming.md](../../documentation/metaprogramming.md#walking-a-programs-structure),
+  [concurrency.md](../../documentation/concurrency.md)).
 - **Buys**: `function_waits` and `is_resumable` fold.
 - **How**: a function that assigns a local again, assigns an attribute or clears a list, where what it replaces may
   hold a `Concurrent` (the handle itself, an object or a list holding one), lets one go, so it waits (D1134; the
@@ -1216,7 +1216,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   passes: the first such call reads every body once.
   A local whose value may hold a `Concurrent` waits when it is let go at the end of its scope, unless the function
   hands it on: passes it as an argument, stores it in an attribute, names it again or returns it (D1253).
-  The fixed point is reached from what changed (spite_compiler#737): a question about functions with no body to read
+  The fixed point is reached from what changed (mortaro/spite#737): a question about functions with no body to read
   (or left out) adds no fact and runs no pass; after the newly asked bodies are read, a body
   is read again only when the facts of a function it calls grew, and one last pass over every studied body confirms
   nothing grows (the old pass-until-nothing-changes loop stays as that check). Frame starts gather each body's writes
@@ -1236,7 +1236,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built (D1442).
 - **Rule**: `$T.argument_count("<pattern>")` and a walk's `phase.argument_count()` fold to a whole number; every
   function a pattern matches must take the same number, and a pattern matching none is an error
-  ([metaprogramming.md](../spite_documentation/metaprogramming.md#walking-a-programs-structure)).
+  ([metaprogramming.md](../../documentation/metaprogramming.md#walking-a-programs-structure)).
 - **Buys**: generic code chooses its call by the count.
 - **Falls back**: refused, "'...' has no function named '...', so 'argument_count' has nothing to count ...", or
   "... has no one answer: the functions of 'Painter' that fit it take different numbers of arguments ('update_each'
@@ -1256,7 +1256,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Rule**: every attribute is a number, a Boolean, a text, an enum, a symbol, a singleton or a `T?` of those; no
   `drop()`; no function uses `this` as a value; not a generic template. `fits_vector()`, `is_fixed_size` and
   `any_attribute_fits_vector` fold, and an `Items<T>` stores its items inline exactly when a `Vector<T>` could be
-  made ([collections.md](../spite_documentation/collections.md)).
+  made ([collections.md](../../documentation/collections.md)).
 - **Buys**: items inline, lent rather than counted.
 - **Generic templates**: every generic class is made once per set of type arguments before anything asks, so no
   `fits_vector()` is ever asked of an unbound template and the old compiler's "not a generic template" test has
@@ -1284,7 +1284,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   parameter writes what it hands on only where the function a caller hands in writes that parameter
   (`written_through_values`, resolved at each call that hands a known function, and counted as written when asked
   without a call); where it cannot tell, true
-  ([metaprogramming.md](../spite_documentation/metaprogramming.md#walking-a-programs-structure)).
+  ([metaprogramming.md](../../documentation/metaprogramming.md#walking-a-programs-structure)).
 - **Buys**: generic code skips a copy a callee never writes.
 - **Falls back**: true for an unknown function value, a member template or a function with a `Spite.*` parameter.
 - **Lives in**: the proof `proofs/compile_time_facts`, reading `building/facts.spite` (`writes`, `callee_writes`).
@@ -1297,7 +1297,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Rule**: `$T.is_stateful` folds to "some function other than the constructor and `drop()` writes its own object
   or a singleton, or a singleton it binds keeps state"; where it cannot tell (a function it cannot build, such as a
   member template or one taking a `Spite.*` parameter), true
-  ([metaprogramming.md](../spite_documentation/metaprogramming.md#walking-a-programs-structure)).
+  ([metaprogramming.md](../../documentation/metaprogramming.md#walking-a-programs-structure)).
 - **Buys**: generic code shares an object nothing changes.
 - **How**: the study (`building/facts.spite`) gives every singleton a slot of its own (`s:<class>`), reached by
   naming the singleton, by an attribute or a local holding it, and through every call that writes one; a program
@@ -1312,14 +1312,14 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### What a function reads and writes
 
-- **Status**: built (spite_compiler#470).
+- **Status**: built (mortaro/spite#470).
 - **Rule**: `.reads` and `.writes` of a function hold every attribute of a class of the program or its packages
   that its code reads or writes, on any object (`this`, a parameter, an attribute's object, a local, an answer),
   and the same of every function it reaches: calls on any object, a function value whose function is known at the
   call, a function it hands to a call as an argument (`items.each(describe)` reaches `describe`), constructors, and
   through a `type` every class that fills it (its getter or setter, or the attribute itself). A call that changes the object it is called on writes the attribute it was called on
   (`outfit.items.append(x)` writes `Outfit.items`). The standard library's own attributes are left out
-  ([reflection.md](../spite_documentation/reflection.md#what-a-function-reads-and-writes)).
+  ([reflection.md](../../documentation/reflection.md#what-a-function-reads-and-writes)).
 - **Buys**: a render's read set names what it reads of other objects (`character.health` through
   `character.describe()`), with nothing written in the program.
 - **How**: the study (`building/facts.spite`, with `follows_attributes`) notes each attribute read or written as a
@@ -1341,13 +1341,13 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### Who calls whom
 
-- **Status**: built (spite_compiler#443).
+- **Status**: built (mortaro/spite#443).
 - **Rule**: `.calls` of a function holds every function of the program or its packages that its own code calls
   directly, and `.called_by` every such function whose own code calls it: calls on any object, constructors, a
   function value whose function is known at the call, a function handed to a call as an argument, and through a
   `type` each class that fills it. A typed copy counts as the function as written, and the standard library's
   functions and those the compiler writes are left out
-  ([reflection.md](../spite_documentation/reflection.md#who-calls-whom)).
+  ([reflection.md](../../documentation/reflection.md#who-calls-whom)).
 - **How**: the study (`building/facts.spite`, with `follows_attributes`) lists each function's direct callees; a
   declaration's callees are those of the function and of its typed copies, and its callers every studied function
   listing it, each mapped to the written function (`Facts.written_slot_of`). At each quiet point the builder settles
@@ -1371,7 +1371,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   cannot halt (`Conversion.never_halts`): a `proven` conversion of a value that may be missing halts when it is, a
   `present` read of an attribute halts when its back reference is gone, and a narrowing halts outside its range;
   `unread_fields` asks the same of the arguments it drops
-  ([optimizations.md](../spite_documentation/optimizations.md#an-attribute-that-only-holds-an-item-of-its-holders-list-is-not-counted)).
+  ([optimizations.md](../../documentation/optimizations.md#an-attribute-that-only-holds-an-item-of-its-holders-list-is-not-counted)).
 - **Buys**: a default left out, an unread attribute's default never made, or an argument dropped never takes away
   a change to an object the program still holds, nor a halt.
 - **Falls back**: not quiet; the default is made, the argument is passed.
@@ -1389,7 +1389,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   lowering writes, its length and bytes, marked never to be written); a decimal and anything read through an object
   it did not make are not. It follows `if`s and loops by their conditions and calls into a function of an object it
   made or a text constant, the library's included; a call through a `type` on such an object runs the function of
-  the class it holds (spite_compiler#864). A compiler intrinsic (a library function with no body) is
+  the class it holds (mortaro/spite#864). A compiler intrinsic (a library function with no body) is
   answered by `closed/intrinsics.spite` from what the lowering makes of it, `LowIntermediaryRepresentation.Lowering.Meanings`
   (the one `Arithmetic` a number intrinsic is, the `Load` or `Store` a buffer access is, a list's item size, the
   bounds a narrowing checks, the numbers a text constant holds), which the lowering itself emits from, worked out by
@@ -1410,7 +1410,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   called nothing outside, and stopped, so leaving the making out changes nothing but its own work; the singletons it
   used first are handed back, in order, as the quiet rules hand them.
 - **Buys**: a default the constructor replaces or nothing reads is left out even when its making loops, writes a
-  dictionary or holds a `crash` it never reaches ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet)).
+  dictionary or holds a `crash` it never reaches ([optimizations.md](optimizations.md#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet)).
 - **Falls back**: not quiet; the default is made.
 - **Lives in**: `high_intermediary_representation/closed` (`makings.spite`, `intrinsics.spite`, `bytes.spite`, with
   `value.spite`, `object.spite` and `cell.spite`), reading `low_intermediary_representation/lowering/meanings.spite`
@@ -1424,7 +1424,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built (wider than the old rule).
 - **Rule**: with the whole program known, an attribute read through a `type` is read at the offset every class that
   fills it shares, with no class test; off in interactive builds
-  ([values_and_types.md](../spite_documentation/values_and_types.md#inline-types-and-duck-typing)).
+  ([values_and_types.md](../../documentation/values_and_types.md#inline-types-and-duck-typing)).
 - **Buys**: no class test on a read through a `type`.
 - **Falls back**: a test of the class id, for a member some filler answers with a function, a shape call with
   arguments, or an offset another union takes.
@@ -1435,13 +1435,13 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 - **Status**: built (D1746).
 - **Rule**: outside a generic class, a walk and a copy made for what a call hands (a `Class` or `type` argument, a
-  known function; spite_compiler#849), an `if` or `while` whose condition the builder decides while compiling, and a `fallback` that folds false, are refused: the condition is always true or always false, so writing
+  known function; mortaro/spite#849), an `if` or `while` whose condition the builder decides while compiling, and a `fallback` that folds false, are refused: the condition is always true or always false, so writing
   it tells a reader nothing. A condition that reads a `Build` field is kept, since the field is set from the command
   line and choosing the branch is its purpose; the literal `while true` is refused like any other (a loop states
   the condition it runs under). A
   bare name is judged by the narrowing errors instead ("already narrowed", a plain value). A `fallback` or `crash`
   that folds true is "Proving what is proven is an error"; a `crash` that folds false is the next section
-  ([failure.md](../spite_documentation/failure.md#nothing-fails-silently)).
+  ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: no dead branch in the source.
 - **Falls back**: refused, "'if 2 > 1' is decided while compiling and is always true here, so it tells a reader
   nothing: remove the 'if' and keep the code it runs".
@@ -1457,7 +1457,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   refused when the program would stop there every time the function runs and the program reaches the function, naming
   the instance and each side of an `and`; a `fallback` that folds false answers its default and the rest of its block is
   not compiled, and so is the rest of a block after a `crash` that folds false
-  ([metaprogramming.md](../spite_documentation/metaprogramming.md)).
+  ([metaprogramming.md](../../documentation/metaprogramming.md)).
 - **Decided**: a `Build` field, a `Fact`, a Boolean constant, a comparison of two written numbers, and every answer of
   the next section. The condition of an `if` on such a value decides which branch counts.
 - **Not refused**: a `crash` in a branch that never runs; one under an `if`, a `while` or a `switch` case not decided while compiling, or after a `return`, a
@@ -1516,7 +1516,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 - **Status**: partly built.
 - **Rule**: only what the entry reaches is kept, transitively: a function called, a member a dispatch may call, a
-  function taken as a value ([compiler.md](../spite_documentation/compiler.md)).
+  function taken as a value ([compiler.md](../../documentation/compiler.md)).
 - **Buys**: a program carries none of what it does not use.
 - **Missing**: reach is decided only while the high representation is built: a function whose only callers were
   inlined, or that sits in a branch folded later, is still written; a function nobody calls is never built, so it
@@ -1527,7 +1527,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### What a class object holds is known while compiling
 
-- **Status**: built (spite_compiler#54), for the attributes a class object's fill gives a constant.
+- **Status**: built (mortaro/spite#54), for the attributes a class object's fill gives a constant.
 - **Rule**: a class object (`Spite.Class`, `Spite.Enum`, `Spite.Union`, `Spite.Type`) is made
   once, by the fill the compiler writes for it, which runs the reflection class's defaults and then its constructor
   on the new object. An attribute of the reflection class that its constructor writes once, at the top of its body,
@@ -1535,7 +1535,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   before the constructor) nor any `type` member of its name can reach, holds for the object's whole life what the
   fill handed that parameter. Where that is a whole number, a decimal, a text, `null` or another class object, it is
   known while compiling. The facts are proven from the built program at each compile, never taken from the library
-  ([reflection.md](../spite_documentation/reflection.md#the-spite-classes)).
+  ([reflection.md](../../documentation/reflection.md#the-spite-classes)).
 - **Buys**: a call of a function that only answers such an attribute (`get_name`, `get_is_singleton`, `to_string`,
   `fits_vector`), on a class object written in the code, on another such answer (`Monster.outer_class.name`) or on a
   local given one and never assigned again, is the attribute's value, with no test of the object's slot and no fill
@@ -1558,7 +1558,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### An attribute only its defaults give a class object holds it
 
-- **Status**: built (spite_compiler#54).
+- **Status**: built (mortaro/spite#54).
 - **Rule**: an attribute whose every write in the built program is in a defaults function of its class, at the top of
   its body, writing one class object named in the code (the same in each defaults function the class has), holds that
   object whenever an object of the class is read, as long as nothing before the write in the defaults can reach the
@@ -1574,7 +1574,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### A class object is filled only where it is read
 
-- **Status**: built (spite_compiler#54).
+- **Status**: built (mortaro/spite#54).
 - **Rule**: a fill runs only from a read of its class object's slot, and the only values that read one are a class
   object written in a function and a `.class` of a value, which reads the object of each class it may answer. A fill
   that no function but the fills reaches through those, transitively through the fills that are reached, never runs.
@@ -1586,7 +1586,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### A fill makes nothing but its objects
 
-- **Status**: built (spite_compiler#620).
+- **Status**: built (mortaro/spite#620).
 - **Rule**: a fill is written by the compiler's reflection writer, and its statements are a making of a reflection
   object, a list, a dictionary, a `File` or a `Directory` kept in a local, an `append` or `set_at` into such a local,
   and the constructor of its own class object. Making those and filling them does nothing but allocate and read the
@@ -1601,7 +1601,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### A class object is static data where no drop() at exit can see it
 
-- **Status**: built (spite_compiler#620).
+- **Status**: built (mortaro/spite#620).
 - **Rule**: a fill only makes objects and stores them into its own class object; it reads what no other fill writes,
   and no fill reads what another class object holds. So the fills can run in any order, once each, before the entry
   runs and before any other thread starts, with every class object at an address fixed in the executable, and each
@@ -1622,7 +1622,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   and its value are each kept as an evaluation unless they are quiet: a literal, a local, `this`, a read of something
   quiet, a conversion of something quiet, or a making with no arguments whose defaults and
   constructor `HighIntermediaryRepresentation.QuietValues` proves quiet. A call is never quiet here, since it may
-  change the object it is called on, nor a making with arguments, since its constructor may change what it is handed ([reflection.md](../spite_documentation/reflection.md#what-the-compiler-leaves-out)).
+  change the object it is called on, nor a making with arguments, since its constructor may change what it is handed ([reflection.md](../../documentation/reflection.md#what-the-compiler-leaves-out)).
 - **Buys**: the field's slot and its write go without changing what the program prints or changes; the evaluation
   lets go of what it answered, so nothing made leaks.
 - **Falls back**: keeps the evaluation, never drops one that could do something.
@@ -1636,7 +1636,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: partly built (D801, D953).
 - **Rule**: a fresh object of a class that holds only numbers, Booleans, enums and singletons, that never leaves its
   function, lives in registers or the frame; a constructor-made local whose class holds text or lists too
-  ([memory.md](../spite_documentation/memory.md)). Comparing it with `==` or `!=` does not make it leave: its room
+  ([memory.md](../../documentation/memory.md)). Comparing it with `==` or `!=` does not make it leave: its room
   in the frame is an address no other object has while it lives, so the comparison answers as it would on the heap,
   and an object compared is placed only in the frame, never in registers, where it would have no address.
 - **Buys**: no allocation, no count.
@@ -1665,10 +1665,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   added to it (its `Buffer`, the bytes inside) and the `Buffer` read from its slot, each only read, written
   through, compared, copied from or handed to a call that keeps nothing of it, lives in the frame when its bytes fit
   the room inside it; no function of the program keeps a text's `Buffer`
-  ([standard_library.md](../spite_documentation/standard_library.md)).
+  ([standard_library.md](../../documentation/standard_library.md)).
 - **Buys**: no allocation for a short text that only lives in its function.
 - **Missing**: a short text held inside a 16-byte `String` value wherever it goes (stored, answered, passed to a
-  call that keeps it), spite_compiler#394.
+  call that keeps it), mortaro/spite#394.
 - **Falls back**: a heap text, made in one block; a join longer than the room is made on the heap even in a
   function where its text never leaves.
 - **Lives in**: the low proof `proofs/objects_in_the_frame` (`study.spite`, the derived addresses and the
@@ -1686,7 +1686,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Rule**: an attribute of a local just made, assigned in the straight statements after the making before any
   statement reads the local, and not read by its constructor, is never read with its default: until the local is
   read nothing else holds the object. A quiet default no staying default reads is left out of the making
-  ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-default-replaced-right-after-its-making-is-never-made)).
+  ([optimizations.md](optimizations.md#a-default-replaced-right-after-its-making-is-never-made)).
 - **Buys**: the default's allocation, count and free.
 - **Falls back**: the making runs every default; a branch, a loop, a `return` or a read of the local before the
   assignment keeps it.
@@ -1708,15 +1708,15 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   handed to a call that keeps nothing of it, or named by a local that does the same. A function that writes a text
   it is handed is never taken as a value or called through a shape. When anything breaks the rule the whole program
   keeps every text as today.
-- **Buys**: [a text literal made once in the program's data](OPTIMIZATIONS.md#a-text-literal-is-made-once-in-the-programs-data)
-  and [a text split only to search it](OPTIMIZATIONS.md#a-text-split-only-to-search-it-is-scanned-in-place): a text
+- **Buys**: [a text literal made once in the program's data](optimizations.md#a-text-literal-is-made-once-in-the-programs-data)
+  and [a text split only to search it](optimizations.md#a-text-split-only-to-search-it-is-scanned-in-place): a text
   nothing writes keeps its bytes for the whole run.
 - **Falls back**: every literal is made on each evaluation and every split is made, as before. A literal that starts
   a local the function writes into is made on each evaluation in a program where the rule holds.
 - **Lives in**: `high_optimization_passes/constant_texts/written_texts.spite`, embedded.
 - **Checked by**: tests/constant_texts (counts with `--debug-memory`, and literals appended to and kept). Since
   D4090 no public function of `String` writes into a text, so only the library and a program reopening `String`
-  write one in place; text a program builds (`text = "{text}!"`) is [appended in place](OPTIMIZATIONS.md#text-appended-to-itself-grows-in-place).
+  write one in place; text a program builds (`text = "{text}!"`) is [appended in place](optimizations.md#text-appended-to-itself-grows-in-place).
 
 ### A text that only ever holds constant texts is compared by its address
 
@@ -1739,7 +1739,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   same object, gives up on comparing a copy whose words changed, and writes a copy it answers as the literal's
   address, so a folded call keeps the identity too.
 - **Buys**: [a text that only ever holds constant texts is compared by its
-  address](OPTIMIZATIONS.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address)
+  address](optimizations.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address)
   (`Call.compares_constant_texts`).
 - **Falls back**: the call to `String.equals`, as before; so does every marked call of a program whose texts are not
   held whole, which the lowering checks.
@@ -1760,7 +1760,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   its key type is `String`, and no function of the class is taken as a value or fills a shape. Calls the class makes
   on itself are not counted: they hand on keys its callers handed it.
 - **Buys**: [a dictionary whose keys only ever hold constant texts hashes their
-  addresses](OPTIMIZATIONS.md#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses)
+  addresses](optimizations.md#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses)
   (`Call.hashes_constant_texts` on the class's `_text_hash` call, `Call.compares_constant_keys` on its `_same_text`
   call).
 - **Falls back**: the class hashes and compares bytes, as before; so does a program whose texts are not held whole.
@@ -1783,7 +1783,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   before, and a test for being held once (`_ready_to_grow`) sees a count far from one. Which functions answer only
   constants is worked out over the whole program until nothing changes; none is under `--hot-reload`, where a
   function can be replaced.
-- **Buys**: [a data constant is never counted](OPTIMIZATIONS.md#a-data-constant-is-never-counted): no retain and no
+- **Buys**: [a data constant is never counted](optimizations.md#a-data-constant-is-never-counted): no retain and no
   release on such a register, so no locked count update on a constant, the count words every thread would share.
 - **Falls back**: a register written once by anything else (a load, a parameter, an unknown call) is counted as
   before, even when it holds a constant at run time; a holder that lets go of a constant it was handed uncounted
@@ -1803,7 +1803,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   compares two of them by address, and the generator lays out the place and call tables after the code is written,
   so a reader of either label reads the same bytes through either address. The place and call tables hold each
   distinct text once by construction: an entry says where its text is, and the crash report follows it.
-- **Buys**: [each text a crash report reads is written once](OPTIMIZATIONS.md#each-text-a-crash-report-reads-is-written-once):
+- **Buys**: [each text a crash report reads is written once](optimizations.md#each-text-a-crash-report-reads-is-written-once):
   the compiler's own `.rdata` went from 313.7 MB to 44.6 MB.
 - **Falls back**: a label whose bytes are not a text (a decimal, the cycle table), one an address is filled into, and
   every label of a hot-reload build keep their own offset.
@@ -1828,7 +1828,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   literals living in the program's data, so the rule runs only where [a text is written only while nothing else
   holds it](#a-text-is-written-only-while-nothing-else-holds-it).
 - **Buys**: [an interpolation only compared is compared in
-  place](OPTIMIZATIONS.md#an-interpolation-only-compared-is-compared-in-place): no text is made for it.
+  place](optimizations.md#an-interpolation-only-compared-is-compared-in-place): no text is made for it.
 - **Falls back**: the interpolation is made and compared, as before.
 - **Lives in**: `high_optimization_passes/constant_texts/compared_joins.spite`, embedded; the comparisons are
   written by `piece_forms.spite`.
@@ -1840,7 +1840,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: partly built (D991).
 - **Rule**: a local list made by a literal or `List<T>()` and filled at its own level, then only read, lives in the
   frame; a variadic list its callee only reads lives in the caller's frame
-  ([functions_and_operators.md](../spite_documentation/functions_and_operators.md)).
+  ([functions_and_operators.md](../../documentation/functions_and_operators.md)).
 - **Buys**: no allocation.
 - **Missing**: variadic lists; lists of objects or texts; reads other than `count()` and `[]`; constant data.
 - **Falls back**: a heap list.
@@ -1855,10 +1855,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### A list its callee only walks is never made
 
-- **Status**: built for literal lists of at most 8 items (spite_compiler#486).
+- **Status**: built for literal lists of at most 8 items (mortaro/spite#486).
 - **Rule**: a list made, filled with plain values and read only by one call, whose callee's whole body is
   `parameter.each(walker)` with a walker of the callee's own class, is the callee's copy taking the items, each walk
-  one call per item in order ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-list-made-only-to-be-walked-is-never-made)).
+  one call per item in order ([optimizations.md](optimizations.md#a-list-made-only-to-be-walked-is-never-made)).
 - **Why it holds**: the list is fresh and no other name reaches it, so the walker cannot change it; `each` reads its
   items in order and calls the walker once for each; the callee keeps, answers and hands on nothing of the list. The
   copy shows the callee's place, so a crash report names the same frames.
@@ -1874,7 +1874,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 - **Status**: partly built (only through inlining and known closures, D1043).
 - **Rule**: a function value passed to a function whose every mention of it is a call lives in the caller's frame,
-  uncounted ([functions_and_operators.md](../spite_documentation/functions_and_operators.md)).
+  uncounted ([functions_and_operators.md](../../documentation/functions_and_operators.md)).
 - **Missing**: the "only calls it" proof over the callee, so a callee not inlined gets a counted heap value.
 - **Falls back**: a heap function value with a counted receiver.
 - **Lives in**: indirectly, `compile_time_evaluation/partial_evaluation.spite` (an optimisation, which calls a
@@ -1886,7 +1886,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 - **Status**: built (D1251).
 - **Rule**: a back reference (the attribute of a cycle the compiler picks to hold no count,
-  [memory.md](../spite_documentation/memory.md)) answers `null` once its object is freed, and a read of it holds its
+  [memory.md](../../documentation/memory.md)) answers `null` once its object is freed, and a read of it holds its
   object for as long as the value read is used, so `child.parent.leave()` whose body lets the parent's owner go
   still runs on a live parent, and frees it when the call returns.
 - **How**: the read calls `_back_counted`, which answers `null` when the object's count is zero and otherwise
@@ -1909,7 +1909,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 - **Status**: partly built (D759, D1396, D2525, D2526, D2580, D2609, D2746 to confirm).
 - **Rule**: an attribute `a: T?` of a class `C` holds no count when one function both sets `c.a = t` and stores `c`
-  into `t`'s attribute `f`, which holds a `C` ([memory.md](../spite_documentation/memory.md)); never from the class
+  into `t`'s attribute `f`, which holds a `C` ([memory.md](../../documentation/memory.md)); never from the class
   graph alone, since taking an owning reference for a back one would free an object the program still holds. When
   a function makes `t` and links it this way (`leaf = Leaf(this)`), the made object is the one that points back, so
   `a` keeps its count whatever `f` is: a `f` that cannot be null (`var tree: Tree`) keeps its count too, and the
@@ -1938,7 +1938,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   receiver is not followed (D2525). A function's own stores
   include those of the program functions it calls, followed to a fixed point: one round over the program, then
   rounds over only the callers of a function whose summary grew, until none grows, so a link made any number of
-  calls down counts (D1663, D1818, spite_compiler#26, #495). A partial reading is never used: a link found only in a later
+  calls down counts (D1663, D1818, mortaro/spite#26, #495). A partial reading is never used: a link found only in a later
   round can decide that an attribute pointing both ways keeps its counts. An object a function makes is named by that function and its place
   in it (`#Team:sign:1`), the same on every reading, so a summary read again is equal. A summary keeps each store
   once, however many parts its keys have (`box.inner.deeper.deepest.first.beta`, #618). The functions are grouped
@@ -2043,7 +2043,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   (`is_new_in`). Each was a pass over every store of the function for every store, so a function whose calls
   expand into many stores paid their square: the compiler's own source spent about 35 s there, which a `--check`
   pays once anything asks whether an attribute holds no count while building (a deep copy through a table does,
-  spite_compiler#653's `--desugar`), and every `--build` pays at layout. Each question now looks its stores up by
+  mortaro/spite#653's `--desugar`), and every `--build` pays at layout. Each question now looks its stores up by
   their ends: a function's stores by holder and value, the earlier stores by holder, attribute and value, a
   summary's and a reading's folded stores by holder, attribute and value. Every store found is checked with the
   same comparison as before, and each list keeps the order its stores were written in, so the links, closing slots
@@ -2058,7 +2058,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Rule**: a back attribute that cannot be null (`var parent: Parent` in `Child`, set from `Child(name, this)`, the
   children kept in `Parent`'s `List<Child>`) holds no count when the compiler proves that no child outlives its
   owner: every child is made by its owner, kept only in its owner's list, and every read of one, in any function, ends
-  while its owner is still held ([memory.md](../spite_documentation/memory.md#a-parent-that-cannot-be-null)). The
+  while its owner is still held ([memory.md](../../documentation/memory.md#a-parent-that-cannot-be-null)). The
   owner is then freed when its last other holder goes: its `drop()` runs, then the list is let go and each child's
   `drop()` runs, in the list's order. Where the proof does not hold, the attribute keeps its count and the pair leaks,
   which `--debug-memory` names at exit; a child is never freed early.
@@ -2111,7 +2111,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `this.f`, one of `C`'s own functions, and kept only in `C`'s own attributes holds its owner without a count, so
   `C` holding the callback and the callback holding `C` is no cycle: `C` is freed when its last other holder goes,
   its `drop()` runs (and tells C to stop) while the callback is alive, and then the callback is released with `C`'s
-  attributes ([foreign_libraries.md](../spite_documentation/foreign_libraries.md#calling-back-into-spite)). A
+  attributes ([foreign_libraries.md](../../documentation/foreign_libraries.md#calling-back-into-spite)). A
   callback the program may also keep anywhere else keeps its count and so its owner (D232).
 - **How**: `model/kept_callbacks.spite` reads every function's written statements for such a making stored in an
   own attribute, directly or through the local it was made in, and names its site (`function key|line:column`). The
@@ -2142,7 +2142,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   second` beside `second.partner = first`) have no owner side, so no back reference can be picked. When neither leaves
   the function, the compiler clears the slot that closed the cycle (`second.partner`, the store written later) right
   before the locals holding the pair go, so the pair is freed then; that object's `drop()` sees the attribute as
-  `null` ([memory.md](../spite_documentation/memory.md#two-objects-linked-both-ways-through-one-attribute)).
+  `null` ([memory.md](../../documentation/memory.md#two-objects-linked-both-ways-through-one-attribute)).
 - **How**: `model/back_references.spite` (`note_the_closing_slots`) reads the stores of each function for two that
   close each other through the same attribute, both on objects the function makes itself. The pair counts when each
   object has one name, both names are declared once and in the same block (`model/declaration_blocks.spite`), and the
@@ -2167,7 +2167,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   (`act = null`) or handed to `subscribe`/`unsubscribe` of a standard library `List`, `Dictionary` or `Observer` the
   class holds in an attribute or gets as a parameter (`names.subscribe(act)`) anywhere in the program, it holds its owner without a count, like a ForeignCallback kept by its owner,
   so the object is freed when its last other holder goes, its `drop()` runs, and the function value is released with
-  its attributes ([functions_and_operators.md](../spite_documentation/functions_and_operators.md#functions-are-values)).
+  its attributes ([functions_and_operators.md](../../documentation/functions_and_operators.md#functions-are-values)).
   A call through the value holds the owner for the call: the value's entry counts the owner up, calls, and counts it
   down, so the owner outlives a call that lets go of its last other holder. `copy()` and `deep_copy()` of the owner bind
   the copy's value to the copy, never to the original.
@@ -2193,7 +2193,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### A function subscribed to an observer holds its owner back
 
-- **Status**: built (spite_compiler#637, #658, #659, #661, to confirm).
+- **Status**: built (mortaro/spite#637, #658, #659, #661, to confirm).
 - **Rule**: an observer never holds the object its subscribed function is bound to: `Observer.subscribe` keeps
   `_held_back(function)`, the same function on the same owner held without a count, however the value reached it
   (made where it is handed, held in a local, read from an attribute or a list, kept by another function or answered
@@ -2235,7 +2235,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### A function value its owner stores in itself holds it back
 
-- **Status**: built (spite_compiler#661, D2690 to confirm).
+- **Status**: built (mortaro/spite#661, D2690 to confirm).
 - **Rule**: a function value bound to an object and stored by a function into one of that object's own attributes
   (`act = given` in `keep(given)`, called as `keep(changed)`), or appended to a `List` the object holds in an attribute
   (`acts.append(changed)`, `acts.insert(0, changed)`), holds the object without a count, so the object is freed when
@@ -2269,7 +2269,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 `function_waits`, `function_writes_parameter` and `is_stateful` asked of a class the compiler knows are late answers:
 they depend on every built body (D673). An `if` whose condition asks one builds only the branch the answer keeps, as
-`has_function` and `argument_count` already do (D4800, D4875, spite_compiler#165 and #166), so a branch that can never run
+`has_function` and `argument_count` already do (D4800, D4875, mortaro/spite#165 and #166), so a branch that can never run
 for a class need not compile for it. `$kind.is_stateful` is folded where it is read, to the same answer the class
 object's fill gives.
 
@@ -2285,7 +2285,7 @@ object's fill gives.
 
 ### A function taken only as a replaced default is never compared
 
-- **Status**: built (spite_compiler#717, D3600 to confirm).
+- **Status**: built (mortaro/spite#717, D3600 to confirm).
 - **Rule**: a function taken as a value only as the default of attributes of its own class (`var _called:
   Spite.Function<Nothing> = _not_made`), bound to the object being made, never exists while the program runs when every
   object of the class that runs its defaults is made by a constructor that writes the attribute first. The defaults
@@ -2298,7 +2298,7 @@ object's fill gives.
   owner's `equals` is not built for them.
 - **Buys**: the comparers name only functions that can reach them. `Spite.Function`'s `_not_made` made
   `Spite.Function.equals` and through it `Spite.FunctionDeclaration.equals`, which read every reflection field, so
-  [unread fields](OPTIMIZATIONS.md#a-reflection-field-nothing-reads-has-no-slot) kept them all.
+  [unread fields](optimizations.md#a-reflection-field-nothing-reads-has-no-slot) kept them all.
 - **Falls back**: any other taking of the function, any other making of the class (a copy, an object made without a
   constructor, a constructor that reads `this` or returns before the write), and a `--repl`, `--repl-port`,
   `--hot-reload` or `--development` build keep it a candidate.
@@ -2311,7 +2311,7 @@ object's fill gives.
 
 ### A function value is compared only with the functions that flow to the comparison
 
-- **Status**: built (spite_compiler#723, D3730 to confirm).
+- **Status**: built (mortaro/spite#723, D3730 to confirm).
 - **Rule**: a function-value comparer, hash or holder (`same_function_and_owner_*`, `hash_of_function_and_owner_*`,
   `held_form_*`, `own_held_form_*`) gets a branch only for the functions that can reach its first parameter, by
   [the flow over the whole built program](#a-call-through-a-function-value-reaches-what-flows-into-it): where each
@@ -2365,7 +2365,7 @@ object's fill gives.
 - **Status**: built (D488, D724, D1252, D1397, D1754, D2545).
 - **Rule**: every deep copy makes one new object per original object, so what the original reaches twice (two
   attributes, a list and an attribute, a union, a cycle, a back reference) is one object in the copy
-  ([memory.md](../spite_documentation/memory.md)). A class is copied through a table made for the call unless the
+  ([memory.md](../../documentation/memory.md)). A class is copied through a table made for the call unless the
   proof below shows that nothing its copy reaches can be reached twice.
 - **Proof that drops the table**: for a class with no `deep_copy()` of its own, worked out per program from its
   monomorphised classes. It holds when the class cannot reach itself (no cycle, no back reference, no `type`
@@ -2446,7 +2446,7 @@ refuses nothing (D1781).
 
 - **Status**: built.
 - **Rule**: an attribute path from `this` or a held name whose callee may assign none of its attributes is passed
-  uncounted; see `OPTIMIZATIONS.md`.
+  uncounted; see `optimizations.md`.
 - **Falls back**: counted before the call and let go after.
 - **Lives in**: the lowering, `calls.spite` (`is_a_steady_attribute`), `high_intermediary_representation/assignments.spite`
   (`may_assign`).
@@ -2554,7 +2554,7 @@ refuses nothing (D1781).
   holds exactly those objects, in the order the setup made them, whenever a function of the object runs after its
   setup.
 - **Buys**: a loop over the list that calls through the list's `type` calls each item's function directly
-  ([a walk over a list its setup filled calls each item directly](OPTIMIZATIONS.md#a-walk-over-a-list-its-setup-filled-calls-each-item-directly)).
+  ([a walk over a list its setup filled calls each item directly](optimizations.md#a-walk-over-a-list-its-setup-filled-calls-each-item-directly)).
 - **Falls back**: the loop as written; nothing is refused.
 - **Lives in**: the proof `proofs/setup_lists`, a speed proof run after the acceptance proofs; it records each walk it
   proves (`HighProgram.setup_list_walks`) for `high_optimization_passes/setup_list_calls`.
@@ -2576,7 +2576,7 @@ refuses nothing (D1781).
   class, or the items of the lists and dictionaries of a place. Assigning, passing, answering, putting a list into
   another list or a dictionary and reading it back join two places into one family, and the items of joined lists
   are joined too. A family is used only as a set when it is searched (`contains`, `index_of`, or a
-  [search loop](OPTIMIZATIONS.md#a-search-loop-over-such-a-list-is-one-lookup)), when no call writes it but `append`
+  [search loop](optimizations.md#a-search-loop-over-such-a-list-is-one-lookup)), when no call writes it but `append`
   and `truncate` (any other function of `List` that writes, and any the proof does not name, marks the family written; `==`, the
   `equals` a list or a dictionary is given, only reads both), when none
   of its lists reaches code the proof does not follow (a foreign call, a function value, a call through a `type` that
@@ -2610,7 +2610,7 @@ refuses nothing (D1781).
   index its searches write are the band's own (D2290). Everything else that runs at once still counts: overlapped
   work, a frame loop, a band of `list.each_f()`, a starter until its join, a `drop`, a function value, and what a
   band reaches only through a block that ends the program, which its proof does not study.
-- **Buys**: [a list used as a set keeps a hash index](OPTIMIZATIONS.md#a-list-used-as-a-set-keeps-a-hash-index): it
+- **Buys**: [a list used as a set keeps a hash index](optimizations.md#a-list-used-as-a-set-keeps-a-hash-index): it
   marks each `contains`, `index_of`, `append` and `truncate` of the family (`Call.is_on_a_set`) and each search loop
   over it (`While.searches_a_set`). A `truncate` writes the index like a search does, so code run at once that
   truncates the family keeps it plain too (D4271).
@@ -2634,7 +2634,7 @@ refuses nothing (D1781).
 
 ### A list used only as a queue
 
-- **Status**: built (spite_compiler#828).
+- **Status**: built (mortaro/spite#828).
 - **Rule**: the walk of [a list used only as a set](#a-list-used-only-as-a-set), with its families of places, also
   notes how each family is called. A family is used only as a queue when some call takes from its front
   (`remove_first`), when every call on its lists is `append`, `count`, `is_empty`, `remove_first`, `first`,
@@ -2647,7 +2647,7 @@ refuses nothing (D1781).
   takes from it, clears it or appends to it (what runs at once is the set proof's; a list a band's pass made
   itself does not count, as for sets). Reading from code run at once is left to the rule that already holds for
   the plain list.
-- **Buys**: [a list used as a queue keeps where it starts](OPTIMIZATIONS.md#a-list-used-as-a-queue-keeps-where-it-starts):
+- **Buys**: [a list used as a queue keeps where it starts](optimizations.md#a-list-used-as-a-queue-keeps-where-it-starts):
   it marks each `count`, `is_empty`, `remove_first`, `first`, `get_at` and `clear` of the family
   (`Call.is_on_a_queue`). `append` is not marked: it writes past the last item, as written.
 - **Falls back**: the list as written, each `remove_first` moving every item behind it; nothing is refused.
@@ -2658,7 +2658,7 @@ refuses nothing (D1781).
 
 ### A list used only as a priority queue
 
-- **Status**: built (spite_compiler#900, spite_compiler#976).
+- **Status**: built (mortaro/spite#900, mortaro/spite#976).
 - **Rule**: the walk of [a list used only as a set](#a-list-used-only-as-a-set), with its families of places, also
   looks for a take of the smallest: declarations of `chosen = 0` and a counter from `0` or `1` (and, when the key
   is kept in a name, of items read at `0` or `chosen`, crashes on them and the kept key read from one of them),
@@ -2683,7 +2683,7 @@ refuses nothing (D1781).
   each attribute the key reads is one of the first writes of a constructor of its class to its own `this`, from a
   value that does not read `this`, and no write through a shape names it. A steady key cannot change while its
   item is in a list.
-- **Buys**: [a list used as a priority queue is kept as a heap](OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap):
+- **Buys**: [a list used as a priority queue is kept as a heap](optimizations.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap):
   it marks the loop of each take (`While.takes_the_smallest`) and each `append`, `clear` and taking `remove_at`
   of the family with its key (`Call.smallest_by`).
 - **Falls back**: the list as written, each take walking every item; nothing is refused. A key that can be `nan`
@@ -2699,7 +2699,7 @@ refuses nothing (D1781).
 
 ### A dictionary used only as a priority queue
 
-- **Status**: built (spite_compiler#976).
+- **Status**: built (mortaro/spite#976).
 - **Rule**: the same walk looks for a take of the smallest entry: declarations of `nodes = dictionary.keys()`,
   `best = nodes[0]`, a counter from `0` or `1`, optionally a kept value `best_value = dictionary[best]`, and crashes
   on them, then `while counter < nodes.count()` whose body reads `nodes[counter]` into a name, the dictionary at
@@ -2712,7 +2712,7 @@ refuses nothing (D1781).
   on it compares the same way and every other call on it is `get_at`, `set_at`, `contains`, `count`, `is_empty`,
   `remove_at` or `clear` (`keys`, `values`, `each`, `copy` and the others read the entries in order), and when
   none of them is tainted, held as an item or written from code run at once.
-- **Buys**: [a dictionary used as a priority queue is kept as a heap](OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap):
+- **Buys**: [a dictionary used as a priority queue is kept as a heap](optimizations.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap):
   the loop is marked as for a list, and each `get_at`, `set_at`, `remove_at` and `clear` of the family carries its
   order.
 - **Falls back**: the dictionary as written; nothing is refused.
@@ -2722,12 +2722,12 @@ refuses nothing (D1781).
 
 ## Threads and locks
 
-The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, for the counts,
-[memory.md](../spite_documentation/memory.md).
+The rules are in [concurrency.md](../../documentation/concurrency.md) and, for the counts,
+[memory.md](../../documentation/memory.md).
 
 ### Calls that share nothing written
 
-- **Status**: partly built (spite_compiler#218).
+- **Status**: partly built (mortaro/spite#218).
 - **Rule**: in a straight run of declarations `var name = receiver.function(arguments)`, a call is quiet work when
   its receiver is `this` or an attribute of `this`, its arguments and answer are numbers, and its function, through
   every function it calls, belongs to an ordinary class of the program or to the entry class (no singleton), takes
@@ -2741,10 +2741,10 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   see the other, since neither writes anything another reads. The proof marks each quiet declaration
   (`Declare.is_quiet_work`) and each that stands apart from the whole run before it
   (`Declare.stands_apart_from_the_run_before`).
-- **Buys**: [independent calls in a row run at once](OPTIMIZATIONS.md#independent-calls-in-a-row-run-at-once).
+- **Buys**: [independent calls in a row run at once](optimizations.md#independent-calls-in-a-row-run-at-once).
 - **Missing**: every other kind of statement (calls answering nothing, attribute and list writes kept apart, output
   kept in order, statements that are not side by side) and work found by the data it touches rather than by call
-  (spite_compiler#242).
+  (mortaro/spite#242).
 - **Falls back**: the calls run in order, as written.
 - **Lives in**: the speed proof `proofs/independent_work`, registered among the high passes right after
   `banded_loops`; the high pass `overlapped_work` right after it only acts on its marks.
@@ -2765,13 +2765,13 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Falls back**: the loop in order.
 - **Lives in**: embedded, the high pass `high_optimization_passes/banded_loops` (`pass_weights.spite`).
 - **Checked by**: tests/band_passes, tests/banded_pass_halts (a pass that halts prints what came before the loop
-  and nothing after it, as running in order does, spite_compiler#222).
+  and nothing after it, as running in order does, mortaro/spite#222).
 
 ### A pass whose inputs did not change is skipped in a fixed-point loop
 
-- **Status**: built (spite_compiler#421): the five obligations below are proved, the optimisation report names the
+- **Status**: built (mortaro/spite#421): the five obligations below are proved, the optimisation report names the
   first that fails for each loop, and a production build runs each loop that meets them as a
-  [worklist](OPTIMIZATIONS.md#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed).
+  [worklist](optimizations.md#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed).
 - **Rule**: in `changed = true; while changed { changed = false; list.each(f) }` (`f` a function of the loop's class,
   taken on `this`), the pass `f(item)` is skipped when nothing it reads has changed since its last run, and every
   other pass runs in list order, so writes and their order stay as written: a skipped pass would read the same
@@ -2809,7 +2809,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 ### A key a pass reads under is one it listed
 
-- **Status**: built (spite_compiler#421), for the report.
+- **Status**: built (mortaro/spite#421), for the report.
 - **Rule**: state other passes read (an attribute a pass reads through `contains` outside the test before an
   `append`, or an entry of a `Dictionary` it reads) is read only under the pass's own item (an attribute every pass
   sets to its item first, or the item itself) or under a key the pass has listed by then: an `append` to the entry
@@ -2848,7 +2848,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 ### A pass adds new items only before a fixed-point loop
 
-- **Status**: built (spite_compiler#421), for the report.
+- **Status**: built (mortaro/spite#421), for the report.
 - **Rule**: an `append` to the list the function drains before the loop
   (`while not waiting.is_empty() { key = waiting.remove_last(); if not list.contains(key) { list.append(key); f(key) } }`)
   sits under `if not list.contains(key) and ...` with the rest of the condition reading only what the loop does
@@ -2860,7 +2860,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 ### A pass changes what others read only through its own entries
 
-- **Status**: built (spite_compiler#421), for the report.
+- **Status**: built (mortaro/spite#421), for the report.
 - **Rule**: every attribute the passes write ([whether a function writes a parameter](#whether-a-function-writes-a-parameter))
   is scratch or put back (3), the loop's flag, or loop state written only as: an `append` under
   `if not same.contains(value)` (or after `fallback not same.contains(value)`), a new list stored into a
@@ -2881,7 +2881,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 ### A one-entry memo answers by its key alone
 
-- **Status**: missing (spite_compiler#421).
+- **Status**: missing (mortaro/spite#421).
 - **Rule**: a pair of attributes `key` and `answer` used only as `if key != asked { answer = made_from(...); key = asked }`
   is a memo: reading it is not a read of loop state, and writing it is not a change, when what fills `answer`
   reads only state the loop does not write and values the caller names by `asked` (in `Holders.keys_of`,
@@ -2892,7 +2892,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 ### State every pass writes before reading is dead after a fixed-point loop
 
-- **Status**: built (spite_compiler#421), for the report: `proofs/fixpoint_loops/scratch.spite`. An attribute every
+- **Status**: built (mortaro/spite#421), for the report: `proofs/fixpoint_loops/scratch.spite`. An attribute every
   pass writes only between `var saved = this.name` and `this.name = saved`, with no return between, is put back.
 - **Rule**: an attribute every path of a pass writes before it reads it (`ExactSums.local_wholes`, `is_local`,
   `current`, `Operands.defines`; `Facts.current_key`, `aliases`, `held_locals`, `moved_locals`) carries nothing from
@@ -2907,7 +2907,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 ### Passes that write only what they alone reach
 
-- **Status**: partly built (spite_compiler#411).
+- **Status**: partly built (mortaro/spite#411).
 - **Rule**: a pass of `list.each_f()` that the number rule above refuses still runs in bands when every value it
   handles, through every function it calls (the library's included) and every constructor and attribute defaults
   of what it makes, has a known origin, and it writes only through values that are its own. A value is made in the
@@ -2939,11 +2939,11 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   A `contains` of a shared list stays a read: [a list used only as a set](#a-list-used-only-as-a-set) keeps no
   index for a list that code run at once searches, unless the pass made that list itself. In a loop over a list's
   positions the pass may also write its own slot of the walked list, and, for a [walk given a named
-  function](OPTIMIZATIONS.md#a-walk-given-a-named-function-runs-in-bands) that is a `map`, its own slot of the
+  function](optimizations.md#a-walk-given-a-named-function-runs-in-bands) that is a `map`, its own slot of the
   answer list the compiler made just before the loop (`set_at` at the counter): no other code holds that list yet.
-- **Buys**: [bands](OPTIMIZATIONS.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) for a pass that
+- **Buys**: [bands](optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) for a pass that
   makes objects, lists and texts per element and writes any attribute of its element.
-- **Missing** (spite_compiler#411): writes through objects the element alone reaches (a run-time walk that every
+- **Missing** (mortaro/spite#411): writes through objects the element alone reaches (a run-time walk that every
   one is held once), function values, the compiler's
   own form of a loop over a list's positions that hands each item to a fresh worker and writes its answer back
   to the item's slot, and appends to shared lists joined in item order.
@@ -2951,7 +2951,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   proof refuses is listed by `--optimization-report` under "Loops run in order", with the first thing that refused
   it and the function it was in (and the program's own function that reached it, when that one is the library's).
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite`, tried by the high pass `banded_loops` (and by `position_loops.spite` for a loop over positions)
-  when `pass_weights.spite` refuses; the pass is weighed as [calls in a row](OPTIMIZATIONS.md#independent-calls-in-a-row-run-at-once)
+  when `pass_weights.spite` refuses; the pass is weighed as [calls in a row](optimizations.md#independent-calls-in-a-row-run-at-once)
   weigh theirs (`overlapped_work/work_weights.spite`), every function it reaches included.
 - **Checked by**: tests/band_passes_that_make_objects, tests/loops_run_in_order_reported (the report names a
   pass's fallback and a write into a list the pass does not own), tests/band_passes_read_each_others_texts,
@@ -2976,7 +2976,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   objects the pass made (`Writes.fresh_classes`), less every class a value the pass did not make, or a write
   through its item, can reach (`Writes.held_types`, followed through attributes, list items, union members and
   shape fillers); a block that only ends the program counts every class it names.
-- **Buys**: [plain counts](OPTIMIZATIONS.md#plain-counts-where-no-other-thread-counts-a-class) for every other
+- **Buys**: [plain counts](optimizations.md#plain-counts-where-no-other-thread-counts-a-class) for every other
   class whose objects' class is known where they are counted.
 - **Falls back**: an atomic count wherever the class is not known while compiling, or another thread may count it.
 - **Lives in**: `proofs/no_thread_counts`, registered among the high passes right after `singleton_locks`, whose
@@ -3004,7 +3004,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   call, function address and thread start it wrote; a function counted plainly that one of those reaches is
   counted atomically again, and so on from it, so a call the lowering adds that the walk did not see never runs a
   plain count beside another thread. A band's `<key>$logged` copy
-  ([a call that only changes a singleton waits for the join](OPTIMIZATIONS.md#a-call-that-only-changes-a-singleton-waits-for-the-join))
+  ([a call that only changes a singleton waits for the join](optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join))
   never counts alone, whatever its function's mark: only bands call it, and they run at once.
   A function both kinds of code call is written twice: from every function that runs alone (and `_start`, which
   runs before any thread), each direct call the generator writes to a function that does not run alone reaches a
@@ -3013,10 +3013,10 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   `_pool_submit` or a thread start), a resumable step and the end of a thread get no copy: the code that calls them
   runs alone again once they answer. A function value always points to the copy with locked counts, and a stop's
   words name the function as written.
-- **Buys**: [plain counts in code no other thread runs](OPTIMIZATIONS.md#a-function-only-one-thread-runs-counts-plainly).
+- **Buys**: [plain counts in code no other thread runs](optimizations.md#a-function-only-one-thread-runs-counts-plainly).
 - **Missing**: inside a band, an object made and let go there, or held once through its item, still counts
   atomically unless its class does not reach another thread
-  ([a class only a band's passes make](OPTIMIZATIONS.md#a-class-only-a-bands-passes-make-is-counted-plainly)).
+  ([a class only a band's passes make](optimizations.md#a-class-only-a-bands-passes-make-is-counted-plainly)).
 - **Falls back**: the counts of [no other thread counts a class](#no-other-thread-counts-a-class).
 - **Lives in**: the proof `proofs/alone_counts`, registered last among the high passes, which marks
   `HighFunction.runs_alone`; the lowering (`counting.spite`) counts plainly where `FunctionLoweringState.counts_alone`
@@ -3043,9 +3043,9 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   no buffer's bytes, in its statements or in what they call), nothing of it outlives its block, and nothing in the
   program asks a copied class which object it is (`===`, `!==` or another comparison of addresses; the
   `equals` a class is given compares attributes and is not read for this); the copied classes have no `drop()`, no back reference and no
-  cycle ([memory.md](https://github.com/Spite-Language/spite_documentation/blob/master/memory.md)).
+  cycle ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)).
 - **Buys**: the copy is the original, counted once more: no object is made and none let go
-  ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-deep-copy-nothing-changes-is-the-original)).
+  ([optimizations.md](optimizations.md#a-deep-copy-nothing-changes-is-the-original)).
 - **Falls back**: the copy, as written: a write anywhere while it lives, a call whose effects are not known, a copy
   kept or answered, a comparison of a copied class anywhere, threads, work or callbacks, an interactive build.
   Nothing is an error, and nothing changes in what the program prints.
@@ -3061,9 +3061,9 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   everything it calls, a write of the chained list's class: its slots (`_write_value`, `_forget_value`), its growth or
   any of its attributes (`_length` among them). The writes are those `HighIntermediaryRepresentation.Assignments`
   gathers, keyed by class, so a member that writes any list of that class counts. A member read as an attribute writes
-  nothing (spite_compiler#240).
+  nothing (mortaro/spite#240).
 - **Buys**: the chain runs as one loop over the first list read in place
-  ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-chain-of-filter_-steps-runs-as-one-loop)).
+  ([optimizations.md](optimizations.md#a-chain-of-filter_-steps-runs-as-one-loop)).
 - **Falls back**: each step on its own copy, as written, and the optimisation report lists the chain under "Chains run
   step by step" naming the member. Nothing is an error, and the output is the step-by-step output.
 - **Lives in**: `proofs/chains_leave_their_list`, asked by the high pass `fused_chains` for each chain it would fuse;
@@ -3108,7 +3108,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 ### A pass that writes its own object first gets a copy per band
 
-- **Status**: built for loops over a list's positions (spite_compiler#788, D4902).
+- **Status**: built for loops over a list's positions (mortaro/spite#788, D4902).
 - **Rule**: a pass may write attributes of the object whose function holds the loop (its own object, not a
   singleton) when every attribute it writes there is written before it is read on every path through a pass,
   following calls on the same object. When the loop splits into bands, each band works on a copy of the object: a
@@ -3136,7 +3136,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 ### A shape is a call to each class that fills it
 
-- **Status**: built for the band proof (spite_compiler#860 box 3, train nr6, D4882).
+- **Status**: built for the band proof (mortaro/spite#860 box 3, train nr6, D4882).
 - **Rule**: the program is whole, so every class that fills a shape is known (`ProgramModel.fillers_of`, the list the
   lowering dispatches over). A call through a shape is studied as a call of that member on each filling class, with
   the receiver's and the arguments' origins, and its answer joins theirs; a class that fills the member with an
@@ -3154,7 +3154,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 ### A singleton that remembers answers is read under its lock
 
-- **Status**: built for the band proof (spite_compiler#788, D4909), the lock form.
+- **Status**: built for the band proof (mortaro/spite#788, D4909), the lock form.
 - **Rule**: a pass may call a function of a singleton that remembers answers: one with a cache, a list or dictionary
   attribute that only the singleton's own functions make and use, and only by key (`get_at`, `set_at`, `contains`,
   `append`, each given a parameter of the function it is in). The function, through what it calls, is studied as a
@@ -3178,7 +3178,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 ### A list the function made is appended to by chunks
 
-- **Status**: built for loops over a list's positions (spite_compiler#788, D4911).
+- **Status**: built for loops over a list's positions (mortaro/spite#788, D4911).
 - **Rule**: a pass may append to a list held by a local of the function around the loop when that local is declared
   once, made there with no arguments and never assigned again, every read of it in the function is the receiver of
   one of the list's own functions other than `subscribe` (so it is never handed anywhere), and every read of it in
@@ -3200,7 +3200,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 ### A call that only changes a singleton waits for the join
 
-- **Status**: built for calls from bands (spite_compiler#441, D2210, D2211).
+- **Status**: built for calls from bands (mortaro/spite#441, D2210, D2211).
 - **Rule**: in a pass the band proof studies, a call is written down instead of made when its receiver is a singleton
   made with no arguments, its function answers nothing and is not a constructor, and each of its arguments (at most two)
   is a text written in the source, a whole number, a `Boolean` or an enum, and everything the function writes, through
@@ -3222,7 +3222,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   write the call down; every function a band can reach the call from is copied, reading the lowered calls, with a call
   through a function value taken to reach every function made a value, whose value made in a copy names the copy. Code
   outside bands is lowered as written.
-- **Buys**: [bands for passes that take fallbacks](OPTIMIZATIONS.md#a-call-that-only-changes-a-singleton-waits-for-the-join),
+- **Buys**: [bands for passes that take fallbacks](optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join),
   and no lock for a singleton only bands reach this way: the walk of [which singletons another thread
   reaches](#which-singletons-another-thread-reaches) stops at such a function from a band, after every other start
   is walked whole.
@@ -3306,7 +3306,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 - **Status**: built.
 - **Rule**: a write to a local only this function holds, never read after it, is refused
-  ([failure.md](../spite_documentation/failure.md#nothing-fails-silently)). The local holds a constructor's result,
+  ([failure.md](../../documentation/failure.md#nothing-fails-silently)). The local holds a constructor's result,
   a copy, or the answer of a function (its own class's, `this`'s or another object's, through any number of calls) whose
   every `return` is such a result or a local made so that it only reads or writes through; the last whole
   assignment before the write (`made = Tally()`) says what it holds. A write inside a branch of an `if` or a
@@ -3327,7 +3327,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 - **Status**: built.
 - **Rule**: a local read from a list item, then assigned as its last mention, is refused: the list still holds the
-  old item ([memory.md](../spite_documentation/memory.md#a-name-read-from-a-list-names-the-item-until-you-assign-it)).
+  old item ([memory.md](../../documentation/memory.md#a-name-read-from-a-list-names-the-item-until-you-assign-it)).
 - **Lives in**: the proof `proofs/lost_writes` (`check_a_replaced_item`), and
   `validators/high_intermediary_representation/lost_write`, handed whether the local still holds the item.
 - **Checked by**: conformance/replaced_items, conformance/memory_replaced_branch,
@@ -3347,7 +3347,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Status**: built.
 - **Rule**: in a loop that sleeps, a call with no arguments and no answer that can wait is started as a
   state machine of the compiler's own, unless either side writes back a value read before a wait
-  ([concurrency.md](../spite_documentation/concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame)). The study
+  ([concurrency.md](../../documentation/concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame)). The study
   leaves out every function only a constant no call passes would reach
   ([above](#a-parameter-every-call-passes-the-same-constant-is-that-constant)), in every build, so a Linux program's
   `"kernel"` opens no loader that reads a file and waits. The builder starts it once reflection is filled and every
@@ -3367,7 +3367,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 - **Status**: built.
 - **Rule**: a name, parameter or attribute only written and never read is refused
-  ([style.md](../spite_documentation/style.md#nothing-unused)). An attribute is read when a built function
+  ([style.md](../../documentation/style.md#nothing-unused)). An attribute is read when a built function
   reads it, counted for the class that owns it (every `AttributeRead` of the high representation, whatever made
   it: the program's code, a template's walk, a writer of JSON or binary, `to_debug`), so another class's attribute
   of the same name never hides it. A function no call reaches counts the same way, from the functions
@@ -3402,7 +3402,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 - **Status**: built.
 - **Rule**: a construction written as a statement of its own is refused
-  ([classes_and_files.md](../spite_documentation/classes_and_files.md#a-constructed-object-is-kept-and-used)).
+  ([classes_and_files.md](../../documentation/classes_and_files.md#a-constructed-object-is-kept-and-used)).
 - **Lives in**: `validators/abstract_syntax_tree/dropped_construction`.
 - **Checked by**: conformance/dropped_construction.
 
@@ -3410,7 +3410,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 - **Status**: built (D2792).
 - **Rule**: a `drop()` runs right before its object is freed, so it may not keep `this`
-  ([memory.md](../spite_documentation/memory.md#drop-runs-once-right-before-the-object-is-freed)). The proof follows
+  ([memory.md](../../documentation/memory.md#drop-runs-once-right-before-the-object-is-freed)). The proof follows
   `this` through the drop's body: the locals that hold it, a function value bound to it, an object made in the drop
   that holds it (a list literal or a variadic argument among them, since those are lists the drop makes), a call
   that answers it back. It refuses a store of any of these into an attribute or through a `type`, and a call or a
@@ -3430,10 +3430,10 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 ### Singletons that make each other in a circle are an error
 
-- **Status**: built (D1444; circles that read nothing allowed by spite_compiler#456).
+- **Status**: built (D1444; circles that read nothing allowed by mortaro/spite#456).
 - **Rule**: following every attribute of every singleton through the objects those attributes make, a path back to
   the start is refused when a class on its circle reads, while it is made, an attribute that closes the circle
-  ([classes_and_files.md](../spite_documentation/classes_and_files.md#singletons)). An attribute whose default
+  ([classes_and_files.md](../../documentation/classes_and_files.md#singletons)). An attribute whose default
   constructs its class links to it, and so does a literal its class is made from (`var place: Path = "home"`, a text,
   number, list or dictionary literal): "binds" for a singleton, "makes" for an ordinary object. The links are grouped
   into circles (`model/binding_circles.spite`, the strongly connected classes of `CallCycles`); a class reads a link
@@ -3456,10 +3456,10 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 ### Objects that make each other in a circle are an error
 
-- **Status**: built (spite_compiler#670).
+- **Status**: built (mortaro/spite#670).
 - **Rule**: following, from every class, the attribute defaults that construct a class and the constructor lines
   that do before its first `if`, `while`, `switch`, `return`, `fallback` or `crash`, a path back to the start is
-  refused ([classes_and_files.md](../spite_documentation/classes_and_files.md#objects-that-make-each-other-in-a-circle)),
+  refused ([classes_and_files.md](../../documentation/classes_and_files.md#objects-that-make-each-other-in-a-circle)),
   at the line that begins it in the first class the walk reaches: "'Flow' makes 'Grid', which makes 'Flow': objects
   that make each other in a circle never finish being made, ...". A link is a call named like the class it makes,
   not a preset or a one-argument conversion; a singleton ends the walk, so a circle through one is the singleton rule's.
@@ -3473,7 +3473,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 - **Status**: built.
 - **Rule**: a flag's value has its field's type, an unknown flag is refused, and an `if` around a `load` is decided
-  from Build fields and literals ([programs.md](../spite_documentation/programs.md#compile-time-settings-build)).
+  from Build fields and literals ([programs.md](../../documentation/programs.md#compile-time-settings-build)).
 - **Lives in**: `validators/command_line/known_flag`, `validators/name_resolution/settings`,
   `validators/abstract_syntax_tree/load_statement`.
 - **Checked by**: conformance/flag_value, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
@@ -3483,13 +3483,13 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 - **Status**: partly built.
 - **Rule**: a value fits a `type`, and a `$T` its constraint, on its attributes, its functions, their types and
-  not-null ([values_and_types.md](../spite_documentation/values_and_types.md#inline-types-and-duck-typing)).
+  not-null ([values_and_types.md](../../documentation/values_and_types.md#inline-types-and-duck-typing)).
 - **How**: a class passed as a `type` must have each attribute with the type's type, and each function with as many
   parameters, exactly the same parameter types (a parameter typed by the type's own name is also met by the class
-  itself, so `Integer`'s `sum(Integer)` meets `Number`; a narrower class that fits is not, spite_compiler#415) and
+  itself, so `Integer`'s `sum(Integer)` meets `Number`; a narrower class that fits is not, mortaro/spite#415) and
   the same answer (D1136), the type's own name elsewhere meaning the type, any class that fits it, never only the
-  class being checked (spite_compiler#545); a `type` given to a constrained `generic` is compared member by member
-  the same way (spite_compiler#415); while a class is judged against a
+  class being checked (mortaro/spite#545); a `type` given to a constrained `generic` is compared member by member
+  the same way (mortaro/spite#415); while a class is judged against a
   `type`, the class counts as fitting it inside the members, so a missing member is what the refusal names. A member whose type is a union is filled by the same union or by one of its classes; one whose type is a
   `type` by the same `type`, or by a class or a union whose classes each have the `type`'s members; one whose type
   is a function value by a function value with the same parameter types and answer (D1255).
@@ -3512,7 +3512,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 ### A value written through a `type` fits the attribute
 
-- **Status**: built (spite_compiler#414).
+- **Status**: built (mortaro/spite#414).
 - **Rule**: an assignment through a `type`, `keeper.pet = other`, stores a value known only as the member's type
   into the attribute of whichever class the value really is, so it can never store what that attribute does not hold.
 - **How**: a call handing a class to a function taking the `type` calls its copy for that class
@@ -3531,7 +3531,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 ### A function taking a union or a `type` is copied per argument type
 
-- **Status**: built (spite_compiler#496, #414, D2500; the standard library's and generic classes' functions,
+- **Status**: built (mortaro/spite#496, #414, D2500; the standard library's and generic classes' functions,
   constructors and variadic parameters by #507).
 - **Rule**: a call handing a class to a function whose parameter is a `union`, a `type` or a generic holding one (of
   the program, of the standard library, or of a generic class inside its copy per `$T`) calls a copy whose
@@ -3566,7 +3566,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Status**: built (D1441, D1443).
 - **Rule**: the member a template names exists and has the right kind (a Boolean for `filter_`, a number for
   `sum_`), and a passed function takes the element
-  ([collections.md](../spite_documentation/collections.md#member-templates-loops-you-do-not-write)).
+  ([collections.md](../../documentation/collections.md#member-templates-loops-you-do-not-write)).
 - **How**: on a library collection, `sum_` needs a number, `count_` a Boolean, `each_` a function, `map_` a member
   that answers something, `sort_by_` a number or a text, and `filter_`, `any_` and `all_` a Boolean, each refused at
   the call with its own text (D1142).
@@ -3586,7 +3586,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 
 - **Status**: built.
 - **Rule**: the `T` of a JSON or binary writer or reader holds no union, `type` or function value anywhere
-  ([json.md](../spite_documentation/json.md)).
+  ([json.md](../../documentation/json.md)).
 - **Lives in**: `constraints.spite` (`check_the_written_form`, judged by `validators/high_intermediary_representation/generic_constraint`), `validators/high_intermediary_representation/serializer`.
 - **Checked by**: conformance/json_unwritable, binary_writer_union, binary_object_key.
 
@@ -3595,7 +3595,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Status**: built.
 - **Rule**: numbers, Booleans, enums, text, lists of numbers, number-only `type`s and function values cross into C;
   a callback's parameters and context are checked
-  ([foreign_libraries.md](../spite_documentation/foreign_libraries.md#what-crosses)).
+  ([foreign_libraries.md](../../documentation/foreign_libraries.md#what-crosses)).
 - **Lives in**: `high_intermediary_representation/building/foreign_crossing.spite`.
 - **Checked by**: conformance/foreign_call_mistakes, foreign_call_through_parameter, foreign_callback_mistakes,
   foreign_callback_context_literal, foreign_callback_named_directly, foreign_callback_needs_singleton,
@@ -3607,7 +3607,7 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
 - **Status**: built.
 - **Rule**: a `while` a member template already says, a chain of `if`s that is a `switch`, the same call opening
   every branch, a switch that is a class test and a text that is one hole are rewritten to the short form where it
-  has one, and refused naming it otherwise ([control_flow.md](../spite_documentation/control_flow.md)).
+  has one, and refused naming it otherwise ([control_flow.md](../../documentation/control_flow.md)).
 - **Lives in**: `validators/high_intermediary_representation/template_walk` (called from `loops.spite`),
   `validators/high_intermediary_representation/switch_chain` (called from `ifs.spite`, where the compared value's
   enum is known), `validators/abstract_syntax_tree/repeated_branch_call`, `switch_cases`, `lone_hole` (run by
@@ -3638,7 +3638,7 @@ it changes only goes one way over finitely many things.
   bounds once and never forgets them, so a round that learns nothing ends (8 rounds before).
 - The dominators of [a test a dominating test made](#a-test-a-dominating-test-already-made-is-answered)
   (`proofs/dominating_tests`): a block's dominator only moves up the tree towards the first block, as in the
-  passes after lowering ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#every-loop-after-lowering-settles-with-no-round-limit)).
+  passes after lowering ([optimizations.md](optimizations.md#every-loop-after-lowering-settles-with-no-round-limit)).
   Before, past 64 rounds the proof answered nothing.
 - [A signed test](#a-counted-loop-reads-its-items-unchecked) follows a register to the one it copies while both
   are written once, and walks up from a block to the one way into it; [the range of a register](#the-range-of-a-register)
@@ -3676,9 +3676,9 @@ texts in at most 3, so the other limits never stopped a loop.
   running program's manifest holds. No file changed, added or removed answers `unchanged` before anything is
   lowered; otherwise the classes the changed files declare are the reload's changed classes
   (`HighProgram.reload_changed_classes`), and a removed file counts as changed
-  ([repl.md](https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#how-it-works)).
+  ([repl.md](https://github.com/mortaro/spite/blob/master/documentation/repl.md#how-it-works)).
 - **What it buys**: a save that changed nothing answers at once, and the generator swaps in only the functions whose
-  machine code changed (their digests, [HOT_RELOAD.md](HOT_RELOAD.md#the-parts)), so an unchanged class's functions
+  machine code changed (their digests, [hot_reload.md](hot_reload.md#the-parts)), so an unchanged class's functions
   keep the code the program runs.
 - **When it does not apply**: the whole program is still compiled to find which functions changed: compiling only
   the changed classes against the manifest's facts is to build.
@@ -3693,7 +3693,7 @@ texts in at most 3, so the other limits never stopped a loop.
   layout the reload compiled (its size, and each attribute's name, type and place). A program class is laid out from
   the running layout (a kept attribute keeps its place, a new one takes a free place within the room every object was
   made with), so a class whose size stayed the same takes the reload and `_reload_settle` moves its live objects
-  ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-moves-objects-to-new-attributes)). A class that outgrew its room, a class of
+  ([hot_reload.md](hot_reload.md#a-reload-moves-objects-to-new-attributes)). A class that outgrew its room, a class of
   the standard library whose layout changed, and a class whose generated `_live_*` tag state changed refuse the
   reload, naming the class and the attributes that are new or gone; an enum whose values change other than by new ones
   added last refuses it too, since a value the program holds keeps its number. Class ids are seeded from the manifest,

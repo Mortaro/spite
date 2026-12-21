@@ -12,7 +12,7 @@ Every text the compiler writes from a representation. A printer is a folder hold
 
 - Change what it is given.
 - Write a file: the entry writes what a printer answers, where the settings say.
-- Decide what is an error: that is a validator's ([`../ARCHITECTURE.md`](../../ARCHITECTURE.md#validators)).
+- Decide what is an error: that is a validator's ([`documentation/architecture.md`](../../documentation/architecture.md#validators)).
 
 And the other way round: no representation has a function that writes it as text. A text that is an identity
 and not something shown (the key of a type, the name of a monomorphised instance) belongs to the step that

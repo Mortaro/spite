@@ -7,4 +7,4 @@ The facts proved over the built high representation, before any optimisation.
   No proof tests the build's mode: a plan that does not run one leaves it out of its list, and the one setting a
   proof is given when made is `fixpoint_loops`' `may_build_worklists` (`build_plan/contract.md`).
 
-A proof that decides whether code is accepted hands what breaks it to a rule of `validators`; one that only makes code cheaper records its facts for a pass. `../PROOFS.md` lists them.
+A proof that decides whether code is accepted hands what breaks it to a rule of `validators`; one that only makes code cheaper records its facts for a pass. `documentation/proofs.md` lists them.

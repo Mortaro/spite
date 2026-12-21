@@ -1210,7 +1210,7 @@ spite.fallback	4b7a8666	assert_runs/assert_runs.spite:17	AssertRuns	name_at	retu
 spite.fallback	3a356b09	assert_runs/assert_runs.spite:22	AssertRuns	title_of	returned=null
 ```
 
-A loop the compiler runs as a worklist ([a fixed-point loop revisits only the passes whose inputs changed](https://github.com/Spite-Language/spite_compiler/blob/master/OPTIMIZATIONS.md#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed)) skips passes
+A loop the compiler runs as a worklist ([a fixed-point loop revisits only the passes whose inputs changed](https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed)) skips passes
 that would answer as they did before, and with them the fallbacks they would have taken again. After a round that
 skipped a pass, it writes one `spite.skipped` line naming the loop, so the trail says passes were left out there
 (a build that can be inspected or traces fallbacks runs every pass):
@@ -1318,7 +1318,7 @@ Read it left to right:
   `<program>.functions`, a file every build writes beside the executable. A fault inside a foreign call keeps its
   `foreign=` and `from=` fields and adds no function lines, and without the file only the `spite.fault` line is
   printed. A function a `--hot-reload` build swapped in is named like any other. Where functions alike were
-  [folded into one](https://github.com/Spite-Language/spite_compiler/blob/master/OPTIMIZATIONS.md#identical-functions-are-folded-into-one),
+  [folded into one](https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#identical-functions-are-folded-into-one),
   the file lists each of them, and a frame in their shared code names every one, never only the kept one:
   `spite.function<TAB>SecondFixups$defaults or FirstFixups$defaults (they share this code)`.
 

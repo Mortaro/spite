@@ -14,7 +14,7 @@ func Constants(starting_context: Context, starting_values: Values) {
     values = starting_values
 }
 
-# ../../../../../spite_documentation/reflection.md#known-while-compiling
+# ../../../../../documentation/reflection.md#known-while-compiling
 func folded(expression: Compiler.Expression): Compiler.Value? {
     switch expression {
         AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return read_of_a_known_name(expression)
@@ -60,7 +60,7 @@ func folded_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Co
     return folded_answer(call)
 }
 
-# ../../../../../spite_documentation/reflection.md#a-walk-reads-only-what-its-filter-keeps
+# ../../../../../documentation/reflection.md#a-walk-reads-only-what-its-filter-keeps
 func narrowed_first(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Compiler.Value? {
     var callee = call.callee
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
@@ -69,7 +69,7 @@ func narrowed_first(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression):
     return narrowed.first_item(call)
 }
 
-# ../../../../../spite_documentation/reflection.md#known-while-compiling
+# ../../../../../documentation/reflection.md#known-while-compiling
 func folded_end_of_a_list(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Compiler.Value? {
     var callee = call.callee
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
@@ -88,7 +88,7 @@ func folded_end_of_a_list(call: AbstractSyntaxTree.Shapes.Expressions.CallExpres
     return HighIntermediaryRepresentation.Values.Conversion(maybe, 'nullable', present, "")
 }
 
-# ../../../../../spite_documentation/reflection.md#known-while-compiling
+# ../../../../../documentation/reflection.md#known-while-compiling
 func folded_item_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Compiler.Value? {
     if names_a_class_list(index.target) {
         var narrowed = NarrowedReads(context, values, this)
@@ -135,7 +135,7 @@ func folded_item_named(
     return null
 }
 
-# ../../../../../spite_documentation/reflection.md#a-walk-reads-only-what-its-filter-keeps
+# ../../../../../documentation/reflection.md#a-walk-reads-only-what-its-filter-keeps
 func names_a_class_list(written: Compiler.Expression?): Boolean {
     fallback written
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
@@ -174,7 +174,7 @@ func number_value(number: Long): Compiler.Value {
     return HighIntermediaryRepresentation.Values.WholeNumber(integer, number, false)
 }
 
-# ../../../../../spite_documentation/reflection.md#a-fingerprint-names-a-declaration-for-good
+# ../../../../../documentation/reflection.md#a-fingerprint-names-a-declaration-for-good
 func typed_number_value(known: Model.KnownValue): Compiler.Value {
     if known.text.is_empty() {
         return number_value(known.number)
@@ -197,7 +197,7 @@ func value_of_any(known: Model.KnownValue): Compiler.Value? {
     }
 }
 
-# ../../../../../spite_documentation/reflection.md#known-while-compiling
+# ../../../../../documentation/reflection.md#known-while-compiling
 func can_be_made(known: Model.KnownValue): Boolean {
     fallback known.kind != 'function' and known.kind != 'attribute'
     return known.items.all(can_be_made)
@@ -330,7 +330,7 @@ func known_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpress
     return Model.KnownValue('number', "", number, false)
 }
 
-# ../../../../../spite_documentation/reflection.md#known-while-compiling
+# ../../../../../documentation/reflection.md#known-while-compiling
 func known_text_literal(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Model.KnownValue? {
     var zero: Long = 0
     var plain = values.plain_text_of(literal)
@@ -391,7 +391,7 @@ func known_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     return member_of_a_class(described.text, name)
 }
 
-# ../../../../../spite_documentation/reflection.md#known-while-compiling
+# ../../../../../documentation/reflection.md#known-while-compiling
 func known_walked_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
     var function = context.current_function
     var binding = function.binding_or_empty()
@@ -407,7 +407,7 @@ func known_walked_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpre
     return reflected('text', binding.member)
 }
 
-# ../../../../../spite_documentation/reflection.md#known-while-compiling
+# ../../../../../documentation/reflection.md#known-while-compiling
 func known_listed_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
     var target = member.target
     fallback member.name == "name" and target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
@@ -420,7 +420,7 @@ func known_listed_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpre
     return reflected('text', function_name)
 }
 
-# ../../../../../spite_documentation/reflection.md#known-while-compiling
+# ../../../../../documentation/reflection.md#known-while-compiling
 func known_listed_owner(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
     var target = member.target
     fallback member.name == "owner_class" and target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
@@ -464,13 +464,13 @@ func known_instances(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpress
     return listed
 }
 
-# ../../../../../spite_documentation/reflection.md#the-spite-classes
+# ../../../../../documentation/reflection.md#the-spite-classes
 func nested_classes_of(described: String): Model.KnownValue {
     var every = 0 - 1
     return nested_classes_up_to(described, every)
 }
 
-# ../../../../../spite_documentation/reflection.md#a-walk-reads-only-what-its-filter-keeps
+# ../../../../../documentation/reflection.md#a-walk-reads-only-what-its-filter-keeps
 func nested_classes_up_to(described: String, most: Integer): Model.KnownValue {
     var listed = reflected('list', "Spite.Class")
     var nested = context.resolver.state.symbols.map.nested_classes_of(described)
@@ -489,7 +489,7 @@ func nested_classes_up_to(described: String, most: Integer): Model.KnownValue {
     return listed
 }
 
-# ../../../../../spite_documentation/reflection.md#every-class-in-the-program
+# ../../../../../documentation/reflection.md#every-class-in-the-program
 func add_the_written_copies(path: String, listed: Model.KnownValue) {
     var written = CopiesWritten(context)
     var copies = written.copies_of_the_file(path)
@@ -534,7 +534,7 @@ func member_of_a_class(described: String, name: String): Model.KnownValue? {
     return listed
 }
 
-# ../../../../../spite_documentation/reflection.md#a-fingerprint-names-a-declaration-for-good
+# ../../../../../documentation/reflection.md#a-fingerprint-names-a-declaration-for-good
 func fingerprint_of(described: String): Model.KnownValue {
     var reflection = Reflection(context, values)
     var fingerprint = reflection.fingerprints.of_a_class(described)
@@ -550,7 +550,7 @@ func outer_class_of(described: String): Model.KnownValue? {
     return reflected('class', model.key)
 }
 
-# ../../../../PROOFS.md#a-walk-over-known-classes-is-decided-while-compiling
+# ../../../../documentation/proofs.md#a-walk-over-known-classes-is-decided-while-compiling
 func attributes_of(model: Model.ClassModel): Model.KnownValue? {
     var reflection = Reflection(context, values)
     var element = model.bound_types["$element_type"]
@@ -645,7 +645,7 @@ func known_answer_of(
     return answer
 }
 
-# ../../../../../spite_documentation/reflection.md#whether-a-class-satisfies-a-type
+# ../../../../../documentation/reflection.md#whether-a-class-satisfies-a-type
 func known_satisfaction(
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     written: List<Compiler.Expression>,
@@ -815,7 +815,7 @@ func known_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     return compared
 }
 
-# ../../../../../spite_documentation/metaprogramming.md#the-wrappers-signature
+# ../../../../../documentation/metaprogramming.md#the-wrappers-signature
 func known_answer_compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Model.KnownValue? {
     var operator = binary.operator
     fallback operator == 'equal_equal' or operator == 'not_equal'
@@ -917,7 +917,7 @@ func compared_numbers(operator: AbstractSyntaxTree.Tokens.Token.Kind, left: Long
     return truth(holds, false)
 }
 
-# ../../../../PROOFS.md#a-walk-over-known-classes-is-decided-while-compiling
+# ../../../../documentation/proofs.md#a-walk-over-known-classes-is-decided-while-compiling
 func known_local(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Model.KnownValue? {
     var reads = Reads(values.context, values)
     fallback not statement.declared_type
@@ -948,7 +948,7 @@ func type_of_a_known(known: Model.KnownValue): Model.Type {
     return Model.Type('object', "Spite.Class")
 }
 
-# ../../../../../spite_documentation/metaprogramming.md#walking-a-programs-structure
+# ../../../../../documentation/metaprogramming.md#walking-a-programs-structure
 func walked(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
@@ -995,7 +995,7 @@ func walked_by(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, w
     return HighIntermediaryRepresentation.Values.NullConstant(nothing)
 }
 
-# ../../../../../spite_documentation/reflection.md#known-while-compiling
+# ../../../../../documentation/reflection.md#known-while-compiling
 func every_item_has_a_class(listed: Model.KnownValue): Boolean {
     var index = 0
     while index < listed.items.count() {

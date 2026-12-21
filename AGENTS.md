@@ -1,6 +1,6 @@
 # Working on spite_compiler
 
-Read `README.md`, then `ARCHITECTURE.md`, then the [issues](https://github.com/Spite-Language/spite_compiler/issues) (what is left, labelled by category, urgency and what blocks them). Read a folder's `contract.md` before changing it.
+Read `README.md`, then `documentation/architecture.md`, then the [issues](https://github.com/Spite-Language/spite_compiler/issues) (what is left, labelled by category, urgency and what blocks them). Read a folder's `contract.md` before changing it.
 
 ## The goal
 
@@ -57,7 +57,7 @@ is decided; the programs of [spite_spec](https://github.com/Spite-Language/spite
 - Delegate to a cheaper subagent only when it is cheaper: if the round trips and the cold context cost more quota
   than doing the work inline, do it inline.
 - A fresh clone building from an old seed is not a goal. The installed compiler builds the next one, which becomes the installed one (`scripts/bootstrap.sh`); there are no stepping stones (D1887).
-- The compiler's source is the program `compiler/` (`compiler/compiler.spite`), with `spite/` beside it, which it loads for its settings (spite_compiler#718): build in `compiler/`, `../.spite/spite.exe --release --build --executable-path=../.spite/spite_next.exe` (a build without `--release` is the development build, D4700).
+- The compiler's source is the program `compiler/` (`compiler/compiler.spite`), with `spite/` beside it, which it loads for its settings (mortaro/spite#718): build in `compiler/`, `../.spite/spite.exe --release --build --executable-path=../.spite/spite_next.exe` (a build without `--release` is the development build, D4700).
 - Build once per batch of changes (about twelve minutes, on one core), then run [spite_spec](https://github.com/Spite-Language/spite_spec) (see `README.md`).
 
 ## Trains (D4651)
@@ -78,7 +78,7 @@ default.
     - the large programs the train touches;
     - for a change to how a development build starts, a cold `--hot-reload` start of a big program against the
       installed compiler: `scripts/development_start_against.sh` on a copy of Slop's working tree,
-      `checks/slop_check` (DEVELOPMENT_BUILDS.md, section 6). A small program does not show it (#881).
+      `checks/slop_check` (documentation/development_builds.md, section 6). A small program does not show it (#881).
   - The same suite runs on Linux at the same time.
   - Re-run only what failed, never the whole proof for one fix.
 - **A failing issue does not stop the train.** Revert the commit that breaks the proof, land the rest, and move that
@@ -97,9 +97,9 @@ default.
 - Every feature or fixed error gets a test in [spite_spec](https://github.com/Spite-Language/spite_spec): `tests/<name>` must pass, `conformance/<name>`
   must fail with the old compiler's exact error text.
 - Commit as you go. Ask Mortaro first only for an architecture decision you are not sure of.
-- Every decision, Mortaro's or an agent's, is a row in [`DECISIONS.md`](https://github.com/Spite-Language/mortaros_spite/blob/master/DECISIONS.md), the canon for every Spite
-  repository, with the next free number; read [`mortaros_notes.md`](https://github.com/Spite-Language/mortaros_spite/blob/master/mortaros_notes.md) first, and put questions only
-  Mortaro can answer in [`mortaros_missing_decisions.md`](https://github.com/Spite-Language/mortaros_spite/blob/master/mortaros_missing_decisions.md). This repository keeps no decision log.
+- Every decision, Mortaro's or an agent's, is a row in [`DECISIONS.md`](https://github.com/mortaro/spite/blob/master/decisions/DECISIONS.md), the canon for every Spite
+  repository, with the next free number; read [`mortaros_notes.md`](https://github.com/mortaro/spite/blob/master/decisions/mortaros_notes.md) first, and put questions only
+  Mortaro can answer in [`mortaros_missing_decisions.md`](https://github.com/mortaro/spite/blob/master/decisions/mortaros_missing_decisions.md). This repository keeps no decision log.
 - Stage paths explicitly; never `git add -A` while another session works here. Run `git diff --cached` before every commit in a shared checkout, and chain an edit with its commit so a failed edit stops it.
 - A doubled backslash written through a shell heredoc can reach the file single. Write a probe holding escapes with a file tool and check its bytes (`od -c`) before blaming the compiler.
 - Only Mortaro releases (D1761). No agent runs `scripts/release.sh`, creates a tag or a release, or calls

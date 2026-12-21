@@ -54,5 +54,5 @@ second in `rdx` (the call's `presence`), a `return` gives both and a local keeps
 it is 16 bytes, the first word at its offset and the second right after it (`TwoWordValues.loaded` and `store`), and
 `TwoWordValues.in_the_frame` puts one in 16 bytes of the frame and answers their address. Today a nullable number or
 enum is the only such value (its value and its presence); it is the form a 16-byte `String` takes next
-(spite_compiler#394). Every low pass already reads both registers of a call, a `return` and the work frame, so a value
+(mortaro/spite#394). Every low pass already reads both registers of a call, a `return` and the work frame, so a value
 of two words is never a new kind to any of them.

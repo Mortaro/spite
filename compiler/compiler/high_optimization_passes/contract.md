@@ -14,7 +14,7 @@ the build's plan; no pass tests the mode itself.
 - `rewriting.spite` and `function_building.spite`: the two kits a pass that rewrites or builds functions uses.
 - `references.spite`: what a call reached, read by the passes that drop functions.
 
-`../ARCHITECTURE.md#the-high-passes-in-order` says what each pass does.
+`documentation/architecture.md#the-high-passes-in-order` says what each pass does.
 
 ## Copies
 

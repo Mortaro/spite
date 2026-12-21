@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds this compiler on Linux with a compiler built for Linux, until two rounds write the same bytes, as
-# ARCHITECTURE.md ("How the compiler is built") describes; the standard library is spite_standard_library beside this
+# documentation/architecture.md ("How the compiler is built") describes; the standard library is standard_library beside this
 # repository, as on Windows. The first compiler is either built on Windows
 # (spite.exe --build --target-operating-system=linux --executable-path=linux.exe in compiler/, then copied over) or
 # an earlier Linux round. Each round's time and peak memory come from /usr/bin/time (apt install time); the rounds are
@@ -26,7 +26,7 @@ while [ "$round" -le "$rounds" ]; do
   made=$out/r$round.exe
   echo "round $round: $(date +%T)"
   chmod +x "$previous"
-  # a Linux build has no development build, so it is the optimised one with or without --release (spite_compiler#729)
+  # a Linux build has no development build, so it is the optimised one with or without --release (mortaro/spite#729)
   (cd "$root/compiler" && CACHE_PATH="$out/cache_$round" /usr/bin/time -v "$previous" --build --target-operating-system=linux \
     "--standard-library-path=$library" "--executable-path=$made" > "$out/r$round.log" 2> "$out/r$round.time")
   code=$?

@@ -132,7 +132,7 @@ func lower_conversion(conversion: HighIntermediaryRepresentation.Values.Conversi
     return carried(converted)
 }
 
-# ../../../PROOFS.md#a-back-reference-read-holds-its-object
+# ../../../documentation/proofs.md#a-back-reference-read-holds-its-object
 func stop_if_a_back_reference_is_gone(value: Compiler.Value?, read: Lowered) {
     fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
     fallback state.layout.is_back(value.attribute)
@@ -169,7 +169,7 @@ func stop_if_missing(converted: Lowered, shown: String) {
     stop_with_words_if_missing(converted, words)
 }
 
-# ../../../PROOFS.md#a-lookup-every-placement-proves-is-present
+# ../../../documentation/proofs.md#a-lookup-every-placement-proves-is-present
 func stop_if_not_placed(converted: Lowered, shown: String) {
     var place = "at {state.path}:{state.line} in {state.function.key}"
     var words = "spite: '{shown}' was proven present by where its class is placed, but it found nothing there: the object was read before its tag placed it, {place}\n"
@@ -202,7 +202,7 @@ func stop_with_words_if_missing(converted: Lowered, words: String) {
     lowering.switch_to(after)
 }
 
-# ../../../PROOFS.md#a-getter-narrows-while-it-only-reads
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func missing_words_of(shown: String): String {
     var place = "at {state.path}:{state.line} in {state.function.key}"
     if shown.ends_with("]") {
@@ -594,7 +594,7 @@ func call_the_fillers(
     lowering.switch_to(after)
 }
 
-# ../../../../spite_documentation/memory.md
+# ../../../../documentation/memory.md
 func is_a_shared_copy(call: HighIntermediaryRepresentation.Values.ShapeCall, filler: Model.Type): Boolean {
     var name = call.member.name
     fallback name == "copy" or name == "deep_copy" or name == "_deep_copy_in"
@@ -725,7 +725,7 @@ func call_a_filler(
     lowering.switch_to(next)
 }
 
-# ../../../../spite_documentation/functions_and_operators.md#every-class-has-equals
+# ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func compare_a_held_class(
     filler: Model.Type,
     receiver: Integer,
@@ -795,7 +795,7 @@ func compare_a_held_class(
     lowering.jump_to(after)
 }
 
-# ../../../../spite_documentation/functions_and_operators.md#every-class-has-equals
+# ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func held_equals_key(filler: Model.Type): String {
     if filler.is_a_walked_name {
         return "String.equals"
@@ -955,7 +955,7 @@ func read_a_filling_attribute(
     }
 }
 
-# ../../../../spite_documentation/values_and_types.md#what-fits-a-type
+# ../../../../documentation/values_and_types.md#what-fits-a-type
 func is_boxed_when_read(held: Model.Type, read: Model.Type): Boolean {
     var is_plain = held.kind == 'scalar' or held.kind == 'enumeration' or held.is_a_walked_name
     return is_plain and read.kind == 'shape'
@@ -978,7 +978,7 @@ func boxes_a_filling_attribute(call: HighIntermediaryRepresentation.Values.Shape
     return false
 }
 
-# ../../../../spite_documentation/json.md#every-type-answers-to_json
+# ../../../../documentation/json.md#every-type-answers-to_json
 func quoted_as_the_member_asks(named: Lowered, member_name: String): Lowered {
     if member_name == "to_debug" {
         return quoted_enum_text(named, "'")
@@ -1224,7 +1224,7 @@ func check_the_decimal_range(value: Integer, from_type: Model.Type, to_type: Mod
     decimal_stop_unless(wide, 'less', above_bits, message)
 }
 
-# ../../../../spite_documentation/values_and_types.md#the-casts-between-numbers
+# ../../../../documentation/values_and_types.md#the-casts-between-numbers
 func one_below_the_smallest(smallest: String): String {
     if smallest.starts_with("-") {
         var magnitude = smallest.replace("-", "")
@@ -1235,7 +1235,7 @@ func one_below_the_smallest(smallest: String): String {
     return "-1"
 }
 
-# ../../../../spite_documentation/values_and_types.md#the-casts-between-numbers
+# ../../../../documentation/values_and_types.md#the-casts-between-numbers
 func low_bound_comparison(smallest: String): LowIntermediaryRepresentation.Instructions.Compare.Comparison {
     var below = one_below_the_smallest(smallest)
     var below_bits = decimal_bits_of(below)
@@ -1334,7 +1334,7 @@ func decimal_stop_unless(
     lowering.switch_to(after)
 }
 
-# ../../../../spite_documentation/values_and_types.md#numeric-types-and-the-casting-rule
+# ../../../../documentation/values_and_types.md#numeric-types-and-the-casting-rule
 func check_the_range(value: Integer, given: Model.Type, wanted: Model.Type) {
     var given_scalar = state.scalars.of(given.name)
     crash given_scalar
@@ -1405,7 +1405,7 @@ func made_nullable(converted: Lowered, conversion: HighIntermediaryRepresentatio
     return Lowered(converted.value, present)
 }
 
-# ../../../../spite_documentation/values_and_types.md#a-number-that-may-be-null-is-zeroed-on-its-own-line
+# ../../../../documentation/values_and_types.md#a-number-that-may-be-null-is-zeroed-on-its-own-line
 func zeroed_when_null(converted: Lowered): Lowered {
     var lowering = FunctionLowering(state)
     if converted.presence < 0 {
@@ -1418,7 +1418,7 @@ func zeroed_when_null(converted: Lowered): Lowered {
     return lowering.single(chosen)
 }
 
-# ../../../../spite_documentation/values_and_types.md#a-number-that-may-not-fit-is-narrowed
+# ../../../../documentation/values_and_types.md#a-number-that-may-not-fit-is-narrowed
 func answers_its_presence(inner: Compiler.Value?): Boolean {
     if inner.class == HighIntermediaryRepresentation.Values.Conversion {
         return inner.answers_null_when_it_does_not_fit

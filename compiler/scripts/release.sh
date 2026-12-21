@@ -6,7 +6,7 @@
 #
 # Given a version, it:
 #   1. checks the version is the next one after the last release tag (`v<major>.<minor>.<patch>`); the first is 0.0.1;
-#   2. checks spite_compiler, spite_standard_library, spite_spec and spite_documentation, cloned side by side, are on
+#   2. checks spite_compiler, standard_library, spite_spec and spite_documentation, cloned side by side, are on
 #      master, clean and the same as origin/master;
 #   3. builds the fixed point: the installed .spite/spite.exe builds compiler/, and each compiler builds it again
 #      until two builds write the same bytes, with no source rewritten;
@@ -37,7 +37,7 @@ tag="v$version"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 parent="$(dirname "$root")"
 work="$root/.spite/release"
-repositories=(spite_compiler spite_standard_library spite_spec spite_documentation)
+repositories=(spite_compiler standard_library spite_spec spite_documentation)
 
 # 1. the version follows the last release
 last="$(git -C "$root" tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -V | tail -n 1 || true)"
@@ -104,8 +104,8 @@ mv -n "$root/.spite/spite.exe" "$root/.spite/spite.exe.replaced$replaced"
 cp "$fixed" "$root/.spite/spite.exe"
 cp "${fixed%.exe}.functions" "$root/.spite/spite.functions"
 echo "release: installed the fixed point; the compiler before it is .spite/spite.exe.replaced$replaced"
-(cd "$parent/spite_spec/runner" && ../../spite_compiler/.spite/spite.exe --release --build) || fail "the spec runner did not build"
-(cd "$parent/spite_spec" && runner/.spite/build/runner.exe) || fail "the suite failed: nothing was tagged or released"
+(cd "$parent/specification/runner" && ../../compiler/.spite/spite.exe --release --build) || fail "the spec runner did not build"
+(cd "$parent/specification" && runner/.spite/build/runner.exe) || fail "the suite failed: nothing was tagged or released"
 for repository in "${repositories[@]}"; do
     [ -z "$(git -C "$parent/$repository" status --porcelain)" ] || fail "the suite left changes in $repository"
 done
@@ -115,11 +115,11 @@ notes="$work/notes.md"
 {
     echo "Spite $version, built from spite_compiler $commit beside:"
     echo
-    for repository in spite_standard_library spite_spec spite_documentation; do
+    for repository in standard_library spite_spec spite_documentation; do
         echo "- $repository $(git -C "$parent/$repository" rev-parse --short=8 HEAD)"
     done
     echo
-    echo "The standard library is inside spite.exe. Put spite.exe and spite.functions in spite_compiler/.spite/."
+    echo "The standard library is inside spite.exe. Put spite.exe and spite.functions in compiler/.spite/."
 } >"$notes"
 git -C "$root" tag -a "$tag" -m "Spite $version"
 git -C "$root" push origin "$tag"

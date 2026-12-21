@@ -1,4 +1,4 @@
-# ../../DEVELOPMENT_BUILDS.md#9-why-the-architecture-stays-clean
+# ../../documentation/development_builds.md#9-why-the-architecture-stays-clean
 
 enum Kind {
     'release'
@@ -39,12 +39,12 @@ var folds_every_build_setting = true
 var fallback_trace_streams = 0
 var names_crash_sites_briefly = false
 
-# ../../DEVELOPMENT_BUILDS.md#the-rule
+# ../../documentation/development_builds.md#the-rule
 func BuildPlan(flags: Dictionary<String, String>) {
     decide(flags)
 }
 
-# ../../DEVELOPMENT_BUILDS.md#the-rule
+# ../../documentation/development_builds.md#the-rule
 func decide(flags: Dictionary<String, String>) {
     var serves_a_port = port_is_served(flags)
     var asks_for_a_session = flags["repl"] == "true" or serves_a_port
@@ -114,25 +114,25 @@ func kind_of_the_build(): Kind {
     return 'release'
 }
 
-# ../../DEVELOPMENT_BUILDS.md#the-rule
+# ../../documentation/development_builds.md#the-rule
 func proofs(): Proofs {
     var listing = ProofList(this)
     return listing.listed
 }
 
-# ../../DEVELOPMENT_BUILDS.md#the-rule
+# ../../documentation/development_builds.md#the-rule
 func high_passes(): HighOptimizationPasses {
     var listing = HighPassList(this)
     return listing.passes
 }
 
-# ../../DEVELOPMENT_BUILDS.md#the-rule
+# ../../documentation/development_builds.md#the-rule
 func low_passes(): LowOptimizationPasses {
     var listing = LowPassList(this)
     return listing.passes
 }
 
-# ../../ARCHITECTURE.md#the-lowering-is-given-its-settings
+# ../../documentation/architecture.md#the-lowering-is-given-its-settings
 func lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
     var settings = LowIntermediaryRepresentation.LoweringSettings()
     settings.shares_the_empty_room = not swaps
@@ -146,7 +146,7 @@ func lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
     return settings
 }
 
-# ../../ARCHITECTURE.md#the-plan-chooses-what-a-build-writes
+# ../../documentation/architecture.md#the-plan-chooses-what-a-build-writes
 func program_writing(): Outputs.ProgramWriting {
     if reloads {
         return Outputs.ReloadWriting()
@@ -157,7 +157,7 @@ func program_writing(): Outputs.ProgramWriting {
     return Outputs.ExecutableWriting()
 }
 
-# ../../ARCHITECTURE.md#the-plan-chooses-which-files-are-read
+# ../../documentation/architecture.md#the-plan-chooses-which-files-are-read
 func program_reading(): Symbols.ProgramReading {
     var lines_meet_the_files_as_loaded = has_a_session and not watches_the_folders
     if not is_lowered or lines_meet_the_files_as_loaded {
@@ -166,7 +166,7 @@ func program_reading(): Symbols.ProgramReading {
     return Symbols.ReachedFiles()
 }
 
-# ../../ARCHITECTURE.md#checking-the-functions-nobody-calls
+# ../../documentation/architecture.md#checking-the-functions-nobody-calls
 func unreached_checking(): HighIntermediaryRepresentation.UnreachedChecking {
     if checks_every_function {
         return HighIntermediaryRepresentation.EveryFunctionChecked()
@@ -174,7 +174,7 @@ func unreached_checking(): HighIntermediaryRepresentation.UnreachedChecking {
     return HighIntermediaryRepresentation.ReachedFunctionsChecked()
 }
 
-# ../../../spite_documentation/repl.md#how-it-works
+# ../../../documentation/repl.md#how-it-works
 func reloading(): Development.Reloading {
     if swaps {
         return Development.AddedReloader()
@@ -182,7 +182,7 @@ func reloading(): Development.Reloading {
     return Development.NoReloader()
 }
 
-# ../../ARCHITECTURE.md#a-session-is-wired-in-by-the-plan
+# ../../documentation/architecture.md#a-session-is-wired-in-by-the-plan
 func session(): Development.SessionWiring {
     if has_a_session {
         return Development.Session(this)
@@ -190,7 +190,7 @@ func session(): Development.SessionWiring {
     return Development.NoSession()
 }
 
-# ../../HOT_RELOAD.md#a-hot-reload-build-says-how-far-it-is
+# ../../documentation/hot_reload.md#a-hot-reload-build-says-how-far-it-is
 func progress_showing(): Compiler.Diagnostics.Progress.ProgressShowing {
     if starts_a_development_program {
         return Diagnostics.ShownProgress()
@@ -198,7 +198,7 @@ func progress_showing(): Compiler.Diagnostics.Progress.ProgressShowing {
     return Diagnostics.QuietProgress()
 }
 
-# ../../ARCHITECTURE.md#markup-is-given-its-live-hooks-by-the-plan
+# ../../documentation/architecture.md#markup-is-given-its-live-hooks-by-the-plan
 func live_settings(): AbstractSyntaxTree.Markup.LiveSettings {
     var settings = AbstractSyntaxTree.Markup.LiveSettings()
     settings.names_tags_by_place = adds_live_hooks
@@ -211,7 +211,7 @@ func live_settings(): AbstractSyntaxTree.Markup.LiveSettings {
     return settings
 }
 
-# ../../ARCHITECTURE.md#the-lowering-is-given-what-a-development-build-adds
+# ../../documentation/architecture.md#the-lowering-is-given-what-a-development-build-adds
 func lowering_additions(): LowIntermediaryRepresentation.LoweringAdditions {
     if swaps {
         return Development.ReloadAdditions(this)
@@ -219,7 +219,7 @@ func lowering_additions(): LowIntermediaryRepresentation.LoweringAdditions {
     return LowIntermediaryRepresentation.NoAdditions()
 }
 
-# ../../ARCHITECTURE.md#a-class-layout-is-packed-or-movable
+# ../../documentation/architecture.md#a-class-layout-is-packed-or-movable
 func class_layout(): HighIntermediaryRepresentation.Layout.ClassPlacing {
     if swaps {
         return HighIntermediaryRepresentation.Layout.Movable()
@@ -227,7 +227,7 @@ func class_layout(): HighIntermediaryRepresentation.Layout.ClassPlacing {
     return HighIntermediaryRepresentation.Layout.Packed()
 }
 
-# ../../ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
+# ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 func call_shape(): Generators.X64.CallShape {
     if swaps {
         return Generators.X64.Slotted()
@@ -235,7 +235,7 @@ func call_shape(): Generators.X64.CallShape {
     return Generators.X64.Direct()
 }
 
-# ../../ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
+# ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 func value_allocation(): Generators.X64.ValueAllocation {
     if holds {
         return Generators.X64.Allocation.OwnSlots()
@@ -243,7 +243,7 @@ func value_allocation(): Generators.X64.ValueAllocation {
     return Generators.X64.Allocation.Registers()
 }
 
-# ../../ARCHITECTURE.md#the-allocator-keeps-its-blocks-plainly-or-walkably
+# ../../documentation/architecture.md#the-allocator-keeps-its-blocks-plainly-or-walkably
 func block_keeping(low: LowIntermediaryRepresentation.LoweredProgram): Generators.X64.BlockKeeping {
     if low.walks_the_blocks {
         return Generators.X64.WalkedBlocks()
@@ -253,7 +253,7 @@ func block_keeping(low: LowIntermediaryRepresentation.LoweredProgram): Generator
     return plain
 }
 
-# ../../ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
+# ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 func windows_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.WindowsX64 {
     var shape = call_shape()
     var allocating = value_allocation()
@@ -263,7 +263,7 @@ func windows_generator(low: LowIntermediaryRepresentation.LoweredProgram): Gener
     return generator
 }
 
-# ../../ARCHITECTURE.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
+# ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 func linux_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.LinuxX64 {
     var shape = call_shape()
     var allocating = value_allocation()
@@ -274,7 +274,7 @@ func linux_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generat
     return generator
 }
 
-# ../../HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
+# ../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 func linux_crash_rescuing(): Generators.LinuxX64.CrashRescuing {
     if swaps {
         return Generators.LinuxX64.RescuedCrashes()
@@ -282,7 +282,7 @@ func linux_crash_rescuing(): Generators.LinuxX64.CrashRescuing {
     return Generators.LinuxX64.StoppedCrashes()
 }
 
-# ../../HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
+# ../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 func crash_rescuing(): Generators.WindowsX64.CrashRescuing {
     if swaps {
         return Generators.WindowsX64.RescuedCrashes()

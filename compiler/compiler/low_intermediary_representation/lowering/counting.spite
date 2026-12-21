@@ -21,7 +21,7 @@ func owned(register: Integer): Lowered {
     return made
 }
 
-# ../../../PROOFS.md#a-function-only-one-thread-runs-counts-plainly
+# ../../../documentation/proofs.md#a-function-only-one-thread-runs-counts-plainly
 func retain(register: Integer) {
     var lowering = FunctionLowering(state)
     var is_atomic = not state.counts_alone
@@ -30,7 +30,7 @@ func retain(register: Integer) {
     lowering.emit(retained)
 }
 
-# ../../../OPTIMIZATIONS.md#plain-counts-where-no-other-thread-counts-a-class
+# ../../../documentation/optimizations.md#plain-counts-where-no-other-thread-counts-a-class
 func retain_counted(register: Integer, of_type: Model.Type) {
     var lowering = FunctionLowering(state)
     var is_atomic = not counts_plainly(of_type)
@@ -65,7 +65,7 @@ func release_counted_at(register: Integer, of_type: Model.Type, site: LowInterme
     lowering.emit(released)
 }
 
-# ../../../OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it
+# ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func holds_no_suspect(of_type: Model.Type): Boolean {
     if not state.program.collects_cycles {
         return true
@@ -73,7 +73,7 @@ func holds_no_suspect(of_type: Model.Type): Boolean {
     return not reaches_a_cycle(of_type)
 }
 
-# ../../../OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it
+# ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func reaches_a_cycle(of_type: Model.Type): Boolean {
     var key = type_key(of_type)
     var known = known_answer(key)
@@ -87,7 +87,7 @@ func reaches_a_cycle(of_type: Model.Type): Boolean {
     return answer
 }
 
-# ../../../OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it
+# ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func may_close_a_cycle(holder: String, value_type: Model.Type): Boolean {
     var value_key = type_key(value_type)
     var key = "{holder}<{value_key}"
@@ -120,7 +120,7 @@ func type_key(of_type: Model.Type): String {
     }
 }
 
-# ../../../OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it
+# ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func known_answer(key: String): Integer {
     var answers = state.cycle_answers()
     fallback answers.contains(key)
@@ -135,7 +135,7 @@ func keep_an_answer(key: String, answer: Boolean) {
     answers[key] = answer
 }
 
-# ../../../OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it
+# ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func mark_a_register(register: Integer, flag: Integer) {
     if not state.cycle_registers {
         var none_yet = Dictionary<Integer, Integer>()
@@ -173,7 +173,7 @@ func note_the_count(register: Integer, of_type: Model.Type) {
     }
 }
 
-# ../../../PROOFS.md#a-function-only-one-thread-runs-counts-plainly
+# ../../../documentation/proofs.md#a-function-only-one-thread-runs-counts-plainly
 func counts_plainly(of_type: Model.Type): Boolean {
     if state.counts_alone {
         return true
@@ -249,7 +249,7 @@ func kept(value: Lowered, of_type: Model.Type) {
     }
 }
 
-# ../../../OPTIMIZATIONS.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
+# ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
 func lower_a_kept_value(value: Compiler.Value?): Lowered {
     var lowering = FunctionLowering(state)
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
@@ -385,7 +385,7 @@ func release_every_scope() {
     }
 }
 
-# ../../../OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it
+# ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func note_a_drop_point(of_type: Model.Type, register: Integer) {
     fallback state.program.collects_cycles and reaches_a_cycle(of_type)
     var lowering = FunctionLowering(state)
@@ -399,7 +399,7 @@ func note_a_drop_point(of_type: Model.Type, register: Integer) {
     lowering.emit(dropped)
 }
 
-# ../../../ARCHITECTURE.md#a-drop-carries-its-place
+# ../../../documentation/architecture.md#a-drop-carries-its-place
 func note_the_drop(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Retain and not instruction.dropping {
         instruction.dropping = drop_site(instruction.object, null, _kept)
@@ -418,7 +418,7 @@ func note_the_drop(instruction: Compiler.Instruction) {
     instruction.dropping = drop_site(released, null, _last_use)
 }
 
-# ../../../ARCHITECTURE.md#a-drop-carries-its-place
+# ../../../documentation/architecture.md#a-drop-carries-its-place
 func drop_site(register: Integer, of_type: Model.Type?, reason: String): LowIntermediaryRepresentation.DropSite {
     var name = name_of(register, of_type)
     var site = LowIntermediaryRepresentation.DropSite(name, reason)
@@ -429,7 +429,7 @@ func drop_site(register: Integer, of_type: Model.Type?, reason: String): LowInte
     return site
 }
 
-# ../../../../spite_documentation/failure.md#a-function-the-compiler-writes-has-a-place
+# ../../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
 func written_line(line: Integer): Integer {
     if state.generated_declaration {
         return generated_lines.line_in(state.generated_declaration, state.generated_path, line, state.stand_in_line)
@@ -456,7 +456,7 @@ func name_of(register: Integer, of_type: Model.Type?): String {
     return "a made value"
 }
 
-# ../../../OPTIMIZATIONS.md#a-cycle-is-freed-by-a-count-that-knows-it
+# ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func count_clause(frees_no_suspect: Boolean): String {
     fallback state.program.collects_cycles
     if frees_no_suspect {

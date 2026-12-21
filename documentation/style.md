@@ -523,7 +523,7 @@ a name, unlike a comment, is visible to reflection, `--final-classes` and every 
 A link may also be absolute, to a markdown file of a Spite repository on GitHub:
 
 ```gdscript
-# https://github.com/Spite-Language/spite_documentation/blob/master/style.md#comments-are-links
+# https://github.com/mortaro/spite/blob/master/documentation/style.md#comments-are-links
 func Game() {
 ```
 

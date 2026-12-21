@@ -1,7 +1,7 @@
 #!/bin/sh
 # suite_on_linux.sh COMPILER [TEST_FOLDER...]: on Linux, from spite_spec, builds every test (or the tests/<name> folders
 # given) with COMPILER, a compiler built for Linux, as the Windows runner does (a fresh copy in .copies/<name>, the
-# test's flags.txt, ../spite_standard_library unless the flags name a library; a Linux refusal is counted, not failed),
+# test's flags.txt, ../standard_library unless the flags name a library; a Linux refusal is counted, not failed),
 # SPITE_JOBS at a time (default 4), copies each build back into tests/<name>, and runs them from here with
 # run_on_linux.sh, the copies kept until the run ends, so a test reads its compile's files at Build.program and the
 # folders beside spite_spec as on Windows. SPITE_COMPILER names COMPILER to a test that compiles a program itself. No
@@ -14,7 +14,7 @@ shift
 case "$compiler" in /*) ;; *) compiler=$(pwd)/$compiler ;; esac
 [ -x "$compiler" ] || chmod +x "$compiler" || exit 1
 here=$(pwd)
-[ -d tests ] && [ -f runner/run_on_linux.sh ] || { echo "run it from spite_spec"; exit 1; }
+[ -d tests ] && [ -f runner/run_on_linux.sh ] || { echo "run it from specification"; exit 1; }
 copies=$here/.copies
 library=$(cd .. && pwd)/spite_standard_library
 jobs=${SPITE_JOBS:-4}

@@ -170,7 +170,7 @@ nothing it replaces at any depth. The compiler asks again until nothing more can
 
 The answer for a class depends only on the class and what its making reaches, never on the order the classes are
 asked in or on another class's question: a function refused only because the question already runs it (a recursion)
-is refused for that question alone, and asked afresh by the next one (spite_compiler#783). Two identical classes in
+is refused for that question alone, and asked afresh by the next one (mortaro/spite#783). Two identical classes in
 one program both get their copy of the defaults (tests/identical_classes_both_leave_out_replaced_defaults).
 
 **A singleton a default uses first:** making a singleton can be seen, so a default left out still uses every
@@ -191,7 +191,7 @@ singleton, calls it, or uses it only on one side of an `if`.
   held by what stays until the constructor replaces that default;
 - the class's defaults name `this`, or write anything but an attribute of `this`: the class is made from all of its
   defaults. The defaults are given in the order their reads need
-  ([classes_and_files.md](../spite_documentation/classes_and_files.md#defaults-are-given-in-the-order-their-reads-need)), so none
+  ([classes_and_files.md](../../documentation/classes_and_files.md#defaults-are-given-in-the-order-their-reads-need)), so none
   reads an attribute before its default is written;
 - a singleton is written, called or passed on anywhere in the making, which is a change the rest of the program can
   see; output, a foreign call, a wait, a loop, arithmetic and a check the constants do not decide are not quiet either;
@@ -241,7 +241,7 @@ for the lowering.
 
 A build that swaps code (`--hot-reload`, `--repl`) leaves them out the same way, except that no making leaves out a
 default by what the code after it writes. It asks again on every reload
-([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-asks-again-which-defaults-a-constructor-leaves-out), spite_compiler#802).
+([hot_reload.md](hot_reload.md#a-reload-asks-again-which-defaults-a-constructor-leaves-out), mortaro/spite#802).
 
 ## A making that runs to its end on what it makes is quiet
 
@@ -264,7 +264,7 @@ func Layout(starting_program: Model.ProgramModel, starting_placing: ClassPlacing
 [above](#defaults-the-constructor-replaces-are-never-made) cannot call it quiet. But the program it is handed is one
 its own defaults just made: its lists are empty, so every loop stops before its first turn, and the placing is a
 `Packed` it made, so the call through `ClassPlacing` runs `Packed.seed_the_class_ids`, which does nothing. When a default left out is not quiet by those rules, the compiler runs its making
-while compiling, on what the making itself makes ([the proof](PROOFS.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing)):
+while compiling, on what the making itself makes ([the proof](proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing)):
 numbers, `null`, text constants and the objects it makes are known, everything else (a decimal, a parameter of the
 class whose default it is, an object handed in) is not. If the run reaches its end, the default is quiet and goes. Every `FunctionLowering`
 the lowering makes (one per lowered piece of code) replaced a `FunctionLoweringState` whose defaults made a whole
@@ -273,7 +273,7 @@ of 1.79 s (median of 10, #326).
 
 **When it applies:** to a default the constructor replaces, or one nothing reads, whose making
 `high_optimization_passes/replaced_defaults` asks about. The run follows calls into the functions of the objects it
-made (a call through a `type` on one of them runs the function of the class it holds, spite_compiler#864), `if`s and loops whose conditions it knows, and the standard library's own code for lists, dictionaries and
+made (a call through a `type` on one of them runs the function of the class it holds, mortaro/spite#864), `if`s and loops whose conditions it knows, and the standard library's own code for lists, dictionaries and
 buffers like any other code, so a program's own class built on a `Buffer` is followed the same way. It knows a text
 constant as the `String` the lowering writes for it (its length and its bytes, never written to), and each compiler
 intrinsic that code meets by what the lowering makes of it, written once in
@@ -317,7 +317,7 @@ it in 12% less time than before the split, and builds it in 3% less.
 reading it through `this`, whose default is quiet by the rules above and reads only what is left out with it, when
 every default that reads it is left out by that constructor. Its slot stays and holds null, which nothing reads and
 letting go of the object skips. A build that swaps code leaves it out too, and a reload that starts
-reading it makes it in every live object first ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-makes-a-default-it-reads-again)).
+reading it makes it in every live object first ([hot_reload.md](hot_reload.md#a-reload-makes-a-default-it-reads-again)).
 
 **When it does not apply:**
 
@@ -362,7 +362,7 @@ the local (passing it, calling it, reading any attribute of it) or assigns it, a
 local, a singleton, a class whose layout others rely on (`Buffer`, `String`, `ForeignCallback`, `Spite.*`), a
 making that leaves out nothing more than its constructor already does, and a build that swaps code (`--hot-reload`,
 `--repl`), where the making's code would rest on what its constructor's body reads; what each constructor leaves out
-still goes there ([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-asks-again-which-defaults-a-constructor-leaves-out)).
+still goes there ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-defaults-a-constructor-leaves-out)).
 
 **What a program can observe:** fewer allocations. Each such making runs its own trimmed copy of the defaults,
 shared by every making that leaves out the same attributes.
@@ -389,7 +389,7 @@ a singleton, a class whose layout others rely on (`Buffer`, `String`, `ForeignCa
 swaps code (`--hot-reload`, `--repl`), which makes it as written.
 
 **What a program can observe:** fewer allocations under `--debug-memory`: a foreign call handed a text makes no
-`CString` (spite_compiler#837).
+`CString` (mortaro/spite#837).
 
 ## A deep copy is written per class, with a table only where a graph needs one
 
@@ -397,7 +397,7 @@ The builder writes each class's `copy()` and `deep_copy()` (`high_intermediary_r
 when the class declares none: a new object made with no defaults, and every attribute assigned from the original,
 through its own class's `deep_copy()` for an object, a union or a shape, and as it is for a number, a `String` or a
 singleton. A copy keeps the original's shape (D2545), so a class copies through a table (`Spite.CopyTable`), made
-for that call, which remembers every object copied, unless [the proof](PROOFS.md#a-deep-copy-copies-a-graph-with-its-shape)
+for that call, which remembers every object copied, unless [the proof](proofs.md#a-deep-copy-copies-a-graph-with-its-shape)
 shows nothing its copy reaches can be reached twice; such a class's copy is a plain sequence of copies and stores,
 with no table, no lookup and nothing remembered.
 
@@ -412,13 +412,13 @@ since nothing an `Order` holds leads back to it and nothing a `Customer` reaches
 The lines themselves go through one table, since two of them can be one object.
 
 **When it does not apply:** a class that declares its own `deep_copy()` is copied through it. **What a program can
-observe:** nothing but time and allocations: the copy is what [the rule](https://github.com/Spite-Language/spite_documentation/blob/master/memory.md) says.
+observe:** nothing but time and allocations: the copy is what [the rule](https://github.com/mortaro/spite/blob/master/documentation/memory.md) says.
 
 ## A deep copy nothing changes is the original
 
 A copy is worth making only if something tells it from the original: a write to one that the other must not see,
 or a question about which object it is. Where the proof [a copy nothing changes is the
-original](PROOFS.md#a-copy-nothing-changes-is-the-original) holds, `var copies = orders.deep_copy()` (or `copy()`)
+original](proofs.md#a-copy-nothing-changes-is-the-original) holds, `var copies = orders.deep_copy()` (or `copy()`)
 makes nothing: the high pass `high_optimization_passes/shared_copies` declares `copies` from `orders` itself, so it
 is the original counted once more, let go at the end of its block like any name.
 
@@ -463,7 +463,7 @@ No round copies the orders: `copies` is `orders`.
 A `+`, `-` or `*` on whole numbers halts when its answer does not fit its type. Where the compiler proves while
 compiling that it always fits, the check is left out and the operation is one machine instruction. The proof is a
 range for each operand (the proof `proofs/ranges`), the rule of
-[`proofs.md#a-range-proves-arithmetic-fits`](https://github.com/Spite-Language/spite_documentation/blob/master/proofs.md#a-range-proves-arithmetic-fits):
+[`proofs.md#a-range-proves-arithmetic-fits`](https://github.com/mortaro/spite/blob/master/documentation/proofs.md#a-range-proves-arithmetic-fits):
 
 - a literal is its own range; a local or a parameter of a whole-number type of at most four bytes has its type's
   range until a `var` or an assignment gives it its value's; a `Long` has no range until one is given to it;
@@ -509,7 +509,7 @@ which no REPL command and no reload can write (a call already running finishes o
 
 An attribute that no built function writes outside its default, whose default is one whole-number literal, always
 holds that number, so the range proof reads it as the number
-([PROOFS.md](PROOFS.md#an-attribute-nothing-writes-is-read-as-its-default)). A bound given a name proves arithmetic
+([proofs.md](proofs.md#an-attribute-nothing-writes-is-read-as-its-default)). A bound given a name proves arithmetic
 as the literal does:
 
 ```spite
@@ -531,14 +531,14 @@ func guarded(amount: Integer): Integer? {
 
 Both products are written unchecked: `bounded` runs from 0 to 100, `amount` from 1 to 999. An attribute anything
 writes outside its default keeps its type's range, and so does one in a reload whose running program did not have
-the same number ([PROOFS.md](PROOFS.md#a-reload-keeps-only-what-the-running-program-proved)). What a user can observe: `--optimization-report`
+the same number ([proofs.md](proofs.md#a-reload-keeps-only-what-the-running-program-proved)). What a user can observe: `--optimization-report`
 no longer lists such an operation under "Overflow checks kept".
 
 ## Arithmetic whose operands' bounds prove it fits is not checked
 
 [Ranges](#arithmetic-a-range-proves-is-not-checked) are proved on the high representation, before inlining, so
 arithmetic a function receives from an inlined callee (`value * 2 + 3` in `score`, given `index % 100`) is checked
-again in the caller. After inlining, the proof [the range of a register](PROOFS.md#the-range-of-a-register) gives
+again in the caller. After inlining, the proof [the range of a register](proofs.md#the-range-of-a-register) gives
 every register the bounds its writes prove, and the pass `checked_ranges` reads them: a checked sum, difference or
 product whose operands' bounds (at 2^31 or less on each side) prove it fits its width is not checked, since it can
 never overflow.
@@ -755,7 +755,7 @@ where they are, as it reads a heap text's, and `to_buffer()` copies them into a 
 **What a program can observe:** fewer allocations under `--debug-memory`, `program.live_allocations()` and
 `program.live_bytes()`, and the time. Text, comparisons, hashing and every function on `String` answer the same.
 Holding short text inside a 16-byte `String` value, so that it allocates nothing when it is stored or passed on
-too, is the next step (spite_compiler#394).
+too, is the next step (mortaro/spite#394).
 
 ## A text copied for a foreign call lives in the frame
 
@@ -780,7 +780,7 @@ func length_of(text: String): Long {
 function that waits (its values live in a heap frame across a suspension) copies onto the heap.
 
 **What a program can observe:** fewer allocations under `--debug-memory` (one per `console.print` of a joined line,
-spite_compiler#837), and the time. C gets the same bytes and the same ending zero, and cannot keep the copy in either
+mortaro/spite#837), and the time. C gets the same bytes and the same ending zero, and cannot keep the copy in either
 place: it was freed after the call before.
 
 ## A text literal is made once in the program's data
@@ -810,7 +810,7 @@ function that keeps it (a fallback's site text kept by `Spite.Asserts.failed`, a
 counted up and down like any text and is never freed.
 
 **When it applies:** to every literal of a program where [a text is written only while nothing else holds
-it](PROOFS.md#a-text-is-written-only-while-nothing-else-holds-it), in a program whose texts are held whole (see
+it](proofs.md#a-text-is-written-only-while-nothing-else-holds-it), in a program whose texts are held whole (see
 [short text lives inside its `String`](#short-text-lives-inside-its-string)).
 
 **When it does not apply:** a literal that starts a local the function then writes into (`var made = ""` followed by
@@ -835,7 +835,7 @@ Every distinct text literal is laid out once in the program's data ([a text lite
 data](#a-text-literal-is-made-once-in-the-programs-data): `LoweredProgram.constant_texts` gives one label per
 text), so the address of a literal is a number fixed while compiling, one per distinct text in the build, and two
 literals are equal exactly when their addresses are. Where [a text only ever holds constant
-texts](PROOFS.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address) on both sides of the
+texts](proofs.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address) on both sides of the
 library's `String.equals` (what `==` and `!=` between texts call), the call is lowered as one compare of the two
 addresses. Nothing is turned back into text: the number is the address of the text itself, so printing, joining,
 `length`, slicing and every call that takes any `String` read the literal as before. A dictionary whose keys are
@@ -874,7 +874,7 @@ allocation fewer). A comparison of a copy whose bytes changed is left to run.
 
 **Why the answers are unchanged:** `String.equals` answers whether two texts hold the same bytes, and reads nothing
 else. A literal living in the data is never written ([a text is written only while nothing else holds
-it](PROOFS.md#a-text-is-written-only-while-nothing-else-holds-it)) and never freed, and two equal literals share one
+it](proofs.md#a-text-is-written-only-while-nothing-else-holds-it)) and never freed, and two equal literals share one
 label, so two such texts hold the same bytes exactly when they are the same object. The proof marks a call only
 when every value either side can hold at run time is such a literal; the call is the library's own `equals` (a
 program that declares its own `equals` on `String` is never marked), which has no effect but its answer.
@@ -895,7 +895,7 @@ is the same.
 
 A `Dictionary` with `String` keys hashes a key by walking its bytes and compares two keys byte by byte
 ([a dictionary hashes a key once](#a-dictionary-hashes-a-key-once-cheaply)). Where [every key a dictionary class is
-ever handed is a literal living in the data](PROOFS.md#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses),
+ever handed is a literal living in the data](proofs.md#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses),
 the class hashes a key by its address (one multiply by the dictionary's own multiplier, whose high 32 bits are the
 slot's tag) and compares two keys by their addresses: in that class's `_tag_of` the call of `_text_hash` and in its
 `_same_key` the call of `_same_text` are lowered to those instead. The library is unchanged.
@@ -962,7 +962,7 @@ was 7.8% of a self-build.
 **When it applies:** to `text.split(separator).contains(piece)` written in one piece, and to a local holding a split
 that nothing reads but `.contains(...)`, whose text and separator are literals, `this` or names nothing assigns
 again and the function writes no text into, with the library's `String.split` and `List.contains`, in a program
-where [a text is written only while nothing else holds it](PROOFS.md#a-text-is-written-only-while-nothing-else-holds-it),
+where [a text is written only while nothing else holds it](proofs.md#a-text-is-written-only-while-nothing-else-holds-it),
 so the text holds the same bytes at every search.
 
 **When it does not apply:** a split read any other way (indexed, counted, walked, stored), a program that reopens
@@ -1005,7 +1005,7 @@ allocation in either), and it saves an allocation for one longer than 47 bytes.
 **When it applies:** to an interpolation (a join of two or more pieces) handed straight to the library's
 `String.equals`, `contains` or `starts_with`, or to `_holds_piece`, whose pieces are written texts, `String` values
 and `Integer` or `Long` holes, in a program where [a text is written only while nothing else holds
-it](PROOFS.md#a-text-is-written-only-while-nothing-else-holds-it), so its written pieces live in the program's data.
+it](proofs.md#a-text-is-written-only-while-nothing-else-holds-it), so its written pieces live in the program's data.
 An interpolation on the left of `==` is compared in place when the right is a local, `this` or a literal, so
 nothing it calls runs in another order.
 
@@ -1116,7 +1116,7 @@ before.
 
 A text literal laid out in the program's data, a static object and [the shared empty room of every
 list](#an-empty-list-holds-no-room-of-its-own) live for the whole run, so taking and letting go of their counts decides
-nothing. Where [a register holds a data constant](PROOFS.md#a-data-constant-is-never-counted)
+nothing. Where [a register holds a data constant](proofs.md#a-data-constant-is-never-counted)
 on every path, followed through copies, picks and joins and through the answers of functions that answer only
 constants, its retains and releases are left out; so is the retain of a name a block has just given a constant
 (`name = "right"` in one branch of an `if`), though the name is let go of as before where the paths join. In a program with threads those were locked updates of count
@@ -1408,7 +1408,7 @@ plainly.
 ## Plain counts where no other thread counts a class
 
 In a program with threads, most classes are still counted by one thread only: a worker that sums numbers never
-touches the program's `Point`s. The proof [no other thread counts a class](PROOFS.md#no-other-thread-counts-a-class)
+touches the program's `Point`s. The proof [no other thread counts a class](proofs.md#no-other-thread-counts-a-class)
 finds every class whose objects code on another thread can count, and every count of an object of any other class
 is plain arithmetic, in the whole program, while the classes another thread counts keep their atomic counts.
 
@@ -1467,10 +1467,10 @@ Each `Tally` and the `List<Tally>` are made in the pass and dropped in it, so bo
 items are reached through the list and keep locked ones.
 
 **Why the output cannot change.** The proof that lets the loop band follows where every value its passes handle
-comes from ([passes that write only what they alone reach](PROOFS.md#passes-that-write-only-what-they-alone-reach));
+comes from ([passes that write only what they alone reach](proofs.md#passes-that-write-only-what-they-alone-reach));
 it records each class some value of which was made in the pass (`Writes.fresh_classes`), and the type of every
 value that was not, and of everything a pass writes through its item (`Writes.held_types`), since a write there
-may let go of what the slot held. [No other thread counts a class](PROOFS.md#no-other-thread-counts-a-class) then
+may let go of what the slot held. [No other thread counts a class](proofs.md#no-other-thread-counts-a-class) then
 walks each band on its own, and leaves out of its classes those made in the pass that nothing held can reach
 (the held types followed through their attributes, list items, union members and shape fillers). Code that only
 ends the program counts every class it names, since the proof does not follow it.
@@ -1508,7 +1508,7 @@ The bands of `reshape` read and write every `Shape` and the `List<Shape>` that h
 `reshape` has joined its bands, and nothing a band runs calls it, so its appends count each shape with a plain
 addition and `even` is let go with a plain subtraction.
 
-**Why the output cannot change.** [A function only one thread runs](PROOFS.md#a-function-only-one-thread-runs-counts-plainly)
+**Why the output cannot change.** [A function only one thread runs](proofs.md#a-function-only-one-thread-runs-counts-plainly)
 walks everything the compiler starts on the pool and everything it reaches, the same walk that keeps a list's
 index away from code run at once. A function the walk does not reach runs only on the thread that started the
 program while no other runs, so no two threads ever update one count at once in it. The lowering then follows
@@ -1619,7 +1619,7 @@ takes no lock; a block another thread let go and the owner has not taken back ye
 
 So a phase that made a few gigabytes of small objects and let go of them (a whole-program study, the lowering's
 scratch) gives them back as it ends, instead of the program keeping its peak of each size
-until it ends. Measured on the compiler's own `--build` (spite_compiler#684): about 3 GB of free blocks were held
+until it ends. Measured on the compiler's own `--build` (mortaro/spite#684): about 3 GB of free blocks were held
 from the low passes on.
 
 **When it does not apply:** a chunk with a block still live, or one another thread let go of and the owner has
@@ -1632,11 +1632,11 @@ which is one walk of the free lists.
 ## A hot-reload build finds its objects in the allocator's chunks
 
 A reload that changes a default or moves a class's attributes has to reach every live object of the class
-([HOT_RELOAD.md](HOT_RELOAD.md#a-changed-default-reaches-the-objects-already-made)). A `--hot-reload` build used to
+([hot_reload.md](hot_reload.md#a-changed-default-reaches-the-objects-already-made)). A `--hot-reload` build used to
 find them on the live list a memory-counting build keeps, so every allocation and every free called the counting
 routines: 32 bytes in front of every block, one lock for the whole program and two shared counts. The compiler built
 that way spent 49% of a compile in those routines and 36.9 s on `tests/console_error`, against about 2 s for the
-optimised compiler (spite_compiler#824).
+optimised compiler (mortaro/spite#824).
 
 A `--hot-reload` build now allocates as every other build does, with the small blocks written in place
 ([above](#small-blocks-come-from-the-compilers-own-free-lists)), and finds the objects in the allocator itself:
@@ -1650,7 +1650,7 @@ A `--hot-reload` build now allocates as every other build does, with the small b
 `_reload_settle` walks the chunks of every thread's lists, each block by its size class from byte 112 to where the
 chunk's carving has reached, and the list of large blocks, and hands each live block that holds an object to
 `_reload_settle_an_object`, which does what the walk of the live list did, with every other thread stopped
-([HOT_RELOAD.md](HOT_RELOAD.md#a-reload-settles-with-every-other-thread-stopped)). A page whose blocks are all free stays with
+([hot_reload.md](hot_reload.md#a-reload-settles-with-every-other-thread-stopped)). A page whose blocks are all free stays with
 its chunk in such a build, so every block of a chunk can be read; a whole chunk still goes back to the system.
 The walk is the program's `ObjectFinding`, set with the blocks' layout (`ReloadAdditions.lay_out_the_blocks` sets
 `WalkedBlockFinding`, which walks the chunks and settles the allocator's state; a build that counts memory keeps
@@ -1670,7 +1670,7 @@ reload settles the same objects (`tests/hot_reload_settles_objects_in_every_bloc
 A build with a session (every development build, D4700, and `--repl`) must answer `Program().live_allocations()` and
 `live_bytes()` the moment a typed line asks, so it once kept the counting allocator: a call per allocation and free,
 32 bytes in front of each block, and one lock every thread took. The plain development build of the compiler spent
-most of its time there (spite_compiler#824). Such a build now allocates in place as a hot-reload build does
+most of its time there (mortaro/spite#824). Such a build now allocates in place as a hot-reload build does
 ([above](#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)) and counts in the allocator's state of the
 thread that allocates or frees, with no lock:
 
@@ -1744,7 +1744,7 @@ declared attribute as before.
 ## A singleton still held at exit outlives its turn
 
 At exit the singletons are let go of newest first, after the ones that use them on their way out
-([ARCHITECTURE.md](ARCHITECTURE.md#the-list-let-go-at-exit)), each at its turn: its `drop()` runs and its attributes (and a
+([architecture.md](architecture.md#the-list-let-go-at-exit)), each at its turn: its `drop()` runs and its attributes (and a
 generic singleton's items) are cleared and let go of (`_destroy_{key}` in
 `low_intermediary_representation/lowering/freeing.spite`). Its memory is not given back then: the turn puts the
 object on a list (`singletons_kept_to_the_end.spite`), and the list's blocks go back after the last collection at
@@ -1753,7 +1753,7 @@ its turn (an object in a cycle that the last collection frees, or one a later si
 memory that is still the singleton's. The turn never counts the singleton down, so its count, which its slot holds
 one of, never reaches zero on the way, and nothing depends on every holder counting it exactly.
 
-Before (spite_compiler#687) the turn gave the memory back at once, so such an object wrote into freed memory: a
+Before (mortaro/spite#687) the turn gave the memory back at once, so such an object wrote into freed memory: a
 `Codec` of a render program holding the `Sha256` singleton, freed by the last collection at exit. Since the sweep
 gives back pages whose blocks are all free
 ([A chunk whose blocks are all free goes back to the system](#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system)),
@@ -1770,13 +1770,13 @@ were and its other attributes as `null`.
 **`--debug-memory` checks the counts:** right before a kept singleton's memory goes back, its count must be the
 one its slot holds; any other count is a holder that never let it go (or one that let go twice), and the program
 writes `spite: --debug-memory: the singleton Spite.Session has 2 count(s) at exit, where its slot holds the only
-one` beside the allocation balance. It is how spite_compiler#691's holder was found: a reload had handed the
+one` beside the allocation balance. It is how mortaro/spite#691's holder was found: a reload had handed the
 running program's function values to a class it added.
 
 ## A fault at exit makes a destroyed singleton again
 
 A fault report (`Spite.Fault.report`) uses the ordinary `Console()` singleton, and a fault can come at any point of
-the exit, also after `Console`'s turn (a `drop()` the last collection runs, spite_compiler#690). So the fault handler
+the exit, also after `Console`'s turn (a `drop()` the last collection runs, mortaro/spite#690). So the fault handler
 marks that a report is running (`_reporting_a_fault`, `fault_report_writing.spite`), and while it is, a singleton's
 maker that finds the singleton destroyed makes it again instead of stopping with "a drop() at exit used the
 singleton ... after it was destroyed" (`make_again_for_a_fault_report`, `singletons.spite`). The report then prints,
@@ -1961,7 +1961,7 @@ A program that reads no reflection makes none of these classes, so it is unchang
 ## The call declarations nothing asks are left out
 
 `Spite.Class` holds a `List<Spite.CallDeclaration>` (the constructions its source writes,
-[reflection.md](../spite_documentation/reflection.md#the-calls-written-in-the-source)), so every program that makes a
+[reflection.md](../../documentation/reflection.md#the-calls-written-in-the-source)), so every program that makes a
 class object names `Spite.CallDeclaration`, its `Argument` and their lists, even when nothing reads them and
 [the field has no slot](#a-reflection-field-nothing-reads-has-no-slot). `high_optimization_passes/unasked_call_declarations`
 runs just before the layout is made (`layouts_by_use`), once the unread fields and untouched attributes have gone: when no built function of any other class makes, calls, holds or is handed one of them, and
@@ -2152,7 +2152,7 @@ of a known class into a local, hands such a local to that function, or calls ano
 a name from 0 below the list's `count()`, reads the item at it, makes one call through the item's `type` with plain
 names as arguments, and steps the name by one; and the class's function has the same parameters and answer as the
 `type`'s. The proof is `proofs/setup_lists` ([a list its setup fills holds what the setup
-made](PROOFS.md#a-list-its-setup-fills-holds-what-the-setup-made)) and the rewrite
+made](proofs.md#a-list-its-setup-fills-holds-what-the-setup-made)) and the rewrite
 `high_optimization_passes/setup_list_calls`.
 **When it does not:** anything else reads or writes the list, an item is made anywhere but in the setup's own
 statements, a `--repl`, `--repl-port` or `--hot-reload` build: the loop runs as written, testing each item's class.
@@ -2198,13 +2198,13 @@ before these passes run, and a value must be in the frame when the function resu
 
 `Monster.name`, `Part.nested_classes.count()`, `Part.nested_classes.map_names().contains("Alpha")` and a walk over
 `Spite.Class.instances` are answered while the function is built (`building/folded/constants.spite`,
-[PROOFS.md](PROOFS.md#a-walk-over-known-classes-is-decided-while-compiling)), so no `Spite.Class` is made for
+[proofs.md](proofs.md#a-walk-over-known-classes-is-decided-while-compiling)), so no `Spite.Class` is made for
 them and no table is filled; `Part.nested_classes.first()`, `.last()`, `[0]` and `["Alpha"]` make only the item's object, never the list. A `crash` that holds there writes nothing, a `fallback` a walk copy folds false records no trace, and the local holding a
 known list is not declared. A walk over every class of the program, `Spite.Class.instances.each(bind)`, is one call per
 class of a copy of `bind` that binds it, so a `has_function("render")` test folds in each copy and a class it does not
 take leaves an empty copy; a class handed to a function (`window.register_classes(Theme)`) makes that
 function's copy for it, so the walk inside folds the same way. The list of every class and the table behind it are not
-made unless something else reads them. What such a walk leaves is a call of a copy per item that does next to nothing; not every copy is inlined away yet (spite_compiler#299's check leaves about 1600 of them).
+made unless something else reads them. What such a walk leaves is a call of a copy per item that does next to nothing; not every copy is inlined away yet (mortaro/spite#299's check leaves about 1600 of them).
 
 The compile-time evaluation's budget (`fits`, in `partial_evaluation.spite`) compares a function's registers with
 `most_cells / blocks` rather than multiplying them, so a function too large for the evaluation is one it leaves alone, whatever its size,
@@ -2215,7 +2215,7 @@ and never an `Integer` that does not fit.
 A class object is made at run time by the fill the compiler writes for it, the first time something reads it: each
 read tests the object's slot and runs the fill when it is empty. What the fill gives most attributes is written in
 it as a constant (the class's name, whether it is a singleton, an enum, a list or optional, its outer class), and
-[nothing changes it afterwards](PROOFS.md#what-a-class-object-holds-is-known-while-compiling), so the compiler reads
+[nothing changes it afterwards](proofs.md#what-a-class-object-holds-is-known-while-compiling), so the compiler reads
 it there instead: a call of a function that only answers such an attribute, on a class object it knows, is that
 constant.
 
@@ -2235,7 +2235,7 @@ assigned again (`high_optimization_passes/class_object_reads`, after `folded_dic
 `unread_fields`).
 
 A class object held by an attribute that only its class's defaults give one
-([PROOFS.md](PROOFS.md#an-attribute-only-its-defaults-give-a-class-object-holds-it)), read on a local or `this`, is
+([proofs.md](proofs.md#an-attribute-only-its-defaults-give-a-class-object-holds-it)), read on a local or `this`, is
 known too: with `var held: Spite.Class = Monster` in `Keeper`, `keeper.held.name` is `"Monster"`.
 
 When it does not apply: an attribute that is a list or a dictionary (`attributes`, `functions`, `generics`), one the
@@ -2254,7 +2254,7 @@ by nothing: the pass `high_optimization_passes/unread_fills` (after `unread_fiel
 `unreached_functions`) walks every function
 that is not a fill for the class objects it reads (a class object written in it, and each class a `.class` may
 answer), then the fills of those, and hands each fill nothing reached to `unreached_functions`, which drops it with
-what only it called ([PROOFS.md](PROOFS.md#a-class-object-is-filled-only-where-it-is-read)).
+what only it called ([proofs.md](proofs.md#a-class-object-is-filled-only-where-it-is-read)).
 
 ```spite
 enum Part {
@@ -2280,9 +2280,9 @@ is written: its class number and a count that never reaches zero. A read of it i
 is filled, no claim of it by a thread and no wait for another one. The fills run once each, one after the other,
 before the entry runs; a fill that names another class object stores its address and fills nothing itself, so no
 fill runs inside another and the start-up keeps no list of fills still to run
-([PROOFS.md](PROOFS.md#a-class-object-is-static-data-where-no-drop-at-exit-can-see-it)). A fill no longer makes the
+([proofs.md](proofs.md#a-class-object-is-static-data-where-no-drop-at-exit-can-see-it)). A fill no longer makes the
 collections of the reflection fields nothing reads, nor the class objects only those named
-([PROOFS.md](PROOFS.md#a-fill-makes-nothing-but-its-objects)).
+([proofs.md](proofs.md#a-fill-makes-nothing-but-its-objects)).
 
 ```spite
 enum Part {
@@ -2448,7 +2448,7 @@ while a read-only page is the file's own page, shared by every process running t
 when touched. A program that never crashes never reads its crash words, so they cost it nothing.
 
 **When it applies:** every executable, unless it is built for hot reload, where a reload writes the place table's
-chain and the reloaded parts point into the data (`HOT_RELOAD.md`): it keeps one writable section, as before.
+chain and the reloaded parts point into the data (`hot_reload.md`): it keeps one writable section, as before.
 
 **What a user can observe:** the executable has three sections instead of two, and the memory. The compiler's own
 image committed 265 MB of `.data` at load before; it is now (see `work/batch_mm2_extras/MEASURE.md` while it lands)
@@ -2475,13 +2475,13 @@ The read-only data holds each identical text once, and every place that reads it
 
 The crash report reads the same texts, so the report, the frames and their order are unchanged
 (`spite_standard_library/common/spite/fault.spite`, `place_in` and `call_text`). Before, the compiler's own `.rdata`
-held 307 MB, of which 258 MB was text with only 11 MB distinct (spite_compiler#758).
+held 307 MB, of which 258 MB was text with only 11 MB distinct (mortaro/spite#758).
 
 **When it applies:** every executable that keeps a read-only section, that is every one not built for hot reload;
 the place and call tables are laid out this way in every build, a hot-reload one and its reload libraries included.
 A hot-reload build keeps every label at its own offset in its one writable section: sharing would be safe there too
 (a reload copies the constants it reads into its own library), but a debug build stays a plain translation and spends
-no time comparing labels (`HOT_RELOAD.md`, spite_compiler#727).
+no time comparing labels (`hot_reload.md`, mortaro/spite#727).
 
 **What a user can observe:** a smaller executable, and nothing else: the same output and the same crash reports.
 The compiler's own went from 474.6 MB to 205.6 MB (`.rdata` 313.7 MB to 44.6 MB: the place table 13.2 MB, the call
@@ -2497,7 +2497,7 @@ in `generators/linux_x64/executable_and_linkable_format.spite` and its own copie
 ## A reported call's answer is let go after its check
 
 A call in a `crash` condition is run once, into a hidden local the check and the report both read
-([failure.md](../spite_documentation/failure.md#what-a-crash-reports)). The hidden locals and the check are built as a
+([failure.md](../../documentation/failure.md#what-a-crash-reports)). The hidden locals and the check are built as a
 block of their own, so the answer is let go as soon as the check passes, not when the function ends:
 
 ```spite
@@ -2538,7 +2538,7 @@ A native fault (a null read inside a foreign library, a stack overflow) can happ
 is a bug, so every program installs the handler `Spite.Fault` at its start, from the library
 (`spite_standard_library/common/spite/fault.spite`), whatever else it uses. Nothing of it runs until a fault: it is fixed code, not a
 runtime. The names of the functions it reports are not in the executable either: they are in
-`<program>.functions` beside it ([ARCHITECTURE.md](ARCHITECTURE.md#what-the-compiler-writes-itself)), which the
+`<program>.functions` beside it ([architecture.md](architecture.md#what-the-compiler-writes-itself)), which the
 report reads when the fault happens. What a user can observe: a fault prints a report instead of nothing, and every
 executable carries the handler's code.
 
@@ -2617,7 +2617,7 @@ where it stands), to a call outside every loop, or when the caller already holds
 
 A `--hot-reload` build inlines nothing, and neither evaluates calls while compiling nor writes a copy of a callee
 for a call: every call goes through the callee's slot, so a loop that is running when a reload swaps a function
-calls the new code at its next pass ([HOT_RELOAD.md](HOT_RELOAD.md#the-parts)).
+calls the new code at its next pass ([hot_reload.md](hot_reload.md#the-parts)).
 
 What a user can observe: nothing in the output. The executable holds the callee once per call site.
 
@@ -3055,7 +3055,7 @@ its items, so `contains` and `index_of` take the same time however long the list
 items stay in their order, `list[index]`, `count()` and `each` read them as before, and the index only answers where
 an item first sits.
 
-**When it applies:** to every list the proof [a list used only as a set](PROOFS.md#a-list-used-only-as-a-set) finds.
+**When it applies:** to every list the proof [a list used only as a set](proofs.md#a-list-used-only-as-a-set) finds.
 Lists that can meet (through names, parameters, answers, attributes, and the items of other lists and dictionaries)
 are one family, and a family is indexed when it is searched (`contains`, `index_of`, or the loop below) and:
 
@@ -3177,7 +3177,7 @@ func drained(): Integer {
 }
 ```
 
-**When it applies:** to every list the proof [a list used only as a queue](PROOFS.md#a-list-used-only-as-a-queue)
+**When it applies:** to every list the proof [a list used only as a queue](proofs.md#a-list-used-only-as-a-queue)
 finds: its lists are called only through `append`, `count`, `is_empty`, `remove_first`, `first`, `get_at` and
 `clear`, they go nowhere the compiler cannot follow, no list or dictionary holds them as items, and no code run at
 once takes from them; and when the list's `_move_values` and `_shrink_to` are already built (they are, since the
@@ -3199,7 +3199,7 @@ to a queue, since `subscribe` is a call the proof does not know.
 
 **Not yet:** the compiler's own `context.waiting` (the builder's waiting functions) is not found a queue in the
 compiler's build, most likely because the builder is reached from code run at once; the builder still walks it by an
-index ([the waiting functions are built in the order they were asked for](ARCHITECTURE.md#the-waiting-functions-are-built-in-the-order-they-were-asked-for)), until the proof keeps it (spite_compiler#828).
+index ([the waiting functions are built in the order they were asked for](architecture.md#the-waiting-functions-are-built-in-the-order-they-were-asked-for)), until the proof keeps it (mortaro/spite#828).
 
 **Not built:** a list some other call reaches (`each`, `contains`, `list[index] = `, `insert`, `remove_last`, a
 copy, a `join`, a walk) keeps moving its items on each `remove_first`.
@@ -3237,7 +3237,7 @@ func cheapest(open: List<Step>): Step {
 }
 ```
 
-**When it applies:** to every list the proof [a list used only as a priority queue](PROOFS.md#a-list-used-only-as-a-priority-queue)
+**When it applies:** to every list the proof [a list used only as a priority queue](proofs.md#a-list-used-only-as-a-priority-queue)
 finds: the take is that loop, written with `<` or `>` (the first of equal keys wins) or with `<=` or `>=` (the last
 of equal keys wins), with the key read from both items, or kept in a name beside `chosen` (`smallest = step.estimate`
 when `chosen = index`, starting from the key of `open[0]`), or with ties broken by a whole-number attribute
@@ -3327,7 +3327,7 @@ func cheapest(): Integer {
 ```
 
 **When it applies:** to every dictionary the proof
-[a dictionary used only as a priority queue](PROOFS.md#a-dictionary-used-only-as-a-priority-queue) finds: the take
+[a dictionary used only as a priority queue](proofs.md#a-dictionary-used-only-as-a-priority-queue) finds: the take
 is that loop over `keys()`, with `<`, `>`, `<=` or `>=`, the held value kept in a name or read again from the
 dictionary at `best`, or with ties broken by the smaller key (`cost < best_cost or cost == best_cost and node <
 best`, for a whole-number key); the values are whole numbers or decimals; and the dictionary is otherwise only
@@ -3372,7 +3372,7 @@ not nullable), of at most 4096 bytes, kept in a local that is never assigned aga
 call, answered, kept in an attribute, appended to, read by any other function of `List`, or held by a function
 that waits is made as before, and so is a list whose name the function declares more than once (in two blocks,
 say). A list of objects or texts is made as before. The proof is `proofs/lists_in_the_frame`
-([local and variadic lists in the frame](PROOFS.md#local-and-variadic-lists-in-the-frame)), which records the count
+([local and variadic lists in the frame](proofs.md#local-and-variadic-lists-in-the-frame)), which records the count
 on the list's declaration for the lowering.
 
 **What a program can observe:** fewer allocations under `--debug-memory`. An index outside the list still stops
@@ -3407,7 +3407,7 @@ function of the callee's own class taking one item. The call becomes a call of t
 (`add_all$walked1_0`), which takes
 each item as a parameter and calls each walker with each item, in order. No list, no buffer and no appends are made,
 and the callee, `each` and `append` go when nothing else calls them
-([PROOFS.md](PROOFS.md#a-list-its-callee-only-walks-is-never-made)).
+([proofs.md](proofs.md#a-list-its-callee-only-walks-is-never-made)).
 
 ```spite
 func show(face: Face) {
@@ -3641,7 +3641,7 @@ every object. This is what lets the copy of a walk that fills a list keep its cl
 appends each answer to the list it makes, a call the evaluation does not run, and before, that append forgot the
 closure too, so the call through it stayed a call through a pointer and no copy was kept
 ([a call given a known closure gets its own copy of the callee](#a-call-given-a-known-closure-gets-its-own-copy-of-the-callee),
-spite_compiler#813).
+mortaro/spite#813).
 
 When it does not apply: a function that waits; one of more than 20 000 instructions, or whose registers times
 blocks pass 600 000; and a function whose walk passes 20 000 instructions plus 40 for each of its own is left as
@@ -3728,14 +3728,14 @@ closure right before the call and passes it, and the copy uses what it is given 
 closure is then only made, read and let go in its caller, so it is
 [placed](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) there and never made: a walk
 written as `(0..count - 1).each(visit)` or `items.map(shown)` with a function of the program allocates no more
-than the loop it replaces (spite_compiler#813). It does not apply to a copy called from more than one place, or to
+than the loop it replaces (mortaro/spite#813). It does not apply to a copy called from more than one place, or to
 a closure the copy hands on, stores, compares or counts. What a user can observe: one allocation less per such walk.
 
 ## A class is split where a constant attribute decides its branches
 
 A class whose objects keep a value known while compiling in an attribute is compiled once per value its objects
 are made with: each function that tests the attribute gets a copy per value, with the test decided and the other
-branch gone (D1846, building D1845, which replaced `Boolean` codegen values, spite_compiler#309). An attribute qualifies
+branch gone (D1846, building D1845, which replaced `Boolean` codegen values, mortaro/spite#309). An attribute qualifies
 when the constructor sets it from a parameter before doing anything else (its first statements only set
 attributes from parameters), nothing else in the program writes it, and it holds a number or a `Boolean`.
 
@@ -3767,10 +3767,10 @@ func measure(values: List<Integer>, plain: Meter, squared: Meter) {
 With `Meter(false)` and `Meter(true)` made by every caller, `measure`'s call gets a copy that adds without
 testing `is_squared` (once `add` is inlined into it), as `Meter<false>` and `Meter<true>` did. Measured on
 `deciding_conditions_at_compile_time` with the flag as a constructor argument: no slower than the `Boolean` codegen
-value it replaced (spite_compiler#309).
+value it replaced (mortaro/spite#309).
 
 Not yet: the attribute keeps its slot (the layout is decided before the copies are made), and an object kept in a
-list or an attribute is not followed. The proof is [PROOFS.md](PROOFS.md#a-split-class-behaves-as-the-class).
+list or an attribute is not followed. The proof is [proofs.md](proofs.md#a-split-class-behaves-as-the-class).
 
 What a user can observe: the time, and the copies, named `<function>$split<n>`, in the executable's function map.
 
@@ -4000,7 +4000,7 @@ what each changes only goes one way over finitely many things.
   and stops at one already on its way, which answers not quiet (a ring, which the compiler refuses before anyway:
   singletons initialise each other in a circle). A program has finitely many singletons, so the walk ends (4 deep
   before, #602).
-- [A back reference](PROOFS.md#a-back-reference-is-picked-from-how-the-program-links-its-objects)
+- [A back reference](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects)
   (`model/back_references.spite`): a function's summary of the stores it makes, followed through calls, only grows,
   and a call inside a cycle of calls never makes a key longer (a store it would place deeper, `walk(node.next)`, is
   folded to the first parts of its keys), so each summary is drawn from finitely many stores and the rounds end, with
@@ -4031,7 +4031,7 @@ medians (820, 676, 684 ms and 2 497, 2 339, 2 457 ms) move with the load.
 
 ## Whether a function sleeps is worked out once
 
-[A wait in a frame](PROOFS.md#a-wait-in-a-frame-is-started) is started only in a loop that sleeps: its body calls
+[A wait in a frame](proofs.md#a-wait-in-a-frame-is-started) is started only in a loop that sleeps: its body calls
 `Program.sleep`, or calls on `this` a function of its class that sleeps (`frame/starts.spite`). Before (#668), every
 loop gathered the body of every own function it reached again, and a loop that did not sleep was searched again for
 the loops inside it, so a build gathered loops times reachable bodies. Now:
@@ -4063,13 +4063,13 @@ Deciding whether a piece of frame work is started needs what every function of t
 (`FrameStarts.study_every_function`, a whole-program study). `FrameReach` first walks only what the frame loops
 reach, with no study: it notes every call that could be a piece, every wait written in a function, and which
 functions wait in place once the pieces are started (`may_start_any`). The program is studied only when one piece
-would start. A sleep loop that only waits for a file or polls, the compile server's loop of spite_compiler#737 at
+would start. A sleep loop that only waits for a file or polls, the compile server's loop of mortaro/spite#737 at
 e56aab12, starts nothing and so costs nothing: `--check` of that source went from 112 s to 53 s with the batch hr5
 compiler (54 s without the loop).
 
 ## Any call the frame reaches that waits is started
 
-D4941 (spite_compiler#821). `FrameReach` walks the passes of every frame loop and every function they reach,
+D4941 (mortaro/spite#821). `FrameReach` walks the passes of every frame loop and every function they reach,
 through calls, shapes, constructors and function values. A call through a value reaches only the functions that
 can flow into it (`FunctionValueReach`, the flow the narrowing proof and the comparisons of function values use,
 built once per frame study and only when a value call is met: `Frame.ValueTargets`); a function value handed to a
@@ -4110,7 +4110,7 @@ attributes it reads itself, the values its report shows: the text it builds is i
 answer is read, or one inside a library function the piece reaches, no longer holds it in place. The site waits in place when one side writes what the other reads or
 writes, or both use files or the console. `Program.sleep` reaches nothing either side counts: it waits for a while and
 touches only what it makes for the system, which on Linux is the two `Buffer`s it hands to `nanosleep`, so a frame's
-own sleep after a piece never holds it (spite_compiler#962). The frame loop's own functions keep the rule from before D4941: what they do
+own sleep after a piece never holds it (mortaro/spite#962). The frame loop's own functions keep the rule from before D4941: what they do
 after a call on another object sees its changes once its waits end. A held site uncuts the paths through it, so a
 site that waited only through it now waits in place: the hazards are checked again, with the waits settled anew,
 until no site is held (`FrameStarts.hold_the_hazards`), and a site is never started before its hazards are checked.
@@ -4138,13 +4138,13 @@ not started.
 
 A frame loop starts no call while a function it reaches writes an attribute from a value it read before a wait,
 since a started call could write that attribute meanwhile. A value handed in as a parameter is followed to where
-it came from (spite_compiler#879): a function that stores a handed value after a wait records which attributes it
+it came from (mortaro/spite#879): a function that stores a handed value after a wait records which attributes it
 writes (`FrameStarts.parameter_writes`, settled by repeating the study until nothing grows), and the call is a
 hazard only where its caller hands it a value read from one of those attributes. Before, a parameter carried over a
 wait matched any attribute the callee wrote: on Linux, where turning a text into an `IpAddress` reads the hosts
 file (a wait), `Tcp.Client.connect(address, port)` from a frame loop held every started call of the class because
 `port` "could become" `_connection`, and tests/frame_helper_thread_waits deadlocked on its own file lock.
-An attribute is matched with its class, not only its name (spite_compiler#962). On Linux, a call handed the
+An attribute is matched with its class, not only its name (mortaro/spite#962). On Linux, a call handed the
 text `Machine.in_a_text` builds from `name` across a wait reaches `DynamicLibrary.Export`'s constructor, which
 writes the export's own `name`, so the machine was held in place and tests/state_machine_keeps_written_order
 printed false.
@@ -4165,7 +4165,7 @@ halt, so a check they carried has nothing to report.
 ## A literal that converts is its answer
 
 `var count: Integer = "42"` has its answer in hand once the proof `literal_conversions` has run
-([PROOFS.md](PROOFS.md#a-literal-that-converts-is-a-t)). The high pass `literal_answers` writes a number or an enum value
+([proofs.md](proofs.md#a-literal-that-converts-is-a-t)). The high pass `literal_answers` writes a number or an enum value
 in place of the call, and `unreached_functions` drops the parsing when nothing else reaches it. `Float` and `Double`
 read through `strtof` and `strtod`, which the low evaluation never runs, so this is what takes them out of the
 executable. A conversion that answers an object (`Color`, `Date`) stays a call, which the low evaluation folds where it
@@ -4174,10 +4174,10 @@ can. A build that inspects the running program (`--development`, `--hot-reload`,
 ## A lookup at one distance reads its parents
 
 `node.find_first_parent(Kind)` walks its parents and compares each one's class. Where the placement proof shows the answer is
-there ([PROOFS.md](PROOFS.md#a-lookup-every-placement-proves-is-present)) and every tag placing the class, through each
+there ([proofs.md](proofs.md#a-lookup-every-placement-proves-is-present)) and every tag placing the class, through each
 wrapper's brace too, puts the nearest `Kind` the same number of parents up, the walk is that many `_parent` reads and
 the `_owner` read of the last: `Gun` placed only in `<Stand>` inside `<Camera>` reads `node._parent._parent._owner`
-for `node.find_first_parent(Camera)`, with no loop, no class test and no call (spite_compiler#707 part 5, D3468, D3540).
+for `node.find_first_parent(Camera)`, with no loop, no class test and no call (mortaro/spite#707 part 5, D3468, D3540).
 
 How: `proofs/placed_lookups` counts, for each proven lookup it judges, the distances at which the class asked for
 is first met above each placement (`steps_of`, remembered per class) and keeps the one distance on the call
@@ -4198,14 +4198,14 @@ as written. `TreeNode` keeps no index (no lookup table by class or key), so ther
 
 ## A setter's calls run once after a loop of writes
 
-A setter that stores its value and then calls functions of its object (a live piece's setter, spite_compiler#483:
+A setter that stores its value and then calls functions of its object (a live piece's setter, mortaro/spite#483:
 `set_level` storing `level` and calling `_live_0()`) runs those calls on every write. In a loop whose body is only
 such writes and locals, `folded_runs` stores in the loop and runs each call once after it, guarded by a flag the
 loop sets, when every call is silent: it only stores into attributes, through plain stores or through setters of the
 same kind, values that cannot stop the program (a constant, a local, an attribute read, a presence-tested read, a
 comparison, arithmetic proven to fit), returns early only when an attribute of its own object is missing, and reads
 nothing it or another call of the loop writes; and the loop reads nothing those calls write, gives the written object
-again nowhere, and calls nothing else ([PROOFS.md](PROOFS.md#a-setters-calls-in-a-loop-of-writes-are-seen-only-after-it)).
+again nowhere, and calls nothing else ([proofs.md](proofs.md#a-setters-calls-in-a-loop-of-writes-are-seen-only-after-it)).
 A call that builds a text, makes an object, prints or may stop keeps running on every write. `--optimization-report`
 lists each such loop under "Setter calls in loops of writes", folded or not, with what kept it. Not in an inspectable
 build. What a user can observe: the time.
@@ -4213,7 +4213,7 @@ build. What a user can observe: the time.
 ## An observer nothing subscribes to is never told
 
 An `Observer<Value>` whose `subscribe` no reached function calls never holds a function, so telling it anything does
-nothing ([collections.md](../spite_documentation/collections.md#observer-tells-who-subscribed)). The first high pass,
+nothing ([collections.md](../../documentation/collections.md#observer-tells-who-subscribed)). The first high pass,
 `unsubscribed_observers`, finds each `Observer` class whose `subscribe` was not built and leaves out every `notify`
 and `unsubscribe` on one of them, with the values only that call read: the change a `List` or a `Dictionary` made to
 tell (`ListChange`, `DictionaryChange`) and the item it read for it, when making and reading them do nothing else.
@@ -4243,7 +4243,7 @@ func append(value: $element_type) {
 
 A build that inspects the running program (`--hot-reload`, `--repl`, `--development`) keeps every observer, since a
 save or a typed line may subscribe later. There, `unsubscribed_observers/told_when_subscribed.spite` makes the change
-only when someone will hear it (spite_compiler#965). Each `notify` of a library `Observer`, read without effects, that
+only when someone will hear it (mortaro/spite#965). Each `notify` of a library `Observer`, read without effects, that
 tells a local made from a library class whose making does nothing else, and that only such tellings read, becomes
 `if observer._count > 0 { observer.notify(<the making>) }`. The making's arguments are still read where the making
 was (each in a local of its own, unless it is a local nothing assigns), so `append` tells the length it had before
@@ -4257,7 +4257,7 @@ build has no need of it: there an observer class nothing subscribes to is never 
 `Observer.subscribe` keeps an equal function bound to an equal owner once (D2614), and `unsubscribe` finds it, without
 comparing with every link: each link keeps a hash of its function value, and the links also form a tree by the bits of
 that hash (`_zero`, `_one`), so a lookup compares only the links on one path, about the logarithm of their number
-(spite_compiler#662). The hash is the compiler's (`Observer._hash_of`, built per function type beside the comparers
+(mortaro/spite#662). The hash is the compiler's (`Observer._hash_of`, built per function type beside the comparers
 in `building/function_comparers.spite`): the candidate function's number, mixed with the owner's `Integer`, `Long`,
 `Short` and `Byte` attributes that only its constructors set (no other function in the program assigns that name,
 `model/own_function_values.spite`, `is_set_only_while_made`) when the owner's class uses the given `equals`, so equal
@@ -4289,11 +4289,11 @@ owner back are each a function the compiler builds per function type, with a bra
 value with that type, which compares the owners with `==`. A function taken only as the default of an attribute that
 every constructor writes before anything reads it, like `Spite.Function._not_made` above, never exists while the
 program runs, so it gets no branch
-([the proof](PROOFS.md#a-function-taken-only-as-a-replaced-default-is-never-compared)) and its owner's `equals` is not
+([the proof](proofs.md#a-function-taken-only-as-a-replaced-default-is-never-compared)) and its owner's `equals` is not
 built for it. `Spite.Function.equals` was built only through that branch, and it reads `Spite.FunctionDeclaration`
 whole, so [every reflection field kept its slot](#a-reflection-field-nothing-reads-has-no-slot) in any program that
 compares a function value and runs `Test`: Slop's `network_check` went from 995 s, 5.2 GB and a 247 MB executable to
-297 s, 3.0 GB and 133 MB, with its fills' allocation sites back from 315,121 to 84,233 (spite_compiler#717).
+297 s, 3.0 GB and 133 MB, with its fills' allocation sites back from 315,121 to 84,233 (mortaro/spite#717).
 
 **When it does not apply:** the function is taken anywhere else, or the class is made without such a constructor (a
 copy, a making with no constructor, a singleton, the entry, a class object), or the build can be inspected or
@@ -4318,12 +4318,12 @@ type taken as a value anywhere in the program, so `Lobby.typed`, handed only to 
 in the `Function<String, Nothing>` comparer an `Observer<String>` uses, and with it `Lobby.equals`, the given `equals`
 of everything it reads, and a hold on `Lobby` objects. Now a branch is made only for the functions that the flow over
 the whole built program carries to the comparer's argument
-([the proof](PROOFS.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison)): here only
+([the proof](proofs.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison)): here only
 `Listener.heard`. Slop's `network_check` went from 133,979,648 to 133,313,536 bytes, with its build time (267-279 s
 against 271 s) and peak memory (3.04 GB) unchanged: after
 [the placeholder defaults](#a-placeholder-default-is-no-comparer-candidate) its comparers had few candidates left, and
 the functions still named there (`Ui.TextField`, `Ui.Button`, the live pieces' `_live_heard_*`) do reach an
-`Observer`'s `subscribe` or `unsubscribe` (spite_compiler#723).
+`Observer`'s `subscribe` or `unsubscribe` (mortaro/spite#723).
 
 **When it does not apply:** where the flow cannot follow the value (a cast from `Anything` or a union, a foreign call,
 a `Function.Fact`, a parameter of a function nobody calls or one handed to C), or the build can be inspected or
@@ -4378,7 +4378,7 @@ A declared call through a `DynamicLibrary` whose file is a library every Windows
 `ntdll.dll`, `user32.dll`, `gdi32.dll`, `advapi32.dll`, `bcrypt.dll`, `crypt32.dll`, `ncrypt.dll`, `secur32.dll`,
 `ws2_32.dll`, `ucrtbase.dll`; the list is `_system_libraries` in `low_intermediary_representation/lowering/calls.spite`)
 reads the function's address from the executable's import table, filled by Windows when the program starts, instead
-of asking `GetProcAddress` at the call's first run and keeping the answer in a slot (spite_compiler#893). The
+of asking `GetProcAddress` at the call's first run and keeping the answer in a slot (mortaro/spite#893). The
 `Windows.*` singletons of the standard library (D4802) are all such calls, so `Windows.Kernel32().close_handle(h)`
 costs what a call of the C library costs. The generator (`generators/windows_x64/instructions/foreign_address.spite`)
 gives every library its own import descriptor (`portable_executable.spite`: `laid_out_the_imports`), and folds
@@ -4810,7 +4810,7 @@ is live in any of the same stretches, so two values share a register in each oth
 release or a report laid out after the loop does not hold its register through the loop's body.
 
 - The registers given are the ones the target's calling convention keeps across calls
-  ([the targets](ARCHITECTURE.md#the-targets)), on Windows x64 the seven `rbx`, `rsi`, `rdi`, `r12` to `r15`,
+  ([the targets](architecture.md#the-targets)), on Windows x64 the seven `rbx`, `rsi`, `rdi`, `r12` to `r15`,
   saved in the frame by a function that uses them and restored at each return, and the three scratch registers
   `r10`, `r9` and `r8` (`r9` and `r8` not for a parameter, which may arrive in them) for a value
   none of whose stretches holds a call or an instruction that may call (an allocation, a free, a copy of bytes).
@@ -4914,7 +4914,7 @@ in the outer loop.
 **When it does not apply:** a build that swaps code (`--hot-reload`, `--repl`, `--repl-port`) or holds its
 functions (`--development`), which splits no value: every value lives in its own slot, and neither this nor [a value
 that leaves a scratch register around a call](#a-value-leaves-a-scratch-register-only-around-a-call) runs (D3746).
-Such a build also runs no low pass at all ([ARCHITECTURE.md](ARCHITECTURE.md#the-low-passes-in-order)).
+Such a build also runs no low pass at all ([architecture.md](architecture.md#the-low-passes-in-order)).
 
 **What a program can observe:** only the time; a crash report reads each number from where it lives in the block
 the check was in.
@@ -5147,7 +5147,7 @@ or to a function of more than 2000 blocks.
 
 **What a program can observe:** only the time; the crash the first test makes is the same.
 
-The proof is [in PROOFS.md](PROOFS.md#a-test-a-dominating-test-already-made-is-answered).
+The proof is [in proofs.md](proofs.md#a-test-a-dominating-test-already-made-is-answered).
 
 ## A bound a signed test already proved is not tested again
 
@@ -5333,7 +5333,7 @@ func Sums(): Long {
 
 A signed division by a power of two must round toward zero, so a shift alone is wrong for a negative number: the
 generator writes four instructions where the sign is not known (and a real division for 2^31 and above). Where
-[the range of a register](PROOFS.md#the-range-of-a-register) proves the number divided is never negative, the
+[the range of a register](proofs.md#the-range-of-a-register) proves the number divided is never negative, the
 pass `power_divisions` writes the division as one shift right and the remainder as one `and` with the power less
 one, for every power from 2 to 2^62, with no check (neither can fail).
 
@@ -5778,7 +5778,7 @@ Which singletons keep a lock, and in which form, is decided by the high pass
 
 Which singletons the work of a `Parallel` reaches is found by following calls from each function it starts. A call
 through a function value could call any function the program takes as a value, so it is followed into every such
-function that can flow into the value called ([PROOFS.md](PROOFS.md#a-call-through-a-function-value-reaches-what-flows-into-it)),
+function that can flow into the value called ([proofs.md](proofs.md#a-call-through-a-function-value-reaches-what-flows-into-it)),
 so never into one of another shape: a function taken as a value only for another shape of call
 (`amounts.filter(ledger.is_large)` takes a `func(Integer): Boolean`, while the work calls a `func(): Integer`) is
 not reached through it, and a singleton nothing else in the work reaches takes no lock. The flow is worked out from
@@ -6012,7 +6012,7 @@ written under its lock by every band (a third of a banded self-build's processor
 
 **Which calls.** A call whose receiver is a singleton (made with no arguments), whose function answers nothing and
 is not a constructor, and whose arguments, at most two, are each a text written in the source, a whole number, a
-`Boolean` or an enum. The band proof ([a call that only changes a singleton waits for the join](PROOFS.md#a-call-that-only-changes-a-singleton-waits-for-the-join))
+`Boolean` or an enum. The band proof ([a call that only changes a singleton waits for the join](proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join))
 accepts such a call where it refuses any other use of a singleton, so no band can read what the call changes; a
 pass the number rule bands calls no singleton but the fallback ring, through its `fallback`s. The functions are
 listed in `HighProgram.deferred_functions`.
@@ -6033,7 +6033,7 @@ routines are written by `lowering/deferred_writing.spite`.
 
 **Nested bands and the lock.** A replay made inside another band's chunk goes through the copy of the replay
 (`_deferred_replay$logged`) and is itself written to that chunk's log, so the order still holds. Since a band never runs the function, the walk of [which singletons another thread
-reaches](PROOFS.md#which-singletons-another-thread-reaches) stops at it from a band: a singleton only bands call
+reaches](proofs.md#which-singletons-another-thread-reaches) stops at it from a band: a singleton only bands call
 this way keeps no lock at all. **When it does not apply:** a `Parallel` or overlapped work runs its calls as
 written, so a singleton they reach keeps its lock for every caller. The compiler's own build is such a case: its
 overlapped work takes fallbacks, so `Spite.Asserts` keeps its lock there, taken only while another thread runs.
@@ -6081,7 +6081,7 @@ first band and waits for the others, so whatever comes after the loop (`orbits.s
 as written.
 
 A pass may also make what it works with. When the number rule refuses a pass, the compiler tries a wider one
-([passes that write only what they alone reach](PROOFS.md#passes-that-write-only-what-they-alone-reach)): every
+([passes that write only what they alone reach](proofs.md#passes-that-write-only-what-they-alone-reach)): every
 object and list the pass makes is its own, so it may write them, call any function on them (the library's
 `List` functions among them) and keep them in any attribute of its element; it may read anything nothing in the
 pass writes (a shared table, its element's other objects), and it writes nothing else. `shapes.each_settle()`,
@@ -6171,7 +6171,7 @@ written (`high_optimization_passes/banded_loops/position_loops.spite`).
 
 **What has to hold.** The list is a library `List` of a class of the program, read through names the loop never
 assigns. The body, through every function it calls, is proven by
-[passes that write only what they alone reach](PROOFS.md#passes-that-write-only-what-they-alone-reach) with the
+[passes that write only what they alone reach](proofs.md#passes-that-write-only-what-they-alone-reach) with the
 item as the band's own: it writes the item, anything it reaches through the item's attributes and lists, and
 whatever it makes (a fresh `Pass` and its scratch lists), and its only write to anything else is the item's own
 slot (`list[index] = answer`). It reads anything nothing in the loop writes (`low.is_selected`), assigns no name
@@ -6179,7 +6179,7 @@ declared outside it but the counter, returns nothing, and takes no `fallback`: t
 under a lock, and bands taking fallbacks by the million wait on it (a test pass that takes one per element used 35
 times the processor time of running in order), so a pass that takes one runs in order until each thread keeps a
 ring of its own. A pass may also write attributes of the object whose function holds the loop when
-[it writes them first](PROOFS.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band): a proof's
+[it writes them first](proofs.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band): a proof's
 `ranges = Dictionary<...>()` at the start of each function it proves.
 
 **What the compiler writes.** The loop's body moves, as it is, into `<function>$band<n>(start, end, ...)` on the
@@ -6216,7 +6216,7 @@ frames; when several would crash, the one reported may be another than the first
 `map_with_index`, and the same four on a `Range` (`(0..count - 1).each(show)`) run in bands when the compiler can
 prove the calls independent, by the proof a [loop over a list's positions](#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands)
 uses. There is no parallel form to write and nothing to declare: the program writes the walk, and when the proof
-fails it runs in order, as written (D184, D1758; spite_compiler#777, #778).
+fails it runs in order, as written (D184, D1758; mortaro/spite#777, #778).
 
 ```spite
 var energies = particles.map(measured)
@@ -6252,7 +6252,7 @@ Not in `--hot-reload`, `--repl` or `--development` builds, and not in the standa
 
 ## A fixed-point loop revisits only the passes whose inputs changed
 
-Built in production builds (spite_compiler#421); a build that can be inspected (`--development`, `--hot-reload`,
+Built in production builds (mortaro/spite#421); a build that can be inspected (`--development`, `--hot-reload`,
 `--repl`) or traces fallbacks runs the loop as written, so a debugging build shows every pass. A loop that repeats one
 pass over a list until no pass changes anything
 
@@ -6266,7 +6266,7 @@ while changed {
 
 runs, after the first round, only the passes whose own entries, or the entries of a callee they listed, changed
 since they last ran (D2270). The program writes the loop; the compiler proves from the code, on every compilation,
-that a skipped pass would read the same values and write nothing new ([the five obligations](PROOFS.md#a-pass-whose-inputs-did-not-change-is-skipped-in-a-fixed-point-loop)).
+that a skipped pass would read the same values and write nothing new ([the five obligations](proofs.md#a-pass-whose-inputs-did-not-change-is-skipped-in-a-fixed-point-loop)).
 
 **What the compiler writes** (`high_optimization_passes/fixpoint_worklists`, right after the proof): in place of
 the loop, a list of stale items and a round that walks the list in order. The first round runs every pass. A pass
@@ -6316,7 +6316,7 @@ pass writes (`high_optimization_passes/banded_loops/band_functions.spite`, `posi
 intrinsics the lowering writes (`low_intermediary_representation/lowering/intrinsics.spite`).
 
 **Why the output cannot change.** The proof that lets a loop band (each pass writes only its own item and what it
-alone reaches, [passes that write only what they alone reach](PROOFS.md#passes-that-write-only-what-they-alone-reach))
+alone reaches, [passes that write only what they alone reach](proofs.md#passes-that-write-only-what-they-alone-reach))
 already allows the passes to run in any order and at once; which band runs a position, and when, was never part of
 what a program sees. A counted loop of one banded pass runs all its rounds over each chunk, as a band ran them over
 its slice.
@@ -6332,7 +6332,7 @@ would crash, either may be the one reported. Not in `--hot-reload`, `--repl` or 
 ## Independent calls in a row run at once
 
 Two or more declarations in a row, each `var name = receiver.function(arguments)`, where every call is proven quiet
-work (the proof [calls that share nothing written](PROOFS.md#calls-that-share-nothing-written)) and no argument
+work (the proof [calls that share nothing written](proofs.md#calls-that-share-nothing-written)) and no argument
 reads a name an earlier one of them declares, run at once: every call but the last is started on the
 [pool](#a-parallel-runs-on-a-thread-the-program-keeps) with the IR's own work node (the `into_handle` conversion,
 as the bands start theirs), the last runs on the calling thread, and each started one is joined (the `join`
@@ -6362,7 +6362,7 @@ each statement 1, a loop's body times its bound, the literal it is counted to, t
 writes holds, or 8, a call what its function weighs), and the run is overlapped only when every call weighs at least a million, the work the bands ask of each
 band they start. Otherwise the run stays in order, as written.
 
-**Why the output cannot change (spite_compiler#222, D1747).** Quiet work shows nothing but its halt: it prints
+**Why the output cannot change (mortaro/spite#222, D1747).** Quiet work shows nothing but its halt: it prints
 nothing, touches no file, socket or process, records no fallback (a fallback writes the fallback ring and goes on),
 reads only its arguments and its own locals, writes only its own locals, and calls only quiet work through `this`.
 It may halt: a `crash`, whole-number arithmetic that keeps its overflow or divisor check, and a narrowing of one
@@ -6454,7 +6454,7 @@ The steps the fused call replaced are not compiled when nothing else calls them
 ([below](#a-function-only-a-replaced-call-reached-is-not-compiled)).
 
 The fused loop reads the first list in place, so a chain is fused only when no member its steps run can change
-that list ([a fused chain leaves its first list](PROOFS.md#a-fused-chain-leaves-its-first-list)). A member that may
+that list ([a fused chain leaves its first list](proofs.md#a-fused-chain-leaves-its-first-list)). A member that may
 append to it, remove from it or write its items keeps the chain step by step, each step on its own copy as written,
 and the optimisation report lists it under "Chains run step by step" (`tests/fused_chain_changes_its_list`).
 
@@ -6465,7 +6465,7 @@ and the optimisation report lists it under "Chains run step by step" (`tests/fus
 
 A function every call of which hands a parameter the same constant runs as if the constant were written there,
 and so does an attribute every write of which is one of a few constants: an `if` the constant decides runs only
-its branch, and a function only the other branch called is not compiled (D4930, spite_compiler#930).
+its branch, and a function only the other branch called is not compiled (D4930, mortaro/spite#930).
 
 ```spite
 func load_file(path: String): Boolean {
@@ -6493,7 +6493,7 @@ builder's frame starts ask the same walk which functions can run, so a wait only
 
 How it works (`high_optimization_passes/passed_constants`, the first whole-program pass): a walk from the entry, the
 functions the compiler calls by name and the functions it cannot follow (see
-[PROOFS.md](PROOFS.md#a-parameter-every-call-passes-the-same-constant-is-that-constant)) follows only the branches
+[proofs.md](proofs.md#a-parameter-every-call-passes-the-same-constant-is-that-constant)) follows only the branches
 that can run, joining into each callee's parameters what each call hands it, into each attribute what each write
 gives it, and into each function's answer what each `return` gives, at most 8 constants each, re-walking a function
 when something it reads grows. Then each decided `if` is replaced by its branch (what follows a branch that
@@ -6531,7 +6531,7 @@ program can observe:** a smaller executable, and nothing else.
 
 ## A count or a list of names makes no function
 
-`.functions` lists the `equals` a class is given ([reflection.md](../spite_documentation/reflection.md#a-class-and-an-instance-of-it)),
+`.functions` lists the `equals` a class is given ([reflection.md](../../documentation/reflection.md#a-class-and-an-instance-of-it)),
 and making that `equals` writes a function: its body compares every attribute, and the compiler compiles it. A folded
 `Folder.functions.count()`, `count_name_starts_with("check")` or list of the functions' names only needs to know the
 class is given one, so it counts it, or adds its name last, without making it. The function is made where a program
@@ -6540,7 +6540,7 @@ pattern selection `equals` fits, and the tables a class keeps while running. A l
 
 **What a program can observe:** nothing but time and size. The compiler's own folder check counts the functions of
 every class of the compiler; making their 580 given `equals` made the compiler's `--check` 6 times slower
-(spite_compiler#674), mostly through [the set proof](#a-list-used-as-a-set-keeps-a-hash-index), which read their
+(mortaro/spite#674), mostly through [the set proof](#a-list-used-as-a-set-keeps-a-hash-index), which read their
 list comparisons as writes.
 
 ## A listed equals is built when something calls it
@@ -6555,7 +6555,7 @@ dictionary comparisons and their lookups. Built for every listed class, they wer
 and the reflection classes' own `equals` read every field of `Spite.FunctionDeclaration`, `Spite.Argument` and
 `Spite.Class`, so [a reflection field nothing reads](#a-reflection-field-nothing-reads-has-no-slot) found every field
 read and kept them all: render's `physics_check`, whose `Test` walks every test class's `.functions`, took 2.7 times
-as long to build (spite_compiler#674).
+as long to build (mortaro/spite#674).
 
 **What a program can observe:** nothing but time and size. The listing, the `equals` a lookup by name answers and the
 answer of `==` are the same.
@@ -6884,7 +6884,7 @@ a value or reached through a shape) counts as having no write before it. The def
 [defaults the constructor replaces are never made](#defaults-the-constructor-replaces-are-never-made)), so that not
 making it cannot be seen. Here nothing it reads is new: a default `Page(flag)` whose constructor calls `given.raise()`
 on the flag it is handed is made, since a call is quiet only on an object the making itself made
-([PROOFS.md](PROOFS.md#a-quiet-value-changes-nothing-handed-in-and-never-halts)).
+([proofs.md](proofs.md#a-quiet-value-changes-nothing-handed-in-and-never-halts)).
 
 **When it applies:** to a non-nullable object attribute of a singleton of the program (not generic, not the entry
 class) whose class frees quietly (no `drop()` in it or in what it holds), when every write of it outside its
@@ -7078,7 +7078,7 @@ the REPL fold nothing, since each function there must be replaceable on its own.
 **What a user can observe:** nothing a program prints. Two function values of folded functions compare equal, and a
 debugger names the kept function. The `.functions` map still lists every folded function, with the kept one's span
 and a fourth field `folded into <kept>`, and a native fault in shared code names every function sharing it
-(`A or B (they share this code)`), so a report never points at only the kept one (spite_compiler#783). The executable is smaller: the compiler's own by 134 KB, and
+(`A or B (they share this code)`), so a report never points at only the kept one (mortaro/spite#783). The executable is smaller: the compiler's own by 134 KB, and
 `a_binary_schema_is_a_constant`'s from 788 KB to 756 KB, with its time unchanged.
 
 ```spite
@@ -7153,7 +7153,7 @@ A lookup by a name known while compiling (`Watched.functions["set_{name}"]` in a
 `if` and a `Spite.Call` read is never made at run time: the `if` keeps one branch and the call is direct.
 
 **When it applies:** every attribute access with no setter or getter doing more than store or answer. **What a user
-can observe:** nothing: the 86 benchmarks compile to executables of the same size as before the rule (spite_compiler#635).
+can observe:** nothing: the 86 benchmarks compile to executables of the same size as before the rule (mortaro/spite#635).
 
 ```spite
 var level = 0

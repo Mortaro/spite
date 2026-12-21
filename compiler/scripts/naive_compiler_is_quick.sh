@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shows that a development build of the compiler stays quick (D4433, spite_compiler#854): builds this source with
+# Shows that a development build of the compiler stays quick (D4433, mortaro/spite#854): builds this source with
 # --hot-reload (the naive compiler, every function translated on its own), checks that its helper objects leave out
 # the defaults their constructors replace, and times spec test console_error compiled by it.
 # It builds a whole compiler, so it is a script and not a spite_spec test.
@@ -15,7 +15,7 @@ parent="$(cd "$here/.." && pwd)"
 compiler="${COMPILER:-$here/.spite/spite.exe}"
 limit="${LIMIT:-50}"
 work="$here/.spite/naive_check"
-library="$(cygpath -m "$parent/spite_standard_library")"
+library="$(cygpath -m "$parent/standard_library")"
 failed=0
 
 check() {
@@ -56,9 +56,9 @@ check "Building.Fitting leaves out the defaults its constructor replaces" \
 check "Building.Context leaves out the defaults its constructor replaces" \
   "$(grep -q 'Building.Context.Context\$defaults' "$host" && echo true)"
 
-cp -r "$parent/spite_spec/tests/console_error/." "$work/console_error/"
+cp -r "$parent/specification/tests/console_error/." "$work/console_error/"
 flags=""
-written_flags="$parent/spite_spec/tests/console_error/flags.txt"
+written_flags="$parent/specification/tests/console_error/flags.txt"
 [ -f "$written_flags" ] && flags="$(tr -d '\r' < "$written_flags")"
 start=$SECONDS
 (cd "$work/console_error" && timeout $((limit * 3)) "$naive" "--standard-library-path=$library" $flags --build) \

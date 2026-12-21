@@ -1,7 +1,7 @@
 # cache
 
 The machine-wide store of what a build learns, shared by every build plan and every program on the machine
-(spite_compiler#865, step 3 of [DEVELOPMENT_BUILDS.md](../../DEVELOPMENT_BUILDS.md#2-the-cache)). It is not a stage:
+(mortaro/spite#865, step 3 of [development_builds.md](../../documentation/development_builds.md#2-the-cache)). It is not a stage:
 it sits at a stage boundary, where a stage would run on an input it already ran on, and the stage never knows
 whether its output came from here. No stage tests the build mode to use it, and no plan skips it.
 
@@ -10,7 +10,7 @@ whether its output came from here. No stage tests the build mode to use it, and 
   answers an entry's bytes or `null`; `keep(key, bytes)` writes one; `record_of(early_key)` and
   `keep_record(early_key, record)` do the same for records. Nothing else writes in the tree.
 - `command_line/cache_root.spite` (in `command_line`, the only reader of the environment) chooses the root, the
-  `--cache-path` setting (D5009, spite_compiler#897): the flag, else `CACHE_PATH` in the environment, else the
+  `--cache-path` setting (D5009, mortaro/spite#897): the flag, else `CACHE_PATH` in the environment, else the
   program's `.env`, else the program's own `.spite/cache`; a relative path counts from the program's folder. It names
   no system. Programs that name the same folder share its entries.
 - `compiler_digest.spite`: what names the running compiler's tree, so a new compiler starts a new tree and never
@@ -103,10 +103,10 @@ compares (`check_it_reads_back`), and the read goes on with that tree (`Fixes.re
 keeps it as the new text's file entry, under the key the next build asks with, when that parse raised nothing and
 fixed nothing, as `tree_of` would; nothing is read from disk after saving. The safety check writes the singleton
 marks of the fixed tree on the read-back tree to print it in the same order, and takes them off again, so the read
-goes on with the plain parse of the saved text, as a hit would give it (spite_compiler#967).
+goes on with the plain parse of the saved text, as a hit would give it (mortaro/spite#967).
 
 The file checks ask other classes, so they run after the entry on every build. The declaration index of
-spite_compiler#872 (the classes, parents, shapes, attributes and signatures a file declares) will be the file
+mortaro/spite#872 (the classes, parents, shapes, attributes and signatures a file declares) will be the file
 entry's next part, read without the tree: it goes ahead of the tree with its length, and the format's version goes
 up, so a build that needs only the index (which classes a walk or a `Class.instances` filter can reach, D4580's static
 reach of the generic copies made before start) reads it and skips the rest of the entry.
@@ -139,7 +139,7 @@ children) and `library <name>` (`Taking` or `Spite.Taking`, as the namespace see
 ## The checked entry
 
 `CheckedFiles.checked` keeps that a desugared file met every file rule (`Validators.AbstractSyntaxTree.EveryRule.check`)
-with nothing to tell, so a build that reads the file again does not run them (spite_compiler#868 box 1, D4888). The
+with nothing to tell, so a build that reads the file again does not run them (mortaro/spite#868 box 1, D4888). The
 rules ask other classes and the file's place only through `Symbols.FileQuestions`, which records each question with
 its answer: `singleton <class> <namespace>`, `find <class> <namespace>` (the class a name finds, by namespace and
 name), `fixes later` and `regroups` (whether the compiler may rewrite or regroup this file), `final classes` (whether

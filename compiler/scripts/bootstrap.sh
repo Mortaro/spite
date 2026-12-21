@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds this compiler with the installed one, as ARCHITECTURE.md ("How the compiler is built") describes (D1887:
+# Builds this compiler with the installed one, as documentation/architecture.md ("How the compiler is built") describes (D1887:
 # "we just need the installed, and the new one we generate which becomes the installed, if you need history go to git"):
 #   1. the installed compiler, .spite/spite.exe, builds this checkout's source (the program compiler/);
 #   2. that compiler builds the source again, and again, until two builds write the same bytes;
 #   3. the fixed point becomes the installed compiler, and the one before it is kept as .spite/spite.exe.replaced<N>.
-# The rounds are left in .spite/bootstrap/. The standard library is the repository spite_standard_library, cloned
+# The rounds are left in .spite/bootstrap/. The standard library is the repository standard_library, cloned
 # beside this one. Each round reads and writes a cache of its own, .spite/bootstrap/cache_<round>: compilers of one
 # source share a cache folder (compiler/cache/contract.md), and a round must never take what an earlier round worked out.
 #
@@ -22,9 +22,9 @@ fail() {
     exit 1
 }
 
-[ "$name" = "spite_compiler" ] || fail "this repository is cloned as '$name': clone it as spite_compiler, a snake_case folder the compiler can build"
-[ -d "$parent/spite_standard_library/windows" ] ||
-    fail "the standard library is not beside this repository: gh repo clone Spite-Language/spite_standard_library $parent/spite_standard_library"
+[ "$name" = "compiler" ] || fail "this repository is cloned as '$name': clone it as spite_compiler, a snake_case folder the compiler can build"
+[ -d "$parent/standard_library/windows" ] ||
+    fail "the standard library is not beside this repository: gh repo clone Spite-Language/standard_library $parent/standard_library"
 [ -f "$installed" ] && [ -f "${installed%.exe}.functions" ] ||
     fail "no compiler is installed: put the latest release's spite.exe and spite.functions in $root/.spite/"
 
@@ -34,7 +34,7 @@ mkdir -p "$work"
 build() {
     # build <compiler> <round>: the compiler builds this checkout's source, the folder compiler/ it runs in, into
     # .spite/bootstrap/spite_<round>.exe
-    # an optimised build: --release, which a compiler from before spite_compiler#729 does not take and needs not
+    # an optimised build: --release, which a compiler from before mortaro/spite#729 does not take and needs not
     local release
     release=$(bash "$root/scripts/release_flag.sh" "$1")
     (cd "$root/compiler" && CACHE_PATH="$work/cache_$2" "$1" $release --build --executable-path="../.spite/bootstrap/spite_$2.exe") ||

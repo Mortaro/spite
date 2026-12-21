@@ -489,8 +489,8 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/empty_collection_guard | covered | conformance/empty_collection_guard |  |
 | diagnostics/empty_constructor | covered | conformance/empty_constructor |  |
 | diagnostics/empty_folder_range | covered | tests/empty_folder_range |  |
-| diagnostics/endless_locked_loop | not applicable (D1715) | - | conformance/endless_locked_loop removed with spite_compiler#224 |
-| diagnostics/endless_parallel_work | not applicable (D1715) | - | conformance/endless_parallel_work removed with spite_compiler#224 |
+| diagnostics/endless_locked_loop | not applicable (D1715) | - | conformance/endless_locked_loop removed with mortaro/spite#224 |
+| diagnostics/endless_parallel_work | not applicable (D1715) | - | conformance/endless_parallel_work removed with mortaro/spite#224 |
 | diagnostics/entry_class_reopened | covered | conformance/entry_class_reopened |  |
 | diagnostics/entry_constructor_arguments | covered | conformance/entry_constructor_arguments |  |
 | diagnostics/enum_from_text | covered | conformance/enum_from_text |  |
@@ -507,7 +507,7 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/flag_value | covered | conformance/flag_value |  |
 | diagnostics/folded_build_crash | covered | conformance/folded_build_crash |  |
 | diagnostics/folded_crash | covered | conformance/folded_crash |  |
-| diagnostics/folder_name | covered | tests/folder_name | a misnamed folder with one right spelling is renamed (spite_compiler#392) |
+| diagnostics/folder_name | covered | tests/folder_name | a misnamed folder with one right spelling is renamed (mortaro/spite#392) |
 | diagnostics/foreign_call_mistakes | covered | conformance/foreign_call_mistakes |  |
 | diagnostics/foreign_callback_mistakes | covered | conformance/foreign_callback_mistakes |  |
 | diagnostics/foreign_library_mistakes | covered | conformance/foreign_library_mistakes |  |
@@ -534,7 +534,7 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/io_system_writes_row | covered | conformance/io_system_writes_row |  |
 | diagnostics/items_borrows | removed (D1707) | - |  |
 | diagnostics/items_nullable_unproven | covered | conformance/list_nullable_unproven |  |
-| diagnostics/joined_maybe_boolean | not applicable (D1715) | - | conformance/joined_maybe_boolean removed with spite_compiler#224 |
+| diagnostics/joined_maybe_boolean | not applicable (D1715) | - | conformance/joined_maybe_boolean removed with mortaro/spite#224 |
 | diagnostics/joined_text | covered | conformance/joined_text |  |
 | diagnostics/json_key | covered | conformance/json_key |  |
 | diagnostics/json_split | covered | conformance/json_split |  |
@@ -557,7 +557,7 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/load_unknown_condition | covered | conformance/load_unknown_condition |  |
 | diagnostics/loaded_folder_namespace | covered | conformance/loaded_folder_namespace |  |
 | diagnostics/local_singleton | covered | conformance/local_singleton |  |
-| diagnostics/locked_wait | not applicable (D1715) | - | conformance/locked_wait removed with spite_compiler#224 |
+| diagnostics/locked_wait | not applicable (D1715) | - | conformance/locked_wait removed with mortaro/spite#224 |
 | diagnostics/lone_hole | covered | conformance/lone_hole |  |
 | diagnostics/long_line_construction | covered | conformance/long_line_construction |  |
 | diagnostics/lost_writes | covered | conformance/lost_writes |  |
@@ -597,11 +597,11 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/overlapping_load | covered | conformance/overlapping_load |  |
 | diagnostics/own_template_borrows | removed (D1707) | - |  |
 | diagnostics/package_attributes | covered | conformance/package_attributes |  |
-| diagnostics/parallel_function_reach | not applicable (D1715) | - | conformance/parallel_function_reach removed with spite_compiler#224 |
-| diagnostics/parallel_handover | not applicable (D1715) | - | conformance/parallel_handover removed with spite_compiler#224 |
+| diagnostics/parallel_function_reach | not applicable (D1715) | - | conformance/parallel_function_reach removed with mortaro/spite#224 |
+| diagnostics/parallel_handover | not applicable (D1715) | - | conformance/parallel_handover removed with mortaro/spite#224 |
 | diagnostics/parallel_reach | not applicable (D1735) | - | its point is the race rule of `parallel_each_`, which is gone |
-| diagnostics/parallel_shared_value_writes | not applicable (D1715) | - | conformance/parallel_shared_value_writes removed with spite_compiler#224 |
-| diagnostics/parallel_shared_writes | not applicable (D1715) | - | conformance/parallel_shared_writes removed with spite_compiler#224 |
+| diagnostics/parallel_shared_value_writes | not applicable (D1715) | - | conformance/parallel_shared_value_writes removed with mortaro/spite#224 |
+| diagnostics/parallel_shared_writes | not applicable (D1715) | - | conformance/parallel_shared_writes removed with mortaro/spite#224 |
 | diagnostics/parameter_write_question | covered | conformance/parameter_write_question |  |
 | diagnostics/passed_functions | covered | conformance/passed_functions |  |
 | diagnostics/passed_symbol | covered | tests/passed_symbol |  |
@@ -673,7 +673,7 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/unknown_compiler_flag | covered | conformance/unknown_compiler_flag |  |
 | diagnostics/unknown_type_in_shape | covered | conformance/unknown_type_in_shape |  |
 | diagnostics/unknown_type_suggestion | covered | conformance/unknown_type_suggestion |  |
-| diagnostics/unstepped_poll | not applicable (D1715) | - | conformance/unstepped_poll removed with spite_compiler#224 |
+| diagnostics/unstepped_poll | not applicable (D1715) | - | conformance/unstepped_poll removed with mortaro/spite#224 |
 | diagnostics/unused_attributes | covered | conformance/unused_attributes |  |
 | diagnostics/unused_names | covered | conformance/unused_names |  |
 | diagnostics/upper_is_upper_case | covered | conformance/upper_is_upper_case |  |
@@ -695,9 +695,9 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/weak_across_threads | not applicable (D755) | - | there is no Weak |
 | diagnostics/whole_number_rotation | covered | conformance/whole_number_rotation |  |
 | diagnostics/wider_bitwise_operand | covered | conformance/wider_bitwise_operand |  |
-| diagnostics/wider_comparison | covered | tests/comparison_is_a_call_on_its_left_side, conformance/comparison_swapped_to_fit, conformance/comparison_that_cannot_swap | a comparison is a call on its left side: the wider side goes left, swapped by a fix when it fits (spite_compiler#613) |
+| diagnostics/wider_comparison | covered | tests/comparison_is_a_call_on_its_left_side, conformance/comparison_swapped_to_fit, conformance/comparison_that_cannot_swap | a comparison is a call on its left side: the wider side goes left, swapped by a fix when it fits (mortaro/spite#613) |
 | diagnostics/wider_right_operand | covered | conformance/wider_right_operand |  |
-| diagnostics/written_handle_type | not applicable (D1715) | - | conformance/written_handle_type removed with spite_compiler#224 |
+| diagnostics/written_handle_type | not applicable (D1715) | - | conformance/written_handle_type removed with mortaro/spite#224 |
 | diagnostics/written_not_read | covered | conformance/written_not_read |  |
 | examples/arsenal | ported | tests/arsenal | D628: --name=server moved from flags.txt to arguments.txt |
 | examples/battle | ported | tests/battle |  |
@@ -758,7 +758,7 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | docs/concurrency.md#parallel_tour | covered | tests/parallel_work |  |
 | docs/concurrency.md#per_thread_buffers | ported | tests/per_thread_buffers |  |
 | docs/concurrency.md#shared_counter | covered | tests/singleton_lock_calls |  |
-| docs/concurrency.md#locked_wait_doc | not applicable (D1715) | - | conformance/locked_wait removed with spite_compiler#224 |
+| docs/concurrency.md#locked_wait_doc | not applicable (D1715) | - | conformance/locked_wait removed with mortaro/spite#224 |
 | docs/concurrency.md#handed_over_doc | covered | tests/parallel_handover |  |
 | docs/concurrency.md#parallel_pass | covered | tests/each_over_particles | now `each_step()`, which the compiler may band (D1735) |
 | docs/concurrency.md#parallel_reach | not applicable (D1735) | - | its point is the race rule of `parallel_each_`, which is gone |
@@ -979,7 +979,7 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | docs/values_and_types.md#wrapping_by_name | covered | tests/wrapping_functions |  |
 | docs/values_and_types.md#wider_first | covered | conformance/wider_multiplication_order |  |
 | docs/values_and_types.md#constant_overflow | covered | conformance/constant_overflow |  |
-| docs/values_and_types.md#casting_edge | covered | tests/comparison_is_a_call_on_its_left_side | a comparison is a call on its left side (spite_compiler#613) |
+| docs/values_and_types.md#casting_edge | covered | tests/comparison_is_a_call_on_its_left_side | a comparison is a call on its left side (mortaro/spite#613) |
 | docs/values_and_types.md#casting_fixed | ported | tests/casting_fixed |  |
 | docs/values_and_types.md#number_methods | covered | tests/live_settings | reopened Integer; bits() in tests/maths_folding |
 | docs/values_and_types.md#bitwise_basics | covered | tests/bitwise_functions |  |

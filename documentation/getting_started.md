@@ -18,7 +18,7 @@ The script builds the source with the installed compiler, `spite_compiler/.spite
 the same bytes, and installs that compiler in its place (the one before it is kept as `spite.exe.replaced<N>`); put
 that folder on your `PATH`. The latest compiler is what builds the next one, so an old release may no longer build
 today's source: a compiler built from a recent commit is the reliable start.
-[ARCHITECTURE.md](https://github.com/Spite-Language/spite_compiler/blob/master/ARCHITECTURE.md) says how it is built.
+[architecture.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/architecture.md) says how it is built.
 The compiler runs on Windows x64; a program it builds runs on Windows x64, or on Linux x64 with
 `--target-operating-system=linux` ([compiler.md](compiler.md#linux-builds)).
 
@@ -40,7 +40,7 @@ cd spite_compiler/compiler
 
 It runs in the compiler's program folder, `compiler/`, and reads the standard library cloned beside it. The next compiler is kept when it rebuilds itself to the same bytes. Building
 from nothing, through a chain of older compilers, is not kept working: the latest compiler builds the next
-([ARCHITECTURE.md](https://github.com/Spite-Language/spite_compiler/blob/master/ARCHITECTURE.md#how-the-compiler-is-built)).
+([architecture.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/architecture.md#how-the-compiler-is-built)).
 
 ## Run a program
 
