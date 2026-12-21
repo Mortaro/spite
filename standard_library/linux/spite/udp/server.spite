@@ -1,0 +1,82 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
+var _system = Linux.Kernel()
+var _datagrams = 524290
+var _user_datagram = 17
+var _ipv6_level = 41
+var _ipv6_only = 26
+var _system_address_size = 28
+var _interrupted = -4
+
+func _start_sockets() {
+}
+
+func _open_handle(family: Integer, as_ipv6: Boolean): Long {
+    var opened = _system.socket(family, _datagrams, _user_datagram)
+    if opened < 0 {
+        return -1
+    }
+    if as_ipv6 {
+        var disabled = Buffer(4)
+        disabled.append_integer_little_endian(0)
+        _system.set_socket_option(opened, _ipv6_level, _ipv6_only, disabled, 4)
+    }
+    return opened
+}
+
+func _bind(address: Buffer, length: Integer): Boolean {
+    var socket = _socket()
+    var bound = _system.bind(socket, address, length)
+    return bound == 0
+}
+
+func _send(address: Buffer, length: Integer, room: Buffer, count: Integer): Integer {
+    var socket = _socket()
+    var wanted: Long = count
+    var sent = _system.send_to(socket, room, wanted, 0, address, length)
+    while sent == _interrupted {
+        sent = _system.send_to(socket, room, wanted, 0, address, length)
+    }
+    var counted: Integer? = sent
+    crash counted
+    return counted
+}
+
+func _receive_from(room: Buffer, count: Integer, sender: Buffer): Integer {
+    var socket = _socket()
+    var wanted: Long = count
+    var length_slot = Buffer(4)
+    length_slot.append_integer_little_endian(_system_address_size)
+    var received = _system.receive_from(socket, room, wanted, 0, sender, length_slot)
+    while received == _interrupted {
+        received = _system.receive_from(socket, room, wanted, 0, sender, length_slot)
+    }
+    var counted: Integer? = received
+    crash counted
+    return counted
+}
+
+func _close_handle() {
+    _system.close(handle)
+}
+
+func _local_port(): Integer? {
+    var socket = _socket()
+    var address = Buffer(_system_address_size)
+    var index = 0
+    while index < _system_address_size {
+        address.append(0)
+        index = index + 1
+    }
+    var length_slot = Buffer(4)
+    length_slot.append_integer_little_endian(_system_address_size)
+    var asked = _system.socket_name(socket, address, length_slot)
+    fallback asked == 0
+    var bound = IpAddress()
+    return bound._system_port(address)
+}
+
+func _socket(): Integer {
+    var socket: Integer? = handle
+    crash socket
+    return socket
+}

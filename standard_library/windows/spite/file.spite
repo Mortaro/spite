@@ -1,0 +1,245 @@
+var kernel = Windows.Kernel32()
+var _hundred_nanoseconds_from_1601_to_1970: Long = 116444736000000000
+var _reading = -2147483648
+var _writing = 1073741824
+var _appending = 4
+var _sharing_reads_and_writes = 3
+var _create_always = 2
+var _open_existing = 3
+var _open_always = 4
+var _normal = 128
+var _from_here = 1
+var _failed_handle: Long = -1
+
+func exists(): Boolean {
+    if _has_volumes() {
+        var place = _place_on_a_volume()
+        if place {
+            var found = place._preloaded_file_index()
+            if found {
+                return true
+            }
+            return false
+        }
+    }
+    var wide_path = path._long_path()._to_wide()
+    var attributes = _file_attributes(wide_path)
+    return attributes != -1 and attributes.bits_and(16) == 0
+}
+
+func remove(): Boolean {
+    if _has_volumes() {
+        var place = _place_on_a_volume()
+        fallback not place
+    }
+    var wide_path = path._long_path()._to_wide()
+    var removed = _delete_file(wide_path)
+    return removed != 0
+}
+
+func lock(): LockedFile? {
+    if _has_volumes() {
+        var place = _place_on_a_volume()
+        fallback not place
+    }
+    var read_and_write = -1073741824
+    var share_everything = 7
+    var open_always = 4
+    var normal = 128
+    var nothing: Long = 0
+    var wide_path = path._long_path()._to_wide()
+    var handle = _create_file(
+        wide_path,
+        read_and_write,
+        share_everything,
+        nothing,
+        open_always,
+        normal,
+        nothing,
+    )
+    fallback handle != -1
+    var locked = LockedFile(handle)
+    var held = locked._is_held()
+    fallback held
+    return locked
+}
+
+func _rename_to(new_path: String): Boolean {
+    var copy_across_volumes = 2
+    var from = path._long_path()
+    var to = new_path._long_path()
+    return kernel.move_file(from, to, copy_across_volumes)
+}
+
+func _open_handle(mode: String): Long {
+    var access = _reading
+    var disposition = _open_existing
+    if mode == "wb" {
+        access = _writing
+        disposition = _create_always
+    } else if mode == "ab" {
+        access = _appending
+        disposition = _open_always
+    }
+    var nothing: Long = 0
+    var wide_path = path._long_path()._to_wide()
+    var handle = _create_file(
+        wide_path,
+        access,
+        _sharing_reads_and_writes,
+        nothing,
+        disposition,
+        _normal,
+        nothing,
+    )
+    fallback handle != _failed_handle
+    return handle
+}
+
+func get_is_executable(): Boolean {
+    return false
+}
+
+func set_is_executable(_value: Boolean) {
+}
+
+func _close_handle(handle: Long): Integer {
+    kernel.close_handle(handle)
+    return 0
+}
+
+func _seek(handle: Long, offset: Long, origin: Integer): Integer {
+    var position = Buffer(8)
+    var moved = _set_file_pointer(handle, offset, position, origin)
+    if moved == 0 {
+        return -1
+    }
+    return 0
+}
+
+func _tell(handle: Long): Long {
+    var position = Buffer(8)
+    var no_distance: Long = 0
+    var moved = _set_file_pointer(handle, no_distance, position, _from_here)
+    if moved == 0 {
+        return -1
+    }
+    position._take_written(8)
+    var place = position.read_long_little_endian_at(0)
+    fallback place
+    return place
+}
+
+func _read_bytes(count: Long, handle: Long): Buffer? {
+    var counted: Integer? = count
+    fallback counted
+    var whole = Buffer(counted)
+    var first = _read_into(handle, whole, counted)
+    fallback first
+    whole._take_written(first)
+    var got = first
+    var ended = false
+    while got < counted and not ended {
+        var wanted = counted - got
+        var chunk = Buffer(wanted)
+        var more = _read_into(handle, chunk, wanted)
+        fallback more
+        if more == 0 {
+            ended = true
+        } else {
+            chunk._take_written(more)
+            whole.append_buffer(chunk, 0, more)
+            got = got + more
+        }
+    }
+    return whole
+}
+
+func _read_into(handle: Long, room: Buffer, size: Integer): Integer? {
+    var read = Buffer(4)
+    var nothing: Long = 0
+    var done = _read_file(handle, room, size, read, nothing)
+    fallback done != 0
+    read._take_written(4)
+    return read.read_integer_little_endian_at(0)
+}
+
+func _write_from(room: Buffer, _bytes: Long, handle: Long): Long {
+    var size = room.count()
+    var written = Buffer(4)
+    var nothing: Long = 0
+    var done = _write_bytes(handle, room, size, written, nothing)
+    fallback done != 0
+    written._take_written(4)
+    var count = written.read_integer_little_endian_at(0)
+    fallback count
+    return count
+}
+
+func _write_text(text: String, handle: Long): Long {
+    var length = text.length()
+    var written = Buffer(4)
+    var nothing: Long = 0
+    _write_file(handle, text, length, written, nothing)
+    written._take_written(4)
+    var count = written.read_integer_little_endian_at(0)
+    fallback count
+    return count
+}
+
+func _modified_nanoseconds_since_1970(): Long? {
+    var data = Buffer(40)
+    var index = 0
+    while index < 40 {
+        data.append(0)
+        index = index + 1
+    }
+    var standard_information = 0
+    var wide_path = path._long_path()._to_wide()
+    var found = _file_attributes_of(wide_path, standard_information, data)
+    fallback found != 0
+    var written = data.read_long_little_endian_at(20)
+    fallback written
+    var since_1970 = written - _hundred_nanoseconds_from_1601_to_1970
+    return since_1970 * 100
+}
+
+func _file_attributes(path: Buffer): Integer {
+    return kernel.file_attributes(path)
+}
+
+func _delete_file(path: Buffer): Integer {
+    return kernel.delete_file(path)
+}
+
+func _create_file(
+    path: Buffer,
+    access: Integer,
+    sharing: Integer,
+    security: Long,
+    disposition: Integer,
+    flags: Integer,
+    template: Long,
+): Long {
+    return kernel.create_file(path, access, sharing, security, disposition, flags, template)
+}
+
+func _set_file_pointer(handle: Long, distance: Long, position: Buffer, method: Integer): Integer {
+    return kernel.set_file_pointer(handle, distance, position, method)
+}
+
+func _read_file(handle: Long, room: Buffer, size: Integer, read: Buffer, overlapped: Long): Integer {
+    return kernel.read_file(handle, room, size, read, overlapped)
+}
+
+func _write_bytes(handle: Long, bytes: Buffer, size: Integer, written: Buffer, overlapped: Long): Integer {
+    return kernel.write_bytes(handle, bytes, size, written, overlapped)
+}
+
+func _write_file(handle: Long, text: String, length: Integer, written: Buffer, overlapped: Long) {
+    kernel.write_file(handle, text, length, written, overlapped)
+}
+
+func _file_attributes_of(path: Buffer, level: Integer, data: Buffer): Integer {
+    return kernel.file_attributes_extended(path, level, data)
+}

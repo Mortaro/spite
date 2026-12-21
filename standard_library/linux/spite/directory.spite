@@ -1,0 +1,161 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
+var _system = Linux.Kernel()
+var _folder_flags = 589824
+var _new_folder_mode = 511
+var _current_directory = -100
+var _status_size = 256
+var _basic_status = 2047
+var _no_following = 256
+var _mode_offset = 28
+var _type_mask = 61440
+var _folder_type = 16384
+var _link_type = 40960
+var _entries_size = 65536
+var _entry_folder = 4
+var _entry_link = 10
+var _entry_unknown = 0
+var _entry_size_offset = 16
+var _entry_kind_offset = 18
+var _entry_name_offset = 19
+var _interrupted = -4
+
+func exists(): Boolean {
+    if _has_volumes() {
+        var place = _place_on_a_volume()
+        if place {
+            var found = place._preloaded_folder_index()
+            if found {
+                return true
+            }
+            return false
+        }
+    }
+    return _is_a_folder_at(path)
+}
+
+func create(): Boolean {
+    if _has_volumes() {
+        var place = _place_on_a_volume()
+        fallback not place
+    }
+    var created = _system.make_directory(path, _new_folder_mode)
+    return created == 0 or exists()
+}
+
+func remove(): Boolean {
+    if _is_a_link() {
+        var unlinked = _system.remove_file(path)
+        return unlinked == 0
+    }
+    var removed = _system.remove_directory(path)
+    return removed == 0
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#list-a-directory
+func name_on_disk(): String {
+    return get_folder_name()
+}
+
+func _is_a_link(): Boolean {
+    var status = _status_of(path, _no_following)
+    fallback status
+    var mode = _mode_in(status)
+    return mode.bits_and(_type_mask) == _link_type
+}
+
+func _rename_to(new_path: String): Boolean {
+    var renamed = _system.rename(path, new_path)
+    return renamed == 0
+}
+
+func _entry_names(want_folders: Boolean): List<String>? {
+    if _has_volumes() {
+        var place = _place_on_a_volume()
+        if place {
+            return place._preloaded_names(want_folders)
+        }
+    }
+    var folder = _system.open(path, _folder_flags, 0)
+    fallback folder >= 0
+    var names = List<String>()
+    var readable = true
+    var more = true
+    while more and readable {
+        var room = Buffer(_entries_size)
+        var got = _system.directory_entries(folder, room, _entries_size)
+        if got == _interrupted {
+            got = 0
+            more = true
+        } else if got < 0 {
+            readable = false
+        } else if got == 0 {
+            more = false
+        } else {
+            var got_count: Integer? = got
+            crash got_count
+            room._take_written(got_count)
+            readable = _note_entries(room, got_count, want_folders, names)
+        }
+    }
+    _system.close(folder)
+    fallback readable
+    return names
+}
+
+func _note_entries(room: Buffer, size: Integer, want_folders: Boolean, names: List<String>): Boolean {
+    var offset = 0
+    while offset < size {
+        var entry_size = room.read_unsigned_short_little_endian_at(offset + _entry_size_offset)
+        var kind_byte = room[offset + _entry_kind_offset]
+        crash entry_size and kind_byte
+        var kind: Integer = kind_byte
+        var entry_bytes: Integer = entry_size
+        fallback entry_bytes > _entry_name_offset
+        var name_start = offset + _entry_name_offset
+        var name_end = name_start
+        var entry_end = offset + entry_bytes
+        while name_end < entry_end and room._read_byte_at(name_end) != 0 {
+            name_end = name_end + 1
+        }
+        var name = room.read_string_at(name_start, name_end - name_start)
+        fallback name
+        var listed = name != "." and name != ".."
+        if listed {
+            var is_folder = kind == _entry_folder
+            if kind == _entry_link or kind == _entry_unknown {
+                var inside = _inside(name)
+                is_folder = _is_a_folder_at(inside)
+            }
+            if is_folder == want_folders {
+                names.append(name)
+            }
+        }
+        offset = entry_end
+    }
+    return true
+}
+
+func _is_a_folder_at(folder_path: String): Boolean {
+    var status = _status_of(folder_path, 0)
+    fallback status
+    var mode = _mode_in(status)
+    return mode.bits_and(_type_mask) == _folder_type
+}
+
+func _status_of(of_path: String, flags: Integer): Buffer? {
+    var status = Buffer(_status_size)
+    var index = 0
+    while index < _status_size {
+        status.append(0)
+        index = index + 1
+    }
+    var asked = _system.status(_current_directory, of_path, flags, _basic_status, status)
+    fallback asked == 0
+    return status
+}
+
+func _mode_in(status: Buffer): Integer {
+    var mode = status.read_unsigned_short_little_endian_at(_mode_offset)
+    crash mode
+    return mode
+}

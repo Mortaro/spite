@@ -1,0 +1,27 @@
+var size = 0
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#memory-c-hands-out
+var _slot: Buffer
+
+func CMemory(starting_size: Integer) {
+    crash starting_size >= 0
+    size = starting_size
+    _slot = Buffer(8)
+    _slot.append_long_little_endian(0)
+}
+
+func CMemory(from: DynamicLibrary.CPointer): CMemory? {
+    var made = DynamicLibrary.CMemory(0)
+    made._slot.write_long_little_endian_at(0, from._address)
+    return made
+}
+
+func to_debug(): String {
+    return "DynamicLibrary.CMemory({size})"
+}
+
+func _address(): Long {
+    var held = _slot.read_long_little_endian_at(0)
+    crash held
+    return held
+}

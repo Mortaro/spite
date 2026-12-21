@@ -1,0 +1,114 @@
+var _crypto = Linux.Crypto()
+var _random = Cryptography.SecureRandom()
+
+var _certificate: Long = 0
+var _key: Long = 0
+var _no_pointer: Long = 0
+var _key_bits = 2048
+var _third_version: Long = 2
+var _now: Long = 0
+var _a_year: Long = 31536000
+var _ascii_text = 4097
+var _whole_text = -1
+var _at_the_end = -1
+
+func drop() {
+    _let_go()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#tls
+func _make_self_signed(host_name: String): Boolean {
+    _let_go()
+    fallback _crypto.opened
+    _key = _new_key()
+    fallback _key != 0
+    _certificate = _signed_certificate(host_name)
+    fallback _certificate != 0
+    var encoded = _crypto.encoded_certificate(_certificate)
+    fallback encoded
+    _chain = [encoded]
+    return true
+}
+
+func _take_private_key(): Boolean {
+    _let_go()
+    fallback _crypto.opened
+    var leaf = _leaf()
+    _certificate = _crypto.certificate_from(leaf)
+    _key = _crypto.private_key_from(_private_key)
+    var matching = 0
+    if _certificate != 0 and _key != 0 {
+        matching = _crypto.check_private_key(_certificate, _key)
+    }
+    if matching <= 0 {
+        _let_go()
+        return false
+    }
+    return true
+}
+
+func _holds_a_private_key(): Boolean {
+    return _certificate != 0 and _key != 0
+}
+
+func _let_go() {
+    if _certificate != 0 {
+        _crypto.free_certificate(_certificate)
+        _certificate = 0
+    }
+    if _key != 0 {
+        _crypto.free_key(_key)
+        _key = 0
+    }
+}
+
+func _new_key(): Long {
+    var context = _crypto.key_context_by_name(_no_pointer, "RSA", _no_pointer)
+    fallback context != 0
+    var cell = Buffer()
+    cell.append_long_little_endian(_no_pointer)
+    var started = _crypto.start_key_generation(context)
+    var sized = _crypto.set_rsa_bits(context, _key_bits)
+    var generated = _crypto.generate_key(context, cell)
+    _crypto.free_key_context(context)
+    fallback started > 0 and sized > 0 and generated > 0
+    var key = cell.read_long_little_endian_at(0)
+    crash key
+    return key
+}
+
+func _signed_certificate(host_name: String): Long {
+    var certificate = _crypto.new_certificate()
+    fallback certificate != 0
+    var versioned = _crypto.set_version(certificate, _third_version)
+    var serial_number = _crypto.serial_number(certificate)
+    var serial = _serial()
+    var numbered = _crypto.set_integer(serial_number, serial)
+    var start = _crypto.not_before(certificate)
+    var started = _crypto.adjust_time(start, _now)
+    var end = _crypto.not_after(certificate)
+    var ended = _crypto.adjust_time(end, _a_year)
+    var keyed = _crypto.set_public_key(certificate, _key)
+    var name = _crypto.subject_name(certificate)
+    var named = _crypto.add_name_entry(name, "CN", _ascii_text, host_name, _whole_text, _at_the_end, 0)
+    var issued = _crypto.set_issuer_name(certificate, name)
+    var digest = _crypto.sha256()
+    var signed = _crypto.sign_certificate(certificate, _key, digest)
+    var dated = started != 0 and ended != 0
+    if versioned > 0 and numbered > 0 and dated and keyed > 0 and named > 0 and issued > 0 and signed > 0 {
+        return certificate
+    }
+    _crypto.free_certificate(certificate)
+    return 0
+}
+
+func _serial(): Long {
+    var bytes = _random.random_buffer(8)
+    crash bytes
+    var serial = bytes.read_long_little_endian_at(0)
+    crash serial
+    if serial < 0 {
+        serial = -(serial + 1)
+    }
+    return serial + 1
+}

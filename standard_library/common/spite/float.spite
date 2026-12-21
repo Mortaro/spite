@@ -1,0 +1,485 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-numbers
+
+var _buffer = Buffer(4)
+var _lowest_subnormal_exponent: Long = -149
+var _half_infinity: Long = 31744
+var _half_not_a_number: Long = 32256
+var _special_exponent_field: Long = 255
+var _largest_finite_half_exponent: Long = 142
+var _smallest_normal_half_exponent: Long = 113
+var _half_exponent_rebias: Long = 112
+var _subnormal_shift_origin: Long = 126
+var _smallest_value: Double = -340282346638528859811704183484516925440.0
+var _largest_value: Double = 340282346638528859811704183484516925440.0
+var _float_significand_bits = 24
+var _float_exponent_bits = 8
+var _float_sign_bit: Long = 2147483648
+var _float_bit_patterns: Long = 4294967296
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
+func Float(from: Json.Value): Float? {
+    fallback from.class == Json.Number
+    return from.text
+}
+
+func Float(from: Null): Float? {
+    return 0
+}
+
+func Float(from: String): Float? {
+    var text = from.trim()
+    var valid = text._is_decimal()
+    fallback valid
+    var no_end: Long = 0
+    return _decimal_of(text, no_end)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#the-casts-between-numbers
+func Float(from: Tiny): Float?
+
+func Float(from: Byte): Float?
+
+func Float(from: Short): Float?
+
+func Float(from: UnsignedShort): Float?
+
+func Float(from: Integer): Float?
+
+func Float(from: UnsignedInteger): Float?
+
+func Float(from: Long): Float?
+
+func Float(from: UnsignedLong): Float?
+
+func Float(from: Double): Float?
+
+func Pi(): Float {
+    return 3.1415927
+}
+
+func Tau(): Float {
+    return 6.2831855
+}
+
+func EulerNumber(): Float {
+    return 2.7182817
+}
+
+func Infinity(): Float {
+    var one = 1.0
+    var zero = 0.0
+    return one / zero
+}
+
+func NotANumber(): Float {
+    var pattern: UnsignedInteger = 2143289344
+    return pattern.bits_as_float()
+}
+
+func Largest(): Float {
+    var pattern: UnsignedInteger = 2139095039
+    return pattern.bits_as_float()
+}
+
+func Smallest(): Float {
+    var largest = Float.Largest()
+    var zero = 0.0
+    return zero - largest
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-numbers
+func set_this(value: Double) {
+    crash value >= _smallest_value and value <= _largest_value
+    _buffer._write_float_at(0, value)
+}
+
+func get_this(): Float {
+    return _buffer._read_float_at(0)
+}
+
+func bits(): UnsignedInteger {
+    return _bits()
+}
+
+func square_root(): Float {
+    return _square_root()
+}
+
+func to_buffer(): Buffer {
+    return _buffer._copy_first_bytes(4)
+}
+
+func absolute(): Float {
+    var value = get_this()
+    if value <= 0.0 {
+        var zero = 0.0
+        return zero - value
+    }
+    return value
+}
+
+func sum(other: Float): Float {
+    var left = get_this()
+    var right = other.get_this()
+    return left + right
+}
+
+func subtract(other: Float): Float {
+    var left = get_this()
+    var right = other.get_this()
+    return left - right
+}
+
+func multiply(other: Float): Float {
+    var left = get_this()
+    var right = other.get_this()
+    return left * right
+}
+
+func divide(other: Float): Float {
+    var left = get_this()
+    var right = other.get_this()
+    return left / right
+}
+
+func remainder(other: Float): Float {
+    var dividend: Double = get_this()
+    var divisor: Double = other.get_this()
+    var answer = dividend % divisor
+    return _narrowed(answer)
+}
+
+func minimum(other: Float): Float {
+    var left = get_this()
+    var right = other.get_this()
+    if right < left or right != right {
+        return right
+    }
+    return left
+}
+
+func maximum(other: Float): Float {
+    var left = get_this()
+    var right = other.get_this()
+    if right > left or right != right {
+        return right
+    }
+    return left
+}
+
+func equals(other: Float): Boolean {
+    var left = get_this()
+    var right = other.get_this()
+    return left == right
+}
+
+func less_than(other: Float): Boolean {
+    var left = get_this()
+    var right = other.get_this()
+    return left < right
+}
+
+func greater_than(other: Float): Boolean {
+    var left = get_this()
+    var right = other.get_this()
+    return left > right
+}
+
+func to_string(): String {
+    var wide: Double = get_this()
+    return wide._shortest_text(wide, 16777216, _lowest_subnormal_exponent, 9)
+}
+
+func to_debug(): String {
+    return to_string()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
+func to_json(): String {
+    var written = this
+    crash written - written == 0.0
+    return written.to_string()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
+func arc_sine(): Radians {
+    var wide: Double = get_this()
+    var answer = wide.arc_sine()
+    var narrowed = _narrowed(answer)
+    return Radians(narrowed)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
+func arc_cosine(): Radians {
+    var wide: Double = get_this()
+    var answer = wide.arc_cosine()
+    var narrowed = _narrowed(answer)
+    return Radians(narrowed)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
+func arc_tangent(): Radians {
+    var wide: Double = get_this()
+    var answer = wide.arc_tangent()
+    var narrowed = _narrowed(answer)
+    return Radians(narrowed)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#angles
+func arc_tangent_over(run: Float): Radians {
+    var wide: Double = get_this()
+    var wide_run: Double = run.get_this()
+    var answer = wide.arc_tangent_over(wide_run)
+    var narrowed = _narrowed(answer)
+    return Radians(narrowed)
+}
+
+func power(exponent: Float): Float {
+    var wide: Double = get_this()
+    var wide_exponent: Double = exponent.get_this()
+    var answer = wide.power(wide_exponent)
+    return _narrowed(answer)
+}
+
+func exponential(): Float {
+    var wide: Double = get_this()
+    var answer = wide.exponential()
+    return _narrowed(answer)
+}
+
+func logarithm(): Float {
+    var wide: Double = get_this()
+    var answer = wide.logarithm()
+    return _narrowed(answer)
+}
+
+func logarithm_base_2(): Float {
+    var wide: Double = get_this()
+    var answer = wide.logarithm_base_2()
+    return _narrowed(answer)
+}
+
+func logarithm_base_10(): Float {
+    var wide: Double = get_this()
+    var answer = wide.logarithm_base_10()
+    return _narrowed(answer)
+}
+
+func floor(): Float {
+    var wide: Double = get_this()
+    var answer = wide.floor()
+    return _narrowed(answer)
+}
+
+func ceiling(): Float {
+    var wide: Double = get_this()
+    var answer = wide.ceiling()
+    return _narrowed(answer)
+}
+
+func truncate(): Float {
+    var wide: Double = get_this()
+    var answer = wide.truncate()
+    return _narrowed(answer)
+}
+
+func round(): Float {
+    var wide: Double = get_this()
+    var answer = wide.round()
+    return _narrowed(answer)
+}
+
+func clamp(low: Float, high: Float): Float {
+    var value = get_this()
+    var lowest = low.get_this()
+    var highest = high.get_this()
+    if value != value {
+        return value
+    }
+    if lowest != lowest {
+        return lowest
+    }
+    if highest != highest {
+        return highest
+    }
+    var held = value
+    if held < lowest {
+        held = lowest
+    }
+    if held > highest {
+        held = highest
+    }
+    return held
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#maths
+func distance_to(other: Float): Float {
+    var gap = other - get_this()
+    return gap.absolute()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#maths
+func linear_interpolate(target: Float, amount: Float): Float {
+    var value = get_this()
+    return value + (target - value) * amount
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#maths
+func sign(): Float {
+    var value = get_this()
+    if value > 0.0 {
+        return 1.0
+    }
+    if value < 0.0 {
+        return -1.0
+    }
+    return value
+}
+
+func is_not_a_number(): Boolean {
+    var value = get_this()
+    return value != value
+}
+
+func is_finite(): Boolean {
+    var value = get_this()
+    var difference = value - value
+    return difference == 0.0
+}
+
+func is_infinite(): Boolean {
+    var value = get_this()
+    var difference = value - value
+    return difference != 0.0 and value == value
+}
+
+func negate(): Float {
+    var value = get_this()
+    var minus_one = -1.0
+    return value * minus_one
+}
+
+func to_half_precision(): UnsignedShort {
+    var pattern: Long = bits()
+    var sign_bit: Long = pattern / 2147483648
+    var exponent: Long = pattern / 8388608 % 256
+    var mantissa: Long = pattern % 8388608
+    var magnitude = _half_infinity
+    if exponent == _special_exponent_field {
+        magnitude = _half_special(mantissa)
+    } else if exponent > _largest_finite_half_exponent {
+        magnitude = _half_infinity
+    } else if exponent >= _smallest_normal_half_exponent {
+        var half_mantissa = _rounded_to_even(mantissa, 8192)
+        magnitude = (exponent - _half_exponent_rebias) * 1024 + half_mantissa
+    } else if exponent == 0 {
+        magnitude = 0
+    } else {
+        magnitude = _half_subnormal(exponent, mantissa)
+    }
+    var half_bits: UnsignedShort? = sign_bit * 32768 + magnitude
+    crash half_bits
+    return half_bits
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#the-casts-between-numbers
+func _decimal_of(text: String, _end: Long): Float {
+    var read_bits = text._decimal_bits(_float_significand_bits, _float_exponent_bits)
+    if read_bits >= _float_sign_bit {
+        read_bits = read_bits - _float_bit_patterns
+    }
+    var pattern: Integer? = read_bits
+    crash pattern
+    var room = Buffer()
+    room.append_integer_little_endian(pattern)
+    var value = room.read_float_little_endian_at(0)
+    crash value
+    return value
+}
+
+func _bits(): UnsignedInteger
+
+func _square_root(): Float
+
+func _narrowed(wide: Double): Float {
+    var narrowed: Float? = wide
+    if narrowed {
+        return narrowed
+    }
+    var infinite = Float.Infinity()
+    var wide_bits = wide.bits()
+    if wide_bits < 0 {
+        return -infinite
+    }
+    return infinite
+}
+
+func _half_special(mantissa: Long): Long {
+    if mantissa != 0 {
+        return _half_not_a_number
+    }
+    return _half_infinity
+}
+
+func _half_subnormal(exponent: Long, mantissa: Long): Long {
+    var shift = _subnormal_shift_origin - exponent
+    fallback shift <= 25
+    var one: Long = 1
+    var places: Integer? = shift
+    crash places
+    var divisor = one.shifted_left(places)
+    return _rounded_to_even(mantissa + 8388608, divisor)
+}
+
+func _rounded_to_even(numerator: Long, divisor: Long): Long {
+    var quotient: Long = numerator / divisor
+    var rest: Long = numerator % divisor
+    var halfway: Long = divisor / 2
+    if rest > halfway {
+        return quotient + 1
+    }
+    if rest == halfway and quotient % 2 == 1 {
+        return quotient + 1
+    }
+    return quotient
+}
+
+func _as_integer(): Integer {
+    return get_this()
+}
+
+func _as_long(): Long {
+    return get_this()
+}
+
+func _as_float(): Float {
+    return get_this()
+}
+
+func _as_double(): Double {
+    return get_this()
+}
+
+func _as_byte(): Byte {
+    return get_this()
+}
+
+func _as_tiny(): Tiny {
+    return get_this()
+}
+
+func _as_short(): Short {
+    return get_this()
+}
+
+func _as_unsigned_short(): UnsignedShort {
+    return get_this()
+}
+
+func _as_unsigned_integer(): UnsignedInteger {
+    return get_this()
+}
+
+func _as_unsigned_long(): UnsignedLong {
+    return get_this()
+}

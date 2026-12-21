@@ -1,0 +1,74 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
+var _zone_folder = "/usr/share/zoneinfo/"
+var _local_zone_file = "/etc/localtime"
+var _program = Program()
+var _system = Linux.Kernel()
+var _longest_path = 4096
+
+func find(identifier: String): TimeZone? {
+    fallback not identifier.is_empty()
+    fallback not identifier.starts_with("/")
+    var parts = identifier.split("/")
+    var index = 0
+    while index < parts.count() {
+        var part = parts[index]
+        fallback not part.is_empty() and part != "." and part != ".."
+        index = index + 1
+    }
+    return _zone_from_file(identifier, "{_zone_folder}{identifier}")
+}
+
+func system(): TimeZone? {
+    var asked = _program.environment("TZ")
+    var named = ""
+    if asked {
+        named = asked
+    }
+    if not named.is_empty() {
+        if named.starts_with(":") {
+            var length = named.length()
+            var without_colon = named.slice(1, length)
+            crash without_colon
+            named = without_colon
+        }
+        if named.starts_with("/") {
+            var identifier = _identifier_in(named)
+            return _zone_from_file(identifier, named)
+        }
+        return find(named)
+    }
+    var identifier = "UTC"
+    var room = Buffer(_longest_path)
+    var size: Long = _longest_path
+    var length = _system.read_link(_local_zone_file, room, size)
+    if length > 0 and length < size {
+        var counted: Integer? = length
+        crash counted
+        room._take_written(counted)
+        var target = room.read_string_at(0, counted)
+        if target {
+            identifier = _identifier_in(target)
+        }
+    }
+    return _zone_from_file(identifier, _local_zone_file)
+}
+
+func _identifier_in(path: String): String {
+    var marker = "zoneinfo/"
+    var found = path.index_of(marker)
+    fallback found
+    var length = path.length()
+    var marker_length = marker.length()
+    var identifier = path.slice(found + marker_length, length)
+    crash identifier
+    return identifier
+}
+
+func _zone_from_file(identifier: String, path: String): TimeZone? {
+    var zone_path: Path? = path
+    fallback zone_path
+    var file = File(zone_path)
+    var data = file.read_as_buffer()
+    fallback data
+    return read_tzif(identifier, data)
+}

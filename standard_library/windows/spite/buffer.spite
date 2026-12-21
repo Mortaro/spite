@@ -1,0 +1,49 @@
+var _utf8_code_page = 65001
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#a-struct-that-holds-pointers-text-and-structs
+func Buffer(from: DynamicLibrary.CWideString): Buffer? {
+    var units = from._units
+    var count = units.count()
+    var copied = Buffer(count)
+    copied.append_buffer(units, 0, count)
+    return copied
+}
+
+func _read_wide_string_at(at: Integer, characters: Integer): String? {
+    if characters == 0 {
+        return ""
+    }
+    var wide = read_buffer_at(at, characters * 2)
+    fallback wide and wide.count() == characters * 2
+    var only_valid = 128
+    return _utf8_of_wide(_utf8_code_page, only_valid, wide, characters)
+}
+
+func _wide_characters_before_zero(at: Integer, most: Integer): Integer {
+    var found = 0
+    while found < most {
+        var low = this[at + found * 2]
+        var high = this[at + found * 2 + 1]
+        crash low
+        crash high
+        if low == 0 and high == 0 {
+            return found
+        }
+        found = found + 1
+    }
+    return most
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#rooms
+func _utf8_of_wide(code_page: Integer, flags: Integer, wide: Buffer, characters: Integer): String? {
+    var kernel = Windows.Kernel32()
+    var asking = DynamicLibrary.CBuffer(0)
+    var needed = kernel.utf8_of_wide(code_page, flags, wide, characters, asking, 0)
+    fallback needed > 0
+    var room = DynamicLibrary.CBuffer(needed)
+    var written = kernel.utf8_of_wide(code_page, flags, wide, characters, room, needed)
+    fallback written == needed
+    room.count = written
+    var bytes: Buffer = room
+    return bytes.read_string_at(0, written)
+}

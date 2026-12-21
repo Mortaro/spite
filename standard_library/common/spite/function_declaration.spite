@@ -1,0 +1,201 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md#a-call-built-before-it-runs
+union Returned {
+    Spite.Class
+    Spite.Union
+    Spite.Type
+}
+
+var _name: String
+var _fingerprint: Long
+var _hole: String
+var _index: Integer
+var _arguments: List<Spite.Argument>
+var _returns: Returned
+var _is_resumable: Boolean
+var _has_facts: Boolean
+var _has_reach: Boolean
+var _returned_literal: String?
+var _called_on: Spite.Function<Console.Debuggable, Nothing>?
+var _reads: List<Spite.AttributeDeclaration>
+var _writes: List<Spite.AttributeDeclaration>
+var _signature: String
+var _source: String
+var _source_path: String
+var _source_line: Integer
+var _calls: List<Spite.FunctionDeclaration>
+var _called_by: List<Spite.FunctionDeclaration>
+var _has_calls: Boolean
+var _wrappers: List<Spite.Function>
+var _owner_class: Spite.Class = Nothing
+
+func FunctionDeclaration(
+    starting_name: String,
+    starting_fingerprint: Long,
+    starting_hole: String,
+    starting_index: Integer,
+    starting_arguments: List<Spite.Argument>,
+    starting_returns: Returned,
+    starting_is_resumable: Boolean,
+    starting_has_facts: Boolean,
+    starting_has_reach: Boolean,
+    starting_returned_literal: String?,
+    starting_called_on: Spite.Function<Console.Debuggable, Nothing>?,
+    starting_reads: List<Spite.AttributeDeclaration>,
+    starting_writes: List<Spite.AttributeDeclaration>,
+    starting_signature: String,
+    starting_source: String,
+    starting_source_path: String,
+    starting_source_line: Integer,
+    starting_calls: List<Spite.FunctionDeclaration>,
+    starting_called_by: List<Spite.FunctionDeclaration>,
+    starting_has_calls: Boolean,
+    starting_wrappers: List<Spite.Function>,
+    starting_owner_class: Spite.Class,
+) {
+    _name = starting_name
+    _fingerprint = starting_fingerprint
+    _hole = starting_hole
+    _index = starting_index
+    _arguments = starting_arguments
+    _returns = starting_returns
+    _is_resumable = starting_is_resumable
+    _has_facts = starting_has_facts
+    _has_reach = starting_has_reach
+    _returned_literal = starting_returned_literal
+    _called_on = starting_called_on
+    _reads = starting_reads
+    _writes = starting_writes
+    _signature = starting_signature
+    _source = starting_source
+    _source_path = starting_source_path
+    _source_line = starting_source_line
+    _calls = starting_calls
+    _called_by = starting_called_by
+    _has_calls = starting_has_calls
+    _wrappers = starting_wrappers
+    _owner_class = starting_owner_class
+}
+
+func get_name(): String {
+    return _name
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md#a-fingerprint-names-a-declaration-for-good
+func get_fingerprint(): Long {
+    return _fingerprint
+}
+
+func get_hole(): String {
+    return _hole
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md#spitefunctiondeclaration
+func get_owner_class(): Spite.Class {
+    return _owner_class
+}
+
+func get_index(): Integer {
+    return _index
+}
+
+func get_arguments(): List<Spite.Argument> {
+    return _arguments
+}
+
+func get_returns(): Returned {
+    return _returns
+}
+
+func get_is_resumable(): Boolean {
+    crash _has_facts
+    return _is_resumable
+}
+
+func get_returned_literal(): String {
+    crash _returned_literal
+    return _returned_literal
+}
+
+func get_reads(): List<Spite.AttributeDeclaration> {
+    crash _has_reach
+    return _reads
+}
+
+func get_writes(): List<Spite.AttributeDeclaration> {
+    crash _has_reach
+    return _writes
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md#who-calls-whom
+func get_calls(): List<Spite.FunctionDeclaration> {
+    crash _has_calls
+    return _calls
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md#who-calls-whom
+func get_called_by(): List<Spite.FunctionDeclaration> {
+    crash _has_calls
+    return _called_by
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/metaprogramming.md#function-wrappers
+func get_wrappers(): List<Spite.Function> {
+    return _wrappers
+}
+
+func get_source(): String {
+    return _source
+}
+
+func get_source_file(): File {
+    var source_path: Path? = _source_path
+    crash source_path
+    return File(source_path)
+}
+
+func get_source_line(): Integer {
+    return _source_line
+}
+
+func argument_count(): Integer {
+    return _arguments.count()
+}
+
+func name_fits(pattern: String): Boolean {
+    var opening = pattern.index_of("<")
+    var closing = pattern.index_of(">")
+    if opening and closing {
+        return _fits_around(pattern, opening, closing)
+    }
+    return _name == pattern
+}
+
+func to_string(): String {
+    return _name
+}
+
+func to_debug(): String {
+    return _name
+}
+
+func _call_on(instance: Console.Debuggable) {
+    crash _called_on
+    var called = _called_on
+    called(instance)
+}
+
+func _fits_around(pattern: String, opening: Integer, closing: Integer): Boolean {
+    if closing < opening {
+        return _name == pattern
+    }
+    var pattern_length = pattern.length()
+    var prefix = pattern.slice(0, opening)
+    crash prefix
+    var suffix = pattern.slice(closing + 1, pattern_length)
+    crash suffix
+    var prefix_length = prefix.length()
+    var suffix_length = suffix.length()
+    var name_length = _name.length()
+    var long_enough = name_length > prefix_length + suffix_length
+    return long_enough and _name.starts_with(prefix) and _name.ends_with(suffix)
+}

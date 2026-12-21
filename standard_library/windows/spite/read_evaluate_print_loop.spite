@@ -1,0 +1,218 @@
+var kernel = Windows.Kernel32()
+var input: Long = 0
+var input_kind = 0
+var held_callbacks = List<ForeignCallback>()
+var _control_c = 0
+var _control_break = 1
+var _interrupted = 130
+var _same_access = 2
+var _reading = -2147483648
+var _sharing_reads_and_writes = 3
+var _open_existing = 3
+var _normal = 128
+var _inherits_handle = 1
+var _failed_handle: Long = -1
+var _standard_input = -10
+var _disk = 1
+var _character = 2
+var _pipe = 3
+var _room = 4096
+var _records = 64
+var _record_size = 20
+var _key_event = 1
+var _return_key = 13
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#input-and-ending
+func leave_the_program_no_input() {
+    var nothing_name = "NUL"
+    var wide_name = nothing_name._to_wide()
+    var nothing: Long = 0
+    var nothing_to_read = _create_file(
+        wide_name,
+        _reading,
+        _sharing_reads_and_writes,
+        nothing,
+        _open_existing,
+        _normal,
+        nothing,
+    )
+    fallback nothing_to_read != _failed_handle
+    _set_handle_information(nothing_to_read, _inherits_handle, _inherits_handle)
+    var before = _standard_handle(_standard_input)
+    var moved = _set_standard_handle(_standard_input, nothing_to_read)
+    if moved == 0 {
+        _close_handle(nothing_to_read)
+        return
+    }
+    if before != 0 and before != _failed_handle {
+        _close_handle(before)
+    }
+}
+
+func stop_at_once(kind: Integer): Integer {
+    fallback kind == _control_c or kind == _control_break
+    var process = _current_process()
+    return _terminate_process(process, _interrupted)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#typing-spite-into-a-running-program
+func _start_reading() {
+    var standard = _standard_handle(_standard_input)
+    input = standard
+    var process = _current_process()
+    var copied = Buffer(8)
+    var duplicated = _duplicate_handle(process, standard, process, copied, 0, 0, _same_access)
+    if duplicated != 0 {
+        copied._take_written(8)
+        var held = copied.read_long_little_endian_at(0)
+        crash held
+        input = held
+        leave_the_program_no_input()
+    }
+    input_kind = _file_type(input)
+    var stopping = ForeignCallback(stop_at_once, 'no_context')
+    var handled = _set_console_control_handler(stopping.address, 1)
+    if handled != 0 {
+        held_callbacks.append(stopping)
+    }
+}
+
+func _input_waits(): Boolean {
+    if input_kind == _pipe {
+        var available = Buffer(4)
+        var peeked = _peek_named_pipe(input, 0, 0, 0, available, 0)
+        if peeked == 0 {
+            return true
+        }
+        available._take_written(4)
+        var count = available.read_integer_little_endian_at(0)
+        crash count
+        return count > 0
+    }
+    if input_kind == _character {
+        return _console_holds_a_line()
+    }
+    return true
+}
+
+func _console_holds_a_line(): Boolean {
+    var waiting = Buffer(4)
+    var counted = _number_of_console_input_events(input, waiting)
+    if counted == 0 {
+        return true
+    }
+    var records = Buffer(_records * _record_size)
+    var read = Buffer(4)
+    var peeked = _peek_console_input(input, records, _records, read)
+    fallback peeked != 0
+    read._take_written(4)
+    var count = read.read_integer_little_endian_at(0)
+    crash count
+    records._take_written(count * _record_size)
+    var index = 0
+    while index < count {
+        var at = index * _record_size
+        var kind = records.read_short_little_endian_at(at)
+        var down = records.read_integer_little_endian_at(at + 4)
+        var key = records.read_short_little_endian_at(at + 10)
+        crash kind and down and key
+        var kind_number: Integer = kind
+        var key_number: Integer = key
+        if kind_number == _key_event and down != 0 and key_number == _return_key {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func _read_some() {
+    var room = Buffer(_room)
+    var read = Buffer(4)
+    var done = _read_file(input, room, _room, read, 0)
+    if done == 0 {
+        ended = true
+        return
+    }
+    read._take_written(4)
+    var count = read.read_integer_little_endian_at(0)
+    crash count
+    if count == 0 {
+        ended = true
+        return
+    }
+    room._take_written(count)
+    held.append_buffer(room, 0, count)
+}
+
+func _standard_handle(kind: Integer): Long {
+    return kernel.standard_handle(kind)
+}
+
+func _current_process(): Long {
+    return kernel.current_process()
+}
+
+func _duplicate_handle(
+    source_process: Long,
+    source: Long,
+    target_process: Long,
+    target: Buffer,
+    access: Integer,
+    inherits: Integer,
+    options: Integer,
+): Integer {
+    return kernel.duplicate_handle(source_process, source, target_process, target, access, inherits, options)
+}
+
+func _file_type(handle: Long): Integer {
+    return kernel.file_type(handle)
+}
+
+func _set_console_control_handler(handler: Long, add: Integer): Integer {
+    return kernel.set_console_control_handler(handler, add)
+}
+
+func _create_file(
+    path: Buffer,
+    access: Integer,
+    sharing: Integer,
+    security: Long,
+    disposition: Integer,
+    flags: Integer,
+    template: Long,
+): Long {
+    return kernel.create_file(path, access, sharing, security, disposition, flags, template)
+}
+
+func _set_handle_information(handle: Long, mask: Integer, flags: Integer) {
+    kernel.set_handle_information(handle, mask, flags)
+}
+
+func _set_standard_handle(kind: Integer, handle: Long): Integer {
+    return kernel.set_standard_handle(kind, handle)
+}
+
+func _close_handle(handle: Long) {
+    kernel.close_handle(handle)
+}
+
+func _terminate_process(process: Long, exit_code: Integer): Integer {
+    return kernel.terminate_process(process, exit_code)
+}
+
+func _peek_named_pipe(pipe: Long, buffer: Long, size: Integer, read: Long, available: Buffer, left: Long): Integer {
+    return kernel.peek_named_pipe(pipe, buffer, size, read, available, left)
+}
+
+func _number_of_console_input_events(input: Long, count: Buffer): Integer {
+    return kernel.console_input_event_count(input, count)
+}
+
+func _peek_console_input(input: Long, records: Buffer, length: Integer, read: Buffer): Integer {
+    return kernel.peek_console_input(input, records, length, read)
+}
+
+func _read_file(handle: Long, room: Buffer, size: Integer, read: Buffer, overlapped: Long): Integer {
+    return kernel.read_file(handle, room, size, read, overlapped)
+}

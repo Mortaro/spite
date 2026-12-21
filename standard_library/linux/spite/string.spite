@@ -1,0 +1,298 @@
+var _loopback_first_part = 127
+var _datagrams_closed_on_exec = 524290
+var _name_server_patience_milliseconds = 2000
+var _question_identifier = 21360
+var _name_pointer_marker = 192
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
+func resolve_ip_addresses(): List<IpAddress> {
+    var literal = IpAddress()
+    if literal._read_text(this) {
+        return [literal]
+    }
+    var from_hosts = _addresses_in_hosts()
+    if not from_hosts.is_empty() {
+        return from_hosts
+    }
+    var servers = _name_servers()
+    var index = 0
+    while index < servers.count() {
+        var server = servers[index]
+        var ipv4_answers = _asked_of(server, 1)
+        if ipv4_answers {
+            var ipv6_answers = _asked_of(server, 28)
+            if ipv6_answers {
+                var ipv6_index = 0
+                while ipv6_index < ipv6_answers.count() {
+                    var ipv6_answer = ipv6_answers[ipv6_index]
+                    ipv4_answers.append(ipv6_answer)
+                    ipv6_index = ipv6_index + 1
+                }
+            }
+            return ipv4_answers
+        }
+        index = index + 1
+    }
+    return List<IpAddress>()
+}
+
+func _addresses_in_hosts(): List<IpAddress> {
+    var ipv4_addresses = List<IpAddress>()
+    var ipv6_addresses = List<IpAddress>()
+    var wanted = lower_case()
+    var lines = _lines_of_file("/etc/hosts")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var fields = line._fields_before_a_comment()
+        var field_index = 1
+        var named = false
+        while field_index < fields.count() {
+            var field = fields[field_index]
+            var lower_field = field.lower_case()
+            if lower_field == wanted {
+                named = true
+            }
+            field_index = field_index + 1
+        }
+        if named {
+            var written = fields[0]
+            crash written
+            var address = IpAddress()
+            if address._read_text(written) {
+                if address.is_ipv4() {
+                    ipv4_addresses.append(address)
+                } else {
+                    ipv6_addresses.append(address)
+                }
+            }
+        }
+        index = index + 1
+    }
+    var every_index = 0
+    while every_index < ipv6_addresses.count() {
+        var ipv6_address = ipv6_addresses[every_index]
+        ipv4_addresses.append(ipv6_address)
+        every_index = every_index + 1
+    }
+    return ipv4_addresses
+}
+
+func _name_servers(): List<IpAddress> {
+    var servers = List<IpAddress>()
+    var lines = _lines_of_file("/etc/resolv.conf")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var fields = line._fields_before_a_comment()
+        if fields.count() >= 2 {
+            var keyword = fields[0]
+            var written = fields[1]
+            crash keyword and written
+            var server = IpAddress()
+            if keyword == "nameserver" and server._read_text(written) {
+                servers.append(server)
+            }
+        }
+        index = index + 1
+    }
+    if servers.is_empty() {
+        var local_server = IpAddress()
+        local_server._parts = [_loopback_first_part, 0, 0, 1]
+        servers.append(local_server)
+    }
+    return servers
+}
+
+func _lines_of_file(path: String): List<String> {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    return text.split("\n")
+}
+
+func _fields_before_a_comment(): List<String> {
+    var kept = this
+    var comment = index_of("#")
+    if comment {
+        var before = slice(0, comment)
+        crash before
+        kept = before
+    }
+    var spaced = kept.replace("\t", " ")
+    var pieces = spaced.split(" ")
+    var fields = List<String>()
+    var index = 0
+    while index < pieces.count() {
+        var piece = pieces[index]
+        var trimmed = piece.trim()
+        if not trimmed.is_empty() {
+            fields.append(trimmed)
+        }
+        index = index + 1
+    }
+    return fields
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
+func _asked_of(server: IpAddress, record_type: Integer): List<IpAddress>? {
+    var system = Linux.Kernel()
+    var as_ipv6 = server.is_ipv6()
+    var family = server._system_family(as_ipv6)
+    var socket = system.socket(family, _datagrams_closed_on_exec, 17)
+    fallback socket >= 0
+    var question = _name_question(record_type)
+    var server_address = server._system_address(53, as_ipv6)
+    var server_length = server._system_address_length(as_ipv6)
+    var answers: List<IpAddress>? = null
+    var attempt = 0
+    while attempt < 2 and not answers {
+        var question_size: Long = question.count()
+        var sent = system.send_to(socket, question, question_size, 0, server_address, server_length)
+        fallback sent > 0
+        var waiting = Buffer(8)
+        waiting.append_integer_little_endian(socket)
+        waiting.append_integer_little_endian(1)
+        var one: Long = 1
+        var ready = system.poll(waiting, one, _name_server_patience_milliseconds)
+        if ready > 0 {
+            var room = Buffer(65536)
+            var room_size: Long = 65536
+            var nothing: Long = 0
+            var received = system.receive(socket, room, room_size, 0, nothing, nothing)
+            if received > 12 {
+                var received_count: Integer? = received
+                crash received_count
+                room._take_written(received_count)
+                answers = _answers_in(room, record_type)
+            }
+        }
+        attempt = attempt + 1
+    }
+    system.close(socket)
+    return answers
+}
+
+func _name_question(record_type: Integer): Buffer {
+    var question = Buffer()
+    var header = [_question_identifier, 256, 1, 0, 0, 0]
+    var index = 0
+    while index < header.count() {
+        var value = header[index]
+        crash value
+        var narrow: UnsignedShort? = value
+        crash narrow
+        question.append_unsigned_short_big_endian(narrow)
+        index = index + 1
+    }
+    var labels = split(".")
+    index = 0
+    while index < labels.count() {
+        var label = labels[index]
+        var label_length = label.length()
+        if label_length > 0 and label_length < 64 {
+            var length_byte: Byte? = label_length
+            crash length_byte
+            question.append(length_byte)
+            question.append_string(label)
+        }
+        index = index + 1
+    }
+    question.append(0)
+    var narrow_type: UnsignedShort? = record_type
+    crash narrow_type
+    question.append_unsigned_short_big_endian(narrow_type)
+    var internet_class: UnsignedShort = 1
+    question.append_unsigned_short_big_endian(internet_class)
+    return question
+}
+
+func _answers_in(reply: Buffer, record_type: Integer): List<IpAddress>? {
+    var identifier = reply.read_unsigned_short_big_endian_at(0)
+    var flags = reply.read_unsigned_short_big_endian_at(2)
+    var question_count = reply.read_unsigned_short_big_endian_at(4)
+    var answer_count = reply.read_unsigned_short_big_endian_at(6)
+    crash identifier and flags and question_count and answer_count
+    var identifier_number: Integer = identifier
+    var flags_number: Integer = flags
+    fallback identifier_number == _question_identifier
+    fallback flags_number.bits_and(32768) != 0
+    var answers = List<IpAddress>()
+    fallback flags_number.bits_and(15) == 0
+    var at = 12
+    var questions_left: Integer = question_count
+    while questions_left > 0 {
+        var after_name = _after_a_name(reply, at)
+        fallback after_name
+        at = after_name + 4
+        questions_left = questions_left - 1
+    }
+    var answers_left: Integer = answer_count
+    while answers_left > 0 {
+        var after_name = _after_a_name(reply, at)
+        fallback after_name
+        fallback after_name + 10 <= reply.count()
+        var found_type = reply.read_unsigned_short_big_endian_at(after_name)
+        var data_length = reply.read_unsigned_short_big_endian_at(after_name + 8)
+        crash found_type and data_length
+        var found_type_number: Integer = found_type
+        var data_length_number: Integer = data_length
+        var data_at = after_name + 10
+        fallback data_at + data_length_number <= reply.count()
+        if found_type_number == record_type {
+            var address = _address_in_answer(reply, data_at, data_length_number)
+            if address {
+                answers.append(address)
+            }
+        }
+        at = data_at + data_length_number
+        answers_left = answers_left - 1
+    }
+    return answers
+}
+
+func _after_a_name(reply: Buffer, start: Integer): Integer? {
+    var at = start
+    while at < reply.count() {
+        var length = reply[at]
+        crash length
+        var length_number: Integer = length
+        if length_number == 0 {
+            return at + 1
+        }
+        if length_number >= _name_pointer_marker {
+            return at + 2
+        }
+        at = at + length_number + 1
+    }
+    return null
+}
+
+func _address_in_answer(reply: Buffer, at: Integer, length: Integer): IpAddress? {
+    var parts = List<Integer>()
+    if length == 4 {
+        var index = 0
+        while index < 4 {
+            var part = reply[at + index]
+            crash part
+            var part_number: Integer = part
+            parts.append(part_number)
+            index = index + 1
+        }
+    } else {
+        fallback length == 16
+        var index = 0
+        while index < 8 {
+            var group = reply.read_unsigned_short_big_endian_at(at + index * 2)
+            crash group
+            var group_number: Integer = group
+            parts.append(group_number)
+            index = index + 1
+        }
+    }
+    var address = IpAddress()
+    address._parts = parts
+    return address
+}

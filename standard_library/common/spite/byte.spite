@@ -1,0 +1,302 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-numbers
+
+var _buffer = Buffer(1)
+var _smallest_value: Long = 0
+var _largest_value: Long = 255
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
+func Byte(from: Json.Value): Byte? {
+    fallback from.class == Json.Number
+    return from.text
+}
+
+func Byte(from: Null): Byte? {
+    return 0
+}
+
+func Byte(from: String): Byte? {
+    var value: Long? = from
+    fallback value and value >= 0 and value <= Byte.Largest()
+    return value
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#the-casts-between-numbers
+func Byte(from: Tiny): Byte?
+
+func Byte(from: Short): Byte?
+
+func Byte(from: UnsignedShort): Byte?
+
+func Byte(from: Integer): Byte?
+
+func Byte(from: UnsignedInteger): Byte?
+
+func Byte(from: Long): Byte?
+
+func Byte(from: UnsignedLong): Byte?
+
+func Byte(from: Float): Byte?
+
+func Byte(from: Double): Byte?
+
+func Largest(): Byte {
+    return 255
+}
+
+func Smallest(): Byte {
+    return 0
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-numbers
+func set_this(value: Long) {
+    crash value >= _smallest_value and value <= _largest_value
+    _buffer._write_byte_at(0, value)
+}
+
+func get_this(): Byte {
+    return _buffer._read_byte_at(0)
+}
+
+func to_buffer(): Buffer {
+    return _buffer._copy_first_bytes(1)
+}
+
+func absolute(): Byte {
+    return get_this()
+}
+
+func bits_and(other: Byte): Byte {
+    return _bits_and(other)
+}
+
+func bits_or(other: Byte): Byte {
+    return _bits_or(other)
+}
+
+func bits_exclusive_or(other: Byte): Byte {
+    return _bits_xor(other)
+}
+
+func bits_inverted(): Byte {
+    return _bits_not()
+}
+
+func shifted_left(count: Integer): Byte {
+    crash count >= 0
+    fallback count < 8
+    return _shifted_left(count)
+}
+
+func shifted_right(count: Integer): Byte {
+    crash count >= 0
+    if count >= 8 {
+        var almost = _shifted_right(7)
+        return almost._shifted_right(1)
+    }
+    return _shifted_right(count)
+}
+
+func wrapping_sum(other: Byte): Byte {
+    return _wrapping_sum(other)
+}
+
+func wrapping_subtract(other: Byte): Byte {
+    return _wrapping_subtract(other)
+}
+
+func wrapping_multiply(other: Byte): Byte {
+    return _wrapping_multiply(other)
+}
+
+func clamp(lowest: Byte, highest: Byte): Byte {
+    var value = get_this()
+    if value < lowest {
+        value = lowest
+    }
+    if value > highest {
+        value = highest
+    }
+    return value
+}
+
+func bits_as_signed(): Tiny {
+    return _bits_as_signed()
+}
+
+func sum(other: Byte): Byte {
+    var left = get_this()
+    var right = other.get_this()
+    return left + right
+}
+
+func subtract(other: Byte): Byte {
+    var left = get_this()
+    var right = other.get_this()
+    return left - right
+}
+
+func multiply(other: Byte): Byte {
+    var left = get_this()
+    var right = other.get_this()
+    return left * right
+}
+
+func divide(other: Byte): Byte {
+    var left = get_this()
+    var right = other.get_this()
+    return left / right
+}
+
+func remainder(other: Byte): Byte {
+    var left = get_this()
+    var right = other.get_this()
+    return left % right
+}
+
+func minimum(other: Byte): Byte {
+    var left = get_this()
+    var right = other.get_this()
+    if left < right {
+        return left
+    }
+    return right
+}
+
+func maximum(other: Byte): Byte {
+    var left = get_this()
+    var right = other.get_this()
+    if left > right {
+        return left
+    }
+    return right
+}
+
+func equals(other: Byte): Boolean {
+    var left = get_this()
+    var right = other.get_this()
+    return left == right
+}
+
+func less_than(other: Byte): Boolean {
+    var left = get_this()
+    var right = other.get_this()
+    return left < right
+}
+
+func greater_than(other: Byte): Boolean {
+    var left = get_this()
+    var right = other.get_this()
+    return left > right
+}
+
+func to_string(): String {
+    var value: Long = get_this()
+    var made = String()
+    made._append_whole(value)
+    return made
+}
+
+func to_debug(): String {
+    return to_string()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
+func to_json(): String {
+    return to_string()
+}
+
+func set_bit_count(): Integer {
+    var count = 0
+    var index = 0
+    while index < 8 {
+        if _bit_at(index) {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    return count
+}
+
+func leading_zero_count(): Integer {
+    var count = 0
+    var index = 7
+    while index >= 0 and not _bit_at(index) {
+        count = count + 1
+        index = index - 1
+    }
+    return count
+}
+
+func trailing_zero_count(): Integer {
+    var count = 0
+    while count < 8 and not _bit_at(count) {
+        count = count + 1
+    }
+    return count
+}
+
+func _bits_and(other: Byte): Byte
+
+func _bits_or(other: Byte): Byte
+
+func _bits_xor(other: Byte): Byte
+
+func _bits_not(): Byte
+
+func _shifted_left(count: Integer): Byte
+
+func _shifted_right(count: Integer): Byte
+
+func _wrapping_sum(other: Byte): Byte
+
+func _wrapping_subtract(other: Byte): Byte
+
+func _wrapping_multiply(other: Byte): Byte
+
+func _bits_as_signed(): Tiny
+
+func _bit_at(index: Integer): Boolean {
+    var moved = _shifted_right(index)
+    var lowest = moved._bits_and(1)
+    return lowest == 1
+}
+
+func _as_byte(): Byte {
+    return get_this()
+}
+
+func _as_tiny(): Tiny {
+    return get_this()
+}
+
+func _as_short(): Short {
+    return get_this()
+}
+
+func _as_unsigned_short(): UnsignedShort {
+    return get_this()
+}
+
+func _as_integer(): Integer {
+    return get_this()
+}
+
+func _as_unsigned_integer(): UnsignedInteger {
+    return get_this()
+}
+
+func _as_long(): Long {
+    return get_this()
+}
+
+func _as_unsigned_long(): UnsignedLong {
+    return get_this()
+}
+
+func _as_float(): Float {
+    return get_this()
+}
+
+func _as_double(): Double {
+    return get_this()
+}

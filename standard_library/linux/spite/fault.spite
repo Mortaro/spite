@@ -1,0 +1,86 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
+var _image_start: Long = 4194304
+var _image_reach: Long = 2147483648
+var _standard_input = -10
+var _standard_output = -11
+var _longest_path = 4096
+
+func _module_handle(_name: Long): Long {
+    return _image_start
+}
+
+func _module_handle_ex(_flags: Integer, address: Long, room: Buffer): Integer {
+    fallback address >= _image_start and address < _image_start + _image_reach
+    room.write_long_little_endian_at(0, _image_start)
+    return 1
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#rooms
+func _module_file_name(_module: Long): String {
+    var system = Linux.Kernel()
+    var room = DynamicLibrary.CBuffer(_longest_path)
+    var size: Long = _longest_path
+    var arrived = system.read_link_into("/proc/self/exe", room, size)
+    fallback arrived > 0
+    var counted: Integer? = arrived
+    crash counted
+    room.count = counted
+    var bytes: Buffer = room
+    var text = bytes.read_string_at(0, counted)
+    crash text
+    return text
+}
+
+func _standard_handle(kind: Integer): Long {
+    if kind == _standard_output {
+        return 1
+    }
+    fallback kind != _standard_input
+    return 2
+}
+
+func _write_file(handle: Long, text: String, length: Integer, _written: Buffer, _overlapped: Long) {
+    var system = Linux.Kernel()
+    system.write(handle, text, length)
+}
+
+func _create_file(
+    path: String,
+    _access: Long,
+    _sharing: Integer,
+    _security: Long,
+    _disposition: Integer,
+    _flags: Integer,
+    _template: Long,
+): Long {
+    var system = Linux.Kernel()
+    var file: Integer = system.open(path, 0, 0)
+    if file < 0 {
+        return -1
+    }
+    return file
+}
+
+func _file_size(handle: Long, _high: Long): Integer {
+    var system = Linux.Kernel()
+    var size: Long = system.seek(handle, 0, 2)
+    var rewound: Long = system.seek(handle, 0, 0)
+    fallback rewound == 0
+    var counted: Integer? = size
+    fallback counted
+    return counted
+}
+
+func _close_handle(handle: Long) {
+    var system = Linux.Kernel()
+    system.close(handle)
+}
+
+func _read_file(handle: Long, room: Buffer, size: Integer, read: Buffer, _overlapped: Long) {
+    var system = Linux.Kernel()
+    var got = system.read(handle, room, size)
+    var got_count: Integer? = got
+    if got_count and got_count > 0 {
+        read.write_integer_little_endian_at(0, got_count)
+    }
+}

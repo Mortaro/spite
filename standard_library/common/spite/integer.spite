@@ -1,0 +1,354 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-numbers
+
+var _buffer = Buffer(4)
+var _smallest_value: Long = -2147483648
+var _largest_value: Long = 2147483647
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
+func Integer(from: Json.Value): Integer? {
+    fallback from.class == Json.Number
+    return from.text
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#c-classes
+func Integer(from: DynamicLibrary.CInt): Integer? {
+    return from._value
+}
+
+func Integer(from: Null): Integer? {
+    return 0
+}
+
+func Integer(from: String): Integer? {
+    var value: Long? = from
+    fallback value and value >= Integer.Smallest() and value <= Integer.Largest()
+    return value
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#the-casts-between-numbers
+func Integer(from: Tiny): Integer?
+
+func Integer(from: Byte): Integer?
+
+func Integer(from: Short): Integer?
+
+func Integer(from: UnsignedShort): Integer?
+
+func Integer(from: UnsignedInteger): Integer?
+
+func Integer(from: Long): Integer?
+
+func Integer(from: UnsignedLong): Integer?
+
+func Integer(from: Float): Integer?
+
+func Integer(from: Double): Integer?
+
+func Largest(): Integer {
+    return 2147483647
+}
+
+func Smallest(): Integer {
+    return -2147483648
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-numbers
+func set_this(value: Long) {
+    crash value >= _smallest_value and value <= _largest_value
+    _buffer._write_integer_at(0, value)
+}
+
+func get_this(): Integer {
+    return _buffer._read_integer_at(0)
+}
+
+func to_buffer(): Buffer {
+    return _buffer._copy_first_bytes(4)
+}
+
+func absolute(): Integer {
+    var value = get_this()
+    if value >= 0 {
+        return value
+    }
+    var zero = 0
+    return zero - value
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#maths
+func divided_rounding_up(by: Integer): Integer {
+    crash by != 0
+    var value = get_this()
+    var whole = value / by
+    var left = value - whole * by
+    var is_up = value > 0
+    var by_up = by > 0
+    var same_sign = is_up == by_up
+    if left != 0 and same_sign {
+        return whole + 1
+    }
+    return whole
+}
+
+func bits_and(other: Integer): Integer {
+    return _bits_and(other)
+}
+
+func bits_or(other: Integer): Integer {
+    return _bits_or(other)
+}
+
+func bits_exclusive_or(other: Integer): Integer {
+    return _bits_xor(other)
+}
+
+func bits_inverted(): Integer {
+    return _bits_not()
+}
+
+func shifted_left(count: Integer): Integer {
+    crash count >= 0
+    fallback count < 32
+    return _shifted_left(count)
+}
+
+func shifted_right(count: Integer): Integer {
+    crash count >= 0
+    if count >= 32 {
+        var almost = _shifted_right(31)
+        return almost._shifted_right(1)
+    }
+    return _shifted_right(count)
+}
+
+func wrapping_sum(other: Integer): Integer {
+    return _wrapping_sum(other)
+}
+
+func wrapping_subtract(other: Integer): Integer {
+    return _wrapping_subtract(other)
+}
+
+func wrapping_multiply(other: Integer): Integer {
+    return _wrapping_multiply(other)
+}
+
+func clamp(lowest: Integer, highest: Integer): Integer {
+    var value = get_this()
+    if value < lowest {
+        value = lowest
+    }
+    if value > highest {
+        value = highest
+    }
+    return value
+}
+
+func bits_as_unsigned(): UnsignedInteger {
+    return _bits_as_unsigned()
+}
+
+func sum(other: Integer): Integer {
+    var left = get_this()
+    var right = other.get_this()
+    return left + right
+}
+
+func subtract(other: Integer): Integer {
+    var left = get_this()
+    var right = other.get_this()
+    return left - right
+}
+
+func multiply(other: Integer): Integer {
+    var left = get_this()
+    var right = other.get_this()
+    return left * right
+}
+
+func divide(other: Integer): Integer {
+    var left = get_this()
+    var right = other.get_this()
+    return left / right
+}
+
+func remainder(other: Integer): Integer {
+    var left = get_this()
+    var right = other.get_this()
+    return left % right
+}
+
+func minimum(other: Integer): Integer {
+    var left = get_this()
+    var right = other.get_this()
+    if left < right {
+        return left
+    }
+    return right
+}
+
+func maximum(other: Integer): Integer {
+    var left = get_this()
+    var right = other.get_this()
+    if left > right {
+        return left
+    }
+    return right
+}
+
+func equals(other: Integer): Boolean {
+    var left = get_this()
+    var right = other.get_this()
+    return left == right
+}
+
+func less_than(other: Integer): Boolean {
+    var left = get_this()
+    var right = other.get_this()
+    return left < right
+}
+
+func greater_than(other: Integer): Boolean {
+    var left = get_this()
+    var right = other.get_this()
+    return left > right
+}
+
+func to_string(): String {
+    var value: Long = get_this()
+    var made = String()
+    made._append_whole(value)
+    return made
+}
+
+func to_debug(): String {
+    return to_string()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
+func to_json(): String {
+    return to_string()
+}
+
+func set_bit_count(): Integer {
+    var count = 0
+    var index = 0
+    while index < 32 {
+        if _bit_at(index) {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    return count
+}
+
+func leading_zero_count(): Integer {
+    var count = 0
+    var index = 31
+    while index >= 0 and not _bit_at(index) {
+        count = count + 1
+        index = index - 1
+    }
+    return count
+}
+
+func trailing_zero_count(): Integer {
+    var count = 0
+    while count < 32 and not _bit_at(count) {
+        count = count + 1
+    }
+    return count
+}
+
+func _bits_and(other: Integer): Integer
+
+func _bits_or(other: Integer): Integer
+
+func _bits_xor(other: Integer): Integer
+
+func _bits_not(): Integer
+
+func _shifted_left(count: Integer): Integer
+
+func _shifted_right(count: Integer): Integer
+
+func _wrapping_sum(other: Integer): Integer
+
+func _wrapping_subtract(other: Integer): Integer
+
+func _wrapping_multiply(other: Integer): Integer
+
+func _bits_as_unsigned(): UnsignedInteger
+
+func _written_with_digits(width: Integer): String {
+    var value: Long = get_this()
+    var sign = ""
+    if value < 0 {
+        sign = "-"
+        value = -value
+    }
+    var digits = value.to_string()
+    while digits.length() < width {
+        digits = "0{digits}"
+    }
+    return "{sign}{digits}"
+}
+
+func _written_as_fraction(): String {
+    var nanoseconds = get_this()
+    fallback nanoseconds != 0
+    var digits = nanoseconds._written_with_digits(9)
+    var length = digits.length()
+    while digits.byte_at(length - 1) == 48 {
+        length = length - 1
+    }
+    var kept = digits.slice(0, length)
+    crash kept
+    return ".{kept}"
+}
+
+func _bit_at(index: Integer): Boolean {
+    var moved = _shifted_right(index)
+    var lowest = moved._bits_and(1)
+    return lowest == 1
+}
+
+func _as_byte(): Byte {
+    return get_this()
+}
+
+func _as_tiny(): Tiny {
+    return get_this()
+}
+
+func _as_short(): Short {
+    return get_this()
+}
+
+func _as_unsigned_short(): UnsignedShort {
+    return get_this()
+}
+
+func _as_integer(): Integer {
+    return get_this()
+}
+
+func _as_unsigned_integer(): UnsignedInteger {
+    return get_this()
+}
+
+func _as_long(): Long {
+    return get_this()
+}
+
+func _as_unsigned_long(): UnsignedLong {
+    return get_this()
+}
+
+func _as_float(): Float {
+    return get_this()
+}
+
+func _as_double(): Double {
+    return get_this()
+}

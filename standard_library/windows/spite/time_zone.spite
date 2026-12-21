@@ -1,0 +1,143 @@
+var _icu = Windows.Icu()
+var _calendar: Long = 0
+var _status = Buffer(0)
+var _earliest_icu_calendar_second: Long = -184303902528000
+var _latest_icu_calendar_second: Long = 183882168921600
+var _largest_ascii_code = 127
+
+func drop() {
+    if _calendar != 0 {
+        _close_calendar(_calendar)
+    }
+}
+
+func _offset_seconds_at_unix(unix_seconds: Long): Integer {
+    if _calendar != 0 {
+        return _calendar_offset_seconds_at(unix_seconds)
+    }
+    return _transition_offset_seconds_at(unix_seconds)
+}
+
+func _open_calendar(): Boolean {
+    _status = Buffer(4)
+    _status.append_integer_little_endian(0)
+    if _identifier.is_empty() {
+        var default_identifier = _default_identifier()
+        fallback default_identifier
+        _identifier = default_identifier
+    }
+    _calendar = _opened_calendar()
+    return _calendar != 0
+}
+
+func _calendar_offset_seconds_at(unix_seconds: Long): Integer {
+    crash _calendar != 0
+    crash unix_seconds >= _earliest_icu_calendar_second and unix_seconds <= _latest_icu_calendar_second
+    _clear_status()
+    var milliseconds: Double = unix_seconds * 1000
+    _set_milliseconds(_calendar, milliseconds, _status)
+    var zone = _calendar_field(_calendar, 15, _status)
+    var daylight = _calendar_field(_calendar, 16, _status)
+    var status = _status_value()
+    crash status <= 0
+    return (zone + daylight) / 1000
+}
+
+func _clear_status() {
+    _status.write_integer_little_endian_at(0, 0)
+}
+
+func _status_value(): Integer {
+    var held = _status.read_integer_little_endian_at(0)
+    crash held
+    return held
+}
+
+func _zeroed(size: Integer): Buffer {
+    var room = Buffer(size)
+    var index = 0
+    while index < size {
+        room.append(0)
+        index = index + 1
+    }
+    return room
+}
+
+func _opened_calendar(): Long {
+    var length = _identifier.length()
+    var characters = Buffer(length * 2 + 2)
+    var index = 0
+    while index < length {
+        var code = _identifier.byte_at(index)
+        fallback code <= _largest_ascii_code
+        var unit: UnsignedShort? = code
+        crash unit
+        characters.append_unsigned_short_little_endian(unit)
+        index = index + 1
+    }
+    var is_system = _zeroed(4)
+    var canonical = _zeroed(512)
+    _clear_status()
+    _canonical_time_zone_identifier(characters, length, canonical, 256, is_system, _status)
+    var canonical_status = _status_value()
+    var system_flag = is_system[0]
+    crash system_flag
+    var handle: Long = 0
+    if canonical_status <= 0 and system_flag != 0 {
+        handle = _calendar_of(characters, length, "", 1, _status)
+        var open_status = _status_value()
+        if open_status > 0 {
+            handle = 0
+        }
+    }
+    return handle
+}
+
+func _default_identifier(): String? {
+    var characters = _zeroed(512)
+    _clear_status()
+    var length = _default_time_zone(characters, 256, _status)
+    var status = _status_value()
+    fallback status <= 0 and length >= 0 and length <= 256
+    var identifier = ""
+    var index = 0
+    while index < length {
+        var held = characters.read_unsigned_short_little_endian_at(index * 2)
+        crash held
+        var code: Integer = held
+        identifier = "{identifier}{Rune(code)}"
+        index = index + 1
+    }
+    return identifier
+}
+
+func _close_calendar(calendar: Long) {
+    _icu.close_calendar(calendar)
+}
+
+func _set_milliseconds(calendar: Long, milliseconds: Double, status: Buffer) {
+    _icu.set_milliseconds(calendar, milliseconds, status)
+}
+
+func _calendar_field(calendar: Long, field: Integer, status: Buffer): Integer {
+    return _icu.calendar_field(calendar, field, status)
+}
+
+func _canonical_time_zone_identifier(
+    identifier: Buffer,
+    length: Integer,
+    canonical: Buffer,
+    capacity: Integer,
+    is_system: Buffer,
+    status: Buffer,
+) {
+    _icu.canonical_time_zone_identifier(identifier, length, canonical, capacity, is_system, status)
+}
+
+func _calendar_of(identifier: Buffer, length: Integer, locale: String, kind: Integer, status: Buffer): Long {
+    return _icu.calendar_of(identifier, length, locale, kind, status)
+}
+
+func _default_time_zone(room: Buffer, capacity: Integer, status: Buffer): Integer {
+    return _icu.default_time_zone(room, capacity, status)
+}

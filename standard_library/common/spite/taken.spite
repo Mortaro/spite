@@ -1,0 +1,141 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
+
+generic $kind
+
+var _taking = Spite.Taking()
+
+var serial = 0
+var slot = -1
+var at = -1
+var placed_before = 0
+var _runs = List<Integer>()
+var _parents = List<Integer>()
+var _ages = List<Integer>()
+var _last = List<List<$kind>>()
+var _held = List<List<$kind>>()
+var _last_serials = List<List<Integer>>()
+var _held_serials = List<List<Integer>>()
+var _last_counts = List<List<Integer>>()
+var _held_counts = List<List<Integer>>()
+
+func turned(): List<$kind>? {
+    slot = -1
+    fallback _taking.runs_a_piece()
+    var run = _taking.run()
+    var parent = _taking.parent()
+    var age = _taking.age()
+    var index = 0
+    while index < _runs.count() and slot < 0 {
+        var held_run = _runs[index]
+        var held_parent = _parents[index]
+        crash held_run and held_parent
+        if held_run == run and held_parent == parent {
+            slot = index
+        }
+        index = index + 1
+    }
+    if slot < 0 {
+        add_a_slot(run, parent, age)
+    }
+    var seen = _ages[slot]
+    crash seen
+    if seen != age {
+        var earlier = _taking.earlier()
+        var follows = seen == earlier
+        turn(follows)
+        _ages[slot] = age
+    }
+    var kept = _last[slot]
+    crash kept
+    return kept
+}
+
+func take(place: Integer): $kind {
+    var last = _last[slot]
+    var last_serials = _last_serials[slot]
+    var last_counts = _last_counts[slot]
+    crash last and last_serials and last_counts
+    var taken = last[place]
+    var taken_serial = last_serials[place]
+    var taken_count = last_counts[place]
+    crash taken and taken_serial and taken_count
+    last.remove_at(place)
+    last_serials.remove_at(place)
+    last_counts.remove_at(place)
+    hold(taken, taken_serial, taken_count)
+    return taken
+}
+
+func keep(made: $kind) {
+    serial = 0
+    at = -1
+    placed_before = 0
+    fallback slot >= 0
+    var made_serial = _taking.new_serial()
+    hold(made, made_serial, 0)
+}
+
+func placed(placed_slot: Integer, placed_at: Integer, count: Integer) {
+    var counts = _held_counts[placed_slot]
+    crash counts
+    counts[placed_at] = count
+}
+
+func add_a_slot(run: Integer, parent: Integer, age: Integer) {
+    _runs.append(run)
+    _parents.append(parent)
+    _ages.append(age)
+    var first_last = List<$kind>()
+    var first_held = List<$kind>()
+    var first_last_serials = List<Integer>()
+    var first_held_serials = List<Integer>()
+    var first_last_counts = List<Integer>()
+    var first_held_counts = List<Integer>()
+    _last.append(first_last)
+    _held.append(first_held)
+    _last_serials.append(first_last_serials)
+    _held_serials.append(first_held_serials)
+    _last_counts.append(first_last_counts)
+    _held_counts.append(first_held_counts)
+    slot = _runs.count() - 1
+}
+
+func turn(follows: Boolean) {
+    var last = List<$kind>()
+    var last_serials = List<Integer>()
+    var last_counts = List<Integer>()
+    if follows {
+        var held = _held[slot]
+        var held_serials = _held_serials[slot]
+        var held_counts = _held_counts[slot]
+        crash held and held_serials and held_counts
+        last = held
+        last_serials = held_serials
+        last_counts = held_counts
+        last.reverse()
+        last_serials.reverse()
+        last_counts.reverse()
+    }
+    _last[slot] = last
+    _last_serials[slot] = last_serials
+    _last_counts[slot] = last_counts
+    var turned_held = List<$kind>()
+    var turned_serials = List<Integer>()
+    var turned_counts = List<Integer>()
+    _held[slot] = turned_held
+    _held_serials[slot] = turned_serials
+    _held_counts[slot] = turned_counts
+}
+
+func hold(held_object: $kind, object_serial: Integer, count: Integer) {
+    var held = _held[slot]
+    var held_serials = _held_serials[slot]
+    var held_counts = _held_counts[slot]
+    crash held and held_serials and held_counts
+    held.append(held_object)
+    held_serials.append(object_serial)
+    held_counts.append(count)
+    serial = object_serial
+    at = held.count() - 1
+    placed_before = count
+}

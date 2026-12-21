@@ -1,0 +1,53 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#a-bag-draws-each-item-once
+generic $item_type
+
+var items = List<$item_type>()
+var random = Random.Unpredictable()
+
+var _held = List<$item_type>()
+var _order = List<Integer>()
+var _next_place = 0
+var _last_drawn = -1
+var _refill_waiting = true
+
+func set_items(value: List<$item_type>) {
+    attributes["items"].value = value
+    _order.clear()
+    _next_place = 0
+    _last_drawn = -1
+    _refill_waiting = true
+}
+
+func get_left(): Integer {
+    if _refill_waiting {
+        return items.count()
+    }
+    return _order.count() - _next_place
+}
+
+func draw(): $item_type? {
+    if _refill_waiting or _next_place >= _order.count() {
+        _refill()
+    }
+    fallback _next_place < _order.count()
+    var place = _order[_next_place]
+    crash place
+    _next_place = _next_place + 1
+    _last_drawn = place
+    return _held[place]
+}
+
+func _refill() {
+    _refill_waiting = false
+    _held = items.copy()
+    _next_place = 0
+    var held_count = _held.count()
+    _order = random.order(held_count)
+    fallback held_count > 1
+    var first = _order[0]
+    if first == _last_drawn {
+        var last_place = held_count - 1
+        var other_place = random.integer_between(1, last_place)
+        _order.swap(0, other_place)
+    }
+}

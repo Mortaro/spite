@@ -1,0 +1,237 @@
+singleton
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#a-window-on-linux
+var interfaces = Dictionary<String, Long>()
+
+var _system = Linux.Kernel()
+var _arena: Long = 0
+var _arena_bytes = Buffer(0)
+var _used = 0
+var _no_types: Long = 0
+var _no_events = List<String>()
+var _arena_size = 16384
+var _no_address: Long = 0
+var _readable_writable = 3
+var _private_and_anonymous = 34
+var _no_file = -1
+var _no_offset: Long = 0
+var _failed_map: Long = -1
+var _pointer_size = 8
+var _message_size = 24
+var _interface_size = 40
+var _types_count = 8
+var _version_at = 8
+var _method_count_at = 12
+var _methods_at = 16
+var _event_count_at = 24
+var _events_at = 32
+var _types_at = 16
+var _signature_at = 8
+var _first_version = 1
+
+func WaylandProtocols() {
+    var size: Long = _arena_size
+    _arena = _system.map_memory(_no_address, size, _readable_writable, _private_and_anonymous, _no_file, _no_offset)
+    crash _arena != _failed_map
+    var pointer: DynamicLibrary.CPointer = _arena
+    var memory: DynamicLibrary.CMemory = pointer
+    memory.size = _arena_size
+    var bytes: Buffer? = memory
+    crash bytes
+    _arena_bytes = bytes
+    _no_types = _taken(_types_count * _pointer_size)
+    _write_the_shell()
+    _write_the_pointer_protocols()
+    _write_the_scale_protocol()
+}
+
+func interface_named(name: String): Long {
+    var found = interfaces[name]
+    fallback found
+    return found
+}
+
+func _write_the_shell() {
+    _interface(
+        "xdg_wm_base",
+        ["destroy", "", "create_positioner", "n", "get_xdg_surface", "no", "pong", "u"],
+        ["ping", "u"],
+    )
+    _interface(
+        "xdg_positioner",
+        [
+            "destroy",
+            "",
+            "set_size",
+            "ii",
+            "set_anchor_rect",
+            "iiii",
+            "set_anchor",
+            "u",
+            "set_gravity",
+            "u",
+            "set_constraint_adjustment",
+            "u",
+            "set_offset",
+            "ii",
+        ],
+        _no_events,
+    )
+    _interface(
+        "xdg_surface",
+        [
+            "destroy",
+            "",
+            "get_toplevel",
+            "n",
+            "get_popup",
+            "n?oo",
+            "set_window_geometry",
+            "iiii",
+            "ack_configure",
+            "u",
+        ],
+        ["configure", "u"],
+    )
+    _interface(
+        "xdg_toplevel",
+        [
+            "destroy",
+            "",
+            "set_parent",
+            "?o",
+            "set_title",
+            "s",
+            "set_app_id",
+            "s",
+            "show_window_menu",
+            "ouii",
+            "move",
+            "ou",
+            "resize",
+            "ouu",
+            "set_max_size",
+            "ii",
+            "set_min_size",
+            "ii",
+            "set_maximized",
+            "",
+            "unset_maximized",
+            "",
+            "set_fullscreen",
+            "?o",
+            "unset_fullscreen",
+            "",
+            "set_minimized",
+            "",
+        ],
+        ["configure", "iia", "close", ""],
+    )
+}
+
+func _write_the_pointer_protocols() {
+    _interface(
+        "zwp_relative_pointer_manager_v1",
+        ["destroy", "", "get_relative_pointer", "no"],
+        _no_events,
+    )
+    _interface(
+        "zwp_relative_pointer_v1",
+        ["destroy", ""],
+        ["relative_motion", "uuffff"],
+    )
+    _interface(
+        "zwp_pointer_constraints_v1",
+        ["destroy", "", "lock_pointer", "noo?ou", "confine_pointer", "noo?ou"],
+        _no_events,
+    )
+    _interface(
+        "zwp_locked_pointer_v1",
+        ["destroy", "", "set_cursor_position_hint", "ff", "set_region", "?o"],
+        ["locked", "", "unlocked", ""],
+    )
+}
+
+func _write_the_scale_protocol() {
+    _interface(
+        "wp_fractional_scale_manager_v1",
+        ["destroy", "", "get_fractional_scale", "no"],
+        _no_events,
+    )
+    _interface(
+        "wp_fractional_scale_v1",
+        ["destroy", ""],
+        ["preferred_scale", "u"],
+    )
+}
+
+func _interface(name: String, methods: List<String>, events: List<String>) {
+    var method_count = methods.count() / 2
+    var event_count = events.count() / 2
+    var method_table = _messages(methods)
+    var event_table = _messages(events)
+    var written_name = _text(name)
+    var at = _taken(_interface_size)
+    var place = _place_of(at)
+    _arena_bytes.write_long_little_endian_at(place, written_name)
+    _arena_bytes.write_integer_little_endian_at(place + _version_at, _first_version)
+    _arena_bytes.write_integer_little_endian_at(place + _method_count_at, method_count)
+    _arena_bytes.write_long_little_endian_at(place + _methods_at, method_table)
+    _arena_bytes.write_integer_little_endian_at(place + _event_count_at, event_count)
+    _arena_bytes.write_long_little_endian_at(place + _events_at, event_table)
+    interfaces[name] = at
+}
+
+func _messages(pairs: List<String>): Long {
+    var count = pairs.count() / 2
+    fallback count > 0
+    var table = _taken(count * _message_size)
+    var index = 0
+    while index < count {
+        var name = pairs[index * 2]
+        var signature = pairs[index * 2 + 1]
+        crash name and signature
+        var written_name = _text(name)
+        var written_signature = _text(signature)
+        var place = _place_of(table) + index * _message_size
+        _arena_bytes.write_long_little_endian_at(place, written_name)
+        _arena_bytes.write_long_little_endian_at(place + _signature_at, written_signature)
+        _arena_bytes.write_long_little_endian_at(place + _types_at, _no_types)
+        index = index + 1
+    }
+    return table
+}
+
+func _text(text: String): Long {
+    var bytes = text.to_buffer()
+    var size = bytes.count() + 1
+    var at = _taken(size)
+    var place = _place_of(at)
+    var index = 0
+    while index < bytes.count() {
+        var byte = bytes[index]
+        crash byte
+        _arena_bytes[place + index] = byte
+        index = index + 1
+    }
+    return at
+}
+
+func _taken(size: Integer): Long {
+    var aligned = _used
+    var left_over = aligned % _pointer_size
+    if left_over != 0 {
+        aligned = aligned + _pointer_size - left_over
+    }
+    crash aligned + size <= _arena_size
+    _used = aligned + size
+    var offset: Long = aligned
+    return _arena + offset
+}
+
+func _place_of(address: Long): Integer {
+    var offset = address - _arena
+    var place: Integer? = offset
+    crash place
+    return place
+}

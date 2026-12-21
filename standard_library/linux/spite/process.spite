@@ -1,0 +1,424 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
+var _system = Linux.Kernel()
+var _shell = "/bin/sh"
+var _environment_file = "/proc/self/environ"
+var _chunk_size = 65536
+var _pause_milliseconds = 10
+var _close_on_exec = 524288
+var _readable = 1
+var _no_hang = 1
+var _kill_signal = 9
+var _monotonic_clock = 1
+var _readable_and_writable = 3
+var _private_and_anonymous = 34
+var _could_not_start = 127
+var _interrupted = -4
+var _signal_bits = 127
+var _exit_code_bits = 255
+var _codes_after_a_signal = 128
+var _milliseconds_per_second: Long = 1000
+var _nanoseconds_per_millisecond: Long = 1000000
+
+func run_attached(): Integer? {
+    if _has_volumes() {
+        fallback _runs_on_the_disk()
+    }
+    var command_text = _command_line()
+    var child = _started(command_text, -1, -1, false)
+    fallback child > 0
+    var status = _status_when_ended(child)
+    fallback status
+    return _exit_code_of(status)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#run-a-process
+func start(): Boolean {
+    if _has_volumes() {
+        fallback _runs_on_the_disk()
+    }
+    var command_text = _command_line()
+    var alone = "{command_text} > /dev/null 2>&1 < /dev/null"
+    var child = _started(alone, -1, -1, true)
+    return child > 0
+}
+
+func _run_child(line: String): Integer? {
+    var output_ends = _pipe_ends()
+    fallback output_ends
+    var output_reading = _end_at(output_ends, 0)
+    var output_writing = _end_at(output_ends, 4)
+    var errors_reading = -1
+    var errors_writing = -1
+    if keeps_errors_apart {
+        var errors_ends = _pipe_ends()
+        if not errors_ends {
+            _system.close(output_reading)
+            _system.close(output_writing)
+            return null
+        }
+        errors_reading = _end_at(errors_ends, 0)
+        errors_writing = _end_at(errors_ends, 4)
+    }
+    var in_its_own_group = false
+    if time_limit {
+        in_its_own_group = true
+    }
+    var child = _started(line, output_writing, errors_writing, in_its_own_group)
+    _system.close(output_writing)
+    if errors_writing >= 0 {
+        _system.close(errors_writing)
+    }
+    if child <= 0 {
+        _system.close(output_reading)
+        if errors_reading >= 0 {
+            _system.close(errors_reading)
+        }
+        return null
+    }
+    var code = _read_until_finished(child, output_reading, errors_reading)
+    _system.close(output_reading)
+    if errors_reading >= 0 {
+        _system.close(errors_reading)
+    }
+    return code
+}
+
+func _started(line: String, output_writing: Integer, errors_writing: Integer, in_its_own_group: Boolean): Integer {
+    var block = _command_block(line)
+    if not block {
+        return -1
+    }
+    var child = _system.fork()
+    if child == 0 {
+        _become_the_child(block, output_writing, errors_writing, in_its_own_group)
+    }
+    _unmap(block)
+    return child
+}
+
+func _become_the_child(block: Buffer, output_writing: Integer, errors_writing: Integer, in_its_own_group: Boolean) {
+    if in_its_own_group {
+        _system.set_own_process_group(0, 0)
+    }
+    if output_writing >= 0 {
+        _system.move_file_to(output_writing, 1)
+    }
+    if errors_writing >= 0 {
+        _system.move_file_to(errors_writing, 2)
+    }
+    var arguments = block.read_long_little_endian_at(0)
+    var environment = block.read_long_little_endian_at(8)
+    crash arguments and environment
+    _system.become(_shell, arguments, environment)
+    _system.exit(_could_not_start)
+}
+
+func _command_block(line: String): Buffer? {
+    var texts = List<String>()
+    texts.append("sh")
+    texts.append("-c")
+    texts.append(line)
+    var argument_count = texts.count()
+    _add_environment_texts(texts)
+    var pointer_bytes = (texts.count() + 2) * 8 + 16
+    var size = pointer_bytes
+    var index = 0
+    while index < texts.count() {
+        var text = texts[index]
+        size = size + text.length() + 1
+        index = index + 1
+    }
+    var wanted: Long = size
+    var nothing: Long = 0
+    var address = _system.map_memory(nothing, wanted, _readable_and_writable, _private_and_anonymous, -1, nothing)
+    fallback address > 0
+    var pointer: DynamicLibrary.CPointer = address
+    var memory: DynamicLibrary.CMemory = pointer
+    memory.size = size
+    var block: Buffer? = memory
+    crash block
+    var arguments_at: Long = 16
+    var environment_at: Long = argument_count * 8 + 24
+    block.write_long_little_endian_at(0, address + arguments_at)
+    block.write_long_little_endian_at(8, address + environment_at)
+    var pointer_at = 16
+    var text_at = pointer_bytes
+    index = 0
+    while index < texts.count() {
+        if index == argument_count {
+            pointer_at = pointer_at + 8
+        }
+        var text = texts[index]
+        var text_at_long: Long = text_at
+        block.write_long_little_endian_at(pointer_at, address + text_at_long)
+        var bytes = text.to_buffer()
+        var length = bytes.count()
+        block.write_buffer_at(text_at, bytes, 0, length)
+        text_at = text_at + length + 1
+        pointer_at = pointer_at + 8
+        index = index + 1
+    }
+    return block
+}
+
+func _unmap(block: Buffer) {
+    var address = block.read_long_little_endian_at(0)
+    crash address
+    var size: Long = block.count()
+    var mapped_start = address - 16
+    _system.give_back_memory(mapped_start, size)
+}
+
+func _add_environment_texts(texts: List<String>) {
+    var file = _system.open(_environment_file, _close_on_exec, 0)
+    fallback file >= 0
+    var whole = Buffer(0)
+    var reading = true
+    while reading {
+        var room = Buffer(_chunk_size)
+        var size: Long = _chunk_size
+        var got = _system.read(file, room, size)
+        if got == _interrupted {
+            got = 0
+        } else if got <= 0 {
+            reading = false
+        } else {
+            var counted: Integer? = got
+            crash counted
+            room._take_written(counted)
+            whole.append_buffer(room, 0, counted)
+        }
+    }
+    _system.close(file)
+    var text_start = 0
+    var index = 0
+    while index < whole.count() {
+        var byte = whole[index]
+        crash byte
+        if byte == 0 {
+            var text = whole.read_string_at(text_start, index - text_start)
+            if text {
+                texts.append(text)
+            }
+            text_start = index + 1
+        }
+        index = index + 1
+    }
+}
+
+func _read_until_finished(child: Integer, output_reading: Integer, errors_reading: Integer): Integer? {
+    var output_bytes = Buffer(0)
+    var errors_bytes = Buffer(0)
+    var started = _milliseconds_now()
+    var output_open = true
+    var errors_open = errors_reading >= 0
+    while output_open or errors_open {
+        if _is_past_the_limit(started) {
+            return _stopped(child, output_bytes, errors_bytes, errors_reading)
+        }
+        var waiting = Buffer(16)
+        var count: Long = 0
+        if output_open {
+            _add_waiting(waiting, output_reading)
+            count = count + 1
+        }
+        if errors_open {
+            _add_waiting(waiting, errors_reading)
+            count = count + 1
+        }
+        var milliseconds = -1
+        if time_limit {
+            milliseconds = _pause_milliseconds
+        }
+        var ready = _system.poll(waiting, count, milliseconds)
+        if ready > 0 {
+            var place = 0
+            if output_open {
+                if _has_news(waiting, place) {
+                    output_open = _read_what_waits(output_reading, output_bytes)
+                }
+                place = place + 8
+            }
+            if errors_open and _has_news(waiting, place) {
+                errors_open = _read_what_waits(errors_reading, errors_bytes)
+            }
+        }
+    }
+    var status = _status_when_ended_in_time(child, started)
+    if not status {
+        return _stopped(child, output_bytes, errors_bytes, errors_reading)
+    }
+    _keep_what_was_read(output_bytes, errors_bytes, errors_reading)
+    return _exit_code_of(status)
+}
+
+func _stopped(child: Integer, output_bytes: Buffer, errors_bytes: Buffer, errors_reading: Integer): Integer? {
+    _system.stop_process(-child, _kill_signal)
+    _system.stop_process(child, _kill_signal)
+    _keep_what_was_read(output_bytes, errors_bytes, errors_reading)
+    _was_stopped = true
+    var ended = _status_when_ended(child)
+    fallback not ended
+    return null
+}
+
+func _keep_what_was_read(output_bytes: Buffer, errors_bytes: Buffer, errors_reading: Integer) {
+    _output = output_bytes
+    if errors_reading >= 0 {
+        _errors = errors_bytes
+    }
+}
+
+func _add_waiting(waiting: Buffer, file: Integer) {
+    waiting.append_integer_little_endian(file)
+    waiting.append_integer_little_endian(_readable)
+}
+
+func _has_news(waiting: Buffer, place: Integer): Boolean {
+    var news = waiting.read_unsigned_short_little_endian_at(place + 6)
+    crash news
+    return news != 0
+}
+
+func _read_what_waits(file: Integer, into: Buffer): Boolean {
+    var room = Buffer(_chunk_size)
+    var size: Long = _chunk_size
+    var got = _system.read(file, room, size)
+    if got == _interrupted {
+        return true
+    }
+    fallback got > 0
+    var counted: Integer? = got
+    crash counted
+    room._take_written(counted)
+    into.append_buffer(room, 0, counted)
+    return true
+}
+
+func _status_when_ended(child: Integer): Integer? {
+    var status = _zeroed(4)
+    var nothing: Long = 0
+    var ended = _system.wait_for(child, status, 0, nothing)
+    while ended == _interrupted {
+        ended = _system.wait_for(child, status, 0, nothing)
+    }
+    fallback ended == child
+    var read = status.read_integer_little_endian_at(0)
+    crash read
+    return read
+}
+
+func _status_when_ended_in_time(child: Integer, started: Long): Integer? {
+    if not time_limit {
+        return _status_when_ended(child)
+    }
+    var status = _zeroed(4)
+    var nothing: Long = 0
+    var no_files = Buffer(8)
+    var no_count: Long = 0
+    while not _is_past_the_limit(started) {
+        var ended = _system.wait_for(child, status, _no_hang, nothing)
+        if ended == child {
+            var read = status.read_integer_little_endian_at(0)
+            crash read
+            return read
+        }
+        fallback ended == 0 or ended == _interrupted
+        _system.wait_a_moment(no_files, no_count, _pause_milliseconds)
+    }
+    return null
+}
+
+func _exit_code_of(status: Integer): Integer {
+    var signal = status.bits_and(_signal_bits)
+    if signal != 0 {
+        return _codes_after_a_signal + signal
+    }
+    var code = status / 256
+    return code.bits_and(_exit_code_bits)
+}
+
+func _is_past_the_limit(started: Long): Boolean {
+    fallback time_limit
+    var now = _milliseconds_now()
+    var limit = time_limit.total('milliseconds')
+    return now - started >= limit
+}
+
+func _milliseconds_now(): Long {
+    var time = _zeroed(16)
+    var asked = _system.clock_time(_monotonic_clock, time)
+    crash asked == 0
+    var seconds = time.read_long_little_endian_at(0)
+    var nanoseconds = time.read_long_little_endian_at(8)
+    crash seconds and nanoseconds
+    return seconds * _milliseconds_per_second + nanoseconds / _nanoseconds_per_millisecond
+}
+
+func _pipe_ends(): Buffer? {
+    var ends = _zeroed(8)
+    var made = _system.pipe(ends, _close_on_exec)
+    fallback made == 0
+    return ends
+}
+
+func _end_at(ends: Buffer, at: Integer): Integer {
+    var end = ends.read_integer_little_endian_at(at)
+    crash end
+    return end
+}
+
+func _zeroed(size: Integer): Buffer {
+    var room = Buffer(size)
+    var index = 0
+    while index < size {
+        room.append(0)
+        index = index + 1
+    }
+    return room
+}
+
+func _system_spelling(path: String): String {
+    return path
+}
+
+func _shell_line(line: String): String {
+    return line
+}
+
+func _change_directory(folder: String): String {
+    var quoted = _quoted_text(folder)
+    return "cd {quoted}"
+}
+
+func _set_variable(name: String, value: String): String {
+    var quoted = _quoted_text(value)
+    return "export {name}={quoted}"
+}
+
+func _quoted_argument(argument: String): String {
+    if not argument.is_empty() and not _needs_quotes(argument) {
+        return argument
+    }
+    return _quoted_text(argument)
+}
+
+func _needs_quotes(text: String): Boolean {
+    var index = 0
+    var plain = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_=+./:,@%"
+    while index < text.length() {
+        var character_rune = text[index]
+        crash character_rune
+        var character = character_rune.to_string()
+        if not plain.contains(character) {
+            return true
+        }
+        index = index + character.length()
+    }
+    return false
+}
+
+func _quoted_text(text: String): String {
+    var escaped = text.replace("'", "'\\''")
+    return "'{escaped}'"
+}

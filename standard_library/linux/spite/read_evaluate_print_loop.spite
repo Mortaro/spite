@@ -1,0 +1,54 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#input-and-ending
+var _system = Linux.Kernel()
+var input = -1
+var _read_only = 0
+var _standard_input = 0
+var _duplicate_closed_on_execute = 1030
+var _readable = 1
+var _poll_size = 8
+var _room = 4096
+var _no_wait = 0
+var _first_free: Long = 3
+var _interrupted = -4
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#input-and-ending
+func leave_the_program_no_input() {
+    var nothing_to_read = _system.open("/dev/null", _read_only, 0)
+    fallback nothing_to_read >= 0
+    _system.move_file_to(nothing_to_read, _standard_input)
+    _system.close(nothing_to_read)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#typing-spite-into-a-running-program
+func _start_reading() {
+    input = _standard_input
+    var copied = _system.file_control(_standard_input, _duplicate_closed_on_execute, _first_free)
+    if copied >= 0 {
+        input = copied
+        leave_the_program_no_input()
+    }
+}
+
+func _input_waits(): Boolean {
+    var waiting = Buffer(_poll_size)
+    waiting.append_integer_little_endian(input)
+    waiting.append_integer_little_endian(_readable)
+    var count: Long = 1
+    var ready = _system.poll(waiting, count, _no_wait)
+    return ready > 0
+}
+
+func _read_some() {
+    var room = Buffer(_room)
+    var size: Long = _room
+    var count = _system.read(input, room, size)
+    fallback count != _interrupted
+    if count <= 0 {
+        ended = true
+        return
+    }
+    var whole: Integer? = count
+    crash whole
+    room._take_written(whole)
+    held.append_buffer(room, 0, whole)
+}

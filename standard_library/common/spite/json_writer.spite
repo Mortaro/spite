@@ -1,0 +1,131 @@
+generic $value_type
+
+var path = ""
+var keys = Dictionary<Spite.AttributeDeclaration, String>()
+
+var _members: List<String>? = null
+
+func write(value: $value_type?): String {
+    if $value_type == Boolean {
+        return written_boolean(value)
+    } else if $value_type == Null {
+        return written_present(value)
+    }
+    if value {
+        return _written(value)
+    }
+    return "null"
+}
+
+func written_boolean(value: $value_type?): String {
+    if value == true {
+        return "true"
+    }
+    if value == false {
+        return "false"
+    }
+    return "null"
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#infinity-and-not-a-number
+func written_decimal(shown: $value_type): String {
+    crash shown - shown == 0
+    return shown.to_json()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#infinity-and-not-a-number
+func written_list(shown: $value_type): String {
+    var element_json = JsonWriter<$value_type.element_type>()
+    var elements = List<String>()
+    var count = shown.count()
+    var index = 0
+    while index < count {
+        element_json.path = "{path}[{index}]"
+        var element = shown[index]
+        var element_text = element_json.write(element)
+        elements.append(element_text)
+        index = index + 1
+    }
+    var joined_elements = elements.join(",")
+    return "[{joined_elements}]"
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#infinity-and-not-a-number
+func written_dictionary(shown: $value_type): String {
+    var entry_json = JsonWriter<$value_type.value_type>()
+    var key_json = JsonWriter<$value_type.key_type>()
+    var held_keys = shown.keys()
+    var held_values = shown.values()
+    var entries = List<String>()
+    var count = held_keys.count()
+    var index = 0
+    while index < count {
+        var key = held_keys[index]
+        crash key
+        var quoted_key = key_json.key_text(key)
+        entry_json.path = "{path}[{quoted_key}]"
+        var entry = held_values[index]
+        crash entry
+        var entry_text = entry_json.write(entry)
+        entries.append("{quoted_key}:{entry_text}")
+        index = index + 1
+    }
+    var joined_entries = entries.join(",")
+    return "\{{joined_entries}}"
+}
+
+func key_text(key: $value_type): String {
+    if $value_type == String {
+        return key.to_json()
+    }
+    return "\"{key}\""
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
+func written_object(shown: $value_type): String {
+    var members = List<String>()
+    _members = members
+    write_attributes(shown)
+    _members = null
+    var joined_members = members.join(",")
+    return "\{{joined_members}}"
+}
+
+func write_attribute(attribute: Spite.AttributeDeclaration, shown: $value_type) {
+    var name = attribute.name
+    fallback not name.starts_with("_")
+    fallback not attribute.class.is_singleton
+    var attribute_json = JsonWriter<attribute.class>()
+    var class_name = $value_type.name
+    attribute_json.path = "{class_name}.{name}"
+    var attribute_text = attribute_json.write(shown.attributes[attribute].value)
+    var given = keys[attribute]
+    var key = "\"{name}\""
+    if given and not keys.is_empty() {
+        key = given.to_json()
+    }
+    var member = "{key}:{attribute_text}"
+    crash _members
+    _members.append(member)
+}
+
+func written_present(value: $value_type?): String {
+    var inner = JsonWriter<$value_type.value_type>()
+    inner.path = path
+    return inner.write(value)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
+func _written(shown: $value_type): String {
+    if $value_type == Float or $value_type == Double {
+        return written_decimal(shown)
+    } else if $value_type == List {
+        return written_list(shown)
+    } else if $value_type == Dictionary {
+        return written_dictionary(shown)
+    }
+    if $value_type == Enum or keys.is_empty() {
+        return shown.to_json()
+    }
+    return written_object(shown)
+}

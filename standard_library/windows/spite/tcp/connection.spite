@@ -1,0 +1,116 @@
+var sockets = Windows.Ws2()
+var nonblocking = false
+var _winsock_version_2_2 = 514
+var _nonblocking_io_control = -2147195266
+var _would_block_error = 10035
+
+func _start_sockets() {
+    var information = Buffer(512)
+    _socket_startup(_winsock_version_2_2, information)
+}
+
+func _open_handle(family: Integer, as_ipv6: Boolean): Long {
+    nonblocking = false
+    var opened = _socket(family, 1, 6)
+    if opened != -1 and as_ipv6 {
+        var disabled = Buffer(4)
+        disabled.append_integer_little_endian(0)
+        _set_socket_option(opened, 41, 27, disabled, 4)
+    }
+    return opened
+}
+
+func _connect_address(address: Buffer, length: Integer): Boolean {
+    return _connect(handle, address, length) == 0
+}
+
+func _receive_into(room: Buffer, bytes: Integer): Integer {
+    return _receive(handle, room, bytes, 0)
+}
+
+func _send_string(text: String): Integer {
+    var text_length = text.length()
+    return _send_text(handle, text, text_length, 0)
+}
+
+func _send_from(room: Buffer, bytes: Integer): Integer {
+    return _send(handle, room, bytes, 0)
+}
+
+func _use_blocking_calls() {
+    if nonblocking {
+        _switch_blocking(false)
+        nonblocking = false
+    }
+}
+
+func _use_nonblocking_calls() {
+    if not nonblocking {
+        _switch_blocking(true)
+        nonblocking = true
+    }
+}
+
+func _switch_blocking(enabled: Boolean) {
+    var mode = Buffer(4)
+    var value = 0
+    if enabled {
+        value = 1
+    }
+    mode.append_integer_little_endian(value)
+    _control_socket(handle, _nonblocking_io_control, mode)
+}
+
+func _receive_now(room: Buffer, bytes: Integer): Integer {
+    _use_nonblocking_calls()
+    var received = _receive(handle, room, bytes, 0)
+    if received > 0 {
+        return received
+    }
+    fallback received >= 0 or _socket_last_error() != _would_block_error
+    return -1
+}
+
+func _close_handle() {
+    _close_socket(handle)
+}
+
+func _socket_startup(version: Integer, information: Buffer) {
+    sockets.start_sockets(version, information)
+}
+
+func _socket(family: Integer, kind: Integer, protocol: Integer): Long {
+    return sockets.open_socket(family, kind, protocol)
+}
+
+func _set_socket_option(socket: Long, level: Integer, option: Integer, value: Buffer, length: Integer) {
+    sockets.set_socket_option(socket, level, option, value, length)
+}
+
+func _connect(socket: Long, address: Buffer, length: Integer): Integer {
+    return sockets.connect(socket, address, length)
+}
+
+func _receive(socket: Long, room: Buffer, length: Integer, flags: Integer): Integer {
+    return sockets.receive(socket, room, length, flags)
+}
+
+func _send_text(socket: Long, text: String, length: Integer, flags: Integer): Integer {
+    return sockets.send_text(socket, text, length, flags)
+}
+
+func _send(socket: Long, room: Buffer, length: Integer, flags: Integer): Integer {
+    return sockets.send(socket, room, length, flags)
+}
+
+func _control_socket(socket: Long, command: Integer, argument: Buffer) {
+    sockets.control_socket(socket, command, argument)
+}
+
+func _socket_last_error(): Integer {
+    return sockets.socket_last_error()
+}
+
+func _close_socket(socket: Long) {
+    sockets.close_socket(socket)
+}

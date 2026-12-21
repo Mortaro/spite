@@ -1,0 +1,616 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#opening-a-library
+var _system_linker = SystemLinker()
+
+var _kernel_handle: Long = 1
+var _no_place: Long = 0
+var _readable_writable_runnable = 7
+var _readable_writable = 3
+var _private_and_anonymous = 34
+var _no_file = -1
+var _no_offset: Long = 0
+var _page = 4096
+var _read_only = 0
+var _chunk_size = 65536
+var _elf_magic = 1179403647
+var _shared_object = 3
+var _x86_64 = 62
+var _loaded_segment = 1
+var _dynamic_segment = 2
+var _thread_local_segment = 7
+var _own_name = 14
+var _c_library_name = "libc.so.6"
+var _linker_name_start = "ld-linux"
+var _dynamic_symbols_section = 11
+var _needed = 1
+var _symbol_hashes = 4
+var _strings = 5
+var _symbols = 6
+var _relocations = 7
+var _relocations_size = 8
+var _strings_size = 10
+var _start_function = 12
+var _procedure_relocations_size = 2
+var _procedure_relocations = 23
+var _start_functions_size = 27
+var _no_relocation = 0
+var _whole_address = 1
+var _global_entry = 6
+var _procedure_entry = 7
+var _relative_address = 8
+var _global_binding = 1
+var _weak_binding = 2
+var _thread_local_symbol = 6
+var _table_header = 32
+var _table_entry = 16
+var _symbol_size = 24
+var _relocation_size = 24
+var _dynamic_entry_size = 16
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#what-a-library-exports
+func get_exports(): List<DynamicLibrary.Export> {
+    return _exports_of(handle)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#opening-a-library
+func _open_library(path: String): Long {
+    if path == "kernel" {
+        return _kernel_handle
+    }
+    var located = _located(path)
+    fallback located
+    var bytes = _whole_file(located)
+    fallback bytes
+    if _needs_the_c_library(bytes) {
+        return _system_linker.open(located)
+    }
+    return _loaded(bytes)
+}
+
+func _exports_of(table: Long): List<DynamicLibrary.Export> {
+    var found = List<DynamicLibrary.Export>()
+    fallback table != 0 and table != _kernel_handle
+    var header = _bytes_at(table, _table_header)
+    var count = header.read_integer_little_endian_at(0)
+    var image = header.read_long_little_endian_at(8)
+    var image_size = header.read_long_little_endian_at(16)
+    crash count and image and image_size
+    var entries = _bytes_at(table + _table_header, count * _table_entry)
+    var index = 0
+    while index < count {
+        var name_at = entries.read_long_little_endian_at(index * _table_entry)
+        var address = entries.read_long_little_endian_at(index * _table_entry + 8)
+        crash name_at and address
+        var name = _text_at(name_at, image + image_size)
+        var export = DynamicLibrary.Export(name, address)
+        found.append(export)
+        index = index + 1
+    }
+    return found
+}
+
+func _close_library(library_handle: Long) {
+    fallback library_handle != 0 and library_handle != _kernel_handle
+    fallback not _system_linker.closes(library_handle)
+    var header = _bytes_at(library_handle, _table_header)
+    var image = header.read_long_little_endian_at(8)
+    var image_size = header.read_long_little_endian_at(16)
+    var table_size = header.read_long_little_endian_at(24)
+    crash image and image_size and table_size
+    _unmapped(image, image_size)
+    _unmapped(library_handle, table_size)
+}
+
+func _located(path: String): String? {
+    if path.contains("/") {
+        return path
+    }
+    if _exists(path) {
+        return "./{path}"
+    }
+    var folders = ["/lib/x86_64-linux-gnu", "/usr/lib/x86_64-linux-gnu", "/lib64", "/usr/lib64", "/lib", "/usr/lib"]
+    var index = 0
+    while index < folders.count() {
+        var folder = folders[index]
+        var in_folder = "{folder}/{path}"
+        if _exists(in_folder) {
+            return in_folder
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func _exists(path: String): Boolean {
+    var file_path: Path? = path
+    fallback file_path
+    var file = File(file_path)
+    var size = file.byte_count()
+    fallback size
+    return true
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#opening-a-library
+func _whole_file(path: String): Buffer? {
+    var system = DynamicLibrary()
+    var opened = system.load_file("kernel")
+    crash opened
+    system.declarations["open"] = DynamicLibrary.FunctionDeclaration(
+        "open",
+        [
+            DynamicLibrary.Argument("path", String),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("mode", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    system.declarations["read"] = DynamicLibrary.FunctionDeclaration(
+        "read",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("room", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+        ],
+        DynamicLibrary.CLong,
+    )
+    system.declarations["close"] = DynamicLibrary.FunctionDeclaration(
+        "close",
+        [DynamicLibrary.Argument("file", DynamicLibrary.CInt)],
+        Nothing,
+    )
+    var opening = DynamicLibrary.Call(system.declarations["open"])
+    opening.arguments["path"] = path
+    opening.arguments["flags"] = _read_only
+    opening.arguments["mode"] = 0
+    var file: Integer = opening.call()
+    fallback file >= 0
+    var whole = Buffer(0)
+    var reading = true
+    while reading {
+        var room = Buffer(_chunk_size)
+        var chunk_size: Long = _chunk_size
+        var reading_call = DynamicLibrary.Call(system.declarations["read"])
+        reading_call.arguments["file"] = file
+        reading_call.arguments["room"] = room
+        reading_call.arguments["size"] = chunk_size
+        var got: Long = reading_call.call()
+        var counted: Integer? = got
+        if counted and counted > 0 {
+            room._take_written(counted)
+            whole.append_buffer(room, 0, counted)
+        } else {
+            reading = false
+        }
+    }
+    var closing = DynamicLibrary.Call(system.declarations["close"])
+    closing.arguments["file"] = file
+    closing.call()
+    return whole
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#opening-a-library
+func _loaded(bytes: Buffer): Long {
+    fallback _is_a_shared_object(bytes)
+    var headers_at = bytes.read_integer_little_endian_at(32)
+    var header_size = bytes.read_unsigned_short_little_endian_at(54)
+    var header_count = bytes.read_unsigned_short_little_endian_at(56)
+    crash headers_at and header_size and header_count
+    var lowest = -1
+    var highest = 0
+    var dynamic_at = -1
+    var index = 0
+    while index < header_count {
+        var at = headers_at + index * header_size
+        var kind = bytes.read_integer_little_endian_at(at)
+        var place = bytes.read_integer_little_endian_at(at + 16)
+        var memory_size = bytes.read_integer_little_endian_at(at + 40)
+        crash kind and place and memory_size
+        fallback kind != _thread_local_segment
+        if kind == _loaded_segment {
+            if lowest < 0 or place < lowest {
+                lowest = place
+            }
+            if place + memory_size > highest {
+                highest = place + memory_size
+            }
+        } else if kind == _dynamic_segment {
+            dynamic_at = place
+        }
+        index = index + 1
+    }
+    fallback lowest >= 0 and dynamic_at >= 0
+    lowest = lowest - lowest % _page
+    highest = highest + (_page - highest % _page) % _page
+    var span: Long = highest - lowest
+    var image = _mapped(span, _readable_writable_runnable)
+    fallback image > 0
+    var bias = image - lowest
+    _copy_the_segments(bytes, bias)
+    var table = _linked(bytes, bias, dynamic_at)
+    if table == 0 {
+        _unmapped(image, span)
+        return table
+    }
+    var header = _bytes_at(table, _table_header)
+    header.write_long_little_endian_at(8, image)
+    header.write_long_little_endian_at(16, span)
+    return table
+}
+
+func _is_a_shared_object(bytes: Buffer): Boolean {
+    fallback bytes.count() >= 64
+    var magic = bytes.read_integer_little_endian_at(0)
+    var kind = bytes.read_unsigned_short_little_endian_at(16)
+    var machine = bytes.read_unsigned_short_little_endian_at(18)
+    crash magic and kind and machine
+    return magic == _elf_magic and _shared_object == kind and _x86_64 == machine
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#a-library-that-needs-the-c-library
+func _needs_the_c_library(bytes: Buffer): Boolean {
+    fallback _is_a_shared_object(bytes)
+    var headers_at = bytes.read_integer_little_endian_at(32)
+    var header_size = bytes.read_unsigned_short_little_endian_at(54)
+    var header_count = bytes.read_unsigned_short_little_endian_at(56)
+    crash headers_at and header_size and header_count
+    var dynamic_at = -1
+    var dynamic_size = 0
+    var index = 0
+    while index < header_count {
+        var at = headers_at + index * header_size
+        var kind = bytes.read_integer_little_endian_at(at)
+        var file_place = bytes.read_integer_little_endian_at(at + 8)
+        var file_size = bytes.read_integer_little_endian_at(at + 32)
+        crash kind and file_place and file_size
+        if kind == _dynamic_segment {
+            dynamic_at = file_place
+            dynamic_size = file_size
+        }
+        index = index + 1
+    }
+    fallback dynamic_at >= 0
+    var names: Long = 0
+    var wanted = List<Long>()
+    var at = dynamic_at
+    while at < dynamic_at + dynamic_size {
+        var tag = bytes.read_long_little_endian_at(at)
+        var value = bytes.read_long_little_endian_at(at + 8)
+        crash tag and value
+        if tag == _strings {
+            names = value
+        } else if tag == _needed or tag == _own_name {
+            wanted.append(value)
+        }
+        at = at + _dynamic_entry_size
+    }
+    var names_at = _file_place(bytes, names)
+    fallback names_at >= 0
+    index = 0
+    while index < wanted.count() {
+        var name_at = wanted[index]
+        crash name_at
+        var name_place = names_at + _whole(name_at)
+        var name = _text_in(bytes, name_place)
+        if name == _c_library_name or name.starts_with(_linker_name_start) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func _file_place(bytes: Buffer, address: Long): Integer {
+    var headers_at = bytes.read_integer_little_endian_at(32)
+    var header_size = bytes.read_unsigned_short_little_endian_at(54)
+    var header_count = bytes.read_unsigned_short_little_endian_at(56)
+    crash headers_at and header_size and header_count
+    var index = 0
+    while index < header_count {
+        var at = headers_at + index * header_size
+        var kind = bytes.read_integer_little_endian_at(at)
+        var file_place = bytes.read_integer_little_endian_at(at + 8)
+        var place = bytes.read_long_little_endian_at(at + 16)
+        var file_size = bytes.read_long_little_endian_at(at + 32)
+        crash kind and file_place and place and file_size
+        if kind == _loaded_segment and address >= place and address < place + file_size {
+            return file_place + _whole(address - place)
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func _copy_the_segments(bytes: Buffer, bias: Long) {
+    var headers_at = bytes.read_integer_little_endian_at(32)
+    var header_size = bytes.read_unsigned_short_little_endian_at(54)
+    var header_count = bytes.read_unsigned_short_little_endian_at(56)
+    crash headers_at and header_size and header_count
+    var index = 0
+    while index < header_count {
+        var at = headers_at + index * header_size
+        var kind = bytes.read_integer_little_endian_at(at)
+        var file_place = bytes.read_integer_little_endian_at(at + 8)
+        var place = bytes.read_integer_little_endian_at(at + 16)
+        var file_size = bytes.read_integer_little_endian_at(at + 32)
+        crash kind and file_place and place and file_size
+        if kind == _loaded_segment and file_size > 0 {
+            var segment = _bytes_at(bias + place, file_size)
+            segment.write_buffer_at(0, bytes, file_place, file_size)
+        }
+        index = index + 1
+    }
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#opening-a-library
+func _linked(bytes: Buffer, bias: Long, dynamic_at: Integer): Long {
+    var entries = Dictionary<Integer, Long>()
+    var needed = List<Long>()
+    var at = bias + dynamic_at
+    var tag: Long = -1
+    while tag != 0 {
+        var entry = _bytes_at(at, _dynamic_entry_size)
+        var read_tag = entry.read_long_little_endian_at(0)
+        var value = entry.read_long_little_endian_at(8)
+        crash read_tag and value
+        tag = read_tag
+        if tag == _needed {
+            needed.append(value)
+        } else if tag > 0 and tag < 64 {
+            var small_tag = entry.read_integer_little_endian_at(0)
+            crash small_tag
+            entries[small_tag] = value
+        }
+        at = at + _dynamic_entry_size
+    }
+    var starts = entries[_start_functions_size]
+    fallback not entries.contains(_start_function) and (not starts or starts == 0)
+    var strings = entries[_strings]
+    var strings_size = entries[_strings_size]
+    var symbols = entries[_symbols]
+    fallback strings and strings_size and symbols
+    var string_count = _whole(strings_size)
+    var names = _bytes_at(bias + strings, string_count)
+    var dependencies = _dependencies(needed, names)
+    fallback dependencies.count() == needed.count()
+    var symbol_count = _symbol_count(bytes, bias, entries)
+    fallback symbol_count > 0
+    var symbol_table = _bytes_at(bias + symbols, symbol_count * _symbol_size)
+    var plain_place = entries[_relocations]
+    var plain_size = entries[_relocations_size]
+    fallback _relocated(bias, symbol_table, names, dependencies, plain_place, plain_size)
+    var procedure_place = entries[_procedure_relocations]
+    var procedure_size = entries[_procedure_relocations_size]
+    fallback _relocated(bias, symbol_table, names, dependencies, procedure_place, procedure_size)
+    return _table_of(symbol_table, symbol_count, bias, bias + strings)
+}
+
+func _dependencies(needed: List<Long>, names: Buffer): List<Long> {
+    var opened = List<Long>()
+    var index = 0
+    while index < needed.count() {
+        var name_at = needed[index]
+        crash name_at
+        var name_place = _whole(name_at)
+        var name = _text_in(names, name_place)
+        var dependency = _open_library(name)
+        if dependency == 0 {
+            return opened
+        }
+        opened.append(dependency)
+        index = index + 1
+    }
+    return opened
+}
+
+func _symbol_count(bytes: Buffer, bias: Long, entries: Dictionary<Integer, Long>): Integer {
+    var sections_at = bytes.read_integer_little_endian_at(40)
+    var section_size = bytes.read_unsigned_short_little_endian_at(58)
+    var section_count = bytes.read_unsigned_short_little_endian_at(60)
+    crash sections_at and section_size and section_count
+    var index = 0
+    while index < section_count and sections_at > 0 {
+        var at = sections_at + index * section_size
+        var kind = bytes.read_integer_little_endian_at(at + 4)
+        var size = bytes.read_integer_little_endian_at(at + 32)
+        var entry_size = bytes.read_integer_little_endian_at(at + 56)
+        crash kind and size and entry_size
+        if kind == _dynamic_symbols_section and entry_size > 0 {
+            return size / entry_size
+        }
+        index = index + 1
+    }
+    var hashes = entries[_symbol_hashes]
+    fallback hashes
+    var counts = _bytes_at(bias + hashes, 8)
+    var chain_count = counts.read_integer_little_endian_at(4)
+    crash chain_count
+    return chain_count
+}
+
+func _relocated(
+    bias: Long,
+    symbol_table: Buffer,
+    names: Buffer,
+    dependencies: List<Long>,
+    place: Long?,
+    size: Long?,
+): Boolean {
+    if not place or not size {
+        return true
+    }
+    var count = _whole(size) / _relocation_size
+    var relocations = _bytes_at(bias + place, count * _relocation_size)
+    var index = 0
+    while index < count {
+        var at = index * _relocation_size
+        var offset = relocations.read_long_little_endian_at(at)
+        var kind = relocations.read_integer_little_endian_at(at + 8)
+        var symbol = relocations.read_integer_little_endian_at(at + 12)
+        var addend = relocations.read_long_little_endian_at(at + 16)
+        crash offset and kind and symbol and addend
+        var value: Long? = null
+        if kind == _relative_address {
+            value = bias + addend
+        } else if kind == _whole_address {
+            var found = _address_of(symbol, bias, symbol_table, names, dependencies)
+            if found {
+                value = found + addend
+            }
+        } else if kind == _global_entry or kind == _procedure_entry {
+            value = _address_of(symbol, bias, symbol_table, names, dependencies)
+        }
+        if kind != _no_relocation {
+            fallback value
+            var cell = _bytes_at(bias + offset, 8)
+            cell.write_long_little_endian_at(0, value)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func _address_of(symbol: Integer, bias: Long, symbol_table: Buffer, names: Buffer, dependencies: List<Long>): Long? {
+    var at = symbol * _symbol_size
+    var name = symbol_table.read_integer_little_endian_at(at)
+    var kinds = symbol_table.read_unsigned_short_little_endian_at(at + 4)
+    var section = symbol_table.read_unsigned_short_little_endian_at(at + 6)
+    var value = symbol_table.read_long_little_endian_at(at + 8)
+    crash name and kinds and section and value
+    if section != 0 {
+        return bias + value
+    }
+    var wanted = _text_in(names, name)
+    var index = 0
+    while index < dependencies.count() {
+        var dependency = dependencies[index]
+        crash dependency
+        var exports = _exports_of(dependency)
+        var export_index = 0
+        while export_index < exports.count() {
+            var export = exports[export_index]
+            if export.name == wanted {
+                return export.address
+            }
+            export_index = export_index + 1
+        }
+        index = index + 1
+    }
+    var nowhere: Long = 0
+    if _weak_binding == kinds % 256 / 16 {
+        return nowhere
+    }
+    return null
+}
+
+func _table_of(symbol_table: Buffer, symbol_count: Integer, bias: Long, names_at: Long): Long {
+    var size = _table_header + _table_entry * symbol_count
+    var mapped_size: Long = size
+    var table = _mapped(mapped_size, _readable_writable)
+    fallback table > 0
+    var written = _bytes_at(table, size)
+    var count = 0
+    var index = 1
+    while index < symbol_count {
+        var at = index * _symbol_size
+        var name = symbol_table.read_integer_little_endian_at(at)
+        var kinds = symbol_table.read_unsigned_short_little_endian_at(at + 4)
+        var section = symbol_table.read_unsigned_short_little_endian_at(at + 6)
+        var value = symbol_table.read_long_little_endian_at(at + 8)
+        crash name and kinds and section and value
+        var binding = kinds % 256 / 16
+        var kind = kinds % 16
+        var is_shared = _global_binding == binding or _weak_binding == binding
+        if name != 0 and section != 0 and is_shared and _thread_local_symbol != kind {
+            var entry_at = _table_header + count * _table_entry
+            written.write_long_little_endian_at(entry_at, names_at + name)
+            written.write_long_little_endian_at(entry_at + 8, bias + value)
+            count = count + 1
+        }
+        index = index + 1
+    }
+    var counted: Long = count
+    var table_size: Long = size
+    written.write_long_little_endian_at(0, counted)
+    written.write_long_little_endian_at(24, table_size)
+    return table
+}
+
+func _whole(value: Long): Integer {
+    var whole: Integer? = value
+    crash whole
+    return whole
+}
+
+func _text_in(bytes: Buffer, at: Integer): String {
+    var end = at
+    var byte = bytes[end]
+    while byte and byte != 0 {
+        end = end + 1
+        byte = bytes[end]
+    }
+    var text = bytes.read_string_at(at, end - at)
+    crash text
+    return text
+}
+
+func _text_at(address: Long, image_end: Long): String {
+    var left = _whole(image_end - address)
+    var size = left
+    if size > _page {
+        size = _page
+    }
+    var bytes = _bytes_at(address, size)
+    return _text_in(bytes, 0)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#the-windows-and-linux-namespaces
+func _mapped(size: Long, protection: Integer): Long {
+    var system = DynamicLibrary()
+    var opened = system.load_file("kernel")
+    crash opened
+    system.declarations["map"] = DynamicLibrary.FunctionDeclaration(
+        "mmap",
+        [
+            DynamicLibrary.Argument("address", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+            DynamicLibrary.Argument("protection", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("offset", DynamicLibrary.CLong),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    var call = DynamicLibrary.Call(system.declarations["map"])
+    call.arguments["address"] = _no_place
+    call.arguments["size"] = size
+    call.arguments["protection"] = protection
+    call.arguments["flags"] = _private_and_anonymous
+    call.arguments["file"] = _no_file
+    call.arguments["offset"] = _no_offset
+    return call.call()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#the-windows-and-linux-namespaces
+func _unmapped(address: Long, size: Long) {
+    var system = DynamicLibrary()
+    var opened = system.load_file("kernel")
+    crash opened
+    system.declarations["unmap"] = DynamicLibrary.FunctionDeclaration(
+        "munmap",
+        [DynamicLibrary.Argument("address", DynamicLibrary.CPointer), DynamicLibrary.Argument("size", DynamicLibrary.CSize)],
+        Nothing,
+    )
+    var call = DynamicLibrary.Call(system.declarations["unmap"])
+    call.arguments["address"] = address
+    call.arguments["size"] = size
+    call.call()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#memory-c-hands-out
+func _bytes_at(address: Long, size: Integer): Buffer {
+    var pointer: DynamicLibrary.CPointer = address
+    var memory: DynamicLibrary.CMemory = pointer
+    memory.size = size
+    var bytes: Buffer? = memory
+    crash bytes
+    return bytes
+}

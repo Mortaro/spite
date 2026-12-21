@@ -1,0 +1,28 @@
+singleton
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#the-windows-and-linux-namespaces
+var _library = DynamicLibrary()
+
+func Bcrypt() {
+    var opened = _library.load_file("bcrypt.dll")
+    crash opened
+    _library.declarations["generate_random"] = DynamicLibrary.FunctionDeclaration(
+        "BCryptGenRandom",
+        [
+            DynamicLibrary.Argument("algorithm", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("room", Buffer),
+            DynamicLibrary.Argument("count", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+}
+
+func generate_random(algorithm: Long, room: Buffer, count: Integer, flags: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["generate_random"])
+    call.arguments["algorithm"] = algorithm
+    call.arguments["room"] = room
+    call.arguments["count"] = count
+    call.arguments["flags"] = flags
+    return call.call()
+}

@@ -1,0 +1,135 @@
+var kernel = Windows.Kernel32()
+var _find_data_bytes = 592
+var _longest_path_characters = 260
+var _reparse_point = 1024
+
+func exists(): Boolean {
+    if _has_volumes() {
+        var place = _place_on_a_volume()
+        if place {
+            var found = place._preloaded_folder_index()
+            if found {
+                return true
+            }
+            return false
+        }
+    }
+    var wide_path = path._long_path()._to_wide()
+    var attributes = _file_attributes(wide_path)
+    return attributes != -1 and attributes.bits_and(16) != 0
+}
+
+func create(): Boolean {
+    if _has_volumes() {
+        var place = _place_on_a_volume()
+        fallback not place
+    }
+    var wide_path = path._long_path()._to_wide()
+    var created = _create_directory(wide_path, 0)
+    return created != 0 or exists()
+}
+
+func remove(): Boolean {
+    var wide_path = path._long_path()._to_wide()
+    var removed = _remove_directory(wide_path)
+    return removed != 0
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#list-a-directory
+func name_on_disk(): String {
+    var written_name = get_folder_name()
+    var folder: Path? = path
+    if not folder {
+        return written_name
+    }
+    var parent = Directory(folder.parent)
+    var names = parent._entry_names(true)
+    if not names {
+        return written_name
+    }
+    var lowered = written_name.lower_case()
+    var index = 0
+    while index < names.count() {
+        var name = names[index]
+        var lowered_name = name.lower_case()
+        if lowered_name == lowered {
+            return name
+        }
+        index = index + 1
+    }
+    return written_name
+}
+
+func _is_a_link(): Boolean {
+    var wide_path = path._long_path()._to_wide()
+    var attributes = _file_attributes(wide_path)
+    return attributes != -1 and attributes.bits_and(_reparse_point) != 0
+}
+
+func _rename_to(new_path: String): Boolean {
+    var from = path._long_path()
+    var to = new_path._long_path()
+    return kernel.move_file(from, to, 0)
+}
+
+func _entry_names(want_folders: Boolean): List<String>? {
+    if _has_volumes() {
+        var place = _place_on_a_volume()
+        if place {
+            return place._preloaded_names(want_folders)
+        }
+    }
+    var names = List<String>()
+    var found = Buffer(_find_data_bytes)
+    var pattern = "{path}/*"
+    var wide_pattern = pattern._long_path()._to_wide()
+    var search = _find_first_file(wide_pattern, found)
+    fallback search != -1
+    var readable = true
+    var more = true
+    while more and readable {
+        found._take_written(_find_data_bytes)
+        var attributes = found.read_integer_little_endian_at(0)
+        crash attributes
+        var is_folder = attributes.bits_and(16) != 0
+        var characters = found._wide_characters_before_zero(44, _longest_path_characters)
+        var name = found._read_wide_string_at(44, characters)
+        if name {
+            var listed = name != "." and name != ".."
+            if is_folder == want_folders and listed {
+                names.append(name)
+            }
+        } else {
+            readable = false
+        }
+        var next = _find_next_file(search, found)
+        more = next != 0
+    }
+    _find_close(search)
+    fallback readable
+    return names
+}
+
+func _file_attributes(path: Buffer): Integer {
+    return kernel.file_attributes(path)
+}
+
+func _create_directory(path: Buffer, security: Long): Integer {
+    return kernel.create_directory(path, security)
+}
+
+func _remove_directory(path: Buffer): Integer {
+    return kernel.remove_directory(path)
+}
+
+func _find_first_file(pattern: Buffer, found: Buffer): Long {
+    return kernel.find_first_file(pattern, found)
+}
+
+func _find_next_file(search: Long, found: Buffer): Integer {
+    return kernel.find_next_file(search, found)
+}
+
+func _find_close(search: Long) {
+    kernel.find_close(search)
+}

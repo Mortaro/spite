@@ -1,0 +1,413 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-dictionary
+
+generic $key_type
+generic $value_type
+
+var _keys = List<$key_type>()
+var _values = List<$value_type>()
+var _slots = Buffer(0)
+var _slot_count = 0
+var _shift = 32
+var _hash_multiplier: UnsignedLong = 6364136223846793005
+var _canonical_not_a_number_bits: UnsignedLong = 9221120237041090560
+var _text_hash_offset_basis: UnsignedLong = 1469598103934665603
+var _text_hash_prime: UnsignedLong = 1099511628211
+var _observer = Observer<DictionaryChange<$key_type, $value_type>>()
+
+func count(): Integer {
+    return _keys.count()
+}
+
+func is_empty(): Boolean {
+    return _keys.is_empty()
+}
+
+func contains(key: $key_type): Boolean {
+    var tag = _tag_of(key)
+    var slot = _find_slot(key, tag)
+    return slot >= 0
+}
+
+func each(callback: Spite.Function<$value_type, Nothing>) {
+    _values.each(callback)
+}
+
+func filter(test: Spite.Function<$value_type, Boolean>): List<$value_type> {
+    return _values.filter(test)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/collections.md#passing-a-function-for-each-element
+func sum_by(measure: Spite.Function<$value_type, Number>): Number
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/collections.md#a-dictionary-tells-its-changes
+func subscribe(function: Spite.Function<DictionaryChange<$key_type, $value_type>, Nothing>) {
+    _observer.subscribe(function)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/collections.md#a-dictionary-tells-its-changes
+func unsubscribe(function: Spite.Function<DictionaryChange<$key_type, $value_type>, Nothing>) {
+    _observer.unsubscribe(function)
+}
+
+func get_at(key: $key_type): $value_type? {
+    var tag = _tag_of(key)
+    var slot = _find_slot(key, tag)
+    if slot >= 0 {
+        var stored = _slots._read_integer_at(slot * 8)
+        return _values._read_value(stored - 1)
+    }
+    return null
+}
+
+func set_at(key: $key_type, value: $value_type) {
+    var tag = _tag_of(key)
+    var slot = _find_slot(key, tag)
+    if slot >= 0 {
+        var stored = _slots._read_integer_at(slot * 8)
+        var change = DictionaryChange<$key_type, $value_type>('set', key, value)
+        _values._write_value(stored - 1, value)
+        _observer.notify(change)
+        return
+    }
+    var added = DictionaryChange<$key_type, $value_type>('added', key, value)
+    var position = _keys.count()
+    if (position + 1) * 2 > _slot_count {
+        _grow()
+    }
+    _place(position + 1, tag)
+    _keys.append(key)
+    _values.append(value)
+    _observer.notify(added)
+}
+
+func remove_at(key: $key_type) {
+    var tag = _tag_of(key)
+    var slot = _find_slot(key, tag)
+    fallback slot >= 0
+    var stored = _slots._read_integer_at(slot * 8)
+    _close_slot(slot)
+    _renumber_after(stored)
+    _keys.remove_at(stored - 1)
+    _values.remove_at(stored - 1)
+    var change = DictionaryChange<$key_type, $value_type>('removed', key, null)
+    _observer.notify(change)
+}
+
+func clear() {
+    _keys.clear()
+    _values.clear()
+    _slots = Buffer(0)
+    _slot_count = 0
+    _shift = 32
+    var change = DictionaryChange<$key_type, $value_type>('cleared', null, null)
+    _observer.notify(change)
+}
+
+func copy(): Dictionary<$key_type, $value_type> {
+    var copied = Dictionary<$key_type, $value_type>()
+    copied._keys = _keys.copy()
+    copied._values = _values.copy()
+    copied._slots = _slots.copy()
+    copied._slot_count = _slot_count
+    copied._shift = _shift
+    return copied
+}
+
+func deep_copy(): Dictionary<$key_type, $value_type> {
+    var copied = Dictionary<$key_type, $value_type>()
+    copied._keys = _keys.copy()
+    copied._values = _values.deep_copy()
+    copied._slots = _slots.copy()
+    copied._slot_count = _slot_count
+    copied._shift = _shift
+    return copied
+}
+
+func keys(): List<$key_type> {
+    return _keys.copy()
+}
+
+func values(): List<$value_type> {
+    return _values.copy()
+}
+
+func to_debug(): String {
+    var shown = List<String>()
+    var index = 0
+    while index < _keys.count() and index < _values.count() {
+        var key = _keys[index]
+        var value = _values[index]
+        var key_text = key.to_debug()
+        var value_text = _debugged(value)
+        shown.append("{key_text}: {value_text}")
+        index = index + 1
+    }
+    var joined = shown.join(", ")
+    return "\{{joined}}"
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
+func to_json(): String {
+    var written = List<String>()
+    var index = 0
+    while index < _keys.count() and index < _values.count() {
+        var key = _keys[index]
+        var value = _values[index]
+        var key_json = _json_key_of(key)
+        var value_json = _json_of(value)
+        written.append("{key_json}:{value_json}")
+        index = index + 1
+    }
+    var joined = written.join(",")
+    return "\{{joined}}"
+}
+
+func _key_bits(key: $key_type): UnsignedLong
+
+func _json_key_of(key: $key_type): String {
+    if $key_type == String {
+        return key.to_json()
+    }
+    return "\"{key}\""
+}
+
+func _json_of(held: $value_type): String {
+    if $value_type == Null {
+        return _json_or_null(held)
+    }
+    return held.to_json()
+}
+
+func _json_or_null(held: $value_type): String {
+    if $value_type.value_type == Boolean {
+        return _flag_text(held)
+    } else if held {
+        return held.to_json()
+    }
+    return "null"
+}
+
+func _debugged(held: $value_type): String {
+    if $value_type == Null {
+        return _debugged_or_null(held)
+    }
+    return held.to_debug()
+}
+
+func _debugged_or_null(held: $value_type): String {
+    if $value_type.value_type == Boolean {
+        return _flag_text(held)
+    } else if held {
+        return held.to_debug()
+    }
+    return "null"
+}
+
+func _flag_text(flag: $value_type): String {
+    if flag == true {
+        return "true"
+    } else if flag == false {
+        return "false"
+    }
+    return "null"
+}
+
+func _tag_of(key: $key_type): UnsignedInteger {
+    var hashed: UnsignedLong = 0
+    if $key_type == String {
+        hashed = _text_hash(key)
+    } else if $key_type == Float or $key_type == Double {
+        var bits = _decimal_bits(key)
+        hashed = bits._wrapping_multiply(_hash_multiplier)
+    } else {
+        var bits = _key_bits(key)
+        hashed = bits._wrapping_multiply(_hash_multiplier)
+    }
+    return hashed._shifted_right(32)
+}
+
+func _decimal_bits(key: $key_type): UnsignedLong {
+    if key != key {
+        return _canonical_not_a_number_bits
+    }
+    fallback key != 0.0
+    return _key_bits(key)
+}
+
+func _text_hash(text: String): UnsignedLong {
+    var length = text.length()
+    var hashed: UnsignedLong = _text_hash_offset_basis
+    var at = 0
+    while at + 8 <= length {
+        var word = text._unsigned_long_at(at)
+        var mixed = hashed._bits_xor(word)
+        hashed = mixed._wrapping_multiply(_hash_multiplier)
+        at = at + 8
+    }
+    while at < length {
+        var code = text._byte_at(at)
+        var wide: UnsignedLong = code
+        var mixed_code = hashed._bits_xor(wide)
+        hashed = mixed_code._wrapping_multiply(_text_hash_prime)
+        at = at + 1
+    }
+    var folded = hashed._shifted_right(29)
+    var spread = hashed._bits_xor(folded)
+    return spread._wrapping_multiply(_hash_multiplier)
+}
+
+func _same_text(left: String, right: String): Boolean {
+    var length = left.length()
+    fallback length == right.length()
+    var at = 0
+    while at + 8 <= length {
+        var left_word = left._unsigned_long_at(at)
+        var right_word = right._unsigned_long_at(at)
+        fallback left_word == right_word
+        at = at + 8
+    }
+    while at < length {
+        var left_code = left._byte_at(at)
+        var right_code = right._byte_at(at)
+        fallback left_code == right_code
+        at = at + 1
+    }
+    return true
+}
+
+func _home_of(tag: UnsignedInteger): Integer {
+    var fitted: Integer? = tag._shifted_right(_shift)
+    crash fitted
+    return fitted
+}
+
+func _find_slot(key: $key_type, tag: UnsignedInteger): Integer {
+    if _slot_count == 0 {
+        return -1
+    }
+    var last = _slot_count - 1
+    var slot = _home_of(tag)
+    var stored = _slots._read_integer_at(slot * 8)
+    while stored != 0 {
+        var stored_tag = _slots._read_unsigned_integer_at(slot * 8 + 4)
+        if stored_tag == tag {
+            var held = _keys._read_value(stored - 1)
+            if _same_key(held, key) {
+                return slot
+            }
+        }
+        var next = slot + 1
+        slot = next._bits_and(last)
+        stored = _slots._read_integer_at(slot * 8)
+    }
+    return -1
+}
+
+func _has_equal_entries(other: Dictionary<$key_type, $value_type>): Boolean {
+    fallback _keys.count() == other._keys.count()
+    var index = 0
+    while index < _keys.count() {
+        var key = _keys._read_value(index)
+        var tag = other._tag_of(key)
+        var slot = other._find_slot(key, tag)
+        fallback slot >= 0
+        var stored = other._slots._read_integer_at(slot * 8)
+        var theirs = other._values._read_value(stored - 1)
+        var mine = _values._read_value(index)
+        fallback mine == theirs
+        index = index + 1
+    }
+    return true
+}
+
+func _same_key(held: $key_type, key: $key_type): Boolean {
+    if $key_type == String {
+        return _same_text(held, key)
+    } else if $key_type == Float or $key_type == Double {
+        return held == key or held != held and key != key
+    }
+    var held_bits = _key_bits(held)
+    var key_bits = _key_bits(key)
+    return held_bits == key_bits
+}
+
+func _place(numbered: Integer, tag: UnsignedInteger) {
+    var last = _slot_count - 1
+    var slot = _home_of(tag)
+    var stored = _slots._read_integer_at(slot * 8)
+    while stored != 0 {
+        var next = slot + 1
+        slot = next._bits_and(last)
+        stored = _slots._read_integer_at(slot * 8)
+    }
+    _slots._write_integer_at(slot * 8, numbered)
+    _slots._write_unsigned_integer_at(slot * 8 + 4, tag)
+}
+
+func _grow() {
+    var old_slots = _slots
+    var old_count = _slot_count
+    var grown = 8
+    var shift = 29
+    if old_count > 0 {
+        grown = old_count * 2
+        shift = _shift - 1
+    }
+    crash shift > 0
+    var room = grown * 8
+    var fresh = Buffer(room)
+    fresh._take_written(room)
+    var at = 0
+    while at < room {
+        fresh._write_long_at(at, 0)
+        at = at + 8
+    }
+    _slots = fresh
+    _slot_count = grown
+    _shift = shift
+    var slot = 0
+    while slot < old_count {
+        var numbered = old_slots._read_integer_at(slot * 8)
+        if numbered != 0 {
+            var tag = old_slots._read_unsigned_integer_at(slot * 8 + 4)
+            _place(numbered, tag)
+        }
+        slot = slot + 1
+    }
+}
+
+func _close_slot(emptied: Integer) {
+    var last = _slot_count - 1
+    var hole = emptied
+    var after = hole + 1
+    var next = after._bits_and(last)
+    var numbered = _slots._read_integer_at(next * 8)
+    while numbered != 0 {
+        var tag = _slots._read_unsigned_integer_at(next * 8 + 4)
+        var home = _home_of(tag)
+        var from_home = next - home
+        var from_hole = next - hole
+        var home_distance = from_home._bits_and(last)
+        var hole_distance = from_hole._bits_and(last)
+        if home_distance >= hole_distance {
+            _slots._write_integer_at(hole * 8, numbered)
+            _slots._write_unsigned_integer_at(hole * 8 + 4, tag)
+            hole = next
+        }
+        after = next + 1
+        next = after._bits_and(last)
+        numbered = _slots._read_integer_at(next * 8)
+    }
+    _slots._write_long_at(hole * 8, 0)
+}
+
+func _renumber_after(removed: Integer) {
+    var slot = 0
+    while slot < _slot_count {
+        var numbered = _slots._read_integer_at(slot * 8)
+        if numbered > removed {
+            _slots._write_integer_at(slot * 8, numbered - 1)
+        }
+        slot = slot + 1
+    }
+}

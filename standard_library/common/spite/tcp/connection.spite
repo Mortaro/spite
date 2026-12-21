@@ -1,0 +1,286 @@
+var handle: Long = -1
+var pending = ""
+var closed = true
+
+var _first_lead_byte = 192
+var _first_three_byte_lead = 224
+var _first_four_byte_lead = 240
+var _first_byte_no_character_starts_with = 248
+var _remote_address = IpAddress()
+var _remote_port = 0
+
+func read_line(): String? {
+    var newline = pending.index_of("\n")
+    if not newline and not closed {
+        _use_blocking_calls()
+        var room = Buffer(4096)
+        while not newline and not closed {
+            var received = _receive_into(room, 4096)
+            if received > 0 {
+                room._take_written(received)
+                var more = _text_of(room, received)
+                pending = "{pending}{more}"
+                newline = pending.index_of("\n")
+            } else {
+                closed = true
+            }
+        }
+    }
+    fallback newline
+    var line = _take_line(newline)
+    var bytes = line.to_buffer()
+    return bytes.read_as_string()
+}
+
+func read_as_buffer(): Buffer? {
+    var bytes = _chunk(true, 65536)
+    fallback bytes.count() > 0
+    return bytes
+}
+
+func read_as_string(): String? {
+    var bytes = read_as_buffer()
+    fallback bytes
+    var text = bytes.read_as_string()
+    var missing = _missing_from_last_character(bytes)
+    while not text and missing > 0 and not closed {
+        var more = _chunk(true, missing)
+        var more_count = more.count()
+        fallback more_count > 0
+        bytes.append_buffer(more, 0, more_count)
+        text = bytes.read_as_string()
+        missing = missing - more_count
+    }
+    return text
+}
+
+func write_string(text: String): Boolean {
+    var bytes = text.to_buffer()
+    return write_buffer(bytes)
+}
+
+func write_line(text: String): Boolean {
+    _use_blocking_calls()
+    var line = "{text}\n"
+    var line_length = line.length()
+    var written = 0
+    while written < line_length and not closed {
+        var rest = line.slice(written, line_length)
+        crash rest
+        var sent = _send_string(rest)
+        if sent > 0 {
+            written = written + sent
+        } else {
+            closed = true
+        }
+    }
+    return written == line_length
+}
+
+func write_buffer(bytes: Buffer): Boolean {
+    _use_blocking_calls()
+    var counted = bytes.count()
+    var written = 0
+    while written < counted and not closed {
+        var rest = Buffer(counted - written)
+        rest.append_buffer(bytes, written, counted - written)
+        var sent = _send_from(rest, counted - written)
+        if sent > 0 {
+            written = written + sent
+        } else {
+            closed = true
+        }
+    }
+    return written == counted
+}
+
+func close() {
+    closed = true
+    if handle != -1 {
+        _close_handle()
+        handle = -1
+    }
+}
+
+func drop() {
+    close()
+}
+
+func get_remote_address(): IpAddress {
+    crash _remote_port != 0
+    return _remote_address
+}
+
+func get_remote_port(): Integer {
+    crash _remote_port != 0
+    return _remote_port
+}
+
+func _missing_from_last_character(bytes: Buffer): Integer {
+    var count = bytes.count()
+    var at = count - 1
+    var oldest = count - 3
+    var lead = 0
+    while at >= 0 and at >= oldest and lead == 0 {
+        var read = bytes[at]
+        crash read
+        var code: Integer = read
+        fallback code >= 128
+        if code >= _first_lead_byte {
+            lead = code
+        } else {
+            at = at - 1
+        }
+    }
+    fallback lead >= _first_lead_byte
+    fallback lead < _first_byte_no_character_starts_with
+    var length = 4
+    if lead < _first_three_byte_lead {
+        length = 2
+    } else if lead < _first_four_byte_lead {
+        length = 3
+    }
+    var before = bytes.read_string_at(0, at)
+    fallback before
+    return length - (count - at)
+}
+
+func _connect_to(address: IpAddress, port: Integer): Boolean {
+    close()
+    _start_sockets()
+    var as_ipv6 = address.is_ipv6()
+    var family = address._system_family(as_ipv6)
+    var system_address = address._system_address(port, as_ipv6)
+    var length = address._system_address_length(as_ipv6)
+    handle = _open_handle(family, as_ipv6)
+    closed = false
+    var connected = handle != -1 and _connect_address(system_address, length)
+    if not connected {
+        close()
+        return false
+    }
+    _remote_address = address
+    _remote_port = port
+    return true
+}
+
+func _take_over(accepted: Long, peer: Buffer) {
+    handle = accepted
+    pending = ""
+    closed = false
+    var remote = IpAddress()
+    if remote._read_system_address(peer) {
+        _remote_address = remote
+        _remote_port = remote._system_port(peer)
+    }
+}
+
+func _read_line_now(): String? {
+    var newline = pending.index_of("\n")
+    if not newline and not closed {
+        var room = Buffer(4096)
+        var received = _receive_now(room, 4096)
+        while not newline and received > 0 {
+            room._take_written(received)
+            var more = _text_of(room, received)
+            pending = "{pending}{more}"
+            newline = pending.index_of("\n")
+            if not newline {
+                received = _receive_now(room, 4096)
+            }
+        }
+        if received < 0 {
+            closed = true
+        }
+    }
+    fallback newline
+    var line = _take_line(newline)
+    var bytes = line.to_buffer()
+    return bytes.read_as_string()
+}
+
+func _read_as_buffer_now(): Buffer {
+    return _chunk(false, 65536)
+}
+
+func _read_exactly(count: Integer): Buffer? {
+    var bytes = Buffer(count)
+    while bytes.count() < count {
+        var wanted = count - bytes.count()
+        var more = _chunk(true, wanted)
+        var more_count = more.count()
+        fallback more_count > 0
+        bytes.append_buffer(more, 0, more_count)
+    }
+    return bytes
+}
+
+func _take_line(newline: Integer): String {
+    var line = pending.slice(0, newline)
+    crash line
+    var pending_length = pending.length()
+    var sliced_pending = pending.slice(newline + 1, pending_length)
+    crash sliced_pending
+    pending = sliced_pending
+    if line.ends_with("\r") {
+        var line_length = line.length()
+        var sliced = line.slice(0, line_length - 1)
+        crash sliced
+        return sliced
+    }
+    return line
+}
+
+func _text_of(room: Buffer, count: Integer): String {
+    var text = String()
+    text._append_bytes(room, 0, count)
+    return text
+}
+
+func _chunk(blocking: Boolean, limit: Integer): Buffer {
+    var taken = _take_pending(limit)
+    if taken.count() > 0 or closed {
+        return taken
+    }
+    var room = Buffer(limit)
+    var received = 0
+    if blocking {
+        _use_blocking_calls()
+        received = _receive_into(room, limit)
+        if received <= 0 {
+            closed = true
+            return room
+        }
+    } else {
+        received = _receive_now(room, limit)
+        if received < 0 {
+            closed = true
+            return room
+        }
+    }
+    room._take_written(received)
+    return room.copy()
+}
+
+func _take_pending(count: Integer): Buffer {
+    var pending_length = pending.length()
+    var taken = pending_length
+    if count < taken {
+        taken = count
+    }
+    var bytes = Buffer(0)
+    var index = 0
+    while index < taken {
+        var code = pending.byte_at(index)
+        var narrow_code: Byte? = code
+        crash narrow_code
+        bytes.append(narrow_code)
+        index = index + 1
+    }
+    if taken > 0 {
+        var sliced_pending = pending.slice(taken, pending_length)
+        crash sliced_pending
+        pending = sliced_pending
+    }
+    return bytes
+}

@@ -1,0 +1,165 @@
+var _winsock_version_2_2 = 514
+var _utf8_code_page = 65001
+var _longest_classic_folder_path = 247
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#c-classes
+func String(from: DynamicLibrary.CWideString): String? {
+    return from._text()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#rooms
+func String(from: DynamicLibrary.CWideBuffer): String? {
+    return from._text()
+}
+
+func resolve_ip_addresses(): List<IpAddress> {
+    var addresses = List<IpAddress>()
+    var information = Buffer(512)
+    _start_sockets(_winsock_version_2_2, information)
+    var hints = Buffer(48)
+    var index = 0
+    while index < 48 {
+        hints.append(0)
+        index = index + 1
+    }
+    hints.write_integer_little_endian_at(8, 1)
+    var found = Buffer(8)
+    found.append_long_little_endian(0)
+    var no_service: Long = 0
+    var answer = _address_information(this, no_service, hints, found)
+    var read_first = found.read_long_little_endian_at(0)
+    crash read_first
+    var first = read_first
+    if answer != 0 or first == 0 {
+        return addresses
+    }
+    var ipv4_count = 0
+    var entry_place = first
+    while entry_place != 0 {
+        var entry = Buffer(48)
+        var entry_size: Long = 48
+        _copy_memory(entry, entry_place, entry_size)
+        entry._take_written(48)
+        var read_length = entry.read_integer_little_endian_at(16)
+        crash read_length
+        var resolved_length = read_length
+        if resolved_length > 28 {
+            resolved_length = 28
+        }
+        var read_place = entry.read_long_little_endian_at(32)
+        crash read_place
+        var system_address = Buffer(28)
+        var copied: Long = resolved_length
+        _copy_memory(system_address, read_place, copied)
+        system_address._take_written(resolved_length)
+        while system_address.count() < 28 {
+            system_address.append(0)
+        }
+        var address = IpAddress()
+        if address._read_system_address(system_address) {
+            if address.is_ipv4() {
+                addresses.insert(ipv4_count, address)
+                ipv4_count = ipv4_count + 1
+            } else {
+                addresses.append(address)
+            }
+        }
+        var read_next = entry.read_long_little_endian_at(40)
+        crash read_next
+        entry_place = read_next
+    }
+    _free_address_information(first)
+    return addresses
+}
+
+func _to_wide(): Buffer {
+    var byte_count = length()
+    var no_room: Long = 0
+    var characters = _measured_multi_byte_to_wide_character(_utf8_code_page, 0, this, byte_count, no_room, 0)
+    var room = Buffer(characters * 2 + 2)
+    var written = _multi_byte_to_wide_character(_utf8_code_page, 0, this, byte_count, room, characters)
+    crash written == characters
+    room._take_written(written * 2)
+    room.append(0)
+    room.append(0)
+    return room
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#long-paths
+func _long_path(): String {
+    var forward = replace("\\", "/")
+    if forward.starts_with("/") {
+        return this
+    }
+    var absolute = forward
+    var has_a_drive = forward.length() >= 2 and forward.byte_at(1) == 58
+    if not has_a_drive {
+        var running = Program()
+        var working = running.working_directory()
+        if not working {
+            return this
+        }
+        absolute = "{working}/{forward}"
+    }
+    var tidied: Path? = absolute
+    if not tidied {
+        return this
+    }
+    var backward = tidied.to_string().replace("/", "\\")
+    var from_a_drive_root = backward.length() > 2 and backward.byte_at(1) == 58 and backward.byte_at(2) == 92
+    if backward.length() <= _longest_classic_folder_path or not from_a_drive_root {
+        return this
+    }
+    return "\\\\?\\{backward}"
+}
+
+func _start_sockets(version: Integer, information: Buffer) {
+    var sockets = Windows.Ws2()
+    sockets.start_sockets(version, information)
+}
+
+func _address_information(node: String, service: Long, hints: Buffer, found: Buffer): Integer {
+    var sockets = Windows.Ws2()
+    return sockets.address_information(node, service, hints, found)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#memory-c-hands-out
+func _copy_memory(destination: Buffer, source: Long, size: Long) {
+    var counted: Integer? = size
+    crash counted
+    var pointer: DynamicLibrary.CPointer = source
+    var memory: DynamicLibrary.CMemory = pointer
+    memory.size = counted
+    var bytes: Buffer? = memory
+    crash bytes
+    destination.append_buffer(bytes, 0, counted)
+}
+
+func _free_address_information(first: Long) {
+    var sockets = Windows.Ws2()
+    sockets.free_address_information(first)
+}
+
+func _measured_multi_byte_to_wide_character(
+    code_page: Integer,
+    flags: Integer,
+    text: String,
+    byte_count: Integer,
+    no_room: Long,
+    size: Integer,
+): Integer {
+    var kernel = Windows.Kernel32()
+    return kernel.measured_multi_byte_to_wide_character(code_page, flags, text, byte_count, no_room, size)
+}
+
+func _multi_byte_to_wide_character(
+    code_page: Integer,
+    flags: Integer,
+    text: String,
+    byte_count: Integer,
+    room: Buffer,
+    size: Integer,
+): Integer {
+    var kernel = Windows.Kernel32()
+    return kernel.multi_byte_to_wide_character(code_page, flags, text, byte_count, room, size)
+}

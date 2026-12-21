@@ -1,0 +1,603 @@
+singleton
+
+var console = Console()
+var program = Program()
+var reloader = Spite.HotReload()
+var variable_names = List<String>()
+var variable_entries = List<String>()
+var function_names = List<String>()
+var function_entries = List<String>()
+var typed_at_the_console = List<String>()
+var typed_remotely = List<String>()
+var line_runner: Spite.Function<String?>? = null
+var reads_the_console = false
+var server: Tcp.Server? = null
+var client: Tcp.Connection? = null
+var is_running_a_line = false
+var ended = false
+var held = Buffer(0)
+var answer = ""
+var answered_class = ""
+var answered_well = true
+var last_line = ""
+var line_reads = List<String>()
+var held_name = ""
+var held_line = ""
+var held_remotely = false
+var serving = false
+var _shown_now: String? = null
+var _line_crashed = false
+var _opening_brace = 123
+var _closing_brace = 125
+var _quote = 34
+var _backslash = 92
+var _newline = 10
+var _carriage_return = 13
+var _tab = 9
+var _space = 32
+var _pause_milliseconds = 10
+var _first_free_port = 41000
+var _last_free_port = 42999
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#typing-spite-into-a-running-program
+func start(running_a_line: Spite.Function<String?>, console_asked: Boolean, port: Integer) {
+    line_runner = running_a_line
+    reads_the_console = console_asked
+    if port > 0 {
+        listen(port)
+    }
+    _open_the_console()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#remote---repl-port
+func start_on_a_free_port(running_a_line: Spite.Function<String?>, console_asked: Boolean) {
+    line_runner = running_a_line
+    reads_the_console = console_asked
+    listen_on_a_free_port()
+    _open_the_console()
+}
+
+func _open_the_console() {
+    fallback reads_the_console
+    _start_reading()
+    console.write('output', "", "spite> ")
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#remote---repl-port
+func listen_on_a_free_port() {
+    var first = _first_free_port
+    var last = _last_free_port
+    var left = _left_port()
+    if left {
+        first = left
+        last = left
+    }
+    var candidate = first
+    while candidate <= last {
+        fallback not _holds(candidate)
+        candidate = candidate + 1
+    }
+    fallback not left
+    console.error("spite: no port from {_first_free_port} to {_last_free_port} is free on 127.0.0.1, so this run takes no lines: pick one with --repl-port=N")
+}
+
+func _holds(port: Integer): Boolean {
+    var made = Tcp.Server()
+    fallback made.listen_locally(port)
+    server = made
+    console.error("spite: repl listening on 127.0.0.1:{port} (pick one with --repl-port=N); send it a line with spite --connect --command=\"...\" in this folder")
+    _say_who_serves(port)
+    return true
+}
+
+func _left_port(): Integer? {
+    var said = _served_port_file()
+    fallback said and said.exists()
+    var text = said.read_as_string()
+    fallback text
+    return text.trim()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#remote---repl-port
+func listen(port: Integer) {
+    var made = Tcp.Server()
+    if made.listen_locally(port) {
+        server = made
+        _say_who_serves(port)
+        return
+    }
+    if _served_by_another_run(port) {
+        console.error("spite: another run of this program serves 127.0.0.1:{port}, so lines sent there reach that run, not this one")
+        return
+    }
+    console.error("error: the REPL could not listen on 127.0.0.1:{port}, which another program holds: build with another --repl-port")
+    program.exit(1)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#remote---repl-port
+func _say_who_serves(port: Integer) {
+    var said = _served_port_file()
+    fallback said
+    fallback said.write_string(port)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#remote---repl-port
+func _served_by_another_run(port: Integer): Boolean {
+    var said = _served_port_file()
+    fallback said and said.exists()
+    var text = said.read_as_string()
+    fallback text
+    var trimmed = text.trim()
+    return trimmed == port.to_string()
+}
+
+func _served_port_file(): File? {
+    var executable = program.executable_path()
+    fallback executable
+    var stem = executable
+    if executable.ends_with(".exe") {
+        var length = executable.length()
+        var cut = executable.slice(0, length - 4)
+        crash cut
+        stem = cut
+    }
+    var path: Path? = "{stem}.repl_port"
+    fallback path
+    return File(path)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#typing-spite-into-a-running-program
+func shown_value(value: Console.Debuggable): String {
+    if value.class == String {
+        return value
+    }
+    return value.to_debug()
+}
+
+func check_point() {
+    fallback not is_running_a_line
+    if not held_line.is_empty() {
+        run_the_held_line()
+        return
+    }
+    if reads_the_console {
+        var line = _ready_line()
+        if line {
+            hear_at_the_console(line)
+        }
+    }
+    serve_the_port_now()
+}
+
+func serve() {
+    serving = true
+    if not server {
+        serve_the_console()
+        return
+    }
+    var pause = Duration(_pause_milliseconds, 'milliseconds')
+    var goes_on = true
+    while goes_on {
+        check_point()
+        program.sleep(pause)
+        goes_on = not reads_the_console or not ended
+    }
+}
+
+func serve_the_console() {
+    while not ended {
+        if not held_line.is_empty() {
+            run_the_held_line()
+        }
+        var line = _next_line()
+        if line {
+            hear_at_the_console(line)
+        }
+    }
+    console.print("")
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#remote---repl-port
+func serve_the_port_now() {
+    fallback server
+    if not client {
+        client = server._accept_now()
+    }
+    fallback client
+    var line = client._read_line_now()
+    if not line {
+        if client.closed {
+            client = null
+        }
+        return
+    }
+    reloader.check_point()
+    var whole = whole_line_of(typed_remotely, line)
+    if not whole {
+        write_remotely("\{\"ok\":true,\"value\":\"\",\"type\":\"\",\"continues\":true}")
+        return
+    }
+    typed_remotely = List<String>()
+    hear(whole)
+    if not held_line.is_empty() {
+        held_remotely = true
+        return
+    }
+    answer_remotely()
+}
+
+func answer_remotely() {
+    var escaped = json_escaped(answer)
+    if answered_well {
+        var class_escaped = json_escaped(answered_class)
+        write_remotely("\{\"ok\":true,\"value\":\"{escaped}\",\"type\":\"{class_escaped}\"}")
+    } else {
+        write_remotely("\{\"ok\":false,\"error\":\"{escaped}\"}")
+    }
+}
+
+func write_remotely(text: String) {
+    fallback client
+    var written = client.write_line(text)
+    fallback not written
+    client.close()
+    client = null
+}
+
+func hear_at_the_console(line: String) {
+    var whole = whole_line_of(typed_at_the_console, line)
+    if not whole {
+        console.write('output', "", "...> ")
+        return
+    }
+    typed_at_the_console = List<String>()
+    hear(whole)
+    if not held_line.is_empty() {
+        held_remotely = false
+        return
+    }
+    answer_at_the_console()
+}
+
+func answer_at_the_console() {
+    if _line_crashed {
+        console.print("the line crashed, and the program goes on")
+    } else if not answer.is_empty() {
+        console.print(answer)
+    }
+    console.write('output', "", "spite> ")
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#a-line-waits-for-what-it-reads
+func hold(name: String) {
+    held_name = name
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#a-line-waits-for-what-it-reads
+func run_the_held_line() {
+    is_running_a_line = true
+    answer = ""
+    answered_well = true
+    held_name = ""
+    var finished = _ran_rescued()
+    is_running_a_line = false
+    if not finished {
+        held_name = ""
+    } else if not held_name.is_empty() {
+        fallback serving
+        answer = "'{held_name}' is not set yet at this point"
+        answered_well = false
+    } else if _shown_now {
+        answer = _shown_now
+    }
+    held_line = ""
+    held_name = ""
+    if held_remotely {
+        answer_remotely()
+    } else {
+        answer_at_the_console()
+    }
+}
+
+func whole_line_of(typed: List<String>, line: String): String? {
+    typed.append(line)
+    var whole = typed.join("\n")
+    fallback not opens_more_than_it_closes(whole)
+    return whole
+}
+
+func hear(whole: String) {
+    is_running_a_line = true
+    _line_crashed = false
+    answer = ""
+    answered_class = ""
+    answered_well = true
+    var trimmed = whole.trim()
+    if trimmed.starts_with("load ") {
+        load_a_file(trimmed)
+    } else if trimmed.starts_with("func ") {
+        declare_a_function(whole)
+    } else if not trimmed.is_empty() {
+        run(whole)
+    }
+    is_running_a_line = false
+}
+
+func opens_more_than_it_closes(text: String): Boolean {
+    var depth = 0
+    var in_text = false
+    var index = 0
+    while index < text.length() {
+        var code = text.byte_at(index)
+        if in_text and code == _backslash {
+            index = index + 1
+        } else if code == _quote {
+            in_text = not in_text
+        } else if not in_text and code == _opening_brace {
+            depth = depth + 1
+        } else if not in_text and code == _closing_brace {
+            depth = depth - 1
+        }
+        index = index + 1
+    }
+    return depth > 0
+}
+
+func run(line: String) {
+    var compiled = compiled_with(function_entries, "", line)
+    fallback compiled
+    last_line = line
+    line_reads = List<String>()
+    var facts = reloader.session_facts
+    var index = 0
+    while index < facts.count() {
+        var fact = facts[index]
+        if fact.starts_with("reads\t") {
+            var read_parts = fact.split("\t")
+            var read = read_parts[1]
+            crash read
+            line_reads = read.split(",")
+        } else if fact.starts_with("var\t") {
+            take_a_variable(fact)
+        } else if fact.starts_with("value\t") {
+            var parts = fact.split("\t")
+            var shown = parts[1]
+            crash shown
+            answered_class = shown
+        }
+        index = index + 1
+    }
+    held_name = ""
+    fallback _ran_rescued()
+    if not held_name.is_empty() {
+        held_line = line
+        return
+    }
+    fallback _shown_now
+    answer = _shown_now
+}
+
+func take_a_variable(fact: String) {
+    var parts = fact.split("\t")
+    var name = parts[1]
+    crash name
+    var at = variable_names.index_of(name)
+    if at {
+        variable_names.remove_at(at)
+        variable_entries.remove_at(at)
+    }
+    if parts.count() == 3 {
+        variable_names.append(name)
+        variable_entries.append(fact)
+    }
+}
+
+func declare_a_function(text: String) {
+    var name = function_name_of(text)
+    var others_names = List<String>()
+    var others = List<String>()
+    var index = 0
+    while index < function_names.count() {
+        var each_name = function_names[index]
+        var each = function_entries[index]
+        crash each_name and each
+        if each_name != name {
+            others_names.append(each_name)
+            others.append(each)
+        }
+        index = index + 1
+    }
+    var lines = text.split("\n")
+    var entry = "func\t{lines.count()}\n{text}"
+    others.append(entry)
+    others_names.append(name)
+    var compiled = compiled_with(others, "", last_line)
+    fallback compiled
+    function_names = others_names
+    function_entries = others
+}
+
+func function_name_of(text: String): String {
+    var trimmed = text.trim()
+    var opening = trimmed.index_of("(")
+    fallback opening
+    var name = trimmed.slice(5, opening)
+    crash name
+    return name.trim()
+}
+
+func load_a_file(text: String) {
+    var length = text.length()
+    var rest = text.slice(5, length)
+    crash rest
+    var path = rest.trim()
+    if path.starts_with("\"") and path.ends_with("\"") and path.length() >= 2 {
+        var path_length = path.length()
+        var unquoted = path.slice(1, path_length - 1)
+        crash unquoted
+        path = unquoted
+    }
+    var compiled = compiled_with(function_entries, path, last_line)
+    if not compiled and not last_line.is_empty() {
+        last_line = ""
+        answered_well = true
+        compiled = compiled_with(function_entries, path, last_line)
+    }
+    fallback compiled
+    answer = compiled
+}
+
+func compiled_with(function_lines: List<String>, loaded: String, line: String): String? {
+    var entries = List<String>()
+    variable_entries.each(entries.append)
+    function_lines.each(entries.append)
+    if not loaded.is_empty() {
+        entries.append("load\t{loaded}")
+    }
+    if not line.is_empty() {
+        var line_lines = line.split("\n")
+        entries.append("line\t{line_lines.count()}\n{line}")
+    }
+    var session = entries.join("\n")
+    var told = reloader.reload_the_session(session)
+    if reloader.succeeded {
+        return told
+    }
+    answer = told
+    answered_well = false
+    var kept_entries = List<String>()
+    variable_entries.each(kept_entries.append)
+    function_entries.each(kept_entries.append)
+    var kept_session = kept_entries.join("\n")
+    var kept_written = reloader.write_the_session(kept_session)
+    if not kept_written {
+        console.error("spite: the session could not be put back as it was before this line")
+    }
+    return null
+}
+
+func json_escaped(text: String): String {
+    var written = ""
+    var digits = "0123456789abcdef"
+    var copied_from = 0
+    var index = 0
+    while index < text.length() {
+        var code = text.byte_at(index)
+        var escape = ""
+        if code == _quote {
+            escape = "\\\""
+        } else if code == _backslash {
+            escape = "\\\\"
+        } else if code == _newline {
+            escape = "\\n"
+        } else if code == _carriage_return {
+            escape = "\\r"
+        } else if code == _tab {
+            escape = "\\t"
+        } else if code < _space {
+            var high = digits.slice(code / 16, code / 16 + 1)
+            var low = digits.slice(code % 16, code % 16 + 1)
+            crash high and low
+            escape = "\\u00{high}{low}"
+        }
+        if not escape.is_empty() {
+            var kept = text.slice(copied_from, index)
+            crash kept
+            written = "{written}{kept}{escape}"
+            copied_from = index + 1
+        }
+        index = index + 1
+    }
+    var length = text.length()
+    var rest = text.slice(copied_from, length)
+    crash rest
+    return "{written}{rest}"
+}
+
+# https://github.com/Spite-Language/spite_compiler/blob/master/HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
+func _ran_rescued(): Boolean {
+    reloader._crash_report = ""
+    _shown_now = null
+    _line_crashed = false
+    var crashed = _crashed_calling(_run_the_line_now)
+    if not crashed {
+        return true
+    }
+    var report = reloader._crash_report.trim()
+    answer = "the line crashed, and the program goes on:\n{report}"
+    answered_well = false
+    _line_crashed = true
+    return false
+}
+
+func _run_the_line_now() {
+    var runner = line_runner
+    crash runner
+    _shown_now = runner()
+}
+
+# https://github.com/Spite-Language/spite_compiler/blob/master/HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
+func _crashed_calling(called: Spite.Function<Nothing>): Boolean
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#typing-spite-into-a-running-program
+func _ready_line(): String? {
+    var line = _held_line()
+    if line {
+        return line
+    }
+    fallback not ended
+    fallback _input_waits()
+    _read_some()
+    return _held_line()
+}
+
+func _next_line(): String? {
+    var line = _held_line()
+    while not line and not ended {
+        _read_some()
+        line = _held_line()
+    }
+    if line {
+        return line
+    }
+    return _the_rest()
+}
+
+func _held_line(): String? {
+    var index = 0
+    while index < held.count() {
+        var byte = held[index]
+        crash byte
+        var code: Integer = byte
+        if code == 10 {
+            return _taken(index, index + 1)
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func _the_rest(): String? {
+    var count = held.count()
+    fallback count > 0
+    return _taken(count, count)
+}
+
+func _taken(end: Integer, after: Integer): String {
+    var length = end
+    if length > 0 {
+        var byte = held[length - 1]
+        crash byte
+        var last: Integer = byte
+        if last == 13 {
+            length = length - 1
+        }
+    }
+    var line = held.read_string_at(0, length)
+    crash line
+    var rest = Buffer(0)
+    var rest_count = held.count() - after
+    rest.append_buffer(held, after, rest_count)
+    held = rest
+    return line
+}

@@ -1,0 +1,36 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
+var _system = Linux.Kernel()
+var _reading = Buffer(16)
+var _real_time = 0
+var _monotonic_time = 1
+
+func Clock() {
+    _reading.append_long_little_endian(0)
+    _reading.append_long_little_endian(0)
+}
+
+func elapsed(): Duration {
+    var nanoseconds = _read_clock(_monotonic_time)
+    return Duration(nanoseconds, 'nanoseconds')
+}
+
+func now(): Instant {
+    var nanoseconds = _read_clock(_real_time)
+    var whole = Duration(nanoseconds / 1000000000, 'seconds')
+    var part = Duration(nanoseconds % 1000000000, 'nanoseconds')
+    var since_1970 = whole + part
+    return Instant(since_1970)
+}
+
+func _read_clock(clock: Integer): Long {
+    var asked = _clock_time(clock, _reading)
+    crash asked == 0
+    var seconds = _reading.read_long_little_endian_at(0)
+    var nanoseconds = _reading.read_long_little_endian_at(8)
+    crash seconds and nanoseconds
+    return seconds * 1000000000 + nanoseconds
+}
+
+func _clock_time(clock: Integer, time: Buffer): Integer {
+    return _system.clock_time(clock, time)
+}

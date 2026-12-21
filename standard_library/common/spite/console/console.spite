@@ -1,0 +1,170 @@
+singleton
+
+enum Stream {
+    'output'
+    'error'
+}
+
+type Printable {
+    to_string: Spite.Function<String>
+}
+
+type Debuggable {
+    to_debug: Spite.Function<String>
+}
+
+var _escape = 27
+var _output_file = 1
+var _error_file = 2
+
+func print(...values: List<Printable>) {
+    _write_values('output', "\n", values)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#console
+func write(stream: Stream, end: String, ...values: List<Printable>) {
+    _write_values(stream, end, values)
+}
+
+func error(...values: List<Printable>) {
+    _write_values('error', "\n", values)
+}
+
+func debug(...values: List<Debuggable>) {
+    var line = ""
+    var index = 0
+    while index < values.count() {
+        var value = values[index]
+        var text = value.to_debug()
+        if index > 0 {
+            line = "{line} {text}"
+        } else {
+            line = text
+        }
+        index = index + 1
+    }
+    _write_to("{line}\n", 1)
+}
+
+func _write_values(stream: Stream, end: String, values: List<Printable>) {
+    var line = _line_of(stream, values)
+    var file = _file_of(stream)
+    _write_to("{line}{end}", file)
+}
+
+func _file_of(stream: Stream): Integer {
+    if stream == 'error' {
+        return _error_file
+    }
+    return _output_file
+}
+
+func _line_of(stream: Stream, values: List<Printable>): String {
+    var line = ""
+    var looks_checked = false
+    var shows_looks = false
+    var index = 0
+    while index < values.count() {
+        var value = values[index]
+        var text = value.to_string()
+        if value.class == Styled {
+            if not looks_checked {
+                looks_checked = true
+                shows_looks = _shows_looks_on(stream)
+            }
+            if shows_looks {
+                var outside = List<Look>()
+                text = _styled_text(value, outside)
+            }
+        }
+        if index > 0 {
+            line = "{line} {text}"
+        } else {
+            line = text
+        }
+        index = index + 1
+    }
+    return line
+}
+
+func _shows_looks_on(stream: Stream): Boolean {
+    fallback is_a_terminal(stream)
+    return _turn_on_escape_codes(stream)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#how-text-looks
+func _styled_text(styled: Styled, outers: List<Look>): String {
+    var looks = outers.copy()
+    looks.append(styled.look)
+    var inner = styled.value
+    var text = inner.to_string()
+    if inner.class == Styled {
+        text = _styled_text(inner, looks)
+    }
+    var opening = _codes_of(looks)
+    var reset = _code("0")
+    var restored = _codes_of(outers)
+    return "{opening}{text}{reset}{restored}"
+}
+
+func _codes_of(looks: List<Look>): String {
+    var bold = false
+    var underline = false
+    var color_code = ""
+    var background_code = ""
+    var index = 0
+    while index < looks.count() {
+        var look = looks[index]
+        bold = bold or look.bold
+        underline = underline or look.underline
+        if look.color {
+            color_code = _color_code("38", look.color)
+        }
+        if look.background {
+            background_code = _color_code("48", look.background)
+        }
+        index = index + 1
+    }
+    var parts = List<String>()
+    if bold {
+        parts.append("1")
+    }
+    if underline {
+        parts.append("4")
+    }
+    if not color_code.is_empty() {
+        parts.append(color_code)
+    }
+    if not background_code.is_empty() {
+        parts.append(background_code)
+    }
+    fallback not parts.is_empty()
+    var joined = parts.join(";")
+    return _code(joined)
+}
+
+func _color_code(kind: String, color: Color): String {
+    var red = _byte_of(color.red)
+    var green = _byte_of(color.green)
+    var blue = _byte_of(color.blue)
+    return "{kind};2;{red};{green};{blue}"
+}
+
+func _byte_of(channel: Float): Integer {
+    crash channel == channel
+    var held = channel.clamp(0.0, 1.0)
+    var scaled = held * 255.0
+    var fitted: Integer? = scaled.round()
+    crash fitted
+    return fitted
+}
+
+func _code(parameters: String): String {
+    var escape = Rune(_escape)
+    return "{escape}[{parameters}m"
+}
+
+func _write_to(text: String, stream: Integer) {
+    var length = text.length()
+    _write(stream, text, length)
+}

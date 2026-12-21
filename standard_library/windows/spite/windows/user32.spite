@@ -1,0 +1,434 @@
+singleton
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#a-struct-that-holds-pointers-text-and-structs
+type WindowClassDescription {
+    size: Integer
+    style: Integer
+    procedure: Long
+    class_extra: Integer
+    window_extra: Integer
+    instance: Long
+    icon: Long
+    cursor: Long
+    background: Long
+    menu_name: Long
+    class_name: DynamicLibrary.CWideString
+    small_icon: Long
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#the-windows-and-linux-namespaces
+var _library = DynamicLibrary()
+
+func User32() {
+    var opened = _library.load_file("user32.dll")
+    crash opened
+    _library.declarations["adjust_window_rectangle"] = DynamicLibrary.FunctionDeclaration(
+        "AdjustWindowRectExForDpi",
+        [
+            DynamicLibrary.Argument("rectangle", Buffer),
+            DynamicLibrary.Argument("style", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("has_a_menu", DynamicLibrary.CBool),
+            DynamicLibrary.Argument("extended_style", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("dpi", DynamicLibrary.CInt),
+        ],
+        Nothing,
+    )
+    _library.declarations["client_rectangle"] = DynamicLibrary.FunctionDeclaration(
+        "GetClientRect",
+        [
+            DynamicLibrary.Argument("window", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("rectangle", Buffer),
+        ],
+        Nothing,
+    )
+    _library.declarations["client_to_screen"] = DynamicLibrary.FunctionDeclaration(
+        "ClientToScreen",
+        [
+            DynamicLibrary.Argument("window", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("point", Buffer),
+        ],
+        Nothing,
+    )
+    _library.declarations["clip_cursor"] = DynamicLibrary.FunctionDeclaration(
+        "ClipCursor",
+        [
+            DynamicLibrary.Argument("rectangle", Buffer),
+        ],
+        Nothing,
+    )
+    _library.declarations["create_window"] = DynamicLibrary.FunctionDeclaration(
+        "CreateWindowExW",
+        [
+            DynamicLibrary.Argument("extended_style", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("class_name", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("title", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("style", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("x", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("y", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("width", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("height", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("parent", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("menu", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("instance", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("parameter", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["default_window_procedure"] = DynamicLibrary.FunctionDeclaration(
+        "DefWindowProcW",
+        [
+            DynamicLibrary.Argument("window", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("message", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("word", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("long_word", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["destroy_window"] = DynamicLibrary.FunctionDeclaration(
+        "DestroyWindow",
+        [
+            DynamicLibrary.Argument("window", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["dispatch_message"] = DynamicLibrary.FunctionDeclaration(
+        "DispatchMessageW",
+        [
+            DynamicLibrary.Argument("message", Buffer),
+        ],
+        Nothing,
+    )
+    _library.declarations["dpi_for_system"] = DynamicLibrary.FunctionDeclaration(
+        "GetDpiForSystem",
+        [],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["dpi_for_window"] = DynamicLibrary.FunctionDeclaration(
+        "GetDpiForWindow",
+        [
+            DynamicLibrary.Argument("window", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["load_cursor"] = DynamicLibrary.FunctionDeclaration(
+        "LoadCursorW",
+        [
+            DynamicLibrary.Argument("instance", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("name", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["peek_message"] = DynamicLibrary.FunctionDeclaration(
+        "PeekMessageW",
+        [
+            DynamicLibrary.Argument("message", Buffer),
+            DynamicLibrary.Argument("window", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("first", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("last", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("removal", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CBool,
+    )
+    _library.declarations["post_message"] = DynamicLibrary.FunctionDeclaration(
+        "PostMessageW",
+        [
+            DynamicLibrary.Argument("window", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("message", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("word", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("long_word", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CBool,
+    )
+    _library.declarations["raw_input_data"] = DynamicLibrary.FunctionDeclaration(
+        "GetRawInputData",
+        [
+            DynamicLibrary.Argument("raw_input", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("command", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("data", Buffer),
+            DynamicLibrary.Argument("size", Buffer),
+            DynamicLibrary.Argument("header_size", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["register_class"] = DynamicLibrary.FunctionDeclaration(
+        "RegisterClassExW",
+        [
+            DynamicLibrary.Argument("description", Windows.User32.WindowClassDescription),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["register_raw_input_devices"] = DynamicLibrary.FunctionDeclaration(
+        "RegisterRawInputDevices",
+        [
+            DynamicLibrary.Argument("devices", Buffer),
+            DynamicLibrary.Argument("count", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+        ],
+        Nothing,
+    )
+    _library.declarations["release_cursor"] = DynamicLibrary.FunctionDeclaration(
+        "ClipCursor",
+        [
+            DynamicLibrary.Argument("rectangle", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["send_message"] = DynamicLibrary.FunctionDeclaration(
+        "SendMessageW",
+        [
+            DynamicLibrary.Argument("window", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("message", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("word", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("long_word", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["set_dpi_awareness"] = DynamicLibrary.FunctionDeclaration(
+        "SetProcessDpiAwarenessContext",
+        [
+            DynamicLibrary.Argument("context", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["set_window_position"] = DynamicLibrary.FunctionDeclaration(
+        "SetWindowPos",
+        [
+            DynamicLibrary.Argument("window", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("after", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("x", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("y", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("width", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("height", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        Nothing,
+    )
+    _library.declarations["set_window_text"] = DynamicLibrary.FunctionDeclaration(
+        "SetWindowTextW",
+        [
+            DynamicLibrary.Argument("window", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("text", DynamicLibrary.CWideString),
+        ],
+        Nothing,
+    )
+    _library.declarations["show_cursor"] = DynamicLibrary.FunctionDeclaration(
+        "ShowCursor",
+        [
+            DynamicLibrary.Argument("shown", DynamicLibrary.CBool),
+        ],
+        Nothing,
+    )
+    _library.declarations["show_window"] = DynamicLibrary.FunctionDeclaration(
+        "ShowWindow",
+        [
+            DynamicLibrary.Argument("window", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("command", DynamicLibrary.CInt),
+        ],
+        Nothing,
+    )
+    _library.declarations["translate_message"] = DynamicLibrary.FunctionDeclaration(
+        "TranslateMessage",
+        [
+            DynamicLibrary.Argument("message", Buffer),
+        ],
+        Nothing,
+    )
+    _library.declarations["wait_message"] = DynamicLibrary.FunctionDeclaration(
+        "WaitMessage",
+        [],
+        Nothing,
+    )
+}
+
+func adjust_window_rectangle(rectangle: Buffer, style: Integer, has_a_menu: Boolean, extended_style: Integer, dpi: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["adjust_window_rectangle"])
+    call.arguments["rectangle"] = rectangle
+    call.arguments["style"] = style
+    call.arguments["has_a_menu"] = has_a_menu
+    call.arguments["extended_style"] = extended_style
+    call.arguments["dpi"] = dpi
+    call.call()
+}
+
+func client_rectangle(window: Long, rectangle: Buffer) {
+    var call = DynamicLibrary.Call(_library.declarations["client_rectangle"])
+    call.arguments["window"] = window
+    call.arguments["rectangle"] = rectangle
+    call.call()
+}
+
+func client_to_screen(window: Long, point: Buffer) {
+    var call = DynamicLibrary.Call(_library.declarations["client_to_screen"])
+    call.arguments["window"] = window
+    call.arguments["point"] = point
+    call.call()
+}
+
+func clip_cursor(rectangle: Buffer) {
+    var call = DynamicLibrary.Call(_library.declarations["clip_cursor"])
+    call.arguments["rectangle"] = rectangle
+    call.call()
+}
+
+func create_window(extended_style: Integer, class_name: String, title: String, style: Integer, x: Integer, y: Integer, width: Integer, height: Integer, parent: Long, menu: Long, instance: Long, parameter: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["create_window"])
+    call.arguments["extended_style"] = extended_style
+    call.arguments["class_name"] = class_name
+    call.arguments["title"] = title
+    call.arguments["style"] = style
+    call.arguments["x"] = x
+    call.arguments["y"] = y
+    call.arguments["width"] = width
+    call.arguments["height"] = height
+    call.arguments["parent"] = parent
+    call.arguments["menu"] = menu
+    call.arguments["instance"] = instance
+    call.arguments["parameter"] = parameter
+    return call.call()
+}
+
+func default_window_procedure(window: Long, message: Integer, word: Long, long_word: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["default_window_procedure"])
+    call.arguments["window"] = window
+    call.arguments["message"] = message
+    call.arguments["word"] = word
+    call.arguments["long_word"] = long_word
+    return call.call()
+}
+
+func destroy_window(window: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["destroy_window"])
+    call.arguments["window"] = window
+    call.call()
+}
+
+func dispatch_message(message: Buffer) {
+    var call = DynamicLibrary.Call(_library.declarations["dispatch_message"])
+    call.arguments["message"] = message
+    call.call()
+}
+
+func dpi_for_system(): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["dpi_for_system"])
+    return call.call()
+}
+
+func dpi_for_window(window: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["dpi_for_window"])
+    call.arguments["window"] = window
+    return call.call()
+}
+
+func load_cursor(instance: Long, name: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["load_cursor"])
+    call.arguments["instance"] = instance
+    call.arguments["name"] = name
+    return call.call()
+}
+
+func peek_message(message: Buffer, window: Long, first: Integer, last: Integer, removal: Integer): Boolean {
+    var call = DynamicLibrary.Call(_library.declarations["peek_message"])
+    call.arguments["message"] = message
+    call.arguments["window"] = window
+    call.arguments["first"] = first
+    call.arguments["last"] = last
+    call.arguments["removal"] = removal
+    return call.call()
+}
+
+func post_message(window: Long, message: Integer, word: Long, long_word: Long): Boolean {
+    var call = DynamicLibrary.Call(_library.declarations["post_message"])
+    call.arguments["window"] = window
+    call.arguments["message"] = message
+    call.arguments["word"] = word
+    call.arguments["long_word"] = long_word
+    return call.call()
+}
+
+func raw_input_data(raw_input: Long, command: Integer, data: Buffer, size: Buffer, header_size: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["raw_input_data"])
+    call.arguments["raw_input"] = raw_input
+    call.arguments["command"] = command
+    call.arguments["data"] = data
+    call.arguments["size"] = size
+    call.arguments["header_size"] = header_size
+    return call.call()
+}
+
+func register_class(description: Windows.User32.WindowClassDescription): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["register_class"])
+    call.arguments["description"] = description
+    return call.call()
+}
+
+func register_raw_input_devices(devices: Buffer, count: Integer, size: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["register_raw_input_devices"])
+    call.arguments["devices"] = devices
+    call.arguments["count"] = count
+    call.arguments["size"] = size
+    call.call()
+}
+
+func release_cursor(rectangle: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["release_cursor"])
+    call.arguments["rectangle"] = rectangle
+    call.call()
+}
+
+func send_message(window: Long, message: Integer, word: Long, long_word: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["send_message"])
+    call.arguments["window"] = window
+    call.arguments["message"] = message
+    call.arguments["word"] = word
+    call.arguments["long_word"] = long_word
+    return call.call()
+}
+
+func set_dpi_awareness(context: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["set_dpi_awareness"])
+    call.arguments["context"] = context
+    call.call()
+}
+
+func set_window_position(window: Long, after: Long, x: Integer, y: Integer, width: Integer, height: Integer, flags: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["set_window_position"])
+    call.arguments["window"] = window
+    call.arguments["after"] = after
+    call.arguments["x"] = x
+    call.arguments["y"] = y
+    call.arguments["width"] = width
+    call.arguments["height"] = height
+    call.arguments["flags"] = flags
+    call.call()
+}
+
+func set_window_text(window: Long, text: String) {
+    var call = DynamicLibrary.Call(_library.declarations["set_window_text"])
+    call.arguments["window"] = window
+    call.arguments["text"] = text
+    call.call()
+}
+
+func show_cursor(shown: Boolean) {
+    var call = DynamicLibrary.Call(_library.declarations["show_cursor"])
+    call.arguments["shown"] = shown
+    call.call()
+}
+
+func show_window(window: Long, command: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["show_window"])
+    call.arguments["window"] = window
+    call.arguments["command"] = command
+    call.call()
+}
+
+func translate_message(message: Buffer) {
+    var call = DynamicLibrary.Call(_library.declarations["translate_message"])
+    call.arguments["message"] = message
+    call.call()
+}
+
+func wait_message() {
+    var call = DynamicLibrary.Call(_library.declarations["wait_message"])
+    call.call()
+}

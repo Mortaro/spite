@@ -1,0 +1,232 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
+var _system = Linux.Kernel()
+var _read_only = 0
+var _write_create_truncate = 577
+var _write_create_append = 1089
+var _read_write_create = 66
+var _close_on_exec = 524288
+var _new_file_mode = 420
+var _permission_bits = 4095
+var _readable_bits = 292
+var _runnable_bits = 73
+var _read_to_run_shift = 2
+var _current_directory = -100
+var _status_size = 256
+var _basic_status = 2047
+var _mode_offset = 28
+var _modified_seconds_offset = 112
+var _modified_nanoseconds_offset = 120
+var _type_mask = 61440
+var _folder_type = 16384
+var _interrupted = -4
+var _from_here = 1
+var _nanoseconds_per_second: Long = 1000000000
+
+func exists(): Boolean {
+    if _has_volumes() {
+        var place = _place_on_a_volume()
+        if place {
+            var found = place._preloaded_file_index()
+            if found {
+                return true
+            }
+            return false
+        }
+    }
+    var status = _status_of(path)
+    fallback status
+    var mode = _mode_in(status)
+    return mode.bits_and(_type_mask) != _folder_type
+}
+
+func remove(): Boolean {
+    if _has_volumes() {
+        var place = _place_on_a_volume()
+        fallback not place
+    }
+    var removed = _system.remove_file(path)
+    return removed == 0
+}
+
+func lock(): LockedFile? {
+    if _has_volumes() {
+        var place = _place_on_a_volume()
+        fallback not place
+    }
+    var flags = _read_write_create.bits_or(_close_on_exec)
+    var file = _system.open(path, flags, _new_file_mode)
+    fallback file >= 0
+    var handle: Long = file + 1
+    var locked = LockedFile(handle)
+    var held = locked._is_held()
+    fallback held
+    return locked
+}
+
+func _rename_to(new_path: String): Boolean {
+    var renamed = _system.rename(path, new_path)
+    return renamed == 0
+}
+
+func _open_handle(mode: String): Long {
+    var flags = _read_only
+    if mode == "wb" {
+        flags = _write_create_truncate
+    } else if mode == "ab" {
+        flags = _write_create_append
+    }
+    flags = flags.bits_or(_close_on_exec)
+    var file = _system.open(path, flags, _new_file_mode)
+    while file == _interrupted {
+        file = _system.open(path, flags, _new_file_mode)
+    }
+    fallback file >= 0
+    return file + 1
+}
+
+func _close_handle(handle: Long): Integer {
+    _system.close(handle - 1)
+    return 0
+}
+
+func _seek(handle: Long, offset: Long, origin: Integer): Integer {
+    var reached = _system.seek(handle - 1, offset, origin)
+    fallback reached >= 0
+    return 0
+}
+
+func _tell(handle: Long): Long {
+    return _system.seek(handle - 1, 0, _from_here)
+}
+
+func _read_bytes(count: Long, handle: Long): Buffer? {
+    var counted: Integer? = count
+    fallback counted
+    var file: Integer? = handle - 1
+    crash file
+    var whole = Buffer(counted)
+    var first = _read_into(file, whole, count)
+    fallback first >= 0
+    var got: Integer? = first
+    crash got
+    whole._take_written(got)
+    var ended = false
+    while got < counted and not ended {
+        var wanted = counted - got
+        var chunk = Buffer(wanted)
+        var wanted_long: Long = wanted
+        var more = _read_into(file, chunk, wanted_long)
+        fallback more >= 0
+        if more == 0 {
+            ended = true
+        } else {
+            var more_count: Integer? = more
+            crash more_count
+            chunk._take_written(more_count)
+            whole.append_buffer(chunk, 0, more_count)
+            got = got + more_count
+        }
+    }
+    return whole
+}
+
+func _read_into(file: Integer, room: Buffer, size: Long): Long {
+    var got = _system.read(file, room, size)
+    while got == _interrupted {
+        got = _system.read(file, room, size)
+    }
+    return got
+}
+
+func _write_from(room: Buffer, bytes: Long, handle: Long): Long {
+    var file: Integer? = handle - 1
+    crash file
+    return _write_all(file, room, bytes)
+}
+
+func _write_all(file: Integer, room: Buffer, bytes: Long): Long {
+    var written = _system.write_from(file, room, bytes)
+    while written == _interrupted {
+        written = _system.write_from(file, room, bytes)
+    }
+    fallback written >= 0
+    var total = written
+    while total < bytes {
+        var start: Integer? = total
+        var left: Integer? = bytes - total
+        crash start and left
+        var rest = room.read_buffer_at(start, left)
+        crash rest
+        var rest_size: Long = left
+        var more = _system.write_from(file, rest, rest_size)
+        if more == _interrupted {
+            more = 0
+        }
+        fallback more > 0
+        total = total + more
+    }
+    return total
+}
+
+func _write_text(text: String, handle: Long): Long {
+    var file: Integer? = handle - 1
+    crash file
+    var length: Long = text.length()
+    var written = _system.write_text(file, text, length)
+    if written == length {
+        return written
+    }
+    var bytes = text.to_buffer()
+    return _write_all(file, bytes, length)
+}
+
+func _modified_nanoseconds_since_1970(): Long? {
+    var status = _status_of(path)
+    fallback status
+    var seconds = status.read_long_little_endian_at(_modified_seconds_offset)
+    var nanoseconds = status.read_unsigned_integer_little_endian_at(_modified_nanoseconds_offset)
+    crash seconds and nanoseconds
+    var part: Long = nanoseconds
+    return seconds * _nanoseconds_per_second + part
+}
+
+func get_is_executable(): Boolean {
+    var status = _status_of(path)
+    fallback status
+    var mode = _mode_in(status)
+    return mode.bits_and(_runnable_bits) != 0
+}
+
+func set_is_executable(value: Boolean) {
+    var status = _status_of(path)
+    fallback status
+    var mode = _mode_in(status)
+    var permissions = mode.bits_and(_permission_bits)
+    var run_bits_cleared = _runnable_bits.bits_inverted()
+    var not_runnable = permissions.bits_and(run_bits_cleared)
+    var changed = not_runnable
+    if value {
+        var readable = permissions.bits_and(_readable_bits)
+        var runnable = readable.shifted_right(_read_to_run_shift)
+        changed = not_runnable.bits_or(runnable)
+    }
+    _system.change_mode(path, changed)
+}
+
+func _status_of(of_path: String): Buffer? {
+    var status = Buffer(_status_size)
+    var index = 0
+    while index < _status_size {
+        status.append(0)
+        index = index + 1
+    }
+    var asked = _system.status(_current_directory, of_path, 0, _basic_status, status)
+    fallback asked == 0
+    return status
+}
+
+func _mode_in(status: Buffer): Integer {
+    var mode = status.read_unsigned_short_little_endian_at(_mode_offset)
+    crash mode
+    return mode
+}

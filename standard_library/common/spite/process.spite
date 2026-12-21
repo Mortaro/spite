@@ -1,0 +1,109 @@
+var working_directory: Path? = null
+var environment_variables = Dictionary<String, String>()
+var with_errors = false
+var keeps_errors_apart = false
+var time_limit: Duration? = null
+var command: String
+var arguments: List<String>
+
+var _output: Buffer? = null
+var _errors: Buffer? = null
+var _was_stopped = false
+
+func Process(starting_command: String, starting_arguments: List<String>) {
+    command = starting_command
+    arguments = starting_arguments
+}
+
+func run(): Integer? {
+    if _has_volumes() {
+        fallback _runs_on_the_disk()
+    }
+    _output = null
+    _errors = null
+    _was_stopped = false
+    var command_text = _command_line()
+    return _run_child(command_text)
+}
+
+func read_output_as_string(): String? {
+    fallback _output
+    return _output.read_as_string()
+}
+
+func read_output_as_buffer(): Buffer? {
+    return _output
+}
+
+func read_errors_as_string(): String? {
+    fallback _errors
+    return _errors.read_as_string()
+}
+
+func read_errors_as_buffer(): Buffer? {
+    return _errors
+}
+
+func get_was_stopped(): Boolean {
+    return _was_stopped
+}
+
+func _command_names_a_file(): Boolean {
+    var command_path: Path? = command
+    fallback command_path
+    var file = File(command_path)
+    return file.exists()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#run-a-process
+func _command_line(): String {
+    var names_a_file = _command_names_a_file()
+    var line = command
+    if names_a_file {
+        line = _system_spelling(command)
+    }
+    if names_a_file and command.contains(" ") {
+        line = "\"{line}\""
+    }
+    var index = 0
+    while index < arguments.count() {
+        var argument = arguments[index]
+        var quoted = _quoted_argument(argument)
+        line = "{line} {quoted}"
+        index = index + 1
+    }
+    if with_errors {
+        line = "{line} 2>&1"
+    }
+    var prefix = _settings_prefix()
+    return _shell_line("{prefix}{line}")
+}
+
+func _settings_prefix(): String {
+    var prefix = ""
+    if working_directory {
+        var changed = _change_directory(working_directory.written)
+        prefix = "{changed} && "
+    }
+    var names = environment_variables.keys()
+    var index = 0
+    while index < names.count() {
+        var name = names[index]
+        var value = environment_variables[name]
+        crash value
+        var assigned = _set_variable(name, value)
+        prefix = "{prefix}{assigned} && "
+        index = index + 1
+    }
+    return prefix
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/programs.md#preloaded-files
+func _has_volumes(): Boolean
+
+func _runs_on_the_disk(): Boolean {
+    var command_path: Path? = command
+    fallback not command_path or not command_path.is_on_a_volume
+    fallback not working_directory or not working_directory.is_on_a_volume
+    return true
+}

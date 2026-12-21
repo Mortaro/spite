@@ -1,0 +1,45 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
+var _system = Linux.Kernel()
+var _held = false
+var _exclusive = 2
+var _unlocked = 8
+var _interrupted = -4
+var _handle: Long
+
+func LockedFile(handle: Long) {
+    _handle = handle
+    var file = _file()
+    var locked = _system.lock_file(file, _exclusive)
+    while locked == _interrupted {
+        locked = _system.lock_file(file, _exclusive)
+    }
+    _held = locked == 0
+    if not _held {
+        _system.close(_handle - 1)
+        _handle = 0
+    }
+}
+
+func unlock() {
+    if _held {
+        var file = _file()
+        _system.unlock_file(file, _unlocked)
+        _system.close(_handle - 1)
+        _handle = 0
+        _held = false
+    }
+}
+
+func drop() {
+    unlock()
+}
+
+func _is_held(): Boolean {
+    return _held
+}
+
+func _file(): Integer {
+    var file: Integer? = _handle - 1
+    crash file
+    return file
+}

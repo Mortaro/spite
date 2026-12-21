@@ -1,0 +1,169 @@
+generic $number_type: Number
+
+var x: $number_type
+var y: $number_type
+
+func Vector2(starting_x: $number_type, starting_y: $number_type) {
+    x = starting_x
+    y = starting_y
+}
+
+func sum(other: Vector2<$number_type>): Vector2<$number_type> {
+    var x_part = x + other.x
+    var y_part = y + other.y
+    return Vector2<$number_type>(x_part, y_part)
+}
+
+func subtract(other: Vector2<$number_type>): Vector2<$number_type> {
+    var x_part = x - other.x
+    var y_part = y - other.y
+    return Vector2<$number_type>(x_part, y_part)
+}
+
+func multiply(other: Vector2<$number_type>): Vector2<$number_type> {
+    var x_part = x * other.x
+    var y_part = y * other.y
+    return Vector2<$number_type>(x_part, y_part)
+}
+
+func divide(other: Vector2<$number_type>): Vector2<$number_type> {
+    var x_part = x / other.x
+    var y_part = y / other.y
+    return Vector2<$number_type>(x_part, y_part)
+}
+
+func negate(): Vector2<$number_type> {
+    var x_part = -x
+    var y_part = -y
+    return Vector2<$number_type>(x_part, y_part)
+}
+
+func equals(other: Vector2): Boolean {
+    return x == other.x and y == other.y
+}
+
+func scaled(factor: $number_type): Vector2<$number_type> {
+    var x_part = x * factor
+    var y_part = y * factor
+    return Vector2<$number_type>(x_part, y_part)
+}
+
+func dot(other: Vector2<$number_type>): $number_type {
+    return x * other.x + y * other.y
+}
+
+func length_squared(): $number_type {
+    return x * x + y * y
+}
+
+func length(): $number_type {
+    var squared = x * x + y * y
+    return _square_root(squared)
+}
+
+func normalized(): Vector2<$number_type> {
+    var squared = x * x + y * y
+    if squared == 0 {
+        return Vector2<$number_type>(0, 0)
+    }
+    var size = _square_root(squared)
+    var x_part = x / size
+    var y_part = y / size
+    return Vector2<$number_type>(x_part, y_part)
+}
+
+func distance_to(other: Vector2<$number_type>): $number_type {
+    var x_gap = other.x - x
+    var y_gap = other.y - y
+    var squared = x_gap * x_gap + y_gap * y_gap
+    return _square_root(squared)
+}
+
+func distance_squared_to(other: Vector2<$number_type>): $number_type {
+    var x_gap = other.x - x
+    var y_gap = other.y - y
+    return x_gap * x_gap + y_gap * y_gap
+}
+
+func linear_interpolate(target: Vector2<$number_type>, amount: $number_type): Vector2<$number_type> {
+    var x_part = x + (target.x - x) * amount
+    var y_part = y + (target.y - y) * amount
+    return Vector2<$number_type>(x_part, y_part)
+}
+
+func minimum(other: Vector2<$number_type>): Vector2<$number_type> {
+    var x_part = x.minimum(other.x)
+    var y_part = y.minimum(other.y)
+    return Vector2<$number_type>(x_part, y_part)
+}
+
+func maximum(other: Vector2<$number_type>): Vector2<$number_type> {
+    var x_part = x.maximum(other.x)
+    var y_part = y.maximum(other.y)
+    return Vector2<$number_type>(x_part, y_part)
+}
+
+func absolute(): Vector2<$number_type> {
+    var x_part = x.absolute()
+    var y_part = y.absolute()
+    return Vector2<$number_type>(x_part, y_part)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func cross(other: Vector2<$number_type>): $number_type {
+    return x * other.y - y * other.x
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func perpendicular(): Vector2<$number_type> {
+    var turned_x = -y
+    return Vector2<$number_type>(turned_x, x)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func rotated(angle: $number_type): Vector2<$number_type> {
+    var cosine = _turned_part(angle, 0)
+    var sine = _turned_part(angle, 1)
+    var x_part = x * cosine - y * sine
+    var y_part = x * sine + y * cosine
+    return Vector2<$number_type>(x_part, y_part)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func closest_point_on_segment(start: Vector2<$number_type>, end: Vector2<$number_type>): Vector2<$number_type> {
+    var along = end - start
+    var squared = along.length_squared()
+    if squared == 0 {
+        return start
+    }
+    var from_start = Vector2<$number_type>(x, y) - start
+    var share = from_start.dot(along) / squared
+    var clamped = share.maximum(0).minimum(1)
+    var reached = along.scaled(clamped)
+    return start + reached
+}
+
+func to_string(): String {
+    return "({x}, {y})"
+}
+
+func _turned_part(angle: $number_type, which: Integer): $number_type {
+    var wide: Double = angle
+    var answer = wide.cosine()
+    if which == 1 {
+        answer = wide.sine()
+    }
+    var fitted: $number_type? = answer
+    crash fitted
+    return fitted
+}
+
+func _square_root(squared: $number_type): $number_type {
+    if $number_type == Float or $number_type == Double {
+        return squared.square_root()
+    }
+    var wide: Double = squared
+    var fitted: $number_type? = wide.square_root()
+    crash fitted
+    return fitted
+}

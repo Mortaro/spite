@@ -1,0 +1,184 @@
+generic $number_type: Number
+
+var x: $number_type
+var y: $number_type
+var z: $number_type
+
+func Vector3(starting_x: $number_type, starting_y: $number_type, starting_z: $number_type) {
+    x = starting_x
+    y = starting_y
+    z = starting_z
+}
+
+func sum(other: Vector3<$number_type>): Vector3<$number_type> {
+    var x_part = x + other.x
+    var y_part = y + other.y
+    var z_part = z + other.z
+    return Vector3<$number_type>(x_part, y_part, z_part)
+}
+
+func subtract(other: Vector3<$number_type>): Vector3<$number_type> {
+    var x_part = x - other.x
+    var y_part = y - other.y
+    var z_part = z - other.z
+    return Vector3<$number_type>(x_part, y_part, z_part)
+}
+
+func multiply(other: Vector3<$number_type>): Vector3<$number_type> {
+    var x_part = x * other.x
+    var y_part = y * other.y
+    var z_part = z * other.z
+    return Vector3<$number_type>(x_part, y_part, z_part)
+}
+
+func divide(other: Vector3<$number_type>): Vector3<$number_type> {
+    var x_part = x / other.x
+    var y_part = y / other.y
+    var z_part = z / other.z
+    return Vector3<$number_type>(x_part, y_part, z_part)
+}
+
+func negate(): Vector3<$number_type> {
+    var x_part = -x
+    var y_part = -y
+    var z_part = -z
+    return Vector3<$number_type>(x_part, y_part, z_part)
+}
+
+func equals(other: Vector3): Boolean {
+    return x == other.x and y == other.y and z == other.z
+}
+
+func scaled(factor: $number_type): Vector3<$number_type> {
+    var x_part = x * factor
+    var y_part = y * factor
+    var z_part = z * factor
+    return Vector3<$number_type>(x_part, y_part, z_part)
+}
+
+func dot(other: Vector3<$number_type>): $number_type {
+    return x * other.x + y * other.y + z * other.z
+}
+
+func cross(other: Vector3<$number_type>): Vector3<$number_type> {
+    var x_part = y * other.z - z * other.y
+    var y_part = z * other.x - x * other.z
+    var z_part = x * other.y - y * other.x
+    return Vector3<$number_type>(x_part, y_part, z_part)
+}
+
+func length_squared(): $number_type {
+    return x * x + y * y + z * z
+}
+
+func length(): $number_type {
+    var squared = x * x + y * y + z * z
+    return _square_root(squared)
+}
+
+func normalized(): Vector3<$number_type> {
+    var squared = x * x + y * y + z * z
+    if squared == 0 {
+        return Vector3<$number_type>(0, 0, 0)
+    }
+    var size = _square_root(squared)
+    var x_part = x / size
+    var y_part = y / size
+    var z_part = z / size
+    return Vector3<$number_type>(x_part, y_part, z_part)
+}
+
+func distance_to(other: Vector3<$number_type>): $number_type {
+    var x_gap = other.x - x
+    var y_gap = other.y - y
+    var z_gap = other.z - z
+    var squared = x_gap * x_gap + y_gap * y_gap + z_gap * z_gap
+    return _square_root(squared)
+}
+
+func distance_squared_to(other: Vector3<$number_type>): $number_type {
+    var x_gap = other.x - x
+    var y_gap = other.y - y
+    var z_gap = other.z - z
+    return x_gap * x_gap + y_gap * y_gap + z_gap * z_gap
+}
+
+func linear_interpolate(target: Vector3<$number_type>, amount: $number_type): Vector3<$number_type> {
+    var x_part = x + (target.x - x) * amount
+    var y_part = y + (target.y - y) * amount
+    var z_part = z + (target.z - z) * amount
+    return Vector3<$number_type>(x_part, y_part, z_part)
+}
+
+func minimum(other: Vector3<$number_type>): Vector3<$number_type> {
+    var x_part = x.minimum(other.x)
+    var y_part = y.minimum(other.y)
+    var z_part = z.minimum(other.z)
+    return Vector3<$number_type>(x_part, y_part, z_part)
+}
+
+func maximum(other: Vector3<$number_type>): Vector3<$number_type> {
+    var x_part = x.maximum(other.x)
+    var y_part = y.maximum(other.y)
+    var z_part = z.maximum(other.z)
+    return Vector3<$number_type>(x_part, y_part, z_part)
+}
+
+func absolute(): Vector3<$number_type> {
+    var x_part = x.absolute()
+    var y_part = y.absolute()
+    var z_part = z.absolute()
+    return Vector3<$number_type>(x_part, y_part, z_part)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func largest_component(): $number_type {
+    return x.maximum(y).maximum(z)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func smallest_component(): $number_type {
+    return x.minimum(y).minimum(z)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func get_at(index: Integer): $number_type? {
+    if index == 0 {
+        return x
+    }
+    if index == 1 {
+        return y
+    }
+    if index == 2 {
+        return z
+    }
+    return null
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/game_maths.md#vectors
+func closest_point_on_segment(start: Vector3<$number_type>, end: Vector3<$number_type>): Vector3<$number_type> {
+    var along = end - start
+    var squared = along.length_squared()
+    if squared == 0 {
+        return start
+    }
+    var from_start = Vector3<$number_type>(x, y, z) - start
+    var share = from_start.dot(along) / squared
+    var clamped = share.maximum(0).minimum(1)
+    var reached = along.scaled(clamped)
+    return start + reached
+}
+
+func to_string(): String {
+    return "({x}, {y}, {z})"
+}
+
+func _square_root(squared: $number_type): $number_type {
+    if $number_type == Float or $number_type == Double {
+        return squared.square_root()
+    }
+    var wide: Double = squared
+    var fitted: $number_type? = wide.square_root()
+    crash fitted
+    return fitted
+}

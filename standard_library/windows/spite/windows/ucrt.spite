@@ -1,0 +1,354 @@
+singleton
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#the-windows-and-linux-namespaces
+var _library = DynamicLibrary()
+
+func Ucrt() {
+    var opened = _library.load_file("ucrtbase.dll")
+    crash opened
+    _library.declarations["close_file"] = DynamicLibrary.FunctionDeclaration(
+        "_close",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["close_handle"] = DynamicLibrary.FunctionDeclaration(
+        "fclose",
+        [
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["copy_memory"] = DynamicLibrary.FunctionDeclaration(
+        "memcpy",
+        [
+            DynamicLibrary.Argument("destination", Buffer),
+            DynamicLibrary.Argument("source", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+        ],
+        Nothing,
+    )
+    _library.declarations["double_of_text"] = DynamicLibrary.FunctionDeclaration(
+        "strtod",
+        [
+            DynamicLibrary.Argument("text", DynamicLibrary.CString),
+            DynamicLibrary.Argument("end", DynamicLibrary.CPointer),
+        ],
+        Double,
+    )
+    _library.declarations["duplicate_file"] = DynamicLibrary.FunctionDeclaration(
+        "_dup2",
+        [
+            DynamicLibrary.Argument("source", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("target", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["error_number_into"] = DynamicLibrary.FunctionDeclaration(
+        "_get_errno",
+        [
+            DynamicLibrary.Argument("room", Buffer),
+        ],
+        Nothing,
+    )
+    _library.declarations["exit"] = DynamicLibrary.FunctionDeclaration(
+        "exit",
+        [
+            DynamicLibrary.Argument("code", DynamicLibrary.CInt),
+        ],
+        Nothing,
+    )
+    _library.declarations["float_of_text"] = DynamicLibrary.FunctionDeclaration(
+        "strtof",
+        [
+            DynamicLibrary.Argument("text", DynamicLibrary.CString),
+            DynamicLibrary.Argument("end", DynamicLibrary.CPointer),
+        ],
+        Float,
+    )
+    _library.declarations["is_a_terminal"] = DynamicLibrary.FunctionDeclaration(
+        "_isatty",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CBool,
+    )
+    _library.declarations["open_descriptor"] = DynamicLibrary.FunctionDeclaration(
+        "_open",
+        [
+            DynamicLibrary.Argument("path", DynamicLibrary.CString),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["open_file"] = DynamicLibrary.FunctionDeclaration(
+        "_wfopen",
+        [
+            DynamicLibrary.Argument("path", Buffer),
+            DynamicLibrary.Argument("mode", Buffer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["open_stream"] = DynamicLibrary.FunctionDeclaration(
+        "_fdopen",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("mode", DynamicLibrary.CString),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["read_bytes"] = DynamicLibrary.FunctionDeclaration(
+        "fread",
+        [
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+            DynamicLibrary.Argument("count", DynamicLibrary.CSize),
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CSize,
+    )
+    _library.declarations["read_text_line"] = DynamicLibrary.FunctionDeclaration(
+        "fgets",
+        [
+            DynamicLibrary.Argument("room", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("stream", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["remove_file"] = DynamicLibrary.FunctionDeclaration(
+        "_wremove",
+        [
+            DynamicLibrary.Argument("path", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["seek"] = DynamicLibrary.FunctionDeclaration(
+        "_fseeki64",
+        [
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("offset", Long),
+            DynamicLibrary.Argument("origin", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["set_error_number"] = DynamicLibrary.FunctionDeclaration(
+        "_set_errno",
+        [
+            DynamicLibrary.Argument("value", DynamicLibrary.CInt),
+        ],
+        Nothing,
+    )
+    _library.declarations["system"] = DynamicLibrary.FunctionDeclaration(
+        "_wsystem",
+        [
+            DynamicLibrary.Argument("command", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["tell"] = DynamicLibrary.FunctionDeclaration(
+        "_ftelli64",
+        [
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+        ],
+        Long,
+    )
+    _library.declarations["text_length"] = DynamicLibrary.FunctionDeclaration(
+        "strlen",
+        [
+            DynamicLibrary.Argument("text", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["write"] = DynamicLibrary.FunctionDeclaration(
+        "_write",
+        [
+            DynamicLibrary.Argument("stream", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("text", DynamicLibrary.CString),
+            DynamicLibrary.Argument("length", DynamicLibrary.CInt),
+        ],
+        Nothing,
+    )
+    _library.declarations["write_items"] = DynamicLibrary.FunctionDeclaration(
+        "fwrite",
+        [
+            DynamicLibrary.Argument("room", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+            DynamicLibrary.Argument("count", DynamicLibrary.CSize),
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+        ],
+        Long,
+    )
+    _library.declarations["write_text_items"] = DynamicLibrary.FunctionDeclaration(
+        "fwrite",
+        [
+            DynamicLibrary.Argument("text", DynamicLibrary.CString),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+            DynamicLibrary.Argument("count", DynamicLibrary.CSize),
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+        ],
+        Long,
+    )
+}
+
+func close_file(file: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["close_file"])
+    call.arguments["file"] = file
+    return call.call()
+}
+
+func close_handle(handle: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["close_handle"])
+    call.arguments["handle"] = handle
+    return call.call()
+}
+
+func copy_memory(destination: Buffer, source: Long, size: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["copy_memory"])
+    call.arguments["destination"] = destination
+    call.arguments["source"] = source
+    call.arguments["size"] = size
+    call.call()
+}
+
+func double_of_text(text: String, end: Long): Double {
+    var call = DynamicLibrary.Call(_library.declarations["double_of_text"])
+    call.arguments["text"] = text
+    call.arguments["end"] = end
+    return call.call()
+}
+
+func duplicate_file(source: Integer, target: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["duplicate_file"])
+    call.arguments["source"] = source
+    call.arguments["target"] = target
+    return call.call()
+}
+
+func error_number_into(room: Buffer) {
+    var call = DynamicLibrary.Call(_library.declarations["error_number_into"])
+    call.arguments["room"] = room
+    call.call()
+}
+
+func exit(code: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["exit"])
+    call.arguments["code"] = code
+    call.call()
+}
+
+func float_of_text(text: String, end: Long): Float {
+    var call = DynamicLibrary.Call(_library.declarations["float_of_text"])
+    call.arguments["text"] = text
+    call.arguments["end"] = end
+    return call.call()
+}
+
+func is_a_terminal(file: Integer): Boolean {
+    var call = DynamicLibrary.Call(_library.declarations["is_a_terminal"])
+    call.arguments["file"] = file
+    return call.call()
+}
+
+func open_descriptor(path: String, flags: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["open_descriptor"])
+    call.arguments["path"] = path
+    call.arguments["flags"] = flags
+    return call.call()
+}
+
+func open_file(path: Buffer, mode: Buffer): Long {
+    var call = DynamicLibrary.Call(_library.declarations["open_file"])
+    call.arguments["path"] = path
+    call.arguments["mode"] = mode
+    return call.call()
+}
+
+func open_stream(file: Integer, mode: String): Long {
+    var call = DynamicLibrary.Call(_library.declarations["open_stream"])
+    call.arguments["file"] = file
+    call.arguments["mode"] = mode
+    return call.call()
+}
+
+func read_bytes(room: DynamicLibrary.CBuffer, size: Long, count: Long, handle: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["read_bytes"])
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    call.arguments["count"] = count
+    call.arguments["handle"] = handle
+    return call.call()
+}
+
+func read_text_line(room: Buffer, size: Integer, stream: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["read_text_line"])
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    call.arguments["stream"] = stream
+    return call.call()
+}
+
+func remove_file(path: Buffer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["remove_file"])
+    call.arguments["path"] = path
+    return call.call()
+}
+
+func seek(handle: Long, offset: Long, origin: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["seek"])
+    call.arguments["handle"] = handle
+    call.arguments["offset"] = offset
+    call.arguments["origin"] = origin
+    return call.call()
+}
+
+func set_error_number(value: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["set_error_number"])
+    call.arguments["value"] = value
+    call.call()
+}
+
+func system(command: Buffer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["system"])
+    call.arguments["command"] = command
+    return call.call()
+}
+
+func tell(handle: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["tell"])
+    call.arguments["handle"] = handle
+    return call.call()
+}
+
+func text_length(text: Buffer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["text_length"])
+    call.arguments["text"] = text
+    return call.call()
+}
+
+func write(stream: Integer, text: String, length: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["write"])
+    call.arguments["stream"] = stream
+    call.arguments["text"] = text
+    call.arguments["length"] = length
+    call.call()
+}
+
+func write_items(room: Buffer, size: Long, count: Long, handle: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["write_items"])
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    call.arguments["count"] = count
+    call.arguments["handle"] = handle
+    return call.call()
+}
+
+func write_text_items(text: String, size: Long, count: Long, handle: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["write_text_items"])
+    call.arguments["text"] = text
+    call.arguments["size"] = size
+    call.arguments["count"] = count
+    call.arguments["handle"] = handle
+    return call.call()
+}

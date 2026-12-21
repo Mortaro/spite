@@ -1,0 +1,65 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
+var library = Linux.Kernel()
+var _input_file = 0
+var _newline = 10
+var _carriage_return = 13
+var _interrupted = -4
+var _terminal_settings: Long = 21505
+
+func read_line(): String? {
+    var line = Buffer(0)
+    var read_anything = false
+    var ended = false
+    while not ended {
+        var room = Buffer(1)
+        var one: Long = 1
+        var read = _read(_input_file, room, one)
+        if read == 1 {
+            read_anything = true
+            room._take_written(1)
+            line.append_buffer(room, 0, 1)
+            ended = _ends_with_byte(line, _newline)
+        } else if read != _interrupted {
+            ended = true
+        }
+    }
+    fallback read_anything
+    var length = line.count()
+    if _ends_with_byte(line, _newline) {
+        length = length - 1
+        line._take_written(length)
+    }
+    if _ends_with_byte(line, _carriage_return) {
+        length = length - 1
+    }
+    return line.read_string_at(0, length)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#how-text-looks
+func is_a_terminal(stream: Stream): Boolean {
+    var file = _file_of(stream)
+    var settings = Buffer(64)
+    var answered = library.control(file, _terminal_settings, settings)
+    return answered == 0
+}
+
+func _turn_on_escape_codes(_stream: Console.Stream): Boolean {
+    return true
+}
+
+func _ends_with_byte(bytes: Buffer, wanted: Integer): Boolean {
+    var count = bytes.count()
+    fallback count != 0
+    var last = bytes[count - 1]
+    crash last
+    var code: Integer = last
+    return code == wanted
+}
+
+func _write(stream: Integer, text: String, length: Integer) {
+    library.write(stream, text, length)
+}
+
+func _read(file: Integer, room: Buffer, size: Long): Long {
+    return library.read(file, room, size)
+}

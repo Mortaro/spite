@@ -1,0 +1,755 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-list
+
+generic $element_type
+
+var _buffer = Buffer(0)
+var _length = 0
+var _capacity = 0
+var _observer = Observer<ListChange<$element_type>>()
+
+func count(): Integer {
+    return _length
+}
+
+func is_empty(): Boolean {
+    return _length == 0
+}
+
+func append(value: $element_type) {
+    var change = ListChange<$element_type>('appended', _length, value)
+    _write_value(_length, value)
+    _length = _length + 1
+    _observer.notify(change)
+}
+
+func prepend(value: $element_type) {
+    insert(0, value)
+}
+
+func insert(index: Integer, value: $element_type) {
+    var at = index.clamp(0, _length)
+    var change = ListChange<$element_type>('inserted', at, value)
+    if at == _length {
+        _write_value(_length, value)
+        _length = _length + 1
+        _observer.notify(change)
+        return
+    }
+    var final_item = _read_value(_length - 1)
+    _write_value(_length, final_item)
+    _move_values_up(at, _length - 1 - at)
+    _write_value(at, value)
+    _length = _length + 1
+    _observer.notify(change)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/collections.md#a-list-tells-its-changes
+func subscribe(function: Spite.Function<ListChange<$element_type>, Nothing>) {
+    _observer.subscribe(function)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/collections.md#a-list-tells-its-changes
+func unsubscribe(function: Spite.Function<ListChange<$element_type>, Nothing>) {
+    _observer.unsubscribe(function)
+}
+
+func get_at(index: Integer): $element_type? {
+    if index >= 0 and index < _length {
+        return _read_value(index)
+    }
+    return null
+}
+
+func set_at(index: Integer, value: $element_type) {
+    crash index >= 0 and index < _length
+    var change = ListChange<$element_type>('set', index, value)
+    _write_value(index, value)
+    _observer.notify(change)
+}
+
+func remove_at(index: Integer) {
+    crash index >= 0 and index < _length
+    var removed = _read_value(index)
+    var change = ListChange<$element_type>('removed', index, removed)
+    _move_values(index + 1, index, _length - index - 1)
+    _shrink_to(_length - 1)
+    _observer.notify(change)
+}
+
+func remove(value: $element_type) {
+    var found = index_of(value)
+    fallback found
+    remove_at(found)
+}
+
+func remove_last(): $element_type? {
+    if _length > 0 {
+        var back = _read_value(_length - 1)
+        _shrink_to(_length - 1)
+        var change = ListChange<$element_type>('removed', _length, back)
+        _observer.notify(change)
+        return back
+    }
+    return null
+}
+
+func remove_first(): $element_type? {
+    if _length > 0 {
+        var front = _read_value(0)
+        remove_at(0)
+        return front
+    }
+    return null
+}
+
+func first(): $element_type? {
+    if _length > 0 {
+        return _read_value(0)
+    }
+    return null
+}
+
+func last(): $element_type? {
+    if _length > 0 {
+        return _read_value(_length - 1)
+    }
+    return null
+}
+
+func clear() {
+    _shrink_to(0)
+    var change = ListChange<$element_type>('cleared', 0, null)
+    _observer.notify(change)
+}
+
+func contains(value: $element_type): Boolean {
+    var index = 0
+    while index < _length {
+        var held = _read_value(index)
+        if held == value {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func index_of(value: $element_type): Integer? {
+    var index = 0
+    while index < _length {
+        var held = _read_value(index)
+        if held == value {
+            return index
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func join(separator: String): String {
+    var joined = String()
+    var index = 0
+    while index < _length {
+        if index > 0 {
+            joined._append_text(separator)
+        }
+        var held = _read_value(index)
+        if $element_type == String {
+            joined._append_text(held)
+        } else {
+            var written = _written(held)
+            joined._append_text(written)
+        }
+        index = index + 1
+    }
+    return joined
+}
+
+func copy(): List<$element_type> {
+    var copied = List<$element_type>()
+    var index = 0
+    while index < _length {
+        var held = _read_value(index)
+        copied.append(held)
+        index = index + 1
+    }
+    return copied
+}
+
+func each(callback: Spite.Function<$element_type, Nothing>) {
+    var index = 0
+    while index < _length {
+        var held = _read_value(index)
+        callback(held)
+        index = index + 1
+    }
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/collections.md#passing-a-function-for-each-element
+func each_with_index(callback: Spite.Function<$element_type, Integer, Nothing>) {
+    var index = 0
+    while index < _length {
+        var held = _read_value(index)
+        callback(held, index)
+        index = index + 1
+    }
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/collections.md#passing-a-function-for-each-element
+func map(function: Spite.Function<$element_type, $answer_type>): List<$answer_type>
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/collections.md#passing-a-function-for-each-element
+func map_with_index(function: Spite.Function<$element_type, Integer, $answer_type>): List<$answer_type>
+
+func deep_copy(): List<$element_type> {
+    var copied = List<$element_type>()
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        var item_copy = _deep_copied(item)
+        copied.append(item_copy)
+        index = index + 1
+    }
+    return copied
+}
+
+func filter(test: Spite.Function<$element_type, Boolean>): List<$element_type> {
+    var filtered = List<$element_type>()
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        if test(item) {
+            filtered.append(item)
+        }
+        index = index + 1
+    }
+    return filtered
+}
+
+func remove_where(test: Spite.Function<$element_type, Boolean>) {
+    var kept = 0
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        if not test(item) {
+            _write_value(kept, item)
+            kept = kept + 1
+        }
+        index = index + 1
+    }
+    _shrink_to(kept)
+    var change = ListChange<$element_type>('rewritten', 0, null)
+    _observer.notify(change)
+}
+
+func count_where(test: Spite.Function<$element_type, Boolean>): Integer {
+    var counted = 0
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        if test(item) {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    return counted
+}
+
+func any(test: Spite.Function<$element_type, Boolean>): Boolean {
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        if test(item) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func all(test: Spite.Function<$element_type, Boolean>): Boolean {
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        fallback test(item)
+        index = index + 1
+    }
+    return true
+}
+
+func find(test: Spite.Function<$element_type, Boolean>): $element_type? {
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        if test(item) {
+            return item
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/collections.md#sum-adds-the-members-up
+func sum(): $element_type? {
+    fallback _length != 0
+    var total = _read_value(0)
+    var index = 1
+    while index < _length {
+        var item = _read_value(index)
+        total = total + item
+        index = index + 1
+    }
+    return total
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/collections.md#passing-a-function-for-each-element
+func sum_by(measure: Spite.Function<$element_type, Number>): Number
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/collections.md#passing-a-function-for-each-element
+func sort_by(measure: Spite.Function<$element_type, Number>): List<$element_type> {
+    fallback _length != 0
+    var leading = _read_value(0)
+    var leading_key = measure(leading)
+    var keys = [leading_key]
+    keys.clear()
+    var order = List<Integer>()
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        var key = measure(item)
+        keys.append(key)
+        order.append(index)
+        index = index + 1
+    }
+    var spare = order.copy()
+    var width = 1
+    while width < _length {
+        var start = 0
+        while start < _length {
+            var middle = start + width
+            var end = start + width * 2
+            if middle > _length {
+                middle = _length
+            }
+            if end > _length {
+                end = _length
+            }
+            var left = start
+            var right = middle
+            var place = start
+            while place < end {
+                var takes_left = left < middle
+                if takes_left and right < end {
+                    var left_index = order[left]
+                    var right_index = order[right]
+                    crash left_index
+                    crash right_index
+                    var left_key = keys[left_index]
+                    var right_key = keys[right_index]
+                    crash left_key
+                    crash right_key
+                    takes_left = not right_key < left_key
+                }
+                if takes_left {
+                    var taken_left = order[left]
+                    crash taken_left
+                    spare[place] = taken_left
+                    left = left + 1
+                } else {
+                    var taken_right = order[right]
+                    crash taken_right
+                    spare[place] = taken_right
+                    right = right + 1
+                }
+                place = place + 1
+            }
+            start = end
+        }
+        var swapped = order
+        order = spare
+        spare = swapped
+        width = width * 2
+    }
+    var sorted = List<$element_type>()
+    index = 0
+    while index < _length {
+        var at = order[index]
+        crash at
+        var item = _read_value(at)
+        sorted.append(item)
+        index = index + 1
+    }
+    return sorted
+}
+
+func reverse() {
+    var low = 0
+    var high = _length - 1
+    while low < high {
+        var front = _read_value(low)
+        var second = _read_value(high)
+        _write_value(low, second)
+        _write_value(high, front)
+        low = low + 1
+        high = high - 1
+    }
+    var change = ListChange<$element_type>('rewritten', 0, null)
+    _observer.notify(change)
+}
+
+func swap(first_index: Integer, second_index: Integer) {
+    fallback first_index >= 0 and first_index < _length and second_index >= 0 and second_index < _length
+    var front = _read_value(first_index)
+    var second = _read_value(second_index)
+    _write_value(first_index, second)
+    _write_value(second_index, front)
+    var first_change = ListChange<$element_type>('set', first_index, second)
+    _observer.notify(first_change)
+    var second_change = ListChange<$element_type>('set', second_index, front)
+    _observer.notify(second_change)
+}
+
+func truncate(kept_count: Integer) {
+    if kept_count >= 0 and kept_count < _length {
+        _shrink_to(kept_count)
+        var change = ListChange<$element_type>('rewritten', kept_count, null)
+        _observer.notify(change)
+    }
+}
+
+func remove_swapping(index: Integer) {
+    crash index >= 0 and index < _length
+    var back = _read_value(_length - 1)
+    _write_value(index, back)
+    _shrink_to(_length - 1)
+    var moved = ListChange<$element_type>('set', index, back)
+    _observer.notify(moved)
+    var removed = ListChange<$element_type>('removed', _length, null)
+    _observer.notify(removed)
+}
+
+func filter_member(member: Spite.AttributeDeclaration): List<$element_type> {
+    var filtered = List<$element_type>()
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        if item.attributes[member].value {
+            filtered.append(item)
+        }
+        index = index + 1
+    }
+    return filtered
+}
+
+func remove_where_member(member: Spite.AttributeDeclaration) {
+    var kept = 0
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        if not item.attributes[member].value {
+            _write_value(kept, item)
+            kept = kept + 1
+        }
+        index = index + 1
+    }
+    _shrink_to(kept)
+    var change = ListChange<$element_type>('rewritten', 0, null)
+    _observer.notify(change)
+}
+
+func count_member(member: Spite.AttributeDeclaration): Integer {
+    var counted = 0
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        if item.attributes[member].value {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    return counted
+}
+
+func any_member(member: Spite.AttributeDeclaration): Boolean {
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        if item.attributes[member].value {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func all_member(member: Spite.AttributeDeclaration): Boolean {
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        fallback item.attributes[member].value
+        index = index + 1
+    }
+    return true
+}
+
+func sum_member(member: Spite.AttributeDeclaration): member.class {
+    var total: member.class = 0
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        total = total + item.attributes[member].value
+        index = index + 1
+    }
+    return total
+}
+
+func each_member(member: Spite.AttributeDeclaration) {
+    _each_range_member(member, 0, _length)
+}
+
+func map_members(member: Spite.AttributeDeclaration): List<member.class> {
+    var mapped = List<member.class>()
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        var value = item.attributes[member].value
+        mapped.append(value)
+        index = index + 1
+    }
+    return mapped
+}
+
+func find_by_member(member: Spite.AttributeDeclaration, value: member.class): $element_type? {
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        if item.attributes[member].value == value {
+            return item
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func find_index_by_member(member: Spite.AttributeDeclaration, value: member.class): Integer? {
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        if item.attributes[member].value == value {
+            return index
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func sort_by_member(member: Spite.AttributeDeclaration): List<$element_type> {
+    var keys = List<member.class>()
+    var order = List<Integer>()
+    var index = 0
+    while index < _length {
+        var item = _read_value(index)
+        var key = item.attributes[member].value
+        keys.append(key)
+        order.append(index)
+        index = index + 1
+    }
+    var spare = order.copy()
+    var width = 1
+    while width < _length {
+        var start = 0
+        while start < _length {
+            var middle = start + width
+            var end = start + width * 2
+            if middle > _length {
+                middle = _length
+            }
+            if end > _length {
+                end = _length
+            }
+            var left = start
+            var right = middle
+            var place = start
+            while place < end {
+                var takes_left = left < middle
+                if takes_left and right < end {
+                    var left_index = order[left]
+                    var right_index = order[right]
+                    crash left_index
+                    crash right_index
+                    var left_key = keys[left_index]
+                    var right_key = keys[right_index]
+                    crash left_key
+                    crash right_key
+                    takes_left = not right_key < left_key
+                }
+                if takes_left {
+                    var taken_left = order[left]
+                    crash taken_left
+                    spare[place] = taken_left
+                    left = left + 1
+                } else {
+                    var taken_right = order[right]
+                    crash taken_right
+                    spare[place] = taken_right
+                    right = right + 1
+                }
+                place = place + 1
+            }
+            start = end
+        }
+        var swapped = order
+        order = spare
+        spare = swapped
+        width = width * 2
+    }
+    var sorted = List<$element_type>()
+    index = 0
+    while index < _length {
+        var at = order[index]
+        crash at
+        var item = _read_value(at)
+        sorted.append(item)
+        index = index + 1
+    }
+    return sorted
+}
+
+func to_debug(): String {
+    var shown = List<String>()
+    var index = 0
+    while index < _length {
+        var held = _read_value(index)
+        var debugged = _debugged(held)
+        shown.append(debugged)
+        index = index + 1
+    }
+    var joined = shown.join(", ")
+    return "[{joined}]"
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
+func to_json(): String {
+    var written = List<String>()
+    var index = 0
+    while index < _length {
+        var held = _read_value(index)
+        var held_json = _json_of(held)
+        written.append(held_json)
+        index = index + 1
+    }
+    var joined = written.join(",")
+    return "[{joined}]"
+}
+
+func _read_value(index: Integer): $element_type
+
+func _write_value(index: Integer, value: $element_type)
+
+func _forget_value(index: Integer)
+
+func _shrink_to(kept_count: Integer) {
+    var index = kept_count
+    while index < _length {
+        _forget_value(index)
+        index = index + 1
+    }
+    _length = kept_count
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-list
+func _has_equal_items(other: List<$element_type>): Boolean {
+    fallback _length == other._length
+    var index = 0
+    while index < _length {
+        var mine = _read_value(index)
+        var theirs = other._read_value(index)
+        fallback mine == theirs
+        index = index + 1
+    }
+    return true
+}
+
+func _move_values_up(from: Integer, wanted: Integer) {
+    var index = wanted - 1
+    while index >= 0 {
+        var held = _read_value(from + index)
+        _write_value(from + index + 1, held)
+        index = index - 1
+    }
+}
+
+func _move_values(from: Integer, to: Integer, wanted: Integer) {
+    var index = 0
+    while index < wanted {
+        var held = _read_value(from + index)
+        _write_value(to + index, held)
+        index = index + 1
+    }
+}
+
+func _each_range_member(member: Spite.AttributeDeclaration, start: Integer, end: Integer) {
+    var index = start
+    while index < end {
+        var item = _read_value(index)
+        item.attributes[member].value
+        index = index + 1
+    }
+}
+
+func _json_of(held: $element_type): String {
+    if $element_type == Null {
+        return _json_or_null(held)
+    }
+    return held.to_json()
+}
+
+func _json_or_null(held: $element_type): String {
+    if $element_type.value_type == Boolean {
+        return _flag_text(held)
+    } else if held {
+        return held.to_json()
+    }
+    return "null"
+}
+
+func _debugged(held: $element_type): String {
+    if $element_type == Null {
+        return _debugged_or_null(held)
+    }
+    return held.to_debug()
+}
+
+func _debugged_or_null(held: $element_type): String {
+    if $element_type.value_type == Boolean {
+        return _flag_text(held)
+    } else if held {
+        return held.to_debug()
+    }
+    return "null"
+}
+
+func _written(held: $element_type): String {
+    if $element_type == Null {
+        return _written_or_null(held)
+    }
+    return held.to_string()
+}
+
+func _written_or_null(held: $element_type): String {
+    if $element_type.value_type == Boolean {
+        return _flag_text(held)
+    } else if held {
+        return held.to_string()
+    }
+    return "null"
+}
+
+func _flag_text(flag: $element_type): String {
+    if flag == true {
+        return "true"
+    } else if flag == false {
+        return "false"
+    }
+    return "null"
+}

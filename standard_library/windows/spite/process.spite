@@ -1,0 +1,526 @@
+var kernel = Windows.Kernel32()
+var _pipe_size = 1048576
+var _chunk_size = 65536
+var _pause_milliseconds = 10
+var _startup_size = 104
+var _information_size = 24
+var _security_size = 24
+var _limit_size = 144
+var _kills_on_close = 8192
+var _extended_limits = 9
+var _starts_suspended = 4
+var _uses_standard_handles = 256
+var _inherits_handle = 1
+var _same_access = 2
+var _standard_input = -10
+var _standard_error = -12
+var _finished_waiting = 0
+var _alone_without_a_window = 134218240
+
+func run_attached(): Integer? {
+    if _has_volumes() {
+        fallback _runs_on_the_disk()
+    }
+    var command_text = _command_line()
+    var shell_line = "cmd.exe /c {command_text}"
+    var child = _attached_child(shell_line)
+    fallback child != 0
+    _wait_for_object(child, -1)
+    var answer = _zeroed(4)
+    var asked = _exit_code_of_process(child, answer)
+    _close_handle(child)
+    fallback asked != 0
+    return answer.read_integer_little_endian_at(0)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#run-a-process
+func start(): Boolean {
+    if _has_volumes() {
+        fallback _runs_on_the_disk()
+    }
+    var command_text = _command_line()
+    var shell_line = "cmd.exe /c {command_text} >nul 2>&1 <nul"
+    var wide_line = shell_line._to_wide()
+    var startup = _zeroed(_startup_size)
+    startup.write_integer_little_endian_at(0, _startup_size)
+    var information = _zeroed(_information_size)
+    var no_value: Long = 0
+    var made = _create_process(
+        no_value,
+        wide_line,
+        no_value,
+        no_value,
+        0,
+        _alone_without_a_window,
+        no_value,
+        no_value,
+        startup,
+        information,
+    )
+    fallback made != 0
+    var child = _first_handle(information)
+    var first_thread = _second_handle(information)
+    _close_handle(first_thread)
+    _close_handle(child)
+    return true
+}
+
+func _attached_child(line: String): Long {
+    var wide_line = line._to_wide()
+    var startup = _zeroed(_startup_size)
+    startup.write_integer_little_endian_at(0, _startup_size)
+    var information = _zeroed(_information_size)
+    var no_value: Long = 0
+    var made = _create_process(
+        no_value,
+        wide_line,
+        no_value,
+        no_value,
+        1,
+        0,
+        no_value,
+        no_value,
+        startup,
+        information,
+    )
+    fallback made != 0
+    var child = _first_handle(information)
+    var first_thread = _second_handle(information)
+    _close_handle(first_thread)
+    return child
+}
+
+func _run_child(line: String): Integer? {
+    var output_ends = _pipe_ends()
+    fallback output_ends
+    var output_reading = _first_handle(output_ends)
+    var output_writing = _second_handle(output_ends)
+    var errors_reading: Long = 0
+    var errors_writing: Long = 0
+    if keeps_errors_apart {
+        var errors_ends = _pipe_ends()
+        if not errors_ends {
+            _close_handle(output_reading)
+            _close_handle(output_writing)
+            return null
+        }
+        errors_reading = _first_handle(errors_ends)
+        errors_writing = _second_handle(errors_ends)
+    } else {
+        errors_writing = _inherited_standard_handle(_standard_error)
+    }
+    var input_reading = _inherited_standard_handle(_standard_input)
+    var startup = _zeroed(_startup_size)
+    startup.write_integer_little_endian_at(0, _startup_size)
+    startup.write_integer_little_endian_at(60, _uses_standard_handles)
+    startup.write_long_little_endian_at(80, input_reading)
+    startup.write_long_little_endian_at(88, output_writing)
+    startup.write_long_little_endian_at(96, errors_writing)
+    var information = _zeroed(_information_size)
+    var creation = 0
+    if time_limit {
+        creation = _starts_suspended
+    }
+    var shell_line = "cmd.exe /c {line}"
+    var wide_line = shell_line._to_wide()
+    var no_value: Long = 0
+    var made = _create_process(
+        no_value,
+        wide_line,
+        no_value,
+        no_value,
+        1,
+        creation,
+        no_value,
+        no_value,
+        startup,
+        information,
+    )
+    _close_if_open(output_writing)
+    _close_if_open(errors_writing)
+    _close_if_open(input_reading)
+    if made == 0 {
+        _close_handle(output_reading)
+        _close_if_open(errors_reading)
+        return null
+    }
+    var child = _first_handle(information)
+    var first_thread = _second_handle(information)
+    var job = _job_for(child, first_thread)
+    _close_handle(first_thread)
+    if time_limit and job == 0 {
+        _terminate_process(child, 1)
+        _wait_for_object(child, -1)
+        _close_handle(child)
+        _close_handle(output_reading)
+        _close_if_open(errors_reading)
+        return null
+    }
+    var code = _read_until_finished(child, job, output_reading, errors_reading)
+    _close_handle(child)
+    _close_handle(output_reading)
+    _close_if_open(errors_reading)
+    _close_if_open(job)
+    return code
+}
+
+func _read_until_finished(child: Long, job: Long, output_reading: Long, errors_reading: Long): Integer? {
+    var output_bytes = Buffer(0)
+    var errors_bytes = Buffer(0)
+    var started = _tick_count()
+    var output_open = true
+    var errors_open = errors_reading != 0
+    var finished = false
+    while not finished {
+        var read_any = false
+        if output_open {
+            var output_got = _read_what_waits(output_reading, output_bytes)
+            output_open = output_got >= 0
+            read_any = output_got > 0
+        }
+        if errors_open {
+            var errors_got = _read_what_waits(errors_reading, errors_bytes)
+            errors_open = errors_got >= 0
+            read_any = read_any or errors_got > 0
+        }
+        var waited = _wait_for_single_object(child, 0)
+        var child_ended = waited == _finished_waiting
+        finished = child_ended and not output_open and not errors_open
+        if not finished and not read_any {
+            if _is_past_the_limit(started) {
+                _terminate_job_object(job, 1)
+                _wait_for_object(child, -1)
+                _keep_what_was_read(output_bytes, errors_bytes, errors_reading)
+                _was_stopped = true
+                return null
+            }
+            if child_ended {
+                _sleep(_pause_milliseconds)
+            } else {
+                _wait_for_object(child, _pause_milliseconds)
+            }
+        }
+    }
+    _keep_what_was_read(output_bytes, errors_bytes, errors_reading)
+    var answer = _zeroed(4)
+    var asked = _exit_code_of_process(child, answer)
+    crash asked != 0
+    var code = answer.read_integer_little_endian_at(0)
+    crash code
+    return code
+}
+
+func _keep_what_was_read(output_bytes: Buffer, errors_bytes: Buffer, errors_reading: Long) {
+    _output = output_bytes
+    if errors_reading != 0 {
+        _errors = errors_bytes
+    }
+}
+
+func _is_past_the_limit(started: Long): Boolean {
+    fallback time_limit
+    var now = _tick_count()
+    var limit = time_limit.total('milliseconds')
+    return now - started >= limit
+}
+
+func _read_what_waits(handle: Long, into: Buffer): Integer {
+    var waiting = _zeroed(4)
+    var no_value: Long = 0
+    var peeked = _peek_named_pipe(handle, no_value, 0, no_value, waiting, no_value)
+    if peeked == 0 {
+        return -1
+    }
+    var waiting_count = waiting.read_integer_little_endian_at(0)
+    crash waiting_count
+    fallback waiting_count != 0
+    var wanted = waiting_count
+    if wanted > _chunk_size {
+        wanted = _chunk_size
+    }
+    var chunk = Buffer(wanted)
+    var got = _zeroed(4)
+    var read = _read_file(handle, chunk, wanted, got, no_value)
+    if read == 0 {
+        return -1
+    }
+    var got_count = got.read_integer_little_endian_at(0)
+    crash got_count
+    chunk._take_written(got_count)
+    into.append_buffer(chunk, 0, got_count)
+    return got_count
+}
+
+func _job_for(child: Long, first_thread: Long): Long {
+    if not time_limit {
+        _resume_thread(first_thread)
+        return 0
+    }
+    var no_value: Long = 0
+    var job = _create_job_object(no_value, no_value)
+    fallback job != 0
+    var limits = _zeroed(_limit_size)
+    limits.write_integer_little_endian_at(16, _kills_on_close)
+    _set_information_job_object(job, _extended_limits, limits, _limit_size)
+    var assigned = _assign_process_to_job_object(job, child)
+    if assigned == 0 {
+        _close_handle(job)
+        return 0
+    }
+    _resume_thread(first_thread)
+    return job
+}
+
+func _pipe_ends(): Buffer? {
+    var security = _zeroed(_security_size)
+    security.write_integer_little_endian_at(0, _security_size)
+    security.write_integer_little_endian_at(16, 1)
+    var reading = _zeroed(8)
+    var writing = _zeroed(8)
+    var made = _create_pipe(reading, writing, security, _pipe_size)
+    fallback made != 0
+    var reading_handle = _first_handle(reading)
+    var writing_handle = _first_handle(writing)
+    _set_handle_information(reading_handle, _inherits_handle, 0)
+    var ends = _zeroed(16)
+    ends.write_long_little_endian_at(0, reading_handle)
+    ends.write_long_little_endian_at(8, writing_handle)
+    return ends
+}
+
+func _first_handle(room: Buffer): Long {
+    var handle = room.read_long_little_endian_at(0)
+    crash handle
+    return handle
+}
+
+func _second_handle(room: Buffer): Long {
+    var handle = room.read_long_little_endian_at(8)
+    crash handle
+    return handle
+}
+
+func _inherited_standard_handle(which: Integer): Long {
+    var handle = _standard_handle(which)
+    fallback handle != 0 and handle != -1
+    var this_process: Long = -1
+    var copied = _zeroed(8)
+    var duplicated = _duplicate_handle(this_process, handle, this_process, copied, 0, 1, _same_access)
+    fallback duplicated != 0
+    return _first_handle(copied)
+}
+
+func _close_if_open(handle: Long) {
+    if handle != 0 {
+        _close_handle(handle)
+    }
+}
+
+func _zeroed(size: Integer): Buffer {
+    var room = Buffer(size)
+    var index = 0
+    while index < size {
+        room.append(0)
+        index = index + 1
+    }
+    return room
+}
+
+func _system_spelling(path: String): String {
+    return path.replace("/", "\\")
+}
+
+func _shell_line(line: String): String {
+    if line.starts_with("\"") {
+        return "\"{line}\""
+    }
+    return line
+}
+
+func _change_directory(folder: String): String {
+    var windows_folder = folder.replace("/", "\\")
+    return "cd /d \"{windows_folder}\""
+}
+
+func _set_variable(name: String, value: String): String {
+    return "set \"{name}={value}\""
+}
+
+func _quoted_argument(argument: String): String {
+    if not argument.is_empty() and not _needs_quotes(argument) {
+        return argument
+    }
+    var equals = argument.index_of("=")
+    if equals {
+        var key = argument.slice(0, equals)
+        crash key
+        if equals > 0 and not _needs_quotes(key) {
+            var argument_length = argument.length()
+            var value = argument.slice(equals + 1, argument_length)
+            crash value
+            var quoted_value = _quoted_text(value)
+            return "{key}={quoted_value}"
+        }
+    }
+    return _quoted_text(argument)
+}
+
+func _needs_quotes(text: String): Boolean {
+    var index = 0
+    var special = " \t\n\"&|<>^"
+    while index < text.length() {
+        var character_rune = text[index]
+        crash character_rune
+        var character = character_rune.to_string()
+        if special.contains(character) {
+            return true
+        }
+        index = index + character.length()
+    }
+    return false
+}
+
+func _quoted_text(text: String): String {
+    var quoted = "\""
+    var backslashes = 0
+    var index = 0
+    while index < text.length() {
+        var character_rune = text[index]
+        crash character_rune
+        var character = character_rune.to_string()
+        if character == "\\" {
+            backslashes = backslashes + 1
+        } else {
+            var is_quote = character == "\""
+            var escaped = _escaped_backslashes(backslashes, is_quote)
+            if is_quote {
+                escaped = "{escaped}\\"
+            }
+            quoted = "{quoted}{escaped}{character}"
+            backslashes = 0
+        }
+        index = index + character.length()
+    }
+    var closing = _escaped_backslashes(backslashes, true)
+    return "{quoted}{closing}\""
+}
+
+func _escaped_backslashes(count: Integer, before_quote: Boolean): String {
+    var written = count
+    if before_quote {
+        written = count * 2
+    }
+    var escaped = ""
+    var index = 0
+    while index < written {
+        escaped = "{escaped}\\"
+        index = index + 1
+    }
+    return escaped
+}
+
+func _close_handle(handle: Long) {
+    kernel.close_handle(handle)
+}
+
+func _create_process(
+    application: Long,
+    command_line: Buffer,
+    process_security: Long,
+    thread_security: Long,
+    inherits_handles: Integer,
+    flags: Integer,
+    environment: Long,
+    directory: Long,
+    startup: Buffer,
+    information: Buffer,
+): Integer {
+    return kernel.create_process(
+        application,
+        command_line,
+        process_security,
+        thread_security,
+        inherits_handles,
+        flags,
+        environment,
+        directory,
+        startup,
+        information,
+    )
+}
+
+func _terminate_process(process: Long, exit_code: Integer) {
+    kernel.end_process(process, exit_code)
+}
+
+func _wait_for_single_object(handle: Long, milliseconds: Integer): Integer {
+    return kernel.wait_for_single_object(handle, milliseconds)
+}
+
+func _tick_count(): Long {
+    return kernel.tick_count()
+}
+
+func _terminate_job_object(job: Long, exit_code: Integer) {
+    kernel.terminate_job(job, exit_code)
+}
+
+func _sleep(milliseconds: Integer) {
+    kernel.sleep(milliseconds)
+}
+
+func _exit_code_of_process(process: Long, exit_code: Buffer): Integer {
+    return kernel.process_exit_code(process, exit_code)
+}
+
+func _peek_named_pipe(pipe: Long, buffer: Long, size: Integer, read: Long, available: Buffer, left: Long): Integer {
+    return kernel.peek_named_pipe(pipe, buffer, size, read, available, left)
+}
+
+func _read_file(handle: Long, room: Buffer, size: Integer, read: Buffer, overlapped: Long): Integer {
+    return kernel.read_file(handle, room, size, read, overlapped)
+}
+
+func _resume_thread(thread: Long) {
+    kernel.resume_thread(thread)
+}
+
+func _create_job_object(security: Long, name: Long): Long {
+    return kernel.create_job(security, name)
+}
+
+func _set_information_job_object(job: Long, kind: Integer, information: Buffer, size: Integer) {
+    kernel.set_job_information(job, kind, information, size)
+}
+
+func _assign_process_to_job_object(job: Long, process: Long): Integer {
+    return kernel.assign_process_to_job(job, process)
+}
+
+func _create_pipe(reading: Buffer, writing: Buffer, security: Buffer, size: Integer): Integer {
+    return kernel.create_pipe(reading, writing, security, size)
+}
+
+func _set_handle_information(handle: Long, mask: Integer, flags: Integer) {
+    kernel.set_handle_information(handle, mask, flags)
+}
+
+func _standard_handle(kind: Integer): Long {
+    return kernel.standard_handle(kind)
+}
+
+func _duplicate_handle(
+    source_process: Long,
+    source: Long,
+    target_process: Long,
+    target: Buffer,
+    access: Integer,
+    inherits: Integer,
+    options: Integer,
+): Integer {
+    return kernel.duplicate_handle(source_process, source, target_process, target, access, inherits, options)
+}
+
+func _wait_for_object(handle: Long, milliseconds: Integer) {
+    kernel.wait_for_object(handle, milliseconds)
+}

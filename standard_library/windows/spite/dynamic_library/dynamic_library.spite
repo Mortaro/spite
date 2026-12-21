@@ -1,0 +1,109 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#what-a-library-exports
+var _exports: List<DynamicLibrary.Export>? = null
+var _read_from: Long = 0
+var _headers_through_the_export_directory = 144
+var _export_directory_place = 136
+var _export_directory_size_place = 140
+
+func get_exports(): List<DynamicLibrary.Export> {
+    var known = _exports
+    if known and _read_from == handle {
+        return known
+    }
+    var found = _exports_in_the_image()
+    _exports = found
+    _read_from = handle
+    return found
+}
+
+func _exports_in_the_image(): List<DynamicLibrary.Export> {
+    var found = List<DynamicLibrary.Export>()
+    if handle == 0 {
+        return found
+    }
+    var start = _bytes_at(handle, 64)
+    var headers_at = start.read_integer_little_endian_at(60)
+    crash headers_at
+    var headers = _bytes_at(handle + headers_at, _headers_through_the_export_directory)
+    var directory_at = headers.read_integer_little_endian_at(_export_directory_place)
+    var directory_size = headers.read_integer_little_endian_at(_export_directory_size_place)
+    crash directory_at and directory_size
+    if directory_at == 0 {
+        return found
+    }
+    var directory = _bytes_at(handle + directory_at, 40)
+    var function_count = directory.read_integer_little_endian_at(20)
+    var name_count = directory.read_integer_little_endian_at(24)
+    var functions_at = directory.read_integer_little_endian_at(28)
+    var names_at = directory.read_integer_little_endian_at(32)
+    var ordinals_at = directory.read_integer_little_endian_at(36)
+    crash function_count and name_count and functions_at and names_at and ordinals_at
+    var addresses = _bytes_at(handle + functions_at, function_count * 4)
+    var names = _bytes_at(handle + names_at, name_count * 4)
+    var ordinals = _bytes_at(handle + ordinals_at, name_count * 2)
+    var index = 0
+    while index < name_count {
+        var name_place = names.read_integer_little_endian_at(index * 4)
+        var ordinal = ordinals.read_unsigned_short_little_endian_at(index * 2)
+        crash name_place and ordinal
+        var function_place = addresses.read_integer_little_endian_at(ordinal * 4)
+        crash function_place
+        var name = _text_at(handle + name_place)
+        var address = handle + function_place
+        var is_forwarded = function_place >= directory_at and function_place < directory_at + directory_size
+        if is_forwarded {
+            address = _forwarded_address(name)
+        }
+        var export = DynamicLibrary.Export(name, address)
+        found.append(export)
+        index = index + 1
+    }
+    return found
+}
+
+func _text_at(address: Long): String {
+    var most = 4096
+    var bytes = _bytes_at(address, most)
+    var length = 0
+    var byte = bytes[0]
+    while byte and byte != 0 and length < most {
+        length = length + 1
+        byte = bytes[length]
+    }
+    var read = bytes.read_buffer_at(0, length)
+    crash read
+    var text = read.read_string_at(0, length)
+    crash text
+    return text
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#memory-c-hands-out
+func _bytes_at(address: Long, size: Integer): Buffer {
+    var pointer: DynamicLibrary.CPointer = address
+    var memory: DynamicLibrary.CMemory = pointer
+    memory.size = size
+    var bytes: Buffer? = memory
+    crash bytes
+    return bytes
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#what-a-library-exports
+func _forwarded_address(name: String): Long {
+    var system = DynamicLibrary()
+    var opened = system.load_file("kernel32.dll")
+    fallback opened
+    system.declarations["procedure_address"] = DynamicLibrary.FunctionDeclaration(
+        "GetProcAddress",
+        [
+            DynamicLibrary.Argument("module", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("name", DynamicLibrary.CString),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    var declared = system.declarations["procedure_address"]
+    fallback declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["module"] = handle
+    call.arguments["name"] = name
+    return call.call()
+}

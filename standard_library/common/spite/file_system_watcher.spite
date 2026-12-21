@@ -1,0 +1,89 @@
+union Target {
+    Directory
+    File
+}
+
+var clock = Clock()
+
+var pending = List<String>()
+var last_change = Duration(0, 'nanoseconds')
+
+var _quiet_time = Duration(100, 'milliseconds')
+
+func watch_for_changes(target: Target): Boolean {
+    var target_path: Path? = target.path
+    crash target_path
+    if _has_volumes() {
+        fallback not target_path.is_on_a_volume
+    }
+    switch target {
+        Directory: return _watch_folder(target_path)
+        File: return _watch_file(target_path)
+    }
+}
+
+func changes(): List<String> {
+    _collect()
+    var changed = List<String>()
+    if not pending.is_empty() and _is_quiet() {
+        changed = pending
+        pending = List<String>()
+    }
+    return changed
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#watch-files-and-folders
+func settled_changes(): List<String> {
+    _collect()
+    while not pending.is_empty() and not _is_quiet() {
+        var waiting: Duration? = _quiet_left()
+        _wait_for_event(waiting)
+        _collect()
+    }
+    var changed = List<String>()
+    if not pending.is_empty() {
+        changed = pending
+        pending = List<String>()
+    }
+    return changed
+}
+
+func wait_for_changes() {
+    _collect()
+    while pending.is_empty() or not _is_quiet() {
+        var waiting: Duration? = null
+        if not pending.is_empty() {
+            waiting = _quiet_left()
+        }
+        _wait_for_event(waiting)
+        _collect()
+    }
+}
+
+func _is_quiet(): Boolean {
+    var left = _quiet_left()
+    return left.is_negative or left.is_zero
+}
+
+func _quiet_left(): Duration {
+    var now = clock.elapsed()
+    var quiet_from = last_change + _quiet_time
+    return quiet_from - now
+}
+
+func _note(path: String) {
+    last_change = clock.elapsed()
+    if not pending.contains(path) {
+        pending.append(path)
+    }
+}
+
+func _joined(folder: String, name: String): String {
+    if folder.ends_with("/") {
+        return "{folder}{name}"
+    }
+    return "{folder}/{name}"
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/programs.md#preloaded-files
+func _has_volumes(): Boolean

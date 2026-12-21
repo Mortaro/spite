@@ -1,0 +1,171 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
+var _system = Linux.Kernel()
+var nonblocking = false
+var _stream = 524289
+var _transmission_control = 6
+var _ipv6_level = 41
+var _ipv6_only = 26
+var _socket_level = 1
+var _reuse_address = 2
+var _close_on_exec = 524288
+var _get_flags = 3
+var _set_flags = 4
+var _nonblocking_flag = 2048
+var _readable = 1
+var _interrupted = -4
+var _system_address_size = 28
+
+func _start_sockets() {
+}
+
+func _open_handle(family: Integer, as_ipv6: Boolean): Long {
+    nonblocking = false
+    var opened = _system.socket(family, _stream, _transmission_control)
+    if opened < 0 {
+        return -1
+    }
+    var enabled = Buffer(4)
+    enabled.append_integer_little_endian(1)
+    _system.set_socket_option(opened, _socket_level, _reuse_address, enabled, 4)
+    if as_ipv6 {
+        var disabled = Buffer(4)
+        disabled.append_integer_little_endian(0)
+        _system.set_socket_option(opened, _ipv6_level, _ipv6_only, disabled, 4)
+    }
+    return opened
+}
+
+func _bind_address(address: Buffer, length: Integer): Boolean {
+    var socket = _socket()
+    var bound = _system.bind(socket, address, length)
+    return bound == 0
+}
+
+func _listen_for_clients(): Boolean {
+    var socket = _socket()
+    var listening = _system.listen(socket, 64)
+    return listening == 0
+}
+
+func _accept_handle(): Long {
+    var socket = _socket()
+    var peer = _address_room()
+    var length_slot = _length_slot()
+    var accepted = _system.accept(socket, peer, length_slot, _close_on_exec)
+    while accepted == _interrupted {
+        length_slot = _length_slot()
+        accepted = _system.accept(socket, peer, length_slot, _close_on_exec)
+    }
+    _accepted_from = peer
+    if accepted < 0 {
+        return -1
+    }
+    return accepted
+}
+
+func _use_blocking_calls() {
+    if nonblocking {
+        var socket = _socket()
+        _switch_blocking(socket, false)
+        nonblocking = false
+    }
+}
+
+func _use_nonblocking_calls() {
+    if not nonblocking {
+        var socket = _socket()
+        _switch_blocking(socket, true)
+        nonblocking = true
+    }
+}
+
+func _switch_blocking(socket: Integer, enabled: Boolean) {
+    var nothing: Long = 0
+    var flags = _system.file_control(socket, _get_flags, nothing)
+    fallback flags >= 0
+    var without = flags.bits_and(-1 - _nonblocking_flag)
+    var wanted = without
+    if enabled {
+        wanted = without.bits_or(_nonblocking_flag)
+    }
+    var wanted_long: Long = wanted
+    _system.set_file_flags(socket, _set_flags, wanted_long)
+}
+
+func _accept_handle_now(): Long {
+    _use_nonblocking_calls()
+    var socket = _socket()
+    var peer = _address_room()
+    var length_slot = _length_slot()
+    var accepted = _system.accept(socket, peer, length_slot, _close_on_exec)
+    _accepted_from = peer
+    if accepted < 0 {
+        return -1
+    }
+    _switch_blocking(accepted, false)
+    return accepted
+}
+
+func _address_room(): Buffer {
+    var room = Buffer(_system_address_size)
+    var index = 0
+    while index < _system_address_size {
+        room.append(0)
+        index = index + 1
+    }
+    return room
+}
+
+func _length_slot(): Buffer {
+    var slot = Buffer(4)
+    slot.append_integer_little_endian(_system_address_size)
+    return slot
+}
+
+func _close_handle() {
+    _system.close(handle)
+}
+
+func _first_readable(handles: List<Long>, patience: Duration): Integer {
+    var milliseconds_long = patience.total('milliseconds')
+    var fitting: Integer? = milliseconds_long
+    var milliseconds = -1
+    if fitting {
+        milliseconds = fitting
+    }
+    var count = handles.count()
+    var watched = Buffer(count * 8)
+    var index = 0
+    while index < count {
+        var watched_handle = handles[index]
+        crash watched_handle
+        var watched_socket: Integer? = watched_handle
+        crash watched_socket
+        watched.append_integer_little_endian(watched_socket)
+        watched.append_integer_little_endian(_readable)
+        index = index + 1
+    }
+    var watched_count: Long = count
+    var ready = _system.poll(watched, watched_count, milliseconds)
+    var found = -1
+    if ready < 0 and ready != _interrupted {
+        found = -2
+    }
+    index = 0
+    while ready > 0 and found < 0 and index < count {
+        var returned = watched.read_unsigned_short_little_endian_at(index * 8 + 6)
+        crash returned
+        var returned_integer: Integer? = returned
+        if returned_integer != 0 {
+            found = index
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func _socket(): Integer {
+    var socket: Integer? = handle
+    crash socket
+    return socket
+}

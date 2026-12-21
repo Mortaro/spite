@@ -1,0 +1,220 @@
+var closed = true
+
+var _transport = Tcp.Connection()
+var _server_certificate = Tls.Certificate()
+var _handshake_waits = false
+var _plain = Buffer(0)
+var _scanned = 0
+var _line_feed = 10
+var _carriage_return = 13
+var _first_lead_byte = 192
+var _first_three_byte_lead = 224
+var _first_four_byte_lead = 240
+var _first_byte_no_character_starts_with = 248
+
+func read_line(): String? {
+    var newline = _newline_index()
+    while newline < 0 and not closed {
+        _take_more()
+        newline = _newline_index()
+    }
+    fallback newline >= 0
+    var line = _take(newline + 1)
+    var length = newline
+    if newline > 0 {
+        var before = line[newline - 1]
+        if _carriage_return == before {
+            length = newline - 1
+        }
+    }
+    return line.read_string_at(0, length)
+}
+
+func read_as_buffer(): Buffer? {
+    if _plain.is_empty() and not closed {
+        _take_more()
+    }
+    var plain_count = _plain.count()
+    fallback plain_count > 0
+    return _take(plain_count)
+}
+
+func read_as_string(): String? {
+    var bytes = read_as_buffer()
+    fallback bytes
+    var text = bytes.read_as_string()
+    var missing = _missing_from_last_character(bytes)
+    while not text and missing > 0 and not closed {
+        if _plain.is_empty() {
+            _take_more()
+        }
+        var more_count = _plain.count()
+        if missing < more_count {
+            more_count = missing
+        }
+        fallback more_count > 0
+        var more = _take(more_count)
+        bytes.append_buffer(more, 0, more_count)
+        text = bytes.read_as_string()
+        missing = missing - more_count
+    }
+    return text
+}
+
+func write_string(text: String): Boolean {
+    var bytes = text.to_buffer()
+    return write_buffer(bytes)
+}
+
+func write_line(text: String): Boolean {
+    var line = "{text}\n"
+    var bytes = line.to_buffer()
+    return write_buffer(bytes)
+}
+
+func write_buffer(bytes: Buffer): Boolean {
+    fallback _shook_hands()
+    var sent = _send_plain(bytes)
+    if not sent {
+        closed = true
+    }
+    return sent
+}
+
+func close() {
+    _handshake_waits = false
+    _end_session(not closed)
+    closed = true
+    _transport.close()
+}
+
+func drop() {
+    close()
+}
+
+func get_remote_address(): IpAddress {
+    return _transport.remote_address
+}
+
+func get_remote_port(): Integer {
+    return _transport.remote_port
+}
+
+func _connect_to(address: IpAddress, port: Integer, trusted: List<Tls.Certificate>): String {
+    close()
+    var host_name = address._name
+    if host_name.is_empty() {
+        host_name = address.to_string()
+    }
+    if not _transport._connect_to(address, port) {
+        return "nobody answered at {address} port {port}"
+    }
+    closed = false
+    var refusal = _start_client(host_name, trusted)
+    if not refusal.is_empty() {
+        close()
+    }
+    return refusal
+}
+
+func _take_over(transport: Tcp.Connection, certificate: Tls.Certificate) {
+    close()
+    _transport = transport
+    _server_certificate = certificate
+    _handshake_waits = true
+    closed = false
+}
+
+func _shook_hands(): Boolean {
+    fallback not closed
+    if _handshake_waits {
+        _handshake_waits = false
+        var started = _start_server(_server_certificate)
+        if not started {
+            close()
+        }
+    }
+    return not closed
+}
+
+func _take_more() {
+    if not _shook_hands() {
+        closed = true
+        return
+    }
+    var arrived = _receive_plain()
+    if not arrived {
+        closed = true
+        return
+    }
+    var arrived_count = arrived.count()
+    _plain.append_buffer(arrived, 0, arrived_count)
+}
+
+func _newline_index(): Integer {
+    var plain_count = _plain.count()
+    while _scanned < plain_count {
+        var byte = _plain[_scanned]
+        if _line_feed == byte {
+            return _scanned
+        }
+        _scanned = _scanned + 1
+    }
+    return -1
+}
+
+func _take(count: Integer): Buffer {
+    var taken = Buffer(count)
+    taken.append_buffer(_plain, 0, count)
+    var rest_count = _plain.count() - count
+    var rest = Buffer(rest_count)
+    rest.append_buffer(_plain, count, rest_count)
+    _plain = rest
+    _scanned = 0
+    return taken
+}
+
+func _missing_from_last_character(bytes: Buffer): Integer {
+    var count = bytes.count()
+    var at = count - 1
+    var oldest = count - 3
+    var lead = 0
+    while at >= 0 and at >= oldest and lead == 0 {
+        var read = bytes[at]
+        crash read
+        var code: Integer = read
+        fallback code >= 128
+        if code >= _first_lead_byte {
+            lead = code
+        } else {
+            at = at - 1
+        }
+    }
+    fallback lead >= _first_lead_byte
+    fallback lead < _first_byte_no_character_starts_with
+    var length = 4
+    if lead < _first_three_byte_lead {
+        length = 2
+    } else if lead < _first_four_byte_lead {
+        length = 3
+    }
+    var before = bytes.read_string_at(0, at)
+    fallback before
+    return length - (count - at)
+}
+
+func _untrusted_refusal(host_name: String): String {
+    return "the certificate {host_name} sent is not trusted: no authority this machine or the client trusts signed it"
+}
+
+func _wrong_name_refusal(host_name: String): String {
+    return "the certificate the server sent is not for {host_name}"
+}
+
+func _expired_refusal(host_name: String): String {
+    return "the certificate {host_name} sent has expired or is not valid yet"
+}
+
+func _failed_handshake_refusal(host_name: String, reason: String): String {
+    return "the TLS handshake with {host_name} failed: {reason}"
+}

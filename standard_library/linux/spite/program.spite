@@ -1,0 +1,204 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
+var _system = Linux.Kernel()
+var _longest_path = 4096
+var _chunk_size = 65536
+var _interrupted = -4
+var _nanoseconds_per_second: Long = 1000000000
+var _nanoseconds_per_millisecond: Long = 1000000
+
+func exit(code: Integer) {
+    _system.exit(code)
+}
+
+func sleep(duration: Duration) {
+    var milliseconds = duration.total('milliseconds')
+    if milliseconds < 0 {
+        milliseconds = 0
+    }
+    var nanoseconds = milliseconds * _nanoseconds_per_millisecond
+    var wanted = Buffer(16)
+    wanted.append_long_little_endian(nanoseconds / _nanoseconds_per_second)
+    wanted.append_long_little_endian(nanoseconds % _nanoseconds_per_second)
+    var left = Buffer(16)
+    left.append_long_little_endian(0)
+    left.append_long_little_endian(0)
+    var slept = _sleep_for(wanted, left)
+    while slept == _interrupted {
+        wanted = left.copy()
+        slept = _sleep_for(wanted, left)
+    }
+}
+
+func working_directory(): String? {
+    var room = Buffer(_longest_path)
+    var size: Long = _longest_path
+    var answered = _working_directory_into(room, size)
+    fallback answered != 0 and answered != -1
+    return _text_before_zero(room)
+}
+
+func executable_path(): String? {
+    return _link_target("/proc/self/exe")
+}
+
+func environment(name: String): String? {
+    var every = _read_whole_file("/proc/self/environ")
+    fallback every
+    var pieces = _zero_separated(every)
+    var wanted = "{name}="
+    var index = 0
+    while index < pieces.count() {
+        var piece = pieces[index]
+        if piece.starts_with(wanted) {
+            var length = piece.length()
+            var name_length = wanted.length()
+            var value = piece.slice(name_length, length)
+            crash value
+            return value
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func command_line(): String {
+    var arguments = _every_argument()
+    var line = ""
+    var index = 0
+    while index < arguments.count() {
+        var argument = arguments[index]
+        if argument.contains(" ") or argument.is_empty() {
+            argument = "\"{argument}\""
+        }
+        if index > 0 {
+            line = "{line} {argument}"
+        } else {
+            line = argument
+        }
+        index = index + 1
+    }
+    return line
+}
+
+func _arguments(): List<String> {
+    var pieces = _every_argument()
+    fallback pieces.remove_first()
+    return pieces
+}
+
+func _every_argument(): List<String> {
+    var every = _read_whole_file("/proc/self/cmdline")
+    fallback every
+    return _zero_separated(every)
+}
+
+func _loads_the_common_library() {
+    load "../../common"
+}
+
+func _zero_separated(bytes: Buffer): List<String> {
+    var pieces = List<String>()
+    var start = 0
+    var index = 0
+    while index < bytes.count() {
+        var byte = bytes[index]
+        crash byte
+        if byte == 0 {
+            var piece = bytes.read_string_at(start, index - start)
+            if piece {
+                pieces.append(piece)
+            }
+            start = index + 1
+        }
+        index = index + 1
+    }
+    var byte_count = bytes.count()
+    if start < byte_count {
+        var last = bytes.read_string_at(start, byte_count - start)
+        if last {
+            pieces.append(last)
+        }
+    }
+    return pieces
+}
+
+func _text_before_zero(room: Buffer): String? {
+    var length = _text_length(room)
+    var counted: Integer? = length
+    fallback counted and counted <= _longest_path
+    room._take_written(counted)
+    return room.read_string_at(0, counted)
+}
+
+func _link_target(path: String): String? {
+    var room = Buffer(_longest_path)
+    var size: Long = _longest_path
+    var length = _read_link(path, room, size)
+    fallback length > 0 and length <= size
+    var counted: Integer? = length
+    crash counted
+    room._take_written(counted)
+    return room.read_string_at(0, counted)
+}
+
+func _read_whole_file(path: String): Buffer? {
+    var read_only = 0
+    var file = _open(path, read_only, 0)
+    fallback file >= 0
+    var whole = Buffer(0)
+    var reading = true
+    var failed = false
+    while reading {
+        var room = Buffer(_chunk_size)
+        var size: Long = _chunk_size
+        var got = _read(file, room, size)
+        if got == _interrupted {
+            got = 0
+        } else if got < 0 {
+            failed = true
+            reading = false
+        } else if got == 0 {
+            reading = false
+        } else {
+            var counted: Integer? = got
+            crash counted
+            room._take_written(counted)
+            whole.append_buffer(room, 0, counted)
+        }
+    }
+    _close(file)
+    fallback not failed
+    return whole
+}
+
+func _sleep_for(wanted: Buffer, left: Buffer): Integer {
+    return _system.sleep(wanted, left)
+}
+
+func _working_directory_into(room: Buffer, size: Long): Long {
+    return _system.working_directory(room, size)
+}
+
+func _read_link(path: String, room: Buffer, size: Long): Long {
+    return _system.read_link(path, room, size)
+}
+
+func _open(path: String, flags: Integer, mode: Integer): Integer {
+    return _system.open(path, flags, mode)
+}
+
+func _read(file: Integer, room: Buffer, size: Long): Long {
+    return _system.read(file, room, size)
+}
+
+func _close(file: Integer) {
+    _system.close(file)
+}
+
+func _text_length(room: Buffer): Long {
+    var length = 0
+    while length < _longest_path and room._read_byte_at(length) != 0 {
+        length = length + 1
+    }
+    return length
+}

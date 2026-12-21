@@ -1,0 +1,311 @@
+var kernel = Windows.Kernel32()
+var handles = List<Long>()
+var events = List<Long>()
+var overlaps = List<Buffer>()
+var buffers = List<Buffer>()
+var roots = List<String>()
+var file_names = List<String>()
+var _backup_semantics_and_overlapped_flags = 1107296256
+var _io_incomplete_error = 996
+
+func drop() {
+    var index = 0
+    while index < handles.count() {
+        var handle = handles[index]
+        crash handle
+        if handle != -1 {
+            _close_watch(index)
+        }
+        index = index + 1
+    }
+}
+
+func _watch_folder(path: Path): Boolean {
+    var written = path.written
+    return _open_watch(written, written, "")
+}
+
+func _watch_file(file_path: Path): Boolean {
+    var path = file_path.written
+    var cut = path.length()
+    var found = false
+    while cut > 0 and not found {
+        var before = path[cut - 1]
+        found = before == "/" or before == "\\"
+        if not found {
+            cut = cut - 1
+        }
+    }
+    var path_length = path.length()
+    var name = path.slice(cut, path_length)
+    crash name
+    var lower_name = name.lower_case()
+    var folder = "."
+    if cut > 1 {
+        var sliced_folder = path.slice(0, cut - 1)
+        crash sliced_folder
+        folder = sliced_folder
+    } else if cut == 1 {
+        var sliced_folder = path.slice(0, 1)
+        crash sliced_folder
+        folder = sliced_folder
+    }
+    return _open_watch(folder, path, lower_name)
+}
+
+func _zeroed(size: Integer): Buffer {
+    var room = Buffer(size)
+    var index = 0
+    while index < size {
+        room.append(0)
+        index = index + 1
+    }
+    return room
+}
+
+func _open_watch(folder: String, root: String, file_name: String): Boolean {
+    var no_value: Long = 0
+    var wide_folder = folder._long_path()._to_wide()
+    var handle = _create_file(
+        wide_folder,
+        1,
+        7,
+        no_value,
+        3,
+        _backup_semantics_and_overlapped_flags,
+        no_value,
+    )
+    fallback handle != -1
+    var overlap = _zeroed(32)
+    var event = _create_event(no_value, 1, 0, no_value)
+    overlap.write_long_little_endian_at(24, event)
+    var buffer = Buffer(65536)
+    handles.append(handle)
+    events.append(event)
+    overlaps.append(overlap)
+    buffers.append(buffer)
+    roots.append(root)
+    file_names.append(file_name)
+    var watching = handles.count() - 1
+    var requested = _request(watching)
+    if not requested {
+        _close_watch(watching)
+    }
+    return requested
+}
+
+func _request(watching: Integer): Boolean {
+    var event = events[watching]
+    var file_name = file_names[watching]
+    var handle = handles[watching]
+    var buffer = buffers[watching]
+    var overlap = overlaps[watching]
+    crash event
+    crash file_name
+    crash handle
+    crash buffer
+    crash overlap
+    _reset_event(event)
+    var subtree = 0
+    if file_name.is_empty() {
+        subtree = 1
+    }
+    var no_value: Long = 0
+    var requested = _read_directory_changes(handle, buffer, 65536, subtree, 27, no_value, overlap, no_value)
+    return requested != 0
+}
+
+func _collect() {
+    var transferred = _zeroed(8)
+    var watching = 0
+    while watching < handles.count() {
+        _collect_from(watching, transferred)
+        watching = watching + 1
+    }
+}
+
+func _collect_from(watching: Integer, transferred: Buffer) {
+    var handle = handles[watching]
+    var overlap = overlaps[watching]
+    var root = roots[watching]
+    crash handle
+    crash overlap
+    crash root
+    fallback handle != -1
+    transferred.write_long_little_endian_at(0, 0)
+    var result = _overlapped_result(handle, overlap, transferred, 0)
+    if result == 0 {
+        var failure = _last_error()
+        if failure != _io_incomplete_error {
+            _note(root)
+            _close_watch(watching)
+        }
+        return
+    }
+    var length = transferred.read_integer_little_endian_at(0)
+    crash length
+    if length == 0 {
+        _note(root)
+    } else {
+        _read_notices(watching, length)
+    }
+    if not _request(watching) {
+        _close_watch(watching)
+    }
+}
+
+func _read_notices(watching: Integer, length: Integer) {
+    var buffer = buffers[watching]
+    crash buffer
+    buffer._take_written(length)
+    var offset = 0
+    var more = true
+    while more {
+        var next = buffer.read_integer_little_endian_at(offset)
+        var action = buffer.read_integer_little_endian_at(offset + 4)
+        var name_bytes = buffer.read_integer_little_endian_at(offset + 8)
+        crash next
+        crash action
+        crash name_bytes
+        var read_name = buffer._read_wide_string_at(offset + 12, name_bytes / 2)
+        if read_name {
+            var name = read_name.replace("\\", "/")
+            _note_notice(watching, name, action)
+        } else {
+            var root = roots[watching]
+            crash root
+            _note(root)
+        }
+        offset = offset + next
+        more = next != 0
+    }
+}
+
+func _note_notice(watching: Integer, name: String, action: Integer) {
+    var root = roots[watching]
+    var file_name = file_names[watching]
+    crash root
+    crash file_name
+    if not file_name.is_empty() {
+        var lower_name = name.lower_case()
+        if lower_name == file_name {
+            _note(root)
+        }
+        return
+    }
+    var path = _joined(root, name)
+    var wide_path = path._long_path()._to_wide()
+    var attributes = _file_attributes(wide_path)
+    var is_folder = attributes != -1 and attributes.bits_and(16) != 0
+    if action != 3 or not is_folder {
+        _note(path)
+    }
+}
+
+func _wait_for_event(waiting_at_most: Duration?) {
+    var milliseconds: Long = -1
+    if waiting_at_most {
+        milliseconds = waiting_at_most.total('milliseconds')
+    }
+    var watch_count = handles.count()
+    var waiting = Buffer(watch_count * 8 + 8)
+    var count = 0
+    var index = 0
+    while index < watch_count {
+        var handle = handles[index]
+        crash handle
+        if handle != -1 {
+            var event = events[index]
+            crash event
+            waiting.append_long_little_endian(event)
+            count = count + 1
+        }
+        index = index + 1
+    }
+    if count > 0 {
+        _wait_for_multiple_objects(count, waiting, 0, milliseconds)
+    } else {
+        _sleep(milliseconds)
+    }
+}
+
+func _close_watch(watching: Integer) {
+    var handle = handles[watching]
+    var overlap = overlaps[watching]
+    var event = events[watching]
+    crash handle
+    crash overlap
+    crash event
+    fallback handle != -1
+    _cancel_input_output(handle, overlap)
+    var transferred = _zeroed(8)
+    _finish_overlapped(handle, overlap, transferred, 1)
+    _close_handle(handle)
+    _close_handle(event)
+    handles[watching] = -1
+}
+
+func _create_file(
+    path: Buffer,
+    access: Integer,
+    sharing: Integer,
+    security: Long,
+    disposition: Integer,
+    flags: Integer,
+    template: Long,
+): Long {
+    return kernel.create_file(path, access, sharing, security, disposition, flags, template)
+}
+
+func _create_event(security: Long, manual_reset: Integer, initial_state: Integer, name: Long): Long {
+    return kernel.create_event(security, manual_reset, initial_state, name)
+}
+
+func _reset_event(event: Long) {
+    kernel.reset_event(event)
+}
+
+func _read_directory_changes(
+    handle: Long,
+    buffer: Buffer,
+    length: Integer,
+    subtree: Integer,
+    filter: Integer,
+    returned: Long,
+    overlapped: Buffer,
+    completion: Long,
+): Integer {
+    return kernel.read_directory_changes(handle, buffer, length, subtree, filter, returned, overlapped, completion)
+}
+
+func _overlapped_result(handle: Long, overlapped: Buffer, transferred: Buffer, wait: Integer): Integer {
+    return kernel.overlapped_result(handle, overlapped, transferred, wait)
+}
+
+func _last_error(): Integer {
+    return kernel.last_error()
+}
+
+func _file_attributes(path: Buffer): Integer {
+    return kernel.file_attributes(path)
+}
+
+func _wait_for_multiple_objects(count: Integer, handles: Buffer, wait_all: Integer, milliseconds: Long) {
+    kernel.wait_for_multiple_objects(count, handles, wait_all, milliseconds)
+}
+
+func _sleep(milliseconds: Long) {
+    kernel.sleep(milliseconds)
+}
+
+func _cancel_input_output(handle: Long, overlapped: Buffer) {
+    kernel.cancel_input_output(handle, overlapped)
+}
+
+func _close_handle(handle: Long) {
+    kernel.close_handle(handle)
+}
+
+func _finish_overlapped(handle: Long, overlapped: Buffer, transferred: Buffer, wait: Integer) {
+    kernel.finish_overlapped(handle, overlapped, transferred, wait)
+}

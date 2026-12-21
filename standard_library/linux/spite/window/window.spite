@@ -1,0 +1,102 @@
+var windows = Linux.WaylandWindows()
+var native_display: Long = 0
+var native_surface: Long = 0
+var _is_open = false
+var _is_pointer_locked = false
+var _title = ""
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#a-window-on-linux
+func Window(title: String, width: Integer, height: Integer) {
+    _title = title
+    native_surface = windows.open(title, width, height)
+    native_display = windows.display
+    _is_open = native_surface != 0
+}
+
+func get_is_open(): Boolean {
+    return _is_open
+}
+
+func get_is_pointer_locked(): Boolean {
+    return _is_pointer_locked
+}
+
+func get_title(): String {
+    return _title
+}
+
+func set_title(title: String) {
+    _title = title
+    fallback _is_open
+    windows.retitle(native_surface, title)
+}
+
+func get_width(): Integer {
+    fallback _is_open
+    return windows.width_of(native_surface)
+}
+
+func get_height(): Integer {
+    fallback _is_open
+    return windows.height_of(native_surface)
+}
+
+func get_scale(): Float {
+    fallback _is_open
+    return windows.scale_of(native_surface)
+}
+
+func show() {
+    fallback _is_open
+    windows.show(native_surface)
+}
+
+func minimize() {
+    fallback _is_open
+    windows.minimize(native_surface)
+}
+
+func resize(width: Integer, height: Integer) {
+    fallback _is_open
+    windows.resize(native_surface, width, height)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#window-events
+func events(): List<Window.Event> {
+    fallback _is_open
+    windows.pump()
+    return windows.taken(native_surface)
+}
+
+func wait_for_events(): List<Window.Event> {
+    fallback _is_open
+    windows.pump()
+    while not windows.has_events(native_surface) {
+        windows.wait()
+    }
+    return windows.taken(native_surface)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/standard_library.md#pointer-lock
+func lock_pointer() {
+    fallback _is_open
+    windows.lock_pointer(native_surface)
+    _is_pointer_locked = true
+}
+
+func unlock_pointer() {
+    fallback _is_open
+    windows.unlock_pointer(native_surface)
+    _is_pointer_locked = false
+}
+
+func close() {
+    fallback _is_open
+    _is_open = false
+    _is_pointer_locked = false
+    windows.close(native_surface)
+}
+
+func drop() {
+    close()
+}

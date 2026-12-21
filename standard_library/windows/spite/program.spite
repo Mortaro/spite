@@ -1,0 +1,207 @@
+var kernel = Windows.Kernel32()
+var _timer_all_access = 2031619
+var _longest_classic_path = 260
+
+func exit(code: Integer) {
+    kernel.exit_process(code)
+}
+
+func sleep(duration: Duration) {
+    var milliseconds = duration.total('milliseconds')
+    if milliseconds <= 0 {
+        var no_time: Long = 0
+        _sleep_for(no_time)
+        return
+    }
+    var no_value: Long = 0
+    var high_resolution = 2
+    var every_right = _timer_all_access
+    var timer = _create_waitable_timer(no_value, no_value, high_resolution, every_right)
+    if timer == 0 {
+        _sleep_for(milliseconds)
+        return
+    }
+    _wait_on_the_timer(timer, milliseconds)
+    _close_handle(timer)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#rooms
+func working_directory(): String? {
+    var size = _longest_classic_path
+    var room = DynamicLibrary.CWideBuffer(size)
+    var answered = kernel.current_directory(size, room)
+    while answered >= size {
+        size = answered
+        room = DynamicLibrary.CWideBuffer(size)
+        answered = kernel.current_directory(size, room)
+    }
+    fallback answered != 0
+    return room
+}
+
+func executable_path(): String? {
+    var size = _longest_classic_path
+    var room = DynamicLibrary.CWideBuffer(size)
+    var answered = kernel.module_file_name(0, room, size)
+    while answered >= size {
+        size = size * 2
+        room = DynamicLibrary.CWideBuffer(size)
+        answered = kernel.module_file_name(0, room, size)
+    }
+    fallback answered != 0
+    return room
+}
+
+func environment(name: String): String? {
+    var size = _longest_classic_path
+    var room = DynamicLibrary.CWideBuffer(size)
+    var answered = kernel.environment_variable(name, room, size)
+    while answered >= size {
+        size = answered
+        room = DynamicLibrary.CWideBuffer(size)
+        answered = kernel.environment_variable(name, room, size)
+    }
+    fallback answered != 0
+    return room
+}
+
+func command_line(): String {
+    var address = _command_line_address()
+    var length = _wide_text_length(address)
+    var room = Buffer(length * 2 + 2)
+    _copy_wide_text(room, address, length + 1)
+    room._take_written(length * 2)
+    var text = room._read_wide_string_at(0, length)
+    crash text
+    return text
+}
+
+func _wait_on_the_timer(timer: Long, milliseconds: Long) {
+    var no_value: Long = 0
+    var due = Buffer(8)
+    due.append_long_little_endian(milliseconds * -10000)
+    var set = _set_waitable_timer(timer, due, 0, no_value, no_value, 0)
+    if set == 0 {
+        _sleep_for(milliseconds)
+        return
+    }
+    var waited = _wait_for_single_object(timer, -1)
+    if waited != 0 {
+        _sleep_for(milliseconds)
+    }
+}
+
+func _arguments(): List<String> {
+    var line = command_line()
+    var pieces = List<String>()
+    var piece = ""
+    var quoted = false
+    var started = false
+    var backslashes = 0
+    var index = 0
+    while index < line.length() {
+        var code = line.byte_at(index)
+        var held_back = _backslashes(backslashes)
+        if code == 92 {
+            backslashes = backslashes + 1
+            started = true
+        } else if code == 34 {
+            var escaped = _quote_written(backslashes)
+            piece = "{piece}{escaped}"
+            quoted = _quote_read(backslashes, quoted)
+            backslashes = 0
+            started = true
+        } else if (code == 32 or code == 9) and not quoted {
+            piece = "{piece}{held_back}"
+            backslashes = 0
+            if started {
+                pieces.append(piece)
+            }
+            piece = ""
+            started = false
+        } else {
+            var character = line.slice(index, index + 1)
+            crash character
+            piece = "{piece}{held_back}{character}"
+            backslashes = 0
+            started = true
+        }
+        index = index + 1
+    }
+    var left_over = _backslashes(backslashes)
+    piece = "{piece}{left_over}"
+    if started {
+        pieces.append(piece)
+    }
+    fallback pieces.remove_first()
+    return pieces
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/programs.md#run-time-settings-environment
+func _quote_written(backslashes: Integer): String {
+    var kept = _backslashes(backslashes / 2)
+    if backslashes % 2 == 1 {
+        return "{kept}\""
+    }
+    return kept
+}
+
+func _quote_read(backslashes: Integer, quoted: Boolean): Boolean {
+    if backslashes % 2 == 1 {
+        return quoted
+    }
+    return not quoted
+}
+
+func _backslashes(count: Integer): String {
+    var written = ""
+    var left = count
+    while left > 0 {
+        written = "{written}\\"
+        left = left - 1
+    }
+    return written
+}
+
+func _loads_the_common_library() {
+    load "../../common"
+}
+
+func _sleep_for(milliseconds: Long) {
+    kernel.sleep(milliseconds)
+}
+
+func _create_waitable_timer(security: Long, name: Long, flags: Integer, access: Integer): Long {
+    return kernel.create_waitable_timer(security, name, flags, access)
+}
+
+func _close_handle(handle: Long) {
+    kernel.close_handle(handle)
+}
+
+func _set_waitable_timer(
+    timer: Long,
+    due: Buffer,
+    period: Integer,
+    completion: Long,
+    argument: Long,
+    resume: Integer,
+): Integer {
+    return kernel.set_waitable_timer(timer, due, period, completion, argument, resume)
+}
+
+func _wait_for_single_object(handle: Long, milliseconds: Integer): Integer {
+    return kernel.wait_for_single_object(handle, milliseconds)
+}
+
+func _command_line_address(): Long {
+    return kernel.command_line()
+}
+
+func _wide_text_length(address: Long): Integer {
+    return kernel.wide_text_length(address)
+}
+
+func _copy_wide_text(room: Buffer, address: Long, length: Integer) {
+    kernel.copy_wide_text(room, address, length)
+}

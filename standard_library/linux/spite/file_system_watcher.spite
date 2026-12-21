@@ -1,0 +1,197 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds
+var _system = Linux.Kernel()
+var _notices = -1
+var _watch_numbers = List<Integer>()
+var _folders = List<String>()
+var _roots = List<String>()
+var _file_names = List<String>()
+var _nonblocking_and_closed_on_exec = 526336
+var _watched_changes = 4042
+var _made = 256
+var _moved_in = 128
+var _overflowed = 16384
+var _forgotten = 32768
+var _is_a_folder = 1073741824
+var _notice_size = 16
+var _room_size = 65536
+var _readable = 1
+var _interrupted = -4
+
+func drop() {
+    if _notices >= 0 {
+        _system.close(_notices)
+        _notices = -1
+    }
+}
+
+func _watch_folder(path: Path): Boolean {
+    var written = path.written
+    return _watch_tree(written, written)
+}
+
+func _watch_file(file_path: Path): Boolean {
+    var path = file_path.written
+    var cut = path.length()
+    var found = false
+    while cut > 0 and not found {
+        var before = path[cut - 1]
+        found = before == "/"
+        if not found {
+            cut = cut - 1
+        }
+    }
+    var path_length = path.length()
+    var name = path.slice(cut, path_length)
+    crash name
+    var folder = "."
+    if cut > 1 {
+        var sliced_folder = path.slice(0, cut - 1)
+        crash sliced_folder
+        folder = sliced_folder
+    } else if cut == 1 {
+        folder = "/"
+    }
+    return _add_watch(folder, path, name)
+}
+
+func _watch_tree(folder: String, root: String): Boolean {
+    var added = _add_watch(folder, root, "")
+    fallback added
+    var folder_path: Path? = folder
+    crash folder_path
+    var directory = Directory(folder_path)
+    var inside = directory._entry_names(true)
+    if inside {
+        var index = 0
+        while index < inside.count() {
+            var name = inside[index]
+            var below = _joined(folder, name)
+            var watched = _watch_tree(below, root)
+            fallback watched
+            index = index + 1
+        }
+    }
+    return true
+}
+
+func _add_watch(folder: String, root: String, file_name: String): Boolean {
+    if _notices < 0 {
+        _notices = _system.watch_start(_nonblocking_and_closed_on_exec)
+    }
+    fallback _notices >= 0
+    var number = _system.watch_add(_notices, folder, _watched_changes)
+    fallback number >= 0
+    _watch_numbers.append(number)
+    _folders.append(folder)
+    _roots.append(root)
+    _file_names.append(file_name)
+    return true
+}
+
+func _collect() {
+    fallback _notices >= 0
+    var reading = true
+    while reading {
+        var room = Buffer(_room_size)
+        var size: Long = _room_size
+        var got = _system.read(_notices, room, size)
+        if got == _interrupted {
+            got = 0
+        } else if got <= 0 {
+            reading = false
+        } else {
+            var counted: Integer? = got
+            crash counted
+            room._take_written(counted)
+            _read_notices(room, counted)
+        }
+    }
+}
+
+func _read_notices(room: Buffer, size: Integer) {
+    var at = 0
+    while at + _notice_size <= size {
+        var number = room.read_integer_little_endian_at(at)
+        var mask = room.read_integer_little_endian_at(at + 4)
+        var name_size = room.read_integer_little_endian_at(at + 12)
+        crash number and mask and name_size
+        var name_start = at + _notice_size
+        var name_end = name_start
+        var notice_end = name_start + name_size
+        while name_end < notice_end and room._read_byte_at(name_end) != 0 {
+            name_end = name_end + 1
+        }
+        var name = room.read_string_at(name_start, name_end - name_start)
+        if not name {
+            name = ""
+        }
+        crash name
+        _note_notice(number, mask, name)
+        at = notice_end
+    }
+}
+
+func _note_notice(number: Integer, mask: Integer, name: String) {
+    if mask.bits_and(_overflowed) != 0 {
+        _note_every_root()
+        return
+    }
+    var watching = _watch_numbers.index_of(number)
+    fallback watching
+    var folder = _folders[watching]
+    var root = _roots[watching]
+    var file_name = _file_names[watching]
+    crash folder and root and file_name
+    if mask.bits_and(_forgotten) != 0 {
+        _watch_numbers[watching] = -1
+        return
+    }
+    if not file_name.is_empty() {
+        if name == file_name {
+            _note(root)
+        }
+        return
+    }
+    if name.is_empty() {
+        _note(root)
+        return
+    }
+    var path = _joined(folder, name)
+    var made_a_folder = mask.bits_and(_is_a_folder) != 0 and mask.bits_and(_made + _moved_in) != 0
+    _note(path)
+    if made_a_folder {
+        fallback _watch_tree(path, root)
+    }
+}
+
+func _note_every_root() {
+    var index = 0
+    while index < _roots.count() {
+        var root = _roots[index]
+        _note(root)
+        index = index + 1
+    }
+}
+
+func _wait_for_event(waiting_at_most: Duration?) {
+    var milliseconds = -1
+    if waiting_at_most {
+        var asked = waiting_at_most.total('milliseconds')
+        var narrow: Integer? = asked
+        if narrow {
+            milliseconds = narrow
+        }
+        if milliseconds < 0 {
+            milliseconds = 0
+        }
+    }
+    var waiting = Buffer(8)
+    var count: Long = 0
+    if _notices >= 0 {
+        waiting.append_integer_little_endian(_notices)
+        waiting.append_integer_little_endian(_readable)
+        count = 1
+    }
+    var ready = _system.poll(waiting, count, milliseconds)
+    crash ready >= 0 or ready == _interrupted
+}

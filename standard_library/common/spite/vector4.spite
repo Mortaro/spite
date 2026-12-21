@@ -1,0 +1,154 @@
+generic $number_type: Number
+
+var x: $number_type
+var y: $number_type
+var z: $number_type
+var w: $number_type
+
+func Vector4(starting_x: $number_type, starting_y: $number_type, starting_z: $number_type, starting_w: $number_type) {
+    x = starting_x
+    y = starting_y
+    z = starting_z
+    w = starting_w
+}
+
+func sum(other: Vector4<$number_type>): Vector4<$number_type> {
+    var x_part = x + other.x
+    var y_part = y + other.y
+    var z_part = z + other.z
+    var w_part = w + other.w
+    return Vector4<$number_type>(x_part, y_part, z_part, w_part)
+}
+
+func subtract(other: Vector4<$number_type>): Vector4<$number_type> {
+    var x_part = x - other.x
+    var y_part = y - other.y
+    var z_part = z - other.z
+    var w_part = w - other.w
+    return Vector4<$number_type>(x_part, y_part, z_part, w_part)
+}
+
+func multiply(other: Vector4<$number_type>): Vector4<$number_type> {
+    var x_part = x * other.x
+    var y_part = y * other.y
+    var z_part = z * other.z
+    var w_part = w * other.w
+    return Vector4<$number_type>(x_part, y_part, z_part, w_part)
+}
+
+func divide(other: Vector4<$number_type>): Vector4<$number_type> {
+    var x_part = x / other.x
+    var y_part = y / other.y
+    var z_part = z / other.z
+    var w_part = w / other.w
+    return Vector4<$number_type>(x_part, y_part, z_part, w_part)
+}
+
+func negate(): Vector4<$number_type> {
+    var x_part = -x
+    var y_part = -y
+    var z_part = -z
+    var w_part = -w
+    return Vector4<$number_type>(x_part, y_part, z_part, w_part)
+}
+
+func equals(other: Vector4): Boolean {
+    return x == other.x and y == other.y and z == other.z and w == other.w
+}
+
+func scaled(factor: $number_type): Vector4<$number_type> {
+    var x_part = x * factor
+    var y_part = y * factor
+    var z_part = z * factor
+    var w_part = w * factor
+    return Vector4<$number_type>(x_part, y_part, z_part, w_part)
+}
+
+func dot(other: Vector4<$number_type>): $number_type {
+    return x * other.x + y * other.y + z * other.z + w * other.w
+}
+
+func length_squared(): $number_type {
+    return x * x + y * y + z * z + w * w
+}
+
+func length(): $number_type {
+    var squared = x * x + y * y + z * z + w * w
+    return _square_root(squared)
+}
+
+func normalized(): Vector4<$number_type> {
+    var squared = x * x + y * y + z * z + w * w
+    if squared == 0 {
+        return Vector4<$number_type>(0, 0, 0, 0)
+    }
+    var size = _square_root(squared)
+    var x_part = x / size
+    var y_part = y / size
+    var z_part = z / size
+    var w_part = w / size
+    return Vector4<$number_type>(x_part, y_part, z_part, w_part)
+}
+
+func distance_to(other: Vector4<$number_type>): $number_type {
+    var x_gap = other.x - x
+    var y_gap = other.y - y
+    var z_gap = other.z - z
+    var w_gap = other.w - w
+    var squared = x_gap * x_gap + y_gap * y_gap + z_gap * z_gap + w_gap * w_gap
+    return _square_root(squared)
+}
+
+func distance_squared_to(other: Vector4<$number_type>): $number_type {
+    var x_gap = other.x - x
+    var y_gap = other.y - y
+    var z_gap = other.z - z
+    var w_gap = other.w - w
+    return x_gap * x_gap + y_gap * y_gap + z_gap * z_gap + w_gap * w_gap
+}
+
+func linear_interpolate(target: Vector4<$number_type>, amount: $number_type): Vector4<$number_type> {
+    var x_part = x + (target.x - x) * amount
+    var y_part = y + (target.y - y) * amount
+    var z_part = z + (target.z - z) * amount
+    var w_part = w + (target.w - w) * amount
+    return Vector4<$number_type>(x_part, y_part, z_part, w_part)
+}
+
+func minimum(other: Vector4<$number_type>): Vector4<$number_type> {
+    var x_part = x.minimum(other.x)
+    var y_part = y.minimum(other.y)
+    var z_part = z.minimum(other.z)
+    var w_part = w.minimum(other.w)
+    return Vector4<$number_type>(x_part, y_part, z_part, w_part)
+}
+
+func maximum(other: Vector4<$number_type>): Vector4<$number_type> {
+    var x_part = x.maximum(other.x)
+    var y_part = y.maximum(other.y)
+    var z_part = z.maximum(other.z)
+    var w_part = w.maximum(other.w)
+    return Vector4<$number_type>(x_part, y_part, z_part, w_part)
+}
+
+func absolute(): Vector4<$number_type> {
+    var x_part = x.absolute()
+    var y_part = y.absolute()
+    var z_part = z.absolute()
+    var w_part = w.absolute()
+    return Vector4<$number_type>(x_part, y_part, z_part, w_part)
+}
+
+func to_string(): String {
+    return "({x}, {y}, {z}, {w})"
+}
+
+func _square_root(squared: $number_type): $number_type {
+    if $number_type == Float or $number_type == Double {
+        return squared.square_root()
+    }
+    var wide: Double = squared
+    var fitted: $number_type? = wide.square_root()
+    crash fitted
+    return fitted
+}

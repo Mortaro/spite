@@ -1,0 +1,307 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-numbers
+
+var _buffer = Buffer(2)
+var _smallest_value: Long = -32768
+var _largest_value: Long = 32767
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
+func Short(from: Json.Value): Short? {
+    fallback from.class == Json.Number
+    return from.text
+}
+
+func Short(from: Null): Short? {
+    return 0
+}
+
+func Short(from: String): Short? {
+    var value: Long? = from
+    fallback value and value >= Short.Smallest() and value <= Short.Largest()
+    return value
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/values_and_types.md#the-casts-between-numbers
+func Short(from: Tiny): Short?
+
+func Short(from: Byte): Short?
+
+func Short(from: UnsignedShort): Short?
+
+func Short(from: Integer): Short?
+
+func Short(from: UnsignedInteger): Short?
+
+func Short(from: Long): Short?
+
+func Short(from: UnsignedLong): Short?
+
+func Short(from: Float): Short?
+
+func Short(from: Double): Short?
+
+func Largest(): Short {
+    return 32767
+}
+
+func Smallest(): Short {
+    return -32768
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-numbers
+func set_this(value: Long) {
+    crash value >= _smallest_value and value <= _largest_value
+    _buffer._write_short_at(0, value)
+}
+
+func get_this(): Short {
+    return _buffer._read_short_at(0)
+}
+
+func to_buffer(): Buffer {
+    return _buffer._copy_first_bytes(2)
+}
+
+func absolute(): Short {
+    var value = get_this()
+    if value >= 0 {
+        return value
+    }
+    var zero: Short = 0
+    return zero - value
+}
+
+func bits_and(other: Short): Short {
+    return _bits_and(other)
+}
+
+func bits_or(other: Short): Short {
+    return _bits_or(other)
+}
+
+func bits_exclusive_or(other: Short): Short {
+    return _bits_xor(other)
+}
+
+func bits_inverted(): Short {
+    return _bits_not()
+}
+
+func shifted_left(count: Integer): Short {
+    crash count >= 0
+    fallback count < 16
+    return _shifted_left(count)
+}
+
+func shifted_right(count: Integer): Short {
+    crash count >= 0
+    if count >= 16 {
+        var almost = _shifted_right(15)
+        return almost._shifted_right(1)
+    }
+    return _shifted_right(count)
+}
+
+func wrapping_sum(other: Short): Short {
+    return _wrapping_sum(other)
+}
+
+func wrapping_subtract(other: Short): Short {
+    return _wrapping_subtract(other)
+}
+
+func wrapping_multiply(other: Short): Short {
+    return _wrapping_multiply(other)
+}
+
+func clamp(lowest: Short, highest: Short): Short {
+    var value = get_this()
+    if value < lowest {
+        value = lowest
+    }
+    if value > highest {
+        value = highest
+    }
+    return value
+}
+
+func bits_as_unsigned(): UnsignedShort {
+    return _bits_as_unsigned()
+}
+
+func sum(other: Short): Short {
+    var left = get_this()
+    var right = other.get_this()
+    return left + right
+}
+
+func subtract(other: Short): Short {
+    var left = get_this()
+    var right = other.get_this()
+    return left - right
+}
+
+func multiply(other: Short): Short {
+    var left = get_this()
+    var right = other.get_this()
+    return left * right
+}
+
+func divide(other: Short): Short {
+    var left = get_this()
+    var right = other.get_this()
+    return left / right
+}
+
+func remainder(other: Short): Short {
+    var left = get_this()
+    var right = other.get_this()
+    return left % right
+}
+
+func minimum(other: Short): Short {
+    var left = get_this()
+    var right = other.get_this()
+    if left < right {
+        return left
+    }
+    return right
+}
+
+func maximum(other: Short): Short {
+    var left = get_this()
+    var right = other.get_this()
+    if left > right {
+        return left
+    }
+    return right
+}
+
+func equals(other: Short): Boolean {
+    var left = get_this()
+    var right = other.get_this()
+    return left == right
+}
+
+func less_than(other: Short): Boolean {
+    var left = get_this()
+    var right = other.get_this()
+    return left < right
+}
+
+func greater_than(other: Short): Boolean {
+    var left = get_this()
+    var right = other.get_this()
+    return left > right
+}
+
+func to_string(): String {
+    var value: Long = get_this()
+    var made = String()
+    made._append_whole(value)
+    return made
+}
+
+func to_debug(): String {
+    return to_string()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
+func to_json(): String {
+    return to_string()
+}
+
+func set_bit_count(): Integer {
+    var count = 0
+    var index = 0
+    while index < 16 {
+        if _bit_at(index) {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    return count
+}
+
+func leading_zero_count(): Integer {
+    var count = 0
+    var index = 15
+    while index >= 0 and not _bit_at(index) {
+        count = count + 1
+        index = index - 1
+    }
+    return count
+}
+
+func trailing_zero_count(): Integer {
+    var count = 0
+    while count < 16 and not _bit_at(count) {
+        count = count + 1
+    }
+    return count
+}
+
+func _bits_and(other: Short): Short
+
+func _bits_or(other: Short): Short
+
+func _bits_xor(other: Short): Short
+
+func _bits_not(): Short
+
+func _shifted_left(count: Integer): Short
+
+func _shifted_right(count: Integer): Short
+
+func _wrapping_sum(other: Short): Short
+
+func _wrapping_subtract(other: Short): Short
+
+func _wrapping_multiply(other: Short): Short
+
+func _bits_as_unsigned(): UnsignedShort
+
+func _bit_at(index: Integer): Boolean {
+    var moved = _shifted_right(index)
+    var lowest = moved._bits_and(1)
+    return lowest == 1
+}
+
+func _as_byte(): Byte {
+    return get_this()
+}
+
+func _as_tiny(): Tiny {
+    return get_this()
+}
+
+func _as_short(): Short {
+    return get_this()
+}
+
+func _as_unsigned_short(): UnsignedShort {
+    return get_this()
+}
+
+func _as_integer(): Integer {
+    return get_this()
+}
+
+func _as_unsigned_integer(): UnsignedInteger {
+    return get_this()
+}
+
+func _as_long(): Long {
+    return get_this()
+}
+
+func _as_unsigned_long(): UnsignedLong {
+    return get_this()
+}
+
+func _as_float(): Float {
+    return get_this()
+}
+
+func _as_double(): Double {
+    return get_this()
+}

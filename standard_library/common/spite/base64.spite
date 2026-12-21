@@ -1,0 +1,152 @@
+singleton
+
+var _alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+var _url_alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+var _low_byte_mask = 255
+var _lowercase_z_code = 122
+
+func encode(bytes: Buffer): String {
+    return _encoded(bytes, _alphabet, true)
+}
+
+func encode_url(bytes: Buffer): String {
+    return _encoded(bytes, _url_alphabet, false)
+}
+
+func decode(text: String): Buffer? {
+    return _decoded(text, false)
+}
+
+func decode_url(text: String): Buffer? {
+    return _decoded(text, true)
+}
+
+func _encoded(bytes: Buffer, alphabet: String, padded: Boolean): String {
+    var count = bytes.count()
+    var text = String()
+    var index = 0
+    while index < count {
+        var first = _byte_at(bytes, index)
+        var group = first.shifted_left(16)
+        var present = count - index
+        if present > 1 {
+            var second = _byte_at(bytes, index + 1)
+            var shifted = second.shifted_left(8)
+            group = group.bits_or(shifted)
+        }
+        if present > 2 {
+            var third = _byte_at(bytes, index + 2)
+            group = group.bits_or(third)
+        }
+        var first_digit = _digit(alphabet, group, 18)
+        var second_digit = _digit(alphabet, group, 12)
+        text = "{text}{first_digit}{second_digit}"
+        if present > 1 {
+            var third_digit = _digit(alphabet, group, 6)
+            text = "{text}{third_digit}"
+        } else if padded {
+            text = "{text}="
+        }
+        if present > 2 {
+            var fourth_digit = _digit(alphabet, group, 0)
+            text = "{text}{fourth_digit}"
+        } else if padded {
+            text = "{text}="
+        }
+        index = index + 3
+    }
+    return text
+}
+
+func _byte_at(bytes: Buffer, index: Integer): Integer {
+    var held = bytes[index]
+    crash held
+    return held
+}
+
+func _digit(alphabet: String, group: Integer, shift: Integer): String {
+    var moved = group.shifted_right(shift)
+    var value = moved.bits_and(63)
+    var digit = alphabet.slice(value, value + 1)
+    crash digit
+    return digit
+}
+
+func _decoded(text: String, url: Boolean): Buffer? {
+    var written_length = text.length()
+    var length = written_length
+    while length > 0 and text.byte_at(length - 1) == 61 {
+        length = length - 1
+    }
+    var padding = written_length - length
+    fallback padding <= 2
+    fallback padding == 0 or written_length % 4 == 0
+    fallback length % 4 != 1
+    fallback url or length % 4 == 0 or padding > 0
+    var bytes = Buffer(length / 4 * 3 + 2)
+    var group = 0
+    var held = 0
+    var index = 0
+    while index < length {
+        var code = text.byte_at(index)
+        var value = _digit_value(code, url)
+        fallback value >= 0
+        var moved = group.shifted_left(6)
+        group = moved.bits_or(value)
+        held = held + 1
+        if held == 4 {
+            _append_byte(bytes, group, 16)
+            _append_byte(bytes, group, 8)
+            _append_byte(bytes, group, 0)
+            group = 0
+            held = 0
+        }
+        index = index + 1
+    }
+    if held == 2 {
+        var unused = group.bits_and(15)
+        fallback unused == 0
+        _append_byte(bytes, group, 4)
+    } else if held == 3 {
+        var unused = group.bits_and(3)
+        fallback unused == 0
+        _append_byte(bytes, group, 10)
+        _append_byte(bytes, group, 2)
+    }
+    return bytes
+}
+
+func _append_byte(bytes: Buffer, group: Integer, shift: Integer) {
+    var moved = group.shifted_right(shift)
+    var low_bits = moved.bits_and(_low_byte_mask)
+    var value: Byte = low_bits
+    bytes.append(value)
+}
+
+func _digit_value(code: Integer, url: Boolean): Integer {
+    if code >= 65 and code <= 90 {
+        return code - 65
+    }
+    if code >= 97 and code <= _lowercase_z_code {
+        return code - 71
+    }
+    if code >= 48 and code <= 57 {
+        return code + 4
+    }
+    if url {
+        if code == 45 {
+            return 62
+        }
+        if code == 95 {
+            return 63
+        }
+        return -1
+    }
+    if code == 43 {
+        return 62
+    }
+    if code == 47 {
+        return 63
+    }
+    return -1
+}

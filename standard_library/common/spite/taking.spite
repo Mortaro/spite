@@ -1,0 +1,78 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
+
+singleton
+
+var _ages = List<Integer>()
+var _running = List<Integer>()
+var _started = List<Integer>()
+var _before = List<Integer>()
+var _parents = List<Integer>()
+var _count = 0
+var _serials = 0
+
+func start(given: Integer): Integer {
+    var started = given
+    if started == 0 {
+        _ages.append(0)
+        started = _ages.count()
+    }
+    var before = _ages[started - 1]
+    crash before
+    _count = _count + 1
+    _ages[started - 1] = _count
+    _running.append(started)
+    _started.append(_count)
+    _before.append(before)
+    _parents.append(0)
+    return started
+}
+
+func finish() {
+    crash _running.remove_last()
+    crash _started.remove_last()
+    crash _before.remove_last()
+    crash _parents.remove_last()
+}
+
+func runs_a_piece(): Boolean {
+    return not _running.is_empty()
+}
+
+func run(): Integer {
+    var last = _running.last()
+    crash last
+    return last
+}
+
+func age(): Integer {
+    var last = _started.last()
+    crash last
+    return last
+}
+
+func earlier(): Integer {
+    var last = _before.last()
+    crash last
+    return last
+}
+
+func parent(): Integer {
+    var last = _parents.last()
+    if last {
+        return last
+    }
+    return 0
+}
+
+func new_serial(): Integer {
+    _serials = _serials + 1
+    return _serials
+}
+
+func enter(serial: Integer) {
+    _parents.append(serial)
+}
+
+func leave() {
+    crash _parents.remove_last()
+}

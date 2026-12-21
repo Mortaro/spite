@@ -1,0 +1,570 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-buffer
+var item_count = 0
+
+var _capacity = 0
+var _is_foreign = false
+var _highest_continuation_byte = 191
+var _lowest_two_byte_lead = 194
+var _highest_two_byte_lead = 223
+var _lowest_three_byte_lead = 224
+var _highest_three_byte_lead = 239
+var _lowest_four_byte_lead = 240
+var _highest_four_byte_lead = 244
+var _surrogate_range_lead = 237
+var _lowest_second_after_lowest_three_byte_lead = 160
+var _lowest_second_after_lowest_four_byte_lead = 144
+var _highest_second_before_surrogates = 159
+var _highest_second_below_largest_code_point = 143
+
+func Buffer(size: Integer) {
+    crash size >= 0
+    _capacity = size
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#rooms
+func Buffer(from: DynamicLibrary.CBuffer): Buffer? {
+    return from._written()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#memory-c-hands-out
+func Buffer(from: DynamicLibrary.CMemory): Buffer? {
+    var address = from._address()
+    fallback address != 0
+    crash from.size >= 0
+    var made = Buffer(0)
+    made._is_foreign = true
+    made._use_foreign_storage(address, from.size)
+    crash made._is_foreign
+    return made
+}
+
+func count(): Integer {
+    return item_count
+}
+
+func is_empty(): Boolean {
+    return item_count == 0
+}
+
+func get_at(index: Integer): Byte? {
+    fallback _inside(index, 1)
+    return _read_byte_at(index)
+}
+
+func set_at(index: Integer, value: Byte) {
+    crash _inside(index, 1)
+    _write_byte_at(index, value)
+}
+
+func append(value: Byte) {
+    var at = item_count
+    item_count = at + 1
+    _write_byte_at(at, value)
+}
+
+func truncate(kept_count: Integer) {
+    if kept_count >= 0 and kept_count < item_count {
+        item_count = kept_count
+    }
+}
+
+func clear() {
+    item_count = 0
+}
+
+func copy(): Buffer {
+    var copied = Buffer(item_count)
+    copied.append_buffer(this, 0, item_count)
+    return copied
+}
+
+func read_tiny_at(at: Integer): Tiny? {
+    fallback _inside(at, 1)
+    return _read_tiny_at(at)
+}
+
+func append_tiny(value: Tiny) {
+    item_count = item_count + 1
+    write_tiny_at(item_count - 1, value)
+}
+
+func write_tiny_at(at: Integer, value: Tiny) {
+    crash _inside(at, 1)
+    _write_tiny_at(at, value)
+}
+
+func read_short_little_endian_at(at: Integer): Short? {
+    fallback _inside(at, 2)
+    return _read_short_at(at)
+}
+
+func append_short_little_endian(value: Short) {
+    item_count = item_count + 2
+    write_short_little_endian_at(item_count - 2, value)
+}
+
+func write_short_little_endian_at(at: Integer, value: Short) {
+    crash _inside(at, 2)
+    _write_short_at(at, value)
+}
+
+func read_short_big_endian_at(at: Integer): Short? {
+    fallback _inside(at, 2)
+    return _read_short_big_endian_at(at)
+}
+
+func append_short_big_endian(value: Short) {
+    item_count = item_count + 2
+    write_short_big_endian_at(item_count - 2, value)
+}
+
+func write_short_big_endian_at(at: Integer, value: Short) {
+    crash _inside(at, 2)
+    _write_short_big_endian_at(at, value)
+}
+
+func read_unsigned_short_little_endian_at(at: Integer): UnsignedShort? {
+    fallback _inside(at, 2)
+    return _read_unsigned_short_at(at)
+}
+
+func append_unsigned_short_little_endian(value: UnsignedShort) {
+    item_count = item_count + 2
+    write_unsigned_short_little_endian_at(item_count - 2, value)
+}
+
+func write_unsigned_short_little_endian_at(at: Integer, value: UnsignedShort) {
+    crash _inside(at, 2)
+    _write_unsigned_short_at(at, value)
+}
+
+func read_unsigned_short_big_endian_at(at: Integer): UnsignedShort? {
+    fallback _inside(at, 2)
+    return _read_unsigned_short_big_endian_at(at)
+}
+
+func append_unsigned_short_big_endian(value: UnsignedShort) {
+    item_count = item_count + 2
+    write_unsigned_short_big_endian_at(item_count - 2, value)
+}
+
+func write_unsigned_short_big_endian_at(at: Integer, value: UnsignedShort) {
+    crash _inside(at, 2)
+    _write_unsigned_short_big_endian_at(at, value)
+}
+
+func read_integer_little_endian_at(at: Integer): Integer? {
+    fallback _inside(at, 4)
+    return _read_integer_at(at)
+}
+
+func append_integer_little_endian(value: Integer) {
+    item_count = item_count + 4
+    write_integer_little_endian_at(item_count - 4, value)
+}
+
+func write_integer_little_endian_at(at: Integer, value: Integer) {
+    crash _inside(at, 4)
+    _write_integer_at(at, value)
+}
+
+func read_integer_big_endian_at(at: Integer): Integer? {
+    fallback _inside(at, 4)
+    return _read_integer_big_endian_at(at)
+}
+
+func append_integer_big_endian(value: Integer) {
+    item_count = item_count + 4
+    write_integer_big_endian_at(item_count - 4, value)
+}
+
+func write_integer_big_endian_at(at: Integer, value: Integer) {
+    crash _inside(at, 4)
+    _write_integer_big_endian_at(at, value)
+}
+
+func read_unsigned_integer_little_endian_at(at: Integer): UnsignedInteger? {
+    fallback _inside(at, 4)
+    return _read_unsigned_integer_at(at)
+}
+
+func append_unsigned_integer_little_endian(value: UnsignedInteger) {
+    item_count = item_count + 4
+    write_unsigned_integer_little_endian_at(item_count - 4, value)
+}
+
+func write_unsigned_integer_little_endian_at(at: Integer, value: UnsignedInteger) {
+    crash _inside(at, 4)
+    _write_unsigned_integer_at(at, value)
+}
+
+func read_unsigned_integer_big_endian_at(at: Integer): UnsignedInteger? {
+    fallback _inside(at, 4)
+    return _read_unsigned_integer_big_endian_at(at)
+}
+
+func append_unsigned_integer_big_endian(value: UnsignedInteger) {
+    item_count = item_count + 4
+    write_unsigned_integer_big_endian_at(item_count - 4, value)
+}
+
+func write_unsigned_integer_big_endian_at(at: Integer, value: UnsignedInteger) {
+    crash _inside(at, 4)
+    _write_unsigned_integer_big_endian_at(at, value)
+}
+
+func read_long_little_endian_at(at: Integer): Long? {
+    fallback _inside(at, 8)
+    return _read_long_at(at)
+}
+
+func append_long_little_endian(value: Long) {
+    item_count = item_count + 8
+    write_long_little_endian_at(item_count - 8, value)
+}
+
+func write_long_little_endian_at(at: Integer, value: Long) {
+    crash _inside(at, 8)
+    _write_long_at(at, value)
+}
+
+func read_long_big_endian_at(at: Integer): Long? {
+    fallback _inside(at, 8)
+    return _read_long_big_endian_at(at)
+}
+
+func append_long_big_endian(value: Long) {
+    item_count = item_count + 8
+    write_long_big_endian_at(item_count - 8, value)
+}
+
+func write_long_big_endian_at(at: Integer, value: Long) {
+    crash _inside(at, 8)
+    _write_long_big_endian_at(at, value)
+}
+
+func read_unsigned_long_little_endian_at(at: Integer): UnsignedLong? {
+    fallback _inside(at, 8)
+    return _read_unsigned_long_at(at)
+}
+
+func append_unsigned_long_little_endian(value: UnsignedLong) {
+    item_count = item_count + 8
+    write_unsigned_long_little_endian_at(item_count - 8, value)
+}
+
+func write_unsigned_long_little_endian_at(at: Integer, value: UnsignedLong) {
+    crash _inside(at, 8)
+    _write_unsigned_long_at(at, value)
+}
+
+func read_unsigned_long_big_endian_at(at: Integer): UnsignedLong? {
+    fallback _inside(at, 8)
+    return _read_unsigned_long_big_endian_at(at)
+}
+
+func append_unsigned_long_big_endian(value: UnsignedLong) {
+    item_count = item_count + 8
+    write_unsigned_long_big_endian_at(item_count - 8, value)
+}
+
+func write_unsigned_long_big_endian_at(at: Integer, value: UnsignedLong) {
+    crash _inside(at, 8)
+    _write_unsigned_long_big_endian_at(at, value)
+}
+
+func read_float_little_endian_at(at: Integer): Float? {
+    fallback _inside(at, 4)
+    return _read_float_at(at)
+}
+
+func append_float_little_endian(value: Float) {
+    item_count = item_count + 4
+    write_float_little_endian_at(item_count - 4, value)
+}
+
+func write_float_little_endian_at(at: Integer, value: Float) {
+    crash _inside(at, 4)
+    _write_float_at(at, value)
+}
+
+func read_float_big_endian_at(at: Integer): Float? {
+    fallback _inside(at, 4)
+    return _read_float_big_endian_at(at)
+}
+
+func append_float_big_endian(value: Float) {
+    item_count = item_count + 4
+    write_float_big_endian_at(item_count - 4, value)
+}
+
+func write_float_big_endian_at(at: Integer, value: Float) {
+    crash _inside(at, 4)
+    _write_float_big_endian_at(at, value)
+}
+
+func read_double_little_endian_at(at: Integer): Double? {
+    fallback _inside(at, 8)
+    return _read_double_at(at)
+}
+
+func append_double_little_endian(value: Double) {
+    item_count = item_count + 8
+    write_double_little_endian_at(item_count - 8, value)
+}
+
+func write_double_little_endian_at(at: Integer, value: Double) {
+    crash _inside(at, 8)
+    _write_double_at(at, value)
+}
+
+func read_double_big_endian_at(at: Integer): Double? {
+    fallback _inside(at, 8)
+    return _read_double_big_endian_at(at)
+}
+
+func append_double_big_endian(value: Double) {
+    item_count = item_count + 8
+    write_double_big_endian_at(item_count - 8, value)
+}
+
+func write_double_big_endian_at(at: Integer, value: Double) {
+    crash _inside(at, 8)
+    _write_double_big_endian_at(at, value)
+}
+
+func equals(other: Buffer): Boolean {
+    fallback item_count == other.item_count
+    return _compare_bytes(other, 0, item_count) == 0
+}
+
+func read_buffer_at(at: Integer, wanted: Integer): Buffer? {
+    crash wanted >= 0
+    fallback _inside(at, wanted)
+    var run = Buffer(wanted)
+    run.append_buffer(this, at, wanted)
+    return run
+}
+
+func append_buffer(other: Buffer, start: Integer, wanted: Integer) {
+    crash start >= 0 and wanted >= 0 and start <= other.item_count - wanted
+    var kept = item_count
+    item_count = kept + wanted
+    var index = 0
+    while index < wanted {
+        var copied = other._read_byte_at(start + index)
+        _write_byte_at(kept + index, copied)
+        index = index + 1
+    }
+}
+
+func write_buffer_at(at: Integer, other: Buffer, start: Integer, wanted: Integer) {
+    crash wanted >= 0 and _inside(at, wanted)
+    crash start >= 0 and start <= other.item_count - wanted
+    if at <= start {
+        _copy_forward(at, other, start, wanted)
+    } else {
+        _copy_backward(at, other, start, wanted)
+    }
+}
+
+func append_string(text: String) {
+    var bytes = text.to_buffer()
+    append_buffer(bytes, 0, bytes.item_count)
+}
+
+func read_as_string(): String? {
+    return read_string_at(0, item_count)
+}
+
+func read_string_at(at: Integer, wanted: Integer): String? {
+    crash at >= 0 and wanted >= 0 and at <= item_count - wanted
+    var end = at + wanted
+    var index = at
+    while index < end {
+        var sequence_length = _utf8_length_before(index, end)
+        fallback sequence_length != 0
+        index = index + sequence_length
+    }
+    var made = String()
+    made._append_bytes(this, at, wanted)
+    return made
+}
+
+func _use_foreign_storage(address: Long, size: Integer)
+
+func _read_byte_at(at: Integer): Byte
+
+func _write_byte_at(at: Integer, value: Byte)
+
+func _read_tiny_at(at: Integer): Tiny
+
+func _write_tiny_at(at: Integer, value: Tiny)
+
+func _read_short_at(at: Integer): Short
+
+func _write_short_at(at: Integer, value: Short)
+
+func _read_unsigned_short_at(at: Integer): UnsignedShort
+
+func _write_unsigned_short_at(at: Integer, value: UnsignedShort)
+
+func _read_integer_at(at: Integer): Integer
+
+func _write_integer_at(at: Integer, value: Integer)
+
+func _read_unsigned_integer_at(at: Integer): UnsignedInteger
+
+func _write_unsigned_integer_at(at: Integer, value: UnsignedInteger)
+
+func _read_long_at(at: Integer): Long
+
+func _write_long_at(at: Integer, value: Long)
+
+func _read_unsigned_long_at(at: Integer): UnsignedLong
+
+func _write_unsigned_long_at(at: Integer, value: UnsignedLong)
+
+func _read_float_at(at: Integer): Float
+
+func _write_float_at(at: Integer, value: Float)
+
+func _read_double_at(at: Integer): Double
+
+func _write_double_at(at: Integer, value: Double)
+
+func _read_short_big_endian_at(at: Integer): Short
+
+func _write_short_big_endian_at(at: Integer, value: Short)
+
+func _read_unsigned_short_big_endian_at(at: Integer): UnsignedShort
+
+func _write_unsigned_short_big_endian_at(at: Integer, value: UnsignedShort)
+
+func _read_integer_big_endian_at(at: Integer): Integer
+
+func _write_integer_big_endian_at(at: Integer, value: Integer)
+
+func _read_unsigned_integer_big_endian_at(at: Integer): UnsignedInteger
+
+func _write_unsigned_integer_big_endian_at(at: Integer, value: UnsignedInteger)
+
+func _read_long_big_endian_at(at: Integer): Long
+
+func _write_long_big_endian_at(at: Integer, value: Long)
+
+func _read_unsigned_long_big_endian_at(at: Integer): UnsignedLong
+
+func _write_unsigned_long_big_endian_at(at: Integer, value: UnsignedLong)
+
+func _read_float_big_endian_at(at: Integer): Float
+
+func _write_float_big_endian_at(at: Integer, value: Float)
+
+func _read_double_big_endian_at(at: Integer): Double
+
+func _write_double_big_endian_at(at: Integer, value: Double)
+
+func _take_written(written_count: Integer) {
+    crash written_count >= 0 and written_count <= _capacity
+    item_count = written_count
+}
+
+func _copy_first_bytes(width: Integer): Buffer {
+    var copied = Buffer(width)
+    copied.append_buffer(this, 0, width)
+    return copied
+}
+
+func _inside(at: Integer, width: Integer): Boolean {
+    return at >= 0 and at <= item_count - width
+}
+
+func _compare_bytes(other: Buffer, at: Integer, wanted: Integer): Integer {
+    crash _inside(at, wanted) and other._inside(at, wanted)
+    var index = 0
+    while index < wanted {
+        var mine = _read_byte_at(at + index)
+        var theirs = other._read_byte_at(at + index)
+        if mine < theirs {
+            return -1
+        }
+        if mine > theirs {
+            return 1
+        }
+        index = index + 1
+    }
+    return 0
+}
+
+func _copy_forward(at: Integer, other: Buffer, start: Integer, wanted: Integer) {
+    var index = 0
+    while index < wanted {
+        var copied = other._read_byte_at(start + index)
+        _write_byte_at(at + index, copied)
+        index = index + 1
+    }
+}
+
+func _copy_backward(at: Integer, other: Buffer, start: Integer, wanted: Integer) {
+    var index = wanted - 1
+    while index >= 0 {
+        var copied = other._read_byte_at(start + index)
+        _write_byte_at(at + index, copied)
+        index = index - 1
+    }
+}
+
+func _utf8_length_before(index: Integer, limit: Integer): Integer {
+    var lead: Integer = _read_byte_at(index)
+    var length = _utf8_length_of(lead)
+    if length <= 1 {
+        return length
+    }
+    fallback index + length <= limit
+    var second: Integer = _read_byte_at(index + 1)
+    fallback second >= _utf8_lowest_second(lead) and second <= _utf8_highest_second(lead)
+    var place = 2
+    while place < length {
+        var following: Integer = _read_byte_at(index + place)
+        fallback following >= 128 and following <= _highest_continuation_byte
+        place = place + 1
+    }
+    return length
+}
+
+func _utf8_length_of(lead: Integer): Integer {
+    if lead < 128 {
+        return 1
+    }
+    if lead >= _lowest_two_byte_lead and lead <= _highest_two_byte_lead {
+        return 2
+    }
+    if lead >= _lowest_three_byte_lead and lead <= _highest_three_byte_lead {
+        return 3
+    }
+    if lead >= _lowest_four_byte_lead and lead <= _highest_four_byte_lead {
+        return 4
+    }
+    return 0
+}
+
+func _utf8_lowest_second(lead: Integer): Integer {
+    if lead == _lowest_three_byte_lead {
+        return _lowest_second_after_lowest_three_byte_lead
+    }
+    if lead == _lowest_four_byte_lead {
+        return _lowest_second_after_lowest_four_byte_lead
+    }
+    return 128
+}
+
+func _utf8_highest_second(lead: Integer): Integer {
+    if lead == _surrogate_range_lead {
+        return _highest_second_before_surrogates
+    }
+    if lead == _highest_four_byte_lead {
+        return _highest_second_below_largest_code_point
+    }
+    return _highest_continuation_byte
+}

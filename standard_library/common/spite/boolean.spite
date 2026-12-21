@@ -1,0 +1,52 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-numbers
+
+var _buffer = Buffer(1)
+var _smallest_value: Long = 0
+var _largest_value: Long = 1
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value
+func Boolean(from: Json.Value): Boolean? {
+    fallback from.class == Json.Flag
+    return from.is_true
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#c-classes
+func Boolean(from: DynamicLibrary.CBool): Boolean? {
+    return from._value != 0
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/memory.md#the-numbers
+func set_this(value: Long) {
+    crash value >= _smallest_value and value <= _largest_value
+    _buffer._write_byte_at(0, value)
+}
+
+func get_this(): Byte {
+    return _buffer._read_byte_at(0)
+}
+
+func to_buffer(): Buffer {
+    return _buffer._copy_first_bytes(1)
+}
+
+func to_string(): String {
+    if get_this() != 0 {
+        return "true"
+    }
+    return "false"
+}
+
+func to_debug(): String {
+    return to_string()
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json
+func to_json(): String {
+    return to_string()
+}
+
+func equals(other: Boolean): Boolean {
+    var left = get_this()
+    var right = other.get_this()
+    return left == right
+}

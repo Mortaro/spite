@@ -1,0 +1,194 @@
+# https://github.com/Spite-Language/spite_documentation/blob/master/collections.md#observer-tells-who-subscribed
+
+generic $value
+
+var _function: Spite.Function<$value, Nothing>? = null
+var _next: Observer<$value>? = null
+var _last: Observer<$value>? = null
+var _zero: Observer<$value>? = null
+var _one: Observer<$value>? = null
+var _hash: UnsignedLong = 0
+var _count = 0
+var _holes = 0
+var _swept_at = 0
+var _notifying = 0
+
+func subscribe(function: Spite.Function<$value, Nothing>) {
+    fallback not _is_bound_to_a_freed_object(function)
+    _place_in_the_tree_when_bare()
+    var hash = _hash_bits_of(function)
+    var held = _link_holding(function, hash)
+    fallback not held
+    var added = Observer<$value>()
+    added._function = _held_back(function)
+    added._hash = hash
+    _link_at_the_end(added)
+    _place_in_the_tree(added)
+    _count = _count + 1
+    _let_go_of_the_freed_when_grown()
+}
+
+func unsubscribe(function: Spite.Function<$value, Nothing>) {
+    fallback not _is_bound_to_a_freed_object(function)
+    _place_in_the_tree_when_bare()
+    var hash = _hash_bits_of(function)
+    var held = _link_holding(function, hash)
+    if held {
+        _clear(held)
+    }
+    _close_the_holes_when_many()
+}
+
+func notify(value: $value) {
+    _notifying = _notifying + 1
+    var remaining = _count
+    var link = _next
+    while link and remaining > 0 {
+        var held = link._function
+        if held and _is_bound_to_a_freed_object(held) {
+            _clear(link)
+        } else if held {
+            held(value)
+        }
+        remaining = remaining - 1
+        link = link._next
+    }
+    _notifying = _notifying - 1
+    if _notifying == 0 and _holes > 0 {
+        _close_the_holes()
+    }
+}
+
+func copy(): Observer<$value> {
+    return Observer<$value>()
+}
+
+func deep_copy(): Observer<$value> {
+    return Observer<$value>()
+}
+
+func _held_back(function: Spite.Function<$value, Nothing>): Spite.Function<$value, Nothing>
+
+func _hash_of(function: Spite.Function<$value, Nothing>): Long
+
+func _is_bound_to_a_freed_object(function: Spite.Function<$value, Nothing>): Boolean
+
+func _hash_bits_of(function: Spite.Function<$value, Nothing>): UnsignedLong {
+    var hash = _hash_of(function)
+    return hash._bits_as_unsigned()
+}
+
+func _link_holding(function: Spite.Function<$value, Nothing>, hash: UnsignedLong): Observer<$value>? {
+    var link = _child_on_the_way(this, hash, 0)
+    var depth = 1
+    while link {
+        var held = link._function
+        if held and _is_bound_to_a_freed_object(held) {
+            _clear(link)
+        } else if held and link._hash == hash and held == function {
+            return link
+        }
+        link = _child_on_the_way(link, hash, depth)
+        depth = depth + 1
+    }
+    return null
+}
+
+func _child_on_the_way(from: Observer<$value>, hash: UnsignedLong, depth: Integer): Observer<$value>? {
+    if _goes_one_way(hash, depth) {
+        return from._one
+    }
+    return from._zero
+}
+
+func _goes_one_way(hash: UnsignedLong, depth: Integer): Boolean {
+    var deepest_bit = 63
+    var bit = depth.minimum(deepest_bit)
+    var shifted = hash._shifted_right(bit)
+    var lowest = shifted._bits_and(1)
+    return lowest == 1
+}
+
+func _place_in_the_tree(added: Observer<$value>) {
+    var parent: Observer<$value> = this
+    var depth = 0
+    var following = _child_on_the_way(parent, added._hash, depth)
+    while following {
+        parent = following
+        depth = depth + 1
+        following = _child_on_the_way(parent, added._hash, depth)
+    }
+    if _goes_one_way(added._hash, depth) {
+        parent._one = added
+    } else {
+        parent._zero = added
+    }
+}
+
+func _link_at_the_end(added: Observer<$value>) {
+    var last = _last
+    if last {
+        last._next = added
+    } else {
+        _next = added
+    }
+    _last = added
+}
+
+func _clear(link: Observer<$value>) {
+    link._function = null
+    _holes = _holes + 1
+}
+
+func _let_go_of_the_freed_when_grown() {
+    var fewest_to_sweep = 8
+    fallback _count >= fewest_to_sweep and _count >= _swept_at * 2
+    _swept_at = _count
+    var link = _next
+    while link {
+        var held = link._function
+        if held and _is_bound_to_a_freed_object(held) {
+            _clear(link)
+        }
+        link = link._next
+    }
+    _close_the_holes_when_many()
+}
+
+func _close_the_holes_when_many() {
+    fallback _notifying == 0 and _holes * 2 > _count
+    _close_the_holes()
+}
+
+func _close_the_holes() {
+    _holes = 0
+    _count = 0
+    var link = _next
+    _next = null
+    _last = null
+    _zero = null
+    _one = null
+    while link {
+        var following = link._next
+        link._next = null
+        link._zero = null
+        link._one = null
+        if link._function {
+            _link_at_the_end(link)
+            _count = _count + 1
+        }
+        link = following
+    }
+    _swept_at = _swept_at.minimum(_count)
+}
+
+func _place_in_the_tree_when_bare() {
+    fallback _count > 0 and not _zero and not _one
+    var link = _next
+    while link {
+        if link._function {
+            _place_in_the_tree(link)
+        }
+        link = link._next
+    }
+}

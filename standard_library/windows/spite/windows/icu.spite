@@ -1,0 +1,124 @@
+singleton
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#the-windows-and-linux-namespaces
+var _library = DynamicLibrary()
+
+func Icu() {
+    var opened = _library.load_file("icu.dll")
+    crash opened
+    _library.declarations["calendar_field"] = DynamicLibrary.FunctionDeclaration(
+        "ucal_get",
+        [
+            DynamicLibrary.Argument("calendar", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("field", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("status", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["calendar_of"] = DynamicLibrary.FunctionDeclaration(
+        "ucal_open",
+        [
+            DynamicLibrary.Argument("identifier", Buffer),
+            DynamicLibrary.Argument("length", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("locale", DynamicLibrary.CString),
+            DynamicLibrary.Argument("kind", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("status", Buffer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["canonical_time_zone_identifier"] = DynamicLibrary.FunctionDeclaration(
+        "ucal_getCanonicalTimeZoneID",
+        [
+            DynamicLibrary.Argument("identifier", Buffer),
+            DynamicLibrary.Argument("length", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("canonical", Buffer),
+            DynamicLibrary.Argument("capacity", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("is_system", Buffer),
+            DynamicLibrary.Argument("status", Buffer),
+        ],
+        Nothing,
+    )
+    _library.declarations["close_calendar"] = DynamicLibrary.FunctionDeclaration(
+        "ucal_close",
+        [
+            DynamicLibrary.Argument("calendar", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["default_time_zone"] = DynamicLibrary.FunctionDeclaration(
+        "ucal_getDefaultTimeZone",
+        [
+            DynamicLibrary.Argument("room", Buffer),
+            DynamicLibrary.Argument("capacity", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("status", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["set_milliseconds"] = DynamicLibrary.FunctionDeclaration(
+        "ucal_setMillis",
+        [
+            DynamicLibrary.Argument("calendar", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("milliseconds", Double),
+            DynamicLibrary.Argument("status", Buffer),
+        ],
+        Nothing,
+    )
+}
+
+func calendar_field(calendar: Long, field: Integer, status: Buffer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["calendar_field"])
+    call.arguments["calendar"] = calendar
+    call.arguments["field"] = field
+    call.arguments["status"] = status
+    return call.call()
+}
+
+func calendar_of(identifier: Buffer, length: Integer, locale: String, kind: Integer, status: Buffer): Long {
+    var call = DynamicLibrary.Call(_library.declarations["calendar_of"])
+    call.arguments["identifier"] = identifier
+    call.arguments["length"] = length
+    call.arguments["locale"] = locale
+    call.arguments["kind"] = kind
+    call.arguments["status"] = status
+    return call.call()
+}
+
+func canonical_time_zone_identifier(
+    identifier: Buffer,
+    length: Integer,
+    canonical: Buffer,
+    capacity: Integer,
+    is_system: Buffer,
+    status: Buffer,
+) {
+    var call = DynamicLibrary.Call(_library.declarations["canonical_time_zone_identifier"])
+    call.arguments["identifier"] = identifier
+    call.arguments["length"] = length
+    call.arguments["canonical"] = canonical
+    call.arguments["capacity"] = capacity
+    call.arguments["is_system"] = is_system
+    call.arguments["status"] = status
+    call.call()
+}
+
+func close_calendar(calendar: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["close_calendar"])
+    call.arguments["calendar"] = calendar
+    call.call()
+}
+
+func default_time_zone(room: Buffer, capacity: Integer, status: Buffer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["default_time_zone"])
+    call.arguments["room"] = room
+    call.arguments["capacity"] = capacity
+    call.arguments["status"] = status
+    return call.call()
+}
+
+func set_milliseconds(calendar: Long, milliseconds: Double, status: Buffer) {
+    var call = DynamicLibrary.Call(_library.declarations["set_milliseconds"])
+    call.arguments["calendar"] = calendar
+    call.arguments["milliseconds"] = milliseconds
+    call.arguments["status"] = status
+    call.call()
+}

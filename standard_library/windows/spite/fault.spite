@@ -1,0 +1,64 @@
+var _longest_classic_path = 260
+
+func _module_handle(name: Long): Long {
+    var kernel = Windows.Kernel32()
+    return kernel.module_handle(name)
+}
+
+func _module_handle_ex(flags: Integer, address: Long, room: Buffer): Integer {
+    var kernel = Windows.Kernel32()
+    return kernel.module_handle_ex(flags, address, room)
+}
+
+# https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#rooms
+func _module_file_name(module: Long): String {
+    var kernel = Windows.Kernel32()
+    var size = _longest_classic_path
+    var room = DynamicLibrary.CBuffer(size)
+    var answered = kernel.narrow_module_file_name(module, room, size)
+    while answered >= size {
+        size = size * 2
+        room = DynamicLibrary.CBuffer(size)
+        answered = kernel.narrow_module_file_name(module, room, size)
+    }
+    fallback answered != 0
+    return room
+}
+
+func _standard_handle(kind: Integer): Long {
+    var kernel = Windows.Kernel32()
+    return kernel.standard_handle(kind)
+}
+
+func _write_file(handle: Long, text: String, length: Integer, written: Buffer, overlapped: Long) {
+    var kernel = Windows.Kernel32()
+    kernel.write_file(handle, text, length, written, overlapped)
+}
+
+func _create_file(
+    path: String,
+    access: Long,
+    sharing: Integer,
+    security: Long,
+    disposition: Integer,
+    flags: Integer,
+    template: Long,
+): Long {
+    var kernel = Windows.Kernel32()
+    return kernel.create_file_with_a_narrow_path(path, access, sharing, security, disposition, flags, template)
+}
+
+func _file_size(handle: Long, high: Long): Integer {
+    var kernel = Windows.Kernel32()
+    return kernel.file_size(handle, high)
+}
+
+func _close_handle(handle: Long) {
+    var kernel = Windows.Kernel32()
+    kernel.close_handle(handle)
+}
+
+func _read_file(handle: Long, room: Buffer, size: Integer, read: Buffer, overlapped: Long) {
+    var kernel = Windows.Kernel32()
+    kernel.read_file_into(handle, room, size, read, overlapped)
+}
