@@ -1,15 +1,12 @@
 # Working on the canon of decisions
 
-This repository holds `DECISIONS.md` for every Spite repository, Mortaro's inbox and the questions only he can
-answer. These rules are for an agent working here or recording a decision from any other repository.
+This repository holds `DECISIONS.md` for every Spite repository. These rules are for an agent working here or recording a decision from any other repository.
 
-## The inbox
+## Asking Mortaro
 
-- **`mortaros_notes.md` is an inbox and nothing else.** Mortaro drops notes there. An agent moves each one into the
-  specification and the docs (the rule on the spec page, the teaching on the docs page, a row in `DECISIONS.md`
-  and, until it is built, a line in the to-do list) or acts on it, then deletes the note, so the file holds only
-  what nobody has handled. Agent-owned state belongs in an agent-owned file, never in the inbox.
-- Questions only Mortaro can answer go to `mortaros_missing_decisions.md`.
+- Questions go to Mortaro in the chat, when they come up (D5076). There is no inbox and no list of decisions to
+  confirm: `mortaros_notes.md` and `mortaros_missing_decisions.md` are no longer written, and go in the move to one
+  repository (D5075).
 
 ## Never lose a decision
 
@@ -21,20 +18,21 @@ answer. These rules are for an agent working here or recording a decision from a
 ## Deciding or asking
 
 - Mortaro decides language semantics and anything that cannot be undone cheaply.
-- An agent decides what can be changed later without losing work, records it as "decided by Claude", and lists it
-  under "To confirm" in `mortaros_missing_decisions.md`. A proposal not yet decided is marked "(proposed by Claude,
+- No syntax is added to the language without Mortaro's explicit confirmation, whatever a decision seems to imply.
+- An agent decides what can be changed later without losing work, records it as "decided by Claude", and tells
+  him in the chat when a program's author would notice it. A proposal not yet decided is marked "(proposed by Claude,
   unconfirmed)". Record who actually decided each thing; never present an agent's proposal as Mortaro's decision.
 
 ## Shared files
 
-`DECISIONS.md`, `mortaros_notes.md` and `mortaros_missing_decisions.md` are written by every session. Whole-file
+`DECISIONS.md` is written by every session. Whole-file
 overwrites have already lost a day of decisions once (a mirroring restore rolled them back an hour).
 
 - Make targeted edits that match on surrounding text, never on line numbers.
 - Re-read a file immediately before writing it.
 - `DECISIONS.md` is append-only: rows are never edited, renumbered or reordered. A decision that changes an earlier
   one is a new row naming the one it supersedes.
-- Never restore these files from a backup, and exclude them from any mirroring or restore.
+- Never restore it from a backup, and exclude it from any mirroring or restore.
 - Stage explicit paths; never `git add -A` or `git add .` while another session may be working.
 
 ## Writing
