@@ -6,8 +6,8 @@
 # and how many are identical; leaves 1 when any differs.
 #
 # - Each program is built in a fresh copy of its folder, the same folder for both compilers, so paths written into a
-#   build are the same, inside a copy of the repositories as they sit side by side (specification/tests/<name>, the
-#   library, spite_documentation), so the links in comments resolve. Each is built with its flags.txt flags plus
+#   build are the same, inside a copy of the repository (specification/tests/<name>, the
+#   library, documentation), so the links in comments resolve. Each is built with its flags.txt flags plus
 #   --build and that copy of ../standard_library (unless the flags name their own library).
 # - Both compilers run from the same path, a hard link compilers/<name>/spite.exe (with its .functions), because a
 #   --hot-reload or --repl build writes the path of the compiler that built it into the program, to call it again.
@@ -39,7 +39,7 @@ old=$(cd "$(dirname "$old")" && pwd)/$(basename "$old")
 new=$(cd "$(dirname "$new")" && pwd)/$(basename "$new")
 folder=${RELEASE_IDENTITY_FOLDER:-$here/.spite/release_identity}
 rm -rf "${folder:?}"
-# every copy sits where the runner's would, beside the library and spite_documentation its comments link to
+# every copy sits where the runner's would, beside the library and documentation its comments link to
 repositories=$folder/repositories
 mkdir -p "$repositories/specification/tests" "$folder/built" "$folder/results"
 # the optimised build: --release for a compiler that takes it (mortaro/spite#729), nothing for one from before it
@@ -164,8 +164,8 @@ copy_fresh "$documentation" "$repositories/documentation"
 if [ "$with_compiler" = 1 ]; then
     echo "building the compiler with both"
     statuses=""
-    # the compiler preloads ../../standard_library and its comments link to this repository's pages and to
-    # ../spite_documentation
+    # the compiler preloads ../../standard_library and its comments link to its pages and to
+    # ../documentation
     for which in old new; do
         copy_fresh "$here" "$repositories/compiler"
         build_with "$which" compiler "$repositories/compiler/compiler" --build \

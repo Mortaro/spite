@@ -6,14 +6,13 @@
 #
 # Given a version, it:
 #   1. checks the version is the next one after the last release tag (`v<major>.<minor>.<patch>`); the first is 0.0.1;
-#   2. checks spite_compiler, standard_library, spite_spec and spite_documentation, cloned side by side, are on
-#      master, clean and the same as origin/master;
+#   2. checks this checkout is on master, clean and the same as origin/master;
 #   3. builds the fixed point: the installed .spite/spite.exe builds compiler/, and each compiler builds it again
 #      until two builds write the same bytes, with no source rewritten;
 #   4. installs the fixed point as .spite/spite.exe (the one before it kept as spite.exe.replaced<N>) and runs the whole
-#      suite of spite_spec with it, the documentation's programs included: no failure;
+#      suite of specification/ with it, the documentation's programs included: no failure;
 #   5. tags the commit `v<version>` and pushes the tag;
-#   6. publishes the release with the compiler and its .functions file, naming the commits of the other repositories.
+#   6. publishes the release with the compiler and its .functions file.
 #
 # No bootstrap seed is pointed at the release. D1764: "bootstrap shouldnt even exist once we release a stable version,
 # we just use stable to build with a output to same place", and D1887 ended the stepping stones, so the first stable
@@ -35,9 +34,8 @@ version="$1"
 tag="v$version"
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-parent="$(dirname "$root")"
+repository="$(dirname "$root")"
 work="$root/.spite/release"
-repositories=(spite_compiler standard_library spite_spec spite_documentation)
 
 # 1. the version follows the last release
 last="$(git -C "$root" tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -V | tail -n 1 || true)"
@@ -53,20 +51,16 @@ if git -C "$root" rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
     fail "the tag $tag already exists"
 fi
 
-# 2. every repository is master, clean and pushed
-for repository in "${repositories[@]}"; do
-    folder="$parent/$repository"
-    [ -d "$folder/.git" ] || fail "$repository is not beside spite_compiler: gh repo clone Spite-Language/$repository $folder"
-    git -C "$folder" fetch --quiet origin master || fail "could not fetch $repository"
-    branch="$(git -C "$folder" rev-parse --abbrev-ref HEAD)"
-    [ "$branch" = master ] || fail "$repository is on $branch, not master"
-    [ -z "$(git -C "$folder" status --porcelain)" ] || fail "$repository has changes that are not committed"
-    [ "$(git -C "$folder" rev-parse HEAD)" = "$(git -C "$folder" rev-parse origin/master)" ] ||
-        fail "$repository is not the same as origin/master: pull or push first"
-done
+# 2. the checkout is master, clean and pushed
+git -C "$repository" fetch --quiet origin master || fail "could not fetch origin"
+branch="$(git -C "$repository" rev-parse --abbrev-ref HEAD)"
+[ "$branch" = master ] || fail "this checkout is on $branch, not master"
+[ -z "$(git -C "$repository" status --porcelain)" ] || fail "this checkout has changes that are not committed"
+[ "$(git -C "$repository" rev-parse HEAD)" = "$(git -C "$repository" rev-parse origin/master)" ] ||
+    fail "this checkout is not the same as origin/master: pull or push first"
 commit="$(git -C "$root" rev-parse --short=8 HEAD)"
 
-echo "release: $tag of spite_compiler $commit"
+echo "release: $tag of $commit"
 read -r -p "release: type the version again to release it: " typed
 [ "$typed" = "$version" ] || fail "you typed '$typed', not $version: nothing was released"
 
@@ -92,9 +86,7 @@ while [ $round -le 4 ]; do
     round=$((round + 1))
 done
 [ -n "$fixed" ] || fail "no fixed point after four builds"
-for repository in "${repositories[@]}"; do
-    [ -z "$(git -C "$parent/$repository" status --porcelain)" ] || fail "building rewrote files in $repository: commit them first"
-done
+[ -z "$(git -C "$repository" status --porcelain)" ] || fail "building rewrote files: commit them first"
 echo "release: fixed point: $fixed"
 
 # 4. installed, and the whole suite passes with it
@@ -104,20 +96,14 @@ mv -n "$root/.spite/spite.exe" "$root/.spite/spite.exe.replaced$replaced"
 cp "$fixed" "$root/.spite/spite.exe"
 cp "${fixed%.exe}.functions" "$root/.spite/spite.functions"
 echo "release: installed the fixed point; the compiler before it is .spite/spite.exe.replaced$replaced"
-(cd "$parent/specification/runner" && ../../compiler/.spite/spite.exe --release --build) || fail "the spec runner did not build"
-(cd "$parent/specification" && runner/.spite/build/runner.exe) || fail "the suite failed: nothing was tagged or released"
-for repository in "${repositories[@]}"; do
-    [ -z "$(git -C "$parent/$repository" status --porcelain)" ] || fail "the suite left changes in $repository"
-done
+(cd "$repository/specification/runner" && ../../compiler/.spite/spite.exe --release --build) || fail "the spec runner did not build"
+(cd "$repository/specification" && runner/.spite/build/runner.exe) || fail "the suite failed: nothing was tagged or released"
+[ -z "$(git -C "$repository" status --porcelain)" ] || fail "the suite left changes in this checkout"
 
 # 5. the tag
 notes="$work/notes.md"
 {
-    echo "Spite $version, built from spite_compiler $commit beside:"
-    echo
-    for repository in standard_library spite_spec spite_documentation; do
-        echo "- $repository $(git -C "$parent/$repository" rev-parse --short=8 HEAD)"
-    done
+    echo "Spite $version, built from $commit."
     echo
     echo "The standard library is inside spite.exe. Put spite.exe and spite.functions in compiler/.spite/."
 } >"$notes"
@@ -128,7 +114,7 @@ git -C "$root" push origin "$tag"
 cp "$fixed" "$work/spite.exe"
 cp "${fixed%.exe}.functions" "$work/spite.functions"
 gh release create "$tag" "$work/spite.exe" "$work/spite.functions" \
-    --repo Spite-Language/spite_compiler --verify-tag --title "Spite $version" --notes-file "$notes"
+    --repo mortaro/spite --verify-tag --title "Spite $version" --notes-file "$notes"
 echo "release: published $tag"
 if [ -f "$root/scripts/bootstrap.sh" ]; then
     echo "release: scripts/bootstrap.sh is still here; with a stable release it goes (D1764), and the latest release builds the compiler"

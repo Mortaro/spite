@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds this compiler on Linux with a compiler built for Linux, until two rounds write the same bytes, as
-# documentation/architecture.md ("How the compiler is built") describes; the standard library is standard_library beside this
-# repository, as on Windows. The first compiler is either built on Windows
+# documentation/architecture.md ("How the compiler is built") describes; the standard library is standard_library/ beside
+# compiler/, as on Windows. The first compiler is either built on Windows
 # (spite.exe --build --target-operating-system=linux --executable-path=linux.exe in compiler/, then copied over) or
 # an earlier Linux round. Each round's time and peak memory come from /usr/bin/time (apt install time); the rounds are
 # left in .spite/linux_rounds/rN.exe, and the fixed point is .spite/linux_rounds/fixed.exe. Each round reads and writes
@@ -13,9 +13,9 @@ set -u
 first=${1:?name the Linux compiler that builds round 1}
 rounds=${2:-4}
 root=$(cd "$(dirname "$0")/.." && pwd)
-library=$(dirname "$root")/spite_standard_library
+library=$(dirname "$root")/standard_library
 out=$root/.spite/linux_rounds
-[ -d "$library/linux" ] || { echo "the standard library is not beside this repository: $library"; exit 1; }
+[ -d "$library/linux" ] || { echo "there is no standard library beside compiler/: $library"; exit 1; }
 [ -x /usr/bin/time ] || { echo "/usr/bin/time is missing: apt install time"; exit 1; }
 rm -rf -- "${out:?}"
 mkdir -p "$out"

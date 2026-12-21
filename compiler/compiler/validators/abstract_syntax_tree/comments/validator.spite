@@ -50,7 +50,7 @@ func check_comment(comment: AbstractSyntaxTree.Shapes.Comment) {
     }
     if is_in_the_library {
         refuse(
-            "this comment links to '{linked}' by a relative path, and a file of the standard library links by absolute URL, like '{links.repositories}spite_documentation{links.on_master}style.md#comments-are-links', so the link holds wherever the library is read",
+            "this comment links to '{linked}' by a relative path, and a file of the standard library links by absolute URL, like '{links.pages}documentation/style.md#comments-are-links', so the link holds wherever the library is read",
         )
         return
     }
@@ -83,18 +83,16 @@ func check_a_supplier_link(linked: String) {
 
 # ../../../../../documentation/style.md#comments-are-links
 func check_an_absolute_link(comment: AbstractSyntaxTree.Shapes.Comment, linked: String, parts: List<String>) {
-    var is_on_master = linked.starts_with(links.repositories) and linked.contains(links.on_master)
+    var is_on_master = linked.starts_with(links.pages)
     if not is_on_master or not linked.ends_with(".md") {
         refuse(
-            "this comment links to '{linked}', and an absolute link names a markdown file of a Spite repository on master, like '{links.repositories}spite_documentation{links.on_master}style.md#comments-are-links'",
+            "this comment links to '{linked}', and an absolute link names a markdown file of the Spite repository on master, like '{links.pages}documentation/style.md#comments-are-links'",
         )
         return
     }
     fallback not links.unchecked.contains(linked)
     if not links.contents[linked] {
-        refuse(
-            "this comment links to '{linked}', which does not exist in the repository's folder found beside this file",
-        )
+        refuse("this comment links to '{linked}', which does not exist in the repository this file is in")
         return
     }
     check_the_link(comment, linked, parts)

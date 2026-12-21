@@ -4,8 +4,7 @@
 #   1. the installed compiler, .spite/spite.exe, builds this checkout's source (the program compiler/);
 #   2. that compiler builds the source again, and again, until two builds write the same bytes;
 #   3. the fixed point becomes the installed compiler, and the one before it is kept as .spite/spite.exe.replaced<N>.
-# The rounds are left in .spite/bootstrap/. The standard library is the repository standard_library, cloned
-# beside this one. Each round reads and writes a cache of its own, .spite/bootstrap/cache_<round>: compilers of one
+# The rounds are left in .spite/bootstrap/, below compiler/. Each round reads and writes a cache of its own, .spite/bootstrap/cache_<round>: compilers of one
 # source share a cache folder (compiler/cache/contract.md), and a round must never take what an earlier round worked out.
 #
 #   bash scripts/bootstrap.sh
@@ -13,7 +12,6 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 parent="$(dirname "$root")"
-name="$(basename "$root")"
 work="$root/.spite/bootstrap"
 installed="$root/.spite/spite.exe"
 
@@ -22,11 +20,10 @@ fail() {
     exit 1
 }
 
-[ "$name" = "compiler" ] || fail "this repository is cloned as '$name': clone it as spite_compiler, a snake_case folder the compiler can build"
 [ -d "$parent/standard_library/windows" ] ||
-    fail "the standard library is not beside this repository: gh repo clone Spite-Language/standard_library $parent/standard_library"
+    fail "there is no standard library in $parent/standard_library: run this from a whole checkout of the Spite repository"
 [ -f "$installed" ] && [ -f "${installed%.exe}.functions" ] ||
-    fail "no compiler is installed: put the latest release's spite.exe and spite.functions in $root/.spite/"
+    fail "no compiler is installed: put a spite.exe and its spite.functions in $root/.spite/"
 
 rm -rf "${work:?}"
 mkdir -p "$work"

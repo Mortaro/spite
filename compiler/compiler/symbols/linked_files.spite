@@ -1,8 +1,7 @@
 var contents = Dictionary<String, String>()
 var suppliers = List<String>()
 var unchecked = List<String>()
-var repositories = "https://github.com/Spite-Language/"
-var on_master = "/blob/master/"
+var pages = "https://github.com/mortaro/spite/blob/master/"
 
 # ../../documentation/architecture.md#validators
 func LinkedFiles(file: AbstractSyntaxTree.Shapes.SourceFile) {
@@ -22,7 +21,7 @@ func read_a_link(folder: String, text: String) {
     var parts = text.split("#")
     var linked = parts[0]
     crash linked
-    if linked.starts_with(repositories) {
+    if linked.starts_with(pages) {
         read_an_absolute_link(folder, linked)
         return
     }
@@ -82,30 +81,18 @@ func climbs_back(kept: List<String>, piece: String): Boolean {
 func read_an_absolute_link(folder: String, linked: String) {
     fallback not contents.contains(linked)
     var after = linked.length()
-    var start = repositories.length()
-    var rest = linked.slice(start, after)
-    crash rest
-    var place = rest.index_of(on_master)
-    fallback place
-    var repository = rest.slice(0, place)
-    crash repository
-    var path_start = place + on_master.length()
-    var rest_length = rest.length()
-    var path = rest.slice(path_start, rest_length)
+    var start = pages.length()
+    var path = linked.slice(start, after)
     crash path
     var path_segments = path.split("/")
     crash path_segments.remove_last()
-    var page_folder = repository
-    if not path_segments.is_empty() {
-        var inside = path_segments.join("/")
-        page_folder = "{repository}/{inside}"
-    }
+    var page_folder = path_segments.join("/")
     var holder = holder_of(folder, page_folder)
     if not holder {
         unchecked.append(linked)
         return
     }
-    var linked_path: Path? = "{holder}/{repository}/{path}"
+    var linked_path: Path? = "{holder}/{path}"
     fallback linked_path
     var linked_file = File(linked_path)
     var content = linked_file.read_as_string()

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shows that a flag of the compiler is one line (mortaro/spite#306, command_line/contract.md): builds a copy of this
 # source with one more setting in spite/environment.spite, and checks that the copy reads it and the installed compiler does not.
-# It builds a whole compiler, so it is a script and not a spite_spec test.
+# It builds a whole compiler, so it is a script and not a test of specification/.
 #
 #   bash scripts/flag_is_one_line.sh
 #
@@ -17,7 +17,7 @@ failed=0
 windows() { cygpath -w "$1"; }
 
 clean() {
-  for name in standard_library spite_spec spite_documentation; do
+  for name in standard_library specification documentation; do
     [ -e "$work/$name" ] && cmd //c "rmdir $(windows "$work/$name")" > /dev/null
   done
   rm -rf "$work"
@@ -40,7 +40,7 @@ ask() {
 
 clean
 mkdir -p "$work/spare_program"
-for name in standard_library spite_spec spite_documentation; do
+for name in standard_library specification documentation; do
   cmd //c "mklink /J $(windows "$work/$name") $(windows "$parent/$name")" > /dev/null
 done
 mkdir -p "$work/compiler"

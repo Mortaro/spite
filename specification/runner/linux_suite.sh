@@ -1,5 +1,5 @@
 #!/bin/bash
-# linux_suite.sh [runner settings]: on Windows, from spite_spec, builds the tests for Linux (runner.exe --linux, with the
+# linux_suite.sh [runner settings]: on Windows, from specification/, builds the tests for Linux (runner.exe --linux, with the
 # settings given, such as --tests=tests/a*), copies what was built to the Linux machine SPITE_LINUX_HOST over ssh, runs
 # them there with run_on_linux.sh and prints its lines. Exits 1 when a test fails on either side. The folder on the
 # Linux machine is SPITE_LINUX_FOLDER (default spite/linux_suite, under the ssh user's home), made fresh each run.

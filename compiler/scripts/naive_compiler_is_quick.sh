@@ -2,7 +2,7 @@
 # Shows that a development build of the compiler stays quick (D4433, mortaro/spite#854): builds this source with
 # --hot-reload (the naive compiler, every function translated on its own), checks that its helper objects leave out
 # the defaults their constructors replace, and times spec test console_error compiled by it.
-# It builds a whole compiler, so it is a script and not a spite_spec test.
+# It builds a whole compiler, so it is a script and not a test of specification/.
 #
 #   bash scripts/naive_compiler_is_quick.sh
 #
