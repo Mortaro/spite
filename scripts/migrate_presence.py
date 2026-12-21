@@ -1,4 +1,4 @@
-"""migrate_presence.py LOG FOLDER [--library LIBRARY] [--apply]: moves code written before D5010 to 'x.class == T' (D4940, D5032, D5061).
+"""migrate_presence.py LOG FOLDER [--library LIBRARY] [--apply]: moves code written before D5010 to 'x.class == T' (D4940, D5032, D5074).
 
 Before D5010 a condition on a T? asked only whether the value was there; now it asks the value's cast too, so `if count`
 on an Integer? is false for 0. To keep the old meaning, check the program once with the setting SPITE_MIGRATE_PRESENCE:
