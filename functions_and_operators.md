@@ -1094,7 +1094,10 @@ function stays a function when:
   `type` as a function;
 - its class has an attribute or a getter of that name, or another class keeps a function or a function attribute
   of that name;
-- its name is a tag, or a local or a parameter in its file.
+- its name is a tag, or a local or a parameter in its file;
+- it is called alone in a markup brace, `{blooms()}`, where a bare name would be the children passed in
+  ([markup.md](markup.md#the-children-a-tag-is-passed));
+- the compiler wrote it (a markup piece's own functions).
 
 A value read with parentheses is a call of nothing, so `hero.full_name()` where the class answers `full_name` as a
 getter or an attribute is rewritten to `hero.full_name` (`fixed: 'hero.full_name()' calls what Hero answers as an
