@@ -62,7 +62,7 @@ func reads_like_an_attribute(
     reads: HighIntermediaryRepresentation.Building.ComputedReads,
 ): Boolean {
     var declaration = function.declaration
-    fallback declaration and declaration.parameters.is_empty
+    fallback declaration and declaration.parameters.is_empty and declaration.source == "written"
     fallback function.answer and function.answer.kind != 'nothing'
     fallback not function.is_synthetic and not function.is_written_by_the_compiler
     fallback not function.is_a_constructor() and not function.is_a_member_template()
@@ -72,6 +72,7 @@ func reads_like_an_attribute(
     var table = context.resolver.state.symbols
     fallback table.may_write_a_later_fix(path) and not library.holds(path)
     fallback not reads.is_a_tag(name) and not reads.is_named_in(path, name) and not reads.is_named_in_a_text(name)
+    fallback not reads.is_called_alone_in_a_brace(name)
     var owner = context.program.class_named(function.owner)
     fallback owner and not owner.attribute_named(name)
     var read_name = read_name_of(name)

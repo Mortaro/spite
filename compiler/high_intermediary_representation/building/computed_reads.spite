@@ -12,6 +12,7 @@ var declarations = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declaration
 var named_in_files = Dictionary<String, Boolean>()
 var tags = Dictionary<String, Boolean>()
 var named_texts = Dictionary<String, Boolean>()
+var brace_calls = Dictionary<String, Boolean>()
 var class_functions = Dictionary<String, List<Model.FunctionModel>>()
 var function_attributes = Dictionary<String, Boolean>()
 var taken_keys = Dictionary<String, Boolean>()
@@ -218,12 +219,21 @@ func read_a_child(child: AbstractSyntaxTree.Shapes.Markup.Child) {
     if child.element {
         read_an_element(child.element)
     }
+    note_a_brace_call(child.expression)
     read_an_expression(child.expression)
     fallback child.statement
     var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
     var walk = AbstractSyntaxTree.Walk(no_file)
     walk.read_statement(child.statement)
     read_a_walk(walk)
+}
+
+# ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func note_a_brace_call(expression: Compiler.Expression?) {
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and expression.arguments.is_empty
+    var callee = expression.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    brace_calls[callee.name] = true
 }
 
 func read_an_expression(expression: Compiler.Expression?) {
@@ -237,6 +247,11 @@ func read_an_expression(expression: Compiler.Expression?) {
 # ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
 func is_named_in(path: String, name: String): Boolean {
     return named_in_files.contains("{path}|{name}")
+}
+
+# ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func is_called_alone_in_a_brace(name: String): Boolean {
+    return brace_calls.contains(name)
 }
 
 func is_a_tag(name: String): Boolean {
