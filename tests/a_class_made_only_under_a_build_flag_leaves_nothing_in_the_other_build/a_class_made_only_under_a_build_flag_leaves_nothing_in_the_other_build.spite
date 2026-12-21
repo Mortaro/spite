@@ -25,14 +25,14 @@ func AClassMadeOnlyUnderABuildFlagLeavesNothingInTheOtherBuild() {
 
 func built_and_run(side: String, flag: String) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler.class == String
     var process = Process(compiler, ["--release", flag, "--build"])
     process.working_directory = "{root}/app"
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code
+    crash code.class == Integer
     var errors = process.read_errors_as_string()
-    crash errors
+    crash errors.class == String
     var refused = errors.contains("error:")
     console.print(side, "compile exit", code, "refused:", refused)
     var map = text_of("{root}/app/.spite/build/app.functions")
@@ -49,7 +49,7 @@ func text_of(path: String): String {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    crash text
+    crash text.class == String
     return text
 }
 
@@ -62,9 +62,9 @@ func run_app(): String {
     var process = Process(app, no_arguments)
     process.working_directory = "{root}/app/.spite/build"
     var code = process.run()
-    crash code
+    crash code.class == Integer
     var output = process.read_output_as_string()
-    crash output
+    crash output.class == String
     var lines = output.trimmed.split("\n")
     var trimmed = List<String>()
     var index = 0

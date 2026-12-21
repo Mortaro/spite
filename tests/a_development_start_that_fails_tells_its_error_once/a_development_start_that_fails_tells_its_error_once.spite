@@ -10,7 +10,7 @@ func ADevelopmentStartThatFailsTellsItsErrorOnce() {
     var text = "var console = Console()\n\nfunc FailedStart() \{\n    var count = 1\n    count.glimmer_twice()\n    console.print(count)\n}\n"
     write_a_file("{folder}/failed_start.spite", text)
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler.class == String
     var no_arguments = List<String>()
     var starting = Process(compiler, no_arguments)
     starting.working_directory = folder
@@ -18,11 +18,11 @@ func ADevelopmentStartThatFailsTellsItsErrorOnce() {
     starting.time_limit = Duration(limit_seconds, 'seconds')
     var started_code = starting.run()
     var errors = starting.read_errors_as_string()
-    crash errors
+    crash errors.class == String
     var lines = errors.split("\n")
     var told = lines.filter(is_the_error)
     var told_count = told.count
-    var refused = started_code and started_code != 0
+    var refused = started_code.class == Integer and started_code != 0
     console.print("refused", refused, "told", told_count, "stopped", starting.was_stopped)
 }
 
