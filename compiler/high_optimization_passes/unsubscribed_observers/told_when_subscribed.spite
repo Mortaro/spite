@@ -84,9 +84,9 @@ func note_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 
 func note_a_telling(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
     var told = told_name(evaluated)
-    fallback told
+    fallback told.class == String
     var count = told_counts[told]
-    if count {
+    if count.class == Integer {
         told_counts[told] = count + 1
     } else {
         told_counts[told] = 1
@@ -117,7 +117,7 @@ func is_a_library_observer(key: String): Boolean {
 func rewritten(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
         var count = read_counts[value.name]
-        if count {
+        if count.class == Integer {
             read_counts[value.name] = count + 1
         } else {
             read_counts[value.name] = 1
@@ -182,7 +182,7 @@ func guard_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
         var told = told_name(statement)
         if statement.class == HighIntermediaryRepresentation.Statements.Declare and chosen.contains(statement.name) {
             passed_ahead(statement).each(kept.append)
-        } else if told and chosen.contains(told) {
+        } else if told.class == String and chosen.contains(told) {
             var guarding = guarded(statement, told)
             kept.append(guarding)
         } else {
@@ -242,7 +242,7 @@ func made_again(told: String): Compiler.Value {
     crash declaration.value and declaration.value.class == HighIntermediaryRepresentation.Values.MakeObject
     var names = passed_names[told]
     var types = passed_types[told]
-    crash names and types
+    crash names.class == List<String> and types.class == List<Compiler.Model.Type>
     var arguments = List<Compiler.Value>()
     var index = 0
     while index < names.count {
