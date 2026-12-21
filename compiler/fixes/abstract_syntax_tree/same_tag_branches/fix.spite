@@ -97,9 +97,8 @@ func one_tag_for(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Shape
         first_branch = statement.then_branch
     } else if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
         answer = rule.check_a_switch(statement, file, symbols, taken, joined, class_name, function_name)
-        var first_case = statement.cases.first
-        if first_case {
-            first_branch = first_case.body
+        if statement.cases.first {
+            first_branch = statement.cases.first.body
         }
     }
     if answer.is_a_mistake {
@@ -110,7 +109,7 @@ func one_tag_for(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Shape
     var kept = first_branch.statements[0]
     crash kept.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
     crash kept.markup
-    var parts = rule.parts_word()
+    var parts = rule.parts_word
     var index = 0
     while index < rule.differing.count {
         var prop = rule.differing[index]
@@ -152,9 +151,8 @@ func add_the_getter(prop: String, name: String, type_text: String, line: Integer
     var made_tokens = lexer.tokens_of()
     var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
     var parsed = parser.parse_file()
-    var getter = parsed.declarations.first
-    crash getter
-    place_the_getter(getter)
+    crash parsed.declarations.first
+    place_the_getter(parsed.declarations.first)
 }
 
 # ../../../../../spite_documentation/markup.md#branches-that-make-the-same-tag-become-one
@@ -204,7 +202,7 @@ func add_the_cases_beside_the_rest(
     while index < names.count {
         var name = names[index]
         var value = values[index]
-        crash name.class == String and value.class == String
+        crash value.class == String
         if value != rest {
             kept_names.append(name)
             kept_values.append(value)
@@ -214,7 +212,7 @@ func add_the_cases_beside_the_rest(
     if kept_names.count == 1 {
         var only_name = kept_names[0]
         var only_value = kept_values[0]
-        crash only_name.class == String and only_value.class == String
+        crash only_value.class == String
         var compared = compared_text(shown_subject, only_name)
         lines.append("    if {compared} \{")
         lines.append("        return {only_value}")
@@ -253,7 +251,7 @@ func add_a_switch(lines: List<String>, shown_subject: String, names: List<String
     while index < names.count {
         var name = names[index]
         var value = values[index]
-        crash name.class == String and value.class == String
+        crash value.class == String
         lines.append("        {name}: return {value}")
         index = index + 1
     }
