@@ -10,7 +10,7 @@ parentheses: `names.count`, `names.is_empty`, `names.first`, `text.length`, `tex
 `vector.normalized`, `matrix.inverse`, `prices.keys`. A function is a call: it changes something (`names.append(x)`),
 reads the system or the clock (`file.read_as_string()`, `clock.now()`), answers a new object to change (`copy()`,
 `deep_copy()`), converts (`to_*`), or takes arguments
-([functions_and_operators.md](functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute)).
+([functions_and_operators.md](functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter)).
 
 `common` holds what every operating system shares; `windows`, `linux` and `mac`
 reopen the classes each system does differently, and a program loads the one it is compiled for

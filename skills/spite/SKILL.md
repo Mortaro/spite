@@ -263,11 +263,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   after reading it, so a wrapper on any of them runs, reflection lists them and `--final-classes` prints them.
 - A value worked out from the object is a computed attribute: `func get_full_name(): String`, read `hero.full_name`.
   Name it for its value, never a verb (`negated`, `trimmed`, `rounded`), and read the library's the same way:
-  `list.count`, `text.length`, `names.is_empty`, `vector.normalized`. In a release build the compiler renames a
-  parameterless function that only reads (`func full_name()`) to its getter and writes its calls as reads, and
-  `hero.full_name()` on a getter is fixed to `hero.full_name`. A function that writes anything (its own object
-  included), waits, touches the system, answers a fresh `copy()`, converts (`to_*`), is used as a value, or is called
-  alone in a markup brace (`{blooms()}`: a bare `{blooms}` is the children passed in) stays a function.
+  `list.count`, `text.length`, `names.is_empty`, `vector.normalized`. Write the getter yourself: the compiler does
+  not rename a function into one. `hero.full_name()` on a getter is fixed to `hero.full_name`.
 - Metaprogramming is ordinary code on reflection objects, run while compiling: `Monster.attributes.each(describe)` with
   `describe(attribute: AttributeDeclaration)`. A function with a parameter named by a word of its own name is a
   template over that kind of member: `AttributeDeclaration` (read as `monster.attributes[attribute].value`),
