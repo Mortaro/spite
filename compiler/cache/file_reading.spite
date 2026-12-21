@@ -4,7 +4,9 @@ var cache = Cache()
 var gathering = Diagnostics.Gathering()
 var generated_lines = Diagnostics.GeneratedLines()
 
-var _version = 2
+var desugared_key = ""
+
+var _version = 3
 var _desugared_version = 1
 
 # ../../DEVELOPMENT_BUILDS.md#units
@@ -16,7 +18,7 @@ func tree_of(parsing: AbstractSyntaxTree, is_on_disk: Boolean): AbstractSyntaxTr
     }
     var key = key_of_the_digest(parsing, digest)
     var kept = cache.entry(key)
-    if kept {
+    if kept.class == Buffer {
         var reading = FileEntry.TreeReading(kept, parsing.path)
         var entry = reading.entry()
         parsing.tokens = entry.tokens
@@ -25,13 +27,28 @@ func tree_of(parsing: AbstractSyntaxTree, is_on_disk: Boolean): AbstractSyntaxTr
     }
     var raised = gathering.raised
     var tree = parsing.run()
-    if gathering.raised == raised and parsing.token_fixes.is_empty() {
-        var entry = FileEntry(tree, parsing.tokens)
-        var writing = FileEntry.TreeWriting(parsing.path)
-        var bytes = writing.bytes_of(entry)
+    if gathering.raised == raised and parsing.token_fixes.is_empty {
+        var bytes = bytes_of(parsing, tree)
         cache.keep(key, bytes)
     }
     return tree
+}
+
+# contract.md#the-file-entry
+func keep_the_read_back(read_back: Fixes.ReadBack) {
+    var parsing = read_back.parsing
+    var digest = cache.file_digests.digest_of(parsing.path, parsing.text, false)
+    cache.sources.note(parsing.path, parsing.namespace, digest)
+    fallback cache.is_on() and read_back.is_clean
+    var key = key_of_the_digest(parsing, digest)
+    var bytes = bytes_of(parsing, read_back.tree)
+    cache.keep(key, bytes)
+}
+
+func bytes_of(parsing: AbstractSyntaxTree, tree: AbstractSyntaxTree.Shapes.SourceFile): Buffer {
+    var entry = FileEntry(tree, parsing.tokens)
+    var writing = FileEntry.TreeWriting(parsing.path)
+    return writing.bytes_of(entry)
 }
 
 # ../../DEVELOPMENT_BUILDS.md#keys
@@ -59,6 +76,7 @@ func desugared(
     symbols: Symbols.SymbolTable,
 ): AbstractSyntaxTree.Shapes.SourceFile {
     var desugaring = Symbols.Desugaring(symbols)
+    desugared_key = ""
     if not cache.is_on() {
         desugaring.run(parsing, tree)
         return tree
@@ -69,17 +87,18 @@ func desugared(
         var answers = desugaring.answers_now(record.questions, tree)
         var answered_key = answered_key_of(early_key, record.questions, answers)
         var kept = cache.entry(answered_key)
-        if kept {
+        if kept.class == Buffer {
             var reading = FileEntry.TreeReading(kept, parsing.path)
             var entry = reading.desugared_entry()
             generated_lines.hold_the_rows(parsing.path, entry.held_rows)
             desugaring.tell_again(entry.tree)
+            desugared_key = answered_key
             return entry.tree
         }
     }
     var raised = gathering.raised
     var rows_before = generated_lines.rows_of(parsing.path)
-    var held_before = rows_before.count()
+    var held_before = rows_before.count
     desugaring.run(parsing, tree)
     if gathering.raised == raised {
         var rows = generated_lines.rows_of(parsing.path)
@@ -92,6 +111,7 @@ func desugared(
         if not record {
             cache.keep_record(early_key, asked)
         }
+        desugared_key = key
     }
     return tree
 }
@@ -111,22 +131,14 @@ func desugared_key_of(parsing: AbstractSyntaxTree, is_on_disk: Boolean, desugari
 func answered_key_of(early_key: String, questions: List<String>, answers: List<String>): String {
     var key = Key("answered", _desugared_version)
     key.add(early_key)
-    var index = 0
-    while index < questions.count() {
-        var question = questions[index]
-        var answer = answers[index]
-        crash answer
-        key.add(question)
-        key.add(answer)
-        index = index + 1
-    }
+    key.add_the_answers(questions, answers)
     return key.text()
 }
 
 func rows_after(rows: List<String>, start: Integer): List<String> {
     var after = List<String>()
     var index = start
-    while index < rows.count() {
+    while index < rows.count {
         var row = rows[index]
         after.append(row)
         index = index + 1

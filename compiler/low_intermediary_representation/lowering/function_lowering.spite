@@ -170,7 +170,7 @@ func dispatch_the_resumes(dispatch: Integer, body: Integer) {
     var loaded = LowIntermediaryRepresentation.Instructions.Load(resumed, frame, 0, 'bits_64', true, "", false)
     emit(loaded)
     var index = 0
-    while index < state.resume_blocks.count() {
+    while index < state.resume_blocks.count {
         var target = state.resume_blocks[index]
         var number = constant(index + 1)
         var matches = new_register()
@@ -190,7 +190,7 @@ func resume_point(): Integer {
     jump_to(block)
     switch_to(block)
     state.resume_blocks.append(block)
-    return state.resume_blocks.count()
+    return state.resume_blocks.count
 }
 
 func suspend_unless(holds: Integer, point: Integer) {
@@ -217,7 +217,7 @@ func suspend_at(point: Integer) {
 
 func blocks(key: String): Boolean {
     fallback state.waits
-    return state.waits.helps_blocking_calls() and state.waits.blocks(key)
+    return state.waits.helps_blocking_calls and state.waits.blocks(key)
 }
 
 # ../../../../spite_documentation/repl.md#remote---repl-port
@@ -288,7 +288,7 @@ func take_parameter(parameter: Model.ParameterModel) {
 func hold_the_parameters(model: Model.FunctionModel) {
     var key = model.key()
     var index = 0
-    while index < model.parameters.count() {
+    while index < model.parameters.count {
         var parameter = model.parameters[index]
         if takes_the_argument(key, index) {
             hold_a_taken_parameter(parameter)
@@ -312,7 +312,7 @@ func hands_the_argument(callee: String, index: Integer): Boolean {
 func hold_a_taken_parameter(parameter: Model.ParameterModel) {
     var counting = Counting(state)
     var register = state.locals[parameter.name]
-    crash register
+    crash register.class == Integer
     counting.hold(register)
 }
 
@@ -320,9 +320,9 @@ func note_the_fresh_attributes(model: Model.FunctionModel) {
     state.fresh_attributes = List<String>()
     fallback not state.resumable_mode and model.is_a_constructor()
     var found = state.fresh_by_constructor[model.key()]
-    fallback found
+    fallback found.class == List<String>
     var index = 0
-    while index < found.count() {
+    while index < found.count {
         var name = found[index]
         state.fresh_attributes.append(name)
         index = index + 1
@@ -334,7 +334,7 @@ func hold_a_parameter(parameter: Model.ParameterModel) {
     fallback is_a_pointer(parameter.parameter_type)
     fallback not state.borrows_parameters or state.reassigned_names.contains(parameter.name)
     var register = state.locals[parameter.name]
-    crash register
+    crash register.class == Integer
     if not state.resumable_mode {
         counting.retain_counted(register, parameter.parameter_type)
     }
@@ -342,7 +342,7 @@ func hold_a_parameter(parameter: Model.ParameterModel) {
     counting.hold(register)
 }
 
-func width_of_a_presence(): LowIntermediaryRepresentation.Instructions.Load.Width {
+func get_width_of_a_presence(): LowIntermediaryRepresentation.Instructions.Load.Width {
     if state.layout.packs {
         return 'bits_8'
     }
@@ -367,7 +367,7 @@ func reserve_registers(count: Integer) {
 func new_block(): Integer {
     var made = LowIntermediaryRepresentation.LowBlock()
     state.function.blocks.append(made)
-    return state.function.blocks.count() - 1
+    return state.function.blocks.count - 1
 }
 
 func switch_to(block: Integer) {
@@ -457,7 +457,7 @@ func constant(number: Long): Integer {
 }
 
 func text_label(text: String): Integer {
-    var bytes = text.to_buffer()
+    var bytes: Buffer = text
     var label = state.data_label(bytes)
     state.mark_a_constant(label)
     return label

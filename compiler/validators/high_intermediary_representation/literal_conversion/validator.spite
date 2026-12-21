@@ -6,7 +6,7 @@ func check_a_site(
     site: HighIntermediaryRepresentation.Building.LiteralSite,
 ): Validators.Answer {
     var volume_answer = check_a_volume_path(context, site)
-    if volume_answer.is_a_mistake() {
+    if volume_answer.is_a_mistake {
         return volume_answer
     }
     fallback site.does_not_convert
@@ -22,15 +22,14 @@ func check_a_volume_path(
     site: HighIntermediaryRepresentation.Building.LiteralSite,
 ): Validators.Answer {
     fallback site.call.function.owner == "Path"
-    var given = site.call.arguments.first()
-    fallback given
-    fallback given.class == HighIntermediaryRepresentation.Values.TextConstant
-    var text = given.text
+    fallback site.call.arguments.first
+    fallback site.call.arguments.first.class == HighIntermediaryRepresentation.Values.TextConstant
+    var text = site.call.arguments.first.text
     var at = text.index_of("://")
-    fallback at
+    fallback at.class == Integer
     fallback at > 1
     var name = text.slice(0, at)
-    fallback name
+    fallback name.class == String
     var plain = not name.contains("/") and not name.contains("\\") and not name.contains(":")
     fallback plain
     var names_the_compilers_library = "{name}://" == standard_library.shown_root

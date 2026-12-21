@@ -29,7 +29,7 @@ func build_each_part(
     var build_reads_before = state.context.folded_build_reads
     var every_part_holds = true
     var index = 0
-    while index < parts.count() and not state.rest_is_folded_away {
+    while index < parts.count and not state.rest_is_folded_away {
         var part = parts[index]
         var guard = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(part)
         guard.line = statement.line
@@ -71,7 +71,7 @@ func judge_a_negated_order(
     state.context.orders.stop()
     var rule = Validators.HighIntermediaryRepresentation.NegatedOrder.Validator()
     var answer = rule.check(state.context, statement, condition)
-    if answer.is_fixable() {
+    if answer.is_fixable {
         var fixing = Fixes.AfterBuilding.EveryFix()
         fixing.fixed_a_negated_order(state.context, statement, condition)
         return
@@ -86,13 +86,13 @@ func operands_of(condition: Compiler.Expression?): String {
     reports.gather_the_names(condition, names)
     var described = List<String>()
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var identifier = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(name)
         var read = state.values.value_of(identifier, null)
         var shown = state.context.shown(read.value_type)
         var place = state.name_places[index]
-        crash place
+        crash place.class == String
         described.append("{name}:{shown}{place}")
         index = index + 1
     }
@@ -119,45 +119,6 @@ func note_a_crash_site(
     var path = written_path.replace("\\", "/")
     var site = "{identity}\t{path}\t{line}\t{column}\t{shown_owner}\t{function_name}\t{kind}\t{source}\t{operands}"
     state.context.note_a_crash_site(site)
-}
-
-func noted_failure(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement): Compiler.Statement? {
-    var symbols = state.context.resolver.state.symbols
-    var path = state.context.path()
-    fallback not symbols.is_library_path(path)
-    var ring = assert_ring()
-    fallback ring
-    var failing = ring.function_named("failed")
-    crash failing
-    state.context.need(failing)
-    var site = site_line(statement.condition, statement.line, "spite.fallback")
-    var answered = answered_by_a_fallback()
-    var site_text = state.values.described_text("{site}\treturned={answered}")
-    var streams = state.context.plan.fallback_trace_streams
-    var boolean = state.context.boolean()
-    var streaming = HighIntermediaryRepresentation.Values.WholeNumber(boolean, streams, false)
-    var passed = List<Compiler.Value>()
-    passed.append(site_text)
-    passed.append(streaming)
-    var fetched = ring_object(ring)
-    var called = HighIntermediaryRepresentation.Values.Call(failing, fetched, passed, "", "")
-    return HighIntermediaryRepresentation.Statements.Evaluate(called, statement.line)
-}
-
-func answered_by_a_fallback(): String {
-    var answered = "nothing"
-    if state.context.current_function.answer {
-        answered = answered_by(state.context.current_function.answer)
-    }
-    return answered
-}
-
-func answered_by(answer: Model.Type): String {
-    var shown = state.context.shown(answer)
-    if not answer.is_nullable and is_a_collection(answer, shown) {
-        return "empty"
-    }
-    return "null"
 }
 
 func assert_ring(): Model.ClassModel? {
@@ -200,12 +161,12 @@ func identity_of_a_site(condition: Compiler.Expression?, counted_as: String): St
     var place_key = "{owner}.{counted_name}{counted_as}"
     var ordinal = 0
     var known = state.context.site_ordinals[place_key]
-    if known {
+    if known.class == Integer {
         ordinal = known
     }
     state.context.site_ordinals[place_key] = ordinal + 1
     var hashed = "{owner}|{function_name}|{ordinal}|{source}"
-    if not counted_as.is_empty() {
+    if not counted_as.is_empty {
         hashed = "{counted_as}|{hashed}"
     }
     return site_identity(hashed)
@@ -213,9 +174,9 @@ func identity_of_a_site(condition: Compiler.Expression?, counted_as: String): St
 
 func last_part_of(owner: String): String {
     var parts = owner.split(".")
-    var last_index = parts.count() - 1
+    var last_index = parts.count - 1
     var last = parts[last_index]
-    crash last
+    crash last.class == String
     return last
 }
 
@@ -223,7 +184,7 @@ func site_identity(written: String): String {
     var high = 0
     var low = 0
     var index = 0
-    while index < written.length() {
+    while index < written.length {
         var code = written.byte_at(index)
         var mixed_high = high * 31 + code
         high = mixed_high % _high_sum_modulus
@@ -244,7 +205,7 @@ func four_hexadecimal_digits(number: Integer): String {
     while place < 4 {
         var digit = rest % 16
         var character = digits.slice(digit, digit + 1)
-        crash character
+        crash character.class == String
         shown = "{character}{shown}"
         rest = rest / 16
         place = place + 1
@@ -252,53 +213,11 @@ func four_hexadecimal_digits(number: Integer): String {
     return shown
 }
 
-func default_return(written_condition: Compiler.Expression?): Compiler.Statement {
-    var literals = Literals(state.values.context, state.values)
-    if not state.context.current_function.answer {
-        return HighIntermediaryRepresentation.Statements.Return(null, 0)
-    }
-    var answer: Model.Type = state.context.current_function.answer
-    if answer.is_nullable {
-        var nothing = HighIntermediaryRepresentation.Values.NullConstant(answer)
-        return HighIntermediaryRepresentation.Statements.Return(nothing, 0)
-    }
-    var full_name = state.context.shown(answer)
-    var is_built_empty = is_built_with_no_arguments(answer)
-    if is_a_collection(answer, full_name) or is_built_empty {
-        var empty = literals.default_of_a_type(answer)
-        return HighIntermediaryRepresentation.Statements.Return(empty, 0)
-    }
-    var site = GuardSite("default", state.context)
-    site.condition = written_condition
-    state.context.note_a_guard_site(site)
-    return HighIntermediaryRepresentation.Statements.Return(null, 0)
-}
-
-func is_built_with_no_arguments(answer: Model.Type): Boolean {
-    if answer.kind == 'scalar' {
-        return true
-    }
-    fallback answer.kind == 'object'
-    if answer.name == "String" {
-        return true
-    }
-    fallback state.context.has_a_class(answer)
-    var model = state.context.class_of(answer)
-    fallback not model.is_singleton
-    var index = 0
-    while index < model.declared_functions.count() {
-        var function = model.declared_functions[index]
-        fallback not function.is_a_constructor() or function.parameters.count() <= 0
-        index = index + 1
-    }
-    return true
-}
-
 func is_a_collection(answer: Model.Type, shown: String): Boolean {
     fallback answer.kind == 'object'
     var collections = ["List<", "Dictionary<", "Vector<", "Items<"]
     var index = 0
-    while index < collections.count() {
+    while index < collections.count {
         var opening = collections[index]
         if shown.starts_with(opening) {
             return true
@@ -322,8 +241,9 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     var operators = Operators(state.values.context, state.values)
     var statements = Statements(state)
     var reports = Reports(state)
+    statement.condition = operators.written_form(statement.condition)
     var line = shown_line_of(statement.line)
-    var place = "spite: the program stopped at {state.context.shown_path()}:{line} in {state.context.current_function.shown_owner()}.{state.context.current_function.written_name()}"
+    var place = "spite: the program stopped at {state.context.shown_path()}:{line} in {state.context.current_function.shown_owner}.{state.context.current_function.written_name()}"
     state.shown_parts = List<ShownPart>()
     state.shown_texts = List<String>()
     state.reads_before = false
@@ -355,7 +275,7 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     crash written
     state.context.line = statement.line
     statements.flush_the_pending()
-    var first_held = state.built.count()
+    var first_held = state.built.count
     var held_before = state.reported_count
     var rewritten = reports.held_for_the_report(written, 2, 0, true)
     var mentioned = List<String>()
@@ -368,6 +288,10 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
         linked = operators.with_its_links(rewritten)
     }
     var condition = operators.condition_of(linked)
+    var asked_presence = operators.presence_asked_before(written)
+    if asked_presence {
+        condition = asked_presence
+    }
     statements.note_a_check_that_always_holds(condition, "crash", written)
     statements.note_a_check_of_a_proven_value(written, condition, "crash")
     statements.flush_the_pending()
@@ -395,7 +319,7 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
         state.rest_is_folded_away = true
         return
     }
-    var condition_start = state.context.logged_calls.count()
+    var condition_start = state.context.logged_calls.count
     statements.log_a_condition_that_calls(written, condition, statement.line)
     statements.read_facts(statement.condition)
     statements.narrow_all(state.facts_paths, state.facts_types)
@@ -435,4 +359,30 @@ func guard_while_undecided(written: Compiler.Expression?, line: Integer, is_unde
     var undecided = UndecidedTests(state.context)
     var test = undecided.described_condition(written, line)
     undecided.open_a_guard(test)
+}
+
+# ../desugaring/contract.md#a-fallback-is-an-if-that-notes-and-returns
+func build_a_failure_branch(
+    plain: List<Compiler.WrittenStatement>,
+    failed: HighIntermediaryRepresentation.Statements.Block,
+) {
+    var fitting = Fitting(state.values.context, state.values)
+    var index = 0
+    while index < plain.count {
+        var written = plain[index]
+        if written.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
+            var called = state.values.value_of(written.value, null)
+            var noting = HighIntermediaryRepresentation.Statements.Evaluate(called, written.line)
+            failed.statements.append(noting)
+        }
+        if written.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
+            var answered: Compiler.Value? = null
+            if state.context.current_function.answer {
+                answered = fitting.fitted_value_of(written.value, state.context.current_function.answer)
+            }
+            var leaving = HighIntermediaryRepresentation.Statements.Return(answered, 0)
+            failed.statements.append(leaving)
+        }
+        index = index + 1
+    }
 }

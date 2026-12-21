@@ -22,9 +22,9 @@ func check_the_merged(merged: AbstractSyntaxTree.Shapes.SourceFile, starting_cla
     class_name = starting_class_name
     paths = AbstractSyntaxTree.Walk.ConstructorPaths(merged)
     built_elsewhere = "the class is built by the constructor in another of its files, where "
-    fallback not paths.made_in().is_empty()
+    fallback not paths.made_in().is_empty
     var index = 0
-    while index < merged.declarations.count() {
+    while index < merged.declarations.count {
         var declaration = merged.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
             gather_about_the_merged(declaration)
@@ -41,10 +41,10 @@ func gather_about(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDec
 
 func gather_about_the_merged(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
     var answer = answer_for(attribute)
-    fallback answer.is_a_mistake()
+    fallback answer.is_a_mistake
     var made_in = paths.made_in()
     var is_told_by_its_file = attribute.path == made_in
-    var reads_in_another_file = not paths.reading_path.is_empty() and paths.reading_path != made_in
+    var reads_in_another_file = not paths.reading_path.is_empty and paths.reading_path != made_in
     fallback not is_told_by_its_file or reads_in_another_file
     gathered.take(answer)
 }
@@ -55,11 +55,11 @@ func answer_for(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDecla
     fallback not attribute.value
     var gap = paths.path_without(attribute.name)
     var advice = "give it a value on every path of the constructor, or write a default"
-    if gap.is_empty() {
+    if gap.is_empty {
         gap = paths.read_before(attribute.name)
         advice = "give it its value before anything reads it, or write a default"
     }
-    fallback not gap.is_empty()
+    fallback not gap.is_empty
     var where = ""
     var place = attribute.path
     var line = attribute.line
@@ -84,6 +84,6 @@ func answer_for(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDecla
 # ../../../../../spite_documentation/classes_and_files.md#an-attribute-the-constructor-fills-has-no-default
 func is_left_by_a_reopening(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Boolean {
     var made_in = paths.made_in()
-    fallback not made_in.is_empty() and not library.holds(made_in)
+    fallback not made_in.is_empty and not library.holds(made_in)
     return library.holds(attribute.path)
 }

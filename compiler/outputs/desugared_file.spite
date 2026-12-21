@@ -1,5 +1,4 @@
 var program_model = Model.ProgramModel()
-var accessor_names = Model.AccessorNames()
 var storage_name = "attributes"
 var model: Model.ClassModel
 
@@ -12,13 +11,12 @@ func DesugaredFile(starting_model: Model.ClassModel, starting_program_model: Mod
 func desugared(written: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree.Shapes.SourceFile {
     var made = AbstractSyntaxTree.Shapes.SourceFile(written.path, written.namespace)
     var index = 0
-    while index < written.declarations.count() {
+    while index < written.declarations.count {
         var declaration = written.declarations[index]
         var copied = desugared_declaration(declaration)
         made.declarations.append(copied)
         index = index + 1
     }
-    add_the_accessors(written, made)
     return made
 }
 
@@ -28,6 +26,7 @@ func desugared_declaration(declaration: Compiler.Declaration): Compiler.Declarat
         if function.body {
             desugar_the_block(function.body)
         }
+        type_the_standing_names(function)
         return function
     }
     if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
@@ -43,7 +42,7 @@ func desugared_declaration(declaration: Compiler.Declaration): Compiler.Declarat
 
 func desugar_the_block(block: AbstractSyntaxTree.Shapes.Statements.Block) {
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         var made = desugared_statement(statement)
         block.statements[index] = made
@@ -151,7 +150,7 @@ func desugared_expression(expression: Compiler.Expression): Compiler.Expression 
 
 func desugar_the_list(expressions: List<Compiler.Expression>) {
     var index = 0
-    while index < expressions.count() {
+    while index < expressions.count {
         var expression = expressions[index]
         var made = desugared_expression(expression)
         expressions[index] = made
@@ -173,7 +172,7 @@ func desugared_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
     binary.left = receiver
     binary.right = argument
     var name = function_of(binary.operator)
-    if name.is_empty() or tests_without_a_call(binary) {
+    if name.is_empty or tests_without_a_call(binary) {
         return binary
     }
     var arguments = List<Compiler.Expression>()
@@ -217,9 +216,9 @@ func function_of(operator: AbstractSyntaxTree.Tokens.Token.Kind): String {
         "less_than"
     ]
     var position = operators.index_of(operator)
-    fallback position
+    fallback position.class == Integer
     var name = names[position]
-    crash name
+    crash name.class == String
     return name
 }
 
@@ -255,8 +254,9 @@ func desugared_unary(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpressio
     if unary.operator != 'minus' or made.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
         return unary
     }
-    var no_arguments = List<Compiler.Expression>()
-    return call_of(made, "negate", no_arguments, unary.line)
+    var negated = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(made, "negated")
+    negated.line = unary.line
+    return negated
 }
 
 # ../../../spite_documentation/functions_and_operators.md#every-operator-is-a-function
@@ -303,78 +303,24 @@ func call_of(
 }
 
 # ../../../spite_documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
-func add_the_accessors(written: AbstractSyntaxTree.Shapes.SourceFile, made: AbstractSyntaxTree.Shapes.SourceFile) {
-    var instance = model.type_of_an_instance()
-    fallback instance.kind == 'object' and model.key != "String"
+func type_the_standing_names(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     var index = 0
-    while index < written.declarations.count() {
-        var declaration = written.declarations[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
-            add_the_accessors_of(declaration, made)
-        }
+    while index < function.parameters.count {
+        var parameter = function.parameters[index]
+        type_a_standing_name(parameter.declared_type)
         index = index + 1
     }
+    type_a_standing_name(function.result)
 }
 
-# ../../../spite_documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
-func add_the_accessors_of(
-    attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
-    made: AbstractSyntaxTree.Shapes.SourceFile,
-) {
-    var shown_type = type_text_of(attribute)
-    fallback not shown_type.is_empty()
-    var setter_name = accessor_names.setter_of(attribute.name)
-    var getter_name = accessor_names.getter_of(attribute.name)
-    var lines = List<String>()
-    if not is_written(setter_name, "set_attribute") {
-        lines.append("func {setter_name}(value: {shown_type}) \{")
-        lines.append("    {storage_name}[\"{attribute.name}\"].value = value")
-        lines.append("}")
-        lines.append("")
-    }
-    if not is_written(getter_name, "get_attribute") {
-        lines.append("func {getter_name}(): {shown_type} \{")
-        lines.append("    return {storage_name}[\"{attribute.name}\"].value")
-        lines.append("}")
-        lines.append("")
-    }
-    fallback not lines.is_empty()
-    var text = lines.join("\n")
-    var lexer = AbstractSyntaxTree.Lexer(text, attribute.line)
-    var tokens = lexer.tokens_of()
-    var parser = AbstractSyntaxTree.Parser(made.path, made.namespace, tokens)
-    var parsed = parser.parse_file()
-    var index = 0
-    while index < parsed.declarations.count() {
-        var accessor = parsed.declarations[index]
-        if accessor.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-            accessor.path = attribute.path
-            made.declarations.append(accessor)
-        }
-        index = index + 1
-    }
-}
-
-# ../../../spite_documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
-func is_written(accessor_name: String, template_name: String): Boolean {
-    var exact = model.function_named(accessor_name)
-    if exact {
-        return true
-    }
-    var template = model.function_named(template_name)
-    if template {
-        return true
-    }
-    return false
-}
-
-func type_text_of(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): String {
-    if attribute.declared_type {
-        var types = Printers.Spite.TypePrinter(attribute.declared_type)
-        return types.text()
-    }
-    var held = model.attribute_named(attribute.name)
+func type_a_standing_name(written: Compiler.Type?) {
+    fallback written
+    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.names_an_attributes_type
+    var name = written.path.first
+    crash name.class == String
+    var held = model.attribute_named(name)
     fallback held
     var printer = Printers.InstantiatedClass.Printer(model, program_model, model.shown)
-    return printer.type_text(held.attribute_type)
+    written.path = [printer.type_text(held.attribute_type)]
+    written.names_an_attributes_type = false
 }

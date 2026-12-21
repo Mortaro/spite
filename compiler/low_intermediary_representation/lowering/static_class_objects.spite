@@ -19,7 +19,7 @@ func address_of(slot_key: String): Integer {
 
 func label_of(slot_key: String): Integer {
     var known = state.known_static(slot_key)
-    if known {
+    if known.class == Integer {
         return known
     }
     var lowering = FunctionLowering(state)
@@ -46,18 +46,18 @@ func label_of(slot_key: String): Integer {
 
 func kind_of(slot_key: String): String {
     var colon = slot_key.index_of(":")
-    crash colon
+    crash colon.class == Integer
     var kind = slot_key.slice(0, colon)
-    crash kind
+    crash kind.class == String
     return kind
 }
 
 func described_of(slot_key: String): String {
     var colon = slot_key.index_of(":")
-    crash colon
-    var key_length = slot_key.length()
+    crash colon.class == Integer
+    var key_length = slot_key.length
     var described = slot_key.slice(colon + 1, key_length)
-    crash described
+    crash described.class == String
     return described
 }
 
@@ -65,10 +65,10 @@ func described_of(slot_key: String): String {
 func write_the_whole(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     var index = 0
-    while index < high.context.fills.count() {
+    while index < high.context.fills.count {
         var fill_function = high.context.fills[index]
         var known = high.context.filled[index]
-        crash known
+        crash known.class == String
         fills[known] = fill_function
         index = index + 1
     }
@@ -125,7 +125,7 @@ func run_the_defaults(kind: String, object: Integer) {
     crash model
     var defaults_key = "{kind}._attribute_defaults"
     var index = 0
-    while index < model.declared_functions.count() {
+    while index < model.declared_functions.count {
         var declared = model.declared_functions[index]
         var constructor_key = declared.key()
         if declared.is_a_constructor() and state.trimmed_keys.contains(constructor_key) {
@@ -155,7 +155,7 @@ func is_written_whole(slot_key: String): Boolean {
     fallback model.declared_attributes.all(is_given_whole)
     var label = label_of(slot_key)
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         write_an_attribute(label, attribute)
         index = index + 1
@@ -167,7 +167,7 @@ func constructor_call_of(slot_key: String): HighIntermediaryRepresentation.Value
     var fill_function = fills[slot_key]
     fallback fill_function
     var statements = fill_function.body.statements
-    fallback statements.count() == 1
+    fallback statements.count == 1
     var statement = statements[0]
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
@@ -191,16 +191,16 @@ func gives_the_arguments(
     constructor: Model.FunctionModel,
 ): Boolean {
     var parameters = constructor.parameters
-    fallback parameters.count() == constructing.arguments.count()
-    var names = given.keys()
+    fallback parameters.count == constructing.arguments.count
+    var names = given.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var read = given[name]
         crash read
         fallback read.class == HighIntermediaryRepresentation.Values.LocalRead
         var position = parameter_position(parameters, read.name)
-        fallback position
+        fallback position.class == Integer
         var argument = constructing.arguments[position]
         crash argument
         given[name] = argument
@@ -211,7 +211,7 @@ func gives_the_arguments(
 
 func parameter_position(parameters: List<Model.ParameterModel>, name: String): Integer? {
     var index = 0
-    while index < parameters.count() {
+    while index < parameters.count {
         var parameter = parameters[index]
         if parameter.name == name {
             return index
@@ -288,19 +288,19 @@ func point_at_an_object(label: Integer, offset: Integer, object: HighIntermediar
 func write_a_number(label: Integer, offset: Integer, held: Model.Type, number: Long) {
     var lowering = FunctionLowering(state)
     var bytes = state.bytes_at(label)
-    crash bytes
+    crash bytes.class == Buffer
     var width = lowering.width_of(held)
     if width == 'bits_64' {
         bytes.write_long_little_endian_at(offset, number)
         return
     }
     var narrowed: Integer? = number
-    crash narrowed
+    crash narrowed.class == Integer
     if width == 'bits_32' {
         bytes.write_integer_little_endian_at(offset, narrowed)
         return
     }
     var low: Byte? = narrowed
-    crash low
+    crash low.class == Byte
     bytes[offset] = low
 }

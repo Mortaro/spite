@@ -15,7 +15,7 @@ func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
 
 func transformed() {
     var index = 0
-    while index < program.lowered_functions.count() {
+    while index < program.lowered_functions.count {
         var found = program.lowered_functions[index]
         program.lowered_functions[index] = settled(found)
         index = index + 1
@@ -24,7 +24,7 @@ func transformed() {
 
 func settled(given: LowIntermediaryRepresentation.LowFunction): LowIntermediaryRepresentation.LowFunction {
     function = given
-    if program.made_at_start.is_empty() or function.is_resumable {
+    if program.made_at_start.is_empty or function.is_resumable {
         return function
     }
     if program.runs_before_the_entry.contains(function.key) {
@@ -38,7 +38,7 @@ func settled(given: LowIntermediaryRepresentation.LowFunction): LowIntermediaryR
 func skip_a_first_use_test(block: LowIntermediaryRepresentation.LowBlock) {
     var label = tests.tested_label(function, block)
     fallback label >= 0 and program.made_at_start.contains(label)
-    var last = block.instructions.last()
+    var last = block.instructions.last
     if last.class == LowIntermediaryRepresentation.Instructions.Branch {
         skip_the_branch(block, last)
     }
@@ -55,7 +55,7 @@ func skip_the_branch(
     var gone_on = LowIntermediaryRepresentation.Instructions.Jump(after)
     skipped.append(gone_on)
     making.instructions = skipped
-    var count = block.instructions.count()
+    var count = block.instructions.count
     var straight = LowIntermediaryRepresentation.Instructions.Jump(after)
     block.instructions[count - 1] = straight
 }
@@ -67,10 +67,10 @@ func mark_the_steady_loads() {
     while changed {
         changed = false
         var block_index = 0
-        while block_index < function.blocks.count() {
+        while block_index < function.blocks.count {
             var block = function.blocks[block_index]
             var index = 0
-            while index < block.instructions.count() {
+            while index < block.instructions.count {
                 var instruction = block.instructions[index]
                 if marked(instruction) {
                     changed = true
@@ -105,7 +105,7 @@ func count_the_definitions() {
 
 func count_in_a_block(block: LowIntermediaryRepresentation.LowBlock) {
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         operands.read(instruction)
         operands.defines.each(count_a_definition)
@@ -115,12 +115,12 @@ func count_in_a_block(block: LowIntermediaryRepresentation.LowBlock) {
 
 func count_a_definition(register: Integer) {
     var count = definitions[register]
-    crash count
+    crash count.class == Integer
     definitions[register] = count + 1
 }
 
 func is_written_once(register: Integer): Boolean {
-    fallback register >= function.parameter_count and register < definitions.count()
+    fallback register >= function.parameter_count and register < definitions.count
     return definitions[register] == 1
 }
 
@@ -177,7 +177,7 @@ func marked_a_slot(addressed: LowIntermediaryRepresentation.Instructions.DataAdd
 }
 
 func marked_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
-    fallback loaded.address >= 0 and loaded.address < slots.count()
+    fallback loaded.address >= 0 and loaded.address < slots.count
     var from_a_slot = slots[loaded.address] == true and loaded.offset == 0 and loaded.width == 'bits_64'
     if from_a_slot {
         loaded.is_invariant = true
@@ -208,7 +208,7 @@ func marked_a_pointer(loaded: LowIntermediaryRepresentation.Instructions.Load): 
 func marked_a_copy(copied: LowIntermediaryRepresentation.Instructions.Copy): Boolean {
     var source = copied.source
     var target = copied.target
-    fallback source >= 0 and source < pointers.count() and pointers[source] == true
+    fallback source >= 0 and source < pointers.count and pointers[source] == true
     fallback pointers[target] != true and is_written_once(target)
     pointers[target] = true
     if steady_pointers[source] == true {

@@ -1,0 +1,1538 @@
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var building = HighOptimizationPasses.FunctionBuilding(program)
+var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var owner = Model.ClassModel("", "", no_file, false)
+var buffer_owner = Model.ClassModel("", "", no_file, false)
+var no_type = Model.Type('nothing', "")
+var element = Model.Type('nothing', "")
+var ordering = Proofs.SetLists.Smallest.Key(program)
+var length_attribute = Model.AttributeModel("", "", no_type, null, false)
+var orders_attribute = Model.AttributeModel("", "", no_type, null, false)
+var next_attribute = Model.AttributeModel("", "", no_type, null, false)
+var unordered_attribute = Model.AttributeModel("", "", no_type, null, false)
+var slot_of_attribute = Model.AttributeModel("", "", no_type, null, false)
+var entry_slots = EntrySlots(slot_of_attribute, slot_of_attribute, slot_of_attribute, buffer_owner, integer, owner)
+var no_function = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
+var made_buffer: HighIntermediaryRepresentation.Values.MakeObject? = null
+var integer = Model.Type('scalar', "Integer")
+var long = Model.Type('scalar', "Long")
+var boolean = Model.Type('scalar', "Boolean")
+var orders_name = "_orders$smallest"
+var next_name = "_next$smallest"
+var unordered_name = "_unordered$smallest"
+var slot_of_name = "_slot_of$smallest"
+var list_names = ["_read_value", "_write_value", "_reserve", "_shrink_to", "remove_at", "clear"]
+var buffer_names = ["_read_long_at", "_write_long_at", "append_long_little_endian", "truncate", "clear"]
+var able_keys = List<String>()
+var is_entries = false
+var entry_ordering = ""
+var buffer_attribute_name = "_buffer"
+var key_element = Model.Type('nothing', "")
+var keys_attribute = Model.AttributeModel("", "", no_type, null, false)
+var values_attribute = Model.AttributeModel("", "", no_type, null, false)
+var keys_length = Model.AttributeModel("", "", no_type, null, false)
+var values_length = Model.AttributeModel("", "", no_type, null, false)
+var slots_attribute = Model.AttributeModel("", "", no_type, null, false)
+var slot_count_attribute = Model.AttributeModel("", "", no_type, null, false)
+var keys_owner = Model.ClassModel("", "", no_file, false)
+var values_owner = Model.ClassModel("", "", no_file, false)
+var decimals = ["Float", "Double"]
+var whole_numbers = ["Integer", "Long", "Short", "Byte", "UnsignedInteger", "UnsignedLong", "UnsignedShort"]
+var entry_orderings = ["value", "value latest", "value then key"]
+var entry_names = ["_tag_of", "_find_slot", "_place", "_grow", "_close_slot", "_same_key", "_home_of", "clear"]
+var held_list_names = ["_read_value", "_write_value", "_reserve", "_shrink_to"]
+var slot_buffer_names = [
+    "_read_integer_at"
+    "_write_integer_at"
+    "_read_unsigned_integer_at"
+    "_write_unsigned_integer_at"
+]
+var unable_keys = List<String>()
+var placing_names = ["append", "clear", "set_at"]
+var items_name = "_buffer"
+var held_items = "held_items"
+
+func HeapFunctions(
+    starting_program: HighIntermediaryRepresentation.HighProgram,
+    starting_building: HighOptimizationPasses.FunctionBuilding,
+) {
+    program = starting_program
+    building = starting_building
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func can_keep(list_key: String, smallest_by: String): Boolean {
+    var asked = "{list_key} {smallest_by}"
+    if able_keys.contains(asked) {
+        return true
+    }
+    fallback not unable_keys.contains(asked)
+    if finds_what_it_needs(list_key, smallest_by) {
+        able_keys.append(asked)
+        return true
+    }
+    unable_keys.append(asked)
+    return false
+}
+
+func finds_what_it_needs(list_key: String, smallest_by: String): Boolean {
+    crash program.context
+    if list_key.starts_with("Dictionary_of_") {
+        return finds_what_entries_need(list_key, smallest_by)
+    }
+    buffer_attribute_name = "_buffer"
+    var list_owner = program.context.program.class_named(list_key)
+    fallback list_owner
+    var held = list_owner.bound_types["$element_type"]
+    fallback held and held.kind == 'object' and not held.is_nullable
+    var reading = Proofs.SetLists.Smallest.Key(program)
+    fallback reading.read_from(smallest_by)
+    fallback reading.element == held.name
+    fallback list_owner.attribute_named("_length")
+    var index = 0
+    while index < list_names.count {
+        var name = list_names[index]
+        fallback list_owner.function_named(name)
+        index = index + 1
+    }
+    var buffer = program.context.program.class_named("Buffer")
+    fallback buffer
+    index = 0
+    while index < buffer_names.count {
+        var buffer_name = buffer_names[index]
+        fallback buffer.function_named(buffer_name)
+        index = index + 1
+    }
+    return made_buffer_in(list_key)
+}
+
+func made_buffer_in(list_key: String): Boolean {
+    var defaults = defaults_of(list_key)
+    fallback defaults
+    var index = 0
+    while index < defaults.body.statements.count {
+        var statement = defaults.body.statements[index]
+        if is_the_buffer_made(statement) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_the_buffer_made(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback statement.attribute.name == buffer_attribute_name
+    fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback statement.value.constructor and statement.value.arguments.count == 1
+    made_buffer = statement.value
+    return true
+}
+
+func defaults_of(list_key: String): HighIntermediaryRepresentation.HighFunction? {
+    var wanted = "{list_key}._attribute_defaults"
+    var index = 0
+    while index < program.built_functions.count {
+        var function = program.built_functions[index]
+        if function.function.key() == wanted {
+            return function
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func heap_function_of(plain: Model.FunctionModel, smallest_by: String): Model.FunctionModel {
+    prepare(plain.owner, smallest_by)
+    var suffix = suffix_text()
+    var name = "{plain.name}$smallest_by_{suffix}"
+    var known = owner.function_named(name)
+    if known {
+        return known
+    }
+    if is_entries and plain.name == "set_at" {
+        return made_entry_set(name)
+    }
+    if is_entries and plain.name == "remove_at" {
+        return made_entry_remove(name)
+    }
+    if is_entries and plain.name == "get_at" {
+        var holes = EntryHoles(this)
+        return holes.made_get(name, plain)
+    }
+    if plain.name == "append" {
+        return made_append(name)
+    }
+    if plain.name == "clear" {
+        return made_clear(name)
+    }
+    crash plain.name == "remove_at"
+    return made_remove_at(name, plain)
+}
+
+func prepare(list_key: String, smallest_by: String) {
+    crash program.context
+    integer = program.context.scalar_type("Integer")
+    long = program.context.scalar_type("Long")
+    boolean = program.context.scalar_type("Boolean")
+    var list_owner = program.context.program.class_named(list_key)
+    crash list_owner
+    owner = list_owner
+    if list_key.starts_with("Dictionary_of_") {
+        prepare_entries(list_key, smallest_by)
+        return
+    }
+    is_entries = false
+    buffer_attribute_name = "_buffer"
+    var held = owner.bound_types["$element_type"]
+    crash held
+    element = held
+    ordering = Proofs.SetLists.Smallest.Key(program)
+    crash ordering.read_from(smallest_by)
+    var length = owner.attribute_named("_length")
+    crash length
+    length_attribute = length
+    var buffer = program.context.program.class_named("Buffer")
+    crash buffer
+    buffer_owner = buffer
+    crash made_buffer_in(list_key)
+    give_the_orders()
+    if is_decimal() {
+        give_the_unordered_count()
+    }
+}
+
+func is_decimal(): Boolean {
+    if is_entries {
+        return decimals.contains(element.name)
+    }
+    return ordering.is_decimal()
+}
+
+func is_latest(): Boolean {
+    if is_entries {
+        return entry_ordering == "value latest"
+    }
+    return ordering.is_latest
+}
+
+func suffix_text(): String {
+    if is_entries {
+        return entry_ordering.replace(" ", "_")
+    }
+    return ordering.suffix()
+}
+
+func compared_type(): Model.Type {
+    if is_entries {
+        return element
+    }
+    return ordering.key_type
+}
+
+func key_of(read_item: HighIntermediaryRepresentation.Values.LocalRead): Compiler.Value {
+    if is_entries {
+        return local(element, read_item.name)
+    }
+    return ordering.key_of_an_item(read_item)
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func place_function_of(list_key: String, smallest_by: String): Model.FunctionModel {
+    prepare(list_key, smallest_by)
+    var suffix = suffix_text()
+    var name = "_take_place$smallest_by_{suffix}"
+    if is_entries {
+        name = "_take_key$smallest_by_{suffix}"
+    }
+    var known = owner.function_named(name)
+    if known {
+        return known
+    }
+    return made_take_place(name)
+}
+
+func give_the_unordered_count() {
+    var known = owner.attribute_named(unordered_name)
+    if known {
+        unordered_attribute = known
+        return
+    }
+    unordered_attribute = Model.AttributeModel(unordered_name, owner.key, integer, null, false)
+    owner.declared_attributes.append(unordered_attribute)
+    var defaults = defaults_of(owner.key)
+    crash defaults
+    var no_count = number(0)
+    var starting = attribute_write(unordered_attribute, no_count)
+    defaults.body.statements.append(starting)
+}
+
+func give_the_orders() {
+    var known_orders = owner.attribute_named(orders_name)
+    var known_next = owner.attribute_named(next_name)
+    if known_orders and known_next {
+        orders_attribute = known_orders
+        next_attribute = known_next
+        if is_entries {
+            var known_slots = owner.attribute_named(slot_of_name)
+            crash known_slots
+            slot_of_attribute = known_slots
+            entry_slots = EntrySlots(
+                slot_of_attribute,
+                slots_attribute,
+                slot_count_attribute,
+                buffer_owner,
+                integer,
+                owner,
+            )
+        }
+        return
+    }
+    crash made_buffer
+    orders_attribute = Model.AttributeModel(orders_name, owner.key, made_buffer.value_type, null, false)
+    owner.declared_attributes.append(orders_attribute)
+    next_attribute = Model.AttributeModel(next_name, owner.key, long, null, false)
+    owner.declared_attributes.append(next_attribute)
+    start_the_orders()
+    if is_entries {
+        give_the_slots_of_the_entries()
+        give_what_entries_need()
+    } else {
+        building_needs("_shrink_to", owner)
+        building_needs("_reserve", owner)
+    }
+    building_needs("append_long_little_endian", buffer_owner)
+    building_needs("truncate", buffer_owner)
+    building_needs("clear", buffer_owner)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func give_the_slots_of_the_entries() {
+    crash made_buffer
+    slot_of_attribute = Model.AttributeModel(slot_of_name, owner.key, made_buffer.value_type, null, false)
+    owner.declared_attributes.append(slot_of_attribute)
+    var defaults = defaults_of(owner.key)
+    crash defaults
+    var no_room = number(0)
+    var arguments = List<Compiler.Value>()
+    arguments.append(no_room)
+    var made = HighIntermediaryRepresentation.Values.MakeObject(
+        made_buffer.value_type,
+        made_buffer.constructor,
+        arguments,
+        "",
+        false,
+    )
+    var making = attribute_write(slot_of_attribute, made)
+    defaults.body.statements.append(making)
+    building_needs("append_integer_little_endian", buffer_owner)
+    entry_slots = EntrySlots(slot_of_attribute, slots_attribute, slot_count_attribute, buffer_owner, integer, owner)
+}
+
+func start_the_orders() {
+    var defaults = defaults_of(owner.key)
+    crash defaults and made_buffer
+    var no_room = number(0)
+    var arguments = List<Compiler.Value>()
+    arguments.append(no_room)
+    var made = HighIntermediaryRepresentation.Values.MakeObject(
+        made_buffer.value_type,
+        made_buffer.constructor,
+        arguments,
+        "",
+        false,
+    )
+    var making = attribute_write(orders_attribute, made)
+    defaults.body.statements.append(making)
+    var first = long_number(0)
+    var starting = attribute_write(next_attribute, first)
+    defaults.body.statements.append(starting)
+}
+
+func building_needs(name: String, model: Model.ClassModel) {
+    var function = model.function_named(name)
+    crash function
+    var function_key = function.key()
+    fallback not is_built(function_key)
+    building.need(function)
+}
+
+func is_built(wanted: String): Boolean {
+    var index = 0
+    while index < program.built_functions.count {
+        var function = program.built_functions[index]
+        if function.function.key() == wanted {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func made_append(name: String): Model.FunctionModel {
+    var made = function_named(name, null)
+    var given = Model.ParameterModel("value", element, false)
+    made.parameters.append(given)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var length = length_read()
+    declare(body, "at", integer, length)
+    var counted = local(integer, "at")
+    var wanted_one = number(1)
+    var wanted = operation('add', counted, wanted_one, integer)
+    var reserving = on_the_list("_reserve", wanted, null)
+    evaluate(body, reserving)
+    var place = local(integer, "at")
+    var value = local(element, "value")
+    var writing = on_the_list("_write_value", place, value)
+    evaluate(body, writing)
+    var grown_from = local(integer, "at")
+    var one = number(1)
+    var grown = operation('add', grown_from, one, integer)
+    var growing = attribute_write(length_attribute, grown)
+    body.statements.append(growing)
+    var own = this_value()
+    var next = HighIntermediaryRepresentation.Values.AttributeRead(own, next_attribute)
+    declare(body, "order", long, next)
+    var given_order = local(long, "order")
+    var long_one = long_number(1)
+    var stepped = operation('add', given_order, long_one, long)
+    var stepping = attribute_write(next_attribute, stepped)
+    body.statements.append(stepping)
+    var orders_type = buffer_type()
+    var orders = orders_read()
+    declare(body, "orders", orders_type, orders)
+    var kept_order = local(long, "order")
+    var appending = on_a_buffer("append_long_little_endian", kept_order, null)
+    evaluate(body, appending)
+    if is_decimal() {
+        count_the_unordered(body, "value", 'add')
+    }
+    var climbing = rising()
+    body.statements.append(climbing)
+    add(made, body)
+    return made
+}
+
+func rising(): HighIntermediaryRepresentation.Statements.While {
+    var climbing = HighIntermediaryRepresentation.Statements.Block(0)
+    var at = local(integer, "at")
+    var one = number(1)
+    var below = operation('subtract', at, one, integer)
+    var parent = halved(below)
+    declare(climbing, "parent", integer, parent)
+    var swapped = HighIntermediaryRepresentation.Statements.Block(0)
+    var swapped_at = local(integer, "at")
+    var swapped_parent = local(integer, "parent")
+    swap_in(swapped, swapped_at, swapped_parent)
+    var climbed_to = local(integer, "parent")
+    var climbing_up = assign("at", climbed_to)
+    swapped.statements.append(climbing_up)
+    var stopped = HighIntermediaryRepresentation.Statements.Block(0)
+    var root = number(0)
+    var stopping = assign("at", root)
+    stopped.statements.append(stopping)
+    var compared_at = local(integer, "at")
+    var compared_parent = local(integer, "parent")
+    var comes_first = before_call(compared_at, compared_parent)
+    var climbing_on = HighIntermediaryRepresentation.Statements.If(comes_first, swapped, stopped, 0, "")
+    climbing.statements.append(climbing_on)
+    var tested_at = local(integer, "at")
+    var zero = number(0)
+    var above_the_root = operation('greater', tested_at, zero, boolean)
+    return HighIntermediaryRepresentation.Statements.While(above_the_root, climbing, 0)
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func made_remove_at(name: String, plain: Model.FunctionModel): Model.FunctionModel {
+    var asked = plain.parameters[0]
+    crash asked
+    var made = function_named(name, null)
+    var position = Model.ParameterModel("index", asked.parameter_type, false)
+    made.parameters.append(position)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var refusing = handed_to_the_plain_when_outside()
+    body.statements.append(refusing)
+    if is_decimal() {
+        var removed_at = local(integer, "index")
+        var removed = on_the_list("_read_value", removed_at, null)
+        declare(body, "removed", element, removed)
+        count_the_unordered(body, "removed", 'subtract')
+    }
+    var length = length_read()
+    var one = number(1)
+    var last = operation('subtract', length, one, integer)
+    declare(body, "last", integer, last)
+    var swapped_index = local(integer, "index")
+    var swapped_last = local(integer, "last")
+    swap_in(body, swapped_index, swapped_last)
+    var kept_count = local(integer, "last")
+    var shrinking = on_the_list("_shrink_to", kept_count, null)
+    evaluate(body, shrinking)
+    var orders_type = buffer_type()
+    var orders = orders_read()
+    declare(body, "orders", orders_type, orders)
+    var kept_items = local(integer, "last")
+    var width = number(8)
+    var kept = operation('multiply', kept_items, width, integer)
+    var cutting = on_a_buffer("truncate", kept, null)
+    evaluate(body, cutting)
+    var start = local(integer, "index")
+    declare(body, "at", integer, start)
+    var rising_up = rising_inside()
+    body.statements.append(rising_up)
+    var again = local(integer, "index")
+    var starting_again = assign("at", again)
+    body.statements.append(starting_again)
+    var going = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 1, false)
+    declare(body, "sinking", boolean, going)
+    var sinking_down = sinking()
+    body.statements.append(sinking_down)
+    add(made, body)
+    return made
+}
+
+func handed_to_the_plain_when_outside(): HighIntermediaryRepresentation.Statements.If {
+    var outside = HighIntermediaryRepresentation.Statements.Block(0)
+    var asked = local(integer, "index")
+    var refused = on_the_list("remove_at", asked, null)
+    evaluate(outside, refused)
+    var leaving = HighIntermediaryRepresentation.Statements.Return(null, 0)
+    outside.statements.append(leaving)
+    var length = length_read()
+    var tested = local(integer, "index")
+    var is_outside = operation('less_or_equal', length, tested, boolean)
+    return HighIntermediaryRepresentation.Statements.If(is_outside, outside, null, 0, "")
+}
+
+func sinking(): HighIntermediaryRepresentation.Statements.While {
+    var step = HighIntermediaryRepresentation.Statements.Block(0)
+    var at = local(integer, "at")
+    declare(step, "smallest", integer, at)
+    var doubled_from = local(integer, "at")
+    var two = number(2)
+    var doubled = operation('multiply', doubled_from, two, integer)
+    var one = number(1)
+    var left = operation('add', doubled, one, integer)
+    declare(step, "left", integer, left)
+    var left_choice = child_choice("left")
+    step.statements.append(left_choice)
+    var beside = local(integer, "left")
+    var next_one = number(1)
+    var right = operation('add', beside, next_one, integer)
+    declare(step, "right", integer, right)
+    var right_choice = child_choice("right")
+    step.statements.append(right_choice)
+    var smallest = local(integer, "smallest")
+    var stayed_at = local(integer, "at")
+    var stays = operation('equal', smallest, stayed_at, boolean)
+    var stopped = HighIntermediaryRepresentation.Statements.Block(0)
+    var done = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 0, false)
+    var stopping = assign("sinking", done)
+    stopped.statements.append(stopping)
+    var moved = HighIntermediaryRepresentation.Statements.Block(0)
+    var moved_at = local(integer, "at")
+    var moved_smallest = local(integer, "smallest")
+    swap_in(moved, moved_at, moved_smallest)
+    var moved_to = local(integer, "smallest")
+    var moving = assign("at", moved_to)
+    moved.statements.append(moving)
+    var moving_on = HighIntermediaryRepresentation.Statements.If(stays, stopped, moved, 0, "")
+    step.statements.append(moving_on)
+    var going = local(boolean, "sinking")
+    return HighIntermediaryRepresentation.Statements.While(going, step, 0)
+}
+
+func child_choice(child: String): HighIntermediaryRepresentation.Statements.If {
+    var tested = local(integer, child)
+    var last = local(integer, "last")
+    var inside = operation('less', tested, last, boolean)
+    var chosen = HighIntermediaryRepresentation.Statements.Block(0)
+    var taken = local(integer, child)
+    var choosing_it = assign("smallest", taken)
+    chosen.statements.append(choosing_it)
+    var compared = local(integer, child)
+    var smallest = local(integer, "smallest")
+    var comes_first = before_call(compared, smallest)
+    var choosing = HighIntermediaryRepresentation.Statements.Block(0)
+    var taking_the_child = HighIntermediaryRepresentation.Statements.If(comes_first, chosen, null, 0, "")
+    choosing.statements.append(taking_the_child)
+    return HighIntermediaryRepresentation.Statements.If(inside, choosing, null, 0, "")
+}
+
+func made_clear(name: String): Model.FunctionModel {
+    var made = function_named(name, null)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var clearing = on_the_list("clear", null, null)
+    evaluate(body, clearing)
+    var orders_type = buffer_type()
+    var orders = orders_read()
+    declare(body, "orders", orders_type, orders)
+    var clearing_the_orders = on_a_buffer("clear", null, null)
+    evaluate(body, clearing_the_orders)
+    if is_entries {
+        entry_slots.read_the_slots_of_the_entries(body)
+        var clearing_the_slots = on_a_named_buffer("slot_of", "clear", null, null)
+        evaluate(body, clearing_the_slots)
+    }
+    var first = long_number(0)
+    var starting = attribute_write(next_attribute, first)
+    body.statements.append(starting)
+    if is_decimal() {
+        var no_count = number(0)
+        var emptying = attribute_write(unordered_attribute, no_count)
+        body.statements.append(emptying)
+    }
+    add(made, body)
+    return made
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func before_call(first: Compiler.Value, second: Compiler.Value): HighIntermediaryRepresentation.Values.Call {
+    var suffix = suffix_text()
+    var name = "_before$smallest_by_{suffix}"
+    var known = owner.function_named(name)
+    var function = no_function
+    if known {
+        function = known
+    } else {
+        function = made_before(name)
+    }
+    var arguments = List<Compiler.Value>()
+    arguments.append(first)
+    arguments.append(second)
+    var own = this_value()
+    return HighIntermediaryRepresentation.Values.Call(function, own, arguments, "", "")
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func made_before(name: String): Model.FunctionModel {
+    var made = function_named(name, boolean)
+    var first = Model.ParameterModel("first", integer, false)
+    made.parameters.append(first)
+    var second = Model.ParameterModel("second", integer, false)
+    made.parameters.append(second)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    read_both(body)
+    var key_type = compared_type()
+    var one = local(element, "one")
+    var one_key = key_of(one)
+    declare(body, "one_key", key_type, one_key)
+    var other = local(element, "other")
+    var other_key = key_of(other)
+    declare(body, "other_key", key_type, other_key)
+    if is_decimal() {
+        put_the_unordered_last(body)
+    }
+    var tied = tie_broken()
+    var tied_one = local(key_type, "one_key")
+    var tied_other = local(key_type, "other_key")
+    var is_tied = operation('equal', tied_one, tied_other, boolean)
+    var breaking_the_tie = HighIntermediaryRepresentation.Statements.If(is_tied, tied, null, 0, "")
+    body.statements.append(breaking_the_tie)
+    var compared_one = local(key_type, "one_key")
+    var compared_other = local(key_type, "other_key")
+    var smaller = operation('less', compared_one, compared_other, boolean)
+    var answering = HighIntermediaryRepresentation.Statements.Return(smaller, 0)
+    body.statements.append(answering)
+    add(made, body)
+    return made
+}
+
+func read_both(body: HighIntermediaryRepresentation.Statements.Block) {
+    var first = local(integer, "first")
+    var one = item_at(first)
+    declare(body, "one", element, one)
+    var second = local(integer, "second")
+    var other = item_at(second)
+    declare(body, "other", element, other)
+}
+
+func item_at(position: Compiler.Value): HighIntermediaryRepresentation.Values.Call {
+    if is_entries {
+        return on_a_held_list(values_attribute, values_owner, "_read_value", position, null)
+    }
+    return on_the_list("_read_value", position, null)
+}
+
+func read_both_orders(body: HighIntermediaryRepresentation.Statements.Block) {
+    var orders_type = buffer_type()
+    var orders = orders_read()
+    declare(body, "orders", orders_type, orders)
+    var first_place = place_of_an_order("first")
+    var one_order = on_a_buffer("_read_long_at", first_place, null)
+    declare(body, "one_order", long, one_order)
+    var second_place = place_of_an_order("second")
+    var other_order = on_a_buffer("_read_long_at", second_place, null)
+    declare(body, "other_order", long, other_order)
+}
+
+func swap_in(body: HighIntermediaryRepresentation.Statements.Block, first: Compiler.Value, second: Compiler.Value) {
+    var name = "_swap$smallest"
+    var known = owner.function_named(name)
+    var function = no_function
+    if known {
+        function = known
+    } else {
+        function = made_swap(name)
+    }
+    var arguments = List<Compiler.Value>()
+    arguments.append(first)
+    arguments.append(second)
+    var own = this_value()
+    var swapping = HighIntermediaryRepresentation.Values.Call(function, own, arguments, "", "")
+    evaluate(body, swapping)
+}
+
+func made_swap(name: String): Model.FunctionModel {
+    var made = function_named(name, null)
+    var first = Model.ParameterModel("first", integer, false)
+    made.parameters.append(first)
+    var second = Model.ParameterModel("second", integer, false)
+    made.parameters.append(second)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    move_the_items(body)
+    read_both_orders(body)
+    var first_order_place = place_of_an_order("first")
+    var other_order = local(long, "other_order")
+    var ordering_first = on_a_buffer("_write_long_at", first_order_place, other_order)
+    evaluate(body, ordering_first)
+    var second_order_place = place_of_an_order("second")
+    var one_order = local(long, "one_order")
+    var ordering_second = on_a_buffer("_write_long_at", second_order_place, one_order)
+    evaluate(body, ordering_second)
+    add(made, body)
+    return made
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func move_the_items(body: HighIntermediaryRepresentation.Statements.Block) {
+    var items = owner.attribute_named(items_name)
+    crash items
+    var own = this_value()
+    var storage = HighIntermediaryRepresentation.Values.AttributeRead(own, items)
+    declare(body, held_items, items.attribute_type, storage)
+    var first_place = place_of_an_order("first")
+    var one_item = on_a_named_buffer(held_items, "_read_long_at", first_place, null)
+    declare(body, "one_item", long, one_item)
+    var second_place = place_of_an_order("second")
+    var other_item = on_a_named_buffer(held_items, "_read_long_at", second_place, null)
+    declare(body, "other_item", long, other_item)
+    var first_write_place = place_of_an_order("first")
+    var other_written = local(long, "other_item")
+    var writing_first = on_a_named_buffer(held_items, "_write_long_at", first_write_place, other_written)
+    evaluate(body, writing_first)
+    var second_write_place = place_of_an_order("second")
+    var one_written = local(long, "one_item")
+    var writing_second = on_a_named_buffer(held_items, "_write_long_at", second_write_place, one_written)
+    evaluate(body, writing_second)
+}
+
+func place_of_an_order(position: String): Compiler.Value {
+    var held = local(integer, position)
+    var width = number(8)
+    return operation('multiply', held, width, integer)
+}
+
+func halved(value: Compiler.Value): Compiler.Value {
+    var two = number(2)
+    var halving = operation('divide', value, two, integer)
+    halving.is_divisor_proven = true
+    return halving
+}
+
+func on_the_list(
+    name: String,
+    first: Compiler.Value?,
+    second: Compiler.Value?,
+): HighIntermediaryRepresentation.Values.Call {
+    var function = owner.function_named(name)
+    crash function
+    var own = this_value()
+    var arguments = present_ones(first, second)
+    return HighIntermediaryRepresentation.Values.Call(function, own, arguments, "", "")
+}
+
+func on_a_buffer(
+    name: String,
+    first: Compiler.Value?,
+    second: Compiler.Value?,
+): HighIntermediaryRepresentation.Values.Call {
+    return on_a_named_buffer("orders", name, first, second)
+}
+
+func on_a_named_buffer(
+    buffer_name: String,
+    name: String,
+    first: Compiler.Value?,
+    second: Compiler.Value?,
+): HighIntermediaryRepresentation.Values.Call {
+    var function = buffer_owner.function_named(name)
+    crash function
+    var orders_type = buffer_type()
+    var held = local(orders_type, buffer_name)
+    var arguments = present_ones(first, second)
+    return HighIntermediaryRepresentation.Values.Call(function, held, arguments, "", "")
+}
+
+func present_ones(first: Compiler.Value?, second: Compiler.Value?): List<Compiler.Value> {
+    var arguments = List<Compiler.Value>()
+    if first {
+        arguments.append(first)
+    }
+    if second {
+        arguments.append(second)
+    }
+    return arguments
+}
+
+func buffer_type(): Model.Type {
+    return orders_attribute.attribute_type
+}
+
+func orders_read(): HighIntermediaryRepresentation.Values.AttributeRead {
+    var own = this_value()
+    return HighIntermediaryRepresentation.Values.AttributeRead(own, orders_attribute)
+}
+
+func length_read(): HighIntermediaryRepresentation.Values.AttributeRead {
+    var own = this_value()
+    if is_entries {
+        var keys = HighIntermediaryRepresentation.Values.AttributeRead(own, keys_attribute)
+        return HighIntermediaryRepresentation.Values.AttributeRead(keys, keys_length)
+    }
+    return HighIntermediaryRepresentation.Values.AttributeRead(own, length_attribute)
+}
+
+func attribute_write(
+    attribute: Model.AttributeModel,
+    value: Compiler.Value,
+): HighIntermediaryRepresentation.Statements.Assign.Attribute {
+    var own = this_value()
+    return HighIntermediaryRepresentation.Statements.Assign.Attribute(own, attribute, value, 0)
+}
+
+func declare(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    name: String,
+    declared: Model.Type,
+    value: Compiler.Value,
+) {
+    var declaring = HighIntermediaryRepresentation.Statements.Declare(name, declared, value, 0, "")
+    body.statements.append(declaring)
+}
+
+func assign(name: String, value: Compiler.Value): HighIntermediaryRepresentation.Statements.Assign {
+    return HighIntermediaryRepresentation.Statements.Assign(name, value, 0)
+}
+
+func evaluate(body: HighIntermediaryRepresentation.Statements.Block, value: Compiler.Value) {
+    var evaluating = HighIntermediaryRepresentation.Statements.Evaluate(value, 0)
+    body.statements.append(evaluating)
+}
+
+func local(of_type: Model.Type, name: String): HighIntermediaryRepresentation.Values.LocalRead {
+    return HighIntermediaryRepresentation.Values.LocalRead(of_type, name)
+}
+
+func function_named(name: String, answer: Model.Type?): Model.FunctionModel {
+    var is_synthetic = true
+    var made = Model.FunctionModel(
+        name,
+        owner.key,
+        answer,
+        null,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
+    placed_like_its_plain(made)
+    owner.declared_functions.append(made)
+    return made
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func placed_like_its_plain(made: Model.FunctionModel) {
+    var plain_name = "remove_at"
+    var index = 0
+    while index < placing_names.count {
+        var placing = placing_names[index]
+        if made.name.starts_with(placing) {
+            plain_name = placing
+        }
+        index = index + 1
+    }
+    var plain = owner.function_named(plain_name)
+    fallback plain and plain.declaration
+    made.placed_at_line = plain.declaration.line
+}
+
+func add(made: Model.FunctionModel, body: HighIntermediaryRepresentation.Statements.Block) {
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    program.built_functions.append(function)
+}
+
+func operation(
+    operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator,
+    left: Compiler.Value,
+    right: Compiler.Value,
+    answer: Model.Type,
+): HighIntermediaryRepresentation.Values.MachineOperation {
+    return HighIntermediaryRepresentation.Values.MachineOperation(answer, operator, left, right, null)
+}
+
+func number(written: Integer): HighIntermediaryRepresentation.Values.WholeNumber {
+    return HighIntermediaryRepresentation.Values.WholeNumber(integer, written, false)
+}
+
+func long_number(written: Integer): HighIntermediaryRepresentation.Values.WholeNumber {
+    return HighIntermediaryRepresentation.Values.WholeNumber(long, written, false)
+}
+
+func this_value(): HighIntermediaryRepresentation.Values.ThisRead {
+    var own_type = owner.type_of_an_instance()
+    return HighIntermediaryRepresentation.Values.ThisRead(own_type)
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func count_the_unordered(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    item: String,
+    operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator,
+) {
+    var key_type = compared_type()
+    var read_item = local(element, item)
+    var item_key = key_of(read_item)
+    var key_name = "{item}_key"
+    declare(body, key_name, key_type, item_key)
+    var unordered = unordered_test(key_name)
+    var counting = HighIntermediaryRepresentation.Statements.Block(0)
+    var own = this_value()
+    var counted = HighIntermediaryRepresentation.Values.AttributeRead(own, unordered_attribute)
+    var one = number(1)
+    var changed = operation(operator, counted, one, integer)
+    var writing = attribute_write(unordered_attribute, changed)
+    counting.statements.append(writing)
+    var testing = HighIntermediaryRepresentation.Statements.If(unordered, counting, null, 0, "")
+    body.statements.append(testing)
+}
+
+func unordered_test(key_name: String): HighIntermediaryRepresentation.Values.MachineOperation {
+    var key_type = compared_type()
+    var left = local(key_type, key_name)
+    var right = local(key_type, key_name)
+    return operation('not_equal', left, right, boolean)
+}
+
+func rising_inside(): HighIntermediaryRepresentation.Statements.If {
+    var inside = HighIntermediaryRepresentation.Statements.Block(0)
+    var climbing = rising()
+    inside.statements.append(climbing)
+    var tested = local(integer, "index")
+    var last = local(integer, "last")
+    var is_inside = operation('less', tested, last, boolean)
+    return HighIntermediaryRepresentation.Statements.If(is_inside, inside, null, 0, "")
+}
+
+func tie_broken(): HighIntermediaryRepresentation.Statements.Block {
+    var tied = HighIntermediaryRepresentation.Statements.Block(0)
+    if is_entries and entry_ordering == "value then key" {
+        var first = local(integer, "first")
+        var one_key = on_a_held_list(keys_attribute, keys_owner, "_read_value", first, null)
+        declare(tied, "one_entry_key", key_element, one_key)
+        var second = local(integer, "second")
+        var other_key = on_a_held_list(keys_attribute, keys_owner, "_read_value", second, null)
+        declare(tied, "other_entry_key", key_element, other_key)
+        var compared_one = local(key_element, "one_entry_key")
+        var compared_other = local(key_element, "other_entry_key")
+        var smaller = operation('less', compared_one, compared_other, boolean)
+        var answering_by_key = HighIntermediaryRepresentation.Statements.Return(smaller, 0)
+        tied.statements.append(answering_by_key)
+        return tied
+    }
+    if not is_entries and not ordering.tie.name.is_empty {
+        break_by_the_tie(tied)
+    }
+    read_both_orders(tied)
+    var one_order = local(long, "one_order")
+    var other_order = local(long, "other_order")
+    var comparing: HighIntermediaryRepresentation.Values.MachineOperation.Operator = 'less'
+    if is_latest() {
+        comparing = 'greater'
+    }
+    var earlier = operation(comparing, one_order, other_order, boolean)
+    var answering_the_tie = HighIntermediaryRepresentation.Statements.Return(earlier, 0)
+    tied.statements.append(answering_the_tie)
+    return tied
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func break_by_the_tie(tied: HighIntermediaryRepresentation.Statements.Block) {
+    var tie_type = ordering.tie.attribute_type
+    var one = local(element, "one")
+    var one_tie = HighIntermediaryRepresentation.Values.AttributeRead(one, ordering.tie)
+    declare(tied, "one_tie", tie_type, one_tie)
+    var other = local(element, "other")
+    var other_tie = HighIntermediaryRepresentation.Values.AttributeRead(other, ordering.tie)
+    declare(tied, "other_tie", tie_type, other_tie)
+    var differing_one = local(tie_type, "one_tie")
+    var differing_other = local(tie_type, "other_tie")
+    var differs = operation('not_equal', differing_one, differing_other, boolean)
+    var compared_one = local(tie_type, "one_tie")
+    var compared_other = local(tie_type, "other_tie")
+    var smaller = operation('less', compared_one, compared_other, boolean)
+    var answering = HighIntermediaryRepresentation.Statements.Return(smaller, 0)
+    var answered_block = HighIntermediaryRepresentation.Statements.Block(0)
+    answered_block.statements.append(answering)
+    var by_the_tie = HighIntermediaryRepresentation.Statements.If(differs, answered_block, null, 0, "")
+    tied.statements.append(by_the_tie)
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func put_the_unordered_last(body: HighIntermediaryRepresentation.Statements.Block) {
+    var one_unordered = unordered_test("one_key")
+    declare(body, "one_unordered", boolean, one_unordered)
+    var other_unordered = unordered_test("other_key")
+    declare(body, "other_unordered", boolean, other_unordered)
+    var both = HighIntermediaryRepresentation.Statements.Block(0)
+    var tied = tie_broken()
+    var other_too = local(boolean, "other_unordered")
+    var breaking_the_tie = HighIntermediaryRepresentation.Statements.If(other_too, tied, null, 0, "")
+    both.statements.append(breaking_the_tie)
+    var never_first = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 0, false)
+    var answering_later = HighIntermediaryRepresentation.Statements.Return(never_first, 0)
+    both.statements.append(answering_later)
+    var one_is = local(boolean, "one_unordered")
+    var testing_one = HighIntermediaryRepresentation.Statements.If(one_is, both, null, 0, "")
+    body.statements.append(testing_one)
+    var only_other = HighIntermediaryRepresentation.Statements.Block(0)
+    var always_first = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 1, false)
+    var answering_first = HighIntermediaryRepresentation.Statements.Return(always_first, 0)
+    only_other.statements.append(answering_first)
+    var other_is = local(boolean, "other_unordered")
+    var testing_other = HighIntermediaryRepresentation.Statements.If(other_is, only_other, null, 0, "")
+    body.statements.append(testing_other)
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func made_take_place(name: String): Model.FunctionModel {
+    var answer_type = integer
+    if is_entries {
+        answer_type = key_element
+    }
+    var made = function_named(name, answer_type)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    if is_decimal() {
+        find_the_oldest_unordered(body)
+    }
+    var root = number(0)
+    var answering = answered(root)
+    body.statements.append(answering)
+    add(made, body)
+    return made
+}
+
+# ../../../OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func find_the_oldest_unordered(body: HighIntermediaryRepresentation.Statements.Block) {
+    var ordered = HighIntermediaryRepresentation.Statements.Block(0)
+    var root = number(0)
+    var answering_the_root = answered(root)
+    ordered.statements.append(answering_the_root)
+    var own = this_value()
+    var counted = HighIntermediaryRepresentation.Values.AttributeRead(own, unordered_attribute)
+    var no_count = number(0)
+    var is_ordered = operation('equal', counted, no_count, boolean)
+    var testing = HighIntermediaryRepresentation.Statements.If(is_ordered, ordered, null, 0, "")
+    body.statements.append(testing)
+    var orders_type = buffer_type()
+    var orders = orders_read()
+    declare(body, "orders", orders_type, orders)
+    var length = length_read()
+    declare(body, "length", integer, length)
+    var first = number(0)
+    declare(body, "oldest", integer, first)
+    var first_place = number(0)
+    var first_order = on_a_buffer("_read_long_at", first_place, null)
+    declare(body, "oldest_order", long, first_order)
+    var second = number(1)
+    declare(body, "at", integer, second)
+    var finding = oldest_found()
+    body.statements.append(finding)
+    var oldest_at = local(integer, "oldest")
+    var oldest = item_at(oldest_at)
+    declare(body, "oldest_item", element, oldest)
+    var key_type = compared_type()
+    var read_oldest = local(element, "oldest_item")
+    var oldest_key = key_of(read_oldest)
+    declare(body, "oldest_item_key", key_type, oldest_key)
+    var is_unordered = unordered_test("oldest_item_key")
+    var unordered = HighIntermediaryRepresentation.Statements.Block(0)
+    var answer_oldest = local(integer, "oldest")
+    var answering_the_oldest = answered(answer_oldest)
+    unordered.statements.append(answering_the_oldest)
+    var testing_the_oldest = HighIntermediaryRepresentation.Statements.If(is_unordered, unordered, null, 0, "")
+    body.statements.append(testing_the_oldest)
+}
+
+func answered(position: Compiler.Value): HighIntermediaryRepresentation.Statements.Return {
+    if is_entries {
+        var key = on_a_held_list(keys_attribute, keys_owner, "_read_value", position, null)
+        return HighIntermediaryRepresentation.Statements.Return(key, 0)
+    }
+    return HighIntermediaryRepresentation.Statements.Return(position, 0)
+}
+
+func oldest_found(): HighIntermediaryRepresentation.Statements.While {
+    var step = HighIntermediaryRepresentation.Statements.Block(0)
+    var place = place_of_an_order("at")
+    var order = on_a_buffer("_read_long_at", place, null)
+    declare(step, "order", long, order)
+    var older = HighIntermediaryRepresentation.Statements.Block(0)
+    var found_at = local(integer, "at")
+    var keeping = assign("oldest", found_at)
+    older.statements.append(keeping)
+    var found_order = local(long, "order")
+    var keeping_the_order = assign("oldest_order", found_order)
+    older.statements.append(keeping_the_order)
+    var compared = local(long, "order")
+    var held = local(long, "oldest_order")
+    var is_older = operation('less', compared, held, boolean)
+    var testing = HighIntermediaryRepresentation.Statements.If(is_older, older, null, 0, "")
+    step.statements.append(testing)
+    var stepped_from = local(integer, "at")
+    var one = number(1)
+    var stepped = operation('add', stepped_from, one, integer)
+    var stepping = assign("at", stepped)
+    step.statements.append(stepping)
+    var tested = local(integer, "at")
+    var length = local(integer, "length")
+    var inside = operation('less', tested, length, boolean)
+    return HighIntermediaryRepresentation.Statements.While(inside, step, 0)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func finds_what_entries_need(dictionary_key: String, smallest_by: String): Boolean {
+    fallback entry_orderings.contains(smallest_by)
+    crash program.context
+    var dictionary_owner = program.context.program.class_named(dictionary_key)
+    fallback dictionary_owner
+    var held_value = dictionary_owner.bound_types["$value_type"]
+    fallback held_value and held_value.kind == 'scalar' and not held_value.is_nullable
+    fallback decimals.contains(held_value.name) or whole_numbers.contains(held_value.name)
+    var held_key = dictionary_owner.bound_types["$key_type"]
+    fallback held_key and not held_key.is_nullable
+    if smallest_by == "value then key" {
+        fallback whole_numbers.contains(held_key.name)
+    }
+    fallback has_all_functions(dictionary_owner, entry_names)
+    fallback dictionary_owner.attribute_named("_slots") and dictionary_owner.attribute_named("_slot_count")
+    var keys = dictionary_owner.attribute_named("_keys")
+    var values = dictionary_owner.attribute_named("_values")
+    fallback keys and values
+    var keys_class = program.context.program.class_named(keys.attribute_type.name)
+    var values_class = program.context.program.class_named(values.attribute_type.name)
+    fallback keys_class and values_class
+    fallback keys_class.attribute_named("_length") and values_class.attribute_named("_length")
+    fallback has_all_functions(keys_class, held_list_names) and has_all_functions(values_class, held_list_names)
+    var buffer = program.context.program.class_named("Buffer")
+    fallback buffer
+    fallback has_all_functions(buffer, buffer_names) and has_all_functions(buffer, slot_buffer_names)
+    buffer_attribute_name = "_slots"
+    return made_buffer_in(dictionary_key)
+}
+
+func has_all_functions(model: Model.ClassModel, names: List<String>): Boolean {
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        fallback model.function_named(name)
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func prepare_entries(dictionary_key: String, smallest_by: String) {
+    crash program.context
+    is_entries = true
+    entry_ordering = smallest_by
+    buffer_attribute_name = "_slots"
+    var held_value = owner.bound_types["$value_type"]
+    var held_key = owner.bound_types["$key_type"]
+    crash held_value and held_key
+    element = held_value
+    key_element = held_key
+    var keys = owner.attribute_named("_keys")
+    var values = owner.attribute_named("_values")
+    var slots = owner.attribute_named("_slots")
+    var slot_count = owner.attribute_named("_slot_count")
+    crash keys and values and slots and slot_count
+    keys_attribute = keys
+    values_attribute = values
+    slots_attribute = slots
+    slot_count_attribute = slot_count
+    var keys_class = program.context.program.class_named(keys.attribute_type.name)
+    var values_class = program.context.program.class_named(values.attribute_type.name)
+    crash keys_class and values_class
+    keys_owner = keys_class
+    values_owner = values_class
+    var keys_counted = keys_class.attribute_named("_length")
+    var values_counted = values_class.attribute_named("_length")
+    crash keys_counted and values_counted
+    keys_length = keys_counted
+    values_length = values_counted
+    var buffer = program.context.program.class_named("Buffer")
+    crash buffer
+    buffer_owner = buffer
+    crash made_buffer_in(dictionary_key)
+    give_the_orders()
+    if is_decimal() {
+        give_the_unordered_count()
+    }
+}
+
+func give_what_entries_need() {
+    var index = 0
+    while index < held_list_names.count {
+        var name = held_list_names[index]
+        building_needs(name, keys_owner)
+        building_needs(name, values_owner)
+        index = index + 1
+    }
+    index = 0
+    while index < entry_names.count {
+        var entry_name = entry_names[index]
+        building_needs(entry_name, owner)
+        index = index + 1
+    }
+    building_needs("_read_integer_at", buffer_owner)
+    building_needs("_write_integer_at", buffer_owner)
+    building_needs("_read_unsigned_integer_at", buffer_owner)
+    building_needs("_write_unsigned_integer_at", buffer_owner)
+}
+
+func on_a_held_list(
+    held: Model.AttributeModel,
+    list_owner: Model.ClassModel,
+    name: String,
+    first: Compiler.Value?,
+    second: Compiler.Value?,
+): HighIntermediaryRepresentation.Values.Call {
+    var function = list_owner.function_named(name)
+    crash function
+    var own = this_value()
+    var list = HighIntermediaryRepresentation.Values.AttributeRead(own, held)
+    var arguments = present_ones(first, second)
+    return HighIntermediaryRepresentation.Values.Call(function, list, arguments, "", "")
+}
+
+func answer_of(name: String): Model.Type {
+    var function = owner.function_named(name)
+    crash function and function.answer
+    return function.answer
+}
+
+func find_the_slot(body: HighIntermediaryRepresentation.Statements.Block, key_name: String, prefix: String) {
+    var key = local(key_element, key_name)
+    var tag = on_the_list("_tag_of", key, null)
+    var tag_type = answer_of("_tag_of")
+    var tag_name = "{prefix}_tag"
+    declare(body, tag_name, tag_type, tag)
+    var asked = local(key_element, key_name)
+    var tagged = local(tag_type, tag_name)
+    var slot = on_the_list("_find_slot", asked, tagged)
+    declare(body, "{prefix}_slot", integer, slot)
+}
+
+func read_the_slots(body: HighIntermediaryRepresentation.Statements.Block) {
+    var own = this_value()
+    var slots = HighIntermediaryRepresentation.Values.AttributeRead(own, slots_attribute)
+    declare(body, "slots", slots_attribute.attribute_type, slots)
+}
+
+func position_in_a_slot(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    slot_name: String,
+    position_name: String,
+) {
+    var slot_place = place_of_a_slot(slot_name)
+    var stored = on_a_named_buffer("slots", "_read_integer_at", slot_place, null)
+    declare(body, "{position_name}_stored", integer, stored)
+    var numbered = local(integer, "{position_name}_stored")
+    var one = number(1)
+    var position = operation('subtract', numbered, one, integer)
+    declare(body, position_name, integer, position)
+}
+
+func place_of_a_slot(slot_name: String): Compiler.Value {
+    var held = local(integer, slot_name)
+    var width = number(8)
+    return operation('multiply', held, width, integer)
+}
+
+func call_on_this(
+    function: Model.FunctionModel,
+    arguments: List<Compiler.Value>,
+): HighIntermediaryRepresentation.Values.Call {
+    var own = this_value()
+    return HighIntermediaryRepresentation.Values.Call(function, own, arguments, "", "")
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func made_entry_set(name: String): Model.FunctionModel {
+    var made = function_named(name, null)
+    var given_key = Model.ParameterModel("key", key_element, false)
+    made.parameters.append(given_key)
+    var given_value = Model.ParameterModel("value", element, false)
+    made.parameters.append(given_value)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var tag_type = answer_of("_tag_of")
+    var holes = EntryHoles(this)
+    holes.probe_for_the_key(body, tag_type)
+    var found = HighIntermediaryRepresentation.Statements.Block(0)
+    read_the_slots(found)
+    position_in_a_slot(found, "asked_slot", "found_at")
+    var replacing = replaced_function()
+    var replaced_arguments = List<Compiler.Value>()
+    var replaced_at = local(integer, "found_at")
+    replaced_arguments.append(replaced_at)
+    var replaced_value = local(element, "value")
+    replaced_arguments.append(replaced_value)
+    var replacing_call = call_on_this(replacing, replaced_arguments)
+    evaluate(found, replacing_call)
+    var leaving = HighIntermediaryRepresentation.Statements.Return(null, 0)
+    found.statements.append(leaving)
+    var slot = local(integer, "asked_slot")
+    var no_slot = number(0)
+    var is_found = operation('greater_or_equal', slot, no_slot, boolean)
+    var testing = HighIntermediaryRepresentation.Statements.If(is_found, found, null, 0, "")
+    body.statements.append(testing)
+    add_an_entry(body, holes)
+    add(made, body)
+    return made
+}
+
+func add_an_entry(body: HighIntermediaryRepresentation.Statements.Block, holes: EntryHoles) {
+    var length = length_read()
+    declare(body, "position", integer, length)
+    var growing = HighIntermediaryRepresentation.Statements.Block(0)
+    var grow = owner.function_named("_grow")
+    crash grow
+    var no_arguments = List<Compiler.Value>()
+    var growing_call = call_on_this(grow, no_arguments)
+    evaluate(growing, growing_call)
+    entry_slots.note_every_slot(growing)
+    var tag_type = answer_of("_tag_of")
+    holes.probe_an_open_slot(growing, tag_type)
+    var counted = local(integer, "position")
+    var one = number(1)
+    var next_count = operation('add', counted, one, integer)
+    var two = number(2)
+    var wanted = operation('multiply', next_count, two, integer)
+    var own = this_value()
+    var room = HighIntermediaryRepresentation.Values.AttributeRead(own, slot_count_attribute)
+    var is_full = operation('greater', wanted, room, boolean)
+    var testing = HighIntermediaryRepresentation.Statements.If(is_full, growing, null, 0, "")
+    body.statements.append(testing)
+    var placed_tag_type = answer_of("_tag_of")
+    holes.write_the_placed_slot(body, placed_tag_type)
+    var key = local(key_element, "key")
+    append_to(body, keys_attribute, keys_owner, keys_length, key, "keys")
+    entry_slots.read_the_slots_of_the_entries(body)
+    holes.put_at_the_position(body, "slot_of", "placed_slot", integer)
+    var value = local(element, "value")
+    append_to(body, values_attribute, values_owner, values_length, value, "values")
+    give_an_order(body, holes)
+    if is_decimal() {
+        count_the_unordered(body, "value", 'add')
+    }
+    holes.hold_the_new_entry(body)
+    holes.move_from(body, "position", false, true)
+}
+
+func append_to(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    held: Model.AttributeModel,
+    list_owner: Model.ClassModel,
+    counted: Model.AttributeModel,
+    value: Compiler.Value,
+    prefix: String,
+) {
+    var own = this_value()
+    var list = HighIntermediaryRepresentation.Values.AttributeRead(own, held)
+    var list_name = "{prefix}_list"
+    declare(body, list_name, held.attribute_type, list)
+    var read_list = local(held.attribute_type, list_name)
+    var length = HighIntermediaryRepresentation.Values.AttributeRead(read_list, counted)
+    var count_name = "{prefix}_count"
+    declare(body, count_name, integer, length)
+    var wanted_from = local(integer, count_name)
+    var wanted_one = number(1)
+    var wanted = operation('add', wanted_from, wanted_one, integer)
+    var reserving = on_a_local_list(list_owner, list_name, held.attribute_type, "_reserve", wanted, null)
+    evaluate(body, reserving)
+    var place = local(integer, count_name)
+    var writing = on_a_local_list(list_owner, list_name, held.attribute_type, "_write_value", place, value)
+    evaluate(body, writing)
+    var grown_from = local(integer, count_name)
+    var one = number(1)
+    var grown = operation('add', grown_from, one, integer)
+    var written_list = local(held.attribute_type, list_name)
+    var growing = HighIntermediaryRepresentation.Statements.Assign.Attribute(written_list, counted, grown, 0)
+    body.statements.append(growing)
+}
+
+func on_a_local_list(
+    list_owner: Model.ClassModel,
+    list_name: String,
+    list_type: Model.Type,
+    name: String,
+    first: Compiler.Value?,
+    second: Compiler.Value?,
+): HighIntermediaryRepresentation.Values.Call {
+    var function = list_owner.function_named(name)
+    crash function
+    var list = local(list_type, list_name)
+    var arguments = present_ones(first, second)
+    return HighIntermediaryRepresentation.Values.Call(function, list, arguments, "", "")
+}
+
+func give_an_order(body: HighIntermediaryRepresentation.Statements.Block, holes: EntryHoles) {
+    var own = this_value()
+    var next = HighIntermediaryRepresentation.Values.AttributeRead(own, next_attribute)
+    declare(body, "order", long, next)
+    var given_order = local(long, "order")
+    var long_one = long_number(1)
+    var stepped = operation('add', given_order, long_one, long)
+    var stepping = attribute_write(next_attribute, stepped)
+    body.statements.append(stepping)
+    var orders_type = buffer_type()
+    var orders = orders_read()
+    declare(body, "orders", orders_type, orders)
+    holes.put_at_the_position(body, "orders", "order", long)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func replaced_function(): Model.FunctionModel {
+    var suffix = suffix_text()
+    var name = "_replaced$smallest_by_{suffix}"
+    var known = owner.function_named(name)
+    if known {
+        return known
+    }
+    var made = function_named(name, null)
+    var position = Model.ParameterModel("index", integer, false)
+    made.parameters.append(position)
+    var given_value = Model.ParameterModel("value", element, false)
+    made.parameters.append(given_value)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    if is_decimal() {
+        var replaced_at = local(integer, "index")
+        var replaced = item_at(replaced_at)
+        declare(body, "replaced", element, replaced)
+        count_the_unordered(body, "replaced", 'subtract')
+        count_the_unordered(body, "value", 'add')
+    }
+    var written_at = local(integer, "index")
+    var written = local(element, "value")
+    var writing = on_a_held_list(values_attribute, values_owner, "_write_value", written_at, written)
+    evaluate(body, writing)
+    move_into_place(body)
+    add(made, body)
+    return made
+}
+
+func move_into_place(body: HighIntermediaryRepresentation.Statements.Block) {
+    var length = length_read()
+    declare(body, "last", integer, length)
+    if is_entries {
+        var holes = EntryHoles(this)
+        move_an_entry_into_place(body, holes, false)
+        return
+    }
+    var start = local(integer, "index")
+    declare(body, "at", integer, start)
+    var rising_up = rising_inside()
+    body.statements.append(rising_up)
+    var again = local(integer, "index")
+    var starting_again = assign("at", again)
+    body.statements.append(starting_again)
+    var going = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 1, false)
+    declare(body, "sinking", boolean, going)
+    var sinking_down = sinking()
+    body.statements.append(sinking_down)
+}
+
+func move_an_entry_into_place(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    holes: EntryHoles,
+    is_held_read: Boolean,
+) {
+    var inside = HighIntermediaryRepresentation.Statements.Block(0)
+    holes.move_from(inside, "index", true, is_held_read)
+    var tested = local(integer, "index")
+    var last = local(integer, "last")
+    var is_inside = operation('less', tested, last, boolean)
+    var moving = HighIntermediaryRepresentation.Statements.If(is_inside, inside, null, 0, "")
+    body.statements.append(moving)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func made_entry_remove(name: String): Model.FunctionModel {
+    var made = function_named(name, null)
+    var given_key = Model.ParameterModel("key", key_element, false)
+    made.parameters.append(given_key)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var holes = EntryHoles(this)
+    holes.find_the_removed_slot(body)
+    var missing = HighIntermediaryRepresentation.Statements.Block(0)
+    var leaving = HighIntermediaryRepresentation.Statements.Return(null, 0)
+    missing.statements.append(leaving)
+    var slot = local(integer, "asked_slot")
+    var no_slot = number(0)
+    var is_missing = operation('less', slot, no_slot, boolean)
+    var testing = HighIntermediaryRepresentation.Statements.If(is_missing, missing, null, 0, "")
+    body.statements.append(testing)
+    read_the_slots(body)
+    position_in_a_slot(body, "asked_slot", "index")
+    if is_decimal() {
+        var removed_at = local(integer, "index")
+        var removed = item_at(removed_at)
+        declare(body, "removed", element, removed)
+        count_the_unordered(body, "removed", 'subtract')
+    }
+    var length = length_read()
+    var one = number(1)
+    var last = operation('subtract', length, one, integer)
+    declare(body, "kept", integer, last)
+    holes.hold_the_last(body)
+    var close = owner.function_named("_close_slot")
+    crash close
+    var closed_slot = local(integer, "asked_slot")
+    var closing_arguments = List<Compiler.Value>()
+    closing_arguments.append(closed_slot)
+    var closing = call_on_this(close, closing_arguments)
+    evaluate(body, closing)
+    entry_slots.note_the_run_from(body, "asked_slot")
+    holes.hold_the_slot_of_the_last(body)
+    var kept_keys = local(integer, "kept")
+    var shrinking_keys = on_a_held_list(keys_attribute, keys_owner, "_shrink_to", kept_keys, null)
+    evaluate(body, shrinking_keys)
+    var kept_values = local(integer, "kept")
+    var shrinking_values = on_a_held_list(values_attribute, values_owner, "_shrink_to", kept_values, null)
+    evaluate(body, shrinking_values)
+    var length = length_read()
+    declare(body, "last", integer, length)
+    move_an_entry_into_place(body, holes, true)
+    add(made, body)
+    return made
+}

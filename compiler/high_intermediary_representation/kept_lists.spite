@@ -42,7 +42,7 @@ func heard_by(function_key: String, call: Values.Call): List<String> {
     fallback may_tell(callee)
     hear_the_group_of(call.receiver, function_key, heard)
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         hear_the_group_of(argument, function_key, heard)
         index = index + 1
@@ -55,9 +55,9 @@ func hear_the_group_of(value: Compiler.Value?, function_key: String, heard: List
     fallback place != nothing
     var leader = leader_of(place)
     var listening = heard_by_group[leader]
-    fallback listening
+    fallback listening.class == List<String>
     var index = 0
-    while index < listening.count() {
+    while index < listening.count {
         var key = listening[index]
         if not heard.contains(key) {
             heard.append(key)
@@ -114,7 +114,7 @@ func is_the_programs(owner: String): Boolean {
     var found = model.class_named(owner)
     fallback found
     var path = found.file.path
-    return not path.is_empty() and not library.holds(path)
+    return not path.is_empty and not library.holds(path)
 }
 
 func walk_a_function(function: HighFunction) {
@@ -213,7 +213,7 @@ func walk_a_shape_write(written: Statements.Assign.ThroughShape) {
 func escape_the_fillers(shape_key: String, member: String) {
     var fillers = model.fillers_of(shape_key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         escape("attribute:{filler.name}.{member}")
         index = index + 1
@@ -223,7 +223,7 @@ func escape_the_fillers(shape_key: String, member: String) {
 func escape_the_filler_parameters(shape_key: String, member: String) {
     var fillers = model.fillers_of(shape_key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         escape_what_passes("{filler.name}.{member}")
         index = index + 1
@@ -361,7 +361,7 @@ func walk_a_making(made: Values.MakeObject): String {
         var key = made.constructor.key()
         called_keys[key] = true
         var index = 0
-        while index < made.arguments.count() {
+        while index < made.arguments.count {
             var argument = made.arguments[index]
             walk_an_argument(argument, key, index, true, false)
             index = index + 1
@@ -395,7 +395,7 @@ func walk_a_chain(operation: Values.MachineOperation): String {
     }
     var compares = lowest.operator == 'equal' or lowest.operator == 'not_equal'
     walk_and_escape_unless(lowest.left, compares)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -429,7 +429,7 @@ func escape_what_passes(key: String) {
     fallback body
     var parameters = body.function.parameters
     var index = 0
-    while index < parameters.count() {
+    while index < parameters.count {
         var parameter = parameters[index]
         var place = local_place(key, parameter.name)
         escape(place)
@@ -451,9 +451,9 @@ func walk_a_shape_call(call: Values.ShapeCall): String {
     escape_the_fillers(call.shape.key, member)
     escape_the_filler_parameters(call.shape.key, member)
     if member.starts_with("get_") or member.starts_with("set_") {
-        var member_length = member.length()
+        var member_length = member.length
         var bare = member.slice(4, member_length)
-        crash bare
+        crash bare.class == String
         escape_the_fillers(call.shape.key, bare)
     }
     fallback is_a_collection(call.value_type)
@@ -481,7 +481,7 @@ func walk_a_call(call: Values.Call): String {
     }
     var arguments_kept = not on_a_collection and is_the_programs(callee.owner)
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         walk_an_argument(argument, key, index, arguments_kept, on_a_collection)
         index = index + 1
@@ -528,8 +528,8 @@ func walk_an_argument(
 func is_a_subscription_argument(argument: Compiler.Value, key: String): Boolean {
     fallback argument.class == Values.Function.Value
     var parts = key.split(".")
-    var name = parts.last()
-    crash name
+    var name = parts.last
+    crash name.class == String
     return name == "subscribe" or name == "unsubscribe"
 }
 
@@ -578,7 +578,7 @@ func keeps_its_parameter(key: String, index: Integer): Boolean {
 
 func is_the_held(value: Compiler.Value?, held: String): Boolean {
     fallback value
-    if held.is_empty() {
+    if held.is_empty {
         return value.class == Values.ThisRead
     }
     fallback value.class == Values.LocalRead
@@ -590,7 +590,7 @@ func keeps_this_in_a_block(block: Statements.Block?, owner: String, held: String
         return true
     }
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         fallback keeps_this_in_a_statement(statement, owner, held)
         index = index + 1
@@ -651,7 +651,7 @@ func keeps_this_in_a_loop(loop: Statements.While, owner: String, held: String): 
 
 func keeps_this_in_a_stop(stop: Statements.Stop, owner: String, held: String): Boolean {
     var index = 0
-    while index < stop.shown.count() {
+    while index < stop.shown.count {
         var shown = stop.shown[index]
         fallback keeps_this_in(shown, owner, held)
         index = index + 1
@@ -665,7 +665,7 @@ func keeps_this_in(value: Compiler.Value?, owner: String, held: String): Boolean
         return true
     }
     switch value {
-        Values.ThisRead: return not held.is_empty()
+        Values.ThisRead: return not held.is_empty
         Values.AttributeRead: return keeps_this_read_from(value, owner, held)
         Values.Call: return keeps_this_in_a_call(value, owner, held)
         Values.Conversion: return keeps_this_in(value.converted, owner, held)
@@ -709,7 +709,7 @@ func keeps_this_in_a_call(call: Values.Call, owner: String, held: String): Boole
         fallback keeps_this_in(receiver, owner, held)
     }
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         if is_the_held(argument, held) {
             fallback call.function.owner == owner and keeps_its_parameter(key, index)
@@ -723,7 +723,7 @@ func keeps_this_in_a_call(call: Values.Call, owner: String, held: String): Boole
 
 func keeps_this_in_all(values: List<Compiler.Value>, owner: String, held: String): Boolean {
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         fallback keeps_this_in(value, owner, held)
         index = index + 1
@@ -788,7 +788,7 @@ func answers_a_fresh_list(key: String): Boolean {
         var made = List<String>()
         var returned = List<String>()
         answer = answers_made_locals(body.body, made, returned)
-        answer = answer and not returned.is_empty() and returned.all(made.contains)
+        answer = answer and not returned.is_empty and returned.all(made.contains)
     }
     fresh_answers[key] = answer
     return answer
@@ -799,7 +799,7 @@ func answers_made_locals(block: Statements.Block?, made: List<String>, returned:
         return true
     }
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         fallback answers_made_in(statement, made, returned)
         index = index + 1
@@ -855,7 +855,7 @@ func note_a_made_local(name: String, value: Compiler.Value?, made: List<String>)
     }
     fallback not is_made
     var place = made.index_of(name)
-    fallback place
+    fallback place.class == Integer
     made.remove_at(place)
 }
 
@@ -875,7 +875,7 @@ func may_tell(key: String): Boolean {
 func tells_in_a_block(block: Statements.Block?, owner: String): Boolean {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         if tells_in_a_statement(statement, owner) {
             return true
@@ -934,7 +934,7 @@ func escape(place: String) {
 func leader_of(place: String): String {
     var found = place
     var above = leaders[found]
-    while above and above != found {
+    while above.class == String and above != found {
         found = above
         above = leaders[found]
     }
@@ -951,9 +951,9 @@ func join(first: String, second: String) {
 # ../../PROOFS.md#a-followed-list-tells-only-its-own-changes
 func decide_the_subscribers() {
     var escaped_leaders = Dictionary<String, Boolean>()
-    var gone_places = escaped.keys()
+    var gone_places = escaped.keys
     var index = 0
-    while index < gone_places.count() {
+    while index < gone_places.count {
         var gone = gone_places[index]
         var gone_leader = leader_of(gone)
         escaped_leaders[gone_leader] = true
@@ -961,10 +961,10 @@ func decide_the_subscribers() {
     }
     var refused = Dictionary<String, Boolean>()
     index = 0
-    while index < subscribed.count() {
+    while index < subscribed.count {
         var key = subscribed[index]
         var receiver = subscribed_on[index]
-        crash receiver
+        crash receiver.class == String
         var leader = leader_of(receiver)
         var is_a_place = receiver != nothing and receiver != unknown and receiver != fresh
         var is_kept = is_a_place and not escaped_leaders.contains(leader)
@@ -974,10 +974,10 @@ func decide_the_subscribers() {
         index = index + 1
     }
     index = 0
-    while index < subscribed.count() {
+    while index < subscribed.count {
         var key = subscribed[index]
         var receiver = subscribed_on[index]
-        crash receiver
+        crash receiver.class == String
         if not refused.contains(key) {
             confine(key, receiver)
         }
@@ -993,7 +993,7 @@ func confine(key: String, receiver: String) {
         heard_by_group[leader] = none_heard
     }
     var heard = heard_by_group[leader]
-    crash heard
+    crash heard.class == List<String>
     if not heard.contains(key) {
         heard.append(key)
     }

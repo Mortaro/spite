@@ -39,10 +39,10 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
 
 func count_the_definitions() {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             operands.read(instruction)
             operands.defines.each(count_a_definition)
@@ -54,13 +54,13 @@ func count_the_definitions() {
 
 func count_a_definition(register: Integer) {
     var count = definitions[register]
-    crash count
+    crash count.class == Integer
     definitions[register] = count + 1
 }
 
 func note_the_constants() {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(note_a_constant)
         block_index = block_index + 1
@@ -78,22 +78,22 @@ func note_a_constant(instruction: Compiler.Instruction) {
 }
 
 func is_known(register: Integer): Boolean {
-    fallback register >= 0 and register < known.count()
+    fallback register >= 0 and register < known.count
     return known[register] == true
 }
 
 func value_of(register: Integer): Long {
     var value = values[register]
-    crash value
+    crash value.class == Long
     return value
 }
 
 func fold_the_blocks() {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             var folded = folded_of(instruction)
             if folded {
@@ -153,7 +153,7 @@ func folded_of(instruction: Compiler.Instruction): Compiler.Instruction? {
 }
 
 func folded_release(call: LowIntermediaryRepresentation.Instructions.Call): Compiler.Instruction? {
-    fallback call.function == "_release" and call.arguments.count() == 1 and call.target < 0
+    fallback call.function == "_release" and call.arguments.count == 1 and call.target < 0
     var object = call.arguments[0]
     fallback is_known(object) and value_of(object) == 0
     return LowIntermediaryRepresentation.Instructions.Copy(object, object)
@@ -255,7 +255,7 @@ func folded_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions.Ar
     var right = value_of(arithmetic.right)
     fallback computable(arithmetic, left, right)
     var result = computed(arithmetic.operator, left, right)
-    fallback result
+    fallback result.class == Long
     fallback fits(result, arithmetic.width, arithmetic.is_signed)
     return LowIntermediaryRepresentation.Instructions.Constant(arithmetic.target, result)
 }

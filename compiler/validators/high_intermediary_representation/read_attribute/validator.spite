@@ -34,15 +34,15 @@ func may_go(
     var tree = table.files[path]
     fallback tree and not is_generic(tree)
     fallback every_write_does_nothing(table, declaration.name, tree.namespace, path)
-    fallback not table.holds_markup(path) or write_lines.is_empty()
+    fallback not table.holds_markup(path) or write_lines.is_empty
     var place = place_of(tree, declaration)
-    fallback place
+    fallback place.class == Integer
     return true
 }
 
 func is_generic(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
     var index = 0
-    while index < tree.declarations.count() {
+    while index < tree.declarations.count {
         var held = tree.declarations[index]
         if held.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
             return true
@@ -58,7 +58,7 @@ func place_of(
     declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
 ): Integer? {
     var index = 0
-    while index < tree.declarations.count() {
+    while index < tree.declarations.count {
         var held = tree.declarations[index]
         if held.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and held.name == declaration.name {
             return index
@@ -72,11 +72,11 @@ func every_write_does_nothing(table: Symbols.SymbolTable, name: String, tree_nam
     var library = Mapping.LibraryFile()
     var is_the_programs = not library.holds(path)
     var index = 0
-    while index < table.walks.count() {
+    while index < table.walks.count {
         var walk = table.walks[index]
         var reaches_it = not is_the_programs or not library.holds(walk.file.path)
         var statement_index = 0
-        while reaches_it and statement_index < walk.statements.count() {
+        while reaches_it and statement_index < walk.statements.count {
             var found = walk.statements[statement_index]
             fallback write_may_go_with_it(walk, found, name, tree_namespace, path)
             statement_index = statement_index + 1
@@ -127,7 +127,7 @@ func write_may_go(
     name: String,
 ): Boolean {
     crash found.holder
-    fallback reading.does_nothing(write.value) and found.holder.statements.count() > 1
+    fallback reading.does_nothing(write.value) and found.holder.statements.count > 1
     fallback not names_a_local(walk, found.function_name, name)
     write_blocks.append(found.holder.statements)
     write_lines.append(write.line)
@@ -142,7 +142,7 @@ func names_a_local(walk: AbstractSyntaxTree.Walk, function_name: String, name: S
         return true
     }
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
         if found.function_name == function_name and statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {

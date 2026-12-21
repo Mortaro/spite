@@ -16,7 +16,7 @@ func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     state.statement_releases = List<Integer>()
     state.block_statements = block.statements
     state.statement_index = 0
-    while state.statement_index < state.block_statements.count() {
+    while state.statement_index < state.block_statements.count {
         var statement = state.block_statements[state.statement_index]
         state.gathers_for_the_statement = not state.resumable_mode and is_a_plain_statement(statement)
         lower_statement(statement)
@@ -31,7 +31,7 @@ func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     if not state.terminated {
         held.each(counting.release_held)
     }
-    var last = state.scopes.count() - 1
+    var last = state.scopes.count - 1
     state.scopes.remove_at(last)
 }
 
@@ -46,7 +46,7 @@ func is_a_plain_statement(statement: Compiler.Statement): Boolean {
 
 func release_at_the_statement_end(statement: Compiler.Statement) {
     var counting = Counting(state)
-    fallback not state.statement_releases.is_empty()
+    fallback not state.statement_releases.is_empty
     var next = state.block_statements[state.statement_index]
     if next {
         var continues = is_a_plain_statement(next) and next.line == statement.line
@@ -132,7 +132,7 @@ func clear_the_closing_slot(register: Integer) {
     fallback slot
     var name = state.closing_names[register]
     var held_type = state.held_types[register]
-    crash name
+    crash name.class == String
     crash held_type
     var object = HighIntermediaryRepresentation.Values.LocalRead(held_type, name)
     var nothing = HighIntermediaryRepresentation.Values.NullConstant(slot.attribute_type)
@@ -143,12 +143,11 @@ func clear_the_closing_slot(register: Integer) {
 func let_go_of_the_hidden(hidden: String) {
     var counting = Counting(state)
     var register = state.locals[hidden]
-    fallback register
-    var innermost = state.scopes.last()
-    crash innermost
-    var at = innermost.index_of(register)
-    fallback at
-    innermost.remove_at(at)
+    fallback register.class == Integer
+    crash state.scopes.last.class == List<Integer>
+    var at = state.scopes.last.index_of(register)
+    fallback at.class == Integer
+    state.scopes.last.remove_at(at)
     counting.release_held_because(register, "a new declaration of its name hides it")
 }
 
@@ -211,7 +210,7 @@ func leaves_alone_but_its_write_back(
     fallback not index_moves_before(index_value, after, back)
     var rest = List<Compiler.Statement>()
     var index = after
-    while index < state.block_statements.count() {
+    while index < state.block_statements.count {
         var statement = state.block_statements[index]
         if index != back {
             rest.append(statement)
@@ -236,12 +235,12 @@ func leaves_alone_but_a_nested_write_back(
     state.nested_back_statements = List<Compiler.Statement>()
     state.nested_back_index = -1
     var index = after
-    while index < state.block_statements.count() and state.nested_back_index < 0 {
+    while index < state.block_statements.count and state.nested_back_index < 0 {
         var statement = state.block_statements[index]
         find_a_nested_write_back(statement, read, name)
         index = index + 1
     }
-    var count = state.block_statements.count()
+    var count = state.block_statements.count
     fallback state.nested_back_index >= 0 and not index_moves_before(index_value, after, count)
     var written_back = state.nested_back_statements[state.nested_back_index]
     crash written_back
@@ -300,7 +299,7 @@ func find_a_write_back_in(
 ) {
     fallback block
     var index = 0
-    while index < block.statements.count() and state.nested_back_index < 0 {
+    while index < block.statements.count and state.nested_back_index < 0 {
         var statement = block.statements[index]
         if is_a_write_back(statement, read, name) {
             state.nested_back_statements = block.statements
@@ -314,7 +313,7 @@ func find_a_write_back_in(
 
 func write_back_of(read: HighIntermediaryRepresentation.Values.Call, name: String, after: Integer): Integer {
     var index = after
-    while index < state.block_statements.count() {
+    while index < state.block_statements.count {
         var statement = state.block_statements[index]
         if is_a_write_back(statement, read, name) {
             return index
@@ -354,7 +353,7 @@ func writes_back(
     var lowering = FunctionLowering(state)
     fallback written.function.name == "set_at" and written.function.owner == read.function.owner
     var reads = ListReads(lowering)
-    fallback reads.gets.is_the_library_list(written.function, "list.spite") and written.arguments.count() == 2
+    fallback reads.gets.is_the_library_list(written.function, "list.spite") and written.arguments.count == 2
     fallback is_the_same_path(written.receiver, read.receiver)
     fallback is_the_same_path(written.arguments[0], read.arguments[0])
     return state.uses.is_the_local(written.arguments[1], name)
@@ -431,7 +430,7 @@ func is_a_borrowed_local(declare: HighIntermediaryRepresentation.Statements.Decl
         return lowering.is_a_singleton_type(declare.value.value_type)
     }
     var watched = List<String>()
-    fallback gather_the_sources(declare.value, watched) and not watched.is_empty()
+    fallback gather_the_sources(declare.value, watched) and not watched.is_empty
     fallback state.assignments
     var after = state.statement_index + 1
     return state.assignments.leaves_alone(state.block_statements, after, watched)
@@ -507,7 +506,7 @@ func lower_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
     state.line = assign.line
     var value = counting.lower_a_kept_value(assign.value)
     var register = state.locals[assign.name]
-    crash register
+    crash register.class == Integer
     crash assign.value
     var assigned_type = assign.value.value_type
     counting.kept(value, assigned_type)
@@ -521,7 +520,7 @@ func lower_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
         counting.release_overwritten(old, assigned_type, "`{assign.name}`")
     }
     var presence = state.local_presences[assign.name]
-    fallback presence
+    fallback presence.class == Integer
     var copied_presence = LowIntermediaryRepresentation.Instructions.Copy(presence, value.presence)
     lowering.emit(copied_presence)
 }
@@ -612,7 +611,7 @@ func is_an_empty_list_room(assign: HighIntermediaryRepresentation.Statements.Ass
     fallback written.ends_with("/common/spite/list.spite")
     var made = assign.value
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject and made.value_type.name == "Buffer"
-    fallback made.arguments.count() == 1
+    fallback made.arguments.count == 1
     var size = made.arguments[0]
     return size.class == HighIntermediaryRepresentation.Values.WholeNumber and size.number == 0
 }
@@ -651,14 +650,14 @@ func store_a_lent_item(
 # ../../../OPTIMIZATIONS.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
 func is_a_fresh_slot(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
     var lowering = FunctionLowering(state)
-    fallback not state.fresh_attributes.is_empty()
+    fallback not state.fresh_attributes.is_empty
     var on_this = assign.object.class == HighIntermediaryRepresentation.Values.ThisRead
-    if state.scopes.count() != 2 or not on_this or state.uses.names_this(assign.value) {
+    if state.scopes.count != 2 or not on_this or state.uses.names_this(assign.value) {
         state.fresh_attributes = List<String>()
         return false
     }
     var at = state.fresh_attributes.index_of(assign.attribute.name)
-    fallback at
+    fallback at.class == Integer
     state.fresh_attributes.remove_at(at)
     return lowering.is_a_pointer(assign.attribute.attribute_type) and not lowering.is_a_nullable_scalar(assign.attribute.attribute_type)
 }
@@ -700,7 +699,7 @@ func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value:
     }
     fallback lowering.is_a_nullable_scalar(attribute_type)
     var presence_offset = state.layout.presence_offset_of(attribute)
-    var presence_width = lowering.width_of_a_presence()
+    var presence_width = lowering.width_of_a_presence
     var stored_presence = LowIntermediaryRepresentation.Instructions.Store(
         object,
         presence_offset,
@@ -709,7 +708,7 @@ func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value:
         "",
         false,
     )
-    if not region.is_empty() {
+    if not region.is_empty {
         stored_presence.region = "{region}?"
     }
     lowering.emit(stored_presence)
@@ -778,9 +777,9 @@ func store_through_shape(
     var loaded = LowIntermediaryRepresentation.Instructions.Load(class_id, object, 0, 'bits_64', true, "", false)
     lowering.emit(loaded)
     var after = lowering.new_block()
-    var fillers = state.layout.program.fillers_of(shape.key)
+    var fillers = state.layout.reached_fillers(shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         store_in_a_filler(filler, member, object, class_id, value, value_type, after)
         index = index + 1
@@ -894,7 +893,7 @@ func lower_while(loop: HighIntermediaryRepresentation.Statements.While) {
     coarse.owner = state.lowering_owner
     coarse.resumable = state.resumable_mode
     var held = coarse.singleton_held_by(loop)
-    if held.is_empty() {
+    if held.is_empty {
         lower_a_plain_while(loop)
         return
     }
@@ -944,14 +943,14 @@ func lower_a_plain_while(loop: HighIntermediaryRepresentation.Statements.While) 
 
 # ../../../../spite_documentation/repl.md#remote---repl-port
 func checks_points(): Boolean {
-    fallback state.program.check_pointing.checks_points() and not state.path.is_empty()
-    fallback not runs_a_live_piece()
+    fallback state.program.check_pointing.checks_points() and not state.path.is_empty
+    fallback not runs_a_live_piece
     var library = Mapping.LibraryFile()
     return not library.holds(state.path)
 }
 
 # ../../../../spite_documentation/markup.md#a-reload-runs-the-pieces-again
-func runs_a_live_piece(): Boolean {
+func get_runs_a_live_piece(): Boolean {
     var key = state.function.key
     return key.contains("._live_")
 }
@@ -1071,8 +1070,8 @@ func lower_returned_value(value: Compiler.Value?): Lowered {
 
 func lower_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
     var lowering = FunctionLowering(state)
-    var plain = stop.pieces.is_empty() and not stop.then
-    if plain and stop.message.is_empty() {
+    var plain = stop.pieces.is_empty and not stop.then
+    if plain and stop.message.is_empty {
         state.program.rescue.rescue_a_crash(lowering)
         var failure = lowering.constant(1)
         var exited = LowIntermediaryRepresentation.Instructions.Exit(failure)
@@ -1092,16 +1091,16 @@ func lower_a_reported_stop(stop: HighIntermediaryRepresentation.Statements.Stop)
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var pieces = stop.pieces
-    if pieces.is_empty() {
+    if pieces.is_empty {
         pieces = List<String>()
         pieces.append(stop.message)
     }
-    var last_index = pieces.count() - 1
+    var last_index = pieces.count - 1
     var last = pieces[last_index]
-    crash last
+    crash last.class == String
     pieces[last_index] = "{last}\n"
     var first_text = pieces[0]
-    crash first_text
+    crash first_text.class == String
     var opening = lowering.text_label(first_text)
     var continues = false
     if stop.then {
@@ -1109,14 +1108,14 @@ func lower_a_reported_stop(stop: HighIntermediaryRepresentation.Statements.Stop)
     }
     var stopped = LowIntermediaryRepresentation.Instructions.Stop(opening, continues)
     var index = 0
-    while index < pieces.count() {
+    while index < pieces.count {
         var piece = pieces[index]
         var label = lowering.text_label(piece)
         stopped.labels.append(label)
         index = index + 1
     }
     var value_index = 0
-    while value_index < stop.shown.count() {
+    while value_index < stop.shown.count {
         var shown = stop.shown[value_index]
         var shown_value = lowering.lower_value(shown)
         stopped.numbers.append(shown_value.value)

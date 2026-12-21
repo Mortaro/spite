@@ -42,7 +42,7 @@ func read(): Boolean {
     fallback each_instruction_is(3)
     fallback frees == 1
     var register = 0
-    while register < children.count() {
+    while register < children.count {
         fallback children[register] < 0 or released[register] == true
         fallback freed_directly[register] != true or counted_down[register] == true
         register = register + 1
@@ -55,10 +55,10 @@ func read(): Boolean {
 
 func each_instruction_is(step: Integer): Boolean {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             fallback read_in_step(instruction, step)
             index = index + 1
@@ -82,11 +82,11 @@ func read_in_step(instruction: Compiler.Instruction, step: Integer): Boolean {
 func count_the_definitions(instruction: Compiler.Instruction): Boolean {
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
         fallback register != 0
         var count = definitions[register]
-        crash count
+        crash count.class == Integer
         definitions[register] = count + 1
         index = index + 1
     }
@@ -94,7 +94,7 @@ func count_the_definitions(instruction: Compiler.Instruction): Boolean {
 }
 
 func defined_once(register: Integer): Boolean {
-    fallback register > 0 and register < definitions.count()
+    fallback register > 0 and register < definitions.count
     return definitions[register] == 1
 }
 
@@ -163,7 +163,7 @@ func note_a_subtraction(arithmetic: LowIntermediaryRepresentation.Instructions.A
     fallback defined_once(arithmetic.target) and arithmetic.operator == 'subtract'
     fallback arithmetic.left >= 0 and arithmetic.right >= 0
     var counted = counts[arithmetic.left]
-    crash counted
+    crash counted.class == Integer
     if counted >= 0 and is_one(arithmetic.right) {
         lowered[arithmetic.target] = counted
     }
@@ -172,12 +172,12 @@ func note_a_subtraction(arithmetic: LowIntermediaryRepresentation.Instructions.A
 func is_one(register: Integer): Boolean {
     fallback constants[register] == true
     var value = constant_values[register]
-    crash value
+    crash value.class == Long
     return value == 1
 }
 
 func is_a_child(register: Integer): Boolean {
-    fallback register >= 0 and register < children.count()
+    fallback register >= 0 and register < children.count
     var offset = children[register]
     return offset >= 0
 }
@@ -230,7 +230,7 @@ func is_a_known_load(loaded: LowIntermediaryRepresentation.Instructions.Load): B
 
 func is_a_count_store(stored: LowIntermediaryRepresentation.Instructions.Store): Boolean {
     fallback stored.offset == 8 and stored.width == 'bits_64' and not stored.is_swapped and is_a_child(stored.address)
-    fallback stored.source >= 0 and stored.source < lowered.count()
+    fallback stored.source >= 0 and stored.source < lowered.count
     fallback lowered[stored.source] == stored.address
     counted_down[stored.address] = true
     return true
@@ -249,7 +249,7 @@ func answers_what_it_should(answered: LowIntermediaryRepresentation.Instructions
 }
 
 func is_a_pending_link(call: LowIntermediaryRepresentation.Instructions.Call): Boolean {
-    fallback pending >= 0 and call.function == "_free_later" and call.arguments.count() == 2
+    fallback pending >= 0 and call.function == "_free_later" and call.arguments.count == 2
     var list = call.arguments[0]
     var argument = call.arguments[1]
     fallback list == pending and is_a_child(argument)
@@ -261,7 +261,7 @@ func is_a_child_release(call: LowIntermediaryRepresentation.Instructions.Call): 
     if is_a_pending_link(call) {
         return true
     }
-    fallback call.target < 0 and call.presence < 0 and call.arguments.count() == 1
+    fallback call.target < 0 and call.presence < 0 and call.arguments.count == 1
     var argument = call.arguments[0]
     fallback is_a_child(argument)
     fallback call.function == "_release" or call.function.starts_with("_free_")

@@ -1,0 +1,278 @@
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+
+var whole_numbers = ["Integer", "Long", "Short", "Byte", "UnsignedInteger", "UnsignedLong", "UnsignedShort"]
+var decimals = ["Float", "Double"]
+var reading_operators: List<HighIntermediaryRepresentation.Values.MachineOperation.Operator> = [
+    'add'
+    'subtract'
+    'multiply'
+    'divide'
+]
+var latest_mark = " latest"
+var tie_mark = " then "
+var through_mark = "through "
+var no_type = Model.Type('nothing', "")
+var attribute = Model.AttributeModel("", "", no_type, null, false)
+var function_key = ""
+var is_through_this = false
+var subject = ""
+var expression: Compiler.Value? = null
+var key_type = Model.Type('nothing', "")
+var element = ""
+var item = ""
+var is_latest = false
+var tie = Model.AttributeModel("", "", no_type, null, false)
+var reads = List<Model.AttributeModel>()
+var high: HighIntermediaryRepresentation.HighProgram
+
+func Key(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+}
+
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func is_read_from(value: Compiler.Value?, names: List<String>): Boolean {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback value.object and value.object.class == HighIntermediaryRepresentation.Values.LocalRead
+        fallback names.contains(value.object.name)
+        var read_type = value.attribute.attribute_type
+        fallback is_a_key_type(read_type)
+        attribute = value.attribute
+        element = value.attribute.owner
+        key_type = read_type
+        item = value.object.name
+        reads.append(value.attribute)
+        return true
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    if value.arguments.is_empty {
+        fallback value.receiver and value.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+        fallback names.contains(value.receiver.name)
+        item = value.receiver.name
+        return reads_the_function(value.function)
+    }
+    fallback value.arguments.count == 1
+    if value.receiver {
+        fallback value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    }
+    var argument = value.arguments[0]
+    fallback argument and argument.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback names.contains(argument.name)
+    item = argument.name
+    return reads_the_function(value.function)
+}
+
+func is_a_key_type(read_type: Model.Type): Boolean {
+    fallback read_type.kind == 'scalar' and not read_type.is_nullable
+    return whole_numbers.contains(read_type.name) or decimals.contains(read_type.name)
+}
+
+func is_the_same_key_as(other: Key): Boolean {
+    fallback other.function_key == function_key
+    fallback other.tie.name == tie.name
+    return other.attribute.owner == attribute.owner and other.attribute.name == attribute.name
+}
+
+func is_decimal(): Boolean {
+    return decimals.contains(key_type.name)
+}
+
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func reads_the_function(function: Model.FunctionModel): Boolean {
+    if function.parameters.is_empty {
+        is_through_this = true
+        element = function.owner
+    } else {
+        fallback function.parameters.count == 1
+        var parameter = function.parameters[0]
+        var given = parameter.parameter_type
+        fallback given.kind == 'object' and not given.is_nullable
+        subject = parameter.name
+        element = given.name
+    }
+    var wanted = function.key()
+    var built = built_function(wanted)
+    fallback built
+    var statements = built.body.statements
+    fallback statements.count == 1
+    var answering = statements[0]
+    fallback answering.class == HighIntermediaryRepresentation.Statements.Return
+    fallback answering.value
+    var answer_type = answering.value.value_type
+    fallback is_a_key_type(answer_type)
+    if decimals.contains(answer_type.name) {
+        fallback reads_only_the_subject(answering.value)
+    } else {
+        fallback answering.value.class == HighIntermediaryRepresentation.Values.AttributeRead
+        fallback reads_the_subject(answering.value)
+    }
+    function_key = wanted
+    expression = answering.value
+    key_type = answer_type
+    return true
+}
+
+func built_function(wanted: String): HighIntermediaryRepresentation.HighFunction? {
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        if function.function.key() == wanted {
+            return function
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func reads_only_the_subject(value: Compiler.Value?): Boolean {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback decimals.contains(value.attribute.attribute_type.name)
+        return reads_the_subject(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.DecimalNumber {
+        return true
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback reading_operators.contains(value.operator)
+    fallback decimals.contains(value.value_type.name)
+    fallback reads_only_the_subject(value.left)
+    return reads_only_the_subject(value.right)
+}
+
+func reads_the_subject(read: HighIntermediaryRepresentation.Values.AttributeRead): Boolean {
+    var read_type = read.attribute.attribute_type
+    fallback read_type.kind == 'scalar' and not read_type.is_nullable
+    fallback read.attribute.owner == element
+    fallback read.object
+    if is_through_this {
+        fallback read.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    } else {
+        fallback read.object.class == HighIntermediaryRepresentation.Values.LocalRead
+        fallback read.object.name == subject
+    }
+    reads.append(read.attribute)
+    return true
+}
+
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func text(): String {
+    var named = "{attribute.owner}.{attribute.name}"
+    if not function_key.is_empty {
+        named = "{through_mark}{function_key}"
+    }
+    if not tie.name.is_empty {
+        named = "{named}{tie_mark}{tie.name}"
+    }
+    if is_latest {
+        return "{named}{latest_mark}"
+    }
+    return named
+}
+
+func suffix(): String {
+    var named = attribute.name
+    if not function_key.is_empty {
+        var plain_key = function_key.replace(".", "_")
+        named = "through_{plain_key}"
+    }
+    if not tie.name.is_empty {
+        named = "{named}_then_{tie.name}"
+    }
+    if is_latest {
+        return "{named}_latest"
+    }
+    return named
+}
+
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func read_from(written: String): Boolean {
+    var named = written
+    if written.ends_with(latest_mark) {
+        is_latest = true
+        named = written.replace(latest_mark, "")
+    }
+    var tie_at = named.index_of(tie_mark)
+    if tie_at.class == Integer {
+        var named_length = named.length
+        var mark_length = tie_mark.length
+        var tie_name = named.slice(tie_at + mark_length, named_length)
+        var key_name = named.slice(0, tie_at)
+        fallback tie_name.class == String and key_name.class == String
+        fallback reads_the_key(key_name)
+        return is_broken_by(tie_name)
+    }
+    return reads_the_key(named)
+}
+
+func reads_the_key(named: String): Boolean {
+    if named.starts_with(through_mark) {
+        var wanted = named.replace(through_mark, "")
+        var built = built_function(wanted)
+        fallback built
+        return reads_the_function(built.function)
+    }
+    var parts = named.split(".")
+    var name = parts.remove_last()
+    crash name.class == String
+    var owner = parts.join(".")
+    var owning = high.model.class_named(owner)
+    fallback owning
+    var found = owning.attribute_named(name)
+    fallback found
+    fallback is_a_key_type(found.attribute_type)
+    attribute = found
+    element = owner
+    key_type = found.attribute_type
+    reads.append(found)
+    return true
+}
+
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func is_broken_by(tie_name: String): Boolean {
+    var owning = high.model.class_named(element)
+    fallback owning
+    var found = owning.attribute_named(tie_name)
+    fallback found
+    return breaks_ties_with(found)
+}
+
+func breaks_ties_with(found: Model.AttributeModel): Boolean {
+    var tie_type = found.attribute_type
+    fallback tie_type.kind == 'scalar' and not tie_type.is_nullable
+    fallback whole_numbers.contains(tie_type.name)
+    fallback found.owner == element
+    tie = found
+    reads.append(found)
+    return true
+}
+
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func key_of_an_item(read_item: HighIntermediaryRepresentation.Values.LocalRead): Compiler.Value {
+    if function_key.is_empty or not expression {
+        return HighIntermediaryRepresentation.Values.AttributeRead(read_item, attribute)
+    }
+    return copied(expression, read_item)
+}
+
+func copied(value: Compiler.Value, read_item: HighIntermediaryRepresentation.Values.LocalRead): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var object = HighIntermediaryRepresentation.Values.LocalRead(read_item.value_type, read_item.name)
+        return HighIntermediaryRepresentation.Values.AttributeRead(object, value.attribute)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        crash value.left and value.right
+        var left = copied(value.left, read_item)
+        var right = copied(value.right, read_item)
+        return HighIntermediaryRepresentation.Values.MachineOperation(
+            value.value_type,
+            value.operator,
+            left,
+            right,
+            null,
+        )
+    }
+    crash value.class == HighIntermediaryRepresentation.Values.DecimalNumber
+    return HighIntermediaryRepresentation.Values.DecimalNumber(value.value_type, value.written, value.is_written)
+}

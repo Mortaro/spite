@@ -1,3 +1,7 @@
+var renames = Fixes.Symbols.MisnamedMember.WaitingRenames()
+
+var is_clean = true
+
 # ../../../ARCHITECTURE.md#validators
 func check_the_spelling(
     path: String,
@@ -24,14 +28,14 @@ func check_the_syntax(
     var spelling = Spelling.Validator()
     var syntax = Syntax.Validator()
     var index = 0
-    while index < holes.count() {
+    while index < holes.count {
         var hole = holes[index]
         spelling.check(path, hole.tokens, hole.unread, no_comments, found)
         index = index + 1
     }
     syntax.check(path, namespace, tokens, unfit, found)
     index = 0
-    while index < holes.count() {
+    while index < holes.count {
         var hole = holes[index]
         syntax.check(path, namespace, hole.tokens, hole.unfit, found)
         index = index + 1
@@ -54,7 +58,7 @@ func check_the_budget(file: AbstractSyntaxTree.Shapes.SourceFile, class_name: St
 }
 
 func end_the_reading_with(found: List<Diagnostics.Problem>) {
-    fallback not found.is_empty()
+    fallback not found.is_empty
     var told = one_on_each_line(found)
     var failure = Diagnostics.Failure()
     failure.stop_every(told)
@@ -63,7 +67,7 @@ func end_the_reading_with(found: List<Diagnostics.Problem>) {
 func one_on_each_line(found: List<Diagnostics.Problem>): List<Diagnostics.Problem> {
     var told = List<Diagnostics.Problem>()
     var index = 0
-    while index < found.count() {
+    while index < found.count {
         var problem = found[index]
         tell_in_line_order(told, problem)
         index = index + 1
@@ -72,7 +76,7 @@ func one_on_each_line(found: List<Diagnostics.Problem>): List<Diagnostics.Proble
 }
 
 func tell_in_line_order(told: List<Diagnostics.Problem>, problem: Diagnostics.Problem) {
-    var place = told.count()
+    var place = told.count
     while place > 0 and comes_after(told, place - 1, problem.line) {
         place = place - 1
     }
@@ -94,122 +98,145 @@ func check(
     file: AbstractSyntaxTree.Shapes.SourceFile,
     class_name: String,
     symbols: Symbols.SymbolTable,
+    questions: Symbols.FileQuestions,
     links: Symbols.LinkedFiles,
 ): AbstractSyntaxTree.Walk {
+    is_clean = true
+    var renames_before = renames.paths.count
     var order = DeclarationOrder.Validator()
-    var answer = order.check(file, class_name, symbols)
-    answer.tell()
+    var answer = order.check(file, class_name, questions)
+    tell(answer)
     var walk = AbstractSyntaxTree.Walk(file)
     var removed = RemovedForms.Validator()
     answer = removed.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var after_return = AfterReturn.Validator()
     answer = after_return.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var libraries = ForeignLibrary.Validator()
     answer = libraries.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var rooms = RoomMaking.Validator()
     answer = rooms.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var singletons = Singletons.Validator()
-    answer = singletons.check(walk, class_name, symbols)
-    answer.tell()
+    answer = singletons.check(walk, class_name, questions)
+    tell(answer)
     var constructions = DroppedConstruction.Validator()
     answer = constructions.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var internals = InternalUse.Validator()
     answer = internals.check(walk)
-    answer.tell()
+    tell(answer)
     var shadowed = ShadowedFunction.Validator()
     answer = shadowed.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var constructions = Constructions.Validator()
     answer = constructions.check(file, class_name)
-    answer.tell()
+    tell(answer)
     var once = DeclaredOnce.Validator()
     answer = once.check(file, class_name)
-    answer.tell()
+    tell(answer)
     var json_keys = JsonKeyFunction.Validator()
     answer = json_keys.check(file, class_name)
-    answer.tell()
+    tell(answer)
     var lone_declarations = LoneDeclaration.Validator()
     answer = lone_declarations.check(file, class_name)
-    answer.tell()
+    tell(answer)
     var enums = EnumValues.Validator()
     answer = enums.check(file, class_name)
-    answer.tell()
+    tell(answer)
     var unions = UnionMembers.Validator()
     answer = unions.check(file, class_name)
-    answer.tell()
+    tell(answer)
     var members = NoMembers.Validator()
     answer = members.check(file, class_name)
-    answer.tell()
+    tell(answer)
     var variadics = VariadicLast.Validator()
     answer = variadics.check(file, class_name)
-    answer.tell()
+    tell(answer)
     var constructors = EmptyConstructor.Validator()
-    answer = constructors.check(file, class_name)
-    answer.tell()
+    answer = constructors.check(file, class_name, questions)
+    tell(answer)
     var loads = LoadStatement.Validator()
     answer = loads.check(file, class_name)
-    answer.tell()
+    tell(answer)
     var type_uses = TypeUse.Validator()
-    answer = type_uses.check(walk, class_name, symbols)
-    if answer.is_fixable() {
+    answer = type_uses.check(walk, class_name, questions)
+    if answer.is_fixable {
         var spellings = Fixes.Symbols.OldSpelling.Fix()
         spellings.fixed(walk, type_uses)
     }
-    answer.tell()
+    tell(answer)
     var anything = AnythingNamed.Validator()
     answer = anything.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var receivers = ComputedReceiver.Validator()
     answer = receivers.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var nested = NestedIfElse.Validator()
     answer = nested.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var guards = DefaultGuard.Validator()
     answer = guards.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var names = Names.Validator()
-    answer = names.check(walk, class_name, symbols)
-    answer.tell()
+    answer = names.check(walk, class_name, questions)
+    tell(answer)
     var switches = SwitchCases.Validator()
     answer = switches.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var joined_text = JoinedText.Validator()
     answer = joined_text.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var null_values = NullValue.Validator()
     answer = null_values.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var null_defaults = NullDefault.Validator()
     answer = null_defaults.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var held_nothing = HeldNothing.Validator()
     answer = held_nothing.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var without_defaults = AttributeWithoutDefault.Validator()
     answer = without_defaults.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var unchanged_loops = UnchangedLoop.Validator()
     answer = unchanged_loops.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var repeated_calls = RepeatedBranchCall.Validator()
     answer = repeated_calls.check(walk, class_name)
-    answer.tell()
-    var comments = Comments.Validator()
-    answer = comments.check(walk, class_name, links, symbols)
-    answer.tell()
+    tell(answer)
+    check_the_comments(walk, class_name, links, symbols)
     var signatures = Signatures.Validator()
     answer = signatures.check(walk, class_name)
-    answer.tell()
+    tell(answer)
     var only_answers = OnlyAnswersAMember.Validator()
     answer = only_answers.check(walk, class_name)
-    answer.tell()
+    tell(answer)
+    if renames.paths.count != renames_before {
+        is_clean = false
+    }
     return walk
+}
+
+# ../../cache/contract.md#the-checked-entry
+func check_the_comments(
+    walk: AbstractSyntaxTree.Walk,
+    class_name: String,
+    links: Symbols.LinkedFiles,
+    symbols: Symbols.SymbolTable,
+) {
+    var comments = Comments.Validator()
+    var answer = comments.check(walk, class_name, links, symbols)
+    answer.tell()
+}
+
+func tell(answer: Validators.Answer) {
+    if not answer.is_fine or not answer.notes.is_empty {
+        is_clean = false
+    }
+    answer.tell()
 }
 
 func check_the_lone_holes(

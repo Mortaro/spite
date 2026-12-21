@@ -16,7 +16,7 @@ func keeps_a_node(): Boolean {
 
 func node_declaration(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         var found = node_of(declaration)
         if found {
@@ -36,7 +36,7 @@ func node_of(declaration: Compiler.Declaration): AbstractSyntaxTree.Shapes.Decla
 # ../../../../spite_documentation/markup.md#a-tree-the-language-keeps
 func makes_a_node(value: Compiler.Expression?): Boolean {
     fallback value
-    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and value.arguments.count() == 1
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and value.arguments.count == 1
     var owner = value.arguments[0]
     fallback owner.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and owner.kind == 'keyword_this'
     var written = written_node_class(value.callee)
@@ -66,7 +66,7 @@ func written_node_name(): String {
 # ../../../../spite_documentation/markup.md#children-made-where-the-brace-is
 func tree_type(): String {
     var given = given_tree_types()
-    if given.is_empty() {
+    if given.is_empty {
         return file.class_name()
     }
     var first = given[0]
@@ -78,13 +78,13 @@ func tree_type(): String {
 # ../../../../spite_documentation/markup.md#a-tree-the-language-keeps
 func names_its_tree(): Boolean {
     var given = given_tree_types()
-    return not given.is_empty()
+    return not given.is_empty
 }
 
 # ../../../../spite_documentation/markup.md#a-tree-the-language-keeps
 func names_the_placed_tree(): Boolean {
     var given = given_tree_types()
-    fallback given.count() == 1
+    fallback given.count == 1
     var only = given[0]
     fallback only.is_type
     crash only.type_reference
@@ -99,7 +99,7 @@ func given_tree_types(): List<AbstractSyntaxTree.Shapes.Types.GenericArgument> {
     crash made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     var given = made.generic_arguments
     var callee = made.callee
-    if given.is_empty() and callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+    if given.is_empty and callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         given = callee.generic_arguments
     }
     return given
@@ -124,7 +124,7 @@ func write_the_tree_type(type_name: String) {
 func tags_holding_children(): List<String> {
     var tags = List<String>()
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
             note_a_block(declaration.body, tags)
@@ -137,7 +137,7 @@ func tags_holding_children(): List<String> {
 func note_a_block(block: AbstractSyntaxTree.Shapes.Statements.Block?, tags: List<String>) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         note_a_statement(statement, tags)
         index = index + 1
@@ -167,7 +167,7 @@ func note_the_branches(statement: AbstractSyntaxTree.Shapes.Statements.IfStateme
 
 func note_the_cases(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement, tags: List<String>) {
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         note_a_block(switch_case.body, tags)
         index = index + 1
@@ -179,7 +179,7 @@ func note_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element?, tags: L
     fallback element
     var holds_children = false
     var index = 0
-    while index < element.children.count() {
+    while index < element.children.count {
         var child = element.children[index]
         if child.kind != 'text' {
             holds_children = true
@@ -198,9 +198,9 @@ func note_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element?, tags: L
 # ../../../../spite_documentation/markup.md#children-made-where-the-brace-is
 func children_braces(): List<AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression> {
     var found = List<AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression>()
-    fallback not declares_children()
+    fallback not declares_children
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
             gather_in_a_block(declaration.body, found)
@@ -213,12 +213,12 @@ func children_braces(): List<AbstractSyntaxTree.Shapes.Expressions.IdentifierExp
 # ../../../../spite_documentation/markup.md#children-made-where-the-brace-is
 func places_children(): Boolean {
     var braces = children_braces()
-    return not braces.is_empty()
+    return not braces.is_empty
 }
 
-func declares_children(): Boolean {
+func get_declares_children(): Boolean {
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if names_children(declaration) {
             return true
@@ -244,14 +244,14 @@ func gather_in_a_block(
     found: List<AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression>,
 ) {
     fallback block
-    if block.is_a_brace and block.statements.count() == 1 {
+    if block.is_a_brace and block.statements.count == 1 {
         var only = block.statements[0]
         if only.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
             gather_a_name(only.value, found)
         }
     }
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         gather_in_a_statement(statement, found)
         index = index + 1
@@ -290,7 +290,7 @@ func gather_in_the_cases(
     found: List<AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression>,
 ) {
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         gather_in_a_block(switch_case.body, found)
         index = index + 1
@@ -303,7 +303,7 @@ func gather_in_an_element(
 ) {
     fallback element
     var index = 0
-    while index < element.children.count() {
+    while index < element.children.count {
         var child = element.children[index]
         if child.kind == 'expression' {
             gather_a_name(child.expression, found)

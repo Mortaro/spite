@@ -25,7 +25,10 @@ Every stage folder is a class, and its own file named for the folder (`proofs/pr
                                            for it, each read through abstract_syntax_tree's `run` (lexed, parsed,
                                            fixed by fixes/abstract_syntax_tree, written by `Fixes.Fixes` through
                                            printers/spite's Printer and read again, its tags desugared
-                                           by abstract_syntax_tree/markup); then
+                                           by abstract_syntax_tree/markup, and the members every class has
+                                           written into it by symbols/written_members: each attribute's getter
+                                           and setter, equals, copy and deep_copy, as plain Spite a written member
+                                           of the same name replaces); then
                                            validators/abstract_syntax_tree; once every class is read, fixes/symbols,
                                            then validators/mapping
     name_resolution                        the model; then validators/name_resolution, then a reopening that
@@ -146,6 +149,10 @@ clearing a function's facts once it has, so no fact outlives the round that prov
    frame).
 15. `reload_changed_classes`: in a reload compile (`--reload-at`), which of the program's files and classes changed
    since the running program's manifest; none answers `unchanged` before anything is lowered.
+16. `pure_boolean_casts`: every `Boolean(from:)` the program writes only reads, since conditions run it (D5010);
+   see `PROOFS.md`.
+17. `computed_attributes`: in a release build, a function of the program's files with no parameters that answers a
+   value and is pure is renamed to a getter and its calls written as reads (D5007); see `PROOFS.md`.
 The sites `recorded_sites` judges hold what the builder resolved where it recorded them (the names in scope with
 their narrowed types, the block and the statement's place in it); `PROOFS.md` lists them.
 
@@ -172,7 +179,10 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    are absent, and the observer and change classes no kept code names leave `HighProgram.model.order`
    ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#an-observer-nothing-subscribes-to-is-never-told)); before that it marks each
    function value handed to an observer to hold its owner back
-   ([PROOFS.md](PROOFS.md#a-function-subscribed-to-an-observer-holds-its-owner-back)). `FunctionBuilding` runs the
+   ([PROOFS.md](PROOFS.md#a-function-subscribed-to-an-observer-holds-its-owner-back)). A build that inspects the
+   running program keeps every observer, so there `told_when_subscribed` only makes a change once its observer has
+   a link, and tells it then
+   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-change-is-made-only-for-an-observer-someone-subscribed-to)). `FunctionBuilding` runs the
    same leaving out over the functions a later pass builds, and it runs once more right before `untouched_attributes`, for the classes a pass made since (`indexed_lists` makes a `Dictionary` for its index).
    Then `folded_runs`: in a loop whose body is setter calls and locals, a setter that stores and then calls functions
    that only store what nothing in the loop reads stores in the loop, and those calls run once after it, when it
@@ -233,6 +243,18 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    as a queue (`Call.is_on_a_queue`), and the pass `queued_lists`, right after `indexed_lists`, calls the functions
    it writes for them (`remove_first$queue` and the rest), which keep where the list starts in a slot of their own
    ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-list-used-as-a-queue-keeps-where-it-starts)).
+   It also marks each take of the smallest item of a list used only as a priority queue (`While.takes_the_smallest`)
+   and each `append`, `clear` and taking `remove_at` of it (`Call.smallest_by`), and the pass `smallest_lists`,
+   right after `queued_lists`, turns the take's loop into `chosen = 0` (or, for a decimal key, a call of
+   `_take_place$smallest_by_<key>`) and calls the functions it writes for them (`append$smallest_by_<key>` and the
+   rest), which keep the list as a heap
+   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap)). A dictionary used only
+   as a priority queue is marked the same way (`Smallest.EntryTake`, and its `get_at`, `set_at`, `remove_at` and
+   `clear`), and the same pass reads `_keys` where the take copied `keys()`, turns the loop into a call of
+   `_take_key$smallest_by_<order>` and keeps the dictionary's entries as a heap
+   ([OPTIMIZATIONS.md](OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap)); the moves of an
+   entry and the walk of its slots are written by `entry_holes.spite`, the slot kept for each place by
+   `entry_slots.spite`.
 6. `untouched_attributes`: attributes nothing reads have no slot, and attributes nothing writes are rebuilt where
    they are read, from the walk `AttributeUses` that `ranges` ran too, run again over what passes built since. It hands each attribute of a class it shrinks, with whether it left it out, to
    `validators/high_intermediary_representation/recursive_default`, which decides whether a kept attribute of
@@ -257,7 +279,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
 11. `replaced_defaults`: the defaults a constructor replaces and those only left-out defaults read, trimmed for that
    constructor, and the slots it hands a fresh object (`HighProgram.trimmed_defaults`, `trimmed_keys`,
    `fresh_by_constructor`); also those a function assigns on a local right after making it, before reading it,
-   trimmed for that making (`MakeObject.trimmed_defaults_key`).
+   trimmed for that making (`MakeObject.trimmed_defaults_key`), and the quiet ones of the object a conversion or a
+   preset that names no `this` is called on.
 12. `taken_parameters`: the parameters a function keeps, which its callers hand over without counting
    (`HighProgram.taken_parameters`).
 13. `embedded_attributes`: an object only its holder holds lives inside it (into `HighProgram.layout`).
@@ -305,11 +328,16 @@ identical bytes.
 
 ### Checking the functions nobody calls
 
-Every function of the program's own classes outside a generic class is built in every build, called or not, so a
-mistake in it is refused the way one in a reached function is. One that takes a member a walk hands it (as
+Every function of the program's own classes outside a generic class is built in a build that checks everything
+(`--check`), called or not, so a mistake in it is refused the way one in a reached function is. Every other build
+refuses only in what the program reaches (D4540, spite_compiler#872): the plan hands the builder its
+`UnreachedChecking` (`BuildPlan.unreached_checking()`), `EveryFunctionChecked` for `--check`, else
+`ReachedFunctionsChecked`, which builds none of them. Until #872 part 4 names the flag that asks a build for both, the
+spec runner sets `SPITE_CHECKS_EVERY_FUNCTION=true` for conformance and docs tests, which `command_line` reads
+([DEVELOPMENT_BUILDS.md](DEVELOPMENT_BUILDS.md#a-test-asks-for-every-function-to-be-checked)). One that takes a member a walk hands it (as
 `check_the_unreached` says) is built per member walked, never on its own, and so is a wrapper, whose answer is its
-wrapped function's (`: wrapped.returns`): it is built per function it wraps. Every build, inspectable or not
-(D3740), checks them once the reached program is built (`Builder.check_the_unreached`), in the same
+wrapped function's (`: wrapped.returns`): it is built per function it wraps. A build that checks them, inspectable or not
+(D3740), does so once the reached program is built (`Builder.check_the_unreached`), in the same
 context, and then puts back everything the check made: `building/checkpoint.spite` remembers the context (the lists
 the builder only appends to are cut back to their length, a dictionary or a value is set back to a copy) and the
 built functions, and `building/model_checkpoint.spite` the program model (its classes and shapes, the fillers, members
@@ -1024,7 +1052,15 @@ scheduler (`_scheduler_*`: the frames each thread steps, joins, sleeps, the poll
 the guards that cut a `to_debug()` cycle and a cycle of generated `equals` calls. A handle is a block the compiler lays out (`Spite.Work_of_<T>`: the frame
 it waits for, its answer and its presence); the resolver makes its class model with no source, and its functions
 have no body (`is_written_by_the_compiler`), so a call to one is an ordinary call. Only `to_debug` of a handle and
-the stand-in for a null in a shape (`Spite.Absent`) are high functions the builder writes. A program that makes no
+the stand-in for a null in a shape (`Spite.Absent`) are high functions the builder writes.
+
+A member a program can see (call, wrap, look up, reflect, reload) is never made here: symbols/written_members writes
+it into the class's tree right after reading (D5019), and from then on nothing knows it was written for the program.
+What plain Spite cannot say stays the builder's, reached from those members as helpers no program sees: the object a
+`copy()` makes without its constructor and the copy table of a `deep_copy()` (`_copy_of_this` and
+`_deep_copy_of_this`, `building/copying.spite`), and the guard that answers `true` for a comparison already under way
+between the same two objects, which the builder puts around any `equals` of a class that can reach itself, moving
+its body into `_equals_unguarded` (`building/equality.spite`). A program that makes no
 handle writes none of it, and a program that never starts calls in a row has no table.
 
 The rest is Spite code. What does not vary with the program is library code: the fault and crash reports
@@ -1183,7 +1219,7 @@ validator only ever sees what stays an error:
 | Layer | Entry, called from | Rules |
 |---|---|---|
 | tokens | `fixes/tokens/every_fix.spite`'s `fixed`, per file between the lexer and the spelling rules, so they see only what stays an error (`AbstractSyntaxTree.run`) | `byte_order_mark` (one at the very start of a file, which the lexer steps over), `line_break`, `misspelt_keyword`, `borrowed_word` (`import "folder"` or `require "folder"` alone on a line inside a function becomes `load "folder"`; `nil`, `let`, `const`, `fn`, `def`, `elif`), `written_number` (an exponent or a misplaced `_`), `compound_assignment` (`+=` and the rest, `++`, `--`), `borrowed_form` (`assert`, `load(...)`, `new X(`, `this.`/`self.`), `borrowed_mark` (`&&`, `\|\|`, `!`, a line-ending `;`, `&Type`, from the lexer's unread marks), `walked_index` (`value[attribute]` in a template over attributes), `written_declaration` (`enum X = {`, entry commas, a missing answer `:`, shape parameter names), `replaced_class` (`Nullable<T>`, `Vector`/`Items` of a plain class, `Parallel(f)`), `generic_line` (`generics $a` and `generic $a, $b`, one `generic` line each), `generic_place` (a `generic` line inside a function, and a function's `<$a, $b>` list, become `generic` lines at the top of the file, the lines between moving down) and `left_over` (code after a `}` on its line), which move the tokens after them one line down so the parser reads them on a line of their own; and after the parse, `missing_colon` (a case or a written key the parser stopped at for a missing `:`, with more on its line, gets the `:` and the file is parsed again) |
-| syntax tree | `fixes/abstract_syntax_tree/every_fix.spite`'s `fixed`, per file as it is read (`SymbolTable.read_class`) | `misplaced_comment`, `declaration_order` (the printer prints declarations in the enforced order: attributes holding singletons, public, then private ones, each group apart by one blank line, and public functions before private ones; whether an attribute holds a singleton is marked on its declaration by `Symbols.SingletonAttributes` (from `fixed_with_the_symbols` and `Desugaring.run`, looking a class not mapped yet up in the folders the file's own loads name) before the fixes and the rules read the file; the order rule accepts a singleton attribute in its own visibility group too, so a file it never rewrites is not refused over what the reading program happened to load first), `type_member_form`, `after_return`, `local_names`, `null_class_test` (`value.class == Null` in a condition becomes `not value`), `default_guard`, `own_storage` (a bare attribute name inside its own setter or getter becomes `attributes["x"].value`, rebuilt as new nodes so no proof about a written node is undone); before them, right after the first parse, `doubled_path` (`Framework.Framework.Component` becomes `Framework.Component`, a folder being its own class) and then `own_namespace` (`Sidebar.Picker` inside `sidebar/` becomes `Picker`, in code and in tags): each takes the symbol table to look the mapped classes up and answers the text with the path cut where the tokens spell it, and `SymbolTable.read_class` reads the file again, `singleton_function` (`is_singleton()` returning `true` becomes the `singleton` line), `empty_constructor`, `load_path` (a `load` of an absolute path becomes relative to its file; of two loads in one block, one inside the other, the inner goes), `repeated_entry` (an enum value, a union member or a dictionary entry written twice alike loses the second), `joined_text` (`"a " + name`), `constructor_argument` (a constructor passed as an argument is made first as a local named for its class), `lone_hole` (`"{x}"` becomes `x` where the place converts it, `x.to_string()` elsewhere), `switch_cases` (a case written twice alike goes; a switch asking one case becomes `return`, one case and `_:` an `if` returning early, all cases but one alike an `if`/`else`; a `_:` after two named cases or more is left to `rest_case` after building, which knows the members), `nested_if` (an `if` holding only an `if`); with the symbol table (`fixed_with_the_symbols`), `singleton_binding` (a singleton bound as a local or made inline is bound once beside the attributes) |
+| syntax tree | `fixes/abstract_syntax_tree/every_fix.spite`'s `fixed`, per file as it is read (`SymbolTable.read_class`) | `misplaced_comment`, `declaration_order` (the printer prints declarations in the enforced order: attributes holding singletons, public, then private ones, each group apart by one blank line, and public functions before private ones; whether an attribute holds a singleton is marked on its declaration by `Symbols.SingletonAttributes` (from `fixed_with_the_answers` and `Desugaring.run`, looking a class not mapped yet up in the folders the file's own loads name) before the fixes and the rules read the file; the order rule accepts a singleton attribute in its own visibility group too, so a file it never rewrites is not refused over what the reading program happened to load first), `type_member_form`, `after_return`, `local_names`, `null_class_test` (`value.class == Null` in a condition becomes `not value`), `default_guard`, `own_storage` (a bare attribute name inside its own setter or getter becomes `attributes["x"].value`, rebuilt as new nodes so no proof about a written node is undone); before them, right after the first parse, `doubled_path` (`Framework.Framework.Component` becomes `Framework.Component`, a folder being its own class) and then `own_namespace` (`Sidebar.Picker` inside `sidebar/` becomes `Picker`, in code and in tags): each takes the symbol table to look the mapped classes up and answers the text with the path cut where the tokens spell it, and `SymbolTable.read_class` reads the file again, `singleton_function` (`is_singleton()` returning `true` becomes the `singleton` line), `empty_constructor`, `load_path` (a `load` of an absolute path becomes relative to its file; of two loads in one block, one inside the other, the inner goes), `repeated_entry` (an enum value, a union member or a dictionary entry written twice alike loses the second), `joined_text` (`"a " + name`), `constructor_argument` (a constructor passed as an argument is made first as a local named for its class), `lone_hole` (`"{x}"` becomes `x` where the place converts it, `x.to_string()` elsewhere), `switch_cases` (a case written twice alike goes; a switch asking one case becomes `return`, one case and `_:` an `if` returning early, all cases but one alike an `if`/`else`; a `_:` after two named cases or more is left to `rest_case` after building, which knows the members), `nested_if` (an `if` holding only an `if`); with the symbol table, asked through `Symbols.FileQuestions` so a file they leave alone is kept as the fixed entry (`fixed_with_the_answers`, [cache contract](compiler/cache/contract.md#the-fixed-entry)), `singleton_binding` (a singleton bound as a local or made inline is bound once beside the attributes); after them, every time, the tag fixes (`fixed_with_the_tags`: `same_tag_branches`, `default_prop`), which read the tag's class |
 | symbols | `fixes/symbols/every_fix.spite`'s `fixed`, once, when every class is read (`Symbols.run`), and it writes and restarts right there | `misnamed_path` (a file or folder of the program the mapping noted as having one right spelling is renamed, with the last segment of every `load` naming it, unless a `load` it cannot rewrite reaches it; what stays is refused by `validators/mapping/misnamed_path`), `library_load` (a `load` of the standard library in use goes: every program has it), `unneeded_load`, `repeated_declaration` (a `union` or `type` two classes of a root declare with one name and content moves to the class of the lowest folder holding every copy, where every class inside names it plainly); `fixed_while_reading` runs first, before a reading error is told: `misnamed_member` (an attribute, function or enum value the `names` rule held for its one snake_case spelling, renamed in every program file) and `old_spelling` (asked by `type_use` while a file is read: `Int`, `Bool`, `LocalDate` and the rest) |
 | after building | `fixes/after_building/every_fix.spite`: `fixed_a_check` from the proof `proven_checks` before each refusal, `fixed_a_terminal_if` from `guard_asserts`, `fixed_a_walk` before the rules after building, `fixed_an_attribute` from `every_attribute_is_read`, `fixed_a_comparison` from `Operators.binary_value` while building, `fixed_a_negated_order` from `Crashes.judge_a_negated_order` while building a `fallback`, `fixed_a_type_test` and `fixed_the_type_tests_of` from `Statements` before a statement is built, `fixed_a_renamed_member` from `RenamedReads` while building a member read, `fixed_a_template_walk` from `Loops` before a `while` is built, `fixed_a_switch_chain` from `Ifs` before an `if` is built, `fixed_a_rest_case` from `Switches` while it reads a switch's cover | `proven_check` (a `crash` or `fallback` line that proves nothing), `decided_condition` (an `if`, a `while` or a `fallback` decided while compiling), `known_if` (an `if` on what is already narrowed, proven or a decided class test), `terminal_if`, `copy_to_narrow`, `ignored_parameter` (an unread parameter of a function that replaces another by reopening becomes `_name`), `unread_plain_local`, `unread_attribute`, `swapped_comparison` (`count < total` with a wider `total` becomes `total > count`: the tree's sides swap in place, since the build already read them), `negated_order` (`fallback not (count < 0 or count > limit)` becomes `fallback count >= 0 and count <= limit` when every order it turns compares whole numbers: the syntax-tree `default_guard` cannot see types and keeps the `not`, and building notes each order's types in `Context.orders`), `type_test` (`value.class == AnyCustom` against a `type` or a union, in an `if`, `while`, `fallback`, `return` or local's value, through `and`, `or` and `not`, becomes `value.class.satisfies_type(AnyCustom)`, and `!=` its `not`: the call replaces the binary in its parent before the statement is built), `renamed_member` (a read of a library member that was renamed, `call.line` on a `Spite.CallDeclaration` or `.owner` on a `Spite.Function` or a `Spite.Attribute`, takes the new name, `call.source_line` or `.instance`, in the tree in place; a function value's is fixed by `fixed_a_renamed_function_value` from `Reads.function_value_member`); while building and resolving names: `respelled_member`, `suggested_type`, `generic_arguments`, `symbol_for_text`, `operator_call` (through a `type` or a union too, and `set_at` on a line of its own as `[] =`), `accessor_call` (with `get_attribute('x')`, `set_attribute('x', value)` and `get_this()`), `memory_read` (`_memory` in a number's own class becomes `this`), `conversion_by_name`, `class_test_on_a_value`, `returned_local`; `template_walk` (a `while` a template says becomes that template's line, the counter, the result's empty start and a returned answer after it going: the rule writes the line and the fixer parses it), `switch_chain` (three `if`s or more comparing one enum value with its values and returning become one `switch`, when they name every value, a trailing `return` or `crash` going, or when one statement after them, or their `else`, becomes the case of the values they leave out), `rest_case` (a `_:` after cases naming every member or value goes; any other `_:` in a program's file is the error), `suggested_type` names a class in a call too (`Server.Component.Eye()` becomes `Component.Eye()`: `Types.called_path_at` finds the written path on the line in the file's tree, and the fix registers its replacement; a loaded folder's file, never rewritten, keeps the error), `generic_arguments` removes `<...>` after a codegen value inside a generic class too, since it means nothing in every instance alike, and `accessor_call` writes `count.set_this(4)` as `count = 4`. An expression these replace is registered with `Printers.Spite.Replacements` and printed in place of the one written, since the build is still reading the tree (a slot assigned while building made the proofs distrust every read across it) |
 
@@ -1264,7 +1300,9 @@ A crash report holds each call's answer in a hidden local (`___reported_1`, `rep
 the condition it builds names that local. `Context.reported_texts` keeps what each one holds as the program wrote it,
 and a refusal that prints a part of that condition prints it with `Context.written_text_of`, which shows the call
 instead of the local (`crash thing.pop().class == Thing`: "'thing.pop()' is a Thing here, ..."). Paths and keys
-still print the hidden name, since a second `thing.pop()` is another call.
+still print the hidden name, since a second `thing.pop()` is another call. Each function numbers its own hidden locals from 1, and
+`Builder.start` empties `reported_texts`, so a body's names never depend on which functions were built before it
+(DEVELOPMENT_BUILDS.md, "What a function's build shares with other functions").
 
 ## Validators
 

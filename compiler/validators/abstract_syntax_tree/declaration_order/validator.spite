@@ -24,17 +24,15 @@ var rank_names = [
 func check(
     file: AbstractSyntaxTree.Shapes.SourceFile,
     class_name: String,
-    symbols: Symbols.SymbolTable,
+    questions: Symbols.FileQuestions,
 ): Validators.Answer {
     gathered = Validators.Answer()
     highest = 0
-    var is_generated = symbols.generated_texts.contains(file.path) or symbols.map.is_implicit(file.path)
-    var regrouping = Symbols.RegroupedFiles(symbols)
-    if not regrouping.may_regroup(file.path, is_generated) {
+    if not questions.may_regroup() {
         return gathered
     }
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if file.is_written(declaration) {
             check_a_rank(file, class_name, declaration)
@@ -82,6 +80,6 @@ func refuse(file: AbstractSyntaxTree.Shapes.SourceFile, class_name: String, line
 
 func rank_name(rank: Integer): String {
     var name = rank_names[rank]
-    crash name
+    crash name.class == String
     return name
 }

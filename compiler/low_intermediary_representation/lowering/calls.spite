@@ -2,6 +2,7 @@ var state = FunctionLoweringState()
 
 var _address_hash_multiplier: Long = 6364136223846793005
 var _site_spread: Long = 1000003
+var _terminated_room = 256
 
 func Calls(starting_state: FunctionLoweringState) {
     state = starting_state
@@ -142,7 +143,7 @@ func add_arguments(arguments: List<Integer>, values: List<Compiler.Value>, calle
     var lowering = FunctionLowering(state)
     var callee = taking_callee(called_keys)
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         if lowering.hands_the_argument(callee, index) {
             var handed = handed_over(value)
@@ -165,7 +166,7 @@ func add_arguments(arguments: List<Integer>, values: List<Compiler.Value>, calle
 
 # ../../../OPTIMIZATIONS.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
 func taking_callee(called_keys: List<String>): String {
-    fallback state.taken and called_keys.count() == 1
+    fallback state.taken and called_keys.count == 1
     var key = called_keys[0]
     fallback state.taken.takes_any(key)
     return key
@@ -181,7 +182,7 @@ func handed_over(value: Compiler.Value): Integer {
 }
 
 func note_a_handed_call(callee: String) {
-    fallback not callee.is_empty()
+    fallback not callee.is_empty
     state.note_a_handed_call(callee)
 }
 
@@ -299,9 +300,9 @@ func sleep_milliseconds(call: HighIntermediaryRepresentation.Values.Call): Integ
     var unit_model = duration_model.enum_named("Unit")
     crash unit_model
     var place = unit_model.values.index_of("milliseconds")
-    crash place
+    crash place.class == Integer
     var unit_number = unit_model.numbers[place]
-    crash unit_number
+    crash unit_number.class == Long
     var unit_type = unit_parameter.parameter_type.present()
     var unit_value = HighIntermediaryRepresentation.Values.WholeNumber(unit_type, unit_number, false)
     var unit_arguments = List<Compiler.Value>()
@@ -465,7 +466,7 @@ func finished_call(call: HighIntermediaryRepresentation.Values.Call, arguments: 
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var target = -1
-    if not call.value_type.is_nothing() {
+    if not call.value_type.is_nothing {
         target = lowering.new_register()
     }
     var written_key = call.function.key()
@@ -489,7 +490,7 @@ func finished_call(call: HighIntermediaryRepresentation.Values.Call, arguments: 
 }
 
 func unguarded_in_a_coarse_loop(key: String): String {
-    if state.coarse_class.is_empty() or not state.waits {
+    if state.coarse_class.is_empty or not state.waits {
         return key
     }
     if state.waits.owner_of(key) != state.coarse_class or not state.waits.is_locked(key) {
@@ -616,7 +617,7 @@ func lower_function_value_call(call: HighIntermediaryRepresentation.Values.Funct
     arguments.append(receiver)
     add_arguments(arguments, call.arguments, unknown)
     var target = -1
-    if not call.value_type.is_nothing() {
+    if not call.value_type.is_nothing {
         target = lowering.new_register()
     }
     var presence = -1
@@ -709,9 +710,9 @@ func lower_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall)
     var answer_room = -1
     var answered_by: Compiler.Value? = null
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
-        var is_the_answer = call.answers_into_the_last_argument and index == call.arguments.count() - 1
+        var is_the_answer = call.answers_into_the_last_argument and index == call.arguments.count - 1
         if is_the_answer {
             answer_room = structs.struct_of(argument)
             answered_by = argument
@@ -940,6 +941,7 @@ func bytes_of_text(text: Integer): Integer {
 }
 
 # ../../../OPTIMIZATIONS.md#small-blocks-come-from-the-compilers-own-free-lists
+# ../../../OPTIMIZATIONS.md#a-text-copied-for-a-foreign-call-lives-in-the-frame
 func terminated_text(text: Integer): Integer {
     var lowering = FunctionLowering(state)
     var string_model = state.layout.program.class_named("String")
@@ -978,24 +980,47 @@ func terminated_text(text: Integer): Integer {
     var test = LowIntermediaryRepresentation.Instructions.Branch(is_ended, ended, copying)
     lowering.emit(test)
     lowering.switch_to(copying)
+    if not state.resumable_mode {
+        var room_size = lowering.constant(_terminated_room)
+        var fits = lowering.new_register()
+        var compared_room = LowIntermediaryRepresentation.Instructions.Compare(fits, 'less', length, room_size, true)
+        lowering.emit(compared_room)
+        var in_the_frame = lowering.new_block()
+        var on_the_heap = lowering.new_block()
+        var room_test = LowIntermediaryRepresentation.Instructions.Branch(fits, in_the_frame, on_the_heap)
+        lowering.emit(room_test)
+        lowering.switch_to(in_the_frame)
+        var framed = lowering.new_register()
+        var reserved = LowIntermediaryRepresentation.Instructions.FrameRoom(framed, _terminated_room, 0)
+        lowering.emit(reserved)
+        copy_with_an_ending_zero(framed, bytes, length, passed)
+        lowering.jump_to(ended)
+        lowering.switch_to(on_the_heap)
+    }
     var one = lowering.constant(1)
     var room = lowering.address_plus(length, one)
     var fresh = lowering.new_register()
     var allocated = LowIntermediaryRepresentation.Instructions.Allocate(fresh, room, 0, 0)
     lowering.emit(allocated)
-    var copied = LowIntermediaryRepresentation.Instructions.CopyBytes(fresh, bytes, length, false)
-    lowering.emit(copied)
-    var fresh_end = lowering.address_plus(fresh, length)
-    var stored = LowIntermediaryRepresentation.Instructions.Store(fresh_end, 0, zero, 'bits_8', "", false)
-    lowering.emit(stored)
-    var passing_the_copy = LowIntermediaryRepresentation.Instructions.Copy(passed, fresh)
-    lowering.emit(passing_the_copy)
+    copy_with_an_ending_zero(fresh, bytes, length, passed)
     var keeping_the_copy = LowIntermediaryRepresentation.Instructions.Copy(held_copy, fresh)
     lowering.emit(keeping_the_copy)
     lowering.jump_to(ended)
     lowering.switch_to(ended)
     state.terminated_copies.append(held_copy)
     return passed
+}
+
+func copy_with_an_ending_zero(copy: Integer, bytes: Integer, length: Integer, passed: Integer) {
+    var lowering = FunctionLowering(state)
+    var zero = lowering.constant(0)
+    var copied = LowIntermediaryRepresentation.Instructions.CopyBytes(copy, bytes, length, false)
+    lowering.emit(copied)
+    var copy_end = lowering.address_plus(copy, length)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(copy_end, 0, zero, 'bits_8', "", false)
+    lowering.emit(stored)
+    var passing_the_copy = LowIntermediaryRepresentation.Instructions.Copy(passed, copy)
+    lowering.emit(passing_the_copy)
 }
 
 func free_the_terminated_copies() {
@@ -1035,7 +1060,7 @@ func closes_a_cycle(call: HighIntermediaryRepresentation.Values.Call): Boolean {
     fallback holds_items(holder_model)
     var counting = Counting(state)
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         if counting.may_close_a_cycle(holder, argument.value_type) {
             return true

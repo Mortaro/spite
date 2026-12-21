@@ -1,16 +1,18 @@
 # ../../../../spite_documentation/functions_and_operators.md#settergetter-interception
 
 func writes_its_storage(setter: Model.FunctionModel, attribute: Model.AttributeModel): Boolean {
-    if setter.parameters.count() != 1 or setter.is_synthetic {
+    if setter.parameters.count != 1 or setter.is_synthetic {
         return true
     }
+    fallback not setter.may_be_wrapped
     return only_stores(setter, attribute)
 }
 
 func reads_its_storage(getter: Model.FunctionModel, attribute: Model.AttributeModel): Boolean {
-    if not getter.parameters.is_empty() or not getter.answer or getter.is_synthetic {
+    if not getter.parameters.is_empty or not getter.answer or getter.is_synthetic {
         return true
     }
+    fallback not getter.may_be_wrapped
     return only_answers(getter, attribute)
 }
 
@@ -20,11 +22,11 @@ func is_its_own_accessor(function: Model.FunctionModel, name: String): Boolean {
     var setter_name = names.setter_of(name)
     var getter_name = names.getter_of(name)
     if function.name == setter_name {
-        return function.parameters.count() == 1
+        return function.parameters.count == 1
     }
     fallback function.name == getter_name
     fallback function.answer
-    return function.parameters.is_empty()
+    return function.parameters.is_empty
 }
 
 func only_stores(setter: Model.FunctionModel, attribute: Model.AttributeModel): Boolean {
@@ -54,7 +56,7 @@ func only_answers(getter: Model.FunctionModel, attribute: Model.AttributeModel):
 
 func only_statement_of(function: Model.FunctionModel): Compiler.WrittenStatement? {
     fallback function.declaration
-    fallback function.declaration.body and function.declaration.body.statements.count() == 1
+    fallback function.declaration.body and function.declaration.body.statements.count == 1
     return function.declaration.body.statements[0]
 }
 
@@ -87,12 +89,12 @@ func indexes_the_storage(written: Compiler.Expression?, name: String, function: 
 func keys_the_attribute(written: Compiler.Expression?, name: String, function: Model.FunctionModel): Boolean {
     fallback written
     if written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
-        fallback written.pieces.count() == 1
+        fallback written.pieces.count == 1
         var piece = written.pieces[0]
         fallback not piece.hole
         return piece.value() == name
     }
     var bound = function.bound_parameter()
-    fallback not bound.is_empty()
+    fallback not bound.is_empty
     return names_the(written, bound)
 }

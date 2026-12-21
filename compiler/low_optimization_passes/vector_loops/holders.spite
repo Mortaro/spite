@@ -31,7 +31,7 @@ func study(
     opened = starting_opened
     alive = starting_alive
     var index = 0
-    while index < program.lowered_functions.count() {
+    while index < program.lowered_functions.count {
         var function = program.lowered_functions[index]
         make_the_sets(function, index)
         index = index + 1
@@ -40,7 +40,7 @@ func study(
     while changed {
         changed = false
         index = 0
-        while index < program.lowered_functions.count() {
+        while index < program.lowered_functions.count {
             var spreading = program.lowered_functions[index]
             current = index
             if alive[index] == true {
@@ -50,7 +50,7 @@ func study(
         }
     }
     index = 0
-    while index < program.lowered_functions.count() {
+    while index < program.lowered_functions.count {
         var linking = program.lowered_functions[index]
         current = index
         if alive[index] == true {
@@ -74,7 +74,7 @@ func make_the_sets(function: LowIntermediaryRepresentation.LowFunction, function
         var parameter = 0
         while parameter < function.parameter_count {
             var unknown = sets[parameter]
-            crash unknown
+            crash unknown.class == List<Integer>
             unknown.append(-1)
             parameter = parameter + 1
         }
@@ -83,10 +83,10 @@ func make_the_sets(function: LowIntermediaryRepresentation.LowFunction, function
     var answered = List<Integer>()
     answers.append(answered)
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var place = 0
-        while place < block.instructions.count() {
+        while place < block.instructions.count {
             var instruction = block.instructions[place]
             var allocates = instruction.class == LowIntermediaryRepresentation.Instructions.Allocate
             var rooms = instruction.class == LowIntermediaryRepresentation.Instructions.FrameRoom
@@ -107,8 +107,8 @@ func place_key(function_index: Integer, block_index: Integer, place: Integer): S
 
 func set_of(function_index: Integer, register: Integer): List<Integer> {
     var sets = holding[function_index]
-    crash sets
-    if register < 0 or register >= sets.count() {
+    crash sets.class == List<List<Integer>>
+    if register < 0 or register >= sets.count {
         var unknown = List<Integer>()
         unknown.append(-1)
         return unknown
@@ -121,7 +121,7 @@ func is_unknown(held: List<Integer>): Boolean {
 }
 
 func add_into(held: List<Integer>, adding: List<Integer>) {
-    if not (is_unknown(held) or adding.is_empty()) {
+    if not (is_unknown(held) or adding.is_empty) {
         if is_unknown(adding) {
             held.clear()
             held.append(-1)
@@ -129,16 +129,15 @@ func add_into(held: List<Integer>, adding: List<Integer>) {
             return
         }
         var index = 0
-        while index < adding.count() {
+        while index < adding.count {
             var site = adding[index]
-            crash site
             if not held.contains(site) {
                 held.append(site)
                 changed = true
             }
             index = index + 1
         }
-        if held.count() > 8 {
+        if held.count > 8 {
             held.clear()
             held.append(-1)
         }
@@ -155,10 +154,10 @@ func add_unknown(held: List<Integer>) {
 
 func spread_through(function: LowIntermediaryRepresentation.LowFunction) {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var place = 0
-        while place < block.instructions.count() {
+        while place < block.instructions.count {
             var instruction = block.instructions[place]
             spread_one(instruction, block_index, place)
             place = place + 1
@@ -212,9 +211,8 @@ func spread_one(instruction: Compiler.Instruction, block_index: Integer, place: 
 func hold_unknowns(instruction: Compiler.Instruction) {
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var target = operands.defines[index]
-        crash target
         var held = set_of(current, target)
         add_unknown(held)
         index = index + 1
@@ -224,7 +222,7 @@ func hold_unknowns(instruction: Compiler.Instruction) {
 func hold_a_site(target: Integer, block_index: Integer, place: Integer) {
     var key = place_key(current, block_index, place)
     var site = sites[key]
-    crash site
+    crash site.class == Integer
     var held = set_of(current, target)
     var adding = List<Integer>()
     adding.append(site)
@@ -253,7 +251,7 @@ func hold_a_sum(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmeti
 
 func hold_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
     var held = set_of(current, loaded.target)
-    if loaded.region.is_empty() or loaded.width != 'bits_64' {
+    if loaded.region.is_empty or loaded.width != 'bits_64' {
         if loaded.width == 'bits_64' {
             add_unknown(held)
         }
@@ -265,9 +263,8 @@ func hold_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
         return
     }
     var index = 0
-    while index < objects.count() {
+    while index < objects.count {
         var site = objects[index]
-        crash site
         var cell = cell_of("{site}|{loaded.region}")
         add_into(held, cell)
         index = index + 1
@@ -282,12 +279,12 @@ func cell_of(key: String): List<Integer> {
         heap[key] = made
     }
     var cell = heap[key]
-    crash cell
+    crash cell.class == List<Integer>
     return cell
 }
 
 func hold_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
-    if not (stored.width != 'bits_64' or stored.region.is_empty()) {
+    if not (stored.width != 'bits_64' or stored.region.is_empty) {
         var objects = set_of(current, stored.address)
         var adding = set_of(current, stored.source)
         if is_unknown(objects) {
@@ -296,9 +293,8 @@ func hold_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
             return
         }
         var index = 0
-        while index < objects.count() {
+        while index < objects.count {
             var site = objects[index]
-            crash site
             var cell = cell_of("{site}|{stored.region}")
             add_into(cell, adding)
             index = index + 1
@@ -313,31 +309,30 @@ func hold_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
         return
     }
     var called = indexes[call.function]
-    crash called
+    crash called.class == Integer
     var callee = program.lowered_functions[called]
     crash callee
-    if callee.parameter_count != call.arguments.count() {
+    if callee.parameter_count != call.arguments.count {
         add_unknown(target)
         return
     }
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
-        crash argument
         var passed = set_of(current, argument)
         var parameter = set_of(called, index)
         add_into(parameter, passed)
         index = index + 1
     }
     var answered = answers[called]
-    crash answered
+    crash answered.class == List<Integer>
     add_into(target, answered)
 }
 
 func hold_an_answer(source: Integer) {
     if not source < 0 {
         var answered = answers[current]
-        crash answered
+        crash answered.class == List<Integer>
         var adding = set_of(current, source)
         add_into(answered, adding)
     }
@@ -345,10 +340,10 @@ func hold_an_answer(source: Integer) {
 
 func link_the_buffers(function: LowIntermediaryRepresentation.LowFunction) {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var place = 0
-        while place < block.instructions.count() {
+        while place < block.instructions.count {
             var instruction = block.instructions[place]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Store and instruction.region.ends_with("._buffer") {
                 link_a_buffer(instruction)
@@ -360,9 +355,9 @@ func link_the_buffers(function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func link_a_buffer(stored: LowIntermediaryRepresentation.Instructions.Store) {
-    var length = stored.region.length()
+    var length = stored.region.length
     var owner = stored.region.slice(0, length - 8)
-    crash owner
+    crash owner.class == String
     var region = "{owner}.[]"
     var buffers = set_of(current, stored.source)
     var lists = set_of(current, stored.address)
@@ -371,13 +366,11 @@ func link_a_buffer(stored: LowIntermediaryRepresentation.Instructions.Store) {
         return
     }
     var first = 0
-    while first < buffers.count() {
+    while first < buffers.count {
         var buffer = buffers[first]
-        crash buffer
         var second = 0
-        while second < lists.count() {
+        while second < lists.count {
             var list = lists[second]
-            crash list
             unite("{region}@buffer:{buffer}", "{region}@list:{list}")
             second = second + 1
         }
@@ -391,7 +384,7 @@ func link(first: String, second: String) {
         links[first] = made
     }
     var linked = links[first]
-    crash linked
+    crash linked.class == List<String>
     if not linked.contains(second) {
         linked.append(second)
     }
@@ -431,18 +424,17 @@ func keys_of(
         holder = list
     }
     var held = set_of(function_index, holder)
-    if is_unknown(held) or held.is_empty() {
+    if is_unknown(held) or held.is_empty {
         return keys
     }
     var index = 0
-    while index < held.count() {
+    while index < held.count {
         var site = held[index]
-        crash site
         var key = "{region}@{kind}:{site}"
         keys.append(key)
         if reading and links.contains(key) {
             var linked = links[key]
-            crash linked
+            crash linked.class == List<String>
             linked.each(keys.append)
         }
         index = index + 1
@@ -460,18 +452,17 @@ func read_the_definitions(function: LowIntermediaryRepresentation.LowFunction) {
         register = register + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var place = 0
-        while place < block.instructions.count() {
+        while place < block.instructions.count {
             var instruction = block.instructions[place]
             operands.read(instruction)
             var defined = 0
-            while defined < operands.defines.count() {
+            while defined < operands.defines.count {
                 var target = operands.defines[defined]
-                crash target
                 var places_of = definition_lists[target]
-                crash places_of
+                crash places_of.class == List<Compiler.Instruction>
                 places_of.append(instruction)
                 defined = defined + 1
             }
@@ -484,11 +475,11 @@ func read_the_definitions(function: LowIntermediaryRepresentation.LowFunction) {
 func single_definition(register: Integer): Compiler.Instruction? {
     var found: Compiler.Instruction? = null
     var places = List<Compiler.Instruction>()
-    if register >= 0 and register < definition_lists.count() {
+    if register >= 0 and register < definition_lists.count {
         var listed = definition_lists[register]
         places = listed
     }
-    if places.count() == 1 {
+    if places.count == 1 {
         found = places[0]
     }
     return found

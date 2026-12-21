@@ -3,6 +3,7 @@ var replacements = Printers.Spite.Replacements()
 var rule = Validators.AbstractSyntaxTree.Singletons.Validator()
 var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
+var questions = Symbols.FileQuestions(table, "")
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
 var found = List<Diagnostics.Problem>()
@@ -12,12 +13,12 @@ var class_name = ""
 func fixed(
     walk: AbstractSyntaxTree.Walk,
     starting_class_name: String,
-    symbols: Symbols.SymbolTable,
+    starting_questions: Symbols.FileQuestions,
 ): List<Diagnostics.Problem> {
     found = List<Diagnostics.Problem>()
     walked = walk
     class_name = starting_class_name
-    table = symbols
+    questions = starting_questions
     walk.statements.each(fix_a_local)
     walk.expressions.each(fix_an_inline_call)
     return found
@@ -35,8 +36,8 @@ func fix_a_binding(
     local: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
 ) {
     fallback local.value
-    var answer = rule.check_a_local_binding(walked, class_name, table, local)
-    fallback answer.is_fixable()
+    var answer = rule.check_a_local_binding(walked, class_name, questions, local)
+    fallback answer.is_fixable
     crash statement_found.holder
     var made = local.value
     var printer = Printers.Spite.ExpressionPrinter(made)
@@ -59,7 +60,7 @@ func remove_the_local(
     local: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
 ) {
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         var is_the_local = statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.line == local.line and statement.name == local.name
         if is_the_local {
@@ -81,8 +82,8 @@ func fix_a_call(
     expression_found: AbstractSyntaxTree.Walk.Found.Expression,
     made: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ) {
-    var answer = rule.check_an_inline_binding(walked, class_name, table, made)
-    fallback answer.is_fixable()
+    var answer = rule.check_an_inline_binding(walked, class_name, questions, made)
+    fallback answer.is_fixable
     var bound = rule.binding_name_of(made)
     var printer = Printers.Spite.ExpressionPrinter(made)
     var written = printer.text()
@@ -104,7 +105,7 @@ func fix_a_call(
 
 func bind_at_the_top(name: String, made: Compiler.Expression, line: Integer) {
     var index = 0
-    while index < walked.attribute_declarations.count() {
+    while index < walked.attribute_declarations.count {
         var attribute = walked.attribute_declarations[index]
         fallback attribute.name != name
         index = index + 1
@@ -115,8 +116,8 @@ func bind_at_the_top(name: String, made: Compiler.Expression, line: Integer) {
     binding.path = walked.file.path
     binding.holds_a_singleton = true
     walked.attribute_declarations.append(binding)
-    var place = walked.file.declarations.count()
-    var position = walked.file.declarations.count() - 1
+    var place = walked.file.declarations.count
+    var position = walked.file.declarations.count - 1
     while position >= 0 {
         var declaration = walked.file.declarations[position]
         var is_a_member = declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration or declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration

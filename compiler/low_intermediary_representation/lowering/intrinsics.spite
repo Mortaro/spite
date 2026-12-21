@@ -193,7 +193,7 @@ func bound_to_a_freed_object(call: HighIntermediaryRepresentation.Values.Call): 
     var answer = lowering.new_register()
     var cleared = LowIntermediaryRepresentation.Instructions.Copy(answer, zero)
     lowering.emit(cleared)
-    if not lowering.state.layout.holds_anything_back() {
+    if not lowering.state.layout.holds_anything_back {
         return lowering.single(answer)
     }
     var function = argument(call, 0)
@@ -430,7 +430,7 @@ func claim_room(): Lowered {
 
 # ../../../OPTIMIZATIONS.md#a-call-that-only-changes-a-singleton-waits-for-the-join
 func log_room(): Lowered {
-    if lowering.state.program.deferred_keys.is_empty() {
+    if lowering.state.program.deferred_keys.is_empty {
         var nothing = lowering.constant(0)
         return lowering.single(nothing)
     }
@@ -442,12 +442,12 @@ func log_room(): Lowered {
 
 func log_call(call: HighIntermediaryRepresentation.Values.Call, routine: String): Lowered {
     var nothing = lowering.constant(0)
-    if lowering.state.program.deferred_keys.is_empty() {
+    if lowering.state.program.deferred_keys.is_empty {
         return lowering.single(nothing)
     }
     var arguments = List<Integer>()
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var passed = argument(call, index)
         arguments.append(passed)
         index = index + 1
@@ -893,8 +893,8 @@ func use_foreign_storage(call: HighIntermediaryRepresentation.Values.Call): Lowe
     var address = argument(call, 0)
     var size = argument(call, 1)
     store_the_storage(buffer, address)
-    store_a_count("_capacity", buffer, size)
-    store_a_count("item_count", buffer, size)
+    store_a_count("reserved_bytes", buffer, size)
+    store_a_count("filled_bytes", buffer, size)
     return lowering.single(-1)
 }
 
@@ -985,7 +985,7 @@ func resize_room(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 }
 
 func move_out_of_the_buffer(buffer: Integer, size: Integer, with_an_end: Integer, inside: Integer, done: Integer) {
-    var capacity_offset = buffer_attribute_offset("_capacity")
+    var capacity_offset = buffer_attribute_offset("reserved_bytes")
     var capacity = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(
         capacity,

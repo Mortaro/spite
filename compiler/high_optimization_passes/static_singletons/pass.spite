@@ -6,7 +6,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     program = high
     var index = 0
-    while index < high.model.order.count() {
+    while index < high.model.order.count {
         var model = high.model.order[index]
         if holds_nothing(model) {
             high.static_singletons.append(model.key)
@@ -16,7 +16,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
 }
 
 func holds_nothing(model: Model.ClassModel): Boolean {
-    fallback model.is_singleton and model.declared_attributes.is_empty()
+    fallback model.is_singleton and model.declared_attributes.is_empty
     fallback not model.function_named("drop") and not model.key.starts_with("Spite.")
     crash program
     fallback not program.entry or program.entry.owner != model.key
@@ -29,11 +29,11 @@ func holds_nothing(model: Model.ClassModel): Boolean {
 func makes_nothing(class_key: String): Boolean {
     crash program
     var index = 0
-    while index < program.built_functions.count() {
+    while index < program.built_functions.count {
         var built = program.built_functions[index]
         var declared = built.function
         var makes = declared.is_a_constructor() or declared.name == "_attribute_defaults"
-        var does_something = not declared.parameters.is_empty() or not built.body.statements.is_empty()
+        var does_something = not declared.parameters.is_empty or not built.body.statements.is_empty
         fallback declared.owner != class_key or not makes or not does_something
         index = index + 1
     }

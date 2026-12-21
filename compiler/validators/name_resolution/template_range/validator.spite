@@ -91,7 +91,7 @@ func check_a_common_attribute(
     first_class: String,
     second_class: String,
 ): Validators.Answer {
-    fallback common.is_empty()
+    fallback common.is_empty
     var text = "'{function_name}' reads '{parameter}' on a '{first_class}' and on a '{second_class}', which have no attribute in common, so it would walk nothing: read it only on values whose classes share the attributes it walks"
     return mistake(path, line, class_shown, function_name, text)
 }
@@ -124,9 +124,9 @@ func check_a_matched_hole(
     walked: String,
     missing: String,
 ): Validators.Answer {
-    fallback not place
+    fallback place.class != Integer
     var matched = "it has no function that fits '{function_part}'"
-    if not fitting.is_empty() {
+    if not fitting.is_empty {
         var listed = fitting.join(", ")
         matched = "the functions there that fit '{function_part}' are {listed}"
     }
@@ -137,15 +137,15 @@ func check_a_matched_hole(
 func mistake(path: String, line: Integer, class_shown: String, function_name: String, text: String): Validators.Answer {
     var opening = class_shown.index_of("<")
     var class_name = class_shown
-    if opening {
+    if opening.class == Integer {
         var sliced_class_name = class_shown.slice(0, opening)
-        crash sliced_class_name
+        crash sliced_class_name.class == String
         class_name = sliced_class_name
     }
     var problem = Diagnostics.Problem(path, line, text)
     problem.class_name = class_name
     problem.function_name = function_name
-    problem.is_among_the_attributes = function_name.is_empty()
+    problem.is_among_the_attributes = function_name.is_empty
     var answer = Validators.Answer()
     answer.mistakes.append(problem)
     return answer

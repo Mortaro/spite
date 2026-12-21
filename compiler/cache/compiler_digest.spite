@@ -15,7 +15,7 @@ func CompilerDigest(starting_root: String, starting_path: String) {
 # ../../DEVELOPMENT_BUILDS.md#keys
 func of_the_compiler(): String {
     var source = source_of_the_compiler()
-    if not source.is_empty() {
+    if not source.is_empty {
         return source
     }
     var file_path: Path? = path
@@ -23,7 +23,7 @@ func of_the_compiler(): String {
     var file = File(file_path)
     var size = file.byte_count()
     var written = file.last_written()
-    fallback size and written
+    fallback size.class == Long and written
     var since = written.since_1970
     var nanoseconds = since.total('nanoseconds')
     var stamp_key = Key("compiler", 1)
@@ -35,11 +35,11 @@ func of_the_compiler(): String {
     fallback folders.holds("{root}/compilers")
     var memo_path = "{root}/compilers/{stamp}"
     var memo = remembered(memo_path)
-    if not memo.is_empty() {
+    if not memo.is_empty {
         return memo
     }
     var bytes = file.read_as_buffer()
-    fallback bytes
+    fallback bytes.class == Buffer
     var hashed = hashing.hash(bytes)
     var hexadecimal = Hexadecimal()
     var digest = hexadecimal.of(hashed)
@@ -51,9 +51,9 @@ func of_the_compiler(): String {
 func source_of_the_compiler(): String {
     var stem = path
     if path.ends_with(".exe") {
-        var length = path.length()
+        var length = path.length
         var cut = path.slice(0, length - 4)
-        crash cut
+        crash cut.class == String
         stem = cut
     }
     var map_path: Path? = "{stem}.functions"
@@ -61,17 +61,17 @@ func source_of_the_compiler(): String {
     var map = File(map_path)
     fallback map.exists()
     var text = map.read_as_string()
-    fallback text
+    fallback text.class == String
     var end = text.index_of("\n")
-    fallback end
-    var heading_length = _source_heading.length()
+    fallback end.class == Integer
+    var heading_length = _source_heading.length
     var start = end + 1 + heading_length
     var stop = start + 64
-    fallback stop <= text.length()
+    fallback stop <= text.length
     var heading = text.slice(end + 1, start)
-    fallback heading and heading == _source_heading
+    fallback heading.class == String and heading == _source_heading
     var digest = text.slice(start, stop)
-    fallback digest
+    fallback digest.class == String
     return digest
 }
 
@@ -81,7 +81,7 @@ func remembered(memo_path: String): String {
     var file = File(file_path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text and text.length() == 64
+    fallback text.class == String and text.length == 64
     return text
 }
 

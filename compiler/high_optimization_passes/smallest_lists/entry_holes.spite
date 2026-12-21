@@ -1,0 +1,718 @@
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+
+var parts = ["key", "value", "order"]
+var orders_name = "hole_orders"
+var slot_of_name = "hole_slot_of"
+var slots_name = "hole_slots"
+var unordered_name = "hole_unordered"
+var keys_name = "hole_keys"
+var values_name = "hole_values"
+var order_width = 8
+var slot_of_width = 4
+var slot_width = 8
+var are_buffers_read = false
+var heap: HeapFunctions
+
+func EntryHoles(starting_heap: HeapFunctions) {
+    heap = starting_heap
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func move_from(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    start_name: String,
+    sinks: Boolean,
+    is_held_read: Boolean,
+) {
+    read_the_buffers(body)
+    if not is_held_read {
+        read_an_entry(body, start_name, "held")
+        var held_slot = place_in(start_name, slot_of_width)
+        var reading_the_slot = heap.on_a_named_buffer(slot_of_name, "_read_integer_at", held_slot, null)
+        heap.declare(body, "held_slot", heap.integer, reading_the_slot)
+    }
+    var start = heap.local(heap.integer, start_name)
+    heap.declare(body, "hole", heap.integer, start)
+    var going = HighIntermediaryRepresentation.Values.WholeNumber(heap.boolean, 1, false)
+    heap.declare(body, "climbing", heap.boolean, going)
+    var climbing = climbing_loop()
+    body.statements.append(climbing)
+    if sinks {
+        var sinking = sinking_after(start_name)
+        body.statements.append(sinking)
+    }
+    write_an_entry(body, "hole", "held")
+    renumber(body, "held_slot", "hole")
+}
+
+func read_the_buffers(body: HighIntermediaryRepresentation.Statements.Block) {
+    fallback not are_buffers_read
+    are_buffers_read = true
+    var buffer_type = heap.buffer_type()
+    var orders = heap.orders_read()
+    heap.declare(body, orders_name, buffer_type, orders)
+    var own = heap.this_value()
+    var slot_of = HighIntermediaryRepresentation.Values.AttributeRead(own, heap.slot_of_attribute)
+    heap.declare(body, slot_of_name, buffer_type, slot_of)
+    var owning = heap.this_value()
+    var slots = HighIntermediaryRepresentation.Values.AttributeRead(owning, heap.slots_attribute)
+    heap.declare(body, slots_name, buffer_type, slots)
+    var any_unordered: Compiler.Value = HighIntermediaryRepresentation.Values.WholeNumber(heap.boolean, 0, false)
+    if heap.is_decimal() {
+        var counting = heap.this_value()
+        var counted = HighIntermediaryRepresentation.Values.AttributeRead(counting, heap.unordered_attribute)
+        var nothing_held = heap.number(0)
+        any_unordered = heap.operation('greater', counted, nothing_held, heap.boolean)
+    }
+    heap.declare(body, unordered_name, heap.boolean, any_unordered)
+    var keys_type = heap.keys_attribute.attribute_type
+    var keys_owner = heap.this_value()
+    var keys = HighIntermediaryRepresentation.Values.AttributeRead(keys_owner, heap.keys_attribute)
+    heap.declare(body, keys_name, keys_type, keys)
+    var values_type = heap.values_attribute.attribute_type
+    var values_owner = heap.this_value()
+    var values = HighIntermediaryRepresentation.Values.AttributeRead(values_owner, heap.values_attribute)
+    heap.declare(body, values_name, values_type, values)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func hold_the_new_entry(body: HighIntermediaryRepresentation.Statements.Block) {
+    var key = heap.local(heap.key_element, "key")
+    heap.declare(body, "held_key", heap.key_element, key)
+    var value = heap.local(heap.element, "value")
+    heap.declare(body, "held_value", heap.element, value)
+    var order = heap.local(heap.long, "order")
+    heap.declare(body, "held_order", heap.long, order)
+    var slot = heap.local(heap.integer, "placed_slot")
+    heap.declare(body, "held_slot", heap.integer, slot)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func hold_the_last(body: HighIntermediaryRepresentation.Statements.Block) {
+    read_the_buffers(body)
+    read_an_entry(body, "kept", "held")
+}
+
+func hold_the_slot_of_the_last(body: HighIntermediaryRepresentation.Statements.Block) {
+    var last_slot_place = place_in("kept", slot_of_width)
+    var last_slot = heap.on_a_named_buffer(slot_of_name, "_read_integer_at", last_slot_place, null)
+    heap.declare(body, "held_slot", heap.integer, last_slot)
+}
+
+func place_in(position_name: String, width: Integer): Compiler.Value {
+    var held = heap.local(heap.integer, position_name)
+    var wide = heap.number(width)
+    return heap.operation('multiply', held, wide, heap.integer)
+}
+
+func read_an_entry(body: HighIntermediaryRepresentation.Statements.Block, position_name: String, prefix: String) {
+    var key_at = heap.local(heap.integer, position_name)
+    var keys_type = heap.keys_attribute.attribute_type
+    var key = heap.on_a_local_list(heap.keys_owner, keys_name, keys_type, "_read_value", key_at, null)
+    heap.declare(body, "{prefix}_key", heap.key_element, key)
+    var value_at = heap.local(heap.integer, position_name)
+    var values_type = heap.values_attribute.attribute_type
+    var value = heap.on_a_local_list(heap.values_owner, values_name, values_type, "_read_value", value_at, null)
+    heap.declare(body, "{prefix}_value", heap.element, value)
+    var order_place = place_in(position_name, order_width)
+    var order = heap.on_a_named_buffer(orders_name, "_read_long_at", order_place, null)
+    heap.declare(body, "{prefix}_order", heap.long, order)
+}
+
+func read_a_value(body: HighIntermediaryRepresentation.Statements.Block, position_name: String, prefix: String) {
+    var value_at = heap.local(heap.integer, position_name)
+    var values_type = heap.values_attribute.attribute_type
+    var value = heap.on_a_local_list(heap.values_owner, values_name, values_type, "_read_value", value_at, null)
+    heap.declare(body, "{prefix}_value", heap.element, value)
+}
+
+func read_the_rest(body: HighIntermediaryRepresentation.Statements.Block, position_name: String, prefix: String) {
+    var key_at = heap.local(heap.integer, position_name)
+    var keys_type = heap.keys_attribute.attribute_type
+    var key = heap.on_a_local_list(heap.keys_owner, keys_name, keys_type, "_read_value", key_at, null)
+    heap.declare(body, "{prefix}_key", heap.key_element, key)
+    var order_place = place_in(position_name, order_width)
+    var order = heap.on_a_named_buffer(orders_name, "_read_long_at", order_place, null)
+    heap.declare(body, "{prefix}_order", heap.long, order)
+}
+
+func write_an_entry(body: HighIntermediaryRepresentation.Statements.Block, position_name: String, prefix: String) {
+    var key_at = heap.local(heap.integer, position_name)
+    var key = heap.local(heap.key_element, "{prefix}_key")
+    var keys_type = heap.keys_attribute.attribute_type
+    var writing_the_key = heap.on_a_local_list(heap.keys_owner, keys_name, keys_type, "_write_value", key_at, key)
+    heap.evaluate(body, writing_the_key)
+    var value_at = heap.local(heap.integer, position_name)
+    var value = heap.local(heap.element, "{prefix}_value")
+    var values_type = heap.values_attribute.attribute_type
+    var writing_the_value = heap.on_a_local_list(
+        heap.values_owner,
+        values_name,
+        values_type,
+        "_write_value",
+        value_at,
+        value,
+    )
+    heap.evaluate(body, writing_the_value)
+    var order_place = place_in(position_name, order_width)
+    var order = heap.local(heap.long, "{prefix}_order")
+    var writing_the_order = heap.on_a_named_buffer(orders_name, "_write_long_at", order_place, order)
+    heap.evaluate(body, writing_the_order)
+}
+
+func renumber(body: HighIntermediaryRepresentation.Statements.Block, slot_name: String, position_name: String) {
+    var noted_place = place_in(position_name, slot_of_width)
+    var noted_slot = heap.local(heap.integer, slot_name)
+    var noting = heap.on_a_named_buffer(slot_of_name, "_write_integer_at", noted_place, noted_slot)
+    heap.evaluate(body, noting)
+    var slot_place = place_in(slot_name, slot_width)
+    var numbered_from = heap.local(heap.integer, position_name)
+    var one = heap.number(1)
+    var numbered = heap.operation('add', numbered_from, one, heap.integer)
+    var writing = heap.on_a_named_buffer(slots_name, "_write_integer_at", slot_place, numbered)
+    heap.evaluate(body, writing)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func move_into_the_hole(body: HighIntermediaryRepresentation.Statements.Block, from_name: String, prefix: String) {
+    read_the_rest(body, from_name, prefix)
+    write_an_entry(body, "hole", prefix)
+    var moved_slot_place = place_in(from_name, slot_of_width)
+    var moved_slot = heap.on_a_named_buffer(slot_of_name, "_read_integer_at", moved_slot_place, null)
+    heap.declare(body, "{prefix}_slot", heap.integer, moved_slot)
+    renumber(body, "{prefix}_slot", "hole")
+    var moved_to = heap.local(heap.integer, from_name)
+    var moving = heap.assign("hole", moved_to)
+    body.statements.append(moving)
+}
+
+func climbing_loop(): HighIntermediaryRepresentation.Statements.While {
+    var step = HighIntermediaryRepresentation.Statements.Block(0)
+    var hole = heap.local(heap.integer, "hole")
+    var one = heap.number(1)
+    var below = heap.operation('subtract', hole, one, heap.integer)
+    var parent = heap.halved(below)
+    heap.declare(step, "parent", heap.integer, parent)
+    read_a_value(step, "parent", "parent")
+    comes_before_into(step, "held", "", "parent", "climbs")
+    var climbs = heap.local(heap.boolean, "climbs")
+    var moved = HighIntermediaryRepresentation.Statements.Block(0)
+    move_into_the_hole(moved, "parent", "parent")
+    var stopped = HighIntermediaryRepresentation.Statements.Block(0)
+    var done = HighIntermediaryRepresentation.Values.WholeNumber(heap.boolean, 0, false)
+    var stopping = heap.assign("climbing", done)
+    stopped.statements.append(stopping)
+    var climbing_on = HighIntermediaryRepresentation.Statements.If(climbs, moved, stopped, 0, "")
+    step.statements.append(climbing_on)
+    var going = heap.local(heap.boolean, "climbing")
+    var tested = heap.local(heap.integer, "hole")
+    var root = heap.number(0)
+    var above_the_root = heap.operation('greater', tested, root, heap.boolean)
+    var climbs_on = heap.operation('and', going, above_the_root, heap.boolean)
+    return HighIntermediaryRepresentation.Statements.While(climbs_on, step, 0)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func sinking_after(start_name: String): HighIntermediaryRepresentation.Statements.If {
+    var sinking = HighIntermediaryRepresentation.Statements.Block(0)
+    var going = HighIntermediaryRepresentation.Values.WholeNumber(heap.boolean, 1, false)
+    heap.declare(sinking, "sinking", heap.boolean, going)
+    var step = HighIntermediaryRepresentation.Statements.Block(0)
+    var hole = heap.local(heap.integer, "hole")
+    var two = heap.number(2)
+    var doubled = heap.operation('multiply', hole, two, heap.integer)
+    var one = heap.number(1)
+    var left = heap.operation('add', doubled, one, heap.integer)
+    heap.declare(step, "child", heap.integer, left)
+    var has_a_child = HighIntermediaryRepresentation.Statements.Block(0)
+    read_a_value(has_a_child, "child", "child")
+    choose_the_right_child(has_a_child)
+    comes_before_into(has_a_child, "child", "child", "held", "sinks")
+    var sinks = heap.local(heap.boolean, "sinks")
+    var moved = HighIntermediaryRepresentation.Statements.Block(0)
+    move_into_the_hole(moved, "child", "child")
+    var stopped = stopping_block()
+    var sinking_on = HighIntermediaryRepresentation.Statements.If(sinks, moved, stopped, 0, "")
+    has_a_child.statements.append(sinking_on)
+    var child = heap.local(heap.integer, "child")
+    var last = heap.local(heap.integer, "last")
+    var inside = heap.operation('less', child, last, heap.boolean)
+    var no_child = stopping_block()
+    var testing = HighIntermediaryRepresentation.Statements.If(inside, has_a_child, no_child, 0, "")
+    step.statements.append(testing)
+    var sinks_on = heap.local(heap.boolean, "sinking")
+    var walking = HighIntermediaryRepresentation.Statements.While(sinks_on, step, 0)
+    sinking.statements.append(walking)
+    var stayed = heap.local(heap.integer, "hole")
+    var started = heap.local(heap.integer, start_name)
+    var has_not_climbed = heap.operation('equal', stayed, started, heap.boolean)
+    return HighIntermediaryRepresentation.Statements.If(has_not_climbed, sinking, null, 0, "")
+}
+
+func stopping_block(): HighIntermediaryRepresentation.Statements.Block {
+    var stopped = HighIntermediaryRepresentation.Statements.Block(0)
+    var done = HighIntermediaryRepresentation.Values.WholeNumber(heap.boolean, 0, false)
+    var stopping = heap.assign("sinking", done)
+    stopped.statements.append(stopping)
+    return stopped
+}
+
+func choose_the_right_child(checked: HighIntermediaryRepresentation.Statements.Block) {
+    var beside = heap.local(heap.integer, "child")
+    var one = heap.number(1)
+    var right = heap.operation('add', beside, one, heap.integer)
+    heap.declare(checked, "right", heap.integer, right)
+    var inside = HighIntermediaryRepresentation.Statements.Block(0)
+    read_a_value(inside, "right", "right")
+    var taken = HighIntermediaryRepresentation.Statements.Block(0)
+    var right_place = heap.local(heap.integer, "right")
+    var taking = heap.assign("child", right_place)
+    taken.statements.append(taking)
+    var right_value = heap.local(heap.element, "right_value")
+    var taking_the_value = heap.assign("child_value", right_value)
+    taken.statements.append(taking_the_value)
+    comes_before_into(inside, "right", "right", "child", "right_first")
+    var comes_first = heap.local(heap.boolean, "right_first")
+    var choosing = HighIntermediaryRepresentation.Statements.If(comes_first, taken, null, 0, "")
+    inside.statements.append(choosing)
+    var tested = heap.local(heap.integer, "right")
+    var last = heap.local(heap.integer, "last")
+    var is_inside = heap.operation('less', tested, last, heap.boolean)
+    var testing = HighIntermediaryRepresentation.Statements.If(is_inside, inside, null, 0, "")
+    checked.statements.append(testing)
+}
+
+func type_of_a_part(part: String): Model.Type {
+    if part == "key" {
+        return heap.key_element
+    }
+    if part == "value" {
+        return heap.element
+    }
+    return heap.long
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func comes_before_into(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    one: String,
+    one_position: String,
+    other: String,
+    answer_name: String,
+) {
+    var not_yet = HighIntermediaryRepresentation.Values.WholeNumber(heap.boolean, 0, false)
+    heap.declare(body, answer_name, heap.boolean, not_yet)
+    var fully = HighIntermediaryRepresentation.Statements.Block(0)
+    var arguments = List<Compiler.Value>()
+    var unordered = heap.local(heap.boolean, unordered_name)
+    arguments.append(unordered)
+    add_the_parts(fully, arguments, one, one_position, answer_name)
+    var other_position = other
+    if other == "held" {
+        other_position = ""
+    }
+    add_the_parts(fully, arguments, other, other_position, answer_name)
+    var function = comparing_function()
+    var own = heap.this_value()
+    var comparing = HighIntermediaryRepresentation.Values.Call(function, own, arguments, "", "")
+    var answering_fully = heap.assign(answer_name, comparing)
+    fully.statements.append(answering_fully)
+    var quickly = HighIntermediaryRepresentation.Statements.Block(0)
+    var one_value = heap.local(heap.element, "{one}_value")
+    var other_value = heap.local(heap.element, "{other}_value")
+    var smaller = heap.operation('less', one_value, other_value, heap.boolean)
+    var answering_quickly = heap.assign(answer_name, smaller)
+    quickly.statements.append(answering_quickly)
+    var tied_one = heap.local(heap.element, "{one}_value")
+    var tied_other = heap.local(heap.element, "{other}_value")
+    var is_tied = heap.operation('equal', tied_one, tied_other, heap.boolean)
+    var any_unordered = heap.local(heap.boolean, unordered_name)
+    var needs_everything = heap.operation('or', any_unordered, is_tied, heap.boolean)
+    var testing = HighIntermediaryRepresentation.Statements.If(needs_everything, fully, quickly, 0, "")
+    body.statements.append(testing)
+}
+
+func add_the_parts(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    arguments: List<Compiler.Value>,
+    prefix: String,
+    position_name: String,
+    answer_name: String,
+) {
+    var key_name = "{prefix}_key"
+    var order_name = "{prefix}_order"
+    if not position_name.is_empty {
+        key_name = "{answer_name}_{prefix}_key"
+        var key_at = heap.local(heap.integer, position_name)
+        var keys_type = heap.keys_attribute.attribute_type
+        var key = heap.on_a_local_list(heap.keys_owner, keys_name, keys_type, "_read_value", key_at, null)
+        heap.declare(body, key_name, heap.key_element, key)
+        order_name = "{answer_name}_{prefix}_order"
+        var order_place = place_in(position_name, order_width)
+        var order = heap.on_a_named_buffer(orders_name, "_read_long_at", order_place, null)
+        heap.declare(body, order_name, heap.long, order)
+    }
+    var read_key = heap.local(heap.key_element, key_name)
+    var value = heap.local(heap.element, "{prefix}_value")
+    var read_order = heap.local(heap.long, order_name)
+    arguments.append(read_key)
+    arguments.append(value)
+    arguments.append(read_order)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func comparing_function(): Model.FunctionModel {
+    var suffix = heap.suffix_text()
+    var name = "_comes_before$smallest_by_{suffix}"
+    var known = heap.owner.function_named(name)
+    if known {
+        return known
+    }
+    var made = heap.function_named(name, heap.boolean)
+    var unordered = Model.ParameterModel("any_unordered", heap.boolean, false)
+    made.parameters.append(unordered)
+    add_the_parameters(made, "one")
+    add_the_parameters(made, "other")
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    if heap.is_decimal() {
+        var checking = HighIntermediaryRepresentation.Statements.Block(0)
+        put_the_unordered_last(checking)
+        var held = heap.local(heap.boolean, "any_unordered")
+        var testing = HighIntermediaryRepresentation.Statements.If(held, checking, null, 0, "")
+        body.statements.append(testing)
+    }
+    var one_value = heap.local(heap.element, "one_value")
+    var other_value = heap.local(heap.element, "other_value")
+    var is_tied = heap.operation('equal', one_value, other_value, heap.boolean)
+    var tied = tie_block()
+    var breaking_the_tie = HighIntermediaryRepresentation.Statements.If(is_tied, tied, null, 0, "")
+    body.statements.append(breaking_the_tie)
+    var compared_one = heap.local(heap.element, "one_value")
+    var compared_other = heap.local(heap.element, "other_value")
+    var smaller = heap.operation('less', compared_one, compared_other, heap.boolean)
+    var answering = HighIntermediaryRepresentation.Statements.Return(smaller, 0)
+    body.statements.append(answering)
+    heap.add(made, body)
+    return made
+}
+
+func add_the_parameters(made: Model.FunctionModel, prefix: String) {
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        var part_type = type_of_a_part(part)
+        var parameter = Model.ParameterModel("{prefix}_{part}", part_type, false)
+        made.parameters.append(parameter)
+        index = index + 1
+    }
+}
+
+func tie_block(): HighIntermediaryRepresentation.Statements.Block {
+    var tied = HighIntermediaryRepresentation.Statements.Block(0)
+    var part = "order"
+    if heap.entry_ordering == "value then key" {
+        part = "key"
+    }
+    var part_type = type_of_a_part(part)
+    var one = heap.local(part_type, "one_{part}")
+    var other = heap.local(part_type, "other_{part}")
+    var comparing: HighIntermediaryRepresentation.Values.MachineOperation.Operator = 'less'
+    if heap.is_latest() {
+        comparing = 'greater'
+    }
+    var earlier = heap.operation(comparing, one, other, heap.boolean)
+    var answering = HighIntermediaryRepresentation.Statements.Return(earlier, 0)
+    tied.statements.append(answering)
+    return tied
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func put_the_unordered_last(body: HighIntermediaryRepresentation.Statements.Block) {
+    var one_left = heap.local(heap.element, "one_value")
+    var one_right = heap.local(heap.element, "one_value")
+    var one_unordered = heap.operation('not_equal', one_left, one_right, heap.boolean)
+    heap.declare(body, "one_unordered", heap.boolean, one_unordered)
+    var other_left = heap.local(heap.element, "other_value")
+    var other_right = heap.local(heap.element, "other_value")
+    var other_unordered = heap.operation('not_equal', other_left, other_right, heap.boolean)
+    heap.declare(body, "other_unordered", heap.boolean, other_unordered)
+    var both = HighIntermediaryRepresentation.Statements.Block(0)
+    var tied = tie_block()
+    var other_too = heap.local(heap.boolean, "other_unordered")
+    var breaking_the_tie = HighIntermediaryRepresentation.Statements.If(other_too, tied, null, 0, "")
+    both.statements.append(breaking_the_tie)
+    var never_first = HighIntermediaryRepresentation.Values.WholeNumber(heap.boolean, 0, false)
+    var answering_later = HighIntermediaryRepresentation.Statements.Return(never_first, 0)
+    both.statements.append(answering_later)
+    var one_is = heap.local(heap.boolean, "one_unordered")
+    var testing_one = HighIntermediaryRepresentation.Statements.If(one_is, both, null, 0, "")
+    body.statements.append(testing_one)
+    var only_other = HighIntermediaryRepresentation.Statements.Block(0)
+    var always_first = HighIntermediaryRepresentation.Values.WholeNumber(heap.boolean, 1, false)
+    var answering_first = HighIntermediaryRepresentation.Statements.Return(always_first, 0)
+    only_other.statements.append(answering_first)
+    var other_is = heap.local(heap.boolean, "other_unordered")
+    var testing_other = HighIntermediaryRepresentation.Statements.If(other_is, only_other, null, 0, "")
+    body.statements.append(testing_other)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func find_the_removed_slot(body: HighIntermediaryRepresentation.Statements.Block) {
+    var buffer_type = heap.buffer_type()
+    var own = heap.this_value()
+    var slot_of = HighIntermediaryRepresentation.Values.AttributeRead(own, heap.slot_of_attribute)
+    heap.declare(body, "front_slot_of", buffer_type, slot_of)
+    var not_found = heap.number(-1)
+    heap.declare(body, "asked_slot", heap.integer, not_found)
+    var length = heap.length_read()
+    heap.declare(body, "front_count", heap.integer, length)
+    var held = HighIntermediaryRepresentation.Statements.Block(0)
+    var front = heap.number(0)
+    var front_key = heap.on_a_held_list(heap.keys_attribute, heap.keys_owner, "_read_value", front, null)
+    heap.declare(held, "front_key", heap.key_element, front_key)
+    var same = heap.owner.function_named("_same_key")
+    crash same
+    var arguments = List<Compiler.Value>()
+    var compared_front = heap.local(heap.key_element, "front_key")
+    arguments.append(compared_front)
+    var compared_key = heap.local(heap.key_element, "key")
+    arguments.append(compared_key)
+    var is_the_front = heap.call_on_this(same, arguments)
+    var taken = HighIntermediaryRepresentation.Statements.Block(0)
+    var front_slot_place = heap.number(0)
+    var front_slot = heap.on_a_named_buffer("front_slot_of", "_read_integer_at", front_slot_place, null)
+    var taking = heap.assign("asked_slot", front_slot)
+    taken.statements.append(taking)
+    var testing_the_front = HighIntermediaryRepresentation.Statements.If(is_the_front, taken, null, 0, "")
+    held.statements.append(testing_the_front)
+    var counted = heap.local(heap.integer, "front_count")
+    var none_held = heap.number(0)
+    var is_held = heap.operation('greater', counted, none_held, heap.boolean)
+    var testing = HighIntermediaryRepresentation.Statements.If(is_held, held, null, 0, "")
+    body.statements.append(testing)
+    var searching = HighIntermediaryRepresentation.Statements.Block(0)
+    heap.find_the_slot(searching, "key", "searched")
+    var searched = heap.local(heap.integer, "searched_slot")
+    var finding = heap.assign("asked_slot", searched)
+    searching.statements.append(finding)
+    var asked = heap.local(heap.integer, "asked_slot")
+    var nothing_yet = heap.number(0)
+    var is_unknown = heap.operation('less', asked, nothing_yet, heap.boolean)
+    var testing_the_search = HighIntermediaryRepresentation.Statements.If(is_unknown, searching, null, 0, "")
+    body.statements.append(testing_the_search)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func probe_for_the_key(body: HighIntermediaryRepresentation.Statements.Block, tag_type: Model.Type) {
+    var key = heap.local(heap.key_element, "key")
+    var tag = heap.on_the_list("_tag_of", key, null)
+    heap.declare(body, "asked_tag", tag_type, tag)
+    var not_found = heap.number(-1)
+    heap.declare(body, "asked_slot", heap.integer, not_found)
+    var no_open_slot = heap.number(-1)
+    heap.declare(body, "placed_slot", heap.integer, no_open_slot)
+    var probing = HighIntermediaryRepresentation.Statements.Block(0)
+    start_probing(probing, tag_type)
+    var going = HighIntermediaryRepresentation.Values.WholeNumber(heap.boolean, 1, false)
+    heap.declare(probing, "probing", heap.boolean, going)
+    var step = HighIntermediaryRepresentation.Statements.Block(0)
+    var probed_place = place_in("placed_slot", slot_width)
+    var probed = heap.on_a_named_buffer(slots_name, "_read_integer_at", probed_place, null)
+    heap.declare(step, "probed", heap.integer, probed)
+    var open = HighIntermediaryRepresentation.Statements.Block(0)
+    var stopped = HighIntermediaryRepresentation.Values.WholeNumber(heap.boolean, 0, false)
+    var stopping = heap.assign("probing", stopped)
+    open.statements.append(stopping)
+    var held = HighIntermediaryRepresentation.Statements.Block(0)
+    compare_the_probed_key(held, tag_type)
+    var tested = heap.local(heap.integer, "probed")
+    var empty = heap.number(0)
+    var is_open = heap.operation('equal', tested, empty, heap.boolean)
+    var testing = HighIntermediaryRepresentation.Statements.If(is_open, open, held, 0, "")
+    step.statements.append(testing)
+    var probing_on = heap.local(heap.boolean, "probing")
+    var walking = HighIntermediaryRepresentation.Statements.While(probing_on, step, 0)
+    probing.statements.append(walking)
+    var own = heap.this_value()
+    var room = HighIntermediaryRepresentation.Values.AttributeRead(own, heap.slot_count_attribute)
+    var nothing_held = heap.number(0)
+    var has_room = heap.operation('greater', room, nothing_held, heap.boolean)
+    var testing_the_room = HighIntermediaryRepresentation.Statements.If(has_room, probing, null, 0, "")
+    body.statements.append(testing_the_room)
+}
+
+func start_probing(body: HighIntermediaryRepresentation.Statements.Block, tag_type: Model.Type) {
+    var buffer_type = heap.buffer_type()
+    var own = heap.this_value()
+    var slots = HighIntermediaryRepresentation.Values.AttributeRead(own, heap.slots_attribute)
+    heap.declare(body, slots_name, buffer_type, slots)
+    var home = heap.owner.function_named("_home_of")
+    crash home
+    var arguments = List<Compiler.Value>()
+    var tag = heap.local(tag_type, "asked_tag")
+    arguments.append(tag)
+    var homed = heap.call_on_this(home, arguments)
+    var homing = heap.assign("placed_slot", homed)
+    body.statements.append(homing)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func compare_the_probed_key(body: HighIntermediaryRepresentation.Statements.Block, tag_type: Model.Type) {
+    var tag_place_from = place_in("placed_slot", slot_width)
+    var tag_offset = heap.number(slot_of_width)
+    var tag_place = heap.operation('add', tag_place_from, tag_offset, heap.integer)
+    var probed_tag = heap.on_a_named_buffer(slots_name, "_read_unsigned_integer_at", tag_place, null)
+    heap.declare(body, "probed_tag", tag_type, probed_tag)
+    var tagged = HighIntermediaryRepresentation.Statements.Block(0)
+    var numbered = heap.local(heap.integer, "probed")
+    var one = heap.number(1)
+    var position = heap.operation('subtract', numbered, one, heap.integer)
+    var probed_key = heap.on_a_held_list(heap.keys_attribute, heap.keys_owner, "_read_value", position, null)
+    heap.declare(tagged, "probed_key", heap.key_element, probed_key)
+    var same = heap.owner.function_named("_same_key")
+    crash same
+    var arguments = List<Compiler.Value>()
+    var compared_probed = heap.local(heap.key_element, "probed_key")
+    arguments.append(compared_probed)
+    var compared_key = heap.local(heap.key_element, "key")
+    arguments.append(compared_key)
+    var is_the_key = heap.call_on_this(same, arguments)
+    var found = HighIntermediaryRepresentation.Statements.Block(0)
+    var found_slot = heap.local(heap.integer, "placed_slot")
+    var finding = heap.assign("asked_slot", found_slot)
+    found.statements.append(finding)
+    var stopped = HighIntermediaryRepresentation.Values.WholeNumber(heap.boolean, 0, false)
+    var stopping = heap.assign("probing", stopped)
+    found.statements.append(stopping)
+    var testing_the_key = HighIntermediaryRepresentation.Statements.If(is_the_key, found, null, 0, "")
+    tagged.statements.append(testing_the_key)
+    var stored = heap.local(tag_type, "probed_tag")
+    var asked = heap.local(tag_type, "asked_tag")
+    var same_tag = heap.operation('equal', stored, asked, heap.boolean)
+    var testing_the_tag = HighIntermediaryRepresentation.Statements.If(same_tag, tagged, null, 0, "")
+    body.statements.append(testing_the_tag)
+    heap.entry_slots.step_the_slot(body, "placed_slot")
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func probe_an_open_slot(body: HighIntermediaryRepresentation.Statements.Block, tag_type: Model.Type) {
+    start_probing(body, tag_type)
+    var first_place = place_in("placed_slot", slot_width)
+    var first_stored = heap.on_a_named_buffer(slots_name, "_read_integer_at", first_place, null)
+    heap.declare(body, "placed_stored", heap.integer, first_stored)
+    var step = HighIntermediaryRepresentation.Statements.Block(0)
+    heap.entry_slots.step_the_slot(step, "placed_slot")
+    var next_place = place_in("placed_slot", slot_width)
+    var next_stored = heap.on_a_named_buffer(slots_name, "_read_integer_at", next_place, null)
+    var reading = heap.assign("placed_stored", next_stored)
+    step.statements.append(reading)
+    var tested = heap.local(heap.integer, "placed_stored")
+    var empty = heap.number(0)
+    var is_taken = heap.operation('not_equal', tested, empty, heap.boolean)
+    var walking = HighIntermediaryRepresentation.Statements.While(is_taken, step, 0)
+    body.statements.append(walking)
+}
+
+func write_the_placed_slot(body: HighIntermediaryRepresentation.Statements.Block, tag_type: Model.Type) {
+    var buffer_type = heap.buffer_type()
+    var own = heap.this_value()
+    var slots = HighIntermediaryRepresentation.Values.AttributeRead(own, heap.slots_attribute)
+    heap.declare(body, "placing_slots", buffer_type, slots)
+    var numbered_place = place_in("placed_slot", slot_width)
+    var position = heap.local(heap.integer, "position")
+    var one = heap.number(1)
+    var numbered = heap.operation('add', position, one, heap.integer)
+    var numbering = heap.on_a_named_buffer("placing_slots", "_write_integer_at", numbered_place, numbered)
+    heap.evaluate(body, numbering)
+    var tag_place_from = place_in("placed_slot", slot_width)
+    var tag_offset = heap.number(slot_of_width)
+    var tag_place = heap.operation('add', tag_place_from, tag_offset, heap.integer)
+    var placed_tag = heap.local(tag_type, "asked_tag")
+    var tagging = heap.on_a_named_buffer("placing_slots", "_write_unsigned_integer_at", tag_place, placed_tag)
+    heap.evaluate(body, tagging)
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func made_get(name: String, plain: Model.FunctionModel): Model.FunctionModel {
+    crash plain.answer
+    var made = heap.function_named(name, plain.answer)
+    var given_key = Model.ParameterModel("key", heap.key_element, false)
+    made.parameters.append(given_key)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var length = heap.length_read()
+    heap.declare(body, "front_count", heap.integer, length)
+    var held = HighIntermediaryRepresentation.Statements.Block(0)
+    var front = heap.number(0)
+    var front_key = heap.on_a_held_list(heap.keys_attribute, heap.keys_owner, "_read_value", front, null)
+    heap.declare(held, "front_key", heap.key_element, front_key)
+    var same = heap.owner.function_named("_same_key")
+    crash same
+    var arguments = List<Compiler.Value>()
+    var compared_front = heap.local(heap.key_element, "front_key")
+    arguments.append(compared_front)
+    var compared_key = heap.local(heap.key_element, "key")
+    arguments.append(compared_key)
+    var is_the_front = heap.call_on_this(same, arguments)
+    var answered = HighIntermediaryRepresentation.Statements.Block(0)
+    var front_value_place = heap.number(0)
+    var front_value = heap.on_a_held_list(
+        heap.values_attribute,
+        heap.values_owner,
+        "_read_value",
+        front_value_place,
+        null,
+    )
+    var answer_value = HighIntermediaryRepresentation.Values.Conversion(plain.answer, 'nullable', front_value, "")
+    var answering = HighIntermediaryRepresentation.Statements.Return(answer_value, 0)
+    answered.statements.append(answering)
+    var testing_the_front = HighIntermediaryRepresentation.Statements.If(is_the_front, answered, null, 0, "")
+    held.statements.append(testing_the_front)
+    var counted = heap.local(heap.integer, "front_count")
+    var nothing_held = heap.number(0)
+    var is_held = heap.operation('greater', counted, nothing_held, heap.boolean)
+    var testing = HighIntermediaryRepresentation.Statements.If(is_held, held, null, 0, "")
+    body.statements.append(testing)
+    var plain_arguments = List<Compiler.Value>()
+    var asked = heap.local(heap.key_element, "key")
+    plain_arguments.append(asked)
+    var asking = heap.call_on_this(plain, plain_arguments)
+    var answering_plainly = HighIntermediaryRepresentation.Statements.Return(asking, 0)
+    body.statements.append(answering_plainly)
+    heap.add(made, body)
+    return made
+}
+
+# ../../../OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func put_at_the_position(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    buffer_name: String,
+    value_name: String,
+    value_type: Model.Type,
+) {
+    var width = slot_of_width
+    var writing_name = "_write_integer_at"
+    var appending_name = "append_integer_little_endian"
+    if value_type.name == "Long" {
+        width = order_width
+        writing_name = "_write_long_at"
+        appending_name = "append_long_little_endian"
+    }
+    var counted = heap.buffer_owner.attribute_named("item_count")
+    crash counted
+    var buffer_type = heap.buffer_type()
+    var held = heap.local(buffer_type, buffer_name)
+    var count = HighIntermediaryRepresentation.Values.AttributeRead(held, counted)
+    var place = place_in("position", width)
+    var has_room = heap.operation('greater', count, place, heap.boolean)
+    var writing = HighIntermediaryRepresentation.Statements.Block(0)
+    var written_place = place_in("position", width)
+    var written = heap.local(value_type, value_name)
+    var writing_call = heap.on_a_named_buffer(buffer_name, writing_name, written_place, written)
+    heap.evaluate(writing, writing_call)
+    var appending = HighIntermediaryRepresentation.Statements.Block(0)
+    var appended = heap.local(value_type, value_name)
+    var appending_call = heap.on_a_named_buffer(buffer_name, appending_name, appended, null)
+    heap.evaluate(appending, appending_call)
+    var putting = HighIntermediaryRepresentation.Statements.If(has_room, writing, appending, 0, "")
+    body.statements.append(putting)
+}

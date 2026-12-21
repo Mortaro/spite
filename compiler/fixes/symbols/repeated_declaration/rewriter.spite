@@ -38,14 +38,14 @@ func rewrite_declaration(declaration: Compiler.Declaration) {
 
 func rewrite_union(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration) {
     var index = 0
-    while index < declaration.member_names.count() {
+    while index < declaration.member_names.count {
         var member = declaration.member_names[index]
         if collects {
             collected.append(member)
         }
         var written = written_names[member]
         var named = declaration.member_types[index]
-        if written and named {
+        if written.class == String and named {
             declaration.member_names[index] = written
             named.path = written.split(".")
         }
@@ -81,7 +81,7 @@ func rewrite_named(named: AbstractSyntaxTree.Shapes.Types.NamedType) {
         collected.append(dotted)
     }
     var written = written_names[dotted]
-    fallback written
+    fallback written.class == String
     named.path = written.split(".")
 }
 
@@ -116,6 +116,6 @@ func rewrite_a_written_class(
 ) {
     fallback identifier.is_a_class_name and not found.is_called
     var written = written_names[identifier.name]
-    fallback written
+    fallback written.class == String
     identifier.name = written
 }

@@ -111,19 +111,19 @@ func write_a_session_file(path: String, text: String) {
 # ../../../spite_documentation/repl.md#typing-spite-into-a-running-program
 func typed_session(context: HighIntermediaryRepresentation.Building.Context): String {
     var executable = context.build_flags["executable_path"]
-    fallback continues_a_session and executable
+    fallback continues_a_session and executable.class == String
     var stem = executable
     if executable.ends_with(".exe") {
-        var length = executable.length()
+        var length = executable.length
         var sliced_stem = executable.slice(0, length - 4)
-        crash sliced_stem
+        crash sliced_stem.class == String
         stem = sliced_stem
     }
     var session_path: Path? = "{stem}.reload_session"
     crash session_path
     var file = File(session_path)
     var text = file.read_as_string()
-    fallback text
+    fallback text.class == String
     if answers_in_the_server {
         var kept = without_the_line(text)
         return without_new_functions(kept, stem)
@@ -134,31 +134,31 @@ func typed_session(context: HighIntermediaryRepresentation.Building.Context): St
 # ../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
 func without_new_functions(text: String, stem: String): String {
     var running = running_typed_lines(stem)
-    if not running {
+    if running.class != String {
         return text
     }
     var kept = List<String>()
     var written = text.split("\n")
     var index = 0
-    while index < written.count() {
+    while index < written.count {
         var line = written[index]
         index = index + 1
         var block = List<String>()
         if line.starts_with("func\t") {
-            var length = line.length()
+            var length = line.length
             var counted = line.slice(5, length)
-            crash counted
+            crash counted.class == String
             var count: Integer? = counted
-            crash count
+            crash count.class == Integer
             var end = index + count
-            while index < end and index < written.count() {
+            while index < end and index < written.count {
                 var held = written[index]
                 block.append(held)
                 index = index + 1
             }
         }
         var function_text = block.join("\n")
-        if block.is_empty() or running.contains(function_text) {
+        if block.is_empty or running.contains(function_text) {
             kept.append(line)
             block.each(kept.append)
         }
@@ -170,9 +170,9 @@ func without_new_functions(text: String, stem: String): String {
 func running_typed_lines(stem: String): String? {
     var forward = stem.replace("\\", "/")
     var cut = forward.index_of("/.spite/build/")
-    fallback cut
+    fallback cut.class == Integer
     var folder = forward.slice(0, cut)
-    crash folder
+    crash folder.class == String
     var running_path: Path? = "{folder}/.spite/build/spite/typed_lines.spite"
     crash running_path
     var running_file = File(running_path)
@@ -185,16 +185,16 @@ func without_the_line(text: String): String {
     var written = text.split("\n")
     var skipped = 0
     var index = 0
-    while index < written.count() {
+    while index < written.count {
         var line = written[index]
         if skipped > 0 {
             skipped = skipped - 1
         } else if line.starts_with("line\t") {
-            var length = line.length()
+            var length = line.length
             var counted = line.slice(5, length)
-            crash counted
+            crash counted.class == String
             var count: Integer? = counted
-            crash count
+            crash count.class == Integer
             skipped = count
         } else {
             kept.append(line)
@@ -225,12 +225,12 @@ func make_a_folder(path: String) {
 func add_the_port_file(lines: List<String>) {
     lines.append("    var running = Program()")
     lines.append("    var executable = running.executable_path()")
-    lines.append("    crash executable")
+    lines.append("    crash executable.class == String")
     lines.append("    var stem = executable")
     lines.append("    if executable.ends_with(\".exe\") \{")
-    lines.append("        var length = executable.length()")
+    lines.append("        var length = executable.length")
     lines.append("        var sliced = executable.slice(0, length - 4)")
-    lines.append("        crash sliced")
+    lines.append("        crash sliced.class == String")
     lines.append("        stem = sliced")
     lines.append("    }")
     lines.append("    var path = \"\{stem}.repl_port\"")

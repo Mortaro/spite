@@ -14,22 +14,20 @@ func study_the_body() {
     }
     var operation_count = 0
     var path_index = 0
-    while path_index < state.path.count() {
+    while path_index < state.path.count {
         var block_index = state.path[path_index]
-        crash block_index
         var block = state.function.blocks[block_index]
         crash block
         operation_count = operation_count + checks.operation_count(block.instructions)
         var place = 0
-        while place < block.instructions.count() {
+        while place < block.instructions.count {
             var instruction = block.instructions[place]
             state.operands.read(instruction)
             var used = 0
-            while used < state.operands.uses.count() {
+            while used < state.operands.uses.count {
                 var read = state.operands.uses[used]
-                crash read
                 var count = state.body_read[read]
-                crash count
+                crash count.class == Integer
                 state.body_read[read] = count + 1
                 if state.body_defined[read] == 0 {
                     first_reads[read] = true
@@ -37,11 +35,10 @@ func study_the_body() {
                 used = used + 1
             }
             var defined = 0
-            while defined < state.operands.defines.count() {
+            while defined < state.operands.defines.count {
                 var target = state.operands.defines[defined]
-                crash target
                 var defined_count = state.body_defined[target]
-                crash defined_count
+                crash defined_count.class == Integer
                 state.body_defined[target] = defined_count + 1
                 defined = defined + 1
             }
@@ -93,7 +90,7 @@ func note_decimal_sizes(instruction: Compiler.Instruction) {
 func note_a_decimal_size(register: Integer, size: Integer) {
     if not (register < 0 or size == 0) {
         var held = state.decimal_sizes[register]
-        crash held
+        crash held.class == Integer
         if held != 0 and held != size {
             state.failed = true
         }
@@ -103,7 +100,7 @@ func note_a_decimal_size(register: Integer, size: Integer) {
 
 func check_what_leaves() {
     var block_index = 0
-    while block_index < state.function.blocks.count() {
+    while block_index < state.function.blocks.count {
         var outside = state.in_path[block_index] != true and not state.stop_blocks.contains(block_index)
         if outside {
             var block = state.function.blocks[block_index]
@@ -116,9 +113,8 @@ func check_what_leaves() {
 func check_a_reading_outside(instruction: Compiler.Instruction) {
     state.operands.read(instruction)
     var used = 0
-    while used < state.operands.uses.count() {
+    while used < state.operands.uses.count {
         var read = state.operands.uses[used]
-        crash read
         var defined_here = state.body_defined[read] != 0
         var carried = read == state.counter or state.chain_of[read] == read
         if defined_here and not carried {
@@ -131,12 +127,11 @@ func check_a_reading_outside(instruction: Compiler.Instruction) {
 func body_instruction_at(position: Integer): Compiler.Instruction? {
     var seen = 0
     var path_index = 0
-    while path_index < state.path.count() and not state.failed {
+    while path_index < state.path.count and not state.failed {
         var block_index = state.path[path_index]
-        crash block_index
         var block = state.function.blocks[block_index]
         crash block
-        var count = block.instructions.count()
+        var count = block.instructions.count
         if position < seen + count {
             return block.instructions[position - seen]
         }
@@ -213,12 +208,10 @@ func next_reading(register: Integer, from_position: Integer): Integer {
 
 func target_of(instruction: Compiler.Instruction): Integer {
     state.operands.read(instruction)
-    if state.operands.defines.count() != 1 {
+    if state.operands.defines.count != 1 {
         return -1
     }
-    var target = state.operands.defines[0]
-    crash target
-    return target
+    return state.operands.defines[0]
 }
 
 func chain_kind_of(instruction: Compiler.Instruction, chained: Integer, is_checked: Boolean): Integer {

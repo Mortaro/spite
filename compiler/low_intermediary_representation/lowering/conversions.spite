@@ -30,7 +30,7 @@ func lower_conversion(conversion: HighIntermediaryRepresentation.Values.Conversi
     if conversion.kind == 'nullable' {
         return made_nullable(converted, conversion)
     }
-    if conversion.kind == 'into_shape' {
+    if conversion.kind == 'into_shape' or conversion.kind == 'into_union' {
         crash conversion.converted
         var boxed = conversion.converted.value_type
         if conversion.value_type.is_nullable and boxed.is_nullable {
@@ -208,7 +208,7 @@ func missing_words_of(shown: String): String {
     if shown.ends_with("]") {
         return "spite: '{shown}' is outside its list: a bound proves only the top of an index, and this one is below 0 or the list changed, {place}\n"
     }
-    if shown.is_empty() {
+    if shown.is_empty {
         return "spite: a value proven present answered nothing, {place}\n"
     }
     return "spite: '{shown}' was proven present, but reading it again answered nothing, since what it reads changed after the check, {place}\n"
@@ -225,7 +225,7 @@ func lower_symbol_from_text(read: HighIntermediaryRepresentation.Values.EnumFrom
     lowering.emit(cleared)
     var after = lowering.new_block()
     var index = 0
-    while index < read.enumeration.values.count() {
+    while index < read.enumeration.values.count {
         var name = read.enumeration.values[index]
         var value_type = Model.Type('object', "String")
         var named = HighIntermediaryRepresentation.Values.TextConstant(name, value_type, false)
@@ -272,10 +272,10 @@ func lower_enum_from_text(read: HighIntermediaryRepresentation.Values.EnumFromTe
     lowering.emit(cleared)
     var after = lowering.new_block()
     var index = 0
-    while index < read.enumeration.values.count() {
+    while index < read.enumeration.values.count {
         var name = read.enumeration.values[index]
         var number = read.enumeration.numbers[index]
-        crash number
+        crash number.class == Long
         var value_type = Model.Type('object', "String")
         var named = HighIntermediaryRepresentation.Values.TextConstant(name, value_type, false)
         var lowered_name = values.lower_text(named)
@@ -321,10 +321,10 @@ func enum_text_of(number: Integer, enumeration: Model.EnumModel, string_type: Mo
     var target = lowering.new_register()
     var after = lowering.new_block()
     var index = 0
-    while index < enumeration.values.count() {
+    while index < enumeration.values.count {
         var name = enumeration.values[index]
         var value = enumeration.numbers[index]
-        crash value
+        crash value.class == Long
         var wanted = lowering.constant(value)
         var matches = lowering.new_register()
         var compared = LowIntermediaryRepresentation.Instructions.Compare(matches, 'equal', number, wanted, true)
@@ -527,7 +527,7 @@ func filled_members(call: HighIntermediaryRepresentation.Values.ShapeCall): List
     var filled = List<String>()
     var fillers = state.layout.program.fillers_of(call.shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         filled.append("{filler.name}.{call.member.name}")
         filled.append("{filler.name}.get_{call.member.name}")
@@ -550,7 +550,7 @@ func lower_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall): Lo
     calls.add_arguments(arguments, call.arguments, filled)
     var target = -1
     var presence = -1
-    if not call.value_type.is_nothing() {
+    if not call.value_type.is_nothing {
         target = lowering.new_register()
     }
     if lowering.travels_as_two_words(call.value_type) {
@@ -581,9 +581,9 @@ func call_the_fillers(
     var loaded = LowIntermediaryRepresentation.Instructions.Load(class_id, receiver, 0, 'bits_64', true, "", false)
     lowering.emit(loaded)
     var after = lowering.new_block()
-    var fillers = state.layout.program.fillers_of(call.shape.key)
+    var fillers = state.layout.reached_fillers(call.shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         call_a_filler(call, filler, receiver, class_id, arguments, target, presence, after)
         index = index + 1
@@ -611,7 +611,7 @@ func is_a_shared_copy(call: HighIntermediaryRepresentation.Values.ShapeCall, fil
 }
 
 func shared_reading_filler(call: HighIntermediaryRepresentation.Values.ShapeCall): Model.Type? {
-    fallback call.arguments.is_empty() and not call.member.is_a_function_member
+    fallback call.arguments.is_empty and not call.member.is_a_function_member
     fallback not boxes_a_filling_attribute(call)
     return shared_filler(call.shape.key, call.member.name)
 }
@@ -620,7 +620,7 @@ func shared_filler(shape_key: String, member: String): Model.Type? {
     var shared = state.layout.shared_offset_of(shape_key, member)
     fallback shared >= 0
     var fillers = state.layout.program.fillers_of(shape_key)
-    return fillers.first()
+    return fillers.first
 }
 
 func call_a_filler(
@@ -655,6 +655,11 @@ func call_a_filler(
         counting.retain_counted(receiver, call.value_type)
         var shared = LowIntermediaryRepresentation.Instructions.Copy(target, receiver)
         lowering.emit(shared)
+        lowering.jump_to(after)
+        lowering.switch_to(next)
+        return
+    }
+    if walks_nothing(filler, target) {
         lowering.jump_to(after)
         lowering.switch_to(next)
         return
@@ -698,7 +703,7 @@ func call_a_filler(
     var passed = List<Integer>()
     passed.append(own)
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
         passed.append(argument)
         index = index + 1
@@ -725,6 +730,12 @@ func call_a_filler(
     lowering.switch_to(next)
 }
 
+# ../../../../spite_documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
+func walks_nothing(filler: Model.Type, target: Integer): Boolean {
+    var holds_only_its_text = filler.kind == 'enumeration' or filler.is_a_walked_name
+    return holds_only_its_text and target < 0
+}
+
 # ../../../../spite_documentation/functions_and_operators.md#every-class-has-equals
 func compare_a_held_class(
     filler: Model.Type,
@@ -735,7 +746,7 @@ func compare_a_held_class(
 ) {
     var lowering = FunctionLowering(state)
     var other = arguments[0]
-    crash other
+    crash other.class == Integer
     var filler_key = state.layout.box_key_of(filler)
     var wanted = state.layout.class_id_of(filler_key)
     var wanted_register = lowering.constant(wanted)
@@ -781,7 +792,7 @@ func compare_a_held_class(
         lowering.emit(their_unboxed)
     }
     var equals_key = held_equals_key(filler)
-    if equals_key.is_empty() {
+    if equals_key.is_empty {
         var same_value = LowIntermediaryRepresentation.Instructions.Compare(target, 'equal', own, theirs, true)
         lowering.emit(same_value)
         lowering.jump_to(after)
@@ -810,9 +821,9 @@ func held_equals_key(filler: Model.Type): String {
 
 func enum_model_of(enum_key: String): Model.EnumModel {
     var parts = enum_key.split(".")
-    var last = parts.count() - 1
+    var last = parts.count - 1
     var simple = parts[last]
-    crash simple
+    crash simple.class == String
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = state.layout.program.class_named(owner_key)
@@ -832,7 +843,7 @@ func check_own_class_arguments(
     var filling = model.function_named(call.member.name)
     fallback filling
     var index = 0
-    while index < filling.parameters.count() and index < arguments.count() {
+    while index < filling.parameters.count and index < arguments.count {
         var parameter = filling.parameters[index]
         var wanted = call.member.parameters[index]
         var argument = arguments[index]
@@ -863,7 +874,7 @@ func check_an_own_class(
     lowering.emit(loaded)
     var fillers = state.layout.program.fillers_of(call.shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var other = fillers[index]
         if other.name != model.key {
             stop_on_another_class(call, model, other, argument_class)
@@ -904,7 +915,7 @@ func stop_on_another_class(
     var own_article = article_of(model.shown)
     var other_article = article_of(other_shown)
     var written = call.shown
-    if written.is_empty() {
+    if written.is_empty {
         written = "{call.shape.name}.{call.member.name}"
     }
     var label = lowering.text_label(
@@ -921,7 +932,7 @@ func fills_with_an_attribute(call: HighIntermediaryRepresentation.Values.ShapeCa
         return call.member.is_an_attribute
     }
     if model.attribute_named(call.member.name) and not call.member.is_a_function_member {
-        return call.member.is_an_attribute or call.arguments.is_empty()
+        return call.member.is_an_attribute or call.arguments.is_empty
     }
     return false
 }
@@ -964,7 +975,7 @@ func is_boxed_when_read(held: Model.Type, read: Model.Type): Boolean {
 func boxes_a_filling_attribute(call: HighIntermediaryRepresentation.Values.ShapeCall): Boolean {
     var fillers = state.layout.program.fillers_of(call.shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         var model = state.layout.program.class_named(filler.name)
         if model {
@@ -978,13 +989,10 @@ func boxes_a_filling_attribute(call: HighIntermediaryRepresentation.Values.Shape
     return false
 }
 
-# ../../../../spite_documentation/json.md#every-type-answers-to_json
+# ../../../../spite_documentation/standard_library.md#console
 func quoted_as_the_member_asks(named: Lowered, member_name: String): Lowered {
     if member_name == "to_debug" {
         return quoted_enum_text(named, "'")
-    }
-    if member_name == "to_json" {
-        return quoted_enum_text(named, "\"")
     }
     return named
 }
@@ -1258,8 +1266,8 @@ func low_bound_bits(smallest: String): Long {
 
 func decimal_bits_of(bound: String): Long {
     var read: Double? = bound
-    crash read
-    return read.bits()
+    crash read.class == Double
+    return read.bits
 }
 
 func double_bits_of_power(bits: Integer): Long {
@@ -1344,7 +1352,7 @@ func check_the_range(value: Integer, given: Model.Type, wanted: Model.Type) {
     var meanings = Meanings()
     var bounds = meanings.range_bounds(given, wanted)
     var index = 0
-    while index < bounds.count() {
+    while index < bounds.count {
         var bound = bounds[index]
         stop_unless(value, bound.comparison, bound.limit, bound.compares_signed, message, given_scalar.is_signed)
         index = index + 1
@@ -1432,7 +1440,7 @@ func fits_the_range(value: Integer, given: Model.Type, wanted: Model.Type): Inte
     var meanings = Meanings()
     var bounds = meanings.range_bounds(given, wanted)
     var index = 0
-    while index < bounds.count() {
+    while index < bounds.count {
         var bound = bounds[index]
         var inside = compared_to(value, bound.comparison, bound.limit, bound.compares_signed)
         presence = unchecked_bits(presence, 'bits_and', inside, false)

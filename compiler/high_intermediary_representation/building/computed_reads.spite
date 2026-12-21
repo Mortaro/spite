@@ -1,0 +1,273 @@
+# ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+
+var writer = Fixes()
+
+var no_folders = Mapping.FolderMap()
+var table = Symbols.SymbolTable(no_folders)
+var library = Mapping.LibraryFile()
+var trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
+var calls = Dictionary<String, List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>>()
+var call_paths = Dictionary<String, List<String>>()
+var declarations = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>>()
+var named_in_files = Dictionary<String, Boolean>()
+var tags = Dictionary<String, Boolean>()
+var named_texts = Dictionary<String, Boolean>()
+var class_functions = Dictionary<String, List<Model.FunctionModel>>()
+var function_attributes = Dictionary<String, Boolean>()
+var taken_keys = Dictionary<String, Boolean>()
+var wrapped_keys = Dictionary<String, Boolean>()
+var reading_path = ""
+
+func ComputedReads(starting_table: Symbols.SymbolTable) {
+    table = starting_table
+    var paths = table.files.keys
+    paths.each(read_a_file)
+}
+
+# ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func read_the_program(context: Context, built: List<HighIntermediaryRepresentation.HighFunction>) {
+    context.program.order.each(read_a_class)
+    var index = 0
+    while index < context.taken_functions.count {
+        var taken = context.taken_functions[index]
+        var taken_key = taken.key()
+        taken_keys[taken_key] = true
+        index = index + 1
+    }
+    index = 0
+    while index < built.count {
+        var high = built[index]
+        if high.function.wrapping {
+            var wrapped_key = high.function.wrapping.wrapped.key()
+            wrapped_keys[wrapped_key] = true
+        }
+        index = index + 1
+    }
+}
+
+func read_a_class(model: Model.ClassModel) {
+    model.declared_functions.each(note_a_class_function)
+    model.declared_attributes.each(note_an_attribute)
+}
+
+func note_a_class_function(function: Model.FunctionModel) {
+    fallback function.parameters.is_empty
+    if class_functions[function.name].class != List<Compiler.Model.FunctionModel> {
+        class_functions[function.name] = List<Model.FunctionModel>()
+    }
+    var known = class_functions[function.name]
+    crash known.class == List<Compiler.Model.FunctionModel>
+    known.append(function)
+}
+
+func note_an_attribute(attribute: Model.AttributeModel) {
+    if attribute.attribute_type.kind == 'function' {
+        function_attributes[attribute.name] = true
+    }
+}
+
+# ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func functions_named(name: String): List<Model.FunctionModel> {
+    var known = class_functions[name]
+    if known.class == List<Compiler.Model.FunctionModel> {
+        return known
+    }
+    return List<Model.FunctionModel>()
+}
+
+func is_a_function_attribute(name: String): Boolean {
+    return function_attributes.contains(name)
+}
+
+func is_taken(key: String): Boolean {
+    return taken_keys.contains(key)
+}
+
+func is_wrapped(key: String): Boolean {
+    return wrapped_keys.contains(key)
+}
+
+# ../../../../spite_documentation/markup.md#how-it-is-written
+func read_a_file(path: String) {
+    fallback table.may_write_a_later_fix(path) and not library.holds(path)
+    var built = table.files[path]
+    fallback built
+    var tree = built
+    if table.holds_markup(path) {
+        var written = writer.tree_as_written(built)
+        fallback written
+        tree = written
+    }
+    trees[path] = tree
+    reading_path = path
+    var walk = AbstractSyntaxTree.Walk(tree)
+    read_a_walk(walk)
+}
+
+func read_a_walk(walk: AbstractSyntaxTree.Walk) {
+    walk.function_declarations.each(note_a_declaration)
+    walk.expressions.each(note_an_expression)
+    walk.statements.each(note_a_statement)
+}
+
+func note_a_declaration(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    declaration.parameters.each(note_a_parameter)
+    fallback declaration.parameters.is_empty
+    if declarations[declaration.name].class != List<Compiler.AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration> {
+        declarations[declaration.name] = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+    }
+    var known = declarations[declaration.name]
+    crash known.class == List<Compiler.AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>
+    known.append(declaration)
+}
+
+func note_a_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
+    named_in_files["{reading_path}|{parameter.name}"] = true
+}
+
+func note_an_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var expression = found.expression
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        note_a_call(expression)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and not found.is_called {
+        named_in_files["{reading_path}|{expression.name}"] = true
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        note_a_literal(expression)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
+        note_a_text(expression)
+    }
+}
+
+# ../../../../spite_documentation/reflection.md#a-class-and-an-instance-of-it
+func note_a_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression) {
+    if literal.kind == 'symbol_literal' {
+        named_texts[literal.text] = true
+    }
+}
+
+# ../../../../spite_documentation/reflection.md#a-class-and-an-instance-of-it
+func note_a_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral) {
+    fallback text.pieces.count == 1
+    var only = text.pieces[0]
+    fallback not only.hole
+    named_texts[only.text] = true
+}
+
+# ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func note_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    fallback call.arguments.is_empty and call.generic_arguments.is_empty
+    var name = called_name(call.callee)
+    fallback not name.is_empty
+    if calls[name].class != List<Compiler.AbstractSyntaxTree.Shapes.Expressions.CallExpression> {
+        calls[name] = List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>()
+        call_paths[name] = List<String>()
+    }
+    var known = calls[name]
+    var known_paths = call_paths[name]
+    crash known.class == List<Compiler.AbstractSyntaxTree.Shapes.Expressions.CallExpression> and known_paths.class == List<String>
+    known.append(call)
+    known_paths.append(reading_path)
+}
+
+func called_name(callee: Compiler.Expression?): String {
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return callee.name
+    }
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return callee.name
+    }
+    return ""
+}
+
+func note_a_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        named_in_files["{reading_path}|{statement.name}"] = true
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
+        read_the_markup_of(statement)
+    }
+}
+
+func read_the_markup_of(statement: AbstractSyntaxTree.Shapes.Statements.ExpressionStatement) {
+    fallback statement.markup
+    read_an_element(statement.markup)
+}
+
+# ../../../../spite_documentation/markup.md#a-lowercase-tag-calls-a-function
+func read_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element) {
+    tags[element.tag] = true
+    var index = 0
+    while index < element.written_attributes.count {
+        var attribute = element.written_attributes[index]
+        read_an_expression(attribute.value)
+        index = index + 1
+    }
+    index = 0
+    while index < element.children.count {
+        var child = element.children[index]
+        read_a_child(child)
+        index = index + 1
+    }
+}
+
+func read_a_child(child: AbstractSyntaxTree.Shapes.Markup.Child) {
+    if child.element {
+        read_an_element(child.element)
+    }
+    read_an_expression(child.expression)
+    fallback child.statement
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_statement(child.statement)
+    read_a_walk(walk)
+}
+
+func read_an_expression(expression: Compiler.Expression?) {
+    fallback expression
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_expression(expression)
+    read_a_walk(walk)
+}
+
+# ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+func is_named_in(path: String, name: String): Boolean {
+    return named_in_files.contains("{path}|{name}")
+}
+
+func is_a_tag(name: String): Boolean {
+    return tags.contains(name)
+}
+
+# ../../../../spite_documentation/reflection.md#a-class-and-an-instance-of-it
+func is_named_in_a_text(name: String): Boolean {
+    return named_texts.contains(name)
+}
+
+func declarations_named(name: String): List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration> {
+    var known = declarations[name]
+    if known.class == List<Compiler.AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration> {
+        return known
+    }
+    return List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+}
+
+func calls_named(name: String): List<AbstractSyntaxTree.Shapes.Expressions.CallExpression> {
+    var known = calls[name]
+    if known.class == List<Compiler.AbstractSyntaxTree.Shapes.Expressions.CallExpression> {
+        return known
+    }
+    return List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>()
+}
+
+func call_paths_named(name: String): List<String> {
+    var known = call_paths[name]
+    if known.class == List<String> {
+        return known
+    }
+    return List<String>()
+}

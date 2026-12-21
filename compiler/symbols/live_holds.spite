@@ -27,17 +27,17 @@ func hold(
     falls_back = false
     var locals = List<String>()
     var index = 0
-    while index < roots.count() {
+    while index < roots.count {
         var root = roots[index]
         var local = local_of(root)
-        if not local.is_empty() and not locals.contains(local) {
+        if not local.is_empty and not locals.contains(local) {
             locals.append(local)
         }
         index = index + 1
     }
     var held_any = false
     index = 0
-    while index < locals.count() {
+    while index < locals.count {
         var local = locals[index]
         if hold_a_local(reader, generated, piece, local, roots, members, lines) {
             held_any = true
@@ -67,10 +67,10 @@ func run_on_every_write(
     lines.append("    _live_{piece}()")
     lines.append("}")
     var index = 0
-    while index < reader.live_attributes.count() {
+    while index < reader.live_attributes.count {
         var name = reader.live_attributes[index]
         var written = reader.live_attribute_types[index]
-        crash written
+        crash written.class == String
         var setter = generated.setter_of(name)
         if not watches.call_at_the_end(reader, generated, setter, call) {
             lines.append("")
@@ -86,15 +86,15 @@ func run_on_every_write(
 # ../../../spite_documentation/markup.md#a-local-is-followed-by-what-it-holds
 func local_of(root: String): String {
     fallback root.starts_with("%")
-    var length = root.length()
+    var length = root.length
     var text = root.slice(1, length)
-    crash text
+    crash text.class == String
     var dot = text.index_of(".")
-    if not dot {
+    if dot.class != Integer {
         return text
     }
     var local = text.slice(0, dot)
-    crash local
+    crash local.class == String
     return local
 }
 
@@ -109,21 +109,21 @@ func hold_a_local(
     lines: List<String>,
 ): Boolean {
     var colon = local.index_of(":")
-    crash colon
-    var length = local.length()
+    crash colon.class == Integer
+    var length = local.length
     var function_name = local.slice(0, colon)
     var name = local.slice(colon + 1, length)
-    crash function_name
-    crash name
+    crash function_name.class == String
+    crash name.class == String
     var function = function_holding(reader, function_name, name, piece)
     found_type = ""
     found_in = null
     typing = 0
     type_a_name(reader, function, name)
     var holder = hold_a_path(reader, generated, piece, "%{local}", name, found_type, found_in, roots, members, lines)
-    fallback not holder.is_empty()
+    fallback not holder.is_empty
     var call = "{holder}({name})"
-    if function_name.is_empty() {
+    if function_name.is_empty {
         var class_name = reader.class_name()
         hold_in(reader, generated, class_name, name, call)
         hold_in(reader, generated, "_live_assemble", name, call)
@@ -150,13 +150,13 @@ func function_holding(
     name: String,
     piece: String,
 ): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
-    if not function_name.is_empty() {
+    if not function_name.is_empty {
         return function_named(reader, function_name)
     }
     var class_name = reader.class_name()
     var places = [class_name, "_live_assemble", "_live_in_{piece}", "_live_{piece}"]
     var index = 0
-    while index < places.count() {
+    while index < places.count {
         var place = places[index]
         var function = function_named(reader, place)
         if function and declaration_in(function.body, name) {
@@ -172,7 +172,7 @@ func function_named(
     function_name: String,
 ): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
     var index = 0
-    while index < reader.declarations.count() {
+    while index < reader.declarations.count {
         var declaration = reader.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == function_name {
             return declaration
@@ -184,7 +184,7 @@ func function_named(
 
 func is_a_parameter(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if parameter.name == name {
             return true
@@ -208,7 +208,7 @@ func hold_a_path(
     lines: List<String>,
 ): String {
     var written = watches.bare(written_type)
-    if written.is_empty() or not where {
+    if written.is_empty or not where {
         watches.tell(reader, shown, "")
         falls_back = true
         return ""
@@ -225,17 +225,17 @@ func hold_a_path(
     var names = watches.names_read(tree, root, roots, members)
     var children = List<String>()
     var index = 0
-    while index < roots.count() {
+    while index < roots.count {
         var other = roots[index]
         var next = next_member(root, other)
-        if not next.is_empty() and not children.contains(next) {
+        if not next.is_empty and not children.contains(next) {
             children.append(next)
         }
         index = index + 1
     }
     var calls = List<String>()
     index = 0
-    while index < children.count() {
+    while index < children.count {
         var child = children[index]
         var child_type = watches.attribute_type(tree, child)
         var child_holder = hold_a_path(
@@ -250,20 +250,20 @@ func hold_a_path(
             members,
             lines,
         )
-        if not child_holder.is_empty() {
+        if not child_holder.is_empty {
             calls.append("    {child_holder}(held.{child})")
         }
         index = index + 1
     }
-    fallback not names.is_empty() or not calls.is_empty()
-    if not names.is_empty() {
+    fallback not names.is_empty or not calls.is_empty
+    if not names.is_empty {
         watches.prepare(tree, names)
         names.each(add_heard)
     }
     var qualified = watches.qualified_of(written, where)
     var holder = add_a_holder(piece, qualified, lines)
     var unwatch = ""
-    if not names.is_empty() {
+    if not names.is_empty {
         lines.append("    held.jsx_watch_writes(_live_held_heard_{piece})")
         unwatch = "jsx_unwatch_writes(_live_held_heard_{piece})"
     }
@@ -282,10 +282,10 @@ func add_heard(name: String) {
 # ../../../spite_documentation/markup.md#a-local-is-followed-by-what-it-holds
 func next_member(root: String, other: String): String {
     fallback other.starts_with("{root}.")
-    var start = root.length() + 1
-    var length = other.length()
+    var start = root.length + 1
+    var length = other.length
     var rest = other.slice(start, length)
-    crash rest
+    crash rest.class == String
     fallback not rest.contains(".")
     return rest
 }
@@ -300,9 +300,9 @@ func add_a_holder(piece: String, qualified: String, lines: List<String>): Intege
     lines.append("")
     lines.append("func _live_hold_{piece}_{holder}(held: {qualified}?) \{")
     lines.append("    fallback _live_reading_{piece} > 0")
-    lines.append("    fallback held")
+    lines.append("    fallback held.class == {qualified}")
     lines.append("    var index = 0")
-    lines.append("    while index < {holding}.count() \{")
+    lines.append("    while index < {holding}.count \{")
     lines.append("        var holding = {holding}[index]")
     lines.append("        fallback holding !== held")
     lines.append("        index = index + 1")
@@ -313,9 +313,9 @@ func add_a_holder(piece: String, qualified: String, lines: List<String>): Intege
 
 func add_a_letting_go(piece: String, holder: Integer, unwatch: String) {
     var holding = "_live_holding_{piece}_{holder}"
-    if not unwatch.is_empty() {
+    if not unwatch.is_empty {
         letting.append("    var index_{holder} = 0")
-        letting.append("    while index_{holder} < {holding}.count() \{")
+        letting.append("    while index_{holder} < {holding}.count \{")
         letting.append("        var holding_{holder} = {holding}[index_{holder}]")
         letting.append("        holding_{holder}.{unwatch}")
         letting.append("        index_{holder} = index_{holder} + 1")
@@ -344,10 +344,10 @@ func add_the_letting_go(piece: String, lines: List<String>) {
 
 # ../../../spite_documentation/markup.md#a-local-is-followed-by-what-it-holds
 func add_the_hearing(piece: String, lines: List<String>) {
-    fallback not heard_here.is_empty()
+    fallback not heard_here.is_empty
     var asked = List<String>()
     var index = 0
-    while index < heard_here.count() {
+    while index < heard_here.count {
         var name = heard_here[index]
         asked.append("written == \"{name}\"")
         index = index + 1
@@ -408,7 +408,7 @@ func parameter_named(
     name: String,
 ): AbstractSyntaxTree.Shapes.Declarations.Parameter? {
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if parameter.name == name {
             return parameter
@@ -425,7 +425,7 @@ func declaration_in(
 ): AbstractSyntaxTree.Shapes.Statements.VariableStatement? {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         var found = declaration_in_a_statement(statement, name)
         if found {
@@ -458,7 +458,7 @@ func declaration_in_a_statement(
     }
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         var found = declaration_in(switch_case.body, name)
         if found {
@@ -501,7 +501,7 @@ func type_a_member(name: String) {
     var where = found_in
     found_type = ""
     found_in = null
-    fallback where and not outer.is_empty()
+    fallback where and not outer.is_empty
     var tree = watches.class_tree_of(outer, where)
     fallback tree
     found_type = watches.attribute_type(tree, name)
@@ -512,15 +512,15 @@ func type_an_entry() {
     var outer = watches.bare(found_type)
     found_type = ""
     var item = watches.item_of(outer, "List<")
-    if not item.is_empty() {
+    if not item.is_empty {
         found_type = "{item}?"
         return
     }
     var pair = watches.item_of(outer, "Dictionary<")
-    fallback not pair.is_empty()
+    fallback not pair.is_empty
     var parts = pair.split(", ")
-    var last = parts.last()
-    crash last
+    var last = parts.last
+    crash last.class == String
     found_type = "{last}?"
 }
 
@@ -549,7 +549,7 @@ func type_a_call(
     var where = found_in
     found_type = ""
     found_in = null
-    fallback where and not outer.is_empty()
+    fallback where and not outer.is_empty
     var tree = watches.class_tree_of(outer, where)
     fallback tree
     type_an_answer(tree, callee.name)
@@ -588,7 +588,7 @@ func hold_after(
     fallback block
     var kept = List<Compiler.WrittenStatement>()
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         kept.append(statement)
         var line = line_giving(statement, name)
@@ -635,7 +635,7 @@ func hold_inside(
     }
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         hold_after(generated, switch_case.body, name, call)
         index = index + 1
@@ -664,14 +664,13 @@ func run_apart(
     fallback function and function.body
     var text = "func _live_body_{piece}() \{\n    _live_stop_{piece}()\n}"
     var made = generated.parsed_declarations(text, function.line)
-    var first = made.first()
-    crash first and first.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and first.body
-    first.body.statements = function.body.statements
-    generated.add_a_declaration(first)
+    crash made.first and made.first.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and made.first.body
+    made.first.body.statements = function.body.statements
+    generated.add_a_declaration(made.first)
     var running = List<Compiler.WrittenStatement>()
     var calls = ["_live_let_go_{piece}()", "_live_start_{piece}()", "_live_body_{piece}()", "_live_stop_{piece}()"]
     var index = 0
-    while index < calls.count() {
+    while index < calls.count {
         var call = calls[index]
         var statement = statement_of(generated, call, function.line)
         running.append(statement)
@@ -692,17 +691,17 @@ func count_around(
     var body = function.body
     var place = 0
     var first = true
-    while first and place < body.statements.count() {
+    while first and place < body.statements.count {
         var statement = body.statements[place]
         first = stands_first(statement)
         if first {
             place = place + 1
         }
     }
-    var index = starting.count() - 1
+    var index = starting.count - 1
     while index >= 0 {
         var text = starting[index]
-        crash text
+        crash text.class == String
         var started = statement_of(generated, text, function.line)
         body.statements.insert(place, started)
         index = index - 1

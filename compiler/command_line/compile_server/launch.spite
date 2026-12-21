@@ -43,7 +43,7 @@ func starts_through_a_server(): Boolean {
     }
     if is_a_file(ready_path) {
         var said = text_of(said_path)
-        if not said.is_empty() {
+        if not said.is_empty {
             console.error(said)
         }
         wrote_the_start = true
@@ -61,7 +61,7 @@ func start_the_batch(writes_the_start: Boolean) {
     var id: String = since
     started_id = id
     var compiler = program.executable_path()
-    crash compiler
+    crash compiler.class == String
     var compiler_path = compiler.replace("\\", "/")
     var executable = command_line.executable_path().replace("\\", "/")
     var folder = command_line.program_folder.replace("\\", "/")
@@ -106,8 +106,8 @@ func text_of(path: String): String {
     var file = File(file_path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text
-    return text.trim()
+    fallback text.class == String
+    return text.trimmed
 }
 
 # ../../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
@@ -128,17 +128,17 @@ func start_hidden(file: String, arguments: String) {
     ]
     var starting = Process("cmd.exe", passed)
     var started = starting.run_attached()
-    crash started
+    crash started.class == Integer
 }
 
 func arguments_text(): String {
     var words = List<String>()
-    var names = command_line.flags.keys()
+    var names = command_line.flags.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var value = command_line.flags[name]
-        crash value
+        crash value.class == String
         var is_left_out = name == "program" or environment.is_left_out_of_a_reload(name)
         if not is_left_out {
             var flag = name.replace("_", "-")
@@ -170,12 +170,12 @@ func is_not_the_build_flag(word: String): Boolean {
 # ../../../HOT_RELOAD.md#a-full-answer-is-compiled-by-the-server
 func argument_words(): List<String> {
     var words = List<String>()
-    var names = command_line.flags.keys()
+    var names = command_line.flags.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var value = command_line.flags[name]
-        crash value
+        crash value.class == String
         var is_left_out = name == "program" or environment.is_left_out_of_a_reload(name)
         if not is_left_out {
             var flag = name.replace("_", "-")
@@ -194,7 +194,7 @@ func argument_words(): List<String> {
 
 # ../../../HOT_RELOAD.md#a-compile-server-translates-a-changed-body-alone
 func stop() {
-    if not started_id.is_empty() {
+    if not started_id.is_empty {
         if wrote_the_start {
             tell_the_server_it_ended()
             return
@@ -210,7 +210,7 @@ func stop() {
 func takes_a_resting_server(): Boolean {
     var told = port_text()
     var parts = told.split(" ")
-    fallback parts.count() == 2
+    fallback parts.count == 2
     var id = parts[1]
     var kept_build = KeptBuild(command_line)
     var mark = kept_build.mark()
@@ -230,10 +230,10 @@ func tell_the_server_it_ended() {
     write_a_file(asked_path, "ended")
     var told = port_text()
     var parts = told.split(" ")
-    fallback parts.count() == 2 and parts[1] == started_id
+    fallback parts.count == 2 and parts[1] == started_id
     var port_part = parts[0]
     var port: Integer? = port_part
-    fallback port
+    fallback port.class == Integer
     var socket = Tcp.Client()
     if socket.connect_locally(port) and socket.write_line("ended id={started_id}") {
         socket.close()
@@ -244,7 +244,7 @@ func tell_the_server_it_ended() {
 func wait_for_a_busy_server() {
     var told = port_text()
     var parts = told.split(" ")
-    fallback parts.count() == 2
+    fallback parts.count == 2
     var id = parts[1]
     var answer = asked_the_server("settled id={id}")
     fallback answer == "settled"
@@ -262,10 +262,10 @@ func rests_after_its_program(): Boolean {
 func asked_the_server(line: String): String {
     var told = port_text()
     var parts = told.split(" ")
-    fallback parts.count() == 2
+    fallback parts.count == 2
     var port_part = parts[0]
     var port: Integer? = port_part
-    fallback port
+    fallback port.class == Integer
     var socket = Tcp.Client()
     fallback socket.connect_locally(port)
     var answer: String? = null
@@ -273,21 +273,21 @@ func asked_the_server(line: String): String {
         answer = socket.read_line()
     }
     socket.close()
-    fallback answer
-    return answer.trim()
+    fallback answer.class == String
+    return answer.trimmed
 }
 
 func stop_a_listening_server() {
     var told = port_text()
-    fallback not told.is_empty()
+    fallback not told.is_empty
     var parts = told.split(" ")
-    fallback parts.count() == 2
+    fallback parts.count == 2
     var port_part = parts[0]
     var id = parts[1]
     var stop_path = stop_path_of(id)
     write_a_file(stop_path, id)
     var port: Integer? = port_part
-    fallback port
+    fallback port.class == Integer
     var socket = Tcp.Client()
     if socket.connect_locally(port) and socket.write_line("stop") {
         socket.close()
@@ -302,8 +302,8 @@ func port_text(): String {
     var file = File(path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text
-    return text.trim()
+    fallback text.class == String
+    return text.trimmed
 }
 
 func is_stopped(id: String): Boolean {
@@ -412,7 +412,7 @@ func watch_the_program_for(id: String) {
     var known = ""
     if watcher.exists() {
         var text = watcher.read_as_string()
-        if text {
+        if text.class == String {
             known = text
         }
     }

@@ -20,10 +20,10 @@ func check() {
     var outer_function = context.current_function
     var outer_line = context.line
     var table = context.resolver.state.symbols
-    var trees = table.files.values()
+    var trees = table.files.values
     var library = Mapping.LibraryFile()
     var index = 0
-    while index < trees.count() {
+    while index < trees.count {
         var tree = trees[index]
         var is_the_programs = not library.holds(tree.path) and not library.is_written_by_the_compiler(tree.path)
         if is_the_programs {
@@ -38,13 +38,13 @@ func check() {
 
 func note_the_models() {
     var index = 0
-    while index < context.program.order.count() {
+    while index < context.program.order.count {
         var model = context.program.order[index]
         var path = model.file.path
-        if not models.contains(path) or model.bound_types.is_empty() {
+        if not models.contains(path) or model.bound_types.is_empty {
             models[path] = model
         }
-        if not model.bound_types.is_empty() {
+        if not model.bound_types.is_empty {
             note_a_copy(path, model)
         }
         index = index + 1
@@ -53,7 +53,7 @@ func note_the_models() {
 
 func note_a_copy(path: String, model: Model.ClassModel) {
     var noted = copies[path]
-    if noted {
+    if noted.class == List<Compiler.Model.ClassModel> {
         noted.append(model)
         return
     }
@@ -66,7 +66,7 @@ func check_a_file(tree: AbstractSyntaxTree.Shapes.SourceFile) {
     var model = model_of(tree)
     context.current_class = model
     var index = 0
-    while index < tree.declarations.count() {
+    while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
             check_a_function(model, declaration)
@@ -111,7 +111,7 @@ func check_a_function(
 func check_a_block(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         check_a_statement(statement)
         index = index + 1
@@ -143,7 +143,7 @@ func check_a_loop(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement
 func check_a_switch(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement) {
     ask_within(statement.value)
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var written_case = statement.cases[index]
         check_a_block(written_case.body)
         index = index + 1
@@ -204,7 +204,7 @@ func checked_a_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
         return binary
     }
     var answer = rule.check_an_unbuilt_class_test(context, binary, member)
-    if answer.is_fixable() {
+    if answer.is_fixable {
         var fixing = Fixes.AfterBuilding.EveryFix()
         return fixing.fixed_an_unbuilt_type_test(context, binary)
     }
@@ -236,7 +236,7 @@ func ask_in(written: Compiler.Expression) {
 
 func ask_in_the_holes(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral) {
     var index = 0
-    while index < text.pieces.count() {
+    while index < text.pieces.count {
         var piece = text.pieces[index]
         ask_within(piece.hole)
         index = index + 1
@@ -279,14 +279,14 @@ func type_compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpressio
     fallback compares and asks_a_class(binary.left)
     fallback not context.was_built(binary)
     var path = values.tested_class_path_of(binary.right)
-    fallback not path.is_empty()
+    fallback not path.is_empty
     var first = path[0]
     if first.starts_with("$") {
-        fallback path.count() == 1
+        fallback path.count == 1
         return bound_somewhere(first)
     }
     var arguments = values.type_arguments_of(binary.right)
-    fallback arguments.is_empty()
+    fallback arguments.is_empty
     var found = context.resolver.types.declared_type_in(path, context.current_class)
     fallback found
     fallback found.kind == 'shape' or found.kind == 'union'
@@ -299,16 +299,16 @@ func asks_a_class(left: Compiler.Expression?): Boolean {
     }
     var operators = Operators(context, values)
     var codegen_path = operators.codegen_path_of(left)
-    return not codegen_path.is_empty()
+    return not codegen_path.is_empty
 }
 
 # ../../../../spite_documentation/control_flow.md#a-comparison-no-copy-builds
 func bound_somewhere(name: String): Model.Type? {
     var path = context.current_class.file.path
     var noted = copies[path]
-    fallback noted
+    fallback noted.class == List<Compiler.Model.ClassModel>
     var index = 0
-    while index < noted.count() {
+    while index < noted.count {
         var made = noted[index]
         var bound = made.bound_types[name]
         if bound and is_a_type(bound) {

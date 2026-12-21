@@ -28,7 +28,7 @@ func fix_a_declaration(declaration: Compiler.Declaration) {
 
 func fix_an_enum(declaration: AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration) {
     var answer = values_rule.check_a_repeated_value(declaration, file.path)
-    while answer.is_fixable() {
+    while answer.is_fixable {
         var index = values_rule.repeated_value_index(declaration)
         var value = declaration.values[index]
         crash value
@@ -40,14 +40,14 @@ func fix_an_enum(declaration: AbstractSyntaxTree.Shapes.Declarations.EnumDeclara
 
 func fix_a_union(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration) {
     var answer = members_rule.check_a_repeated_member(declaration, file.path)
-    while answer.is_fixable() {
+    while answer.is_fixable {
         var index = members_rule.repeated_member_index(declaration)
         var member = declaration.member_names[index]
         var line = declaration.member_lines[index]
-        crash member and line
+        crash member.class == String and line.class == Integer
         declaration.member_names.remove_at(index)
         declaration.member_lines.remove_at(index)
-        if index < declaration.member_types.count() {
+        if index < declaration.member_types.count {
             declaration.member_types.remove_at(index)
         }
         tell(line, "'{declaration.name}' listed '{member}' twice; removed the second")
@@ -83,7 +83,7 @@ func fix_a_dictionary(
     dictionary: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
 ) {
     var answer = keys_rule.check_a_repeated_entry(dictionary, file.path)
-    while answer.is_fixable() {
+    while answer.is_fixable {
         var index = keys_rule.repeated_entry_index(dictionary)
         var entry = dictionary.pairs[index]
         crash entry and entry.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral
@@ -91,7 +91,7 @@ func fix_a_dictionary(
         var key = printer.text()
         var kept = List<Compiler.Expression>()
         var position = 0
-        while position < dictionary.pairs.count() {
+        while position < dictionary.pairs.count {
             var pair = dictionary.pairs[position]
             if position != index and pair {
                 kept.append(pair)

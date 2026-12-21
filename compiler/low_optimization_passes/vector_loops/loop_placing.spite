@@ -9,11 +9,11 @@ func finish_the_loop() {
     var lanes = Lanes(state)
     decimal_translating.settle_the_sum()
     var undoes_writes = state.has_checked_sums and state.stream_stores.contains(true)
-    var does_nothing = not state.stream_stores.contains(true) and state.looping.accumulators.is_empty()
+    var does_nothing = not state.stream_stores.contains(true) and state.looping.accumulators.is_empty
     if not state.failed and not undoes_writes and not does_nothing and pairs_are_checked() {
         var wide = false
         var index = 0
-        while index < state.lane_formats.count() {
+        while index < state.lane_formats.count {
             var format = state.lane_formats[index]
             crash format
             if lanes.is_wide(format) {
@@ -32,10 +32,10 @@ func finish_the_loop() {
 
 func pairs_are_checked(): Boolean {
     var first = 0
-    while first < state.stream_bases.count() {
+    while first < state.stream_bases.count {
         if state.stream_stores[first] == true {
             var second = 0
-            while second < state.stream_bases.count() {
+            while second < state.stream_bases.count {
                 fallback second == first or pair_is_checked(first, second)
                 second = second + 1
             }
@@ -57,7 +57,7 @@ func pair_is_checked(first: Integer, second: Integer): Boolean {
         return first_size == second_size
     }
     var index = 0
-    while index + 1 < state.looping.disjoint_bases.count() {
+    while index + 1 < state.looping.disjoint_bases.count {
         var known_first = lanes.integer_at(state.looping.disjoint_bases, index)
         var known_second = lanes.integer_at(state.looping.disjoint_bases, index + 1)
         var known_first_offset = lanes.integer_at(state.looping.disjoint_offsets, index)
@@ -87,23 +87,21 @@ func place_the_loop() {
     made.instructions.append(state.looping)
     var back = LowIntermediaryRepresentation.Instructions.Jump(state.header)
     made.instructions.append(back)
-    var made_index = state.function.blocks.count()
+    var made_index = state.function.blocks.count
     var coming = loop_finding.predecessors_of(state.header)
     var outside = List<Integer>()
     var index = 0
-    while index < coming.count() {
+    while index < coming.count {
         var from_block = coming[index]
-        crash from_block
         if state.in_path[from_block] != true and not outside.contains(from_block) {
             outside.append(from_block)
         }
         index = index + 1
     }
-    if not outside.is_empty() {
+    if not outside.is_empty {
         index = 0
-        while index < outside.count() {
+        while index < outside.count {
             var from_block = outside[index]
-            crash from_block
             redirect(from_block, made_index)
             index = index + 1
         }
@@ -114,9 +112,8 @@ func place_the_loop() {
         state.predecessors.append(made_coming)
         var kept = List<Integer>()
         index = 0
-        while index < coming.count() {
+        while index < coming.count {
             var from_block = coming[index]
-            crash from_block
             if state.in_path[from_block] == true {
                 kept.append(from_block)
             }
@@ -131,17 +128,16 @@ func place_the_loop() {
 func redirect(from_block: Integer, to_block: Integer) {
     var block = state.function.blocks[from_block]
     crash block
-    var last = block.instructions.last()
-    crash last
-    if last.class == LowIntermediaryRepresentation.Instructions.Jump and last.block == state.header {
-        last.block = to_block
+    crash block.instructions.last
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump and block.instructions.last.block == state.header {
+        block.instructions.last.block = to_block
     }
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        if last.when_true == state.header {
-            last.when_true = to_block
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        if block.instructions.last.when_true == state.header {
+            block.instructions.last.when_true = to_block
         }
-        if last.when_false == state.header {
-            last.when_false = to_block
+        if block.instructions.last.when_false == state.header {
+            block.instructions.last.when_false = to_block
         }
     }
 }

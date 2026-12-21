@@ -20,7 +20,7 @@ A pass or proof never tests the mode itself.
   and `setup_lists`.
 - `high_pass_list.spite`: the high passes and the proofs registered among them, in order
   ([ARCHITECTURE.md](../../ARCHITECTURE.md#the-high-passes-in-order)). An inspectable build leaves out the passes
-  that need the whole program and runs `unsubscribed_observers`' `HeldOwners` and `constant_texts`' `MadeEachTime`
+  that need the whole program and runs `unsubscribed_observers`' `HeldOwners` and `ToldWhenSubscribed` and `constant_texts`' `MadeEachTime`
   in their place; a build that translates each function alone leaves out `fused_chains`, `banded_loops`,
   `embedded_attributes`, `inline_items` and `lent_attributes`, and runs `taken_parameters`' `NothingTaken`
   ([HOT_RELOAD.md](../../HOT_RELOAD.md#a-build-that-swaps-code-translates-each-function-on-its-own)); a build that

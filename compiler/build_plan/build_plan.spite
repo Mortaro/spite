@@ -30,6 +30,7 @@ var follows_the_compared_flows = true
 var leaves_replaced_defaults_uncompared = true
 var watches_the_folders = false
 var checks_the_loaded_files = false
+var checks_every_function = false
 var reads_defaults_again = false
 var needs_the_fault_frames = false
 var reports_through_the_rescue = false
@@ -56,10 +57,11 @@ func decide(flags: Dictionary<String, String>) {
     follows_the_compared_flows = not holds
     leaves_replaced_defaults_uncompared = not holds
     is_lowered = flags["check"] != "true"
+    checks_every_function = not is_lowered
     translates_alone = is_lowered and swaps
     var asks_for_code = flags.contains("reload_at") or flags.contains("compile_server")
     reloads = asks_for_code and flags["writes_the_start"] != "true"
-    kind = kind_of_the_build()
+    kind = kind_of_the_build
     starts_a_development_program = kind == 'development' and swaps
     var runs_it = flags["build"] != "true"
     var has_the_server = flags["target_operating_system"] != "linux"
@@ -68,7 +70,7 @@ func decide(flags: Dictionary<String, String>) {
     reads_the_console = flags["repl"] == "true"
     repl_port = "0"
     var asked_port = flags["repl_port"]
-    if asked_port {
+    if asked_port.class == String {
         repl_port = asked_port
     }
     continues_a_session = flags.contains("reload_at")
@@ -92,11 +94,11 @@ func decide(flags: Dictionary<String, String>) {
 
 func port_is_served(flags: Dictionary<String, String>): Boolean {
     var port = flags["repl_port"]
-    fallback port
+    fallback port.class == String
     return port != "0"
 }
 
-func kind_of_the_build(): Kind {
+func get_kind_of_the_build(): Kind {
     if not is_lowered {
         return 'check'
     }
@@ -131,7 +133,7 @@ func low_passes(): LowOptimizationPasses {
 }
 
 # ../../ARCHITECTURE.md#the-lowering-is-given-its-settings
-func lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
+func get_lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
     var settings = LowIntermediaryRepresentation.LoweringSettings()
     settings.shares_the_empty_room = not swaps
     settings.follows_parameters = not swaps
@@ -145,7 +147,7 @@ func lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
 }
 
 # ../../ARCHITECTURE.md#the-plan-chooses-what-a-build-writes
-func program_writing(): Outputs.ProgramWriting {
+func get_program_writing(): Outputs.ProgramWriting {
     if reloads {
         return Outputs.ReloadWriting()
     }
@@ -156,7 +158,7 @@ func program_writing(): Outputs.ProgramWriting {
 }
 
 # ../../ARCHITECTURE.md#the-plan-chooses-which-files-are-read
-func program_reading(): Symbols.ProgramReading {
+func get_program_reading(): Symbols.ProgramReading {
     var lines_meet_the_files_as_loaded = has_a_session and not watches_the_folders
     if not is_lowered or lines_meet_the_files_as_loaded {
         return Symbols.EveryFile()
@@ -164,8 +166,16 @@ func program_reading(): Symbols.ProgramReading {
     return Symbols.ReachedFiles()
 }
 
+# ../../ARCHITECTURE.md#checking-the-functions-nobody-calls
+func unreached_checking(): HighIntermediaryRepresentation.UnreachedChecking {
+    if checks_every_function {
+        return HighIntermediaryRepresentation.EveryFunctionChecked()
+    }
+    return HighIntermediaryRepresentation.ReachedFunctionsChecked()
+}
+
 # ../../../spite_documentation/repl.md#how-it-works
-func reloading(): Development.Reloading {
+func get_reloading(): Development.Reloading {
     if swaps {
         return Development.AddedReloader()
     }
@@ -202,7 +212,7 @@ func live_settings(): AbstractSyntaxTree.Markup.LiveSettings {
 }
 
 # ../../ARCHITECTURE.md#the-lowering-is-given-what-a-development-build-adds
-func lowering_additions(): LowIntermediaryRepresentation.LoweringAdditions {
+func get_lowering_additions(): LowIntermediaryRepresentation.LoweringAdditions {
     if swaps {
         return Development.ReloadAdditions(this)
     }

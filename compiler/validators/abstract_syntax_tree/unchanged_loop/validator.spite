@@ -33,7 +33,7 @@ func check_loop(
     var condition = printer.text()
     var quoted = List<String>()
     var index = 0
-    while index < read_names.count() {
+    while index < read_names.count {
         var name = read_names[index]
         quoted.append("'{name}'")
         index = index + 1
@@ -43,7 +43,7 @@ func check_loop(
     var problem = Diagnostics.Problem(walk.file.path, loop.line, text)
     problem.class_name = class_name
     problem.function_name = found.function_name
-    problem.is_among_the_attributes = found.function_name.is_empty()
+    problem.is_among_the_attributes = found.function_name.is_empty
     gathered.mistakes.append(problem)
 }
 
@@ -52,14 +52,14 @@ func locals_of(declared_in: AbstractSyntaxTree.Walk, function_name: String): Lis
     var function = declared_in.function_named(function_name)
     if function {
         var parameter_index = 0
-        while parameter_index < function.parameters.count() {
+        while parameter_index < function.parameters.count {
             var parameter = function.parameters[parameter_index]
             locals.append(parameter.name)
             parameter_index = parameter_index + 1
         }
     }
     var index = 0
-    while index < declared_in.statements.count() {
+    while index < declared_in.statements.count {
         var found = declared_in.statements[index]
         var statement = found.statement
         var is_its_own = found.function_name == function_name
@@ -76,16 +76,16 @@ func never_changes(loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement, lo
     var condition = AbstractSyntaxTree.Walk(empty_file)
     condition.read_expression(loop.condition)
     var index = 0
-    while index < condition.expressions.count() {
+    while index < condition.expressions.count {
         var found = condition.expressions[index]
         fallback reads_only_locals(found.expression, locals)
         index = index + 1
     }
-    fallback not read_names.is_empty()
+    fallback not read_names.is_empty
     var body = AbstractSyntaxTree.Walk(empty_file)
     body.read_block(loop.body)
     var statement_index = 0
-    while statement_index < body.statements.count() {
+    while statement_index < body.statements.count {
         var found_statement = body.statements[statement_index]
         fallback not leaves_or_changes(found_statement.statement)
         statement_index = statement_index + 1
@@ -133,7 +133,7 @@ func calls_anything(loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement): 
     var body = AbstractSyntaxTree.Walk(empty_file)
     body.read_block(loop.body)
     var index = 0
-    while index < body.expressions.count() {
+    while index < body.expressions.count {
         var found = body.expressions[index]
         var expression = found.expression
         if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {

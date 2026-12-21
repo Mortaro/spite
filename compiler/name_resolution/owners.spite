@@ -61,13 +61,13 @@ func attribute_owner(
     var classes = List<Model.Type>()
     note_the_attribute_uses(declaration, name, walk, classes, true)
     note_the_attribute_uses(declaration, name, walk, classes, false)
-    if classes.is_empty() {
+    if classes.is_empty {
         return owner_without_a_read(declaration, name, walk)
     }
     var owner = classes[0]
     template.narrowed_classes = classes
     var walked_type = type_among(classes)
-    if walked_type and classes.count() > 1 {
+    if walked_type and classes.count > 1 {
         return walked_type
     }
     template.narrowed_names = common_attributes(declaration, name, classes)
@@ -88,7 +88,7 @@ func owner_without_a_read(
     if passed {
         return passed
     }
-    var passing_depth = state.passing_through.count()
+    var passing_depth = state.passing_through.count
     fallback passing_depth == 0
     var value = name_of_a_class_parameter(declaration, name)
     var indexed = indexed_by_the_name(name, walk)
@@ -114,7 +114,7 @@ func indexed_by_the_name(
     walk: AbstractSyntaxTree.Walk,
 ): AbstractSyntaxTree.Shapes.Expressions.IndexExpression? {
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         var expression = found.expression
         if expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression and walk.is_the_name(expression.index, name) {
@@ -127,7 +127,7 @@ func indexed_by_the_name(
 
 func attribute_owner_passed_on(name: String, walk: AbstractSyntaxTree.Walk): Model.Type? {
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         var expression = found.expression
         if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
@@ -179,7 +179,7 @@ func attribute_owner_in_a_helper(helper: Model.FunctionModel, place: Integer, pa
     )
     state.passing_through.append(passing)
     var found = attribute_owner(standing_in, declaration, parameter.name, walk)
-    crash state.passing_through.remove_last()
+    crash state.passing_through.remove_last().class == String
     return found
 }
 
@@ -188,7 +188,7 @@ func name_of_a_class_parameter(
     name: String,
 ): String {
     var index = 0
-    while index < declaration.parameters.count() {
+    while index < declaration.parameters.count {
         var parameter = declaration.parameters[index]
         if parameter.name != name and parameter.declared_type {
             var given = types.type_of(parameter.declared_type)
@@ -209,7 +209,7 @@ func note_the_attribute_uses(
     on_parameters: Boolean,
 ) {
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         var expression = found.expression
         if expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression and reads_a_parameter(expression, declaration) == on_parameters {
@@ -254,7 +254,7 @@ func note_an_attribute_use(
     }
     crash used
     var index = 0
-    while index < classes.count() {
+    while index < classes.count {
         var known = classes[index]
         fallback not known.is_the_same_as(used)
         index = index + 1
@@ -310,7 +310,7 @@ func class_of_a_name(
     passed_names: List<String>,
 ): Model.Type? {
     var parameter_index = 0
-    while parameter_index < declaration.parameters.count() {
+    while parameter_index < declaration.parameters.count {
         var parameter = declaration.parameters[parameter_index]
         if parameter.name == name and parameter.declared_type {
             return types.type_of(parameter.declared_type)
@@ -318,7 +318,7 @@ func class_of_a_name(
         parameter_index = parameter_index + 1
     }
     var statement_index = 0
-    while statement_index < walk.statements.count() {
+    while statement_index < walk.statements.count {
         var found = walk.statements[statement_index]
         var statement = found.statement
         if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
@@ -356,7 +356,7 @@ func class_of_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression)
     var callee = call.callee
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var generic_arguments = call.generic_arguments
-        if generic_arguments.is_empty() {
+        if generic_arguments.is_empty {
             generic_arguments = callee.generic_arguments
         }
         return class_of_a_called_name(callee, generic_arguments)
@@ -373,8 +373,8 @@ func class_of_a_called_name(
         return answer_of_a_function(function)
     }
     var first = callee.name.slice(0, 1)
-    crash first
-    fallback first != first.lower_case()
+    crash first.class == String
+    fallback first != first.lower_case
     var path = List<String>()
     path.append(callee.name)
     return types.type_of_a_path(path, generic_arguments)
@@ -414,13 +414,13 @@ func common_attributes(
     classes: List<Model.Type>,
 ): List<String> {
     var common = List<String>()
-    if classes.count() < 2 {
+    if classes.count < 2 {
         return common
     }
     var owner = classes[0]
     var owner_names = attribute_names_of(owner)
     var index = 0
-    while index < owner_names.count() {
+    while index < owner_names.count {
         var attribute = owner_names[index]
         if every_class_has(classes, attribute) {
             common.append(attribute)
@@ -447,7 +447,7 @@ func common_attributes(
 
 func every_class_has(classes: List<Model.Type>, attribute: String): Boolean {
     var index = 1
-    while index < classes.count() {
+    while index < classes.count {
         var other = classes[index]
         var names = attribute_names_of(other)
         fallback names.contains(attribute)
@@ -478,7 +478,7 @@ func function_owner(
 ): Model.Type? {
     var owner: Model.Type? = null
     var index = 0
-    while not owner and index < walk.expressions.count() {
+    while not owner and index < walk.expressions.count {
         var found = walk.expressions[index]
         var expression = found.expression
         if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
@@ -486,7 +486,7 @@ func function_owner(
         }
         index = index + 1
     }
-    var passing_depth = state.passing_through.count()
+    var passing_depth = state.passing_through.count
     var rule = Validators.NameResolution.TemplateRange.Validator()
     var rule_answer = rule.check_a_function_owner(
         owner,
@@ -505,7 +505,7 @@ func owner_named_by_the_template(used: Model.Type?, template_name: String, name:
     fallback used
     var parts = used.name.split("|")
     var class_key = parts[0]
-    crash class_key
+    crash class_key.class == String
     var pattern = pattern_named_by(template_name, name)
     return Model.Type('parameters', "{class_key}|{pattern}")
 }
@@ -514,9 +514,9 @@ func pattern_named_by(template_name: String, name: String): String {
     var words = template_name.split("_")
     var named = List<String>()
     var index = 0
-    while index < words.count() {
+    while index < words.count {
         var word = words[index]
-        if word == name or not named.is_empty() {
+        if word == name or not named.is_empty {
             named.append(word)
         }
         index = index + 1
@@ -545,9 +545,9 @@ func owner_of_a_written_pattern(call: AbstractSyntaxTree.Shapes.Expressions.Call
     var callee = call.callee
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         var pattern = written_pattern_of(call, name)
-        fallback not pattern.is_empty()
+        fallback not pattern.is_empty
         var path = class_path_named(callee.target)
-        fallback not path.is_empty()
+        fallback not path.is_empty
         var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
         var walked = types.type_of_a_path(path, no_arguments)
         return Model.Type('parameters', "{walked.name}|{pattern}")
@@ -558,7 +558,7 @@ func owner_of_a_written_pattern(call: AbstractSyntaxTree.Shapes.Expressions.Call
 func written_pattern_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): String {
     var hole = "<{name}>"
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         if argument.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
             var text = text_of_a_literal(argument)
@@ -580,8 +580,8 @@ func class_path_named(target: Compiler.Expression?): List<String> {
     var path = List<String>()
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var initial = target.name.slice(0, 1)
-        crash initial
-        if target.name.starts_with("$") or initial != initial.lower_case() {
+        crash initial.class == String
+        if target.name.starts_with("$") or initial != initial.lower_case {
             path.append(target.name)
         }
     }
@@ -612,13 +612,13 @@ func owner_in_a_helper(helper: Model.FunctionModel, place: Integer, passing: Str
     walk.read_function(declaration)
     state.passing_through.append(passing)
     var found = function_owner(declaration, parameter.name, walk)
-    crash state.passing_through.remove_last()
+    crash state.passing_through.remove_last().class == String
     return found
 }
 
 func place_of_the_name(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Integer {
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         if argument.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and argument.name == name {
             return index
@@ -649,8 +649,8 @@ func function_of_parameters(owner: Model.Type): Model.FunctionModel? {
     var parts = owner.name.split("|")
     var class_key = parts[0]
     var function_name = parts[1]
-    crash class_key
-    crash function_name
+    crash class_key.class == String
+    crash function_name.class == String
     var walked_class = state.program.class_named(class_key)
     fallback walked_class
     return walked_class.function_named(function_name)

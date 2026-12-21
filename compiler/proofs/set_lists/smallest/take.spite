@@ -1,0 +1,510 @@
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var counter = ""
+var chosen = ""
+var kept_key = ""
+var list: Compiler.Value? = null
+var scanned_names = List<String>()
+var chosen_names = List<String>()
+var starting_names = List<String>()
+var calls = List<HighIntermediaryRepresentation.Values.Call>()
+var removing: HighIntermediaryRepresentation.Values.Call? = null
+var ordering: Key
+var high: HighIntermediaryRepresentation.HighProgram
+var block: HighIntermediaryRepresentation.Statements.Block
+var at: Integer
+
+func Take(
+    starting_block: HighIntermediaryRepresentation.Statements.Block,
+    starting_at: Integer,
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+) {
+    block = starting_block
+    at = starting_at
+    high = starting_high
+    ordering = Key(starting_high)
+}
+
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func matches(): Boolean {
+    fallback at >= 2
+    var loop = block.statements[at]
+    crash loop
+    fallback loop.class == HighIntermediaryRepresentation.Statements.While
+    fallback counts_up_to_the_list(loop.condition)
+    fallback finds_the_choice(loop.body)
+    fallback scans_for_the_smallest(loop.body)
+    fallback starts_before_the_loop()
+    return takes_after_the_loop()
+}
+
+func counts_up_to_the_list(condition: Compiler.Value?): Boolean {
+    fallback condition and condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback condition.operator == 'less'
+    fallback condition.left and condition.left.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback condition.right and condition.right.class == HighIntermediaryRepresentation.Values.Call
+    fallback condition.right.function.name == "get_count" and condition.right.arguments.is_empty
+    fallback condition.right.function.owner.starts_with("List_of_")
+    fallback condition.right.receiver and is_a_plain_list(condition.right.receiver)
+    counter = condition.left.name
+    list = condition.right.receiver
+    calls.append(condition.right)
+    return true
+}
+
+func is_a_plain_list(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return true
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback value.object
+    return value.object.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func finds_the_choice(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var index = 0
+    while index < body.statements.count {
+        var statement = body.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.If and statement.crashes_unless.is_empty {
+            var taken = statement.then_branch.statements
+            var choosing = choosing_name(taken)
+            if not choosing.is_empty {
+                chosen = choosing
+                note_the_kept_key(taken)
+                return chosen != counter
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func choosing_name(taken: List<Compiler.Statement>): String {
+    fallback taken.count <= 2
+    var index = 0
+    while index < taken.count {
+        var statement = taken[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign and is_the_name(statement.value, counter) {
+            return statement.name
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func note_the_kept_key(taken: List<Compiler.Statement>) {
+    fallback taken.count == 2
+    var index = 0
+    while index < taken.count {
+        var statement = taken[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign and statement.name != chosen {
+            kept_key = statement.name
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func scans_for_the_smallest(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var steps = body.statements
+    fallback steps.count >= 2
+    crash steps.last
+    fallback steps_once(steps.last)
+    var compares = 0
+    var index = 0
+    while index < steps.count - 1 {
+        var step = steps[index]
+        if is_a_compare(step) {
+            compares = compares + 1
+        } else {
+            var is_read = is_a_read_in_the_scan(step)
+            var is_checked = is_a_crash_on(step, scanned_names) or is_a_crash_on(step, chosen_names)
+            fallback is_read or is_checked
+        }
+        index = index + 1
+    }
+    return compares == 1
+}
+
+func is_a_read_in_the_scan(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    if reads_an_item(statement.value, counter) {
+        scanned_names.append(statement.name)
+        return true
+    }
+    fallback reads_an_item(statement.value, chosen)
+    chosen_names.append(statement.name)
+    return true
+}
+
+func reads_an_item(value: Compiler.Value?, place: String): Boolean {
+    var read = read_of_an_item(value)
+    fallback read
+    var position = read.arguments[0]
+    fallback is_the_name(position, place)
+    calls.append(read)
+    return true
+}
+
+func read_of_an_item(value: Compiler.Value?): HighIntermediaryRepresentation.Values.Call? {
+    fallback value
+    var read = value
+    if read.class == HighIntermediaryRepresentation.Values.Conversion {
+        fallback read.kind == 'proven' or read.kind == 'present'
+        fallback read.converted
+        read = read.converted
+    }
+    fallback read.class == HighIntermediaryRepresentation.Values.Call
+    fallback read.function.name == "get_at" and read.arguments.count == 1
+    fallback read.receiver and is_the_list(read.receiver)
+    return read
+}
+
+func is_the_name(value: Compiler.Value?, name: String): Boolean {
+    fallback value and value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return value.name == name
+}
+
+func is_the_list(value: Compiler.Value): Boolean {
+    fallback list
+    if list.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == list.name
+    }
+    fallback list.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback value.object and value.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    var same_name = value.attribute.name == list.attribute.name
+    return same_name and value.attribute.owner == list.attribute.owner
+}
+
+func is_a_crash_on(statement: Compiler.Statement, names: List<String>): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    fallback not statement.crashes_unless.is_empty
+    var name = crashed_name(statement.crashes_unless)
+    return names.contains(name)
+}
+
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func crashed_name(asked: String): String {
+    var parts = asked.split(".class == ")
+    var name = parts[0]
+    if parts.count == 2 and name.class == String {
+        return name
+    }
+    return asked
+}
+
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func is_a_compare(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    fallback statement.crashes_unless.is_empty and not statement.else_branch
+    fallback chooses_the_scanned(statement.then_branch)
+    fallback statement.condition and statement.condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    var operator = statement.condition.operator
+    if operator == 'or' {
+        return compares_then_by_a_tie(statement.condition)
+    }
+    var is_scanned_first = operator == 'less' or operator == 'less_or_equal'
+    var is_scanned_last = operator == 'greater' or operator == 'greater_or_equal'
+    fallback is_scanned_first or is_scanned_last
+    var compared = false
+    if is_scanned_first {
+        compared = compares_keys(statement.condition.left, statement.condition.right)
+    } else {
+        compared = compares_keys(statement.condition.right, statement.condition.left)
+    }
+    fallback compared
+    fallback keeps_the_scanned_key(statement.then_branch)
+    ordering.is_latest = operator == 'less_or_equal' or operator == 'greater_or_equal'
+    return true
+}
+
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func compares_then_by_a_tie(condition: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    fallback kept_key.is_empty
+    fallback condition.left and condition.left.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback condition.left.operator == 'less'
+    fallback compares_keys(condition.left.left, condition.left.right)
+    fallback condition.right and condition.right.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback condition.right.operator == 'and'
+    fallback condition.right.left and condition.right.left.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback condition.right.left.operator == 'equal'
+    var equal_keys = Key(high)
+    fallback equal_keys.is_read_from(condition.right.left.left, scanned_names)
+    fallback equal_keys.is_the_same_key_as(ordering)
+    fallback compares_keys_again(condition.right.left.right)
+    fallback condition.right.right and condition.right.right.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback condition.right.right.operator == 'less'
+    return breaks_the_tie(condition.right.right.left, condition.right.right.right)
+}
+
+func compares_keys_again(held: Compiler.Value?): Boolean {
+    var holding = Key(high)
+    fallback holding.is_read_from(held, chosen_names)
+    return holding.is_the_same_key_as(ordering)
+}
+
+func breaks_the_tie(scanned: Compiler.Value?, held: Compiler.Value?): Boolean {
+    fallback scanned and scanned.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback held and held.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback scanned.object and held.object
+    fallback is_one_of(scanned.object, scanned_names) and is_one_of(held.object, chosen_names)
+    fallback scanned.attribute.name == held.attribute.name and scanned.attribute.owner == held.attribute.owner
+    fallback scanned.attribute.name != ordering.attribute.name or not ordering.function_key.is_empty
+    return ordering.breaks_ties_with(scanned.attribute)
+}
+
+func is_one_of(value: Compiler.Value, names: List<String>): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return names.contains(value.name)
+}
+
+func chooses_the_scanned(taken: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var wanted = 1
+    if not kept_key.is_empty {
+        wanted = 2
+    }
+    fallback taken.statements.count == wanted
+    var index = 0
+    while index < taken.statements.count {
+        var statement = taken.statements[index]
+        fallback statement.class == HighIntermediaryRepresentation.Statements.Assign
+        var is_chosen = statement.name == chosen and is_the_name(statement.value, counter)
+        fallback is_chosen or statement.name == kept_key
+        index = index + 1
+    }
+    return true
+}
+
+func keeps_the_scanned_key(taken: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    if kept_key.is_empty {
+        return true
+    }
+    var index = 0
+    while index < taken.statements.count {
+        var statement = taken.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign and statement.name == kept_key {
+            var keeping = Key(high)
+            fallback keeping.is_read_from(statement.value, scanned_names)
+            return keeping.is_the_same_key_as(ordering)
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func compares_keys(scanned: Compiler.Value?, held: Compiler.Value?): Boolean {
+    fallback ordering.is_read_from(scanned, scanned_names)
+    if not kept_key.is_empty {
+        return is_the_name(held, kept_key)
+    }
+    var holding = Key(high)
+    fallback holding.is_read_from(held, chosen_names)
+    return holding.is_the_same_key_as(ordering)
+}
+
+func steps_once(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign
+    fallback statement.name == counter
+    fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback statement.value.operator == 'add' and is_the_name(statement.value.left, counter)
+    return is_a_number(statement.value.right, 1)
+}
+
+func is_a_number(value: Compiler.Value?, number: Integer): Boolean {
+    fallback value and value.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return value.number == number
+}
+
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func starts_before_the_loop(): Boolean {
+    var first = at
+    var is_starting = true
+    while first > 0 and is_starting {
+        var before = block.statements[first - 1]
+        is_starting = is_a_starting_kind(before)
+        if is_starting {
+            first = first - 1
+        }
+    }
+    var is_chosen_started = false
+    var is_counter_started = false
+    var is_key_started = kept_key.is_empty
+    var index = first
+    while index < at {
+        var statement = block.statements[index]
+        crash statement
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == chosen {
+            fallback is_a_number(statement.value, 0)
+            is_chosen_started = true
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == counter {
+            fallback is_a_number(statement.value, 0) or is_a_number(statement.value, 1)
+            is_counter_started = true
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == kept_key {
+            var starting = Key(high)
+            fallback starting.is_read_from(statement.value, starting_names)
+            fallback starting.is_the_same_key_as(ordering)
+            is_key_started = true
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Declare and reads_the_first(statement.value) {
+            starting_names.append(statement.name)
+        } else if not is_a_crash_on(statement, starting_names) {
+            fallback not reads_a_starting_name(statement)
+        }
+        index = index + 1
+    }
+    return is_chosen_started and is_counter_started and is_key_started
+}
+
+func is_a_starting_kind(statement: Compiler.Statement?): Boolean {
+    fallback statement
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        return true
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    return not statement.crashes_unless.is_empty
+}
+
+func reads_the_first(value: Compiler.Value?): Boolean {
+    var read = read_of_an_item(value)
+    fallback read
+    var position = read.arguments[0]
+    var is_first = is_a_number(position, 0) or is_the_name(position, chosen)
+    fallback is_first
+    calls.append(read)
+    return true
+}
+
+func reads_a_starting_name(statement: Compiler.Statement): Boolean {
+    if reads_a_name(statement, chosen) or reads_a_name(statement, counter) {
+        return true
+    }
+    if not kept_key.is_empty and reads_a_name(statement, kept_key) {
+        return true
+    }
+    var index = 0
+    while index < starting_names.count {
+        var name = starting_names[index]
+        if reads_a_name(statement, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../PROOFS.md#a-list-used-only-as-a-priority-queue
+func takes_after_the_loop(): Boolean {
+    var taken_names = List<String>()
+    var is_taking = true
+    var index = at + 1
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        var is_part = false
+        if is_taking {
+            is_part = is_a_take_step(statement, taken_names)
+            if not is_part {
+                is_taking = false
+            }
+        }
+        if is_part {
+            fallback not reads_what_the_scan_kept(statement)
+        } else {
+            fallback not reads_a_name(statement, chosen) and not reads_what_the_scan_kept(statement)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func reads_what_the_scan_kept(statement: Compiler.Statement): Boolean {
+    if reads_a_name(statement, counter) {
+        return true
+    }
+    if not kept_key.is_empty and reads_a_name(statement, kept_key) {
+        return true
+    }
+    var index = 0
+    while index < starting_names.count {
+        var name = starting_names[index]
+        if reads_a_name(statement, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_a_take_step(statement: Compiler.Statement, taken_names: List<String>): Boolean {
+    fallback not removing
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        fallback reads_an_item(statement.value, chosen)
+        taken_names.append(statement.name)
+        return true
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        fallback is_a_crash_on(statement, taken_names)
+        return not reads_a_name(statement, chosen) and not reads_a_name(statement, counter)
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
+    fallback statement.value.function.name == "remove_at" and statement.value.arguments.count == 1
+    var position = statement.value.arguments[0]
+    fallback is_the_name(position, chosen)
+    fallback statement.value.receiver and is_the_list(statement.value.receiver)
+    calls.append(statement.value)
+    removing = statement.value
+    return true
+}
+
+func reads_a_name(statement: Compiler.Statement, name: String): Boolean {
+    var held = HighIntermediaryRepresentation.Statements.Block(0)
+    held.statements.append(statement)
+    var statements = walk.statements_in(held)
+    var index = 0
+    while index < statements.count {
+        var inner = statements[index]
+        if values_read_the_name(inner, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func values_read_the_name(statement: Compiler.Statement, name: String): Boolean {
+    var values = walk.values_of(statement)
+    if statement.class == HighIntermediaryRepresentation.Statements.Stop {
+        statement.shown.each(values.append)
+        if statement.then {
+            values.append(statement.then)
+        }
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.waited {
+        values.append(statement.waited)
+    }
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if reads_deeply(value, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func reads_deeply(value: Compiler.Value, name: String): Boolean {
+    var found = List<Compiler.Value>()
+    walk.add_deep(found, value)
+    var index = 0
+    while index < found.count {
+        var inner = found[index]
+        if is_the_name(inner, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

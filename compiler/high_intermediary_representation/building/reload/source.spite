@@ -24,7 +24,7 @@ func point_source(): String {
     var program_folder = absolute_of(folder)
     var working_folder = literal_of(program_folder)
     var executable = program.executable_path()
-    crash executable
+    crash executable.class == String
     var compiler = literal_of(executable)
     var given = arguments_text()
     var arguments = literal_of(given)
@@ -64,12 +64,12 @@ func point_source(): String {
 func add_the_stem() {
     lines.append("    var running = Program()")
     lines.append("    var executable = running.executable_path()")
-    lines.append("    crash executable")
+    lines.append("    crash executable.class == String")
     lines.append("    var stem = executable")
     lines.append("    if executable.ends_with(\".exe\") \{")
-    lines.append("        var length = executable.length()")
+    lines.append("        var length = executable.length")
     lines.append("        var sliced = executable.slice(0, length - 4)")
-    lines.append("        crash sliced")
+    lines.append("        crash sliced.class == String")
     lines.append("        stem = sliced")
     lines.append("    }")
 }
@@ -80,13 +80,13 @@ func add_the_start_from_the_build() {
     lines.append("func start_from_the_build() \{")
     add_the_stem()
     lines.append("    var started_by_a_run = running.environment(\"SPITE_COMPILE_SERVER\")")
-    lines.append("    fallback not started_by_a_run")
+    lines.append("    fallback started_by_a_run.class != String")
     lines.append("    var built_path: Path? = \"\{stem}.build_host\"")
     lines.append("    crash built_path")
     lines.append("    var built_file = File(built_path)")
     lines.append("    fallback built_file.exists()")
     lines.append("    var built = built_file.read_as_string()")
-    lines.append("    fallback built")
+    lines.append("    fallback built.class == String")
     lines.append("    var host_path: Path? = \"\{stem}.reload_host\"")
     lines.append("    crash host_path")
     lines.append("    var host = File(host_path)")
@@ -122,28 +122,28 @@ func add_the_first_call() {
     lines.append("    var address = reloader.next_address")
     lines.append("    var running = Program()")
     lines.append("    var executable = running.executable_path()")
-    lines.append("    crash executable")
+    lines.append("    crash executable.class == String")
     lines.append("    var stem = executable")
     lines.append("    if executable.ends_with(\".exe\") \{")
-    lines.append("        var length = executable.length()")
+    lines.append("        var length = executable.length")
     lines.append("        var sliced = executable.slice(0, length - 4)")
-    lines.append("        crash sliced")
+    lines.append("        crash sliced.class == String")
     lines.append("        stem = sliced")
     lines.append("    }")
     lines.append("    var port_text = reloader.text_of(\"\{stem}.compile_server\")")
     lines.append("    var started_by_a_run = running.environment(\"SPITE_COMPILE_SERVER\")")
-    lines.append("    if port_text.is_empty() and not started_by_a_run \{")
+    lines.append("    if port_text.is_empty and started_by_a_run.class != String \{")
     lines.append("        var alone_console = Console()")
     lines.append(
         "        alone_console.error(\"spite: this program compiles each function at its first call, so it runs only beside its compile server: start it with 'spite --hot-reload'\")",
     )
-    lines.append("        crash started_by_a_run")
+    lines.append("        crash started_by_a_run.class == String")
     lines.append("    }")
     lines.append("    var parts = port_text.split(\" \")")
-    lines.append("    fallback parts.count() == 2")
+    lines.append("    fallback parts.count == 2")
     lines.append("    var port_part = parts[0]")
     lines.append("    var port: Integer? = port_part")
-    lines.append("    fallback port")
+    lines.append("    fallback port.class == Integer")
     lines.append("    var id = parts[1]")
     lines.append("    var socket = Tcp.Client()")
     lines.append("    fallback socket.connect_locally(port)")
@@ -152,15 +152,15 @@ func add_the_first_call() {
     lines.append("    var library_path = \"\"")
     lines.append("    var manifest_path = \"\"")
     lines.append("    var said = List<String>()")
-    lines.append("    while sent and line and line != \"end\" \{")
-    lines.append("        var line_length = line.length()")
+    lines.append("    while sent and line.class == String and line != \"end\" \{")
+    lines.append("        var line_length = line.length")
     lines.append("        if line.starts_with(\"library \") \{")
     lines.append("            var sliced_library = line.slice(8, line_length)")
-    lines.append("            crash sliced_library")
+    lines.append("            crash sliced_library.class == String")
     lines.append("            library_path = sliced_library")
     lines.append("        } else if line.starts_with(\"manifest \") \{")
     lines.append("            var sliced_manifest = line.slice(9, line_length)")
-    lines.append("            crash sliced_manifest")
+    lines.append("            crash sliced_manifest.class == String")
     lines.append("            manifest_path = sliced_manifest")
     lines.append("        } else \{")
     lines.append("            said.append(line)")
@@ -168,38 +168,38 @@ func add_the_first_call() {
     lines.append("        line = socket.read_line()")
     lines.append("    }")
     lines.append("    socket.close()")
-    lines.append("    fallback sent and line")
+    lines.append("    fallback sent and line.class == String")
     lines.append("    var told = said.join(\"\\n\")")
     lines.append("    fallback told != \"full\" and told != \"elsewhere\"")
     lines.append("    if told == \"compiled\" \{")
     lines.append("        return 1")
     lines.append("    }")
     lines.append("    if told == \"behind\" \{")
-    lines.append("        crash not library_path.is_empty()")
+    lines.append("        crash not library_path.is_empty")
     lines.append("        var caught_up = reloader.swap_in(library_path, address)")
-    lines.append("        if not caught_up.is_empty() \{")
+    lines.append("        if not caught_up.is_empty \{")
     lines.append("            var behind_console = Console()")
     lines.append(
         "            behind_console.error(\"spite: the code another run of this program took could not be taken in: \{caught_up}\")",
     )
-    lines.append("            crash caught_up.is_empty()")
+    lines.append("            crash caught_up.is_empty")
     lines.append("        }")
     lines.append("        return 2")
     lines.append("    }")
-    lines.append("    if library_path.is_empty() \{")
+    lines.append("    if library_path.is_empty \{")
     lines.append("        var console = Console()")
     lines.append(
         "        console.error(\"spite: the code of a function called for the first time could not be compiled:\\n\{told}\")",
     )
-    lines.append("        crash not library_path.is_empty()")
+    lines.append("        crash not library_path.is_empty")
     lines.append("    }")
     lines.append("    var swapped = reloader.swap_in(library_path, address)")
-    lines.append("    if not swapped.is_empty() \{")
+    lines.append("    if not swapped.is_empty \{")
     lines.append("        var swap_console = Console()")
     lines.append(
         "        swap_console.error(\"spite: the code of a function called for the first time could not be taken in: \{swapped}\")",
     )
-    lines.append("        crash swapped.is_empty()")
+    lines.append("        crash swapped.is_empty")
     lines.append("    }")
     lines.append("    reloader.keep_the_manifest(manifest_path)")
     lines.append("    return 1")
@@ -212,12 +212,12 @@ func choose_the_watches() {
     var folder = absolute_of(given)
     add_the_folder(folder)
     var index = 0
-    while index < context.program.order.count() {
+    while index < context.program.order.count {
         var model = context.program.order[index]
         var path = model.file.path.replace("\\", "/")
-        var is_program_code = not path.is_empty() and not context.resolver.state.symbols.is_library_path(path)
+        var is_program_code = not path.is_empty and not context.resolver.state.symbols.is_library_path(path)
         if is_program_code and not path.starts_with("{folder}/") {
-            var cut = path.length()
+            var cut = path.length
             var found = false
             while cut > 0 and not found {
                 var before = path[cut - 1]
@@ -228,7 +228,7 @@ func choose_the_watches() {
             }
             if cut > 1 {
                 var holder = path.slice(0, cut - 1)
-                crash holder
+                crash holder.class == String
                 var absolute = absolute_of(holder)
                 add_the_folder(absolute)
             }
@@ -242,7 +242,7 @@ func choose_the_watches() {
 func choose_the_library_reopenings() {
     var map = context.resolver.state.symbols.map
     var index = 0
-    while index < map.loaded_library_folders.count() {
+    while index < map.loaded_library_folders.count {
         var reopening = map.loaded_library_folders[index]
         var resolved = map.resolved(reopening.path)
         add_the_folder(resolved)
@@ -260,9 +260,9 @@ func add_the_folder(folder: String) {
 
 func absolute_of(given: String?): String {
     var directory = program.working_directory()
-    crash directory
+    crash directory.class == String
     var working = directory.replace("\\", "/")
-    if not given {
+    if given.class != String {
         return working
     }
     var forward = given.replace("\\", "/")
@@ -278,12 +278,12 @@ func absolute_of(given: String?): String {
 
 func arguments_text(): String {
     var words = List<String>()
-    var names = context.build_flags.keys()
+    var names = context.build_flags.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var value = context.build_flags[name]
-        crash value
+        crash value.class == String
         if not is_left_out(name) {
             var flag = name.replace("_", "-")
             if value == "true" {

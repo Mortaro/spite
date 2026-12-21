@@ -27,22 +27,22 @@ func open(starting_root: String, starting_compiler_path: String, starting_progra
 # ../../DEVELOPMENT_BUILDS.md#where-it-lives
 func is_on(): Boolean {
     var tree = tree_folder()
-    return not tree.is_empty()
+    return not tree.is_empty
 }
 
 # ../../DEVELOPMENT_BUILDS.md#many-sessions-at-once
 func entry(key: String): Buffer? {
     var tree = tree_folder()
-    fallback not tree.is_empty()
+    fallback not tree.is_empty
     var path = place_of("objects", key)
     var file_path: Path? = path
     fallback file_path
     var file = File(file_path)
     var bytes = file.read_as_buffer()
-    fallback bytes
+    fallback bytes.class == Buffer
     var seal = Seal()
     var opened = seal.opened(bytes)
-    if not opened {
+    if opened.class != Buffer {
         aside = file
     }
     return opened
@@ -51,7 +51,7 @@ func entry(key: String): Buffer? {
 # ../../DEVELOPMENT_BUILDS.md#many-sessions-at-once
 func keep(key: String, bytes: Buffer) {
     var tree = tree_folder()
-    fallback not tree.is_empty()
+    fallback not tree.is_empty
     var seal = Seal()
     var sealed = seal.sealed(bytes)
     var path = place_of("objects", key)
@@ -61,26 +61,26 @@ func keep(key: String, bytes: Buffer) {
 # ../../DEVELOPMENT_BUILDS.md#keys
 func record_of(early_key: String): Record? {
     var tree = tree_folder()
-    fallback not tree.is_empty()
+    fallback not tree.is_empty
     var path = place_of("records", early_key)
     var file_path: Path? = path
     fallback file_path
     var file = File(file_path)
     var bytes = file.read_as_buffer()
-    fallback bytes
+    fallback bytes.class == Buffer
     var seal = Seal()
     var opened = seal.opened(bytes)
-    if not opened {
+    if opened.class != Buffer {
         aside = file
     }
-    fallback opened
+    fallback opened.class == Buffer
     return opened
 }
 
 # ../../DEVELOPMENT_BUILDS.md#keys
 func keep_record(early_key: String, record: Record) {
     var tree = tree_folder()
-    fallback not tree.is_empty()
+    fallback not tree.is_empty
     var bytes = record.written()
     var seal = Seal()
     var sealed = seal.sealed(bytes)
@@ -96,7 +96,7 @@ func keep_the_file_digests() {
 func place_of(kind: String, key: String): String {
     var tree = tree_folder()
     var first = key.slice(0, 2)
-    crash first
+    crash first.class == String
     return "{tree}/{kind}/{first}/{key}"
 }
 
@@ -129,7 +129,7 @@ func set_aside(file: File) {
 }
 
 func temporary_path(): String {
-    if _session.is_empty() {
+    if _session.is_empty {
         _session = session_name()
     }
     _written_count = _written_count + 1
@@ -139,7 +139,7 @@ func temporary_path(): String {
 
 func session_name(): String {
     var bytes = secure_random.random_buffer(_session_bytes)
-    crash bytes
+    crash bytes.class == Buffer
     var hexadecimal = Hexadecimal()
     return hexadecimal.of(bytes)
 }
@@ -154,10 +154,10 @@ func tree_folder(): String {
 }
 
 func opened_tree(): String {
-    fallback not root.is_empty() and not compiler_path.is_empty()
+    fallback not root.is_empty and not compiler_path.is_empty
     var compiler = CompilerDigest(root, compiler_path)
     var digest = compiler.of_the_compiler()
-    fallback not digest.is_empty()
+    fallback not digest.is_empty
     var tree = "{root}/{digest}"
     var made = Folders()
     fallback made.holds(tree) and made.holds("{tree}/objects") and made.holds("{tree}/records")

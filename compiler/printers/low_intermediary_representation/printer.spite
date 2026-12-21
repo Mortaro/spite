@@ -32,11 +32,10 @@ func print_a_proven_drop(proven: LowIntermediaryRepresentation.DropSite) {
 func print_join(joining: LowIntermediaryRepresentation.Instructions.Join) {
     var pieces = List<String>()
     var index = 0
-    while index < joining.sources.count() {
+    while index < joining.sources.count {
         var source = joining.sources[index]
         var from_block = joining.blocks[index]
-        crash source
-        crash from_block
+        crash from_block.class == Integer
         pieces.append("r{source} from block {from_block}")
         index = index + 1
     }
@@ -48,7 +47,7 @@ func print_instruction(instruction: Compiler.Instruction) {
     var written = instruction_text(instruction)
     var fields = fields_text(instruction)
     var site = site_text(instruction)
-    if site.is_empty() {
+    if site.is_empty {
         lines.append("    {written} | {fields}")
         return
     }
@@ -113,7 +112,7 @@ func fields_text(instruction: Compiler.Instruction): String {
     return shown_fields.join(" ")
 }
 
-func note_field(field: Attribute<Console.Debuggable?>) {
+func note_field(field: Attribute<Console.Shown?>) {
     fallback field.name != "dropping"
     if field.class == List {
         var listed = field.value.join(",")
@@ -123,9 +122,9 @@ func note_field(field: Attribute<Console.Debuggable?>) {
     shown_fields.append("{field.name}={field.value}")
 }
 
-func note_loop_field(field: Attribute<Console.Debuggable?>) {
+func note_loop_field(field: Attribute<Console.Shown?>) {
     if field.class == List {
-        var count = field.value.count()
+        var count = field.value.count
         shown_fields.append("{field.name}={count} items")
         return
     }
@@ -182,14 +181,14 @@ func vector_loop_text(looping: LowIntermediaryRepresentation.Instructions.Vector
         "r{looping.counter} = vector loop of {looping.lanes} lanes while below {bounds}, summing {sums}, at most {looping.most_trips} passes",
     )
     var index = 0
-    while index < looping.setup.count() {
+    while index < looping.setup.count {
         var step = looping.setup[index]
         var shown = step_text(step)
         pieces.append("setup {shown}")
         index = index + 1
     }
     index = 0
-    while index < looping.body.count() {
+    while index < looping.body.count {
         var step = looping.body[index]
         var shown = step_text(step)
         pieces.append(shown)
@@ -219,7 +218,7 @@ func step_text(step: LowIntermediaryRepresentation.Vector.Step): String {
 
 func import_call_text(calling: LowIntermediaryRepresentation.Instructions.ImportCall): String {
     var listed = registers_text(calling.arguments)
-    if calling.family.is_empty() {
+    if calling.family.is_empty {
         return "r{calling.target} = the system's {calling.name}({listed})"
     }
     return "r{calling.target} = the system's {calling.family} {calling.name}({listed})"
@@ -269,7 +268,7 @@ func load_text(loaded: LowIntermediaryRepresentation.Instructions.Load): String 
     if loaded.is_invariant {
         shown = "{shown}, invariant"
     }
-    if not loaded.region.is_empty() {
+    if not loaded.region.is_empty {
         shown = "{shown}, in {loaded.region}"
     }
     if loaded.is_swapped {
@@ -280,7 +279,7 @@ func load_text(loaded: LowIntermediaryRepresentation.Instructions.Load): String 
 
 func store_text(stored: LowIntermediaryRepresentation.Instructions.Store): String {
     var shown = "{stored.width} at r{stored.address} + {stored.offset} = r{stored.source}"
-    if not stored.region.is_empty() {
+    if not stored.region.is_empty {
         shown = "{shown}, in {stored.region}"
     }
     if stored.is_swapped {
@@ -310,7 +309,7 @@ func return_text(returned: LowIntermediaryRepresentation.Instructions.Return): S
 func registers_text(registers: List<Integer>): String {
     var written = List<String>()
     var index = 0
-    while index < registers.count() {
+    while index < registers.count {
         var register = registers[index]
         written.append("r{register}")
         index = index + 1

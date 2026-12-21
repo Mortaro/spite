@@ -11,14 +11,14 @@ var word: String
 func WrittenClassPaths(starting_word: String, moved: List<Mapping.ClassFile>) {
     word = starting_word
     var index = 0
-    while index < moved.count() {
+    while index < moved.count {
         var file = moved[index]
         moved_paths.append(file.path)
-        var length = file.simple_name.length()
-        var start = word.length()
+        var length = file.simple_name.length
+        var start = word.length
         var rest = file.simple_name.slice(start, length)
-        crash rest
-        if not rest.is_empty() {
+        crash rest.class == String
+        if not rest.is_empty {
             old_names.append(file.simple_name)
             new_names.append(rest)
             var segments = file.namespace.split(".")
@@ -63,13 +63,13 @@ func rewrite_a_declaration(declaration: Compiler.Declaration) {
 
 func rewrite_a_union(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration) {
     var index = 0
-    while index < declaration.member_types.count() {
+    while index < declaration.member_types.count {
         var named = declaration.member_types[index]
         var written = declaration.member_names[index]
-        crash named and written
+        crash named and written.class == String
         var segments = written.split(".")
         var path = moved_path(segments)
-        if path and writes {
+        if path.class == List<String> and writes {
             declaration.member_names[index] = path.join(".")
             named.path = path
         }
@@ -101,7 +101,7 @@ func rewrite_a_type(written: Compiler.Type?) {
 func rewrite_a_named(named: AbstractSyntaxTree.Shapes.Types.NamedType) {
     named.arguments.each(rewrite_an_argument)
     var path = moved_path(named.path)
-    if path and writes {
+    if path.class == List<String> and writes {
         named.path = path
     }
 }
@@ -138,7 +138,7 @@ func rewrite_an_identifier(identifier: AbstractSyntaxTree.Shapes.Expressions.Ide
     identifier.generic_arguments.each(rewrite_an_argument)
     var segments = identifier.name.split(".")
     var path = moved_path(segments)
-    if path and writes {
+    if path.class == List<String> and writes {
         identifier.name = path.join(".")
     }
 }
@@ -148,10 +148,10 @@ func rewrite_a_member_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberE
     member.generic_arguments.each(rewrite_an_argument)
     fallback old_names.contains(member.name)
     var segments = written_segments(member)
-    fallback not segments.is_empty()
+    fallback not segments.is_empty
     var path = moved_path(segments)
-    fallback path and writes
-    var new_last = path.count() - 1
+    fallback path.class == List<String> and writes
+    var new_last = path.count - 1
     var target = member.target
     crash target
     var through = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(target, word)
@@ -159,7 +159,7 @@ func rewrite_a_member_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberE
     through.column = member.column
     through.is_a_class_name = member.is_a_class_name
     var renamed = path[new_last]
-    crash renamed
+    crash renamed.class == String
     member.target = through
     member.name = renamed
 }
@@ -172,7 +172,7 @@ func written_segments(expression: Compiler.Expression?): List<String> {
     }
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         segments = written_segments(expression.target)
-        if not segments.is_empty() {
+        if not segments.is_empty {
             segments.append(expression.name)
         }
     }
@@ -182,13 +182,13 @@ func written_segments(expression: Compiler.Expression?): List<String> {
 # ../../../spite_documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
 func moved_path(segments: List<String>): List<String>? {
     var index = 0
-    while index < old_names.count() {
+    while index < old_names.count {
         var old = old_names[index]
         var namespace = namespaces[index]
         var rest = new_names[index]
-        crash old and namespace and rest
+        crash namespace.class == List<String> and rest.class == String
         var at = segments.index_of(old)
-        if at and ends_the_namespace(segments, at, namespace) {
+        if at.class == Integer and ends_the_namespace(segments, at, namespace) {
             changed = true
             return path_through_the_word(segments, at, rest)
         }
@@ -198,11 +198,11 @@ func moved_path(segments: List<String>): List<String>? {
 }
 
 func ends_the_namespace(segments: List<String>, at: Integer, namespace: List<String>): Boolean {
-    fallback at < namespace.count()
+    fallback at < namespace.count
     var back = 0
     while back <= at {
         var written = segments[at - back]
-        var named = namespace[namespace.count() - 1 - back]
+        var named = namespace[namespace.count - 1 - back]
         fallback written == named
         back = back + 1
     }
@@ -212,7 +212,7 @@ func ends_the_namespace(segments: List<String>, at: Integer, namespace: List<Str
 func path_through_the_word(segments: List<String>, at: Integer, rest: String): List<String> {
     var path = List<String>()
     var index = 0
-    while index < segments.count() {
+    while index < segments.count {
         var segment = segments[index]
         if index == at and is_inside and at == 0 {
             path.append(rest)

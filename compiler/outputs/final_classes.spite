@@ -21,7 +21,7 @@ func FinalClasses(starting_folder: String, starting_symbols: Symbols.SymbolTable
 
 func run() {
     var working_folder = program.working_directory()
-    crash working_folder
+    crash working_folder.class == String
     paths = RelativePaths(working_folder)
     var segments = paths.absolute_segments(folder)
     folder = paths.absolute_text(segments)
@@ -33,7 +33,7 @@ func run() {
     var instantiated_marker = "written by spite --final-classes: what each generic instantiation ended up with, for reading; the program instantiates its templates itself\n"
     write_at("{folder}/instantiated/.final-classes", instantiated_marker)
     var index = 0
-    while index < program_model.order.count() {
+    while index < program_model.order.count {
         var model = program_model.order[index]
         write_the_class(model)
         index = index + 1
@@ -43,9 +43,9 @@ func run() {
 func write_the_class(model: Model.ClassModel) {
     var source_path = model.file.path
     fallback not symbols.generated_texts.contains(source_path)
-    fallback not symbols.map.is_implicit(source_path) and not source_path.is_empty()
+    fallback not symbols.map.is_implicit(source_path) and not source_path.is_empty
     type_the_setters_of(model)
-    if model.bound_types.is_empty() {
+    if model.bound_types.is_empty {
         var plain_path = path_of(model.key)
         write_a_class_file(model, model.key, plain_path)
     } else {
@@ -57,7 +57,7 @@ func write_the_class(model: Model.ClassModel) {
 # ../../../spite_documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func type_the_setters_of(model: Model.ClassModel) {
     var index = 0
-    while index < model.file.declarations.count() {
+    while index < model.file.declarations.count {
         var declaration = model.file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
             type_a_setter(model, declaration)
@@ -67,28 +67,41 @@ func type_the_setters_of(model: Model.ClassModel) {
 }
 
 func type_a_setter(model: Model.ClassModel, declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    var parameter = declaration.parameters.first()
-    fallback parameter and declaration.parameters.count() == 1
+    type_a_getter(model, declaration)
+    var parameter = declaration.parameters.first
+    fallback parameter and declaration.parameters.count == 1
     var written = parameter.declared_type
     fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.names_an_attributes_type
     var function = model.function_named(declaration.name)
     fallback function
-    var taken = function.parameters.first()
-    fallback taken
+    fallback function.parameters.first
     var printer = Printers.InstantiatedClass.Printer(model, program_model, model.shown)
-    var shown = printer.type_text(taken.parameter_type)
+    var shown = printer.type_text(function.parameters.first.parameter_type)
     written.path = [shown]
     written.names_an_attributes_type = false
+}
+
+# ../../../spite_documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
+func type_a_getter(model: Model.ClassModel, declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    fallback declaration.result
+    fallback declaration.result.class == AbstractSyntaxTree.Shapes.Types.NamedType and declaration.result.names_an_attributes_type
+    var function = model.function_named(declaration.name)
+    fallback function
+    fallback function.answer
+    var printer = Printers.InstantiatedClass.Printer(model, program_model, model.shown)
+    var shown = printer.type_text(function.answer)
+    declaration.result.path = [shown]
+    declaration.result.names_an_attributes_type = false
 }
 
 # ../../../spite_documentation/compiler.md#inspect-merged-classes
 func write_the_template_of(model: Model.ClassModel) {
     var cut = model.shown.index_of("<")
-    fallback cut
+    fallback cut.class == Integer
     var shown_key = model.shown.slice(0, cut)
-    crash shown_key
+    crash shown_key.class == String
     var template_key = model.file.namespace
-    if template_key.is_empty() {
+    if template_key.is_empty {
         template_key = shown_key
     }
     var path = path_of(template_key)
@@ -103,12 +116,12 @@ func write_a_class_file(model: Model.ClassModel, key: String, path: String) {
     var library = Mapping.LibraryFile()
     var from_the_library = 0
     var index = 0
-    while index < model_file.declarations.count() {
+    while index < model_file.declarations.count {
         var declaration = model_file.declarations[index]
         var supplied_by = supplier_of(declaration)
         if library.holds(supplied_by) {
             from_the_library = from_the_library + 1
-        } else if not supplied_by.is_empty() {
+        } else if not supplied_by.is_empty {
             patches.declarations.append(declaration)
         }
         index = index + 1
@@ -117,12 +130,12 @@ func write_a_class_file(model: Model.ClassModel, key: String, path: String) {
         write_a_file(model, model_file, path)
         return
     }
-    var start = folder.length()
-    var end = path.length()
+    var start = folder.length
+    var end = path.length
     var inside = path.slice(start, end)
-    crash inside
+    crash inside.class == String
     write_a_file(model, model_file, "{folder}/library{inside}")
-    fallback not patches.declarations.is_empty()
+    fallback not patches.declarations.is_empty
     write_a_file(model, patches, path)
 }
 
@@ -137,10 +150,10 @@ func write_a_file(model: Model.ClassModel, written: AbstractSyntaxTree.Shapes.So
     var place = folder_of(path)
     var links = Dictionary<String, String>()
     var index = 0
-    while index < model_file.declarations.count() {
+    while index < model_file.declarations.count {
         var declaration = model_file.declarations[index]
         var supplied_by = supplier_of(declaration)
-        if not supplied_by.is_empty() {
+        if not supplied_by.is_empty {
             links[supplied_by] = paths.link(place, supplied_by)
         }
         index = index + 1
@@ -157,7 +170,7 @@ func write_a_file(model: Model.ClassModel, written: AbstractSyntaxTree.Shapes.So
 func as_written(built: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree.Shapes.SourceFile {
     var made = AbstractSyntaxTree.Shapes.SourceFile(built.path, built.namespace)
     var index = 0
-    while index < built.declarations.count() {
+    while index < built.declarations.count {
         var declaration = built.declarations[index]
         keep_as_written(made, declaration)
         index = index + 1
@@ -167,7 +180,7 @@ func as_written(built: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree
 
 func keep_as_written(made: AbstractSyntaxTree.Shapes.SourceFile, declaration: Compiler.Declaration) {
     var supplied_by = supplier_of(declaration)
-    if supplied_by.is_empty() or not symbols.holds_markup(supplied_by) {
+    if supplied_by.is_empty or not symbols.holds_markup(supplied_by) {
         made.declarations.append(declaration)
         return
     }
@@ -191,7 +204,7 @@ func keep_a_generated_setter(
     fallback written_file
     var names = Model.AccessorNames()
     var index = 0
-    while index < written_file.declarations.count() {
+    while index < written_file.declarations.count {
         var attribute = written_file.declarations[index]
         if attribute.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and names.setter_of(attribute.name) == declaration.name {
             made.declarations.append(declaration)
@@ -206,7 +219,7 @@ func written_counterpart(path: String, declaration: Compiler.Declaration): Compi
     var written_file = tree_as_written(path)
     fallback written_file
     var index = 0
-    while index < written_file.declarations.count() {
+    while index < written_file.declarations.count {
         var candidate = written_file.declarations[index]
         if is_the_same_declaration(candidate, declaration) and not is_shown(candidate) {
             return candidate
@@ -233,7 +246,7 @@ func name_of(declaration: Compiler.Declaration): String {
 
 func is_shown(written: Compiler.Declaration): Boolean {
     var index = 0
-    while index < shown_as_written.count() {
+    while index < shown_as_written.count {
         var shown = shown_as_written[index]
         if shown === written {
             return true
@@ -253,7 +266,7 @@ func tree_as_written(path: String): AbstractSyntaxTree.Shapes.SourceFile? {
     var file_path: Path? = path
     fallback file_path
     var text = File(file_path).read_as_string()
-    fallback text
+    fallback text.class == String
     var reading = AbstractSyntaxTree.TextReading(built.path, built.namespace)
     var tree = reading.tree_of(text)
     tree.take_the_singleton_marks(built)
@@ -271,8 +284,8 @@ func with_paths_shortened(
     var lexer = AbstractSyntaxTree.Lexer(text, first_line)
     var tokens = lexer.tokens_of()
     var segments = model.key.split(".")
-    var class_name = segments.last()
-    crash class_name
+    var class_name = segments.last
+    crash class_name.class == String
     var own_namespace = Fixes.AbstractSyntaxTree.OwnNamespace.Fix(symbols, written, class_name)
     return own_namespace.shortened(tokens, text)
 }
@@ -307,11 +320,11 @@ func supplier_of(declaration: Compiler.Declaration): String {
 # ../../../spite_documentation/compiler.md#inspect-merged-classes
 func path_of(key: String): String {
     var in_the_project = place_in_the_program(key)
-    if not in_the_project.is_empty() {
+    if not in_the_project.is_empty {
         return "{folder}/{in_the_project}"
     }
     var inside = key
-    var root = symbols.map.roots.first()
+    var root = symbols.map.roots.first
     if root and symbols.map.makes_a_class(root) {
         if key == root.key_prefix {
             var entry_name = names.snake_case_of(key)
@@ -322,15 +335,15 @@ func path_of(key: String): String {
     var segments = inside.split(".")
     var written = List<String>()
     var index = 0
-    while index < segments.count() {
+    while index < segments.count {
         var segment = segments[index]
         var snake = names.snake_case_of(segment)
         written.append(snake)
         index = index + 1
     }
     if symbols.is_a_folder_class(key) {
-        var own = written.last()
-        crash own
+        var own = written.last
+        crash own.class == String
         written.append(own)
     }
     var joined = written.join("/")
@@ -339,12 +352,11 @@ func path_of(key: String): String {
 
 # ../../../spite_documentation/compiler.md#inspect-merged-classes
 func place_in_the_program(key: String): String {
-    var root = symbols.map.roots.first()
-    fallback root
-    var root_folder = symbols.map.resolved(root.path)
+    fallback symbols.map.roots.first
+    var root_folder = symbols.map.resolved(symbols.map.roots.first.path)
     var files = symbols.map.class_files_of(key)
     var index = 0
-    while index < files.count() {
+    while index < files.count {
         var class_file = files[index]
         var is_written = not class_file.is_implicit
         if is_written and symbols.map.is_the_programs_own(class_file.path) {
@@ -360,7 +372,7 @@ func class_name_of(shown: String): String {
     var name = ""
     var starts_a_word = true
     var index = 0
-    while index < shown.length() {
+    while index < shown.length {
         var code = shown.byte_at(index)
         var is_a_letter = is_a_letter_or_digit(code)
         if is_a_letter and starts_a_word {
@@ -391,7 +403,7 @@ func upper_case_of(code: Integer): Integer {
 
 func folder_of(path: String): String {
     var segments = path.split("/")
-    crash segments.remove_last()
+    crash segments.remove_last().class == String
     return segments.join("/")
 }
 
@@ -402,7 +414,7 @@ func write_at(path: String, text: String) {
     var file_path: Path? = path
     crash file_path
     var file = File(file_path)
-    var bytes = text.to_buffer()
+    var bytes: Buffer = text
     var written = file.write_buffer(bytes)
     var writable = Validators.CommandLine.WritableFile.Validator()
     var writing = CommandLine.Attempt(path, written)
@@ -414,7 +426,7 @@ func make_the_folder(path: String) {
     var segments = path.split("/")
     var made = ""
     var index = 0
-    while index < segments.count() {
+    while index < segments.count {
         var segment = segments[index]
         if index == 0 {
             made = segment

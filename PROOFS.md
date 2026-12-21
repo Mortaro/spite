@@ -56,7 +56,7 @@ used.
 | `PresenceSite` | `values.spite` (`note_a_maybe_null`, `note_a_maybe_null_type`), `statements.spite` (`note_a_maybe_boolean`) | a value that may be null where a value is needed: its type, the value (for the list read it came from), what was wanted, the member or operator | `proofs/present_values` |
 | `CheckSite` | `statements.spite` (`note_a_proven_check`, `note_a_proven_read_check`, `note_a_check_of_a_plain_value`, `note_a_narrowed_copy`) | the check written and what the scope says already proved it, the checked type, the copy and its source | `proofs/proven_checks` |
 | `CheckSite` | `assignments.spite` (`note_an_undone_loop_check`, `note_an_undone_path`) | a path assigned a value that may be null inside a loop: whether it was narrowed before the loop and read in it, or whether the end of the body left it narrowed | `proofs/loop_narrowings` |
-| `GuardSite` | `crashes.spite` (`default_return`), `statements.spite` (`note_a_terminal_if`) | a guard `fallback` with no "nothing" to answer, or an `if` that may be the last statement | `proofs/guard_asserts` |
+| `GuardSite` | `desugaring/fallbacks.spite` (`plain_return`), `statements.spite` (`note_a_terminal_if`) | a guard `fallback` with no "nothing" to answer, or an `if` that may be the last statement | `proofs/guard_asserts` |
 | `SwitchSite`, `VectorSite` | `switches.spite`, `constraints.spite` | a switch's cases and members, a `Vector` made | `proofs/switch_cover`, `proofs/vector_fit` |
 
 `building/function_entry.spite` puts a proof back inside the function of a site (its class, its function, its line,
@@ -86,7 +86,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   A path through a getter narrows like an attribute while the getter only reads ([A getter narrows while it only reads](#a-getter-narrows-while-it-only-reads)).
 - **Lives in**: the narrowing itself is building, since it decides the type of every read:
   `high_intermediary_representation/building/statements.spite` (`read_facts`, `read_a_fact`, `narrowed_block_of`),
-  `scope.spite` (`narrow`), `reads.spite` (`narrowed`), `operators.spite` (`with_its_links`). The refusal of a value that may be null
+  `scope.spite` (`narrow`), `reads.spite` (`narrowed`), `operators.spite` (`with_its_links`, whose linked condition each build of the statement takes back to what was written, `written_form`). The refusal of a value that may be null
   where a value is needed is the proof `proofs/present_values`, which judges every `PresenceSite` the builder
   recorded (`values.spite`: `note_a_maybe_null`), a `Boolean?` condition among them: it proves what is present and
   hands the site to `validators/high_intermediary_representation/present_value`, which decides by its kind.
@@ -350,6 +350,24 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/a_drop_in_a_cycle_through_drops_runs_anywhere, conformance/a_drop_made_by_a_foreign_callback_runs_anywhere,
   tests/hot_reload_takes_back_a_proof_a_local_drop_gave.
 
+### A drop of an object a singleton keeps never runs
+
+- **Status**: built, for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: a singleton lives as long as the program, so an object made straight into one of its attributes by the
+  attribute's default (`var watcher = FileSystemWatcher()` in a `singleton`) is never let go while the program runs
+  when nothing writes that attribute again, by its name or through a shape. When every object of a class is made
+  that way, the class's `drop()` never runs at a call, and no call counts it.
+- **Buys**: a development build proves what a release build proves. Its hot reload keeps a `FileSystemWatcher` in
+  the `HotReload` singleton, whose drop reaches a write of a list's length; counted at every call, it took back every
+  proof of a list read through a getter (`if names.first.class == String { return names.first }`), in development builds
+  only (D4530).
+- **Falls back**: a class made any other way, or kept in an attribute something writes again, keeps its drop as
+  [A drop whose objects stay where they are made runs only there](#a-drop-whose-objects-stay-where-they-are-made-runs-only-there)
+  decides it.
+- **Lives in**: `high_intermediary_representation/local_drops.spite` (`is_kept_for_the_run`, `kept_making`), asked by
+  `assignments.spite` (`read_a_function`).
+- **Checked by**: tests/a_drop_a_singleton_keeps_keeps_a_proof.
+
 ### An assignment lets go of what it overwrites
 
 - **Status**: built (spite_compiler#924), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
@@ -510,7 +528,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   null, whatever made it (D1447: a call's answer, a copy of an attribute or another local, a proven `[]` read);
   in a generic class or a walk only a written type or a construction makes it plain, since its type may differ per
   instance. The plain-value refusal judges a local by the type it is declared with (written, or the type of its first
-  value), so a local declared `T?` and narrowed since is refused as narrowed instead.
+  value), so a local declared `T?` and narrowed since is refused as narrowed instead. A value whose class `Boolean`
+  converts from (`String`, a list, a number, a `Sized` value: D5010) is never a plain value: its check asks the cast,
+  emptiness or zero, not presence, so it stays.
 - **Falls back**: the redundant check is refused; a check the compiler cannot prove redundant (two equal checks
   with a statement between, a condition with a call, a stronger check after a weaker one) stays.
 - **Lives in**: the proof `proofs/proven_checks`, judging what `statements.spite` recorded
@@ -559,7 +579,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   literal cannot reach a run.
 - **Falls back**: the evaluator (`proofs/literal_conversions/evaluator.spite`) walks the high representation over its
   own model of objects, and reads a decimal itself where the library reads one (`Double._decimal_of`, `Float._decimal_of`,
-  which each system's folder implements, D4802), so it never asks a system library; it stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
+  which each system's folder implements, D4802), so it never asks a system library. An `equals` the builder guards
+  against a cycle (D5031) runs as its `_equals_unguarded`, since no comparison is under way while it folds a literal.
+  It stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
   a foreign call, a singleton, a write through a `this` it did not
   make, a function value, a reflected class, a `stop`, an arithmetic that would halt or overflow, a read past a
   buffer, or more than 1 000 000 steps for one literal (20 000 000 for all the literals written in the program's own
@@ -700,7 +722,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   ([failure.md](../spite_documentation/failure.md#fallback-is-a-guard)).
 - **Buys**: a guard written once, whose answer the answer type states.
 - **Falls back**: refused, "'fallback' returns what the answer type builds with no arguments, and a ... has none ...".
-- **Lives in**: `crashes.spite` (`default_return`, `is_built_with_no_arguments`), the proof `proofs/guard_asserts`,
+- **Lives in**: `desugaring/fallbacks.spite` (`plain_return`, `is_built_with_no_arguments`), the proof `proofs/guard_asserts`,
   judging every `fallback` whose answer type has no such value and every `if` the builder recorded
   (`note_a_terminal_if`), and `validators/abstract_syntax_tree/default_guard`.
 - **Checked by**: tests/fallback_answers, conformance/default_answer_enum,
@@ -1173,7 +1195,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   every combination of what its inputs hold runs only that branch. A function nothing that can run reaches is not
   compiled. A condition that calls something keeps both branches, so the call still runs.
 - **Where it cannot see every write**: a parameter of a function taken as a value, called through a shape (a getter or
-  setter too, when a shape reads or writes its attribute), a constructor, a variadic one, or one the compiler calls by
+  setter too, when a shape reads or writes its attribute), a constructor, or one the compiler calls by
   its name (`drop`, `to_string`, `equals`, the functions of `String`, `Buffer`, `Program`, `Path`, the numbers and
   `Spite.` classes) holds anything; so does an attribute of those classes, one the lowering writes (`_buffer`,
   `_length`, `item_count` and the rest), one a write through a shape names, and every attribute of a class handed to C
@@ -1309,6 +1331,44 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Lives in**: the proof `proofs/compile_time_facts` answers the fact; `fills.spite` (`fill_the_state`,
   `every_writer_can_be_built`, `writes_its_object`) asks it.
 - **Checked by**: tests/class_walk, tests/run_time_kinds, tests/reflection_objects, tests/stateful_singleton_writes.
+
+### Whether a function is pure
+
+- **Status**: built.
+- **Rule**: a function is pure when it does not wait, writes neither its own object (nor anything it holds) nor a
+  singleton, and reaches no call of the system (a foreign function, a file, the clock); writing an object it makes
+  itself is not a write a caller sees. One that answers a new object of its own class (a copy) is not read as a value.
+- **Buys**: a function with no parameters that is pure is a computed attribute
+  ([below](#a-function-that-only-reads-is-a-computed-attribute)).
+- **How**: `building/purity.spite` asks the study (`building/facts.spite`): `waits`, `writes(function, "this")`,
+  `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call. It
+  does not follow into `Spite.Fault`, the report a stop writes: a call that stops never answers its caller, so what
+  the report asks of the system is no effect a caller sees.
+
+### A cast to Boolean only reads
+
+A condition runs `Boolean(from: x)` ([control_flow.md](../spite_documentation/control_flow.md#a-condition-is-the-cast-to-boolean)),
+so a program's own cast must not change what it tests. Every `Boolean(from:)` the program writes (the library's are
+read by hand) is studied as [a pure function](#whether-a-function-is-pure): one that waits, changes its object, a
+singleton or anything it holds, or reaches the system is refused at its line. The proof studies only the casts and
+what they call, so it runs in every build.
+
+### A function that only reads is a computed attribute
+
+- **Status**: built (D5007, D5008).
+- **Rule**: a function of the program's own files with no parameters that answers a value and is
+  [pure](#whether-a-function-is-pure) is a getter: the fix renames `name()` to `get_name()` (a verb to its value,
+  `negate` to `get_negated`) and writes every call as a read
+  ([functions_and_operators.md](../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute)).
+  It stays a function when a copy of it is impure or answers a copy of its object, when it is taken as a value or
+  wrapped, when a `type` lists it as a function, when its name is a conversion (`to_*`), an accessor, a tag, a local
+  or a parameter in its file, or an attribute or getter of its class, and when another class keeps a function or a
+  function attribute of that name.
+- **How**: the proof `computed_attributes` (every build, after every other proof, so a development build renames
+  what a release build renames) groups the built copies by declaration, asks
+  `validators/high_intermediary_representation/computed_attribute` of each alone and then against every class of the
+  program, and hands each that passes to `fixes/after_building/computed_attribute`, which reads the program's files
+  as written (`building/computed_reads.spite`), markup included.
 
 ### What a function reads and writes
 
@@ -2655,6 +2715,70 @@ refuses nothing (D1781).
 - **Checked by**: tests/a_list_used_as_a_queue_takes_from_its_front (a million pops take linear time, a queue of
   objects lets go of each, and a list read by `each` or held in another list answers as before).
 
+### A list used only as a priority queue
+
+- **Status**: built (spite_compiler#900, spite_compiler#976).
+- **Rule**: the walk of [a list used only as a set](#a-list-used-only-as-a-set), with its families of places, also
+  looks for a take of the smallest: declarations of `chosen = 0` and a counter from `0` or `1` (and, when the key
+  is kept in a name, of items read at `0` or `chosen`, crashes on them and the kept key read from one of them),
+  then `while counter < list.count()` whose body only reads `list[counter]` and `list[chosen]` into names, crashes
+  on them, steps the counter by one and holds one `if` that sets `chosen = counter` (and the kept key to the key of
+  the item read at the counter) when the key of that item is less than the key of the item read at `chosen`, or
+  than the kept key (`<` or `>` the other way round: the first of equal keys stays chosen; `<=` or `>=`: the last of
+  equal keys is chosen), or, with both keys read from the items, when it is less, or equal with a whole-number
+  attribute of the item less than the same attribute of the held one (`key < held or key == held and tie <
+  held tie`). A key is one attribute of the item of a whole-number type (`Integer`, `Long`, `Short`,
+  `Byte` and the unsigned ones) or a decimal one (`Float`, `Double`), or a call of a function of one statement
+  that answers such an attribute of its item (its `this`, for a method of the item class, or its only parameter),
+  or, for a decimal answer, sums, differences, products and quotients of decimal attributes of its item and decimal
+  literals. Both sides of the comparison read the same key. The item class is not nullable. After the loop the
+  block may read `list[chosen]` into names, crash on them and call `list.remove_at(chosen)` once; past those,
+  nothing in the block reads `chosen`, the counter, the kept key or the items read before the loop again. A family
+  is used only as a priority queue when some take is found on it, when every take on it compares the same key the
+  same way, when every other call on its lists is `append`, `count`, `is_empty` or `clear` (a `get_at` or
+  `remove_at` outside a take, and any other function of `List`, reads or writes items by position), when none of
+  its lists is a copy (`copy`, `filter`, `sort_by` and the other reads that answer a list), tainted, held as an item
+  or written from code run at once (the same rules as for a queue), and when the key is steady: every write of
+  each attribute the key reads is one of the first writes of a constructor of its class to its own `this`, from a
+  value that does not read `this`, and no write through a shape names it. A steady key cannot change while its
+  item is in a list.
+- **Buys**: [a list used as a priority queue is kept as a heap](OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap):
+  it marks the loop of each take (`While.takes_the_smallest`) and each `append`, `clear` and taking `remove_at`
+  of the family with its key (`Call.smallest_by`).
+- **Falls back**: the list as written, each take walking every item; nothing is refused. A key that can be `nan`
+  is kept exactly: the scan never moves `chosen` to or away from a `nan` key, so the heap counts its `nan` keys and,
+  while there is one, finds the item appended first and takes it when its key is `nan`.
+- **Lives in**: `proofs/set_lists` (`Smallest.Take`, `Smallest.Key`, `SteadyKeys`, `Places.smallest_key_of`,
+  `Proof.note_a_smallest_take`), read by the high pass `smallest_lists` right after `queued_lists`.
+- **Checked by**: tests/a_list_used_as_a_priority_queue_takes_its_smallest_quickly (a pathfinding open list
+  takes its smallest in logarithmic time and answers each take as the plain scan does, ties included),
+  tests/a_list_used_as_a_priority_queue_with_decimal_keys_takes_as_its_scan_does (the same with `Float` keys,
+  `nan`, both zeros and both infinities) and tests/a_priority_queue_taken_another_way_is_kept_as_a_heap (`<=`,
+  a kept key, a key read through a method and through a function).
+
+### A dictionary used only as a priority queue
+
+- **Status**: built (spite_compiler#976).
+- **Rule**: the same walk looks for a take of the smallest entry: declarations of `nodes = dictionary.keys()`,
+  `best = nodes[0]`, a counter from `0` or `1`, optionally a kept value `best_value = dictionary[best]`, and crashes
+  on them, then `while counter < nodes.count()` whose body reads `nodes[counter]` into a name, the dictionary at
+  that name (and, with no kept value, at `best`) into names, crashes on them, steps the counter and holds one `if`
+  that sets `best` to the key read at the counter (and the kept value to its value) when its value is less than the
+  held one (`<`, `>`, `<=`, `>=` as for a list), or less, or equal with a smaller key
+  (`value < held or value == held and key < best`, for a whole-number key). The values are whole numbers or
+  decimals, not nullable. Past the loop nothing reads the counter, `nodes` or the kept value; `best` may be read,
+  since the heap answers the same key. A family of dictionaries is used only as a priority queue when every take
+  on it compares the same way and every other call on it is `get_at`, `set_at`, `contains`, `count`, `is_empty`,
+  `remove_at` or `clear` (`keys`, `values`, `each`, `copy` and the others read the entries in order), and when
+  none of them is tainted, held as an item or written from code run at once.
+- **Buys**: [a dictionary used as a priority queue is kept as a heap](OPTIMIZATIONS.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap):
+  the loop is marked as for a list, and each `get_at`, `set_at`, `remove_at` and `clear` of the family carries its
+  order.
+- **Falls back**: the dictionary as written; nothing is refused.
+- **Lives in**: `proofs/set_lists` (`Smallest.EntryTake`, `Proof.note_a_smallest_entry_take`).
+- **Checked by**: tests/a_dictionary_used_as_a_priority_queue_takes_its_smallest_quickly,
+  tests/a_dictionary_with_text_keys_used_as_a_priority_queue_takes_as_its_scan_does.
+
 ## Threads and locks
 
 The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, for the counts,
@@ -3306,7 +3430,8 @@ The rules are in [concurrency.md](../spite_documentation/concurrency.md) and, fo
   reads it, counted for the class that owns it (every `AttributeRead` of the high representation, whatever made
   it: the program's code, a template's walk, a writer of JSON or binary, `to_debug`), so another class's attribute
   of the same name never hides it. A function no call reaches counts the same way, from the functions
-  `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`). Code the
+  `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`) in a build that
+  checks every function (`--check`); in any other build it is not built, so it counts from the syntax tree as below. Code the
   builder does not build still counts from the syntax tree: a bare name as its own class's attribute, and `x.name`
   by name for every class, while a call `x.name()` counts only for an attribute holding a function, so an
   uncalled `list.count()` cannot hide a program's unread `count`; that is a function the unreached check skips (a generic class's, one taking a

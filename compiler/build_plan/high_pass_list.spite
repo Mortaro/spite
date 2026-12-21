@@ -65,6 +65,8 @@ func HighPassList(plan: BuildPlan) {
     passes.register(indexed_lists)
     var queued_lists = HighOptimizationPasses.QueuedLists.Pass()
     passes.register(queued_lists)
+    var smallest_lists = HighOptimizationPasses.SmallestLists.Pass()
+    passes.register(smallest_lists)
     register_the_observers()
     var untouched_attributes = HighOptimizationPasses.UntouchedAttributes.Pass(whole)
     passes.register(untouched_attributes)
@@ -127,6 +129,7 @@ func HighPassList(plan: BuildPlan) {
 }
 
 # ../../OPTIMIZATIONS.md#an-observer-nothing-subscribes-to-is-never-told
+# ../../OPTIMIZATIONS.md#a-change-is-made-only-for-an-observer-someone-subscribed-to
 func register_the_observers() {
     if whole {
         var unsubscribed_observers = HighOptimizationPasses.UnsubscribedObservers.Pass()
@@ -135,6 +138,8 @@ func register_the_observers() {
     }
     var held_subscribers = HighOptimizationPasses.UnsubscribedObservers.HeldOwners()
     passes.register(held_subscribers)
+    var told_when_subscribed = HighOptimizationPasses.UnsubscribedObservers.ToldWhenSubscribed()
+    passes.register(told_when_subscribed)
 }
 
 func register_what_needs_the_whole_program() {

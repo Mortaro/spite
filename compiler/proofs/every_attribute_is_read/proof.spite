@@ -32,14 +32,14 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     high.checked_functions.each(note_the_built_reads)
     var walks = context.resolver.state.symbols.walks
     walks.each(count_the_reads)
-    var shapes = context.program.shapes.values()
+    var shapes = context.program.shapes.values
     shapes.each(note_the_shape_members)
     context.copied_fits.each(note_a_copied_fit)
     var map = context.resolver.state.symbols.map
     var entry = context.program.class_named(context.program.entry)
     crash entry
     var index = 0
-    while index < context.program.order.count() {
+    while index < context.program.order.count {
         var model = context.program.order[index]
         check_a_class(map, model, entry.file.path)
         index = index + 1
@@ -50,7 +50,7 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
 func note_the_shape_members(shape: Model.ShapeModel) {
     var fillers = program.fillers_of(shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         note_a_filler(shape, filler)
         index = index + 1
@@ -62,8 +62,8 @@ func note_a_copied_fit(fit: String) {
     var ends = fit.split(">")
     var given_name = ends[0]
     var wanted_name = ends[1]
-    crash given_name
-    crash wanted_name
+    crash given_name.class == String
+    crash wanted_name.class == String
     var shape = program.shape_keyed(wanted_name)
     fallback shape
     var given = Model.Type('object', given_name)
@@ -75,7 +75,7 @@ func note_a_filler(shape: Model.ShapeModel, filler: Model.Type) {
     fallback model
     var namespace = model.file.namespace
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         if member.is_an_attribute or member.is_a_function_member {
             filled_members.append("{namespace}|{member.name}")
@@ -108,7 +108,7 @@ func note_compiled_defaults(owner: String) {
     var model = program.class_named(owner)
     fallback model
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if attribute.declaration {
             compiled.append("{attribute.declaration.path}|")
@@ -231,7 +231,7 @@ func walk_a_value_in_a_chain(operation: HighIntermediaryRepresentation.Values.Ma
         next = walk_a_value_left_link_of(lowest)
     }
     walk_a_value(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -262,11 +262,11 @@ func note_a_typed_read(attribute: Model.AttributeModel) {
     var owner = program.class_named(attribute.owner)
     fallback owner
     var place = "{owner.file.namespace}|{attribute.name}"
-    if not typed_reads[place] {
+    if typed_reads[place].class != List<String> {
         typed_reads[place] = List<String>()
     }
     var known = typed_reads[place]
-    crash known
+    crash known.class == List<String>
     if not known.contains(reading_path) {
         known.append(reading_path)
     }
@@ -284,14 +284,14 @@ func count_the_reads(walk: AbstractSyntaxTree.Walk) {
         reached_namespaces = reach.namespaces_reached_from(walk.file)
     }
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         note_how_names_count(found.function_name, is_the_librarys)
         count_a_read(namespace, found.expression, found.is_called, 1)
         index = index + 1
     }
     var statement_index = 0
-    while statement_index < walk.statements.count() {
+    while statement_index < walk.statements.count {
         var found_statement = walk.statements[statement_index]
         note_how_names_count(found_statement.function_name, is_the_librarys)
         uncount_a_target(namespace, found_statement.statement)
@@ -309,7 +309,7 @@ func note_how_names_count(function_name: String, is_the_librarys: Boolean) {
 
 func is_a_template(file: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
             return true
@@ -350,7 +350,7 @@ func note_a_member_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpr
         return
     }
     var index = 0
-    while index < reached_namespaces.count() {
+    while index < reached_namespaces.count {
         var reached = reached_namespaces[index]
         note_a_path_read(reached, member.name, step)
         index = index + 1
@@ -372,7 +372,7 @@ func note_a_name_in_the_attributes(namespace: String, indexed: AbstractSyntaxTre
     fallback not reading_the_library and lists_the_attributes(indexed.target)
     fallback indexed.index
     var name = written_name_of(indexed.index)
-    fallback not name.is_empty()
+    fallback not name.is_empty
     var target = indexed.target
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         note_a_path_read(namespace, name, 1)
@@ -389,7 +389,7 @@ func written_name_of(written: Compiler.Expression): String {
         named = replaced
     }
     fallback named.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
-    fallback named.pieces.count() == 1
+    fallback named.pieces.count == 1
     var piece = named.pieces[0]
     fallback piece and not piece.hole
     return piece.value()
@@ -408,11 +408,11 @@ func lists_the_attributes(listed: Compiler.Expression?): Boolean {
 func note_a_path_read(owner: String, name: String, step: Integer) {
     var place = "{owner}|{name}"
     add_to(read_counts, "{reading_path}|{place}", step)
-    if not read_paths[place] {
+    if read_paths[place].class != List<String> {
         read_paths[place] = List<String>()
     }
     var known = read_paths[place]
-    crash known
+    crash known.class == List<String>
     if not known.contains(reading_path) {
         known.append(reading_path)
     }
@@ -420,7 +420,7 @@ func note_a_path_read(owner: String, name: String, step: Integer) {
 
 func add_to(counts: Dictionary<String, Integer>, key: String, step: Integer) {
     var known = counts[key]
-    if known {
+    if known.class == Integer {
         counts[key] = known + step
     } else {
         counts[key] = step
@@ -443,7 +443,7 @@ func declared_path_or(
     declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     otherwise: String,
 ): String {
-    if declaration.path.is_empty() {
+    if declaration.path.is_empty {
         return otherwise
     }
     return declaration.path
@@ -455,7 +455,7 @@ func check_a_class(map: Mapping.FolderMap, model: Model.ClassModel, entry_path: 
     checked_paths.append(path)
     fallback model.key != "Environment" and model.key != "Build"
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         check_a_written_attribute(map, model, attribute, entry_path)
         index = index + 1
@@ -470,21 +470,21 @@ func check_a_written_attribute(
 ) {
     fallback attribute.declaration
     var path = attribute.declaration.path
-    if path.is_empty() {
+    if path.is_empty {
         path = model.file.path
     }
     var library = Mapping.LibraryFile()
     fallback not library.holds(path)
     var loaded_folder = loaded_folder_of(map, path)
-    fallback not loaded_folder.is_empty() or is_the_programs_own(map, path)
+    fallback not loaded_folder.is_empty or is_the_programs_own(map, path)
     check_an_attribute(model, attribute, path, entry_path, loaded_folder)
 }
 
 func loaded_folder_of(map: Mapping.FolderMap, path: String): String {
-    var program_root = map.roots.first()
+    var program_root = map.roots.first
     crash program_root
     var index = 1
-    while index < map.roots.count() {
+    while index < map.roots.count {
         var root = map.roots[index]
         var is_inside_the_program = map.inside(root.path, program_root.path)
         if is_inside_the_program and map.inside(path, root.path) {
@@ -499,7 +499,7 @@ func is_read(owner: String, attribute: Model.AttributeModel, folder: String): Bo
     var name = attribute.name
     var place = "{owner}|{name}"
     var typed = typed_reads[place]
-    if typed and read_in(typed, folder) {
+    if typed.class == List<String> and read_in(typed, folder) {
         return true
     }
     var any_place = "*|{name}"
@@ -510,11 +510,11 @@ func is_read(owner: String, attribute: Model.AttributeModel, folder: String): Bo
 }
 
 func read_in(paths: List<String>, folder: String): Boolean {
-    if folder.is_empty() {
-        return not paths.is_empty()
+    if folder.is_empty {
+        return not paths.is_empty
     }
     var index = 0
-    while index < paths.count() {
+    while index < paths.count {
         var path = paths[index]
         if folders.inside(path, folder) {
             return true
@@ -526,13 +526,13 @@ func read_in(paths: List<String>, folder: String): Boolean {
 
 func counted_in(place: String, folder: String): Boolean {
     var paths = read_paths[place]
-    fallback paths
+    fallback paths.class == List<String>
     var index = 0
-    while index < paths.count() {
+    while index < paths.count {
         var path = paths[index]
         var count = read_counts["{path}|{place}"]
-        var is_inside = folder.is_empty() or folders.inside(path, folder)
-        if count and count > 0 and is_inside {
+        var is_inside = folder.is_empty or folders.inside(path, folder)
+        if count.class == Integer and count > 0 and is_inside {
             return true
         }
         index = index + 1
@@ -551,11 +551,10 @@ func binds_a_singleton(attribute: Model.AttributeModel): Boolean {
 }
 
 func is_the_programs_own(map: Mapping.FolderMap, path: String): Boolean {
-    var program_root = map.roots.first()
-    crash program_root
-    fallback map.inside(path, program_root.path)
+    crash map.roots.first
+    fallback map.inside(path, map.roots.first.path)
     var index = 1
-    while index < map.roots.count() {
+    while index < map.roots.count {
         var root = map.roots[index]
         fallback not map.inside(path, root.path)
         index = index + 1
@@ -574,7 +573,7 @@ func check_an_attribute(
     var name = attribute.name
     var namespace = model.file.namespace
     var is_private = name.starts_with("_")
-    if loaded_folder.is_empty() or is_private {
+    if loaded_folder.is_empty or is_private {
         var is_filled = filled_members.contains("{namespace}|{name}")
         fallback not is_read(namespace, attribute, "") and not is_filled
     } else {
@@ -584,14 +583,14 @@ func check_an_attribute(
     var owner = plain_name(model.shown)
     var rule = Validators.HighIntermediaryRepresentation.ReadAttribute.Validator()
     var answer = rule.check(table, attribute.declaration, path, owner)
-    if answer.is_fixable() {
+    if answer.is_fixable {
         fixing.fixed_an_attribute(table, attribute.declaration, path, owner)
     }
     var line = attribute.declaration.line
     var in_the_entry = path == entry_path
     var unread = Unread(path, line, in_the_entry, answer)
     var place = 0
-    while place < unread_attributes.count() and not is_earlier(unread, unread_attributes[place]) {
+    while place < unread_attributes.count and not is_earlier(unread, unread_attributes[place]) {
         place = place + 1
     }
     unread_attributes.insert(place, unread)

@@ -4,15 +4,15 @@ var found_problems = List<Diagnostics.Problem>()
 # ../../../../../spite_documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(path: String, class_name: String, tokens: List<AbstractSyntaxTree.Tokens.Token>): List<Diagnostics.Problem> {
     var index = 0
-    while index + 1 < tokens.count() {
+    while index + 1 < tokens.count {
         var token = tokens[index]
         var answer = rule.check_a_load(tokens, index)
-        if answer.is_fixable() {
+        if answer.is_fixable {
             var folder = tokens[index + 1]
             fix_the_load(path, class_name, token, folder)
         }
         var word_answer = rule.check_a_word(tokens, index)
-        if word_answer.is_fixable() {
+        if word_answer.is_fixable {
             fix_the_word(path, class_name, tokens, index)
         }
         index = index + 1
@@ -27,7 +27,7 @@ func fix_the_load(
     folder: AbstractSyntaxTree.Tokens.Token,
 ) {
     var message = rule.messages[token.lexeme]
-    crash message
+    crash message.class == String
     var problem = Diagnostics.Problem(path, token.line, "{message}; wrote 'load \"{folder.lexeme}\"'")
     problem.class_name = class_name
     problem.is_fix = true
@@ -41,14 +41,14 @@ func fix_the_word(path: String, class_name: String, tokens: List<AbstractSyntaxT
     var token = tokens[index]
     crash token
     var written = rule.written_for[token.lexeme]
-    crash written
+    crash written.class == String
     var problem = Diagnostics.Problem(path, token.line, "Spite has no '{token.lexeme}'; wrote '{written}'")
     problem.class_name = class_name
     problem.is_fix = true
     found_problems.append(problem)
     var words = written.split(" ")
     var first = words[0]
-    crash first
+    crash first.class == String
     var lexer = AbstractSyntaxTree.Lexer("", 1)
     var kind = lexer.keywords[first]
     crash kind
@@ -56,7 +56,7 @@ func fix_the_word(path: String, class_name: String, tokens: List<AbstractSyntaxT
     token.lexeme = first
     token.text = first
     var second = words[1]
-    fallback second
+    fallback second.class == String
     var second_kind = lexer.keywords[second]
     crash second_kind
     var added = AbstractSyntaxTree.Tokens.Token(second_kind, second, second, token.line, -1)

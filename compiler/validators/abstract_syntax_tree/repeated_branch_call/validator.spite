@@ -41,22 +41,22 @@ func check_chain(first: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     fallback has_a_last_else
     var shared = calls_of(branches[0])
     var index = 1
-    while index < branches.count() {
+    while index < branches.count {
         var others = calls_of(branches[index])
         shared = kept_in(shared, others)
         index = index + 1
     }
-    fallback not shared.is_empty()
+    fallback not shared.is_empty
     var repeated = shared[0]
     var where = "every branch"
-    if branches.count() == 2 {
+    if branches.count == 2 {
         where = "both branches"
     }
     var text = "'{repeated}' is computed in {where}: compute it once before the 'if'"
     var problem = Diagnostics.Problem(path, first.line, text)
     problem.class_name = class_name
     problem.function_name = function_name
-    problem.is_among_the_attributes = function_name.is_empty()
+    problem.is_among_the_attributes = function_name.is_empty
     gathered.mistakes.append(problem)
 }
 
@@ -129,7 +129,7 @@ func note_names(expression: Compiler.Expression?) {
     call_names = List<String>()
     read_names(expression)
     var index = 0
-    while index < call_names.count() {
+    while index < call_names.count {
         var name = call_names[index]
         branch_names.append(name)
         index = index + 1
@@ -182,7 +182,7 @@ func read_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
         next = expression_left_link_of(lowest)
     }
     read_expression(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -209,8 +209,8 @@ func read_piece(piece: AbstractSyntaxTree.Shapes.Expressions.TextPiece) {
 func read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     call_names = List<String>()
     read_names(call)
-    var local = reads_a_branch_name()
-    var counted = not local and not call.arguments.is_empty() and not is_a_construction(call)
+    var local = reads_a_branch_name
+    var counted = not local and not call.arguments.is_empty and not is_a_construction(call)
     if counted and not is_an_operators_call(call) {
         var printer = Printers.Spite.ExpressionPrinter(call)
         var written = printer.text()
@@ -238,8 +238,8 @@ func is_a_construction(call: AbstractSyntaxTree.Shapes.Expressions.CallExpressio
         name = callee.name
     }
     var initial = name.slice(0, 1)
-    crash initial
-    return not name.is_empty() and initial != initial.lower_case()
+    crash initial.class == String
+    return not name.is_empty and initial != initial.lower_case
 }
 
 func note_the_receiver(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
@@ -286,7 +286,7 @@ func read_binary_names(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpre
         next = names_left_link_of(lowest)
     }
     read_names(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -306,7 +306,7 @@ func names_left_link_of(
 func kept_in(shared: List<String>, others: List<String>): List<String> {
     var kept = List<String>()
     var index = 0
-    while index < shared.count() {
+    while index < shared.count {
         var call = shared[index]
         if others.contains(call) {
             kept.append(call)
@@ -316,9 +316,9 @@ func kept_in(shared: List<String>, others: List<String>): List<String> {
     return kept
 }
 
-func reads_a_branch_name(): Boolean {
+func get_reads_a_branch_name(): Boolean {
     var index = 0
-    while index < call_names.count() {
+    while index < call_names.count {
         var name = call_names[index]
         if branch_names.contains(name) {
             return true

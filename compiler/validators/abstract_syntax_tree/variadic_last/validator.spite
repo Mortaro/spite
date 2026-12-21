@@ -17,7 +17,7 @@ func check_declaration(declaration: Compiler.Declaration) {
 }
 
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    var last = function.parameters.count() - 1
+    var last = function.parameters.count - 1
     var index = 0
     while index < last {
         var parameter = function.parameters[index]
@@ -30,9 +30,8 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
         }
         index = index + 1
     }
-    var gathering = function.parameters.last()
-    if gathering and gathering.is_variadic and not is_a_list(gathering.declared_type) {
-        var text = "'...{gathering.name}' receives the arguments as a list: write '...{gathering.name}: List<Type>' with the type of each argument"
+    if function.parameters.last and function.parameters.last.is_variadic and not is_a_list(function.parameters.last.declared_type) {
+        var text = "'...{function.parameters.last.name}' receives the arguments as a list: write '...{function.parameters.last.name}: List<Type>' with the type of each argument"
         var problem = Diagnostics.Problem(path, function.line, text)
         problem.class_name = class_name
         problem.function_name = function.name
@@ -45,9 +44,9 @@ func is_a_list(declared_type: Compiler.Type?): Boolean {
         return true
     }
     if declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        fallback declared_type.path.count() == 1
-        var written = declared_type.path.first()
-        crash written
+        fallback declared_type.path.count == 1
+        var written = declared_type.path.first
+        crash written.class == String
         return written == "List"
     }
     return false

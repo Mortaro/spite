@@ -15,7 +15,7 @@ func run_time_arguments_of(
     made: Model.ClassModel,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ): List<Compiler.Expression> {
-    if made.key == "Buffer" and call.arguments.is_empty() {
+    if made.key == "Buffer" and call.arguments.is_empty {
         var no_room = List<Compiler.Expression>()
         var nothing_kept = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('integer_literal', "0")
         no_room.append(nothing_kept)
@@ -26,7 +26,7 @@ func run_time_arguments_of(
 
 func fitted_arguments(function: Model.FunctionModel, written: List<Compiler.Expression>): List<Compiler.Value> {
     var spread = spread_arguments(function, written)
-    if spread {
+    if spread.class == List<Compiler.Value> {
         return spread
     }
     var shown = "{function.owner}.{function.name}"
@@ -35,7 +35,7 @@ func fitted_arguments(function: Model.FunctionModel, written: List<Compiler.Expr
 }
 
 func spread_arguments(function: Model.FunctionModel, written: List<Compiler.Expression>): List<Compiler.Value>? {
-    fallback written.count() == 1
+    fallback written.count == 1
     var only = written[0]
     if only.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
         return spread_of(function, only)
@@ -59,7 +59,7 @@ func spread_by(function: Model.FunctionModel, name: String, written: List<Compil
     var owner = context.current_class
     fallback not owner.function_named(name)
     var index = 0
-    while index < owner.declared_functions.count() {
+    while index < owner.declared_functions.count {
         var template = owner.declared_functions[index]
         var is_singular = template.is_a_member_template() and not values.template_takes_a_plural(template)
         if is_singular and templates.walks_by_the_name(template, name) {
@@ -91,7 +91,7 @@ func spread_over(
     var arguments = List<Compiler.Value>()
     var word = values.walked_word(template)
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         var called_name = template.name.replace(word, parameter.name)
         var made = templates.member_template_of(owner, called_name)
@@ -118,6 +118,38 @@ func is_copied_for_its_answer(given: Model.Type, parameter: Model.ParameterModel
     return false
 }
 
+# ../desugaring/contract.md#an-argument-cast-is-its-plain-call
+func fitted_plainly(
+    argument: Compiler.Expression?,
+    given: Compiler.Value,
+    parameter: Model.ParameterModel,
+): Compiler.Value {
+    if typed_names.contains(parameter.name) {
+        return fitted_or_kept(given, parameter)
+    }
+    var casts = HighIntermediaryRepresentation.Desugaring.ArgumentCasts()
+    var plain = casts.plain_argument(argument, given, parameter.parameter_type, context)
+    if not plain {
+        var kept = fitted_or_kept(given, parameter)
+        var converted = casts.converted_argument(argument, given, kept)
+        if argument and converted {
+            context.note_a_plain_form(argument, converted)
+        }
+        return kept
+    }
+    crash argument
+    context.note_a_plain_form(argument, plain)
+    var fitting = Fitting(context, values)
+    var outer_written = context.prebuilt_written
+    var outer_value = context.prebuilt_value
+    context.prebuilt_written = argument
+    context.prebuilt_value = given
+    var value = fitting.fitted_value_of(plain, parameter.parameter_type)
+    context.prebuilt_written = outer_written
+    context.prebuilt_value = outer_value
+    return value
+}
+
 func fitted_or_kept(given: Compiler.Value, parameter: Model.ParameterModel): Compiler.Value {
     var fitting = Fitting(context, values)
     var typed = TypedCopies(context, values)
@@ -139,28 +171,21 @@ func arguments_for(
 ): List<Compiler.Value> {
     var collections = Collections(context, values)
     var arguments = List<Compiler.Value>()
-    var last = parameters.last()
-    var is_variadic = false
-    if last {
-        is_variadic = last.is_variadic
-    }
-    var fixed_count = parameters.count()
-    if is_variadic {
-        fixed_count = fixed_count - 1
-    }
     var argument_count = Validators.HighIntermediaryRepresentation.ArgumentCount.Validator()
     var argument_count_answer = argument_count.check_a_call(context, shown, parameters, written)
     context.tell(argument_count_answer)
+    var desugaring = HighIntermediaryRepresentation.Desugaring.VariadicCalls()
+    var plain = desugaring.plain_arguments(parameters, written)
+    var fixed_count = parameters.count
     var passed_function = Validators.HighIntermediaryRepresentation.PassedFunction.Validator()
     var fitting = Fitting(context, values)
     var index = 0
     var call_line = context.line
     while index < fixed_count {
-        var argument = written[index]
+        var argument = plain[index]
         var parameter = parameters[index]
-        crash parameter
         context.line = line_of_an_argument(argument, call_line)
-        var given = values.value_of(argument, parameter.parameter_type)
+        var given = given_value_of(argument, parameter, collections)
         var given_type = given.value_type
         var wanted_type = parameter.parameter_type
         var passed_function_answer = passed_function.check_a_nullable_answer(
@@ -193,24 +218,28 @@ func arguments_for(
             )
             context.tell(passed_function_answer)
         }
-        var value = fitted_or_kept(given, parameter)
+        var value = fitted_plainly(argument, given, parameter)
         var folded_keys = Folded.Keys(context, values)
         folded_keys.check_a_passed_map(value, shown)
         arguments.append(value)
         context.line = call_line
         index = index + 1
     }
-    if is_variadic {
-        crash last
-        if typed_names.contains(last.name) {
-            var gathered_by_class = collections.gathered_list_by_class(last.parameter_type, written, fixed_count)
-            arguments.append(gathered_by_class)
-        } else {
-            var gathered = collections.gathered_list(last.parameter_type, written, fixed_count)
-            arguments.append(gathered)
-        }
-    }
     return arguments
+}
+
+# ../../../../spite_documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+func given_value_of(
+    argument: Compiler.Expression?,
+    parameter: Model.ParameterModel,
+    collections: Collections,
+): Compiler.Value {
+    var is_gathered = parameter.is_variadic and typed_names.contains(parameter.name)
+    if is_gathered and argument.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        var no_start = 0
+        return collections.gathered_list_by_class(parameter.parameter_type, argument.entries, no_start)
+    }
+    return values.value_of(argument, parameter.parameter_type)
 }
 
 # ../../../../spite_documentation/markup.md#positions

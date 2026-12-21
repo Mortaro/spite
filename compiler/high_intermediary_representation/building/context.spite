@@ -20,7 +20,7 @@ var line = 0
 var made_classes = List<String>()
 var synthetic_functions = List<HighIntermediaryRepresentation.HighFunction>()
 var unbuilt_equals = Dictionary<String, Model.FunctionModel>()
-var automatic_accessors = Dictionary<String, Model.FunctionModel>()
+var unbuilt_texts = Dictionary<String, Model.FunctionModel>()
 var reflected = List<String>()
 var object_count = 0
 var object_ordinals = Dictionary<String, Integer>()
@@ -183,6 +183,10 @@ var wrappings_described = 0
 var checks_the_unreached = false
 var known_foreign_files = Dictionary<String, String>()
 var known_foreign_declarations = Dictionary<String, String>()
+var desugared_written = List<Compiler.Expression>()
+var desugared_plain = List<Compiler.Expression>()
+var prebuilt_written: Compiler.Expression? = null
+var prebuilt_value: Compiler.Value? = null
 var folded_keys = Dictionary<String, String>()
 var folded_key_maps = Dictionary<String, String>()
 var folded_key_reads = List<String>()
@@ -215,6 +219,27 @@ func Context(starting_program: Model.ProgramModel, starting_resolver: NameResolu
     resolver = starting_resolver
 }
 
+# ../desugaring/contract.md#an-argument-cast-is-its-plain-call
+func note_a_plain_form(written: Compiler.Expression, plain: Compiler.Expression) {
+    desugared_written.append(written)
+    desugared_plain.append(plain)
+}
+
+# ../desugaring/contract.md#an-argument-cast-is-its-plain-call
+func plain_form_of(written: Compiler.Expression): Compiler.Expression {
+    var index = desugared_written.count - 1
+    while index >= 0 {
+        var candidate = desugared_written[index]
+        if candidate === written {
+            var plain = desugared_plain[index]
+            crash plain
+            return plain
+        }
+        index = index - 1
+    }
+    return written
+}
+
 # ../../../PROOFS.md#unused-is-an-error
 func note_a_folded_branch() {
     var folded = current_function.key()
@@ -228,7 +253,7 @@ func note_a_crash_site(site: String) {
     var key = current_function.key()
     var listed = List<String>()
     var known = crash_sites[key]
-    if known {
+    if known.class == List<String> {
         listed = known
     }
     listed.append(site)
@@ -238,12 +263,12 @@ func note_a_crash_site(site: String) {
 # ../../../DEVELOPMENT_BUILDS.md#where-a-stage-is-not-a-pure-function-of-its-inputs-today
 func every_crash_site(): List<String> {
     var every = List<String>()
-    var keys = crash_sites.keys()
+    var keys = crash_sites.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var listed = crash_sites[key]
-        crash listed
+        crash listed.class == List<String>
         listed.each(every.append)
         index = index + 1
     }
@@ -258,13 +283,13 @@ func note_a_site(kind: String, index: Integer) {
 
 func note_a_statement_site(site: StatementSite) {
     statement_sites.append(site)
-    var index = statement_sites.count() - 1
+    var index = statement_sites.count - 1
     note_a_site("statement", index)
 }
 
 func note_a_presence_site(site: PresenceSite) {
     presence_sites.append(site)
-    var index = presence_sites.count() - 1
+    var index = presence_sites.count - 1
     note_a_site("presence", index)
 }
 
@@ -289,22 +314,22 @@ func place_of_a_comparison(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
 
 func note_a_check_site(site: CheckSite) {
     check_sites.append(site)
-    var index = check_sites.count() - 1
+    var index = check_sites.count - 1
     note_a_site("check", index)
 }
 
 func note_a_loop_site(site: CheckSite) {
-    site.loop_depth = loop_bases.count()
-    site.logged_at = logged_calls.count()
+    site.loop_depth = loop_bases.count
+    site.logged_at = logged_calls.count
     loop_sites.append(site)
-    var index = loop_sites.count() - 1
+    var index = loop_sites.count - 1
     note_a_site("loop", index)
 }
 
 # ../../../PROOFS.md#assigning-undoes-a-proof
 func note_the_loop_writes_left_behind(log_start: Integer) {
-    var depth = loop_bases.count()
-    var index = loop_sites.count() - 1
+    var depth = loop_bases.count
+    var index = loop_sites.count - 1
     while index >= first_loop_site {
         var site = loop_sites[index]
         crash site
@@ -321,7 +346,7 @@ func log_a_call_as_it_is_built(value: Compiler.Value) {
     fallback is_a_call(value)
     logged_calls.append(value)
     logged_lines.append(line)
-    scope.stamp = logged_calls.count()
+    scope.stamp = logged_calls.count
 }
 
 func is_a_call(value: Compiler.Value): Boolean {
@@ -340,7 +365,7 @@ func is_a_call(value: Compiler.Value): Boolean {
 func note_a_shared_list(internal_name: String, held_type: Model.Type) {
     fallback held_type.kind == 'object' and has_a_class(held_type)
     var held = class_of(held_type)
-    fallback not held.bound_types.is_empty()
+    fallback not held.bound_types.is_empty
     var shrunk = ShrunkLists()
     fallback shrunk.holds_items(held.key)
     fallback not shared_lists.contains(internal_name)
@@ -350,40 +375,39 @@ func note_a_shared_list(internal_name: String, held_type: Model.Type) {
 
 # ../../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
 func enter_the_other_branch(then_start: Integer) {
-    var then_end = logged_calls.count()
+    var then_end = logged_calls.count
     other_branch_starts.append(then_start)
     other_branch_ends.append(then_end)
 }
 
 func leave_the_other_branch() {
-    crash other_branch_starts.remove_last()
-    crash other_branch_ends.remove_last()
+    crash other_branch_starts.remove_last().class == Integer
+    crash other_branch_ends.remove_last().class == Integer
 }
 
 # ../../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
-func innermost_loop_start(): Integer {
-    var start = loop_log_starts.last()
-    if start {
-        return start
+func get_innermost_loop_start(): Integer {
+    if loop_log_starts.last.class == Integer {
+        return loop_log_starts.last
     }
     return 0
 }
 
 func note_a_guard_site(site: GuardSite) {
     guard_sites.append(site)
-    var index = guard_sites.count() - 1
+    var index = guard_sites.count - 1
     note_a_site("guard", index)
 }
 
 func note_a_literal_site(site: LiteralSite) {
     literal_sites.append(site)
-    var index = literal_sites.count() - 1
+    var index = literal_sites.count - 1
     note_a_site("literal", index)
 }
 
 # ../../../PROOFS.md#what-the-builder-records-for-the-proofs
 func judge_what_is_recorded() {
-    fallback not site_judges.is_empty()
+    fallback not site_judges.is_empty
     var judges = site_judges
     site_judges = List<Compiler.SiteJudge>()
     var owner = current_class
@@ -423,7 +447,7 @@ func build_value_given(name: String): String? {
 func note_a_taken_function(function: Model.FunctionModel, receiver_type: Model.Type) {
     var key = function.key()
     var index = 0
-    while index < taken_functions.count() {
+    while index < taken_functions.count {
         var known = taken_functions[index]
         if known.key() == key {
             note_where_it_was_taken(index)
@@ -437,19 +461,19 @@ func note_a_taken_function(function: Model.FunctionModel, receiver_type: Model.T
     var no_slots = List<String>()
     taken_default_slots.append(no_slots)
     taken_outside_defaults.append(false)
-    var added = taken_functions.count() - 1
+    var added = taken_functions.count - 1
     note_where_it_was_taken(added)
 }
 
 # ../../../PROOFS.md#a-function-taken-only-as-a-replaced-default-is-never-compared
 func note_where_it_was_taken(index: Integer) {
-    var is_a_default = current_function.name == "_attribute_defaults" and not default_being_built.is_empty()
+    var is_a_default = current_function.name == "_attribute_defaults" and not default_being_built.is_empty
     if not is_a_default {
         taken_outside_defaults[index] = true
         return
     }
     var slots = taken_default_slots[index]
-    crash slots
+    crash slots.class == List<String>
     var slot = "{current_function.owner}${default_being_built}"
     fallback not slots.contains(slot)
     slots.append(slot)
@@ -465,7 +489,7 @@ func need(function: Model.FunctionModel) {
 # ../../../ARCHITECTURE.md#a-failure-stops-its-own-check
 func class_of(of_type: Model.Type): Model.ClassModel {
     var found = program.class_named(of_type.name)
-    if not found and gathering.goes_on and gathering.has_found_something() {
+    if not found and gathering.goes_on and gathering.has_found_something {
         return current_class
     }
     crash found
@@ -486,7 +510,7 @@ func written_text_of(expression: Compiler.Expression): String {
 
 func shown(of_type: Model.Type): String {
     var name = of_type.name
-    if not of_type.written_name.is_empty() {
+    if not of_type.written_name.is_empty {
         name = of_type.written_name
     }
     if has_a_class(of_type) {
@@ -513,13 +537,13 @@ func receiver_type_of(target: Compiler.Expression?, value_type: Model.Type): Mod
     var names_the_walked = false
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var bound_name = current_function.bound_parameter()
-        names_the_walked = not bound_name.is_empty() and target.name == bound_name
+        names_the_walked = not bound_name.is_empty and target.name == bound_name
     }
     if not names_the_walked {
         return value_type
     }
     var written = class_written_for_the_walked()
-    if written.is_empty() {
+    if written.is_empty {
         return value_type
     }
     return Model.Type('object', written)
@@ -527,10 +551,10 @@ func receiver_type_of(target: Compiler.Expression?, value_type: Model.Type): Mod
 
 # ../../../../spite_documentation/reflection.md#a-class-and-an-instance-of-it
 func class_written_for_the_walked(): String {
-    fallback not current_function.bound_parameter().is_empty()
+    fallback not current_function.bound_parameter().is_empty
     crash current_function.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = current_function.declaration
-    var binding = current_function.binding_or_empty()
+    var binding = current_function.binding_or_empty
     var parameter = declaration.parameters[binding.template_index]
     crash parameter
     return resolver.types.range_of(parameter.declared_type)
@@ -547,7 +571,7 @@ func function_shown(of_type: Model.Type): String {
     var signature = of_type.signature_or_empty()
     var pieces = List<String>()
     var index = 0
-    while index < signature.parameters.count() {
+    while index < signature.parameters.count {
         var parameter = signature.parameters[index]
         var piece = shown(parameter)
         pieces.append(piece)
@@ -564,9 +588,9 @@ func function_shown(of_type: Model.Type): String {
 }
 
 # ../../../PROOFS.md#a-condition-known-while-compiling-is-an-error
-func builds_one_of_many_copies(): Boolean {
-    var is_generic = not current_class.bound_types.is_empty()
-    return current_function.is_walked() or current_function.is_made_for_what_it_is_handed() or is_generic
+func get_builds_one_of_many_copies(): Boolean {
+    var is_generic = not current_class.bound_types.is_empty
+    return current_function.is_walked or current_function.is_made_for_what_it_is_handed or is_generic
 }
 
 func path(): String {
@@ -583,7 +607,7 @@ func shown_path(): String {
 }
 
 func path_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
-    if declaration.path.is_empty() {
+    if declaration.path.is_empty {
         return current_class.file.path
     }
     return declaration.path
@@ -626,6 +650,8 @@ func need_defaults(class_key: String) {
     made_classes.append(class_key)
     var model = program.class_named(class_key)
     fallback model
+    var bridges = TextBridges(this)
+    bridges.bridge(model)
     var dropping = model.function_named("drop")
     fallback dropping
     need(dropping)
@@ -635,16 +661,16 @@ func need_defaults(class_key: String) {
 func note_a_singleton_made(class_key: String, arguments: List<Compiler.Value>) {
     var written = List<String>()
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
         var literal = literal_text_of(argument)
-        fallback not literal.is_empty()
+        fallback not literal.is_empty
         written.append(literal)
         index = index + 1
     }
     var joined = written.join(", ")
     var known = singleton_arguments[class_key]
-    if not known {
+    if known.class != List<String> {
         var started = List<String>()
         started.append(joined)
         singleton_arguments[class_key] = started
@@ -657,13 +683,14 @@ func note_a_singleton_made(class_key: String, arguments: List<Compiler.Value>) {
 
 func literal_text_of(value: Compiler.Value): String {
     if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        return value.number.to_string()
+        return value.number
     }
     if value.class == HighIntermediaryRepresentation.Values.DecimalNumber {
         return value.written
     }
     if value.class == HighIntermediaryRepresentation.Values.TextConstant {
-        return value.text.to_debug()
+        var description = Console.Description()
+        return description.of(value.text)
     }
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
         crash value.converted
@@ -675,7 +702,7 @@ func literal_text_of(value: Compiler.Value): String {
 # ../../../../spite_documentation/values_and_types.md#named-numbers
 func written_privates_of(class_key: String): List<String> {
     var known = written_privates[class_key]
-    if known {
+    if known.class == List<String> {
         return known
     }
     var found = List<String>()
@@ -683,12 +710,12 @@ func written_privates_of(class_key: String): List<String> {
     crash model
     var walk = AbstractSyntaxTree.Walk(model.file)
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found_statement = walk.statements[index]
         var statement = found_statement.statement
         if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
             var name = assigned_private(statement.target)
-            if not name.is_empty() {
+            if not name.is_empty {
                 found.append(name)
             }
         }

@@ -11,22 +11,22 @@ func AloneCounts(starting_program: LowIntermediaryRepresentation.LoweredProgram)
 
 func settle() {
     var index = 0
-    while index < program.lowered_functions.count() {
+    while index < program.lowered_functions.count {
         var function = program.lowered_functions[index]
         by_key[function.key] = function
         index = index + 1
     }
     index = 0
-    while index < program.lowered_functions.count() {
+    while index < program.lowered_functions.count {
         var function = program.lowered_functions[index]
         if not function.counts_alone {
             reach(function.key)
         }
         index = index + 1
     }
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var key = waiting.remove_last()
-        crash key
+        crash key.class == String
         var function = by_key[key]
         if function {
             follow_the_calls(function)
@@ -42,7 +42,7 @@ func reach(key: String) {
 
 func follow_the_calls(function: LowIntermediaryRepresentation.LowFunction) {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(follow_an_instruction)
         block_index = block_index + 1
@@ -51,7 +51,7 @@ func follow_the_calls(function: LowIntermediaryRepresentation.LowFunction) {
 
 func follow_an_instruction(instruction: Compiler.Instruction) {
     var called = called_key(instruction)
-    fallback not called.is_empty()
+    fallback not called.is_empty
     var function = by_key[called]
     fallback function
     if function.counts_alone {
@@ -76,7 +76,7 @@ func called_key(instruction: Compiler.Instruction): String {
 func count_atomically(function: LowIntermediaryRepresentation.LowFunction) {
     function.counts_alone = false
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(count_an_instruction_atomically)
         block_index = block_index + 1
