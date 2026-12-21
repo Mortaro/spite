@@ -1,0 +1,454 @@
+var programs = List<DocumentationProgram>()
+var missing_folder = ""
+var programs_folder = ".spite/docs"
+var expected_folder = ".spite/docs_expected"
+
+var _spite_languages = ["gdscript", "spite"]
+var _page = ""
+var _current = Dictionary<String, DocumentationProgram>()
+var _last: DocumentationProgram? = null
+var _lines = List<String>()
+var _previous_end = -1
+var _beside_names = List<String>()
+var _beside_texts = List<String>()
+var _beside_folder = "spite"
+
+func read_pages(root: String) {
+    var folder = folder_at(root)
+    if not folder.exists() {
+        missing_folder = root
+        return
+    }
+    read_folder(root, "")
+}
+
+func read_folder(root: String, inside: String) {
+    var where = root
+    if not inside.is_empty() {
+        where = "{root}/{inside}"
+    }
+    var folder = folder_at(where)
+    var entries = folder.entries()
+    crash entries
+    var index = 0
+    while index < entries.count() {
+        var entry = entries[index]
+        switch entry {
+            Directory: read_child_folder(root, inside, entry.folder_name)
+            File: read_child_file(root, inside, entry.file_name)
+        }
+        index = index + 1
+    }
+}
+
+func read_child_folder(root: String, inside: String, child: String) {
+    fallback not child.starts_with(".")
+    var below = joined_name(inside, child)
+    read_folder(root, below)
+}
+
+func read_child_file(root: String, inside: String, child: String) {
+    fallback child.ends_with(".md")
+    var page = joined_name(inside, child)
+    var file = file_at("{root}/{page}")
+    var text = file.read_as_string()
+    crash text
+    read_page(page, text)
+}
+
+func joined_name(inside: String, child: String): String {
+    if inside.is_empty() {
+        return child
+    }
+    return "{inside}/{child}"
+}
+
+func read_page(page: String, text: String) {
+    _page = page
+    _current = Dictionary<String, DocumentationProgram>()
+    _last = null
+    _lines = text.lines()
+    _previous_end = -1
+    _beside_names = List<String>()
+    _beside_texts = List<String>()
+    var index = 0
+    while index < _lines.count() {
+        var line = _lines[index]
+        var indent = indent_of(line)
+        var indent_length = indent.length()
+        var line_length = line.length()
+        var rest = line.slice(indent_length, line_length)
+        crash rest
+        if rest.starts_with("```") {
+            index = read_block(index, indent, rest)
+        } else {
+            index = index + 1
+        }
+    }
+}
+
+func indent_of(line: String): String {
+    var length = 0
+    var is_space = true
+    while length < line.length() and is_space {
+        var code = line.byte_at(length)
+        is_space = code == 32 or code == 9
+        if is_space {
+            length = length + 1
+        }
+    }
+    var indent = line.slice(0, length)
+    crash indent
+    return indent
+}
+
+func read_block(opening: Integer, indent: String, rest: String): Integer {
+    var rest_length = rest.length()
+    var after = rest.slice(3, rest_length)
+    crash after
+    var trimmed = after.trim()
+    var language = first_word(trimmed)
+    var language_length = language.length()
+    var trimmed_length = trimmed.length()
+    var information_text = trimmed.slice(language_length, trimmed_length)
+    crash information_text
+    var information = information_text.trim()
+    var body = List<String>()
+    var index = opening + 1
+    var is_open = true
+    while index < _lines.count() and is_open {
+        var line = _lines[index]
+        var closing = line.trim()
+        is_open = closing != "```"
+        if is_open {
+            var kept = without_indent(line, indent)
+            body.append(kept)
+            index = index + 1
+        }
+    }
+    var joined = body.join("\n")
+    var text = "{joined}\n"
+    var is_adjacent = follows_the_last_block(opening)
+    take_block(opening, language, information, text, is_adjacent)
+    _previous_end = index
+    return index + 1
+}
+
+func first_word(text: String): String {
+    var length = 0
+    var is_word = true
+    while length < text.length() and is_word {
+        var code = text.byte_at(length)
+        is_word = code != 32 and code != 9
+        if is_word {
+            length = length + 1
+        }
+    }
+    var word = text.slice(0, length)
+    crash word
+    return word
+}
+
+func without_indent(line: String, indent: String): String {
+    fallback line.starts_with(indent)
+    var indent_length = indent.length()
+    var line_length = line.length()
+    var kept = line.slice(indent_length, line_length)
+    crash kept
+    return kept
+}
+
+func follows_the_last_block(opening: Integer): Boolean {
+    fallback _previous_end >= 0
+    var index = _previous_end + 1
+    while index < opening {
+        var line = _lines[index]
+        crash line
+        var trimmed = line.trim()
+        fallback trimmed.is_empty()
+        index = index + 1
+    }
+    return true
+}
+
+func take_block(opening: Integer, language: String, information: String, text: String, is_adjacent: Boolean) {
+    if _spite_languages.contains(language) {
+        take_spite_block(opening, information, text)
+        return
+    }
+    var is_shown = language == "output" or language == "diagnostic"
+    var last = _last
+    _last = null
+    fallback is_shown and is_adjacent and last
+    if language == "output" and not last.output {
+        last.output = text
+        last.closed = true
+        _last = last
+    } else if language == "diagnostic" and not last.diagnostic {
+        last.diagnostic = text
+        last.closed = true
+        _last = last
+    }
+}
+
+func take_spite_block(opening: Integer, information: String, text: String) {
+    _last = null
+    var words = information.split(" ")
+    var title = ""
+    var is_entry = false
+    var index = 0
+    while index < words.count() {
+        var word = words[index]
+        if word.starts_with("title=") {
+            var word_length = word.length()
+            var named = word.slice(6, word_length)
+            crash named
+            title = named
+        } else if word == "entry" {
+            is_entry = true
+        }
+        index = index + 1
+    }
+    fallback not title.is_empty()
+    var parts = title.split("/")
+    var folder = parts[0]
+    crash folder
+    var folder_length = folder.length()
+    var title_length = title.length()
+    var relative = title.slice(folder_length + 1, title_length)
+    if not relative {
+        relative = ""
+    }
+    crash relative
+    if folder == _beside_folder {
+        _beside_names.append(relative)
+        _beside_texts.append(text)
+        return
+    }
+    var program = program_for(folder, relative, opening)
+    program.add_file(relative, text)
+    take_the_beside_files(program)
+    if is_entry {
+        program.entry = relative
+        program.line = opening + 1
+        read_entry_words(program, words)
+    }
+    _last = program
+}
+
+# ../README.md#the-documentations-programs
+func take_the_beside_files(program: DocumentationProgram) {
+    var index = 0
+    while index < _beside_names.count() {
+        var relative = _beside_names[index]
+        var text = _beside_texts[index]
+        crash text
+        program.add_beside_file(relative, text)
+        index = index + 1
+    }
+    _beside_names = List<String>()
+    _beside_texts = List<String>()
+}
+
+func program_for(folder: String, relative: String, opening: Integer): DocumentationProgram {
+    var known = _current[folder]
+    if known and not known.holds_file(relative) and not known.closed {
+        return known
+    }
+    var program = DocumentationProgram()
+    program.page = _page
+    program.line = opening + 1
+    program.name = folder
+    note_a_clash(program)
+    programs.append(program)
+    _current[folder] = program
+    return program
+}
+
+func note_a_clash(program: DocumentationProgram) {
+    var index = 0
+    while index < programs.count() {
+        var other = programs[index]
+        if other.name == program.name {
+            var where = other.where()
+            other.clash = program.where()
+            program.clash = where
+        }
+        index = index + 1
+    }
+}
+
+func read_entry_words(program: DocumentationProgram, words: List<String>) {
+    var index = 0
+    while index < words.count() {
+        var word = words[index]
+        if word == "error" {
+            program.is_error = true
+        } else if word.starts_with("build=") {
+            var flags = settings_of(word, "build=")
+            program.flags = flags_of(flags)
+        } else if word.starts_with("vars=") {
+            var variables = settings_of(word, "vars=")
+            program.variables = variables_of(variables)
+        }
+        index = index + 1
+    }
+}
+
+func settings_of(word: String, prefix: String): List<String> {
+    var prefix_length = prefix.length()
+    var word_length = word.length()
+    var rest = word.slice(prefix_length, word_length)
+    crash rest
+    return rest.split(",")
+}
+
+func flags_of(settings: List<String>): String {
+    var flags = List<String>()
+    var index = 0
+    while index < settings.count() {
+        var setting = settings[index]
+        var pair = setting.split(":")
+        var key = pair[0]
+        crash key
+        var value = value_of(setting, key)
+        var flag = key.replace("_", "-")
+        flags.append("--{flag}={value}")
+        index = index + 1
+    }
+    return flags.join(" ")
+}
+
+func variables_of(settings: List<String>): String {
+    var variables = List<String>()
+    var index = 0
+    while index < settings.count() {
+        var setting = settings[index]
+        var pair = setting.split(":")
+        var key = pair[0]
+        crash key
+        var value = value_of(setting, key)
+        var underscored = key.replace("-", "_")
+        var variable = underscored.upper_case()
+        variables.append("{variable}={value}")
+        index = index + 1
+    }
+    return variables.join("\n")
+}
+
+func value_of(setting: String, key: String): String {
+    var key_length = key.length()
+    var setting_length = setting.length()
+    var value = setting.slice(key_length + 1, setting_length)
+    fallback value
+    return value
+}
+
+func names(): List<String> {
+    var found = List<String>()
+    var index = 0
+    while index < programs.count() {
+        var program = programs[index]
+        found.append("docs/{program.name}")
+        index = index + 1
+    }
+    return found
+}
+
+func write_out() {
+    remove_the_folder(programs_folder)
+    remove_the_folder(expected_folder)
+    programs.each(write_program)
+}
+
+func write_program(program: DocumentationProgram) {
+    var outer = "{programs_folder}/{program.name}"
+    var folder = outer
+    if not program.beside_names.is_empty() {
+        folder = "{outer}/{program.name}"
+    }
+    var expected = "{expected_folder}/{program.name}"
+    make_folders(folder)
+    make_folders(expected)
+    var beside_index = 0
+    while beside_index < program.beside_names.count() {
+        var beside_relative = program.beside_names[beside_index]
+        var beside_text = program.beside_texts[beside_index]
+        crash beside_text
+        write_text("{outer}/{_beside_folder}/{beside_relative}", beside_text)
+        beside_index = beside_index + 1
+    }
+    var index = 0
+    while index < program.file_names.count() {
+        var relative = program.file_names[index]
+        var text = program.file_texts[index]
+        crash text
+        write_text("{folder}/{relative}", text)
+        index = index + 1
+    }
+    var where = program.where()
+    write_text("{expected}/where.txt", where)
+    write_text("{expected}/entry.txt", program.entry)
+    write_text("{expected}/flags.txt", program.flags)
+    write_text("{expected}/variables.txt", program.variables)
+    write_text("{expected}/clash.txt", program.clash)
+    if program.is_error {
+        write_text("{expected}/error.txt", "")
+    }
+    if program.output {
+        write_text("{expected}/expected_output.txt", program.output)
+    }
+    fallback program.diagnostic
+    write_text("{expected}/expected_diagnostic.txt", program.diagnostic)
+}
+
+func write_text(path: String, text: String) {
+    var slash = last_slash(path)
+    var folder = path.slice(0, slash)
+    crash folder
+    make_folders(folder)
+    var file = file_at(path)
+    crash file.write_string(text)
+}
+
+func last_slash(path: String): Integer {
+    var at = path.length() - 1
+    while at > 0 and path.byte_at(at) != 47 {
+        at = at - 1
+    }
+    return at
+}
+
+func make_folders(path: String) {
+    var parts = path.split("/")
+    var made = ""
+    var index = 0
+    while index < parts.count() {
+        var part = parts[index]
+        made = joined_name(made, part)
+        var folder = folder_at(made)
+        if not folder.exists() {
+            crash folder.create()
+        }
+        index = index + 1
+    }
+}
+
+func remove_the_folder(path: String) {
+    var folder = folder_at(path)
+    if folder.exists() {
+        crash folder.remove_all()
+    }
+}
+
+func file_at(text: String): File {
+    var path: Path? = text
+    crash path
+    return File(path)
+}
+
+func folder_at(text: String): Directory {
+    var path: Path? = text
+    crash path
+    return Directory(path)
+}

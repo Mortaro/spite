@@ -1,0 +1,40 @@
+union Wanted {
+    Class
+    Type
+}
+
+type Piece {
+    parent: Piece?
+}
+
+type Zoomed {
+    zoom: Integer
+}
+
+var console = Console()
+
+func ClassOrTypeCopiesKeepBothTests() {
+    var camera = Camera()
+    var gun = Gun()
+    gun.parent = camera
+    var found = closest(gun, Camera)
+    crash found
+    console.print("lens", found.lens)
+    var zoomed = closest(gun, Zoomed)
+    crash zoomed
+    console.print("zoom", zoomed.zoom)
+}
+
+func closest(piece: Piece, wanted: Wanted): Piece? {
+    var above = piece.parent
+    while above {
+        if wanted.class == Class and above.class == wanted {
+            return above
+        }
+        if wanted.class == Type and above.class.satisfies_type(wanted) {
+            return above
+        }
+        above = above.parent
+    }
+    return null
+}

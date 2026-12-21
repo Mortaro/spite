@@ -1,0 +1,57 @@
+var console = Console()
+var build = Build()
+
+func FixpointLoopsReported() {
+    var owned = OwnFacts()
+    owned.study("main")
+    var owned_count = owned.written.count()
+    console.print("own facts:", owned_count)
+    var callers = CalleeFacts()
+    callers.study("main")
+    var callers_count = callers.written.count()
+    console.print("callee facts:", callers_count)
+    var early = EarlyRead()
+    early.study("main")
+    var early_count = early.written.count()
+    console.print("early read:", early_count)
+    var loose = LooseAppends()
+    loose.study("main")
+    var loose_count = loose.written.count()
+    console.print("loose appends:", loose_count)
+    var counted = CountedRounds()
+    var rounds = counted.study("main")
+    console.print("counted rounds:", rounds)
+    var walks = TwoWalks()
+    walks.study("main")
+    var walks_count = walks.count()
+    console.print("two walks:", walks_count)
+    var helped = QuietHelper()
+    helped.study("main")
+    var helped_count = helped.written.count()
+    var calls_main = helped.is_named("main")
+    console.print("quiet helper:", helped_count, calls_main)
+    var switched = SwitchWalk()
+    switched.study("main")
+    var switched_count = switched.count()
+    console.print("switch walk:", switched_count)
+    print_report()
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var is_ours = line.starts_with("- [") and line.contains("fixpoint_loops_reported/")
+        if line.starts_with("## Fixed-point loops that run every pass") {
+            console.print(line)
+        } else if is_ours and line.contains("fixed-point loop") {
+            console.print(line)
+        }
+        index = index + 1
+    }
+}

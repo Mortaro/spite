@@ -1,0 +1,18 @@
+singleton
+
+var fixture = DynamicLibrary()
+
+func Waiter() {
+    var fixture_opened = fixture.load_file("tests/foreign_site_is_the_faulting_threads/fixture.dll")
+    crash fixture_opened
+    fixture.declarations["block_forever"] = DynamicLibrary.FunctionDeclaration("block_forever", [], Nothing)
+}
+
+func block() {
+    block_forever()
+}
+
+func block_forever() {
+    var call = DynamicLibrary.Call(fixture.declarations["block_forever"])
+    call.call()
+}

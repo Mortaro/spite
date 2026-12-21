@@ -1,0 +1,44 @@
+var console = Console()
+var root = "../spite_standard_library"
+var system_folders = ["common", "windows", "linux", "mac"]
+var strays = 0
+
+# ../../../spite_documentation/packages.md#the-spite-class-holds-the-library
+func LibraryFilesSitInSpiteFolders() {
+    system_folders.each(judge_a_system_folder)
+    if strays == 0 {
+        console.print("every file of the standard library sits in the spite folder of common, windows, linux or mac")
+    }
+}
+
+func judge_a_system_folder(name: String) {
+    var folder_path: Path? = "{root}/{name}"
+    crash folder_path
+    var folder = Directory(folder_path)
+    var entries = folder.entries()
+    crash entries
+    var index = 0
+    while index < entries.count() {
+        var entry = entries[index]
+        switch entry {
+            Directory: judge_a_folder(name, entry)
+            File: judge_a_file(name, entry)
+        }
+        index = index + 1
+    }
+}
+
+func judge_a_folder(system: String, folder: Directory) {
+    var name = folder.folder_name
+    fallback name != "spite"
+    fallback not name.starts_with(".")
+    strays = strays + 1
+    console.print("{system}/{name}/ sits outside {system}/spite/")
+}
+
+func judge_a_file(system: String, file: File) {
+    var name = file.file_name
+    fallback not name.starts_with(".")
+    strays = strays + 1
+    console.print("{system}/{name} sits outside {system}/spite/")
+}

@@ -1,0 +1,61 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var maker = Maker()
+
+var _most_waits = 1200
+
+# ../../../spite_documentation/repl.md#what-a-reload-can-change
+func HotReloadRefreshesCallDeclarations() {
+    var made = maker.make()
+    console.print(made.path)
+    describe()
+    save_maker_from("quick.txt")
+    wait_for_calls(2)
+    describe()
+    save_maker_from("full.txt")
+    wait_for_calls(3)
+    describe()
+    tell_the_functions()
+}
+
+func tell_the_functions() {
+    var has_another = Maker.functions.contains("make_another")
+    console.print("make_another declared {has_another}")
+}
+
+func wait_for_calls(wanted: Integer) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    var count = Psd.call_declarations.count()
+    while count != wanted and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        count = Psd.call_declarations.count()
+        waited = waited + 1
+    }
+}
+
+func describe() {
+    var count = Psd.call_declarations.count()
+    console.print("{count} constructions of Psd")
+    Psd.call_declarations.each(describe_a_call)
+}
+
+func describe_a_call(call: CallDeclaration) {
+    var argument = call.arguments.first()
+    crash argument
+    console.print(call.name, call.source_file.file_name, call.source_line, argument.value)
+}
+
+func save_maker_from(name: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text
+    var to_path: Path? = "{build.program}/maker.spite"
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}

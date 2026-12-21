@@ -1,0 +1,20 @@
+var console = Console()
+var kernel = DynamicLibrary()
+
+func ALinuxBuildRefusesAWindowsLibrary() {
+    var opened = kernel.load_file("kernel32.dll")
+    crash opened
+    kernel.declarations["text_length"] = DynamicLibrary.FunctionDeclaration(
+        "lstrlenA",
+        [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
+        DynamicLibrary.CInt,
+    )
+    var text_length = text_length_of("spite")
+    console.print(text_length)
+}
+
+func text_length_of(text: String): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["text_length"])
+    call.arguments["text"] = text
+    return call.call()
+}

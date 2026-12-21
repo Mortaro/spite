@@ -1,0 +1,38 @@
+singleton
+
+type Controlled {
+    controlled_by: Function<Integer>
+}
+
+var console = Console()
+
+var calls = 0
+
+func Logbook() {
+    Class.instances.each(wrap_controller)
+}
+
+func wrap_controller(controller: Class) {
+    fallback controller.has_function("controlled_by")
+    controller.functions.each(wrap_public)
+}
+
+func wrap_public(function: FunctionDeclaration) {
+    fallback function.name != "controlled_by" and function.name != "equals"
+    function.wrappers.append(logged)
+}
+
+func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns {
+    var target = wrapped.instance
+    var controller = target.controlled_by()
+    console.print("before", wrapped.name, "for", controller)
+    calls = calls + 1
+    if wrapped.returns == Nothing {
+        call.call()
+        console.print("after", wrapped.name)
+        return
+    }
+    var answer = call.call()
+    console.print("after", wrapped.name, "answered", answer)
+    return answer
+}

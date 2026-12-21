@@ -1,0 +1,53 @@
+generic $system_type
+
+enum Phase {
+    'update'
+}
+
+var system = $system_type()
+var found = List<Integer>()
+var missing = false
+
+func run(entity_count: Integer) {
+    run_phases_each(entity_count)
+}
+
+func run_phase_each(phase: FunctionDeclaration, entity_count: Integer) {
+    var entity = 0
+    while entity < entity_count {
+        found.clear()
+        missing = false
+        find_arguments(entity)
+        if not missing {
+            system.phase_each(made_arguments(found, entity))
+        }
+        entity = entity + 1
+    }
+}
+
+func find_argument(argument: Argument, entity: Integer) {
+    if argument.class == Entity {
+        found.append(entity)
+    } else {
+        var column = Column<argument.class>()
+        var dense = column.dense_index(entity)
+        note(dense)
+    }
+}
+
+func note(dense: Integer) {
+    if dense < 0 {
+        missing = true
+    }
+    found.append(dense)
+}
+
+func made_argument(argument: Argument, rows: List<Integer>, entity: Integer): argument.class {
+    if argument.class == Entity {
+        return Entity(entity)
+    }
+    crash rows[argument.index]
+    var stored_row = rows[argument.index]
+    crash Column<argument.class>().values[stored_row]
+    return Column<argument.class>().values[stored_row]
+}

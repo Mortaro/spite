@@ -1,0 +1,48 @@
+var console = Console()
+var build = Build()
+
+func ADropInMarkupIsPlacedAtItsWrittenLine() {
+    var slot = Slot()
+    slot.label = "first"
+    slot.label = "second"
+    console.print(slot.label)
+    var report_path: Path? = "{build.program}/.spite/reports/markup_drops.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    var rows = report.split("\n")
+    var in_slot = 0
+    var past_the_end = 0
+    var index = 0
+    while index < rows.count() {
+        var row = rows[index]
+        if row.starts_with("| [") and row.contains("slot.spite#L") {
+            in_slot = in_slot + 1
+            if is_past_the_end(row) {
+                past_the_end = past_the_end + 1
+                console.print("past the end:", row)
+            }
+        }
+        index = index + 1
+    }
+    var placed_in_slot = in_slot > 0
+    console.print("drop places in slot.spite:", placed_in_slot)
+    console.print("drop places past the end of slot.spite:", past_the_end)
+}
+
+func is_past_the_end(row: String): Boolean {
+    var after = row.split("slot.spite#L")
+    var line_and_rest = after[1]
+    crash line_and_rest
+    var line_text = line_and_rest.split(")")
+    var line_word = line_text[0]
+    crash line_word
+    var line: Integer? = line_word
+    crash line
+    var slot_path: Path? = "{build.program}/slot.spite"
+    crash slot_path
+    var slot_text = File(slot_path).read_as_string()
+    crash slot_text
+    var written = slot_text.split("\n")
+    return line >= written.count()
+}

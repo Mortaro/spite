@@ -1,0 +1,66 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+# ../../../spite_documentation/repl.md#a-reload-whose-new-code-crashes
+func HotReloadKeepsTheOldCodeAfterACrash() {
+    var outside = "{build.program}/../kept_after_a_crash"
+    var child = "{outside}/rescued"
+    make_a_folder(outside)
+    make_a_folder(child)
+    remove_a_file("{child}/.spite/build/rescued.compile_server.log")
+    remove_a_file("{child}/.spite/build/rescued.compile_server")
+    copy_a_text("rescued.txt", "{child}/rescued.spite")
+    copy_a_text("greeter.txt", "{child}/greeter.spite")
+    copy_a_text("crashing.txt", "{child}/crashing.txt")
+    copy_a_text("goodbye.txt", "{child}/goodbye.txt")
+    var here = program.working_directory()
+    crash here
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var arguments = ["--hot-reload", "--standard-library-path={here}/../spite_standard_library"]
+    var running = Process(compiler, arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code
+    var printed = running.read_output_as_string()
+    crash printed
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+    console.print("exit {code}")
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trim()
+    fallback not trimmed.is_empty() and not trimmed.contains("note:") and not trimmed.starts_with("spite: repl listening on") and not trimmed.starts_with("spite.fallback")
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func remove_a_file(path: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    crash file.remove()
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}

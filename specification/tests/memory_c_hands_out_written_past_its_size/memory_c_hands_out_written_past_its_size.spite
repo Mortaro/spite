@@ -1,0 +1,23 @@
+var console = Console()
+
+var fixture = DynamicLibrary()
+
+func MemoryCHandsOutWrittenPastItsSize() {
+    var opened = fixture.load_file("tests/memory_c_hands_out/fixture.dll")
+    crash opened
+    fixture.declarations["block_address"] = DynamicLibrary.FunctionDeclaration(
+        "block_address",
+        [],
+        DynamicLibrary.CPointer,
+    )
+    var call = DynamicLibrary.Call(fixture.declarations["block_address"])
+    var memory: DynamicLibrary.CMemory = call.call()
+    memory.size = 4
+    var bytes: Buffer? = memory
+    crash bytes
+    bytes.write_integer_little_endian_at(0, 77)
+    var read = bytes.read_integer_little_endian_at(0)
+    console.print(read)
+    bytes.write_integer_little_endian_at(1, 77)
+    console.print("never printed")
+}

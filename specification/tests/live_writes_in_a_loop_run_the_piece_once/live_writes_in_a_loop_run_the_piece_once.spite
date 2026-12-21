@@ -1,0 +1,42 @@
+var console = Console()
+var build = Build()
+
+func LiveWritesInALoopRunThePieceOnce() {
+    var meter = Meter()
+    var index = 0
+    while index < 10 {
+        meter.amount = index
+        index = index + 1
+    }
+    var shown = meter.shown()
+    console.print("level after the loop:", shown)
+    var gauge = meter.gauge()
+    gauge.level = 42
+    var times = shown - 9
+    var again = 0
+    while again < times {
+        meter.amount = 99
+        again = again + 1
+    }
+    var still = meter.shown()
+    console.print("level after a loop that never ran:", still)
+    print_report()
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var is_ours = line.starts_with("- [") and line.contains("live_writes_in_a_loop_run_the_piece_once/")
+        var is_a_setter_line = is_ours and line.contains("the calls of")
+        if line.starts_with("## Setter calls in loops of writes") or is_a_setter_line {
+            console.print(line)
+        }
+        index = index + 1
+    }
+}

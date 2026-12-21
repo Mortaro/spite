@@ -1,0 +1,28 @@
+var console = Console()
+
+var server = Udp.Server()
+
+var _port = 47316
+
+func UdpWaits() {
+    crash server.open_locally(_port)
+    var client = Udp.Client()
+    crash client.open()
+    var address: IpAddress? = "127.0.0.1"
+    var message = Buffer()
+    message.append(10)
+    message.append(20)
+    message.append(30)
+    crash client.send_to(address, _port, message)
+    var receiving = receive_once()
+    console.print("the server received", receiving, "bytes")
+    client.close()
+    server.close()
+}
+
+func receive_once(): Integer {
+    var datagram = server.receive()
+    crash datagram
+    var bytes = datagram.read_as_buffer()
+    return bytes.count()
+}

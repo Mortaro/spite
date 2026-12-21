@@ -1,0 +1,86 @@
+var console = Console()
+var clock = Clock()
+var small_count = 1000
+var large_count = 20000
+var asked_count = 50000
+var asked_spread = 2
+var slowest_factor = 5
+var allowed_milliseconds = 250
+var named_count = 40
+var kept_count = 30
+var searches = 2000
+
+func AShortenedListKeepsItsIndex() {
+    var small = queued(small_count)
+    var large = queued(large_count)
+    var started = clock.elapsed()
+    var small_found = asked(small, small_count)
+    var between = clock.elapsed()
+    var large_found = asked(large, large_count)
+    var ended = clock.elapsed()
+    var small_taken = between - started
+    var large_taken = ended - between
+    var small_milliseconds = small_taken.total('milliseconds')
+    var large_milliseconds = large_taken.total('milliseconds')
+    var allowed = small_milliseconds * slowest_factor + allowed_milliseconds
+    var answers_at_once = large_milliseconds <= allowed
+    console.print(small_found, large_found, answers_at_once)
+    keeps_its_answers()
+}
+
+func queued(count: Integer): List<String> {
+    var keys = List<String>()
+    var index = 0
+    while index < count {
+        need(keys, "key {index}")
+        need(keys, "key {index}")
+        index = index + 1
+    }
+    var kept = keys.count()
+    need(keys, "put back")
+    keys.truncate(kept)
+    return keys
+}
+
+func need(keys: List<String>, key: String) {
+    if not keys.contains(key) {
+        keys.append(key)
+    }
+}
+
+func asked(keys: List<String>, count: Integer): Integer {
+    var spread = count * asked_spread
+    var found = 0
+    var index = 0
+    while index < asked_count {
+        var wanted = index % spread
+        var key = "key {wanted}"
+        if keys.contains(key) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func keeps_its_answers() {
+    var names = List<String>()
+    var index = 0
+    while index < named_count {
+        need(names, "name {index}")
+        index = index + 1
+    }
+    var searched = 0
+    while searched < searches {
+        need(names, "name 3")
+        searched = searched + 1
+    }
+    names.truncate(kept_count)
+    var dropped = names.contains("name 35")
+    var kept = names.contains("name 12")
+    need(names, "name 35")
+    var place = names.index_of("name 35")
+    crash place
+    var counted = names.count()
+    console.print(dropped, kept, place, counted)
+}

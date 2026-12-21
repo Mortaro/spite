@@ -1,0 +1,61 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/game"
+
+func ASpiteFolderAtARepositorysTopIsRefused() {
+    remove_the_old_copy()
+    make_a_folder(".spite")
+    make_a_folder(folder)
+    make_a_folder("{folder}/.git")
+    make_a_folder("{folder}/spite")
+    write_a_file("{folder}/spite/environment.spite", "var player = \"ada\"\n")
+    write_a_file(
+        "{folder}/game.spite",
+        "var console = Console()\nvar environment = Environment()\n\nfunc Game() \{\n    console.print(environment.player)\n}\n",
+    )
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var arguments = ["--check", "--release"]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = folder
+    checking.keeps_errors_apart = true
+    var code = checking.run()
+    crash code
+    var output = checking.read_errors_as_string()
+    crash output
+    console.print("exit code", code)
+    var refused = output.contains("'spite' inside the program's folder is a folder like any other")
+    console.print("refused", refused)
+    var says_move_down = output.contains(
+        "and beside 'game' is outside its repository: move the program's source down into a folder of its own ('game/game/'), with its 'spite' folder beside it ('game/spite/')",
+    )
+    console.print("says to move the source down", says_move_down)
+    var beside = Directory(".spite/spite")
+    var moved = beside.exists()
+    console.print("moved", moved)
+    remove_the_old_copy()
+}
+
+func remove_the_old_copy() {
+    var old_path: Path? = folder
+    crash old_path
+    var old = Directory(old_path)
+    fallback old.exists()
+    crash old.remove_all()
+}
+
+func make_a_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func write_a_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

@@ -1,0 +1,32 @@
+var console = Console()
+
+var plain = DynamicLibrary()
+
+var _first = 1
+var _second = 2
+
+func ForeignCallbackOwnerDropsBeforeItsAttributes() {
+    var plain_opened = plain.load_file("tests/foreign_callback_owner_drops_before_its_attributes/fixture.dll")
+    crash plain_opened
+    plain.declarations["click"] = DynamicLibrary.FunctionDeclaration(
+        "click",
+        [DynamicLibrary.Argument("count", Integer)],
+        Nothing,
+    )
+    make_and_lose_a_speaker()
+    console.print("the owner is gone")
+    click(_second)
+    console.print("C called nothing after the owner unregistered")
+}
+
+func make_and_lose_a_speaker() {
+    var speaker = Speaker()
+    click(_first)
+    console.print("speaker made, clicked", speaker.heard)
+}
+
+func click(count: Integer) {
+    var call = DynamicLibrary.Call(plain.declarations["click"])
+    call.arguments["count"] = count
+    call.call()
+}

@@ -1,0 +1,85 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var _most_waits = 1200
+
+func Lantern() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var keeper = Keeper()
+    var first = keeper.word()
+    console.print(first)
+    var left_out = leaves_out_the_spare()
+    console.print("the keeper leaves out its spare: {left_out}")
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    console.print("the compile server listens")
+    write_keeper()
+    waited = 0
+    var now = first
+    while now == first and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        now = keeper.word()
+        waited = waited + 1
+    }
+    console.print(now)
+}
+
+func leaves_out_the_spare(): Boolean {
+    var manifest = the_manifest()
+    var lines = manifest.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.starts_with("unread") and line.ends_with("Keeper.spare") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func the_manifest(): String {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("build_key") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    return text_beside("reload_host")
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/lantern.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func text_beside(extension: String): String {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
+
+func write_keeper() {
+    var file_path: Path? = "{build.program}/keeper.spite"
+    crash file_path
+    var file = File(file_path)
+    var text = "var spare = Helper(\"spare\")\nvar helper = Helper(spare.word)\n\nfunc Keeper() \{\n    helper = Helper(\"first\")\n}\n\nfunc word(): String \{\n    return \"\{helper.word} and \{spare.word}\"\n}\n"
+    var written = file.write_string(text)
+    if not written {
+        console.print("keeper.spite could not be written")
+    }
+}

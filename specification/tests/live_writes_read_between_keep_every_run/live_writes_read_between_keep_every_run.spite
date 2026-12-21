@@ -1,0 +1,44 @@
+var console = Console()
+var build = Build()
+
+func LiveWritesReadBetweenKeepEveryRun() {
+    var meter = Meter()
+    var gauge = meter.gauge()
+    var seen = List<Integer>()
+    var index = 0
+    while index < 3 {
+        meter.amount = index + 1
+        var level = gauge.level
+        seen.append(level)
+        index = index + 1
+    }
+    var total = 0
+    var at = 0
+    while at < 3 {
+        meter.amount = at + 10
+        var level = gauge.level
+        total = total + level
+        at = at + 1
+    }
+    var shown = seen.join(" ")
+    console.print("levels read between the writes:", shown, total)
+    print_report()
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var is_ours = line.starts_with("- [") and line.contains("live_writes_read_between_keep_every_run/")
+        var is_a_setter_line = is_ours and line.contains("the calls of")
+        if line.starts_with("## Setter calls in loops of writes") or is_a_setter_line {
+            console.print(line)
+        }
+        index = index + 1
+    }
+}

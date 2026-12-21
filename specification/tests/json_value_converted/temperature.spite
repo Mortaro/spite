@@ -1,0 +1,24 @@
+var celsius = 0.0
+
+func Temperature(from: Json.Value): Temperature? {
+    var made = Temperature()
+    if from.class == Json.Number {
+        var degrees: Float? = from.text
+        fallback degrees
+        made.celsius = degrees
+        return made
+    }
+    if from.class == Json.Text {
+        fallback from.text == "boiling"
+        made.celsius = 100.0
+        return made
+    }
+    fallback from.class == Json.Object
+    var given = from.members["fahrenheit"]
+    fallback given
+    fallback given.class == Json.Number
+    var fahrenheit: Float? = given.text
+    fallback fahrenheit
+    made.celsius = (fahrenheit - 32.0) * 5.0 / 9.0
+    return made
+}

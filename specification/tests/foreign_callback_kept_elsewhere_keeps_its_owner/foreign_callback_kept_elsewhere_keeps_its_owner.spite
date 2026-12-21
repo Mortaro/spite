@@ -1,0 +1,39 @@
+var console = Console()
+
+var plain = DynamicLibrary()
+
+var _first = 1
+var _second = 2
+
+func ForeignCallbackKeptElsewhereKeepsItsOwner() {
+    var plain_opened = plain.load_file("tests/foreign_callback_kept_by_its_owner_is_freed/fixture.dll")
+    crash plain_opened
+    plain.declarations["tick"] = DynamicLibrary.FunctionDeclaration(
+        "tick",
+        [DynamicLibrary.Argument("count", Integer)],
+        Nothing,
+    )
+    plain.declarations["forget_tick"] = DynamicLibrary.FunctionDeclaration("forget_tick", [], Nothing)
+    var keeper = Keeper()
+    listen_and_hand_over(keeper)
+    console.print("the keeper holds", keeper.count, "callback")
+    tick(_second)
+    forget_tick()
+}
+
+func listen_and_hand_over(keeper: Keeper) {
+    var listener = Listener("first")
+    listener.hand_to(keeper)
+    tick(_first)
+}
+
+func tick(count: Integer) {
+    var call = DynamicLibrary.Call(plain.declarations["tick"])
+    call.arguments["count"] = count
+    call.call()
+}
+
+func forget_tick() {
+    var call = DynamicLibrary.Call(plain.declarations["forget_tick"])
+    call.call()
+}

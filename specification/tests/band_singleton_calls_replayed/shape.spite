@@ -1,0 +1,34 @@
+var journal = Journal()
+var rules = Rules()
+
+var total = 0
+var seed: Integer
+var weights: Weights
+
+var _corner_count = 40
+
+func Shape(starting_seed: Integer, starting_weights: Weights) {
+    seed = starting_seed
+    weights = starting_weights
+}
+
+func settle() {
+    var made = List<Corner>()
+    var step = 0
+    while step < _corner_count {
+        var weight = weights.weight_at(step)
+        var corner = Corner(step * seed % 97, weight)
+        made.append(corner)
+        step = step + 1
+    }
+    var sum = made.sum_weighed()
+    total = total + sum % 1000
+    var kind = rules.kind_of(seed)
+    if kind == 0 {
+        journal.note("a multiple of seven")
+    } else if kind < 3 {
+        journal.note("just past seven")
+    } else {
+        journal.note("the rest")
+    }
+}

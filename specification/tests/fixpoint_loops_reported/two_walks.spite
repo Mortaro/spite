@@ -1,0 +1,103 @@
+var trees = Dictionary<String, Node>()
+var callees = Dictionary<String, List<String>>()
+var marks = Dictionary<String, List<String>>()
+var studied = List<String>()
+var pending = List<String>()
+var changed = false
+var current_key = ""
+
+func TwoWalks() {
+    var lexing = Node("lex", [])
+    var parsing = Node("parse", [lexing])
+    var writing = Node("write", [])
+    var emitting = Node("emit", [writing])
+    var main = Node("main", [parsing, emitting])
+    trees["main"] = main
+    trees["parse"] = parsing
+    trees["emit"] = emitting
+    trees["lex"] = lexing
+    trees["write"] = writing
+}
+
+func study(asked: String) {
+    pending.append(asked)
+    while not pending.is_empty() {
+        var key = pending.remove_last()
+        crash key
+        if not studied.contains(key) {
+            studied.append(key)
+            read_item(key)
+        }
+    }
+    changed = true
+    while changed {
+        changed = false
+        studied.each(read_item)
+    }
+}
+
+func read_item(key: String) {
+    current_key = key
+    if not callees[key] {
+        callees[key] = List<String>()
+    }
+    var tree = trees[key]
+    crash tree
+    tree.children.each(list_a_callee)
+    tree.children.each(copy_marks)
+    if tree.children.is_empty() {
+        note("leaf")
+    }
+}
+
+func list_a_callee(node: Node) {
+    var called = callees[current_key]
+    crash called
+    if not called.contains(node.name) {
+        called.append(node.name)
+    }
+    if not studied.contains(node.name) and trees.contains(node.name) {
+        pending.append(node.name)
+    }
+    node.children.each(list_a_callee)
+}
+
+func copy_marks(node: Node) {
+    if has_a_leaf(node.name) {
+        note("leaf")
+    }
+    node.children.each(copy_marks)
+}
+
+func has_a_leaf(key: String): Boolean {
+    var found = marks[key]
+    fallback found
+    return found.contains("leaf")
+}
+
+func note(mark: String) {
+    if not marks[current_key] {
+        marks[current_key] = List<String>()
+    }
+    var own = marks[current_key]
+    crash own
+    if not own.contains(mark) {
+        own.append(mark)
+        changed = true
+    }
+}
+
+func count(): Integer {
+    var total = 0
+    var index = 0
+    while index < studied.count() {
+        var key = studied[index]
+        crash key
+        var own = marks[key]
+        if own {
+            total = total + own.count()
+        }
+        index = index + 1
+    }
+    return total
+}

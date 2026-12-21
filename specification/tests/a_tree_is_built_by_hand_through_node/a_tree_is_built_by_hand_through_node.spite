@@ -1,0 +1,44 @@
+var console = Console()
+
+func ATreeIsBuiltByHandThroughNode() {
+    var camera = Camera()
+    var stand = Stand()
+    var gun = Gun()
+    var other = Gun()
+    camera.node.append_child(stand)
+    stand.node.append_child(gun)
+    camera.node.append_child(other)
+    gun.aim()
+    var guns = camera.node.find_all_children(Gun)
+    var gun_count = guns.count()
+    console.print("guns below the camera", gun_count)
+    var direct = camera.node.find_direct_children(Gun)
+    var direct_count = direct.count()
+    console.print("guns right below it", direct_count)
+    var first = camera.node.find_first_child(Gun)
+    crash first
+    console.print("first gun is the stand's", first === gun)
+    console.print("indexes", stand.node.index, other.node.index)
+    var holds = camera.node.has_child(gun)
+    var held = gun.node.has_child(camera)
+    console.print("camera contains the gun", holds, "and the gun the camera", held)
+    var root = gun.node.root
+    console.print("root is the camera", root === camera)
+    var keyed = camera.node.find_child_by_key("stand")
+    console.print("found by key", keyed === stand, stand.key, camera.key)
+    var after = stand.node.next
+    var before = other.node.previous
+    console.print("next and previous", after === other, before === stand)
+    var siblings = other.node.siblings
+    var sibling_count = siblings.count()
+    console.print("siblings", sibling_count)
+    var stands = gun.node.find_all_parents(Stand)
+    var stand_count = stands.count()
+    console.print("stands above", stand_count)
+    gun.node.remove_from_parent()
+    gun.aim()
+    console.print("inside a tree", gun.node.inside_tree, stand.node.inside_tree)
+    camera.node.insert_child(gun, 0)
+    console.print("moved to the front", gun.node.index, stand.node.index)
+    gun.aim()
+}

@@ -1,0 +1,116 @@
+union Item {
+    CallNode
+    Leaf
+}
+
+var bodies = Dictionary<String, List<Item>>()
+var callees = Dictionary<String, List<String>>()
+var written = Dictionary<String, List<String>>()
+var studied = List<String>()
+var pending = List<String>()
+var changed = false
+var current_key = ""
+
+func Walked() {
+    var lex: Item = Leaf("lex")
+    var parse: Item = CallNode(lex, "lex")
+    var emit: Item = Leaf("emit")
+    var outer: Item = CallNode(parse, "parse")
+    bodies["main"] = [outer, emit]
+    bodies["parse"] = [lex]
+    bodies["lex"] = [emit]
+}
+
+func study(asked: String) {
+    pending.append(asked)
+    while not pending.is_empty() {
+        var key = pending.remove_last()
+        crash key
+        if not studied.contains(key) {
+            studied.append(key)
+            read_function(key)
+        }
+    }
+    changed = true
+    while changed {
+        changed = false
+        studied.each(read_function)
+    }
+}
+
+func read_function(key: String) {
+    current_key = key
+    if not callees[key] {
+        callees[key] = List<String>()
+    }
+    if not written[key] {
+        written[key] = List<String>()
+    }
+    var body = bodies[key]
+    crash body
+    read_block(body)
+}
+
+func read_block(body: List<Item>) {
+    body.each(read_statement)
+}
+
+func read_statement(item: Item) {
+    look(item)
+}
+
+func look(item: Item?) {
+    fallback item
+    switch item {
+        CallNode: look_a_call(item)
+        Leaf: mark(item.name)
+    }
+}
+
+func look_a_call(call: CallNode) {
+    look(call.receiver)
+    add_callee(call.name)
+    if callee_writes(call.name) {
+        mark("calls")
+    }
+}
+
+func add_callee(key: String) {
+    var called = callees[current_key]
+    crash called
+    if not called.contains(key) {
+        called.append(key)
+    }
+    if not studied.contains(key) and bodies.contains(key) {
+        pending.append(key)
+    }
+}
+
+func callee_writes(key: String): Boolean {
+    var found = written[key]
+    fallback found
+    return found.contains("emit")
+}
+
+func mark(slot: String) {
+    var own = written[current_key]
+    crash own
+    if not own.contains(slot) {
+        own.append(slot)
+        changed = true
+    }
+}
+
+func count(): Integer {
+    var total = 0
+    var index = 0
+    while index < studied.count() {
+        var key = studied[index]
+        var own = written[key]
+        if own {
+            total = total + own.count()
+        }
+        index = index + 1
+    }
+    return total
+}

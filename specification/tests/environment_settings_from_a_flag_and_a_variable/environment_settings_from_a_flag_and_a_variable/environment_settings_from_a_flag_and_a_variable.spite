@@ -1,0 +1,24 @@
+var console = Console()
+var environment = Environment()
+var program = Program()
+
+func EnvironmentSettingsFromAFlagAndAVariable() {
+    load "../spite"
+    console.print("player", "[{environment.player}]", "frames", environment.frames)
+    if environment.role != "child" {
+        run_with_a_variable()
+    }
+}
+
+func run_with_a_variable() {
+    var path = program.executable_path()
+    crash path
+    var child = Process(path, ["--role=child"])
+    child.environment_variables["PLAYER"] = "bob"
+    var code = child.run()
+    crash code
+    var output = child.read_output_as_string()
+    crash output
+    var line = output.trim()
+    console.print(code, line)
+}

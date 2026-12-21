@@ -1,0 +1,43 @@
+var console = Console()
+
+var plain = DynamicLibrary()
+
+func ForeignCallbackContextDropped() {
+    var plain_opened = plain.load_file("tests/foreign_callback_context_dropped/fixture.dll")
+    crash plain_opened
+    plain.declarations["keep_tick"] = DynamicLibrary.FunctionDeclaration(
+        "keep_tick",
+        [DynamicLibrary.Argument("ticking", Long), DynamicLibrary.Argument("context", Long)],
+        Nothing,
+    )
+    plain.declarations["tick"] = DynamicLibrary.FunctionDeclaration(
+        "tick",
+        [DynamicLibrary.Argument("count", Integer)],
+        Nothing,
+    )
+    keep_and_tick()
+    var second = Ticker("second")
+    var replacing = ForeignCallback(second.ticked, 'context_last')
+    console.print("the first callback is dropped and its place is taken", replacing.address != 0)
+    tick(2)
+}
+
+func keep_and_tick() {
+    var first = Ticker("first")
+    var ticking = ForeignCallback(first.ticked, 'context_last')
+    keep_tick(ticking.address, ticking.context)
+    tick(1)
+}
+
+func keep_tick(ticking: Long, context: Long) {
+    var call = DynamicLibrary.Call(plain.declarations["keep_tick"])
+    call.arguments["ticking"] = ticking
+    call.arguments["context"] = context
+    call.call()
+}
+
+func tick(count: Integer) {
+    var call = DynamicLibrary.Call(plain.declarations["tick"])
+    call.arguments["count"] = count
+    call.call()
+}

@@ -1,0 +1,82 @@
+var console = Console()
+
+var items = List<Item>()
+var chosen = 0
+var total = 0
+var pending = Item()
+var children = List<Panel>()
+
+func Board() {
+    var first = Item()
+    first.name = "pot"
+    items.append(first)
+    var other = Item()
+    items.append(other)
+    var drawn = priced_items()
+    var index = 0
+    while index < drawn.count() {
+        <Panel title="row {index}" />
+        index = index + 1
+    }
+    <Panel title={name_at(chosen)} />
+    <Panel title={total_text()} />
+    <Panel title={pending_text()} />
+}
+
+func priced_items(): List<Item> {
+    var drawn = List<Item>()
+    var index = 0
+    while index < items.count() {
+        var item = items[index]
+        if item.price > 0 {
+            drawn.append(item)
+        }
+        index = index + 1
+    }
+    return drawn
+}
+
+func name_at(index: Integer): String {
+    var found = items[index]
+    fallback found
+    return found.name
+}
+
+func total_text(): String {
+    return total_and_one().to_string()
+}
+
+func total_and_one(): Integer {
+    return total + 1
+}
+
+func pending_text(): String {
+    var held = pending_item()
+    return "{held.name} {held.price}"
+}
+
+func pending_item(): Item {
+    return pending
+}
+
+func reset_counts() {
+    var index = 0
+    while index < children.count() {
+        var child = children[index]
+        child.runs = 0
+        index = index + 1
+    }
+}
+
+func report(written: String) {
+    var parts = List<String>()
+    var index = 0
+    while index < children.count() {
+        var child = children[index]
+        parts.append("{child.title}:{child.runs}")
+        index = index + 1
+    }
+    var joined = parts.join(", ")
+    console.print("after {written}: {joined}")
+    reset_counts()
+}

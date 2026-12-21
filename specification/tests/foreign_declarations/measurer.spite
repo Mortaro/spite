@@ -1,0 +1,17 @@
+var c_runtime = DynamicLibrary()
+
+func Measurer() {
+    var c_runtime_opened = c_runtime.load_file("ucrtbase.dll")
+    crash c_runtime_opened
+    c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
+        "strlen",
+        [DynamicLibrary.Argument("text", String)],
+        Long,
+    )
+}
+
+func length_of(text: String): Long {
+    var call = DynamicLibrary.Call(c_runtime.declarations["length_of"])
+    call.arguments["text"] = text
+    return call.call()
+}

@@ -1,0 +1,27 @@
+var console = Console()
+
+var c_runtime = DynamicLibrary()
+var kernel = DynamicLibrary()
+var libraries = List<DynamicLibrary>()
+
+func ForeignLibraryMembersAreNotSymbols() {
+    var kernel_opened = kernel.load_file("kernel32.dll")
+    crash kernel_opened
+    var c_runtime_opened = c_runtime.load_file("ucrtbase.dll")
+    crash c_runtime_opened
+    libraries.append(c_runtime)
+    libraries.append(kernel)
+    var found = libraries.find_by_file_name("kernel32.dll")
+    crash found
+    console.print("found by file name:", found.file_name)
+    var sorted = libraries.sort_by_file_name()
+    var first = sorted[0]
+    crash first
+    console.print("first by file name:", first.file_name)
+    var opened = c_runtime.handle != 0
+    console.print("a handle is the attribute, not a symbol:", opened)
+    var attribute_count = DynamicLibrary.attributes.count()
+    var function_count = DynamicLibrary.functions.count()
+    var is_listed = attribute_count > 0 and function_count > 0
+    console.print("attributes and functions are reflection:", is_listed)
+}

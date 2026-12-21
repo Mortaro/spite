@@ -1,0 +1,18 @@
+param([string]$compiler, [string]$library, [string]$folder)
+$build = Join-Path $folder '.spite\build'
+if (Test-Path $build) { Remove-Item -LiteralPath $build -Recurse -Force }
+Push-Location $folder
+& $compiler --repl --build "--standard-library-path=$library" *> $null
+"built: $LASTEXITCODE"
+$executable = Join-Path $build 'greeter.exe'
+foreach ($run in 1..3) {
+  $printed = "greet(1)`n1 + 1`n" | & $executable 2>&1 | Out-String
+  $code = $LASTEXITCODE
+  "run $run ended with: $code"
+  "run $run greeted: $($printed.Contains('greeted'))"
+  "run $run answered the line: $($printed -match '(?m)^spite> 2\s*$' -or $printed -match '(?m)^2\s*$')"
+  $waited = 0
+  while ($waited -lt 240 -and (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'started_greeter' -and $_.CommandLine -match 'compile.server' })) { Start-Sleep -Milliseconds 250; $waited++ }
+}
+Pop-Location
+Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'started_greeter' -and $_.CommandLine -match 'compile.server' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

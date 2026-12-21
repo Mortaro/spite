@@ -1,0 +1,40 @@
+var console = Console()
+var clicks = Clicks()
+
+var plain = DynamicLibrary()
+
+func ForeignCallbackDropped() {
+    var plain_opened = plain.load_file("tests/foreign_callback_dropped/fixture.dll")
+    crash plain_opened
+    plain.declarations["keep_click"] = DynamicLibrary.FunctionDeclaration(
+        "keep_click",
+        [DynamicLibrary.Argument("clicking", Long)],
+        Nothing,
+    )
+    plain.declarations["click"] = DynamicLibrary.FunctionDeclaration(
+        "click",
+        [DynamicLibrary.Argument("count", Integer)],
+        Nothing,
+    )
+    keep_and_click()
+    console.print("the callback is dropped")
+    click(3)
+}
+
+func keep_and_click() {
+    var clicking = ForeignCallback(clicks.clicked, 'no_context')
+    keep_click(clicking.address)
+    click(1)
+}
+
+func keep_click(clicking: Long) {
+    var call = DynamicLibrary.Call(plain.declarations["keep_click"])
+    call.arguments["clicking"] = clicking
+    call.call()
+}
+
+func click(count: Integer) {
+    var call = DynamicLibrary.Call(plain.declarations["click"])
+    call.arguments["count"] = count
+    call.call()
+}

@@ -1,0 +1,78 @@
+var links = Dictionary<String, List<String>>()
+var callees = Dictionary<String, List<String>>()
+var studied = List<String>()
+var pending = List<String>()
+var written = List<String>()
+var changed = false
+var current_key = ""
+
+func CalleeFacts() {
+    link("main", "parse")
+    link("main", "emit")
+    link("parse", "lex")
+    link("emit", "write")
+    link("lex", "")
+    link("write", "")
+}
+
+func link(caller: String, callee: String) {
+    if not links.contains(caller) {
+        var made = List<String>()
+        links[caller] = made
+    }
+    var listed = links[caller]
+    crash listed
+    if not callee.is_empty() {
+        listed.append(callee)
+    }
+}
+
+func study(asked: String) {
+    pending.append(asked)
+    while not pending.is_empty() {
+        var key = pending.remove_last()
+        crash key
+        if not studied.contains(key) {
+            studied.append(key)
+            read_item(key)
+        }
+    }
+    changed = true
+    while changed {
+        changed = false
+        studied.each(read_item)
+    }
+}
+
+func read_item(key: String) {
+    current_key = key
+    if not callees[key] {
+        callees[key] = List<String>()
+    }
+    var listed = links[key]
+    fallback listed
+    listed.each(read_callee)
+}
+
+func read_callee(callee: String) {
+    var called = callees[current_key]
+    crash called
+    if not called.contains(callee) {
+        called.append(callee)
+    }
+    if not studied.contains(callee) and links.contains(callee) {
+        pending.append(callee)
+    }
+    if written.contains("{callee}|calls") {
+        note("again")
+    }
+    note("calls")
+}
+
+func note(slot: String) {
+    var entry = "{current_key}|{slot}"
+    if not written.contains(entry) {
+        written.append(entry)
+        changed = true
+    }
+}

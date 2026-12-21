@@ -1,0 +1,81 @@
+var console = Console()
+
+var _seed: Long = 7
+var _draws = 700
+
+func RandomBag() {
+    every_item_once_per_refill()
+    no_repeat_across_a_refill()
+    one_item_and_none()
+}
+
+func every_item_once_per_refill() {
+    var pieces = Random.Bag<String>()
+    pieces.random = Random(_seed)
+    pieces.items = ["I", "O", "T", "S", "Z", "J", "L"]
+    var full = pieces.left
+    var first_round = List<String>()
+    while first_round.count() < 7 {
+        var piece = pieces.draw()
+        crash piece
+        first_round.append(piece)
+    }
+    var left_after = pieces.left
+    var each_once = every_piece_once(first_round)
+    var last_piece = first_round.last()
+    var next_piece = pieces.draw()
+    var refilled = pieces.left
+    console.print(
+        "left before the first draw:",
+        full,
+        "seven draws give each piece once:",
+        each_once,
+        "left after them:",
+        left_after,
+        "a draw refills, left:",
+        refilled,
+        "and it is not the piece before:",
+        next_piece != last_piece,
+    )
+}
+
+func every_piece_once(drawn: List<String>): Boolean {
+    var wanted = ["I", "O", "T", "S", "Z", "J", "L"]
+    var place = 0
+    while place < wanted.count() {
+        var piece = wanted[place]
+        var found = drawn.count_where(piece.equals)
+        fallback found == 1
+        place = place + 1
+    }
+    return true
+}
+
+func no_repeat_across_a_refill() {
+    var coins = Random.Bag<String>()
+    coins.random = Random(_seed)
+    coins.items = ["heads", "tails"]
+    var repeats = 0
+    var previous = ""
+    var drawn = 0
+    while drawn < _draws {
+        var coin = coins.draw()
+        crash coin
+        if coin == previous {
+            repeats = repeats + 1
+        }
+        previous = coin
+        drawn = drawn + 1
+    }
+    console.print("two items never come out twice in a row:", repeats == 0)
+}
+
+func one_item_and_none() {
+    var single = Random.Bag<Integer>()
+    single.items = [5]
+    var first = single.draw()
+    var second = single.draw()
+    var empty = Random.Bag<Integer>()
+    var nothing_drawn = empty.draw()
+    console.print("one item comes out every time:", first, second, "an empty bag draws", nothing_drawn)
+}

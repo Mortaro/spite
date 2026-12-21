@@ -1,0 +1,38 @@
+var console = Console()
+
+var first = Proofs.First.Proof()
+var second = Proofs.Second.Study()
+var rule = Rules.One.Validator()
+
+func NamespaceWalkHelperCrash() {
+    rule.check_it()
+    console.print(first.runs, second.runs, rule.runs)
+    Class.instances.each(check_a_namespace)
+    console.print("never printed")
+}
+
+func check_a_namespace(namespace: Class) {
+    var path = namespace.name_with_outer_classes
+    var names = namespace.nested_classes.map_names()
+    var depth = path.split(".").count()
+    check_a_rule_folder(namespace, path, depth)
+    check_a_proof_folder(path, names, depth)
+}
+
+func check_a_rule_folder(namespace: Class, path: String, depth: Integer) {
+    fallback path.starts_with("NamespaceWalkHelperCrash.Rules.") and depth == 3
+    namespace.nested_classes.each(check_a_validator)
+}
+
+func check_a_validator(validator: Class) {
+    fallback validator.name == "Validator"
+    var checks = validator.functions.count_name_starts_with("check")
+    var has_a_check = checks > 0
+    crash has_a_check
+}
+
+func check_a_proof_folder(path: String, names: List<String>, depth: Integer) {
+    fallback depth == 3 and path.starts_with("NamespaceWalkHelperCrash.Proofs.")
+    var has_a_proof = names.contains("Proof")
+    crash has_a_proof
+}

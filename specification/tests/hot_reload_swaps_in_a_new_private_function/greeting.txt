@@ -1,0 +1,80 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var greeter = Greeter()
+
+var _most_waits = 1200
+
+func Greeting() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var first = greeter.greeting()
+    console.print(first)
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    console.print("the compile server listens")
+    write_greeter()
+    waited = 0
+    var now = greeter.greeting()
+    while now == first and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        now = greeter.greeting()
+        waited = waited + 1
+    }
+    console.print(now)
+    var answered = first_answer()
+    console.print(answered)
+}
+
+func first_answer(): String {
+    var told = log_text()
+    var lines = told.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.starts_with("answered ") {
+            var words = line.split(" ")
+            var first_word = words[0]
+            var second_word = words[1]
+            var third_word = words[2]
+            return "{first_word} {second_word} {third_word}"
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/greeting.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func log_text(): String {
+    var file_path: Path? = beside("compile_server.log")
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
+
+func write_greeter() {
+    var file_path: Path? = "{build.program}/greeter.spite"
+    crash file_path
+    var file = File(file_path)
+    var text = "func greeting(): String \{\n    return _word()\n}\n\nfunc _word(): String \{\n    return \"goodbye\"\n}\n"
+    var written = file.write_string(text)
+    if not written {
+        console.print("greeter.spite could not be written")
+    }
+}

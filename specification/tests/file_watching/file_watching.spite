@@ -1,0 +1,69 @@
+var console = Console()
+var program = Program()
+
+var _most_tries = 250
+
+func FileWatching() {
+    var folder = Directory(".spite/file_watching")
+    var inner_path: Path? = "{folder.path}/inner"
+    crash inner_path
+    var inner = Directory(inner_path)
+    crash folder.create()
+    crash inner.create()
+    var note_path: Path? = "{folder.path}/note.txt"
+    crash note_path
+    var note = File(note_path)
+    var deep_path: Path? = "{inner.path}/deep.txt"
+    crash deep_path
+    var deep = File(deep_path)
+    var settings = File(".spite/file_watching_settings.txt")
+    var neighbour = File(".spite/file_watching_neighbour.txt")
+    if note.exists() {
+        crash note.remove()
+    }
+    if deep.exists() {
+        crash deep.remove()
+    }
+    crash settings.write_string("before")
+    var watcher = FileSystemWatcher()
+    var watching_folder = watcher.watch_for_changes(folder)
+    console.print("watching the folder", watching_folder)
+    var watching_file = watcher.watch_for_changes(settings)
+    console.print("watching the file", watching_file)
+    crash note.write_string("first")
+    crash note.append_string(", second")
+    crash deep.write_string("deep")
+    crash neighbour.write_string("not watched")
+    crash settings.write_string("after")
+    var changed = settled_changes(watcher)
+    var saw_note = changed.contains(note.path)
+    var saw_deep = changed.contains(deep.path)
+    var saw_settings = changed.contains(settings.path)
+    var saw_neighbour = changed.contains(neighbour.path)
+    console.print("note.txt changed", saw_note)
+    console.print("inner/deep.txt changed", saw_deep)
+    console.print("the watched file changed", saw_settings)
+    console.print("its unwatched neighbour reported", saw_neighbour)
+    var path_count = changed.count()
+    console.print("paths", path_count)
+    var again = watcher.changes()
+    var again_count = again.count()
+    console.print("paths from a second call", again_count)
+}
+
+func settled_changes(watcher: FileSystemWatcher): List<String> {
+    var twenty_milliseconds = Duration(20, 'milliseconds')
+    var changed = watcher.changes()
+    var tries = 0
+    while changed.count() < 3 and tries < _most_tries {
+        program.sleep(twenty_milliseconds)
+        var more = watcher.changes()
+        var index = 0
+        while index < more.count() {
+            changed.append(more[index])
+            index = index + 1
+        }
+        tries = tries + 1
+    }
+    return changed
+}

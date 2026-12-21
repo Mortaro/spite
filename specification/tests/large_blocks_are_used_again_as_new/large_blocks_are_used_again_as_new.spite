@@ -1,0 +1,85 @@
+var console = Console()
+
+var _rounds = 400
+var _first_list_length = 200
+var _list_growth_per_round = 3
+var _text_count = 300
+var _text_growth = 7
+var _writes = 2000
+var _distinct_keys = 1500
+var _fresh_length = 5000
+
+# ../../../spite_compiler/ARCHITECTURE.md#the-heap-of-a-linux-build
+func LargeBlocksAreUsedAgainAsNew() {
+    var sum = 0
+    var round = 0
+    while round < _rounds {
+        var numbers = numbers_of(round)
+        var last = numbers.last()
+        crash last
+        sum = sum + last + numbers.count()
+        round = round + 1
+    }
+    console.print("the lists end at", sum)
+    var texts = List<String>()
+    var index = 0
+    while index < _text_count {
+        var line = text_of(index * _text_growth)
+        texts.append(line)
+        index = index + 1
+    }
+    var length = 0
+    index = 0
+    while index < texts.count() {
+        var text = texts[index]
+        length = length + text.length()
+        index = index + 1
+    }
+    console.print("the texts hold", length, "characters")
+    var counts = Dictionary<String, Integer>()
+    index = 0
+    while index < _writes {
+        counts["key {index % _distinct_keys}"] = index
+        index = index + 1
+    }
+    var keys = counts.count()
+    console.print("the dictionary holds", keys, "keys")
+    var fresh = List<Integer>()
+    while fresh.count() < _fresh_length {
+        fresh.append(0)
+    }
+    var zeros = 0
+    index = 0
+    while index < fresh.count() {
+        var number = fresh[index]
+        zeros = zeros + zero_count(number)
+        index = index + 1
+    }
+    console.print("a new list reads", zeros, "zeros")
+}
+
+func numbers_of(round: Integer): List<Integer> {
+    var numbers = List<Integer>()
+    var length = _first_list_length + round * _list_growth_per_round
+    var index = 0
+    while index < length {
+        numbers.append(index + round)
+        index = index + 1
+    }
+    return numbers
+}
+
+func text_of(length: Integer): String {
+    var text = ""
+    while text.length() < length {
+        text = "{text}x"
+    }
+    return text
+}
+
+func zero_count(number: Integer): Integer {
+    if number == 0 {
+        return 1
+    }
+    return 0
+}

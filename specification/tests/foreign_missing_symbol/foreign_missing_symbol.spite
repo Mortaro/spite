@@ -1,0 +1,22 @@
+var console = Console()
+
+var plain = DynamicLibrary()
+
+func ForeignMissingSymbol() {
+    var plain_opened = plain.load_file("tests/foreign_missing_symbol/fixture.dll")
+    crash plain_opened
+    plain.declarations["ring_bell"] = DynamicLibrary.FunctionDeclaration(
+        "ring_bell",
+        [DynamicLibrary.Argument("times", Integer)],
+        Nothing,
+    )
+    console.print("before the library is used")
+    ring_bell(1)
+    console.print("never printed")
+}
+
+func ring_bell(times: Integer) {
+    var call = DynamicLibrary.Call(plain.declarations["ring_bell"])
+    call.arguments["times"] = times
+    call.call()
+}

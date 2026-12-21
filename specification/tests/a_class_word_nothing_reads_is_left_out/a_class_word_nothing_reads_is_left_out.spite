@@ -1,0 +1,68 @@
+union Shape {
+    Circle
+    Square
+}
+
+var console = Console()
+var program = Program()
+
+var kept_sum: Sum? = null
+var kept_shape: Shape? = null
+var sums = List<Sum>()
+
+var _sum_count = 1000
+
+func AClassWordNothingReadsIsLeftOut() {
+    var before_the_sum = program.live_bytes()
+    kept_sum = Sum(3, 7, 5)
+    var after_the_sum = program.live_bytes()
+    var sum_bytes = after_the_sum - before_the_sum
+    console.print("a Sum, which nothing tells apart from another class, takes", sum_bytes, "bytes")
+    var before_the_circle = program.live_bytes()
+    kept_shape = Circle(3, 7, 5)
+    var after_the_circle = program.live_bytes()
+    var circle_bytes = after_the_circle - before_the_circle
+    console.print("a Circle, which a switch tells apart from a Square, takes", circle_bytes, "bytes")
+    crash kept_sum
+    var width = kept_sum.width()
+    console.print("the Sum reads back:", kept_sum.low, kept_sum.high, kept_sum.count, width, kept_sum.is_known)
+    crash kept_shape
+    describe(kept_shape)
+    kept_shape = Square(9)
+    crash kept_shape
+    describe(kept_shape)
+    fill_the_sums()
+    var total = total_width()
+    var exact = sums.count_is_exact()
+    var made = sums.count()
+    console.print("sums", made, "total width", total, "exact", exact)
+}
+
+func describe(shape: Shape) {
+    switch shape {
+        Circle: console.print("a circle", shape.low, shape.high, shape.count, shape.is_exact, shape.is_known)
+        Square: console.print("a square", shape.side)
+    }
+}
+
+func fill_the_sums() {
+    var index = 0
+    while index < _sum_count {
+        var low: Long = index
+        var high: Long = index + index % 3
+        var made = Sum(low, high, index)
+        sums.append(made)
+        index = index + 1
+    }
+}
+
+func total_width(): Long {
+    var total: Long = 0
+    var index = 0
+    while index < sums.count() {
+        var sum = sums[index]
+        total = total + sum.width()
+        index = index + 1
+    }
+    return total
+}

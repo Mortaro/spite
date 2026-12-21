@@ -1,0 +1,61 @@
+var console = Console()
+
+func PathParentAndJoinedOpenTheirFolder() {
+    parents()
+    joins()
+    roots()
+}
+
+func parents() {
+    var note: Path = "tests/path_parent_and_joined_open_their_folder/inside/deeper/note.txt"
+    var deeper = note.parent
+    var deeper_folder = Directory(deeper)
+    console.print("parent", deeper, "opens", deeper_folder.path)
+    show_the_entries(deeper_folder)
+    var inside = deeper.parent
+    var inside_folder = Directory(inside)
+    console.print("its parent", inside, "opens", inside_folder.path)
+    show_the_entries(inside_folder)
+    var file = File(note)
+    var text = file.read_as_string()
+    crash text
+    var trimmed = text.trim()
+    console.print("the note reads", trimmed)
+}
+
+func joins() {
+    var inside: Path = "tests/path_parent_and_joined_open_their_folder/inside"
+    var deeper: Path = "deeper"
+    var climbing: Path = "../inside/deeper"
+    var joined = inside.joined(deeper)
+    var joined_folder = Directory(joined)
+    console.print("joined", joined, "opens", joined_folder.path)
+    show_the_entries(joined_folder)
+    var climbed = inside.joined(climbing)
+    var climbed_folder = Directory(climbed)
+    console.print("climbed", climbed, "opens", climbed_folder.path)
+}
+
+func roots() {
+    var root: Path = "/"
+    var below: Path = "folder"
+    var under_the_root = root.joined(below)
+    console.print("joined under the root is written", under_the_root.written)
+    var on_a_drive: Path = "C:/folder"
+    var drive = on_a_drive.parent
+    console.print("the parent of", on_a_drive, "is", drive, "written", drive.written)
+}
+
+func show_the_entries(folder: Directory) {
+    var entries = folder.entries()
+    crash entries
+    var index = 0
+    while index < entries.count() {
+        var entry = entries[index]
+        switch entry {
+            Directory: console.print("  folder", entry.folder_name)
+            File: console.print("  file", entry.file_name)
+        }
+        index = index + 1
+    }
+}

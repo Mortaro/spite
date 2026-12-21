@@ -1,0 +1,47 @@
+generic $row_type
+
+var matcher = Matcher()
+
+func run(mover: Mover, entity_count: Integer) {
+    var entity = 0
+    while entity < entity_count {
+        matcher.clear()
+        var row = $row_type()
+        find_attributes(row, entity)
+        if not matcher.missing {
+            mover.update_each(row)
+        }
+        entity = entity + 1
+    }
+}
+
+func run_passed(mover: Mover, entity_count: Integer) {
+    var entity = 0
+    while entity < entity_count {
+        matcher.clear()
+        var row = $row_type()
+        find_attributes(row, entity)
+        if not matcher.missing {
+            pass_attributes(row, matcher.rows)
+            mover.update_each(row)
+        }
+        entity = entity + 1
+    }
+}
+
+func find_attribute(attribute: AttributeDeclaration, row: $row_type, entity: Integer) {
+    var column = Column<attribute.class>()
+    var dense = column.set.dense_index(entity)
+    matcher.note(dense)
+    if dense >= 0 {
+        crash column.values[dense]
+        row.attributes[attribute].value = column.values[dense]
+    }
+}
+
+func pass_attribute(attribute: AttributeDeclaration, row: $row_type, rows: List<Integer>) {
+    crash rows[attribute.index]
+    var stored_row = rows[attribute.index]
+    crash Column<attribute.class>().values[stored_row]
+    row.attributes[attribute].value = Column<attribute.class>().values[stored_row]
+}

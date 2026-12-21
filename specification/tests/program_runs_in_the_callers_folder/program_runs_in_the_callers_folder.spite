@@ -1,0 +1,63 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/callers_folder"
+
+func ProgramRunsInTheCallersFolder() {
+    write_the_program()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var release_arguments = ["--release"]
+    var running = Process(compiler, release_arguments)
+    running.working_directory = folder
+    running.with_errors = true
+    var code = running.run()
+    crash code
+    var printed_text = running.read_output_as_string()
+    crash printed_text
+    var printed = printed_text.trim()
+    console.print(printed)
+    console.print("exit code", code)
+    var note_path: Path? = "{folder}/note.txt"
+    crash note_path
+    var note = File(note_path)
+    var beside = note.exists()
+    console.print("note.txt in the folder the compiler ran in", beside)
+    var elsewhere = File("note.txt")
+    var here_too = elsewhere.exists()
+    console.print("note.txt in the folder of this test", here_too)
+    var outputs_path: Path? = "{folder}/.spite"
+    crash outputs_path
+    var outputs = Directory(outputs_path)
+    var made = outputs.exists()
+    console.print(".spite in the folder the compiler ran in", made)
+}
+
+func write_the_program() {
+    var made_path: Path? = folder
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+    var lines = List<String>()
+    lines.append("var console = Console()")
+    lines.append("")
+    lines.append("func CallersFolder() \{")
+    lines.append("    var note = File(\"note.txt\")")
+    lines.append("    crash note.write_string(\"written\")")
+    lines.append("    console.print(\"wrote note.txt\")")
+    lines.append("}")
+    lines.append("")
+    var entry_path: Path? = "{folder}/callers_folder.spite"
+    crash entry_path
+    var entry = File(entry_path)
+    var joined = lines.join("\n")
+    crash entry.write_string(joined)
+    var old_path: Path? = "{folder}/note.txt"
+    crash old_path
+    var old = File(old_path)
+    if old.exists() {
+        crash old.remove()
+    }
+}

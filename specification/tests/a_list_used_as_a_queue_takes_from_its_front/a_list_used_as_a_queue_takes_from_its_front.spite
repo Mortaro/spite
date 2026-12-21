@@ -1,0 +1,159 @@
+var console = Console()
+var clock = Clock()
+var program = Program()
+
+var long_count = 1000000
+var short_count = 100000
+var short_rounds = 10
+var slowest_times = 3
+var allowed_milliseconds = 40
+var waiting = List<Job>()
+var jobs_made = 50000
+
+func AListUsedAsAQueueTakesFromItsFront() {
+    var before = program.live_allocations()
+    var started = clock.elapsed()
+    var long_total = drained(long_count)
+    var between = clock.elapsed()
+    var short_total = 0
+    var round = 0
+    while round < short_rounds {
+        short_total = short_total + drained(short_count)
+        round = round + 1
+    }
+    var ended = clock.elapsed()
+    var long_taken = between - started
+    var short_taken = ended - between
+    var long_milliseconds = long_taken.total('milliseconds')
+    var short_milliseconds = short_taken.total('milliseconds')
+    var allowed = short_milliseconds * slowest_times + allowed_milliseconds
+    var takes_linear_time = long_milliseconds <= allowed
+    console.print(long_total, short_total, takes_linear_time)
+    var jobs_total = jobs_drained()
+    console.print("jobs", jobs_total)
+    var after = program.live_allocations()
+    var kept = after - before
+    console.print("kept", kept)
+    var peeked = peeked_and_cleared()
+    console.print(peeked)
+    var walked = walked_while_taken()
+    console.print(walked)
+    var held = held_in_a_list()
+    console.print(held)
+}
+
+func drained(pops: Integer): Integer {
+    var queue = List<Integer>()
+    queue.append(1)
+    var total = 0
+    var made = 1
+    while queue.count() > 0 {
+        var next = queue.remove_first()
+        crash next
+        total = total + next % 7
+        if made < pops {
+            queue.append(made)
+            made = made + 1
+        }
+        if made < pops and next % 3 == 0 {
+            queue.append(made)
+            made = made + 1
+        }
+    }
+    return total
+}
+
+func jobs_drained(): Integer {
+    var first = Job(0)
+    waiting.append(first)
+    var total = 0
+    var made = 1
+    while not waiting.is_empty() {
+        var job = waiting.remove_first()
+        crash job
+        total = total + job.number % 5
+        ask_for_more(job)
+        if made < jobs_made {
+            var more = Job(made)
+            waiting.append(more)
+            made = made + 1
+        }
+    }
+    return total
+}
+
+func ask_for_more(job: Job) {
+    if job.number % 4 == 0 {
+        var extra = Job(job.number + 1)
+        waiting.append(extra)
+    }
+}
+
+func peeked_and_cleared(): String {
+    var queue = List<String>()
+    var index = 0
+    while index < 100 {
+        queue.append("item {index}")
+        index = index + 1
+    }
+    var taken = 0
+    while taken < 60 {
+        crash queue.remove_first()
+        taken = taken + 1
+    }
+    var front = queue.first()
+    var third = queue[2]
+    var outside = queue[40]
+    var below = queue[-1]
+    crash front
+    crash third
+    var counted = queue.count()
+    var shown_outside = "present"
+    if not outside {
+        shown_outside = "missing"
+    }
+    var shown_below = "present"
+    if not below {
+        shown_below = "missing"
+    }
+    queue.clear()
+    var emptied = queue.is_empty()
+    queue.append("again")
+    var again = queue.remove_first()
+    crash again
+    var left = queue.remove_first()
+    var shown_left = "present"
+    if left {
+        shown_left = "present"
+    } else {
+        shown_left = "missing"
+    }
+    return "{front} {third} {counted} {shown_outside} {shown_below} {emptied} {again} {shown_left}"
+}
+
+func walked_while_taken(): String {
+    var queue = [1, 2, 3, 4, 5]
+    var first = queue.remove_first()
+    crash first
+    queue.each(add_to_walked)
+    var joined = queue.join(",")
+    return "{first} {joined}"
+}
+
+func add_to_walked(number: Integer) {
+    console.print("walked", number)
+}
+
+func held_in_a_list(): String {
+    var inner = [10, 20, 30]
+    var outer = List<List<Integer>>()
+    outer.append(inner)
+    var taken = inner.remove_first()
+    crash taken
+    var held = outer[0]
+    crash held
+    var counted = held.count()
+    var front = held.first()
+    crash front
+    return "{taken} {counted} {front}"
+}

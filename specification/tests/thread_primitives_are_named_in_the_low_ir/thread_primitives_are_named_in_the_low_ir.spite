@@ -1,0 +1,70 @@
+var console = Console()
+var program = Program()
+
+var summer = Summer()
+var written = List<String>()
+
+func ThreadPrimitivesAreNamedInTheLowIr() {
+    var first = summer.sum_from(1)
+    var second = summer.sum_from(2)
+    console.print("sums:", first + second > 0.0)
+    read_the_low_ir()
+    var submits = any_line("= _pool_submit(")
+    console.print("hands work to the pool:", submits)
+    var starts = any_line("= a thread running _pool_worker(")
+    console.print("starts a thread:", starts)
+    var locks = any_start("lock r")
+    console.print("locks:", locks)
+    var unlocks = any_start("unlock r")
+    console.print("unlocks:", unlocks)
+    var waits = any_start("wait on the condition r")
+    console.print("waits on a condition:", waits)
+    var wakes_one = any_start("wake one thread waiting on the condition r")
+    console.print("wakes one:", wakes_one)
+    var wakes_every = any_start("wake every thread waiting on the condition r")
+    console.print("wakes every:", wakes_every)
+    var lets_go = any_start("let the thread r")
+    console.print("lets a thread go:", lets_go)
+    var system_names = ["CreateThread", "SRWLock", "ConditionVariable", "futex", "clone"]
+    var names_one = system_names.any(any_line)
+    console.print("names a system's function:", names_one)
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text
+    written = text.split("\n")
+}
+
+func any_line(part: String): Boolean {
+    var index = 0
+    while index < written.count() {
+        var line = written[index]
+        if line.contains(part) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func any_start(start: String): Boolean {
+    var index = 0
+    while index < written.count() {
+        var line = written[index]
+        var trimmed = line.trim()
+        if trimmed.starts_with(start) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

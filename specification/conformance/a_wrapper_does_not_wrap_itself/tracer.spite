@@ -1,0 +1,17 @@
+singleton
+
+var console = Console()
+
+func Tracer() {
+    Tracer.functions.each(wrap)
+}
+
+func wrap(function: FunctionDeclaration) {
+    fallback function.name == "traced"
+    function.wrappers.append(traced)
+}
+
+func traced(wrapped: Function, call: Call<Tracer>): wrapped.returns {
+    console.print(wrapped.name, wrapped.instance.console)
+    call.call()
+}

@@ -1,0 +1,58 @@
+var parent: JsxAGetterReadIsFollowed.Piece? = null
+var children = List<JsxAGetterReadIsFollowed.Piece>()
+var color: Color = Color(1.0, 0.0, 0.0, 1.0)
+
+var _painted: Color? = null
+var _blue = 0.0
+
+func Holder() {
+    var shown = shown_color
+    <Note blue={shown.blue} />
+    <Note blue={shown_color.blue} />
+    <Note blue={_blue} />
+    var called = painted_color()
+    <Note blue={called.blue} />
+    var direct = color
+    if _painted {
+        direct = _painted
+    }
+    <Note blue={direct.blue} />
+}
+
+func get_shown_color(): Color {
+    if _painted {
+        return _painted
+    }
+    return color
+}
+
+func painted_color(): Color {
+    if _painted {
+        return _painted
+    }
+    return color
+}
+
+func paint() {
+    _painted = Color(0.0, 0.0, 0.5, 1.0)
+    _blue = 0.5
+}
+
+func paint_hit(_hit: Integer) {
+    _painted = Color(0.0, 0.0, 0.75, 1.0)
+    _blue = 0.75
+}
+
+func describe(): String {
+    var shown = List<String>()
+    var index = 0
+    while index < children.count() {
+        var child = children[index]
+        if child and child.class == Note {
+            var line = child.describe()
+            shown.append(line)
+        }
+        index = index + 1
+    }
+    return shown.join(" | ")
+}

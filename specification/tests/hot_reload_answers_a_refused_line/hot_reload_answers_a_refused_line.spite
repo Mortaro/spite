@@ -1,0 +1,83 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var greeter = Greeter()
+var client = Tcp.Client()
+
+var _port = 47371
+var _most_waits = 2400
+var _pauses = 4
+
+# ../../../spite_documentation/repl.md#the-wire-protocol
+func HotReloadAnswersARefusedLine() {
+    crash client.connect_locally(_port)
+    ask("greeter.greeting()", "hello")
+    save_greeter_from("broken.txt")
+    ask("greeter.greeting()", "missing_name")
+    save_greeter_from("unknown_type.txt")
+    ask("greeter.greeting()", "Missing")
+    save_greeter_from("good.txt")
+    ask("greeter.greeting()", "hello")
+    var told = log_text()
+    var ended = told.contains("ended while it answered")
+    console.print("the server ended while it answered: {ended}")
+    program.exit(0)
+}
+
+func ask(line: String, word: String) {
+    crash client.write_line(line)
+    var waited = Duration(50, 'milliseconds')
+    var count = 0
+    while count < _pauses {
+        program.sleep(waited)
+        count = count + 1
+    }
+    var answer = client.read_line()
+    crash answer
+    var is_ok = answer.contains("\"ok\":true")
+    var names_it = answer.contains(word)
+    console.print("ok {is_ok}, names '{word}' {names_it}")
+}
+
+func save_greeter_from(name: String) {
+    var answered = answers_logged()
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_buffer()
+    crash text
+    var to_path: Path? = "{build.program}/greeter.spite"
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_buffer(text)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while answers_logged() == answered and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func answers_logged(): Integer {
+    var told = log_text()
+    var lines = told.split("\n")
+    return lines.count_where(is_an_answer)
+}
+
+func is_an_answer(line: String): Boolean {
+    return line.starts_with("answered ")
+}
+
+func log_text(): String {
+    var executable = program.executable_path()
+    crash executable
+    var stem = executable.replace(".exe", "")
+    var file_path: Path? = "{stem}.compile_server.log"
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text
+    return text
+}

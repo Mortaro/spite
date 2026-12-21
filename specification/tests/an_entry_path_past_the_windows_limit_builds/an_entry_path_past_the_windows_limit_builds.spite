@@ -1,0 +1,135 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var root = ".spite/an_entry_path_past_the_windows_limit_builds"
+var entry_name = "an_entry_file_whose_path_passes_the_classic_windows_limit"
+var class_name = "AnEntryFileWhosePathPassesTheClassicWindowsLimit"
+var copied_program = ".spite/an_entry_path_past_the_windows_limit_builds/deep"
+
+var _classic_limit = 260
+var _folder_length = 200
+
+# ../../../spite_documentation/standard_library.md#long-paths
+func AnEntryPathPastTheWindowsLimitBuilds() {
+    reset()
+    var here = program.working_directory()
+    crash here
+    var folder = deep_folder(here)
+    var entry_path = "{here}/{folder}/{entry_name}.spite"
+    var is_long = entry_path.length() > _classic_limit
+    console.print("the entry path passes 260 characters:", is_long)
+    write_file(
+        "{folder}/{entry_name}.spite",
+        "var console = Console()\n\nfunc {class_name}() \{\n    console.print(\"built from a long path\")\n}\n",
+    )
+    var compiled = compile(folder)
+    console.print(compiled)
+    var ending = executable_ending()
+    var built = "{folder}/.spite/build/{entry_name}{ending}"
+    var copied = "{copied_program}{ending}"
+    copy_file(built, copied)
+    var printed = run_copy(here, copied)
+    console.print(printed)
+}
+
+func deep_folder(here: String): String {
+    var padding = root
+    while here.length() + padding.length() + entry_name.length() < _folder_length {
+        padding = "{padding}/deeper"
+    }
+    var folder = "{padding}/{entry_name}"
+    make_directories(folder)
+    return folder
+}
+
+func compile(folder: String): String {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var process = Process(compiler, ["--build"])
+    process.working_directory = folder
+    process.keeps_errors_apart = true
+    var code = process.run()
+    crash code
+    var errors = process.read_errors_as_string()
+    crash errors
+    var refused = errors.contains("error:")
+    var stopped = errors.contains("the program stopped")
+    return "compile exit {code}, refused {refused}, stopped {stopped}"
+}
+
+func run_copy(here: String, copied: String): String {
+    var no_arguments = List<String>()
+    var runnable = "{here}/{copied}"
+    if build.target_operating_system == "windows" {
+        runnable = copied.replace("/", "\\")
+    }
+    var process = Process(runnable, no_arguments)
+    var code = process.run()
+    if not code {
+        return "the built program did not run"
+    }
+    var output = process.read_output_as_string()
+    crash output
+    return output.trim()
+}
+
+func copy_file(from: String, to: String) {
+    var from_path: Path? = from
+    crash from_path
+    var to_path: Path? = to
+    crash to_path
+    var source = File(from_path)
+    var bytes = source.read_as_buffer()
+    if not bytes {
+        console.print("the built program could not be read")
+        return
+    }
+    var target = File(to_path)
+    crash target.write_buffer(bytes)
+    target.is_executable = true
+}
+
+func executable_ending(): String {
+    if build.target_operating_system == "windows" {
+        return ".exe"
+    }
+    return ""
+}
+
+func reset() {
+    var old_path: Path? = root
+    crash old_path
+    var old = Directory(old_path)
+    if old.exists() {
+        crash old.remove_all()
+    }
+    make_directories(root)
+}
+
+func make_directories(path: String) {
+    var parts = path.split("/")
+    var made = List<String>()
+    var index = 0
+    while index < parts.count() {
+        var part = parts[index]
+        made.append(part)
+        var joined = made.join("/")
+        make_directory(joined)
+        index = index + 1
+    }
+}
+
+func make_directory(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    crash made.create()
+}
+
+func write_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

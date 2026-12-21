@@ -1,0 +1,37 @@
+var console = Console()
+
+func ALiveBlockRunTakesItsTagsBackInOrder() {
+    var shelf = Shelf()
+    shelf.names = ["a", "b", "a"]
+    shelf.counts = [1, 2, 3]
+    show(shelf)
+    var first_a = shelf.children[1]
+    var second_a = shelf.children[3]
+    var first_count = shelf.children[4]
+    crash first_a
+    crash second_a
+    crash first_count
+    shelf.heard.clear()
+    shelf.names = ["a", "c"]
+    show(shelf)
+    var heard = shelf.heard.join(" | ")
+    console.print(heard)
+    var kept_a = shelf.children[1]
+    crash kept_a
+    console.print("first a kept:", kept_a === first_a, "second a dropped:", not second_a.parent)
+    shelf.counts.remove_at(0)
+    show(shelf)
+    var kept_count = shelf.children[3]
+    crash kept_count
+    console.print("first count object kept by place:", kept_count === first_count, kept_count.title)
+    shelf.names.insert(0, "a")
+    show(shelf)
+    var moved_a = shelf.children[1]
+    crash moved_a
+    console.print("a taken back first:", moved_a === first_a)
+}
+
+func show(shelf: Shelf) {
+    var shown = shelf.titles()
+    console.print(shown)
+}

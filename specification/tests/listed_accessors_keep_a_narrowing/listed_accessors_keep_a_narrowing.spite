@@ -1,0 +1,50 @@
+var console = Console()
+var held: Box? = null
+var moved = 0
+var spare = Spare()
+
+func ListedAccessorsKeepANarrowing() {
+    spare.on_lift = drop_the_hold
+    var handle = Handle()
+    handle.on_move = count_a_move
+    handle.on_stop = count_a_move
+    held = Box()
+    follow(handle)
+    if moved > 100 {
+        spare.lift(moved)
+    }
+    var described = pick(moved)
+    var listed = described.functions.values()
+    var index = 0
+    while index < listed.count() {
+        var declaration = listed[index]
+        var writes = declaration.writes
+        var count = writes.count()
+        console.print(declaration.name, count)
+        index = index + 1
+    }
+    console.print(moved)
+}
+
+func pick(seen: Integer): Class {
+    if seen > 100 {
+        return Spare
+    }
+    return Handle
+}
+
+func count_a_move(amount: Integer) {
+    moved = moved + amount
+}
+
+func drop_the_hold(amount: Integer) {
+    moved = moved - amount
+    held = null
+}
+
+func follow(handle: Handle) {
+    fallback held
+    handle.note_move(3)
+    handle.note_stop(1)
+    console.print(held.size)
+}

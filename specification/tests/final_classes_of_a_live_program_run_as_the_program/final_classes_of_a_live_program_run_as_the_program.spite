@@ -1,0 +1,69 @@
+var console = Console()
+var program = Program()
+var compiled_for = Build()
+
+var source = "tests/a_live_block_in_a_passed_tag_runs_for_every_set"
+var name = "a_live_block_in_a_passed_tag_runs_for_every_set"
+var printed_parent = ".spite/final_live_printed"
+
+func FinalClassesOfALiveProgramRunAsTheProgram() {
+    var here = program.working_directory()
+    crash here
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var printed = "{here}/{printed_parent}/{name}"
+    var printing_arguments = ["--check", "--final-classes={printed}", "--release"]
+    var printing = Process(compiler, printing_arguments)
+    printing.working_directory = source
+    printing.keeps_errors_apart = true
+    var printed_code = printing.run()
+    crash printed_code
+    var twin_before = text_at("{printed}/twin.spite")
+    var building_arguments = ["--build", "--release"]
+    var building = Process(compiler, building_arguments)
+    building.working_directory = printed
+    building.keeps_errors_apart = true
+    var built_code = building.run()
+    crash built_code
+    var said_while_building = building.read_errors_as_string()
+    crash said_while_building
+    var twin_after = text_at("{printed}/twin.spite")
+    var executable = "{printed}/.spite/build/{name}{executable_ending()}"
+    var no_arguments = List<String>()
+    var running = Process(executable, no_arguments)
+    var ran_code = running.run()
+    var said = running.read_output_as_string()
+    crash said
+    var shown = said.trim()
+    console.print(shown)
+    var quiet = said_while_building.trim().is_empty()
+    var unchanged = twin_before == twin_after
+    console.print(
+        "printed",
+        printed_code,
+        "built",
+        built_code,
+        "quietly",
+        quiet,
+        "unchanged",
+        unchanged,
+        "ran",
+        ran_code,
+    )
+}
+
+func text_at(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text
+    return text
+}
+
+func executable_ending(): String {
+    if compiled_for.target_operating_system == "windows" {
+        return ".exe"
+    }
+    return ""
+}

@@ -1,0 +1,84 @@
+#!/bin/sh
+# suite_on_linux.sh COMPILER [TEST_FOLDER...]: on Linux, from spite_spec, builds every test (or the tests/<name> folders
+# given) with COMPILER, a compiler built for Linux, as the Windows runner does (a fresh copy in .copies/<name>, the
+# test's flags.txt, ../spite_standard_library unless the flags name a library; a Linux refusal is counted, not failed),
+# SPITE_JOBS at a time (default 4), copies each build back into tests/<name>, and runs them from here with
+# run_on_linux.sh, the copies kept until the run ends, so a test reads its compile's files at Build.program and the
+# folders beside spite_spec as on Windows. SPITE_COMPILER names COMPILER to a test that compiles a program itself. No
+# Windows machine is needed. Exits 1 when a test fails to build or to run. With no folders it builds the tests that
+# failed last time (.suite_failed_on_linux.txt) and those changed against master first, printing each failure as it
+# happens. ../README.md#the-suite-on-linux
+set -u
+compiler=${1:?name the compiler built for Linux}
+shift
+case "$compiler" in /*) ;; *) compiler=$(pwd)/$compiler ;; esac
+[ -x "$compiler" ] || chmod +x "$compiler" || exit 1
+here=$(pwd)
+[ -d tests ] && [ -f runner/run_on_linux.sh ] || { echo "run it from spite_spec"; exit 1; }
+copies=$here/.copies
+library=$(cd .. && pwd)/spite_standard_library
+jobs=${SPITE_JOBS:-4}
+if [ "${SUITE_ON_LINUX_ONE:-}" = 1 ]; then
+  folder=${1%/}
+  name=$(basename "$folder")
+  copy=$copies/$name
+  system=""
+  [ -f "$folder/runs_on.txt" ] && system=$(tr -d '\r\n' < "$folder/runs_on.txt")
+  if [ -n "$system" ] && [ "$system" != linux ]; then echo "REFUSED $folder: it runs on $system only (runs_on.txt)"; exit 0; fi
+  rm -rf -- "${copy:?}"
+  mkdir -p "$copy" && (cd "$folder" && tar cf - --exclude=.spite .) | (cd "$copy" && tar xf -)
+  project=$copy
+  [ -f "$copy/$name/$name.spite" ] && project=$copy/$name
+  flags=""
+  [ -f "$folder/flags.txt" ] && flags=$(tr -d '\r\n' < "$folder/flags.txt" | sed 's/--target-operating-system=linux//g')
+  library_flag="--standard-library-path=$library"
+  case "$flags" in *--standard-library-path*) library_flag="" ;; esac
+  # ../README.md#one-cache-for-every-test
+  cache_flag="--cache-path=$here/.suite_cache"
+  case "$flags" in *--cache-path*) cache_flag="" ;; esac
+  case "$name" in the_cache_folder_is_a_setting|a_broken_cache_entry_is_read_again|a_formatted_file_is_cached_as_written|a_markup_file_is_lowered_again_when_an_answer_changes) cache_flag="" ;; esac
+  # shellcheck disable=SC2086
+  errors=$(cd "$project" && "$compiler" $library_flag $cache_flag $flags --target-operating-system=linux --build 2>&1 1>/dev/null)
+  if [ $? != 0 ]; then
+    refusal=$(printf '%s\n' "$errors" | grep -m1 -E '_built_for_linux|a Linux build|for another system than this compiler')
+    if [ -n "$refusal" ]; then echo "REFUSED $folder: $refusal"; exit 0; fi
+    echo "FAIL $folder: it did not compile for Linux: $(printf '%s\n' "$errors" | sed "s#$copy#$folder#g" | head -5)"
+    exit 0
+  fi
+  built_project=$folder
+  [ "$project" != "$copy" ] && built_project=$folder/$name
+  mkdir -p "$built_project/.spite" && cp -R "$project/.spite/build" "$built_project/.spite/build"
+  printf '%s\n%s\n' "$copy" "${copy#"$here"/}" > "$built_project/.spite/built_in.txt"
+  echo "BUILT $folder"
+  exit 0
+fi
+rm -rf -- "${copies:?}"
+for built in tests/*/.spite/build tests/*/*/.spite/build; do
+  [ -d "$built" ] && rm -rf -- "${built:?}" "${built%build}built_in.txt"
+done
+mkdir -p "$copies" .spite
+# ../README.md#a-suite-runs-what-may-fail-first
+whole=0
+failed_file=$here/.suite_failed_on_linux.txt
+if [ $# = 0 ]; then
+  whole=1
+  for wanted in tests/*/expected_exit_code.txt; do dirname "$wanted"; done > .spite/suite_every_test.txt
+  changed=$( (git diff --name-only master -- tests; git ls-files --others --exclude-standard -- tests) 2>/dev/null | awk -F/ 'NF > 2 { print $1 "/" $2 }')
+  # shellcheck disable=SC2046
+  set -- $( { [ -f "$failed_file" ] && cat "$failed_file"; printf '%s\n' "$changed"; cat .spite/suite_every_test.txt; } |
+    awk 'NR == FNR { known[$0] = 1; next } known[$0] && !seen[$0]++' .spite/suite_every_test.txt -)
+fi
+started=$(date +%s)
+printf '%s\n' "$@" | SUITE_ON_LINUX_ONE=1 xargs -P "$jobs" -n 1 sh "$0" "$compiler" | tee .spite/suite_built.txt | grep --line-buffered -E '^(FAIL|REFUSED)'
+built_lines=$(cat .spite/suite_built.txt)
+built=$(printf '%s\n' "$built_lines" | grep -c '^BUILT')
+refused=$(printf '%s\n' "$built_lines" | grep -c '^REFUSED')
+build_failed=$(printf '%s\n' "$built_lines" | grep -c '^FAIL')
+echo "$built built for Linux, $refused refused for Linux, $build_failed failed to build ($(( $(date +%s) - started )) s)"
+{ SPITE_COMPILER=$compiler sh runner/run_on_linux.sh .; echo $? > .spite/suite_ran.txt; } | tee .spite/suite_run.txt
+ran=$(cat .spite/suite_ran.txt)
+if [ "$whole" = 1 ]; then
+  sed -n 's/^FAIL \([^:]*\):.*/\1/p' .spite/suite_built.txt .spite/suite_run.txt > "$failed_file"
+fi
+rm -rf -- "${copies:?}"
+[ "$build_failed" = 0 ] && [ "$ran" = 0 ]

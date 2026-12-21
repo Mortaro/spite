@@ -1,0 +1,113 @@
+var console = Console()
+var build = Build()
+var program = Program()
+var reload = Reload()
+
+var shelf = Shelf()
+
+var _most_waits = 600
+
+func HotReloadTakesNewTags() {
+    var rows = shelf.children[1]
+    crash rows
+    rows.clicks = 3
+    var one = rows.children[0]
+    crash one
+    one.clicks = 1
+    var described = shelf.describe()
+    console.print(described)
+    var added = [
+        "    <Panel title=\"top\" />"
+        "    <Panel title=\"rows\">"
+        "        <Panel title=\"one\" />"
+        "        <Panel title=\"two\" />"
+        "        if shown \{"
+        "            <Panel title=\"shown\" />"
+        "        }"
+        "    </Panel>"
+        "    <Panel title=\"new\" />"
+    ]
+    write_the_shelf(added)
+    wait_for(1)
+    show(rows)
+    var removed = [
+        "    <Panel title=\"top\" />"
+        "    <Panel title=\"rows\">"
+        "        <Panel title=\"one\" />"
+        "        if shown \{"
+        "            <Panel title=\"shown\" />"
+        "        }"
+        "    </Panel>"
+    ]
+    write_the_shelf(removed)
+    wait_for(2)
+    show(rows)
+    var wrapped = [
+        "    <Panel title=\"box\">"
+        "        <Panel title=\"top\" />"
+        "    </Panel>"
+        "    <Panel title=\"rows\">"
+        "        <Panel title=\"one\" />"
+        "        if shown \{"
+        "            <Panel title=\"shown\" />"
+        "        }"
+        "    </Panel>"
+    ]
+    write_the_shelf(wrapped)
+    wait_for(3)
+    show(rows)
+    shelf.shown = false
+    show(rows)
+}
+
+func show(rows: Panel) {
+    var described = shelf.describe()
+    console.print(described)
+    var now = shelf.children[1]
+    crash now
+    console.print("the same rows:", now === rows)
+}
+
+func wait_for(generation: Integer) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while reload.generation() < generation and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func write_the_shelf(tags: List<String>) {
+    var lines = [
+        "var shown = true"
+        "var children = List<Panel>()"
+        ""
+        "func Shelf() \{"
+    ]
+    tags.each(lines.append)
+    var rest = [
+        "}"
+        ""
+        "func describe(): String \{"
+        "    var parts = List<String>()"
+        "    var index = 0"
+        "    while index < children.count() \{"
+        "        var child = children[index]"
+        "        var shown_child = child.describe()"
+        "        parts.append(shown_child)"
+        "        index = index + 1"
+        "    }"
+        "    return parts.join(\" | \")"
+        "}"
+        ""
+    ]
+    rest.each(lines.append)
+    var text = lines.join("\n")
+    var file_path: Path? = "{build.program}/shelf.spite"
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string(text)
+    if not written {
+        console.print("shelf.spite could not be written")
+    }
+}

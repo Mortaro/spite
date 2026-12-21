@@ -1,0 +1,38 @@
+generic $system_type
+generic $row_type
+
+var first: Integer
+var end: Integer
+
+func Runner(new_first: Integer, new_end: Integer) {
+    first = new_first
+    end = new_end
+}
+
+func run(): Integer {
+    var system = $system_type()
+    var found = List<Integer>()
+    var entity = first
+    while entity < end {
+        found.clear()
+        found.append(entity)
+        found.append(entity)
+        var row = $row_type()
+        fill_attributes(row, found)
+        system.update_each(row)
+        entity = entity + 1
+    }
+    return system.steps
+}
+
+func fill_attribute(attribute: AttributeDeclaration, row: $row_type, rows: List<Integer>) {
+    if attribute.class.fits_vector() {
+        crash rows[attribute.index]
+        var stored_row = rows[attribute.index]
+        crash Column<attribute.class>().values[stored_row]
+        row.attributes[attribute].value = Column<attribute.class>().values[stored_row]
+    } else {
+        crash rows[attribute.index]
+        row.attributes[attribute].value = Column<attribute.class>().at(rows[attribute.index])
+    }
+}

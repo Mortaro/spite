@@ -1,0 +1,71 @@
+generic $system_type
+
+var system = $system_type()
+var counts = List<Integer>()
+var picked = List<Integer>()
+var position = 0
+
+func run() {
+    if $system_type.has_function("run_each") {
+        run_kinds_each()
+    } else {
+        system.run_all(every_arguments())
+    }
+}
+
+func run_kind_each(kind: FunctionDeclaration) {
+    counts.clear()
+    count_arguments()
+    var total = combinations()
+    var combination = 0
+    while combination < total {
+        choose(combination)
+        position = 0
+        system.kind_each(row_arguments())
+        combination = combination + 1
+    }
+}
+
+func count_argument(argument: Argument) {
+    var query = Query<argument.class>()
+    query.refresh()
+    var rows_count = query.rows.count()
+    counts.append(rows_count)
+}
+
+func row_argument(argument: Argument): argument.class {
+    var query = Query<argument.class>()
+    crash picked[position]
+    var chosen = picked[position]
+    position = position + 1
+    crash query.rows[chosen]
+    return query.rows[chosen]
+}
+
+func every_argument(argument: Argument): argument.class {
+    var query = Query<argument.class.generics["element_type"]>()
+    query.refresh()
+    return query.rows
+}
+
+func combinations(): Integer {
+    var total = 1
+    var index = 0
+    while index < counts.count() {
+        total = total * counts[index]
+        index = index + 1
+    }
+    return total
+}
+
+func choose(combination: Integer) {
+    picked.clear()
+    var remaining = combination
+    var index = 0
+    while index < counts.count() {
+        var rows_count = counts[index]
+        picked.append(remaining % rows_count)
+        remaining = remaining / rows_count
+        index = index + 1
+    }
+}

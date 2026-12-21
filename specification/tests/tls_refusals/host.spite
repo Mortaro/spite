@@ -1,0 +1,26 @@
+var server = Tls.Server()
+var done = false
+var heard = ""
+
+var _port = 47502
+
+func listen(certificate: Tls.Certificate): Boolean {
+    var keyless = Tls.Server()
+    var listened = keyless.listen_locally(_port)
+    heard = "a server whose certificate has no key listens: {listened}"
+    server.certificate = certificate
+    return server.listen_locally(_port)
+}
+
+func serve() {
+    var said: String? = null
+    while not said {
+        var peer = server.accept()
+        crash peer
+        said = peer.read_line()
+        peer.close()
+    }
+    heard = "{heard}\nthe first line the server heard was '{said}'"
+    server.close()
+    done = true
+}

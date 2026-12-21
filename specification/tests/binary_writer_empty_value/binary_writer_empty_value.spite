@@ -1,0 +1,52 @@
+var console = Console()
+
+func BinaryWriterEmptyValue() {
+    an_empty_point()
+    a_holder_of_empty_values()
+}
+
+func an_empty_point() {
+    var writer = BinaryWriter<Point?>()
+    var point: Point? = null
+    var bytes = writer.write(point)
+    show("an empty point is written as", bytes)
+    var reader = BinaryReader<Point?>()
+    var back = reader.read(bytes)
+    var is_empty = true
+    if back {
+        is_empty = false
+    }
+    console.print("read back, it is empty:", is_empty)
+}
+
+func a_holder_of_empty_values() {
+    var holder = Holder()
+    var writer = BinaryWriter<Holder>()
+    var bytes = writer.write(holder)
+    show("a holder of empty values is written as", bytes)
+    var reader = BinaryReader<Holder>()
+    var back = reader.read(bytes)
+    crash back
+    var point_is_empty = true
+    if back.point {
+        point_is_empty = false
+    }
+    var name_length = back.name.length()
+    var steps_count = back.steps.count()
+    console.print("read back: point empty", point_is_empty, "name length", name_length, "steps", steps_count)
+}
+
+func show(what: String, bytes: Buffer) {
+    var shown = List<String>()
+    var index = 0
+    while index < bytes.count() {
+        var byte = bytes[index]
+        crash byte
+        var text = byte.to_string()
+        shown.append(text)
+        index = index + 1
+    }
+    var joined = shown.join(" ")
+    var count = bytes.count()
+    console.print(what, count, "bytes:", joined)
+}

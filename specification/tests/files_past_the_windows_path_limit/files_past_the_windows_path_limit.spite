@@ -1,0 +1,82 @@
+var console = Console()
+var program = Program()
+
+var root = ".spite/files_past_the_windows_path_limit"
+var name = "a_file_name_long_enough_to_carry_its_path_past_the_classic_limit.txt"
+
+var _classic_limit = 260
+var _wanted_length = 280
+
+# ../../../spite_documentation/standard_library.md#long-paths
+func FilesPastTheWindowsPathLimit() {
+    reset()
+    var here = program.working_directory()
+    crash here
+    var folder = root
+    while here.length() + folder.length() + name.length() < _wanted_length {
+        folder = "{folder}/deeper_and_deeper"
+    }
+    var made = make_directories(folder)
+    console.print("folders made:", made)
+    var file_text = "{folder}/{name}"
+    var absolute = "{here}/{file_text}"
+    var is_long = absolute.length() > _classic_limit
+    console.print("the path passes 260 characters:", is_long)
+    var file_path: Path? = file_text
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string("far away")
+    console.print("written:", written)
+    var exists = file.exists()
+    console.print("exists:", exists)
+    var read = file.read_as_string()
+    console.print("read:", read)
+    var bytes = file.byte_count()
+    console.print("bytes:", bytes)
+    var absolute_path: Path? = absolute
+    crash absolute_path
+    var same_file = File(absolute_path)
+    var read_again = same_file.read_as_string()
+    console.print("read by its absolute path:", read_again)
+    var folder_path: Path? = folder
+    crash folder_path
+    var listed_folder = Directory(folder_path)
+    var entries = listed_folder.entries()
+    crash entries
+    var files = entries.filter_files()
+    var file_count = files.count()
+    console.print("listed:", file_count)
+    var moved_path: Path? = "{folder}/moved.txt"
+    crash moved_path
+    var moved = file.move_to(moved_path)
+    console.print("moved:", moved)
+    var removed = file.remove()
+    console.print("removed:", removed)
+    var gone = not file.exists()
+    console.print("gone:", gone)
+}
+
+func make_directories(path: String): Boolean {
+    var parts = path.split("/")
+    var made = List<String>()
+    var index = 0
+    while index < parts.count() {
+        var part = parts[index]
+        made.append(part)
+        var joined = made.join("/")
+        var made_path: Path? = joined
+        crash made_path
+        var folder = Directory(made_path)
+        fallback folder.create()
+        index = index + 1
+    }
+    return true
+}
+
+func reset() {
+    var old_path: Path? = root
+    crash old_path
+    var old = Directory(old_path)
+    fallback old.exists()
+    crash old.remove_all()
+}

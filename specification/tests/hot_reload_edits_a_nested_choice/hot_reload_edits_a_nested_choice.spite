@@ -1,0 +1,88 @@
+var console = Console()
+var build = Build()
+var program = Program()
+var reload = Reload()
+
+var shelf = Shelf()
+
+var _most_waits = 600
+
+func HotReloadEditsANestedChoice() {
+    var themed_on = shelf.children[1]
+    crash themed_on
+    themed_on.clicks = 2
+    show()
+    var edited = [
+        "    <Panel title=\"top\" />"
+        "    if themed \{"
+        "        if disabled \{"
+        "            <Panel title=\"themed off\" />"
+        "        } else \{"
+        "            <Panel title=\"themed bright\">"
+        "                <Panel title=\"glow\" />"
+        "            </Panel>"
+        "        }"
+        "    } else \{"
+        "        <Panel title=\"plain\" />"
+        "    }"
+    ]
+    write_the_shelf(edited)
+    wait_for(1)
+    show()
+    var bright = shelf.children[1]
+    crash bright
+    console.print("the same object:", bright === themed_on)
+    shelf.disabled = true
+    show()
+    shelf.disabled = false
+    show()
+    var again = shelf.children[1]
+    crash again
+    console.print("kept across the switch:", again === themed_on)
+    shelf.themed = false
+    show()
+}
+
+func show() {
+    var described = shelf.describe()
+    console.print(described)
+}
+
+func wait_for(generation: Integer) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while reload.generation() < generation and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func write_the_shelf(tags: List<String>) {
+    var lines = ["var themed = true", "var disabled = false", "var children = List<Panel>()", "", "func Shelf() \{"]
+    tags.each(lines.append)
+    var rest = [
+        "}"
+        ""
+        "func describe(): String \{"
+        "    var parts = List<String>()"
+        "    var index = 0"
+        "    while index < children.count() \{"
+        "        var child = children[index]"
+        "        var shown_child = child.describe()"
+        "        parts.append(shown_child)"
+        "        index = index + 1"
+        "    }"
+        "    return parts.join(\" | \")"
+        "}"
+        ""
+    ]
+    rest.each(lines.append)
+    var text = lines.join("\n")
+    var file_path: Path? = "{build.program}/shelf.spite"
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string(text)
+    if not written {
+        console.print("shelf.spite could not be written")
+    }
+}

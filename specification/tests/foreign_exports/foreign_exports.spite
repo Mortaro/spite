@@ -1,0 +1,61 @@
+var console = Console()
+
+var fixture = DynamicLibrary()
+var kernel = DynamicLibrary()
+
+func ForeignExports() {
+    var fixture_opened = fixture.load_file("tests/foreign_exports/fixture.dll")
+    crash fixture_opened
+    var kernel_opened = kernel.load_file("kernel32.dll")
+    crash kernel_opened
+    fixture.declarations["adding"] = DynamicLibrary.FunctionDeclaration("adding", [], DynamicLibrary.CPointer)
+    var found = kernel.exports.find_by_name("lstrlenA")
+    if found {
+        kernel.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
+            found,
+            [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
+            DynamicLibrary.CInt,
+        )
+    }
+    var missing = kernel.exports.find_by_name("NoSuchFunction")
+    var is_found = false
+    if found {
+        is_found = true
+    }
+    var is_missing = true
+    if missing {
+        is_missing = false
+    }
+    console.print(is_found, is_missing)
+    var length = length_of("spite")
+    console.print(length)
+    var address = adding_address()
+    var added = DynamicLibrary.Export("add_numbers", address)
+    fixture.declarations["add"] = DynamicLibrary.FunctionDeclaration(
+        added,
+        [DynamicLibrary.Argument("first", DynamicLibrary.CInt), DynamicLibrary.Argument("second", DynamicLibrary.CInt)],
+        DynamicLibrary.CInt,
+    )
+    var sum = add(2, 3)
+    console.print(sum)
+}
+
+func length_of(text: String): Integer? {
+    var declared = kernel.declarations["length_of"]
+    fallback declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["text"] = text
+    return call.call()
+}
+
+func adding_address(): Long {
+    var call = DynamicLibrary.Call(fixture.declarations["adding"])
+    return call.call()
+}
+
+func add(first: Integer, second: Integer): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["add"])
+    call.arguments["first"] = first
+    call.arguments["second"] = second
+    return call.call()
+}

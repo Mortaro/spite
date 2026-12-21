@@ -1,0 +1,22 @@
+singleton
+
+var console = Console()
+
+var fixture = DynamicLibrary()
+
+func Adder() {
+    var fixture_opened = fixture.load_file("tests/foreign_fault_under_a_function_ending_in_a_stop/fixture.dll")
+    crash fixture_opened
+    fixture.declarations["largest_integer"] = DynamicLibrary.FunctionDeclaration("largest_integer", [], Integer)
+}
+
+func add_one() {
+    var largest = largest_integer()
+    var bigger = largest + 1
+    console.print(bigger)
+}
+
+func largest_integer(): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["largest_integer"])
+    return call.call()
+}

@@ -1,0 +1,84 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var kept = List<Badge>()
+
+func DropPlacesReported() {
+    var first = Badge("visitor")
+    kept.append(first)
+    var shown = Badge("guest")
+    var kept_count = kept.count()
+    var tag_count = shown.tags.count()
+    console.print(shown.title, kept_count, tag_count)
+    shown = Badge("member")
+    console.print(shown.title)
+    print_the_drop_places()
+    print_the_low_sites()
+}
+
+func print_the_drop_places() {
+    var report_path: Path? = "{build.program}/.spite/reports/drop_places.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.starts_with("## Drop places") {
+            console.print("## Drop places")
+        } else if line.starts_with("| Place") {
+            console.print(line)
+        } else if line.starts_with("| [") and names_a_watched_value(line) {
+            var parts = line.split("](")
+            console.print(parts[1])
+        }
+        index = index + 1
+    }
+}
+
+func names_a_watched_value(line: String): Boolean {
+    var watched = List<String>()
+    watched.append("| `first` |")
+    watched.append("| `shown` |")
+    watched.append("| `starting_title` |")
+    watched.append("| the attribute `title` |")
+    var index = 0
+    while index < watched.count() {
+        if line.contains(watched[index]) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func print_the_low_sites() {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var low_path = "{stem}.low_ir.txt"
+    var written_path: Path? = low_path
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written
+    var lines = written.split("\n")
+    var named = 0
+    var sited = 0
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.contains("`shown` at line ") {
+            named = named + 1
+        }
+        if line.contains(" | site: `first` at line ") or line.contains("proven, no drop written: `first` at line ") {
+            sited = sited + 1
+        }
+        index = index + 1
+    }
+    var names_shown = named > 0
+    var names_first = sited > 0
+    console.print("low sites naming shown:", names_shown)
+    console.print("low sites naming first:", names_first)
+}

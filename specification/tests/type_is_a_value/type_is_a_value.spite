@@ -1,0 +1,35 @@
+type Shown {
+    to_debug: Spite.Function<String>
+    count: Integer
+}
+
+type Listed {
+    count: Integer
+}
+
+var console = Console()
+
+var kept: Spite.Type = Listed
+
+func TypeIsAValue() {
+    var kind: Spite.Type = Shown
+    console.print(kind.name, kind.name_with_outer_classes, kind.owner)
+    describe(kind)
+    describe(kept)
+    var same: Spite.Type = Shown
+    console.print(kind == same, kind == kept)
+    var count = Shown.attributes["count"]
+    crash count
+    console.print(count.name, count.index, count.class)
+    TypeIsAValue.types.each(describe)
+}
+
+func describe(kind: Spite.Type) {
+    var count = kind.attributes.count()
+    console.print(kind.name, count)
+    kind.attributes.each(show_member)
+}
+
+func show_member(declared: Spite.AttributeDeclaration) {
+    console.print(" ", declared.name, declared.class.name)
+}

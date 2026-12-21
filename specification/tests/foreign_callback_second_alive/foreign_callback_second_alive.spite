@@ -1,0 +1,36 @@
+var clicks = Clicks()
+
+var plain = DynamicLibrary()
+
+func ForeignCallbackSecondAlive() {
+    var plain_opened = plain.load_file("tests/foreign_callback_second_alive/fixture.dll")
+    crash plain_opened
+    plain.declarations["keep_click"] = DynamicLibrary.FunctionDeclaration(
+        "keep_click",
+        [DynamicLibrary.Argument("clicking", Long)],
+        Nothing,
+    )
+    plain.declarations["click"] = DynamicLibrary.FunctionDeclaration(
+        "click",
+        [DynamicLibrary.Argument("count", Integer)],
+        Nothing,
+    )
+    var first = ForeignCallback(clicks.clicked, 'no_context')
+    keep_click(first.address)
+    click(1)
+    var second = ForeignCallback(clicks.clicked, 'no_context')
+    keep_click(second.address)
+    click(2)
+}
+
+func keep_click(clicking: Long) {
+    var call = DynamicLibrary.Call(plain.declarations["keep_click"])
+    call.arguments["clicking"] = clicking
+    call.call()
+}
+
+func click(count: Integer) {
+    var call = DynamicLibrary.Call(plain.declarations["click"])
+    call.arguments["count"] = count
+    call.call()
+}

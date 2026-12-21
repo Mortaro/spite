@@ -1,0 +1,124 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/cached_program"
+var store = ".spite/cache_store"
+
+# ../../../spite_compiler/compiler/cache/contract.md
+func ABrokenCacheEntryIsReadAgain() {
+    var here = program.working_directory()
+    crash here
+    remove_the_folder(store)
+    remove_the_folder(folder)
+    make_the_folder(".spite")
+    make_the_folder(folder)
+    write_a_file(
+        "{folder}/cached_program.spite",
+        "var console = Console()\n\nfunc CachedProgram() \{\n    var helper = Helper()\n    var greeting = helper.greeting()\n    console.print(greeting)\n}\n",
+    )
+    write_a_file("{folder}/helper.spite", "func greeting(): String \{\n    return \"hello\"\n}\n")
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var store_path = "{here}/{store}"
+    var first = checked(compiler, store_path)
+    var first_entries = entries_in(store)
+    var second = checked(compiler, store_path)
+    var second_entries = entries_in(store)
+    var broken = break_every_entry(store)
+    var third = checked(compiler, store_path)
+    var mended = mended_entries(store)
+    console.print("checked cleanly", first == "0:", "entries made", first_entries > 0)
+    console.print("warm same", second == first, "no entry added", second_entries == first_entries)
+    console.print("broken", broken == first_entries, "same", third == first, "written again", mended == first_entries)
+}
+
+func checked(compiler: String, store_path: String): String {
+    var arguments = ["--check", "--release"]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = folder
+    checking.environment_variables["CACHE_PATH"] = store_path
+    var code = checking.run()
+    crash code
+    var output = checking.read_output_as_string()
+    crash output
+    return "{code}:{output}"
+}
+
+func entries_in(path: String): Integer {
+    var files = files_in(path)
+    return files.count()
+}
+
+func files_in(path: String): List<File> {
+    var found = List<File>()
+    var folder_path: Path? = path
+    crash folder_path
+    var holder = Directory(folder_path)
+    var inside = holder.entries()
+    crash inside
+    var index = 0
+    while index < inside.count() {
+        var entry = inside[index]
+        if entry.class == Directory {
+            var deeper = files_in(entry.path)
+            deeper.each(found.append)
+        }
+        if entry.class == File and entry.path.contains("/objects/") {
+            found.append(entry)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func break_every_entry(path: String): Integer {
+    var files = files_in(path)
+    var index = 0
+    while index < files.count() {
+        var file = files[index]
+        crash file.write_string("broken")
+        index = index + 1
+    }
+    return files.count()
+}
+
+func mended_entries(path: String): Integer {
+    var files = files_in(path)
+    var mended = 0
+    var index = 0
+    while index < files.count() {
+        var file = files[index]
+        var text = file.read_as_buffer()
+        crash text
+        if text.count() > 6 {
+            mended = mended + 1
+        }
+        index = index + 1
+    }
+    return mended
+}
+
+func make_the_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func remove_the_folder(path: String) {
+    var removed_path: Path? = path
+    crash removed_path
+    var removed = Directory(removed_path)
+    if removed.exists() {
+        crash removed.remove_all()
+    }
+}
+
+func write_a_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

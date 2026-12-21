@@ -1,0 +1,40 @@
+var console = Console()
+
+var c_runtime = DynamicLibrary()
+
+var _past_the_frame_room = 300
+var _short_lines = 100
+
+func ATextCopiedForAForeignCallLivesInTheFrame() {
+    var opened = c_runtime.load_file("ucrtbase.dll")
+    crash opened
+    c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
+        "strlen",
+        [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
+        Long,
+    )
+    var lines = List<String>()
+    var index = 0
+    while index < _short_lines {
+        lines.append("line {index} of the list")
+        index = index + 1
+    }
+    var long = ""
+    while long.length() < _past_the_frame_room {
+        long = "{long}0123456789"
+    }
+    lines.append(long)
+    var total: Long = 0
+    var at = 0
+    while at < lines.count() {
+        total = total + length_of(lines[at])
+        at = at + 1
+    }
+    console.print("measured", total)
+}
+
+func length_of(text: String): Long {
+    var call = DynamicLibrary.Call(c_runtime.declarations["length_of"])
+    call.arguments["text"] = text
+    return call.call()
+}

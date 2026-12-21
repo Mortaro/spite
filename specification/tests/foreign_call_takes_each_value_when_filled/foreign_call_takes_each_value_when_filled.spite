@@ -1,0 +1,19 @@
+var console = Console()
+
+var c_runtime = DynamicLibrary()
+
+func ForeignCallTakesEachValueWhenFilled() {
+    var c_runtime_opened = c_runtime.load_file("ucrtbase.dll")
+    crash c_runtime_opened
+    c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
+        "strlen",
+        [DynamicLibrary.Argument("text", String)],
+        Integer,
+    )
+    var text = "four"
+    var call = DynamicLibrary.Call(c_runtime.declarations["length_of"])
+    call.arguments["text"] = text
+    text = "seven!!"
+    var counted = call.call()
+    console.print(counted, text)
+}

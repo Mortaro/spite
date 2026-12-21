@@ -1,0 +1,128 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var root = ".spite/a_program_in_temp_loads_a_folder_through_a_junction"
+var kit_text = "var label = \"kit\"\n\nfunc show(): String \{\n    return label\n}\n"
+var app_text = "var console = Console()\nvar kit = Kit()\n\nfunc App() \{\n    load \"../kit\"\n    var shown = kit.show()\n    var files = Kit.source_files\n    var first = files.first()\n    crash first\n    var folders = Kit.source_directories\n    var file_count = files.count()\n    var folder_count = folders.count()\n    console.print(shown, file_count, first.file_name, folder_count)\n}\n"
+
+func AProgramInTempLoadsAFolderThroughAJunction() {
+    var far = "{temporary()}/spite_spec_junction_app"
+    remove(root)
+    remove_link("{far}/kit")
+    remove(far)
+    make_directories("{root}/kit")
+    make_directories("{far}/app")
+    write_file("{root}/kit/kit.spite", kit_text)
+    var here = program.working_directory()
+    crash here
+    var forward_here = here.replace("\\", "/")
+    link("{far}/kit", "{forward_here}/{root}/kit")
+    write_file("{far}/app/app.spite", app_text)
+    compile("{far}/app")
+    run_app("{far}/app/.spite/build")
+    remove_link("{far}/kit")
+    remove(far)
+    remove(root)
+}
+
+func temporary(): String {
+    if build.target_operating_system == "windows" {
+        var windows_temporary = program.environment("TEMP")
+        crash windows_temporary
+        return windows_temporary.replace("\\", "/")
+    }
+    return "/tmp"
+}
+
+func link(path: String, target: String) {
+    if build.target_operating_system == "windows" {
+        var windows_path = path.replace("/", "\\")
+        var windows_target = target.replace("/", "\\")
+        var junction = Process("cmd", ["/c", "mklink /J {windows_path} {windows_target} >nul"])
+        crash junction.run()
+        return
+    }
+    var symbolic_link = Process("ln", ["-s", target, path])
+    crash symbolic_link.run()
+}
+
+func remove_link(path: String) {
+    var link_path: Path? = path
+    crash link_path
+    if build.target_operating_system == "windows" {
+        var junction = Directory(link_path)
+        fallback junction.remove()
+        return
+    }
+    var symbolic_link = File(link_path)
+    fallback symbolic_link.remove()
+}
+
+func compile(folder: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var process = Process(compiler, ["--build"])
+    process.working_directory = folder
+    process.keeps_errors_apart = true
+    var code = process.run()
+    crash code
+    var errors = process.read_errors_as_string()
+    crash errors
+    var refused = errors.contains("error:")
+    console.print("compile exit", code)
+    console.print("refused:", refused)
+}
+
+func run_app(folder: String) {
+    var no_arguments = List<String>()
+    var app = ".\\app.exe"
+    if build.target_operating_system != "windows" {
+        app = "./app"
+    }
+    var process = Process(app, no_arguments)
+    process.working_directory = folder
+    var code = process.run()
+    crash code
+    var output = process.read_output_as_string()
+    crash output
+    var trimmed = output.trim()
+    console.print("the app printed", trimmed)
+}
+
+func remove(folder: String) {
+    var old_path: Path? = folder
+    crash old_path
+    var old = Directory(old_path)
+    fallback old.exists()
+    crash old.remove_all()
+}
+
+func make_directories(path: String) {
+    var parts = path.split("/")
+    var made = List<String>()
+    var index = 0
+    while index < parts.count() {
+        var part = parts[index]
+        made.append(part)
+        var joined = made.join("/")
+        if not joined.is_empty() {
+            make_directory(joined)
+        }
+        index = index + 1
+    }
+}
+
+func make_directory(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    crash made.create()
+}
+
+func write_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

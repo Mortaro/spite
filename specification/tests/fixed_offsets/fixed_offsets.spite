@@ -1,0 +1,49 @@
+var console = Console()
+var zones = TimeZones()
+
+var _sample_moment_seconds: Long = 1710054000
+var _india_offset_minutes: Long = 330
+var _local_mean_offset_seconds: Long = 17762
+var _sample_year = 2024
+var _summer_moment_seconds: Long = 1720000000
+
+func FixedOffsets() {
+    var since_1970 = Duration(_sample_moment_seconds, 'seconds')
+    var moment = Instant(since_1970)
+    var universal = zones.utc()
+    var india_offset = Duration(_india_offset_minutes, 'minutes')
+    var india = zones.fixed_offset(india_offset)
+    var brazil_offset = Duration(-3, 'hours')
+    var brazil = zones.fixed_offset(brazil_offset)
+    var line_islands_offset = Duration(14, 'hours')
+    var line_islands = zones.fixed_offset(line_islands_offset)
+    var baker_island_offset = Duration(-12, 'hours')
+    var baker_island = zones.fixed_offset(baker_island_offset)
+    var local_mean_offset = Duration(-_local_mean_offset_seconds, 'seconds')
+    var local_mean_time = zones.fixed_offset(local_mean_offset)
+    var offsets = [universal, india, brazil, line_islands, baker_island, local_mean_time]
+    var index = 0
+    while index < offsets.count() {
+        var zone = offsets[index]
+        var shown = moment.to_string_in(zone)
+        var offset = zone.offset_at(moment)
+        console.print(zone.identifier, shown, offset)
+        index = index + 1
+    }
+    var noon_day = Date(_sample_year, 3, 10)
+    var noon_time = Time(12, 30, 0, 0)
+    var noon = DateTime(noon_day, noon_time)
+    var from_india = noon.to_instant_in(india, 'compatible')
+    var same_moment = from_india == moment
+    console.print(from_india, same_moment)
+    var summer_since_1970 = Duration(_summer_moment_seconds, 'seconds')
+    var summer = Instant(summer_since_1970)
+    var winter_offset = brazil.offset_at(moment)
+    var summer_offset = brazil.offset_at(summer)
+    var unchanged = winter_offset == summer_offset
+    console.print("a fixed offset never changes:", unchanged)
+    var today = moment.to_date_time_in(india)
+    var yesterday = moment.to_date_time_in(baker_island)
+    var date_differs = today.date != yesterday.date
+    console.print(today.date, yesterday.date, date_differs)
+}

@@ -1,0 +1,40 @@
+var console = Console()
+var build = Build()
+
+func PinnedCopyLayout() {
+    load "../..@26e6476/tests/namespaces_load/package"
+    var widget = Widgets.Widget("gadget", 3)
+    var described = widget.describe()
+    console.print(described)
+    var git_path: Path? = "{build.program}/.spite/git"
+    crash git_path
+    var git = Directory(git_path)
+    var entries = git.entries()
+    crash entries
+    var index = 0
+    while index < entries.count() {
+        var found = entries[index]
+        switch found {
+            Directory: show_copy(found)
+            File: console.print("a file beside the copies:", found.file_name)
+        }
+        index = index + 1
+    }
+}
+
+func show_copy(folder: Directory) {
+    fallback folder.folder_name.starts_with("spite_spec_")
+    var record_path: Path? = "{folder.path}/26e6476.files"
+    crash record_path
+    var record = File(record_path)
+    var copy_path: Path? = "{folder.path}/26e6476"
+    crash copy_path
+    var copy = Directory(copy_path)
+    var repository_path: Path? = "{folder.path}/26e6476/.git"
+    crash repository_path
+    var repository = Directory(repository_path)
+    var has_record = record.exists()
+    var has_copy = copy.exists()
+    var has_git = repository.exists()
+    console.print("a copy of spite_spec: record", has_record, "files", has_copy, "git folder", has_git)
+}

@@ -1,0 +1,25 @@
+var console = Console()
+
+func ClassCallDeclarations() {
+    var close = Psd("ui/close.psd", 2)
+    var named = "ui/{close.scale}.psd"
+    var open = Psd(named, -3)
+    Psd.call_declarations.each(describe)
+    console.print(close.path, open.path)
+}
+
+func describe(call: CallDeclaration) {
+    var count = call.arguments.count()
+    console.print(call.name, call.source_file.file_name, call.source_line, count)
+    var called = call.function_declaration
+    console.print("calls", called.name, called.source_file.file_name, called.source_line)
+    call.arguments.each(describe_argument)
+}
+
+func describe_argument(argument: CallDeclaration.Argument) {
+    if argument.is_computed {
+        console.print(argument.index, argument.name, argument.class.name, "computed")
+    } else {
+        console.print(argument.index, argument.name, argument.class.name, argument.value)
+    }
+}

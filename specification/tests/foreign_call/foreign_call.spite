@@ -1,0 +1,21 @@
+var console = Console()
+
+var c_runtime = DynamicLibrary()
+
+func ForeignCall() {
+    var c_runtime_opened = c_runtime.load_file("ucrtbase.dll")
+    crash c_runtime_opened
+    c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
+        "strlen",
+        [DynamicLibrary.Argument("text", String)],
+        Integer,
+    )
+    var text_length = length_of("spite")
+    console.print(text_length)
+}
+
+func length_of(text: String): Integer {
+    var call = DynamicLibrary.Call(c_runtime.declarations["length_of"])
+    call.arguments["text"] = text
+    return call.call()
+}

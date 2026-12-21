@@ -1,0 +1,34 @@
+var console = Console()
+var build = Build()
+
+var node = TreeNode(this)
+
+func ALookupThroughAPassedBraceReadsItsParents() {
+    <Orbit>
+        <Pass />
+    </Orbit>
+    var passes = node.find_all_children(Pass)
+    var pass = passes[0]
+    crash pass
+    pass.report()
+    print_report()
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var is_ours = line.starts_with("- [") and line.contains("a_lookup_through_a_passed_brace_reads_its_parents/")
+        if line.starts_with("## Lookups that walk their parents") {
+            console.print(line)
+        } else if is_ours and line.contains("walks the parents") {
+            console.print(line)
+        }
+        index = index + 1
+    }
+}

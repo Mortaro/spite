@@ -1,0 +1,137 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/a_fix_in_a_package_holds_for_every_program"
+
+func AFixInAPackageHoldsForEveryProgram() {
+    write_the_package()
+    write_a_program("program_a", "ProgramA", "")
+    write_a_program("program_b", "ProgramB", "    pipe.on_heard = pipe.close")
+    var package_path: Path? = "{folder}/shared_kit/shared_kit/pipe.spite"
+    crash package_path
+    var package = File(package_path)
+    var written = package.read_as_string()
+    crash written
+    var first_b = checked_in("program_b")
+    console.print("program_b checks", first_b)
+    var then_a = checked_in("program_a")
+    console.print("program_a checks", then_a)
+    var after_a = package.read_as_string()
+    crash after_a
+    console.print("the package is as written", after_a == written)
+    var second_b = checked_in("program_b")
+    console.print("program_b still checks", second_b)
+}
+
+func checked_in(program_folder: String): Integer {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var arguments = ["--check", "--release"]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = "{folder}/{program_folder}"
+    checking.keeps_errors_apart = true
+    var code = checking.run()
+    crash code
+    var errors = checking.read_errors_as_string()
+    crash errors
+    if not errors.is_empty() {
+        console.print(errors)
+    }
+    return code
+}
+
+func write_the_package() {
+    var pipe = List<String>()
+    pipe.append("var on_heard: Function<Nothing>? = null")
+    pipe.append("var heard = 0")
+    pipe.append("var _stream: Wire? = null")
+    pipe.append("var _spare: Wire? = Wire()")
+    pipe.append("")
+    pipe.append("func open() \{")
+    pipe.append("    _stream = Wire()")
+    pipe.append("}")
+    pipe.append("")
+    pipe.append("func close() \{")
+    pipe.append("    _stream = null")
+    pipe.append("    _spare = null")
+    pipe.append("}")
+    pipe.append("")
+    pipe.append("func pump() \{")
+    pipe.append("    var stream = _stream")
+    pipe.append("    fallback stream")
+    pipe.append("    hear()")
+    pipe.append("    stream.flush()")
+    pipe.append("}")
+    pipe.append("")
+    pipe.append("func pump_again() \{")
+    pipe.append("    fallback _stream")
+    pipe.append("    hear()")
+    pipe.append("    fallback _stream")
+    pipe.append("    _stream.flush()")
+    pipe.append("}")
+    pipe.append("")
+    pipe.append("func spare_sent(): Integer \{")
+    pipe.append("    fallback _spare")
+    pipe.append("    return _spare.sent")
+    pipe.append("}")
+    pipe.append("")
+    pipe.append("func hear() \{")
+    pipe.append("    heard = heard + 1")
+    pipe.append("    fallback on_heard")
+    pipe.append("    on_heard()")
+    pipe.append("}")
+    write_lines("shared_kit/shared_kit", "pipe.spite", pipe)
+    var wire = List<String>()
+    wire.append("var sent = 0")
+    wire.append("")
+    wire.append("func flush() \{")
+    wire.append("    sent = sent + 1")
+    wire.append("}")
+    write_lines("shared_kit/shared_kit", "wire.spite", wire)
+}
+
+func write_a_program(program_folder: String, class_name: String, extra: String) {
+    var lines = List<String>()
+    lines.append("var console = Console()")
+    lines.append("")
+    lines.append("func {class_name}() \{")
+    lines.append("    load \"../shared_kit\"")
+    lines.append("    var pipe = SharedKit.Pipe()")
+    lines.append("    pipe.open()")
+    if not extra.is_empty() {
+        lines.append(extra)
+    }
+    lines.append("    pipe.pump()")
+    lines.append("    pipe.pump_again()")
+    lines.append("    var sent = pipe.spare_sent()")
+    lines.append("    console.print(\"heard\", pipe.heard, sent)")
+    lines.append("}")
+    write_lines(program_folder, "{program_folder}.spite", lines)
+}
+
+func write_lines(inner_folder: String, file_name: String, lines: List<String>) {
+    var parts = inner_folder.split("/")
+    var reached = folder
+    make(reached)
+    var index = 0
+    while index < parts.count() {
+        var part = parts[index]
+        reached = "{reached}/{part}"
+        make(reached)
+        index = index + 1
+    }
+    var file_path: Path? = "{folder}/{inner_folder}/{file_name}"
+    crash file_path
+    var file = File(file_path)
+    var joined = lines.join("\n")
+    crash file.write_string("{joined}\n")
+}
+
+func make(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}

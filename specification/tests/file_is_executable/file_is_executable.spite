@@ -1,0 +1,33 @@
+var console = Console()
+var build = Build()
+
+# ../../../spite_documentation/standard_library.md#run-a-file-as-a-program
+func FileIsExecutable() {
+    var name = "./greeting.sh"
+    var text = "#!/bin/sh\necho it ran\n"
+    if build.target_operating_system == "windows" {
+        name = ".\\greeting.cmd"
+        text = "@echo it ran\r\n"
+    }
+    var path: Path? = name
+    crash path
+    var file = File(path)
+    crash file.write_string(text)
+    console.print("written:", file.is_executable)
+    file.is_executable = true
+    console.print("set true:", file.is_executable)
+    run(name)
+    file.is_executable = false
+    console.print("set false:", file.is_executable)
+    crash file.remove()
+}
+
+func run(name: String) {
+    var no_arguments = List<String>()
+    var running = Process(name, no_arguments)
+    var code = running.run()
+    var printed = running.read_output_as_string()
+    crash printed
+    var trimmed = printed.trim()
+    console.print(trimmed, code)
+}

@@ -1,0 +1,54 @@
+var console = Console()
+var clock = Clock()
+
+var held = 30000
+var times_faster = 3
+
+func ComparedSetKeepsItsIndex() {
+    var first = Holder()
+    var second = Holder()
+    var started = clock.elapsed()
+    var set_found = searched_in_a_set(first)
+    var between = clock.elapsed()
+    var plain_found = searched_plainly()
+    var ended = clock.elapsed()
+    var set_taken = between - started
+    var plain_taken = ended - between
+    var set_milliseconds = set_taken.total('milliseconds')
+    var plain_milliseconds = plain_taken.total('milliseconds')
+    var is_faster = set_milliseconds * times_faster < plain_milliseconds
+    var is_equal = first == second
+    console.print(set_found, plain_found, is_equal, is_faster)
+}
+
+func searched_in_a_set(holder: Holder): Integer {
+    var found = 0
+    var index = 0
+    while index < held {
+        if not holder.seen.contains(index) {
+            holder.seen.append(index)
+        }
+        if holder.seen.contains(index / 2) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func searched_plainly(): Integer {
+    var plain = List<Integer>()
+    var found = 0
+    var index = 0
+    while index < held {
+        if not plain.contains(index) {
+            plain.append(index)
+        }
+        if plain.contains(index / 2) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    crash plain.remove_last()
+    return found
+}

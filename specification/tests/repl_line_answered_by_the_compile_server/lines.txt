@@ -1,0 +1,52 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var count = 2
+
+var _most_waits = 1200
+
+func Lines() {
+    console.print("ready")
+}
+
+func wait_for_the_server(): String {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    return "the compile server listens"
+}
+
+func translations(): String {
+    var told = log_text()
+    var lines = told.split("\n")
+    var found = lines.filter(is_a_translation)
+    return found.join(" | ")
+}
+
+func is_a_translation(line: String): Boolean {
+    return line.starts_with("translated ")
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/lines.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func log_text(): String {
+    var file_path: Path? = beside("compile_server.log")
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    return text
+}

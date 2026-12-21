@@ -1,0 +1,52 @@
+var console = Console()
+
+var library = DynamicLibrary()
+
+var _ten = 10
+
+func ASplitCopyKeepsItsOwnInstructions() {
+    var library_opened = library.load_file("ucrtbase.dll")
+    crash library_opened
+    library.declarations["long_magnitude"] = DynamicLibrary.FunctionDeclaration(
+        "labs",
+        [DynamicLibrary.Argument("value", Integer)],
+        Integer,
+    )
+    library.declarations["magnitude"] = DynamicLibrary.FunctionDeclaration(
+        "abs",
+        [DynamicLibrary.Argument("value", Integer)],
+        Integer,
+    )
+    var plain = Meter(false)
+    var squared = Meter(true)
+    var start = long_magnitude(-1)
+    measure(start, plain)
+    measure(start, squared)
+    console.print(plain.total, squared.total)
+}
+
+func measure(start: Integer, meter: Meter) {
+    var index = start
+    while index < _ten {
+        var negative = 0 - index
+        var size = magnitude(negative)
+        if meter.is_squared {
+            meter.total = meter.total + size * size
+        } else {
+            meter.total = meter.total + size
+        }
+        index = index + 1
+    }
+}
+
+func long_magnitude(value: Integer): Integer {
+    var call = DynamicLibrary.Call(library.declarations["long_magnitude"])
+    call.arguments["value"] = value
+    return call.call()
+}
+
+func magnitude(value: Integer): Integer {
+    var call = DynamicLibrary.Call(library.declarations["magnitude"])
+    call.arguments["value"] = value
+    return call.call()
+}

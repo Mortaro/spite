@@ -1,0 +1,52 @@
+var program = Program()
+var waiter = Waiter()
+
+var fixture = DynamicLibrary()
+var blocking = ForeignCallback(waiter.block, 'no_context')
+var done = false
+var length = 0
+
+var _rounds = 400000000
+var _kept = 2
+var _links = 100000
+
+func Worker() {
+    var fixture_opened = fixture.load_file("tests/native_fault_in_a_routine_from_a_resumable_function/fixture.dll")
+    crash fixture_opened
+    fixture.declarations["start_later"] = DynamicLibrary.FunctionDeclaration(
+        "start_later",
+        [DynamicLibrary.Argument("callback", Long)],
+        Nothing,
+    )
+}
+
+func work() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+    start_later(blocking.address)
+    var turned = turned_over()
+    var head = Link(null, turned)
+    var index = 0
+    while index < _links {
+        head = Link(head, index)
+        index = index + 1
+    }
+    length = head.length()
+    done = true
+}
+
+func turned_over(): Integer {
+    var sum = 0
+    var round = 0
+    while round < _rounds {
+        sum = (sum + round) % _kept
+        round = round + 1
+    }
+    return sum
+}
+
+func start_later(callback: Long) {
+    var call = DynamicLibrary.Call(fixture.declarations["start_later"])
+    call.arguments["callback"] = callback
+    call.call()
+}

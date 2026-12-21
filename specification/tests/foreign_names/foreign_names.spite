@@ -1,0 +1,27 @@
+var console = Console()
+
+var kernel = DynamicLibrary()
+
+func ForeignNames() {
+    var kernel_opened = kernel.load_file("kernel32.dll")
+    crash kernel_opened
+    kernel.declarations["tick_count"] = DynamicLibrary.FunctionDeclaration("GetTickCount64", [], Long)
+    kernel.declarations["current_process_identifier"] = DynamicLibrary.FunctionDeclaration(
+        "GetCurrentProcessId",
+        [],
+        Integer,
+    )
+    var tick = tick_count()
+    var running = current_process_identifier()
+    console.print("asked", tick > 0, running > 0)
+}
+
+func tick_count(): Long {
+    var call = DynamicLibrary.Call(kernel.declarations["tick_count"])
+    return call.call()
+}
+
+func current_process_identifier(): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["current_process_identifier"])
+    return call.call()
+}

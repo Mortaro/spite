@@ -1,0 +1,56 @@
+var console = Console()
+
+func JsonValueConverted() {
+    var reader = JsonReader<Reading>()
+    var from_number = reader.read("\{\"place\": \"Lisbon\", \"temperature\": 21.5}")
+    crash from_number
+    console.print(from_number.place, from_number.temperature.celsius)
+    var from_text = reader.read("\{\"place\": \"kettle\", \"temperature\": \"boiling\"}")
+    crash from_text
+    console.print(from_text.place, from_text.temperature.celsius)
+    var from_object = reader.read("\{\"place\": \"Boston\", \"temperature\": \{\"fahrenheit\": 212}}")
+    crash from_object
+    console.print(from_object.place, from_object.temperature.celsius)
+    var refused = reader.read("\{\"place\": \"nowhere\", \"temperature\": true}")
+    if not refused {
+        console.print("true is no temperature")
+    }
+    var any_reader = JsonReader<Json.Value>()
+    var document = any_reader.read("[1, \"two\", false, null, \{\"three\": [3]}]")
+    crash document
+    describe(document)
+}
+
+func describe(value: Json.Value) {
+    switch value {
+        Json.Number: console.print("number", value.text)
+        Json.Text: console.print("text", value.text)
+        Json.Flag: console.print("flag", value.is_true)
+        Json.Array: describe_items(value)
+        Json.Object: describe_members(value)
+    }
+}
+
+func describe_items(array: Json.Array) {
+    var count = array.items.count()
+    console.print("array of", count)
+    var index = 0
+    while index < count {
+        var item = array.items[index]
+        if item {
+            describe(item)
+        } else {
+            console.print("null")
+        }
+        index = index + 1
+    }
+}
+
+func describe_members(object: Json.Object) {
+    var keys = object.members.keys()
+    var joined = keys.join(", ")
+    console.print("object with", joined)
+    var three = object.members["three"]
+    crash three
+    describe(three)
+}

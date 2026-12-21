@@ -1,0 +1,41 @@
+param([string]$compiler, [string]$library, [string]$folder)
+$build = Join-Path $folder '.spite\build'
+$portFile = Join-Path $build 'lasting.compile_server'
+$log = Join-Path $build 'lasting.compile_server.log'
+if (Test-Path $log) { Remove-Item -LiteralPath $log -Force }
+function Ask-Server([string]$line) {
+  $told = (Get-Content -Raw $portFile).Trim() -split ' '
+  $client = New-Object System.Net.Sockets.TcpClient('127.0.0.1', [int]$told[0])
+  $stream = $client.GetStream()
+  $writer = New-Object System.IO.StreamWriter($stream)
+  $writer.NewLine = [string][char]10
+  $writer.WriteLine($line)
+  $writer.Flush()
+  $reader = New-Object System.IO.StreamReader($stream)
+  $answer = $reader.ReadLine()
+  $client.Close()
+  return $answer
+}
+function Rests {
+  return (Test-Path $log) -and (Select-String -Path $log -SimpleMatch -Pattern 'resting 1 after its program ended' -Quiet)
+}
+$run = Start-Process -FilePath $compiler -ArgumentList @('--hot-reload', "--standard-library-path=$library") -WorkingDirectory $folder -WindowStyle Hidden -PassThru
+$waited = 0
+while (-not (Test-Path $portFile) -and $waited -lt 1200) { Start-Sleep -Milliseconds 250; $waited++ }
+if (-not (Test-Path $portFile)) { 'the compile server never listened'; Stop-Process -Id $run.Id -Force; exit 0 }
+'the compile server listens'
+$id = ((Get-Content $portFile -Raw).Trim() -split ' ')[1]
+$server = 'compile-server=' + $id
+$program = Join-Path $build 'lasting.exe'
+Get-Process -Name 'lasting' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program } | Stop-Process -Force
+Stop-Process -Id $run.Id -Force -ErrorAction SilentlyContinue
+'the run is killed'
+$waited = 0
+while ($waited -lt 360 -and -not (Rests)) { Start-Sleep -Milliseconds 250; $waited++ }
+$runs = [bool](Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match $server })
+if ((Rests) -and $runs) { 'the compile server rests for the next run' } else { 'the compile server does not rest' }
+"after its quiet while it says: $(Ask-Server "quiet 1 id=$id")"
+$waited = 0
+while ($waited -lt 360 -and (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match $server })) { Start-Sleep -Milliseconds 250; $waited++ }
+if (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match $server }) { 'the compile server still runs' } else { 'the compile server is gone' }
+Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'killed_run' -and $_.CommandLine -match 'compile_server_watch' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

@@ -1,0 +1,58 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var kept = Counter()
+var written = Counter()
+var wide = Wide()
+var first_maker = Maker()
+var second_maker = Maker()
+var from_the_first = Counter()
+var from_the_second = Counter()
+
+var _rooms = 130
+var _new_step = 25
+
+# ../../../spite_compiler/OPTIMIZATIONS.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
+func HotReloadSettlesObjectsInEveryBlock() {
+    written.step = 7
+    var first = first_maker.made()
+    var second = second_maker.made()
+    from_the_first = first
+    from_the_second = second
+    var before = steps()
+    console.print("before: {before}")
+    var five_seconds = Duration(5, 'seconds')
+    write_a_file("counter.spite", "var step = {_new_step}\n")
+    program.sleep(five_seconds)
+    var wide_text = wide_with_its_new_step()
+    write_a_file("wide.spite", wide_text)
+    program.sleep(five_seconds)
+    var fresh = Counter()
+    var after = steps()
+    console.print("after: {after}, new {fresh.step}")
+}
+
+func steps(): String {
+    return "kept {kept.step}, written {written.step}, wide {wide.step}, made {from_the_first.step} {from_the_second.step}"
+}
+
+func wide_with_its_new_step(): String {
+    var text = "var step = {_new_step}\n"
+    var index = 1
+    while index <= _rooms {
+        text = "{text}var room_{index}: Long = 0\n"
+        index = index + 1
+    }
+    return text
+}
+
+func write_a_file(name: String, text: String) {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    var written_text = file.write_string(text)
+    if not written_text {
+        console.print("{name} could not be written")
+    }
+}

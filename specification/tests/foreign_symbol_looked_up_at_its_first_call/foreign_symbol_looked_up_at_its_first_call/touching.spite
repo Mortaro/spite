@@ -1,0 +1,25 @@
+var library = DynamicLibrary()
+
+func Touching() {
+    var library_opened = library.load_file(
+        "tests/foreign_symbol_looked_up_at_its_first_call/foreign_symbol_looked_up_at_its_first_call/fixture.dll",
+    )
+    crash library_opened
+    library.declarations["touch"] = DynamicLibrary.FunctionDeclaration("touch", [], Nothing)
+    library.declarations["absent_symbol"] = DynamicLibrary.FunctionDeclaration("absent_symbol", [], Nothing)
+}
+
+func touch_then_ask_for_another() {
+    touch()
+    absent_symbol()
+}
+
+func touch() {
+    var call = DynamicLibrary.Call(library.declarations["touch"])
+    call.call()
+}
+
+func absent_symbol() {
+    var call = DynamicLibrary.Call(library.declarations["absent_symbol"])
+    call.call()
+}

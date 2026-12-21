@@ -1,0 +1,107 @@
+var console = Console()
+var program = Program()
+
+var root = ".spite/a_stale_git_pointer_counts_as_no_repository"
+var unordered = "var _count = 2\nvar label = \"near\"\n\nfunc _twice(): Integer \{\n    return _count * 2\n}\n\nfunc show() \{\n    var twice = _twice()\n    console.print(label, twice)\n}\n\nvar console = Console()\n"
+
+# ../../../spite_documentation/packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
+func AStaleGitPointerCountsAsNoRepository() {
+    var here = program.working_directory()
+    crash here
+    var whole_root = "{here}/{root}".replace("\\", "/")
+    remove_the_folder(root)
+    make_directory(root)
+    make_directory("{root}/admin")
+    make_directory("{root}/elsewhere")
+    write_file("{root}/admin/HEAD", "ref: refs/heads/elsewhere\n")
+    write_file("{root}/admin/gitdir", "{whole_root}/elsewhere/.git\n")
+    write_file("{root}/elsewhere/.git", "gitdir: {whole_root}/admin\n")
+    var stray = near_after("stray", "file", whole_root)
+    var bare = near_after("bare", "none", whole_root)
+    var real = near_after("real", "folder", whole_root)
+    console.print("the stray pointer gets the same fixes as no .git:", stray == bare)
+    console.print("a .git folder there leaves the file past it as written:", real == unordered)
+}
+
+func near_after(name: String, git: String, whole_root: String): String {
+    var outer = "{root}/{name}"
+    make_directory(outer)
+    make_directory("{outer}/near")
+    make_directory("{outer}/repository")
+    make_directory("{outer}/repository/app")
+    write_file("{outer}/near/near.spite", unordered)
+    write_app("{outer}/repository/app")
+    if git == "file" {
+        write_file("{outer}/repository/.git", "gitdir: {whole_root}/admin\n")
+    }
+    if git == "folder" {
+        make_directory("{outer}/repository/.git")
+    }
+    var shown = "stray pointer"
+    if git == "none" {
+        shown = "no .git"
+    }
+    if git == "folder" {
+        shown = "a .git folder"
+    }
+    check("{outer}/repository/app", shown)
+    return read_file("{outer}/near/near.spite")
+}
+
+func write_app(folder: String) {
+    var lines = List<String>()
+    lines.append("var near = Near()")
+    lines.append("")
+    lines.append("func App() \{")
+    lines.append("    load \"../../near\"")
+    lines.append("    near.show()")
+    lines.append("}")
+    lines.append("")
+    var joined = lines.join("\n")
+    write_file("{folder}/app.spite", joined)
+}
+
+func check(folder: String, shown: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var process = Process(compiler, ["--check"])
+    process.working_directory = folder
+    process.keeps_errors_apart = true
+    var code = process.run()
+    crash code
+    console.print("{shown}: compile exit", code)
+}
+
+func remove_the_folder(path: String) {
+    var removed_path: Path? = path
+    crash removed_path
+    var removed = Directory(removed_path)
+    if removed.exists() {
+        crash removed.remove_all()
+    }
+}
+
+func make_directory(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func write_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func read_file(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text
+    return text
+}

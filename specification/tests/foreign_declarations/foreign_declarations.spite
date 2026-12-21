@@ -1,0 +1,25 @@
+var console = Console()
+
+var c_runtime = DynamicLibrary()
+
+func ForeignDeclarations() {
+    var c_runtime_opened = c_runtime.load_file("ucrtbase.dll")
+    crash c_runtime_opened
+    c_runtime.declarations["magnitude_of"] = DynamicLibrary.FunctionDeclaration(
+        "abs",
+        [DynamicLibrary.Argument("value", Integer)],
+        Integer,
+    )
+    var measurer = Measurer()
+    var measured = measurer.length_of("spite")
+    var magnitude = magnitude_of(-7)
+    var measuring = magnitude_of
+    var through_a_value = measuring(-3)
+    console.print(measured, magnitude, through_a_value)
+}
+
+func magnitude_of(value: Integer): Integer {
+    var call = DynamicLibrary.Call(c_runtime.declarations["magnitude_of"])
+    call.arguments["value"] = value
+    return call.call()
+}

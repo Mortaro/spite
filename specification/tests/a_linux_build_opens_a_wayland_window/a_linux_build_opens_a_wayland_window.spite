@@ -1,0 +1,61 @@
+# ../../../spite_documentation/standard_library.md#a-window-on-linux
+
+var console = Console()
+var program = Program()
+
+var _marker = "SPITE_WAYLAND_TEST"
+var _width = 320
+var _wider = 640
+var _height = 200
+var _rounds = 20
+var _pause_milliseconds = 10
+var _inside_weston = "d=$(mktemp -d); XDG_RUNTIME_DIR=$d weston --backend=headless --socket=wayland-test --scale=2 --idle-time=0 > /dev/null 2>&1 & w=$!; i=0; while [ ! -S $d/wayland-test ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i+1)); done; {_marker}=1 XDG_RUNTIME_DIR=$d WAYLAND_DISPLAY=wayland-test \"$0\"; c=$?; kill $w; wait $w; rm -r $d; exit $c"
+
+func ALinuxBuildOpensAWaylandWindow() {
+    var inside = program.environment(_marker)
+    if inside {
+        open_a_window()
+        return
+    }
+    var path = program.executable_path()
+    crash path
+    var weston = Process("/bin/sh", ["-c", _inside_weston, path])
+    var code = weston.run()
+    var output = weston.read_output_as_string()
+    crash output
+    var trimmed = output.trim()
+    console.print(trimmed)
+    console.print("exit", code)
+}
+
+func open_a_window() {
+    var window = Window("first title", _width, _height)
+    console.print("open", window.is_open, "size", window.width, window.height)
+    window.title = "second title"
+    console.print("title", window.title)
+    window.show()
+    var round = 0
+    while round < _rounds {
+        var events = window.events()
+        print_each(events)
+        var pause = Duration(_pause_milliseconds, 'milliseconds')
+        program.sleep(pause)
+        round = round + 1
+    }
+    window.resize(_wider, _height)
+    var later = window.wait_for_events()
+    print_each(later)
+    console.print("size", window.width, window.height, "scale", window.scale)
+    console.print("handles", window.native_display != 0, window.native_surface != 0)
+    window.close()
+    console.print("open", window.is_open)
+}
+
+func print_each(events: List<Window.Event>) {
+    var index = 0
+    while index < events.count() {
+        var event = events[index]
+        console.print("event", event.kind, event.width, event.height, event.scale)
+        index = index + 1
+    }
+}

@@ -1,0 +1,25 @@
+var console = Console()
+var c_runtime = DynamicLibrary()
+
+func ForeignDeclaredTwice() {
+    var opened = c_runtime.load_file("ucrtbase.dll")
+    crash opened
+    c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
+        "strlen",
+        [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
+        DynamicLibrary.CSize,
+    )
+    c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
+        "wcslen",
+        [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
+        DynamicLibrary.CSize,
+    )
+    var length = length_of("spite")
+    console.print(length)
+}
+
+func length_of(text: String): Long {
+    var call = DynamicLibrary.Call(c_runtime.declarations["length_of"])
+    call.arguments["text"] = text
+    return call.call()
+}

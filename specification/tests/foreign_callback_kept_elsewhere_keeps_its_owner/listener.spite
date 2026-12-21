@@ -1,0 +1,36 @@
+var console = Console()
+
+var plain = DynamicLibrary()
+var name: String
+
+var _ticking: ForeignCallback? = null
+
+func Listener(starting_name: String) {
+    var plain_opened = plain.load_file("tests/foreign_callback_kept_by_its_owner_is_freed/fixture.dll")
+    crash plain_opened
+    plain.declarations["keep_tick"] = DynamicLibrary.FunctionDeclaration(
+        "keep_tick",
+        [DynamicLibrary.Argument("ticking", Long), DynamicLibrary.Argument("context", Long)],
+        Nothing,
+    )
+    name = starting_name
+    var ticking = ForeignCallback(ticked, 'context_last')
+    _ticking = ticking
+    keep_tick(ticking.address, ticking.context)
+}
+
+func hand_to(keeper: Keeper) {
+    fallback _ticking
+    keeper.keep(_ticking)
+}
+
+func ticked(count: Integer) {
+    console.print(name, "ticked", count)
+}
+
+func keep_tick(ticking: Long, context: Long) {
+    var call = DynamicLibrary.Call(plain.declarations["keep_tick"])
+    call.arguments["ticking"] = ticking
+    call.arguments["context"] = context
+    call.call()
+}

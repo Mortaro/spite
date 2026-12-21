@@ -1,0 +1,34 @@
+singleton
+
+generic $row_type
+
+var world = World()
+
+var rows = List<$row_type>()
+var matched = true
+
+func refresh() {
+    rows.clear()
+    var entity = 0
+    while entity < world.entity_count {
+        take(entity)
+        entity = entity + 1
+    }
+}
+
+func take(entity: Integer) {
+    matched = true
+    var row = $row_type()
+    fill_attributes(row, entity)
+    fallback matched
+    rows.append(row)
+}
+
+func fill_attribute(attribute: AttributeDeclaration, row: $row_type, entity: Integer) {
+    var store = Store<attribute.class>()
+    if store.has(entity) {
+        row.attributes[attribute].value = store.of(entity)
+    } else {
+        matched = false
+    }
+}

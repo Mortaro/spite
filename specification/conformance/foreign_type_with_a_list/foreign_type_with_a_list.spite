@@ -1,0 +1,27 @@
+type Labelled {
+    count: Integer
+    values: List<String>
+}
+
+var console = Console()
+
+var c_runtime = DynamicLibrary()
+
+func ForeignTypeWithAList() {
+    var runtime_opened = c_runtime.load_file("ucrtbase.dll")
+    crash runtime_opened
+    c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
+        "strlen",
+        [DynamicLibrary.Argument("labelled", Labelled)],
+        Integer,
+    )
+    var labelled: Labelled = Tray()
+    var sum = length_of(labelled)
+    console.print(sum)
+}
+
+func length_of(labelled: Labelled): Integer {
+    var call = DynamicLibrary.Call(c_runtime.declarations["length_of"])
+    call.arguments["labelled"] = labelled
+    return call.call()
+}

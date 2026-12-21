@@ -1,0 +1,86 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var root = ".spite/fixes_run_alike_inside_a_folder_named_spite"
+var folder = ".spite/fixes_run_alike_inside_a_folder_named_spite/one_case"
+var switching = "union Creature \{\n    Cat\n    Fish\n}\n\nvar console = Console()\n\nfunc OneCase() \{\n    var fish = Fish()\n    var fins = fins_of(fish)\n    console.print(fins)\n}\n\nfunc fins_of(creature: Creature): Integer \{\n    switch creature \{\n        Fish: return 2\n        _: return 0\n    }\n}\n"
+
+func FixesRunAlikeInsideAFolderNamedSpite() {
+    reset()
+    make_directory(folder)
+    write_file("{folder}/one_case.spite", switching)
+    write_file("{folder}/cat.spite", "")
+    write_file("{folder}/fish.spite", "")
+    compile()
+    var now = read_file("{folder}/one_case.spite")
+    var rewritten = now.contains("if creature.class == Fish")
+    console.print("the file was rewritten as an if:", rewritten)
+    run_it()
+}
+
+func compile() {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var process = Process(compiler, ["--build"])
+    process.working_directory = folder
+    process.keeps_errors_apart = true
+    var code = process.run()
+    crash code
+    var errors = process.read_errors_as_string()
+    crash errors
+    var fixed = errors.contains("one_case.spite:15: fixed: a switch with one case and '_:' is an if")
+    var refused = errors.contains("error:")
+    console.print("compile exit", code)
+    console.print("the switch's fix was told:", fixed)
+    console.print("a mistake was refused:", refused)
+}
+
+func run_it() {
+    var no_arguments = List<String>()
+    var built = ".\\one_case.exe"
+    if build.target_operating_system != "windows" {
+        built = "./one_case"
+    }
+    var process = Process(built, no_arguments)
+    process.working_directory = "{folder}/.spite/build"
+    var code = process.run()
+    crash code
+    var output = process.read_output_as_string()
+    crash output
+    var trimmed = output.trim()
+    console.print("the program printed", trimmed)
+}
+
+func reset() {
+    var old_path: Path? = root
+    crash old_path
+    var old = Directory(old_path)
+    if old.exists() {
+        crash old.remove_all()
+    }
+    make_directory(root)
+}
+
+func make_directory(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    crash made.create()
+}
+
+func write_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func read_file(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text
+    return text
+}

@@ -1,0 +1,39 @@
+var console = Console()
+var program = Program()
+
+var _pinned_string_fingerprint: Long = 3707695340013835517
+
+func FingerprintsKnownWhileCompiling() {
+    var rat = Monster()
+    var roared = rat.roar()
+    console.print(roared, rat.health)
+    console.print("String", String.fingerprint)
+    console.print("Integer", Integer.fingerprint)
+    console.print("Monster", Monster.fingerprint)
+    if String.fingerprint == _pinned_string_fingerprint {
+        console.print("the fingerprint of String is the one pinned")
+    }
+    var runner = Runner()
+    runner.run_all()
+    var kinds: List<Class> = [Monster, String]
+    kinds.append(Integer)
+    kinds.each(show_name)
+    var kept = reads_a_fingerprint_field()
+    console.print("a fingerprint is read while running:", kept)
+}
+
+func show_name(kind: Class) {
+    console.print("named while running:", kind.name)
+}
+
+func reads_a_fingerprint_field(): Boolean {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var low_path = "{stem}.low_ir.txt"
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text
+    return text.contains("._fingerprint")
+}

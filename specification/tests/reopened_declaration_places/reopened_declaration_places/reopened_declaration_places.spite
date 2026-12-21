@@ -1,0 +1,47 @@
+var console = Console()
+
+func ReopenedDeclarationPlaces() {
+    load "../spite"
+    load "fixes/reopened_declaration_places"
+    var rat = Monster(3)
+    var roared = rat.roar()
+    var week = Period(1, 'weeks')
+    var box = Box()
+    console.print(rat.health, roared, week.days, week.is_zero, box.size)
+    Monster.call_declarations.each(describe_a_call)
+    Box.call_declarations.each(describe_a_call)
+    Period.call_declarations.each(describe_a_call)
+    describe_a_function(Monster, "roar")
+    describe_a_function(Monster, "sleep_well")
+    describe_a_function(Period, "get_is_zero")
+    show("bound roar", rat.roar)
+    var written = String.functions["to_json"]
+    crash written
+    console.print(written.source_file.path)
+}
+
+func describe_a_call(call: CallDeclaration) {
+    var written_in = call.source_file.file_name
+    var line = call.source_line
+    show("{call.name} at {written_in} {line} calls", call.function_declaration)
+}
+
+func describe_a_function(described: Class, name: String) {
+    var declared = described.functions[name]
+    crash declared
+    show(name, declared)
+}
+
+func show(what: String, declared: FunctionDeclaration) {
+    var path = declared.source_file.path.replace("\\", "/")
+    var marker = "reopened_declaration_places/"
+    var start = path.index_of(marker)
+    if start {
+        var path_length = path.length()
+        var marker_length = marker.length()
+        var sliced = path.slice(start + marker_length, path_length)
+        crash sliced
+        path = sliced
+    }
+    console.print(what, path, declared.source_line)
+}

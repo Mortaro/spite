@@ -1,0 +1,65 @@
+var console = Console()
+var program = Program()
+
+var client = Tcp.Client()
+var listener = Tcp.Server()
+
+var _port = 47391
+var _own_port = 47393
+var _pauses = 4
+
+# ../../../spite_documentation/repl.md#remote---repl-port
+func HotReloadRunItStartsLeavesItTheReplPort() {
+    var apart = program.environment("RUNS_APART")
+    if apart {
+        use_its_own_sockets()
+        return
+    }
+    run_apart()
+    crash client.connect_locally(_port)
+    ask("1 + 2")
+    program.exit(0)
+}
+
+func use_its_own_sockets() {
+    crash listener.listen_locally(_own_port)
+    var sender = Tcp.Client()
+    crash sender.connect_locally(_own_port)
+    crash sender.write_string("hello")
+    var peer = listener.accept()
+    crash peer
+    var text = peer.read_as_string()
+    crash text
+    console.print("the run apart reads its own socket:", text)
+    peer.close()
+    sender.close()
+    listener.close()
+}
+
+func run_apart() {
+    var path = program.executable_path()
+    crash path
+    var no_arguments = List<String>()
+    var process = Process(path, no_arguments)
+    process.environment_variables["RUNS_APART"] = "yes"
+    process.with_errors = true
+    var code = process.run()
+    var output = process.read_output_as_string()
+    crash output
+    var trimmed = output.trim()
+    console.print(trimmed)
+    console.print("the run apart ended with", code)
+}
+
+func ask(line: String) {
+    crash client.write_line(line)
+    var waited = Duration(50, 'milliseconds')
+    var count = 0
+    while count < _pauses {
+        program.sleep(waited)
+        count = count + 1
+    }
+    var answer = client.read_line()
+    crash answer
+    console.print("this run answers its port:", answer)
+}

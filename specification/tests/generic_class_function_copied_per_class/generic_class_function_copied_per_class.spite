@@ -1,0 +1,47 @@
+type Sounding {
+    sound: Function<String>
+}
+
+var console = Console()
+var program = Program()
+
+var written = ""
+
+func GenericClassFunctionCopiedPerClass() {
+    var cat = Cat()
+    var dog = Dog()
+    var shelf = Shelf<Integer>()
+    var cat_sound = shelf.described(cat)
+    var dog_sound = shelf.described(dog)
+    var count = shelf.items.count()
+    console.print(cat_sound, dog_sound, count)
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var low_path = "{stem}.low_ir.txt"
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text
+    written = text
+    var described_tests = class_tests_in("GenericClassFunctionCopiedPerClass.Shelf_of_Integer.described")
+    console.print("class tests:", described_tests)
+}
+
+func class_tests_in(function_name: String): Integer {
+    var lines = written.split("\n")
+    var header = "function {function_name}"
+    var inside = false
+    var found = 0
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            inside = line.starts_with(header)
+        } else if inside and line.contains(" at r1 + 0, signed true |") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}

@@ -1,0 +1,159 @@
+var console = Console()
+
+var _game_seed: Long = 2024
+var _rolls = 6000
+
+func RandomStateChildAndRanges() {
+    state_continues_the_sequence()
+    seed_restarts_the_sequence()
+    child_keeps_its_own_sequence()
+    unpredictable_differs_each_call()
+    ranges_reach_both_ends()
+    helpers_stay_in_their_shapes()
+}
+
+func state_continues_the_sequence() {
+    var dice = Random(_game_seed)
+    var skipped = dice.float()
+    var saved = dice.state
+    var first = dice.integer_between(1, 100)
+    var second = dice.float()
+    dice.state = saved
+    var first_again = dice.integer_between(1, 100)
+    var second_again = dice.float()
+    var other = Random.Unpredictable()
+    other.state = saved
+    var first_elsewhere = other.integer_between(1, 100)
+    var size = saved.count()
+    console.print(
+        "a saved state continues the sequence:",
+        first == first_again and second == second_again,
+        "in another generator too:",
+        first == first_elsewhere,
+        "the state is",
+        size,
+        "bytes",
+        skipped < 1.0,
+    )
+}
+
+func seed_restarts_the_sequence() {
+    var dice = Random(_game_seed)
+    var first = dice.float()
+    var second = dice.float()
+    dice.seed = _game_seed
+    var first_again = dice.float()
+    var second_again = dice.float()
+    var started = dice.seed
+    console.print("writing the seed restarts:", first == first_again and second == second_again, started)
+}
+
+func child_keeps_its_own_sequence() {
+    var arena = Random(_game_seed)
+    var target = arena.child()
+    var arena_first = arena.float()
+    var target_first = target.float()
+    var calm = Random(_game_seed)
+    var calm_target = calm.child()
+    var extra = calm.float()
+    var extra_again = calm.float()
+    var calm_target_first = calm_target.float()
+    console.print(
+        "a child rolls apart from its parent:",
+        target_first == calm_target_first,
+        "and differs from it:",
+        arena_first != target_first,
+        extra != extra_again,
+    )
+}
+
+func unpredictable_differs_each_call() {
+    var first = Random.Unpredictable()
+    var second = Random.Unpredictable()
+    var first_seed = first.seed
+    var second_seed = second.seed
+    var first_roll = first.float()
+    var second_roll = second.float()
+    console.print("two unpredictable generators differ:", first_seed != second_seed and first_roll != second_roll)
+}
+
+func ranges_reach_both_ends() {
+    var dice = Random(_game_seed)
+    var seen = List<Integer>()
+    var lowest = 1.0
+    var highest = 0.0
+    var outside = 0
+    var rolled = 0
+    while rolled < _rolls {
+        var side = dice.integer_between(1, 6)
+        if not seen.contains(side) {
+            seen.append(side)
+        }
+        if side < 1 or side > 6 {
+            outside = outside + 1
+        }
+        var shade = dice.float_between(0.25, 0.75)
+        if shade < 0.25 or shade >= 0.75 {
+            outside = outside + 1
+        }
+        lowest = lowest.minimum(shade)
+        highest = highest.maximum(shade)
+        rolled = rolled + 1
+    }
+    var sides = seen.sort_by(itself)
+    var sides_text = sides.to_debug()
+    var one = dice.integer_between(7, 7)
+    var negative = dice.integer_between(-3, -3)
+    console.print(
+        "dice show",
+        sides_text,
+        "outside",
+        outside,
+        "shades near both ends:",
+        lowest < 0.26 and highest > 0.74,
+        "one-number ranges:",
+        one,
+        negative,
+    )
+}
+
+func itself(value: Integer): Integer {
+    return value
+}
+
+func helpers_stay_in_their_shapes() {
+    var dice = Random(_game_seed)
+    var flat = dice.direction_2d()
+    var deep = dice.direction_3d()
+    var in_circle = dice.point_in_circle(2.0)
+    var in_sphere = dice.point_in_sphere(2.0)
+    var turn = dice.rotation()
+    var flat_length = flat.length()
+    var deep_length = deep.length()
+    var circle_length = in_circle.length()
+    var sphere_length = in_sphere.length()
+    var turn_length = turn.length()
+    var always = dice.chance(1.0)
+    var never = dice.chance(0.0)
+    var bell = dice.normal(10.0, 0.0)
+    var flat_unit = near_one(flat_length)
+    var deep_unit = near_one(deep_length)
+    var turn_unit = near_one(turn_length)
+    console.print(
+        "unit directions:",
+        flat_unit and deep_unit and turn_unit,
+        "points inside:",
+        circle_length <= 2.0 and sphere_length <= 2.0,
+        "chance 1 and 0:",
+        always,
+        never,
+        "normal with no deviation:",
+        bell,
+    )
+}
+
+func near_one(length: Float): Boolean {
+    var off = length - 1.0
+    var distance = off.absolute()
+    return distance < 0.0001
+}

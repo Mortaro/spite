@@ -1,0 +1,21 @@
+var console = Console()
+var program = Program()
+
+var names = ["ada"]
+
+func AnObserverLetsGoOfFreedReaders() {
+    var before = program.live_allocations()
+    (0..1000 - 1).each(subscribe_a_reader)
+    var after = program.live_allocations()
+    var grown = after - before
+    console.print("live allocations grown by", grown)
+    names.append("alan")
+    var told = program.live_allocations()
+    var grown_after_notify = told - before
+    console.print("after one notify", grown_after_notify)
+}
+
+func subscribe_a_reader(round: Integer) {
+    var reader = Reader(round)
+    names.subscribe(reader.changed)
+}

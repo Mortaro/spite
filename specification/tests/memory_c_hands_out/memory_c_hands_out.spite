@@ -1,0 +1,77 @@
+var console = Console()
+
+var fixture = DynamicLibrary()
+
+func MemoryCHandsOut() {
+    var opened = fixture.load_file("tests/memory_c_hands_out/fixture.dll")
+    crash opened
+    fixture.declarations["map_block"] = DynamicLibrary.FunctionDeclaration(
+        "map_block",
+        [
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+            DynamicLibrary.Argument("data", DynamicLibrary.CMemory)
+        ],
+        DynamicLibrary.CInt,
+    )
+    fixture.declarations["block_sum"] = DynamicLibrary.FunctionDeclaration(
+        "block_sum",
+        [DynamicLibrary.Argument("count", DynamicLibrary.CInt)],
+        DynamicLibrary.CInt,
+    )
+    fixture.declarations["block_address"] = DynamicLibrary.FunctionDeclaration(
+        "block_address",
+        [],
+        DynamicLibrary.CPointer,
+    )
+    fixture.declarations["no_block"] = DynamicLibrary.FunctionDeclaration("no_block", [], DynamicLibrary.CPointer)
+    var mapped = DynamicLibrary.CMemory(16)
+    var answer = map_block(16, mapped)
+    var bytes: Buffer? = mapped
+    crash bytes
+    var count = bytes.count()
+    var index = 0
+    while index < count {
+        var converted: Byte? = index + 1
+        crash converted
+        bytes[index] = converted
+        index = index + 1
+    }
+    var sum = block_sum(16)
+    console.print("mapped:", answer, count, "C sums what was written in place:", sum)
+    bytes.write_integer_little_endian_at(0, 7)
+    var again: DynamicLibrary.CMemory = block_address()
+    again.size = 4
+    var seen: Buffer? = again
+    crash seen
+    var seven = seen.read_integer_little_endian_at(0)
+    var empty: DynamicLibrary.CMemory = no_block()
+    var nothing: Buffer? = empty
+    var is_null = true
+    if nothing {
+        is_null = false
+    }
+    console.print("seen through an answered address:", seven, "a null address:", is_null)
+}
+
+func map_block(size: Long, data: DynamicLibrary.CMemory): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["map_block"])
+    call.arguments["size"] = size
+    call.arguments["data"] = data
+    return call.call()
+}
+
+func block_sum(count: Integer): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["block_sum"])
+    call.arguments["count"] = count
+    return call.call()
+}
+
+func block_address(): DynamicLibrary.CPointer {
+    var call = DynamicLibrary.Call(fixture.declarations["block_address"])
+    return call.call()
+}
+
+func no_block(): DynamicLibrary.CPointer {
+    var call = DynamicLibrary.Call(fixture.declarations["no_block"])
+    return call.call()
+}

@@ -1,0 +1,71 @@
+var console = Console()
+
+var items = List<Item>()
+
+func TemplateWalkHotReload() {
+    var apple = Item("apple", 3, true)
+    items.append(apple)
+    var pear = Item("pear", 5, false)
+    items.append(pear)
+    restock_all()
+    show()
+}
+
+func show() {
+    var names = item_names()
+    var stocked = stocked_items()
+    var total = total_price()
+    var stocked_count = count_in_stock()
+    var any_stocked = any_in_stock()
+    var positions = positions_of_stocked()
+    var joined = names.join(" ")
+    console.print(joined, total, stocked_count, any_stocked)
+    console.print("{stocked.count()} {positions.count()}")
+    var found = named("pear")
+    fallback found
+    console.print(found.name)
+}
+
+func restock_all() {
+    items.each_restock()
+}
+
+func item_names(): List<String> {
+    var names = items.map_names()
+    return names
+}
+
+func stocked_items(): List<Item> {
+    var stocked = items.filter_in_stock()
+    return stocked
+}
+
+func total_price(): Integer {
+    var total = items.sum_price()
+    return total
+}
+
+func named(wanted: String): Item? {
+    return items.find_by_name(wanted)
+}
+
+func count_in_stock(): Integer {
+    var stocked_count = items.count_in_stock()
+    return stocked_count
+}
+
+func any_in_stock(): Boolean {
+    return items.any_in_stock()
+}
+
+func positions_of_stocked(): List<Integer> {
+    var positions = List<Integer>()
+    var index = 0
+    while index < items.count() {
+        if items[index].in_stock {
+            positions.append(index)
+        }
+        index = index + 1
+    }
+    return positions
+}

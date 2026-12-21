@@ -1,0 +1,51 @@
+var console = Console()
+var build = Build()
+var program = Program()
+var reload = Reload()
+
+var shelf = Shelf()
+
+var _most_waits = 600
+
+func JsxHotReloadRunsAChangedTagAgain() {
+    var box = shelf.children[0]
+    crash box
+    console.print("width", box.width)
+    make_a_spare()
+    write_the_shelf(60)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    var generation = reload.generation()
+    while generation == 0 and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        generation = reload.generation()
+        waited = waited + 1
+    }
+    var now = shelf.children[0]
+    crash now
+    console.print("width", now.width)
+    console.print("the same box:", now === box)
+    write_the_shelf(30)
+    waited = 0
+    while generation < 2 and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        generation = reload.generation()
+        waited = waited + 1
+    }
+}
+
+func make_a_spare() {
+    var spare = Shelf()
+    spare.name = "the spare shelf"
+}
+
+func write_the_shelf(width: Integer) {
+    var file_path: Path? = "{build.program}/shelf.spite"
+    crash file_path
+    var file = File(file_path)
+    var text = "var console = Console()\n\nvar name = \"shelf\"\nvar children = List<Box>()\nvar parent: Shelf? = null\n\nfunc Shelf() \{\n    <Box width=\{{width}} />\n}\n\nfunc drop() \{\n    console.print(name, \"is let go\")\n}\n"
+    var written = file.write_string(text)
+    if not written {
+        console.print("shelf.spite could not be written")
+    }
+}

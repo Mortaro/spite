@@ -1,0 +1,50 @@
+var console = Console()
+var program = Program()
+
+func test_an_observer_tells_each_subscriber_once() {
+    var news = Observer<String>()
+    var first = Listener("ann")
+    var same = Listener("ann")
+    var other = Listener("bob")
+    news.subscribe(first.heard)
+    news.subscribe(first.heard)
+    news.subscribe(same.heard)
+    news.subscribe(other.heard)
+    news.notify("rain")
+    news.unsubscribe(same.heard)
+    news.notify("sun")
+}
+
+func test_a_handler_held_elsewhere_still_runs() {
+    var lobby = Lobby("hall")
+    var field = Field(lobby.typed)
+    field.enter("hello")
+}
+
+func test_only_what_flows_to_a_comparison_is_compared() {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var high_path = "{stem}.high_ir.txt"
+    var text_path: Path? = high_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text
+    var lines = text.split("\n")
+    var compares_listeners = holds_a_function(lines, ".Listener.equals(")
+    var compares_lobbies = holds_a_function(lines, ".Lobby.equals(")
+    console.print("compares listeners", compares_listeners)
+    console.print("compares lobbies", compares_lobbies)
+}
+
+func holds_a_function(lines: List<String>, function_key: String): Boolean {
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.starts_with("function ") and line.contains(function_key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

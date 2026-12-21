@@ -1,0 +1,27 @@
+singleton
+
+var console = Console()
+
+var skipped = 0
+
+func Guard() {
+    Door.functions.each(guard_opening)
+}
+
+func guard_opening(function: FunctionDeclaration) {
+    fallback function.name == "open"
+    function.wrappers.append(guarded)
+}
+
+func guarded(wrapped: Function, call: Call<Door>): wrapped.returns {
+    var door = wrapped.instance
+    console.print("guard checks", wrapped.name, "at", door.opened)
+    var amount = call.arguments["amount"]
+    if amount > 5 {
+        console.print("too wide, skipped")
+        skipped = skipped + 1
+        return -1
+    }
+    var answer = wrapped(amount * 2)
+    return answer + 100
+}

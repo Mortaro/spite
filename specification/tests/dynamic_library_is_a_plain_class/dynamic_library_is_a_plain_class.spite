@@ -1,0 +1,44 @@
+var console = Console()
+
+var first = DynamicLibrary()
+var second = DynamicLibrary()
+var other_file = DynamicLibrary()
+
+func DynamicLibraryIsAPlainClass() {
+    var first_opened = first.load_file("ucrtbase.dll")
+    var second_opened = second.load_file("ucrtbase.dll")
+    var other_opened = other_file.load_file("kernel32.dll")
+    console.print(first_opened, second_opened, other_opened)
+    first.declarations["size_of"] = DynamicLibrary.FunctionDeclaration(
+        "strlen",
+        [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
+        DynamicLibrary.CSize,
+    )
+    other_file.declarations["current_process_identifier"] = DynamicLibrary.FunctionDeclaration(
+        "GetCurrentProcessId",
+        [],
+        DynamicLibrary.CInt,
+    )
+    var keeper = Keeper()
+    var kept = keeper.library
+    var same_handle = first.handle == second.handle
+    var other_handle = first.handle == other_file.handle
+    console.print(first == second, first == kept, same_handle, other_handle)
+    console.print(first.file_name, other_file.file_name)
+    var text_length = keeper.text_length("spite")
+    var text_size = size_of("spite")
+    var process = current_process_identifier()
+    var is_a_process = process > 0
+    console.print(text_length, text_size, is_a_process)
+}
+
+func size_of(text: String): Long {
+    var call = DynamicLibrary.Call(first.declarations["size_of"])
+    call.arguments["text"] = text
+    return call.call()
+}
+
+func current_process_identifier(): Integer {
+    var call = DynamicLibrary.Call(other_file.declarations["current_process_identifier"])
+    return call.call()
+}

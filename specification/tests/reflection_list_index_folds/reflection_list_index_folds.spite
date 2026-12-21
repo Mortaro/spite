@@ -1,0 +1,43 @@
+var console = Console()
+var program = Program()
+
+func ReflectionListIndexFolds() {
+    var first_part = Gear.nested_classes[0]
+    var second_part = Gear.nested_classes[1]
+    var below = Gear.nested_classes[4]
+    console.print(first_part.name, second_part.name, below.name)
+    var built = lists_built_in("ReflectionListIndexFolds.ReflectionListIndexFolds")
+    console.print("lists built:", built)
+    past_the_end()
+}
+
+func past_the_end() {
+    var missing = Gear.nested_classes[5]
+    console.print("never printed", missing.name)
+}
+
+func lists_built_in(function_key: String): Integer {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var high_path = "{stem}.high_ir.txt"
+    var text_path: Path? = high_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text
+    var lines = text.split("\n")
+    var inside = false
+    var built = 0
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            inside = line.starts_with("function {function_key}(")
+        }
+        if inside and line.contains("get_nested_classes(") {
+            built = built + 1
+        }
+        index = index + 1
+    }
+    return built
+}

@@ -1,0 +1,41 @@
+type Component {
+    to_debug: Function<String>
+}
+
+var console = Console()
+
+var held: Component? = null
+var shown = List<String>()
+
+func find_every_component() {
+    Class.instances.each(bind)
+}
+
+func find_by_namespace() {
+    Class.instances.each(walk)
+}
+
+func walk(namespace: Class) {
+    namespace.nested_classes.each(bind)
+}
+
+func bind(part: Class) {
+    if part.has_function("render") {
+        var binding = Binding<part>()
+        var text = binding.shown()
+        shown.append(text)
+    }
+}
+
+func show(value: Component) {
+    held = value
+    Class.instances.each(show_if_it_is)
+}
+
+func show_if_it_is(part: Class) {
+    fallback held
+    if part.has_function("render") and held.class == part {
+        var text = held.render()
+        console.print(part.name, "shows", text)
+    }
+}

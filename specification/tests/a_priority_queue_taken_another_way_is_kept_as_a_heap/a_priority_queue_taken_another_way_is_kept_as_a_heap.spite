@@ -1,0 +1,432 @@
+var console = Console()
+var clock = Clock()
+
+var slowest_share = 3
+var allowed_milliseconds = 30
+var steps_in_a_run = 40000
+var zero = 0.0
+var seed: Long = 7
+var kept_milliseconds: Long = 0
+var plain_milliseconds: Long = 0
+var with_unordered_keys = true
+
+var _seed_spread: Long = 48271
+var _seed_wrap: Long = 2147483647
+var _kinds_of_key: Long = 40
+var _spread_of_keys: Long = 200
+var _quarter = 0.25
+var _shape_count = 5
+var _id_spread = 7919
+var _id_wrap = 40009
+
+# ../../../spite_compiler/OPTIMIZATIONS.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func APriorityQueueTakenAnotherWayIsKeptAsAHeap() {
+    var shape = 0
+    while shape < _shape_count {
+        with_unordered_keys = true
+        var same = same_takes(shape)
+        with_unordered_keys = false
+        var same_when_ordered = same_takes(shape)
+        var allowed = plain_milliseconds + allowed_milliseconds
+        var is_quick = kept_milliseconds * slowest_share <= allowed
+        var name = shape_name(shape)
+        console.print(name, "same:", same, same_when_ordered, "quick:", is_quick)
+        shape = shape + 1
+    }
+}
+
+func shape_name(shape: Integer): String {
+    if shape == 0 {
+        return "the last of equal keys"
+    }
+    if shape == 1 {
+        return "a key kept in a name"
+    }
+    if shape == 2 {
+        return "a key read through a method"
+    }
+    if shape == 3 {
+        return "a key read through a function"
+    }
+    return "ties broken by the smaller id"
+}
+
+func same_takes(shape: Integer): Boolean {
+    seed = 7
+    var kept_names = List<Integer>()
+    var started = clock.elapsed()
+    run(shape, kept_names)
+    var between = clock.elapsed()
+    seed = 7
+    var plain = List<Entry>()
+    var plain_names = List<Integer>()
+    plain_run(shape, plain, plain_names)
+    var ended = clock.elapsed()
+    var kept_time = between - started
+    var plain_time = ended - between
+    kept_milliseconds = kept_time.total('milliseconds')
+    plain_milliseconds = plain_time.total('milliseconds')
+    return kept_names == plain_names
+}
+
+func run_the_last_of_equals(open: List<Entry>, names: List<Integer>) {
+    var step = 0
+    while step < steps_in_a_run {
+        var drawn = next_number()
+        var is_a_take = drawn % 3 == 0 and not open.is_empty()
+        if is_a_take {
+            var taken = take_the_last_of_equals(open)
+            names.append(taken.id)
+        } else {
+            var entry = made_entry(step, drawn)
+            open.append(entry)
+        }
+        step = step + 1
+    }
+}
+
+func run_with_a_kept_key(open: List<Entry>, names: List<Integer>) {
+    var step = 0
+    while step < steps_in_a_run {
+        var drawn = next_number()
+        var is_a_take = drawn % 3 == 0 and not open.is_empty()
+        if is_a_take {
+            var taken = take_with_a_kept_key(open)
+            names.append(taken.id)
+        } else {
+            var entry = made_entry(step, drawn)
+            open.append(entry)
+        }
+        step = step + 1
+    }
+}
+
+func run_through_a_method(open: List<Entry>, names: List<Integer>) {
+    var step = 0
+    while step < steps_in_a_run {
+        var drawn = next_number()
+        var is_a_take = drawn % 3 == 0 and not open.is_empty()
+        if is_a_take {
+            var taken = take_through_a_method(open)
+            names.append(taken.id)
+        } else {
+            var entry = made_entry(step, drawn)
+            open.append(entry)
+        }
+        step = step + 1
+    }
+}
+
+func run_through_a_function(open: List<Entry>, names: List<Integer>) {
+    var step = 0
+    while step < steps_in_a_run {
+        var drawn = next_number()
+        var is_a_take = drawn % 3 == 0 and not open.is_empty()
+        if is_a_take {
+            var taken = take_through_a_function(open)
+            names.append(taken.id)
+        } else {
+            var entry = made_entry(step, drawn)
+            open.append(entry)
+        }
+        step = step + 1
+    }
+}
+
+func run_by_the_smaller_id(open: List<Entry>, names: List<Integer>) {
+    var step = 0
+    while step < steps_in_a_run {
+        var drawn = next_number()
+        var is_a_take = drawn % 3 == 0 and not open.is_empty()
+        if is_a_take {
+            var taken = take_by_the_smaller_id(open)
+            names.append(taken.id)
+        } else {
+            var entry = made_entry(step, drawn)
+            open.append(entry)
+        }
+        step = step + 1
+    }
+}
+
+func plain_run(shape: Integer, open: List<Entry>, names: List<Integer>) {
+    var step = 0
+    while step < steps_in_a_run {
+        var drawn = next_number()
+        var is_a_take = drawn % 3 == 0 and not open.is_empty()
+        if is_a_take {
+            var taken = plain_taken_by(shape, open)
+            names.append(taken.id)
+        } else {
+            var entry = made_entry(step, drawn)
+            open.append(entry)
+        }
+        step = step + 1
+    }
+    var front = open.first()
+    crash front
+}
+
+func run(shape: Integer, names: List<Integer>) {
+    if shape == 0 {
+        var last_of_equals = List<Entry>()
+        run_the_last_of_equals(last_of_equals, names)
+        return
+    }
+    if shape == 1 {
+        var with_a_kept_key = List<Entry>()
+        run_with_a_kept_key(with_a_kept_key, names)
+        return
+    }
+    if shape == 2 {
+        var through_a_method = List<Entry>()
+        run_through_a_method(through_a_method, names)
+        return
+    }
+    if shape == 3 {
+        var through_a_function = List<Entry>()
+        run_through_a_function(through_a_function, names)
+        return
+    }
+    var by_the_smaller_id = List<Entry>()
+    run_by_the_smaller_id(by_the_smaller_id, names)
+}
+
+func plain_taken_by(shape: Integer, open: List<Entry>): Entry {
+    if shape == 0 {
+        return plain_take_the_last_of_equals(open)
+    }
+    if shape == 1 {
+        return plain_take_with_a_kept_key(open)
+    }
+    if shape == 2 {
+        return plain_take_through_a_method(open)
+    }
+    if shape == 3 {
+        return plain_take_through_a_function(open)
+    }
+    return plain_take_by_the_smaller_id(open)
+}
+
+func made_entry(step: Integer, drawn: Long): Entry {
+    var key = key_of(drawn)
+    var lean = drawn % 3
+    var extra: Float? = lean
+    var id = step * _id_spread % _id_wrap
+    return Entry(id, key, extra)
+}
+
+func next_number(): Long {
+    seed = seed * _seed_spread % _seed_wrap
+    return seed
+}
+
+func key_of(drawn: Long): Float {
+    var kind = drawn % _kinds_of_key
+    if kind == 0 and with_unordered_keys {
+        return zero / zero
+    }
+    if kind == 1 {
+        return -zero
+    }
+    if kind == 2 {
+        return zero
+    }
+    if kind == 3 {
+        return 1.0 / zero
+    }
+    if kind == 4 {
+        return -1.0 / zero
+    }
+    var spread = drawn % _spread_of_keys
+    var key: Float? = spread
+    return key * _quarter
+}
+
+func weight_of(entry: Entry): Float {
+    return entry.key - entry.extra
+}
+
+func take_the_last_of_equals(open: List<Entry>): Entry {
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var entry = open[index]
+        var held = open[chosen]
+        crash held
+        if entry.key <= held.key {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+
+func plain_take_the_last_of_equals(open: List<Entry>): Entry {
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var entry = open[index]
+        var held = open[chosen]
+        crash held
+        if entry.key <= held.key {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+
+func take_with_a_kept_key(open: List<Entry>): Entry {
+    var chosen = 0
+    var first = open[0]
+    crash first
+    var smallest = first.key
+    var index = 1
+    while index < open.count() {
+        var entry = open[index]
+        if entry.key < smallest {
+            chosen = index
+            smallest = entry.key
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+
+func plain_take_with_a_kept_key(open: List<Entry>): Entry {
+    var chosen = 0
+    var first = open[0]
+    crash first
+    var smallest = first.key
+    var index = 1
+    while index < open.count() {
+        var entry = open[index]
+        if entry.key < smallest {
+            chosen = index
+            smallest = entry.key
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+
+func take_through_a_method(open: List<Entry>): Entry {
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var entry = open[index]
+        var held = open[chosen]
+        crash held
+        if entry.weighed() < held.weighed() {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+
+func plain_take_through_a_method(open: List<Entry>): Entry {
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var entry = open[index]
+        var held = open[chosen]
+        crash held
+        if entry.weighed() < held.weighed() {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+
+func take_through_a_function(open: List<Entry>): Entry {
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var entry = open[index]
+        var held = open[chosen]
+        crash held
+        if weight_of(entry) < weight_of(held) {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+
+func plain_take_through_a_function(open: List<Entry>): Entry {
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var entry = open[index]
+        var held = open[chosen]
+        crash held
+        if weight_of(entry) < weight_of(held) {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+
+func take_by_the_smaller_id(open: List<Entry>): Entry {
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var entry = open[index]
+        var held = open[chosen]
+        crash held
+        if entry.key < held.key or entry.key == held.key and entry.id < held.id {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+
+func plain_take_by_the_smaller_id(open: List<Entry>): Entry {
+    var chosen = 0
+    var index = 1
+    while index < open.count() {
+        var entry = open[index]
+        var held = open[chosen]
+        crash held
+        if entry.key < held.key or entry.key == held.key and entry.id < held.id {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}

@@ -1,0 +1,124 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var root = ".spite/a_programs_literals_are_proven_the_same_in_any_folder"
+var heavy = "var _length = 0\nvar _rounds = 250000\n\nfunc Heavy(from: String): Heavy? \{\n    var made = Heavy()\n    var index = 0\n    while index < _rounds \{\n        made._length = made._length + from.length()\n        index = index + 1\n    }\n    return made\n}\n"
+
+func AProgramsLiteralsAreProvenTheSameInAnyFolder() {
+    reset()
+    var short_answer = answer_in("{root}/short/twin")
+    var long_answer = answer_in("{root}/a_folder_far_deeper_than_the_short_one/and_deeper_still_below_that_one/twin")
+    console.print("short:", short_answer)
+    console.print("long:", long_answer)
+    var is_the_same = short_answer == long_answer
+    console.print("the same answer in both folders:", is_the_same)
+}
+
+func answer_in(folder: String): String {
+    make_directories(folder)
+    var here = program.working_directory()
+    crash here
+    var absolute = "{here}/{folder}/twin.spite"
+    var own_path = absolute.replace("\\", "/")
+    write_twin(folder, own_path)
+    write_file("{folder}/heavy.spite", heavy)
+    var compiled = compile(folder)
+    var printed = run_twin(folder)
+    return "{compiled}, printed {printed}"
+}
+
+func write_twin(folder: String, own_path: String) {
+    var lines = List<String>()
+    lines.append("var console = Console()")
+    lines.append("")
+    lines.append("func Twin() \{")
+    lines.append("    var made = List<Heavy?>()")
+    var index = 1
+    while index <= 30 {
+        lines.append("    made.append(\"literal {index}\")")
+        index = index + 1
+    }
+    lines.append("    var paths = List<Path?>()")
+    lines.append("    paths.append(\"{own_path}\")")
+    lines.append("    var made_count = made.count()")
+    lines.append("    var path_count = paths.count()")
+    lines.append("    var files = Twin.source_files")
+    lines.append("    var first = files.first()")
+    lines.append("    crash first")
+    lines.append("    var file_count = files.count()")
+    lines.append("    console.print(made_count, path_count, file_count, first.file_name)")
+    lines.append("}")
+    lines.append("")
+    var joined = lines.join("\n")
+    write_file("{folder}/twin.spite", joined)
+}
+
+func compile(folder: String): String {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var process = Process(compiler, ["--build"])
+    process.working_directory = folder
+    process.keeps_errors_apart = true
+    var code = process.run()
+    crash code
+    var errors = process.read_errors_as_string()
+    crash errors
+    var refused = errors.contains("error:")
+    return "compile exit {code}, refused {refused}"
+}
+
+func run_twin(folder: String): String {
+    var no_arguments = List<String>()
+    var twin = ".\\twin.exe"
+    if build.target_operating_system != "windows" {
+        twin = "./twin"
+    }
+    var process = Process(twin, no_arguments)
+    process.working_directory = "{folder}/.spite/build"
+    var code = process.run()
+    if not code {
+        return "nothing"
+    }
+    var output = process.read_output_as_string()
+    crash output
+    var trimmed = output.trim()
+    return trimmed
+}
+
+func reset() {
+    var root_path: Path? = root
+    crash root_path
+    var last = Directory(root_path)
+    if last.exists() {
+        crash last.remove_all()
+    }
+    make_directories(root)
+}
+
+func make_directories(path: String) {
+    var parts = path.split("/")
+    var made = List<String>()
+    var index = 0
+    while index < parts.count() {
+        var part = parts[index]
+        made.append(part)
+        var joined = made.join("/")
+        make_directory(joined)
+        index = index + 1
+    }
+}
+
+func make_directory(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    crash made.create()
+}
+
+func write_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

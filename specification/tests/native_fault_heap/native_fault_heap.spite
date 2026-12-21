@@ -1,0 +1,20 @@
+var console = Console()
+
+var fixture = DynamicLibrary()
+
+func NativeFaultHeap() {
+    var fixture_opened = fixture.load_file("tests/native_fault_heap/fixture.dll")
+    crash fixture_opened
+    fixture.declarations["free_inside"] = DynamicLibrary.FunctionDeclaration("free_inside", [], Nothing)
+    console.print("before the fault")
+    corrupt()
+}
+
+func corrupt() {
+    free_inside()
+}
+
+func free_inside() {
+    var call = DynamicLibrary.Call(fixture.declarations["free_inside"])
+    call.call()
+}

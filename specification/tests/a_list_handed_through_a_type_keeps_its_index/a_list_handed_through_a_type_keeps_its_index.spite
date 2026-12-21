@@ -1,0 +1,56 @@
+type Searcher {
+    found_in: Function<List<String>, List<String>, Integer>
+}
+
+var console = Console()
+var clock = Clock()
+
+var listed_count = 4000
+var searched_count = 100000
+var slowest_percent = 125
+var whole_percent = 100
+var allowed_milliseconds = 50
+
+func AListHandedThroughATypeKeepsItsIndex() {
+    var listed = names("listed", listed_count)
+    var asked = names("asked", searched_count)
+    var own = listed.copy()
+    var started = clock.elapsed()
+    var through_the_type = found_through_a_type(listed, asked)
+    var between = clock.elapsed()
+    var direct = Direct()
+    var directly = direct.found_in(own, asked)
+    var ended = clock.elapsed()
+    var typed_taken = between - started
+    var direct_taken = ended - between
+    var typed_milliseconds = typed_taken.total('milliseconds')
+    var direct_milliseconds = direct_taken.total('milliseconds')
+    var allowed = direct_milliseconds * slowest_percent / whole_percent + allowed_milliseconds
+    var costs_no_more = typed_milliseconds <= allowed
+    console.print(through_the_type, directly, costs_no_more)
+}
+
+func found_through_a_type(listed: List<String>, asked: List<String>): Integer {
+    var count = listed.count()
+    var searcher = chosen(count)
+    return searcher.found_in(listed, asked)
+}
+
+func chosen(count: Integer): Searcher {
+    if count > 0 {
+        return Counter()
+    }
+    return Tally()
+}
+
+func names(prefix: String, count: Integer): List<String> {
+    var made = List<String>()
+    var index = 0
+    while index < count {
+        var kept = index % listed_count
+        var doubled = kept * 2
+        made.append("{prefix}{doubled}")
+        index = index + 1
+    }
+    return made
+}

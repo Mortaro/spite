@@ -1,0 +1,73 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var greeter = Greeter()
+
+var _most_waits = 1200
+var _turns_after_the_answer = 10
+
+func Rescued() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var first = greeter.greeting()
+    console.print(first)
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    console.print("the compile server listens")
+    copy_a_text("crashing.txt")
+    waited = 0
+    var turns = 0
+    var now = first
+    while turns < _turns_after_the_answer and waited < _most_waits {
+        now = greeter.greeting()
+        program.sleep(fifty_milliseconds)
+        if log_text().contains("answered rebuilt") {
+            turns = turns + 1
+        }
+        waited = waited + 1
+    }
+    console.print("after the crash: {now}")
+    copy_a_text("goodbye.txt")
+    waited = 0
+    while now != "goodbye" and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        now = greeter.greeting()
+        waited = waited + 1
+    }
+    console.print("after the fixed save: {now}")
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/rescued.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func log_text(): String {
+    var file_path: Path? = beside("compile_server.log")
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
+
+func copy_a_text(name: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text
+    var to_path: Path? = "{build.program}/greeter.spite"
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}

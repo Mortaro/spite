@@ -1,0 +1,93 @@
+var console = Console()
+var program = Program()
+var compiled_for = Build()
+
+var folder = ".spite/built_only"
+
+func CompilerBuildDoesNotRun() {
+    write_the_program()
+    var marker_path: Path? = "{folder}/ran.txt"
+    crash marker_path
+    var marker = File(marker_path)
+    if marker.exists() {
+        crash marker.remove()
+    }
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var arguments = ["--build", "--release"]
+    var building = Process(compiler, arguments)
+    building.working_directory = folder
+    var code = building.run()
+    crash code
+    var executable_path: Path? = "{folder}/.spite/build/built_only{executable_ending()}"
+    crash executable_path
+    var executable = File(executable_path)
+    var is_built = executable.exists()
+    var has_run = marker.exists()
+    console.print("--build", code, "built", is_built, "ran", has_run)
+    crash executable.remove()
+    var target_path: Path? = "{folder}/placed"
+    crash target_path
+    var target_folder = Directory(target_path)
+    if not target_folder.exists() {
+        crash target_folder.create()
+    }
+    var placed = ["--build", "--executable-path=placed/elsewhere.exe", "--release"]
+    var placing = Process(compiler, placed)
+    placing.working_directory = folder
+    var placed_code = placing.run()
+    crash placed_code
+    var placed_path: Path? = "{folder}/placed/elsewhere.exe"
+    crash placed_path
+    var at_path = File(placed_path)
+    var is_at_path = at_path.exists()
+    var is_at_default = executable.exists()
+    var has_run_again = marker.exists()
+    console.print(
+        "--executable-path",
+        placed_code,
+        "at the path",
+        is_at_path,
+        "at the default",
+        is_at_default,
+        "ran",
+        has_run_again,
+    )
+    var release_arguments = ["--release"]
+    var running = Process(compiler, release_arguments)
+    running.working_directory = folder
+    var run_code = running.run()
+    crash run_code
+    var has_run_now = marker.exists()
+    console.print("no flag", run_code, "ran", has_run_now)
+}
+
+func write_the_program() {
+    var folder_path: Path? = folder
+    crash folder_path
+    var made = Directory(folder_path)
+    if not made.exists() {
+        crash made.create()
+    }
+    var lines = List<String>()
+    lines.append("var console = Console()")
+    lines.append("")
+    lines.append("func BuiltOnly() \{")
+    lines.append("    var marker = File(\"ran.txt\")")
+    lines.append("    crash marker.write_string(\"ran\")")
+    lines.append("    console.print(\"ran\")")
+    lines.append("}")
+    lines.append("")
+    var entry_path: Path? = "{folder}/built_only.spite"
+    crash entry_path
+    var entry = File(entry_path)
+    var joined = lines.join("\n")
+    crash entry.write_string(joined)
+}
+
+func executable_ending(): String {
+    if compiled_for.target_operating_system == "windows" {
+        return ".exe"
+    }
+    return ""
+}

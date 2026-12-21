@@ -1,0 +1,24 @@
+var console = Console()
+var filler = Filler()
+
+var fixture = DynamicLibrary()
+var filling = ForeignCallback(filler.fill, 'no_context')
+
+func RoutineFaultInACallback() {
+    var fixture_opened = fixture.load_file("tests/routine_fault_in_a_callback/fixture.dll")
+    crash fixture_opened
+    fixture.declarations["call_back_broken"] = DynamicLibrary.FunctionDeclaration(
+        "call_back_broken",
+        [DynamicLibrary.Argument("callback", Long)],
+        Nothing,
+    )
+    console.print("before the fault")
+    call_back_broken(filling.address)
+    console.print("never printed")
+}
+
+func call_back_broken(callback: Long) {
+    var call = DynamicLibrary.Call(fixture.declarations["call_back_broken"])
+    call.arguments["callback"] = callback
+    call.call()
+}

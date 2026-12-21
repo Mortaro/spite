@@ -1,0 +1,142 @@
+type Point {
+    x: Integer
+    y: Integer
+}
+
+type Box {
+    left: Integer
+    top: Integer
+    right: Integer
+    bottom: Integer
+}
+
+type Pair {
+    x: Float
+    y: Float
+}
+
+type Vector {
+    x: Double
+    y: Double
+    z: Double
+}
+
+var console = Console()
+
+var fixture = DynamicLibrary()
+
+func ForeignStructsByValue() {
+    var opened = fixture.load_file("tests/foreign_structs_by_value/fixture.dll")
+    crash opened
+    fixture.declarations["point_sum"] = DynamicLibrary.FunctionDeclaration(
+        "point_sum",
+        [DynamicLibrary.Argument("point", DynamicLibrary.CValue<Point>)],
+        DynamicLibrary.CInt,
+    )
+    fixture.declarations["box_area"] = DynamicLibrary.FunctionDeclaration(
+        "box_area",
+        [DynamicLibrary.Argument("box", DynamicLibrary.CValue<Box>)],
+        DynamicLibrary.CInt,
+    )
+    fixture.declarations["pair_total"] = DynamicLibrary.FunctionDeclaration(
+        "pair_total",
+        [DynamicLibrary.Argument("pair", DynamicLibrary.CValue<Pair>)],
+        Float,
+    )
+    fixture.declarations["point_made"] = DynamicLibrary.FunctionDeclaration(
+        "point_made",
+        [DynamicLibrary.Argument("x", DynamicLibrary.CInt), DynamicLibrary.Argument("y", DynamicLibrary.CInt)],
+        DynamicLibrary.CValue<Point>,
+    )
+    fixture.declarations["box_made"] = DynamicLibrary.FunctionDeclaration(
+        "box_made",
+        [DynamicLibrary.Argument("size", DynamicLibrary.CInt)],
+        DynamicLibrary.CValue<Box>,
+    )
+    fixture.declarations["vector_scaled"] = DynamicLibrary.FunctionDeclaration(
+        "vector_scaled",
+        [DynamicLibrary.Argument("vector", DynamicLibrary.CValue<Vector>), DynamicLibrary.Argument("by", Double)],
+        DynamicLibrary.CValue<Vector>,
+    )
+    fixture.declarations["point_moved"] = DynamicLibrary.FunctionDeclaration(
+        "point_moved",
+        [DynamicLibrary.Argument("point", Point), DynamicLibrary.Argument("by", DynamicLibrary.CInt)],
+        Nothing,
+    )
+    fixture.declarations["point_given"] = DynamicLibrary.FunctionDeclaration(
+        "point_given",
+        [DynamicLibrary.Argument("point", Point)],
+        DynamicLibrary.CInt,
+    )
+    var point: Point = Spot()
+    point.x = 3
+    point.y = 4
+    var sum = point_sum(point)
+    var box: Box = Area()
+    var area = box_area(box)
+    console.print(sum, area, box.left)
+    var pair: Pair = Halves()
+    var total = pair_total(pair)
+    console.print(total)
+    var made = point_made(5, 6)
+    var made_box = box_made(10)
+    console.print(made.x, made.y, made_box.left, made_box.top, made_box.right, made_box.bottom)
+    var vector: Vector = Arrow()
+    var scaled = vector_scaled(vector, 2.0)
+    console.print(scaled.x, scaled.y, scaled.z)
+    point_moved(point, 10)
+    var given = point_given(point)
+    var not_given = point_given(null)
+    console.print(point.x, point.y, given, not_given)
+}
+
+func point_sum(point: Point): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["point_sum"])
+    call.arguments["point"] = point
+    return call.call()
+}
+
+func box_area(box: Box): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["box_area"])
+    call.arguments["box"] = box
+    return call.call()
+}
+
+func pair_total(pair: Pair): Float {
+    var call = DynamicLibrary.Call(fixture.declarations["pair_total"])
+    call.arguments["pair"] = pair
+    return call.call()
+}
+
+func point_made(x: Integer, y: Integer): Point {
+    var call = DynamicLibrary.Call(fixture.declarations["point_made"])
+    call.arguments["x"] = x
+    call.arguments["y"] = y
+    return call.call()
+}
+
+func box_made(size: Integer): Box {
+    var call = DynamicLibrary.Call(fixture.declarations["box_made"])
+    call.arguments["size"] = size
+    return call.call()
+}
+
+func vector_scaled(vector: Vector, by: Double): Vector {
+    var call = DynamicLibrary.Call(fixture.declarations["vector_scaled"])
+    call.arguments["vector"] = vector
+    call.arguments["by"] = by
+    return call.call()
+}
+
+func point_moved(point: Point, by: Integer) {
+    var call = DynamicLibrary.Call(fixture.declarations["point_moved"])
+    call.arguments["point"] = point
+    call.arguments["by"] = by
+    call.call()
+}
+
+func point_given(point: Point?): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["point_given"])
+    call.arguments["point"] = point
+    return call.call()
+}

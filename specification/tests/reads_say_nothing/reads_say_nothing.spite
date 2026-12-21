@@ -1,0 +1,22 @@
+var console = Console()
+
+var _letter_h_code: Byte = 104
+var _invalid_utf8_byte: Byte = 255
+
+func ReadsSayNothing() {
+    var echoing = Process("echo", ["ok"])
+    var before_text = echoing.read_output_as_string()
+    var before_bytes = echoing.read_output_as_buffer()
+    console.print("output before run: text", not before_text, "bytes", not before_bytes)
+    var binary = File(".spite/reads_say_nothing.bin")
+    var bytes = Buffer()
+    bytes.append(_letter_h_code)
+    bytes.append(_invalid_utf8_byte)
+    crash binary.write_buffer(bytes)
+    var as_text = binary.read_as_string()
+    var as_bytes = binary.read_as_buffer()
+    crash as_bytes
+    var byte_count = as_bytes.count()
+    console.print("bytes that are not text: text", not as_text, "bytes", byte_count)
+    crash binary.remove()
+}

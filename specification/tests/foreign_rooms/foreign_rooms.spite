@@ -1,0 +1,103 @@
+var console = Console()
+
+var kernel = DynamicLibrary()
+var c_runtime = DynamicLibrary()
+
+func ForeignRooms() {
+    var kernel_opened = kernel.load_file("kernel32.dll")
+    crash kernel_opened
+    var c_runtime_opened = c_runtime.load_file("ucrtbase.dll")
+    crash c_runtime_opened
+    kernel.declarations["current_directory"] = DynamicLibrary.FunctionDeclaration(
+        "GetCurrentDirectoryW",
+        [
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("room", DynamicLibrary.CWideBuffer)
+        ],
+        DynamicLibrary.CInt,
+    )
+    kernel.declarations["module_file_name"] = DynamicLibrary.FunctionDeclaration(
+        "GetModuleFileNameW",
+        [
+            DynamicLibrary.Argument("module", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("room", DynamicLibrary.CWideBuffer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt)
+        ],
+        DynamicLibrary.CInt,
+    )
+    c_runtime.declarations["transformed"] = DynamicLibrary.FunctionDeclaration(
+        "strxfrm",
+        [
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("text", DynamicLibrary.CString)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+        ],
+        DynamicLibrary.CSize,
+    )
+    sized_by_the_answer()
+    doubled()
+    what_arrived()
+}
+
+func sized_by_the_answer() {
+    var size = 1
+    var room = DynamicLibrary.CWideBuffer(size)
+    var answered = current_directory(size, room)
+    while answered >= size {
+        size = answered
+        room = DynamicLibrary.CWideBuffer(size)
+        answered = current_directory(size, room)
+    }
+    var path: String = room
+    var is_read = path.length() > 0
+    console.print("the working directory is read:", is_read)
+}
+
+func doubled() {
+    var size = 4
+    var room = DynamicLibrary.CWideBuffer(size)
+    var written = module_file_name(0, room, size)
+    while written >= size {
+        size = size * 2
+        room = DynamicLibrary.CWideBuffer(size)
+        written = module_file_name(0, room, size)
+    }
+    var path: String = room
+    var is_an_executable = path.ends_with(".exe")
+    console.print("the executable ends in .exe:", is_an_executable, size > 4)
+}
+
+func what_arrived() {
+    var room = DynamicLibrary.CBuffer(64)
+    var arrived = transformed(room, "spite", 64)
+    var counted: Integer? = arrived
+    crash counted
+    room.count = counted
+    var bytes: Buffer = room
+    var read = bytes.read_string_at(0, counted)
+    var text: String = room
+    console.print("what arrived:", read, text)
+}
+
+func current_directory(size: Integer, room: DynamicLibrary.CWideBuffer): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["current_directory"])
+    call.arguments["size"] = size
+    call.arguments["room"] = room
+    return call.call()
+}
+
+func module_file_name(module: Long, room: DynamicLibrary.CWideBuffer, size: Integer): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["module_file_name"])
+    call.arguments["module"] = module
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    return call.call()
+}
+
+func transformed(room: DynamicLibrary.CBuffer, text: String, size: Long): Long {
+    var call = DynamicLibrary.Call(c_runtime.declarations["transformed"])
+    call.arguments["room"] = room
+    call.arguments["text"] = text
+    call.arguments["size"] = size
+    return call.call()
+}

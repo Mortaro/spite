@@ -1,0 +1,116 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var _most_waits = 1200
+
+func Greeting() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var holder = Holder()
+    var first = holder.word()
+    console.print(first)
+    var left_out = leaves_its_defaults_out("Holder.Holder")
+    console.print("the holder's constructor leaves its defaults out: {left_out}")
+    var shelf = Shelf(3)
+    var shelf_left_out = leaves_its_defaults_out("Shelf.Shelf")
+    console.print("the shelf holds {shelf.crate.size}, its constructor leaves its defaults out: {shelf_left_out}")
+    var counted = Counted()
+    var counted_left_out = leaves_its_defaults_out("Counted.Counted")
+    console.print("the counted holds {counted.number()}, its constructor leaves its defaults out: {counted_left_out}")
+    var lamp = Lamp()
+    lamp.wick.show()
+    var lamp_left_out = leaves_its_defaults_out("Lamp.Lamp")
+    console.print("the lamp is lit: {lamp.is_lit()}, its constructor leaves its defaults out: {lamp_left_out}")
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    console.print("the compile server listens")
+    write_holder()
+    waited = 0
+    var now = first
+    while now == first and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        var again = Holder()
+        now = again.word()
+        waited = waited + 1
+    }
+    console.print(now)
+    var answered = first_answer()
+    console.print(answered)
+}
+
+func leaves_its_defaults_out(constructor: String): Boolean {
+    var manifest = the_manifest()
+    var lines = manifest.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.starts_with("function") and line.contains("{constructor}$defaults") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func first_answer(): String {
+    var told = text_beside("compile_server.log")
+    var lines = told.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.starts_with("answered ") {
+            var words = line.split(" ")
+            var first_word = words[0]
+            var second_word = words[1]
+            var third_word = words[2]
+            return "{first_word} {second_word} {third_word}"
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func the_manifest(): String {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("build_key") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    return text_beside("reload_host")
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/greeting.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func text_beside(extension: String): String {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
+
+func write_holder() {
+    var file_path: Path? = "{build.program}/holder.spite"
+    crash file_path
+    var file = File(file_path)
+    var text = "var helper = Helper(\"default\")\n\nfunc Holder() \{\n    helper = Helper(\"first again\")\n}\n\nfunc word(): String \{\n    return helper.word\n}\n"
+    var written = file.write_string(text)
+    if not written {
+        console.print("holder.spite could not be written")
+    }
+}

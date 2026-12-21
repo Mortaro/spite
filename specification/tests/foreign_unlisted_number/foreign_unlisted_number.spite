@@ -1,0 +1,21 @@
+enum Format {
+    'undefined' = 0
+    'r8g8b8a8_unorm' = 37
+}
+
+var console = Console()
+
+var fixture = DynamicLibrary()
+
+func ForeignUnlistedNumber() {
+    var opened = fixture.load_file("tests/foreign_unlisted_number/fixture.dll")
+    crash opened
+    fixture.declarations["unknown_format"] = DynamicLibrary.FunctionDeclaration("UnknownFormat", [], Format)
+    var format = unknown_format()
+    console.print(format)
+}
+
+func unknown_format(): Format {
+    var call = DynamicLibrary.Call(fixture.declarations["unknown_format"])
+    return call.call()
+}

@@ -1,0 +1,23 @@
+var console = Console()
+
+var fixture = DynamicLibrary()
+
+func MemoryCHandsOutNeverGrows() {
+    var opened = fixture.load_file("tests/memory_c_hands_out/fixture.dll")
+    crash opened
+    fixture.declarations["block_address"] = DynamicLibrary.FunctionDeclaration(
+        "block_address",
+        [],
+        DynamicLibrary.CPointer,
+    )
+    var call = DynamicLibrary.Call(fixture.declarations["block_address"])
+    var memory: DynamicLibrary.CMemory = call.call()
+    memory.size = 2
+    var bytes: Buffer? = memory
+    crash bytes
+    bytes[0] = 5
+    var count = bytes.count()
+    console.print(count)
+    bytes.append(9)
+    console.print("never printed")
+}

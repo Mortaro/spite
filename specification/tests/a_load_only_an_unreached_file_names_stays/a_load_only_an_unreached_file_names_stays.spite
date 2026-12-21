@@ -1,0 +1,91 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/a_load_only_an_unreached_file_names_stays"
+
+func ALoadOnlyAnUnreachedFileNamesStays() {
+    write_the_game()
+    write_the_check()
+    var check_path: Path? = "{folder}/check/check.spite"
+    crash check_path
+    var check_file = File(check_path)
+    var first = checked_in("check")
+    console.print("the check checks", first)
+    var written = check_file.read_as_string()
+    crash written
+    var stays = written.contains("load \"../game/effect\"")
+    console.print("the effect load stays", stays)
+    var again = checked_in("check")
+    console.print("the check still checks", again)
+}
+
+func checked_in(program_folder: String): Integer {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var arguments = ["--check", "--release"]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = "{folder}/{program_folder}"
+    checking.keeps_errors_apart = true
+    var code = checking.run()
+    crash code
+    var errors = checking.read_errors_as_string()
+    crash errors
+    if not errors.is_empty() {
+        console.print(errors)
+    }
+    return code
+}
+
+func write_the_game() {
+    var wolf = ["var howls = 2"]
+    write_lines("game/monster", "wolf.spite", wolf)
+    var bear = List<String>()
+    bear.append("var sparks = Effect.Sparks()")
+    bear.append("")
+    bear.append("func shown(): Integer \{")
+    bear.append("    return sparks.count")
+    bear.append("}")
+    write_lines("game/monster", "bear.spite", bear)
+    var sparks = ["var count = 5"]
+    write_lines("game/effect", "sparks.spite", sparks)
+}
+
+func write_the_check() {
+    var lines = List<String>()
+    lines.append("var console = Console()")
+    lines.append("")
+    lines.append("func Check() \{")
+    lines.append("    load \"../game/monster\"")
+    lines.append("    load \"../game/effect\"")
+    lines.append("    var wolf = Monster.Wolf()")
+    lines.append("    console.print(wolf.howls)")
+    lines.append("}")
+    write_lines("check", "check.spite", lines)
+}
+
+func write_lines(inner_folder: String, file_name: String, lines: List<String>) {
+    var parts = inner_folder.split("/")
+    var reached = folder
+    make(reached)
+    var index = 0
+    while index < parts.count() {
+        var part = parts[index]
+        reached = "{reached}/{part}"
+        make(reached)
+        index = index + 1
+    }
+    var file_path: Path? = "{folder}/{inner_folder}/{file_name}"
+    crash file_path
+    var file = File(file_path)
+    var joined = lines.join("\n")
+    crash file.write_string("{joined}\n")
+}
+
+func make(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}

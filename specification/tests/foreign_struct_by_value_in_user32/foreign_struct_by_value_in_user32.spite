@@ -1,0 +1,45 @@
+type Point {
+    x: Integer
+    y: Integer
+}
+
+type Rectangle {
+    left: Integer
+    top: Integer
+    right: Integer
+    bottom: Integer
+}
+
+var console = Console()
+
+var user32 = DynamicLibrary()
+
+func ForeignStructByValueInUser32() {
+    var opened = user32.load_file("user32.dll")
+    crash opened
+    user32.declarations["point_in_rectangle"] = DynamicLibrary.FunctionDeclaration(
+        "PtInRect",
+        [
+            DynamicLibrary.Argument("rectangle", Rectangle)
+            DynamicLibrary.Argument("point", DynamicLibrary.CValue<Point>)
+        ],
+        DynamicLibrary.CBool,
+    )
+    var area: Rectangle = Area()
+    var inside: Point = Spot()
+    var outside: Point = Spot()
+    inside.x = 3
+    inside.y = 4
+    outside.x = 30
+    outside.y = 4
+    var is_inside = point_in_rectangle(area, inside)
+    var is_outside = point_in_rectangle(area, outside)
+    console.print(is_inside, is_outside)
+}
+
+func point_in_rectangle(rectangle: Rectangle, point: Point): Boolean {
+    var call = DynamicLibrary.Call(user32.declarations["point_in_rectangle"])
+    call.arguments["rectangle"] = rectangle
+    call.arguments["point"] = point
+    return call.call()
+}

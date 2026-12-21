@@ -1,0 +1,77 @@
+var console = Console()
+
+var c_library = DynamicLibrary()
+
+var _letter_l = 108
+
+func ForeignCClassesOnLinux() {
+    var opened = c_library.load_file("libc.so.6")
+    crash opened
+    c_library.declarations["length"] = DynamicLibrary.FunctionDeclaration(
+        "strlen",
+        [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
+        DynamicLibrary.CSize,
+    )
+    c_library.declarations["first_of"] = DynamicLibrary.FunctionDeclaration(
+        "strchr",
+        [
+            DynamicLibrary.Argument("text", DynamicLibrary.CString)
+            DynamicLibrary.Argument("character", DynamicLibrary.CInt)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    c_library.declarations["is_a_terminal"] = DynamicLibrary.FunctionDeclaration(
+        "isatty",
+        [DynamicLibrary.Argument("file", DynamicLibrary.CInt)],
+        DynamicLibrary.CBool,
+    )
+    c_library.declarations["absolute"] = DynamicLibrary.FunctionDeclaration(
+        "labs",
+        [DynamicLibrary.Argument("value", DynamicLibrary.CLong)],
+        DynamicLibrary.CLong,
+    )
+    c_library.declarations["seconds"] = DynamicLibrary.FunctionDeclaration(
+        "time",
+        [DynamicLibrary.Argument("kept", DynamicLibrary.CPointer)],
+        DynamicLibrary.CLong,
+    )
+    var narrow = length("héllo")
+    var found = first_of("héllo", _letter_l)
+    var is_found = found != 0
+    var terminal = is_a_terminal(-1)
+    var positive = absolute(-7)
+    var now = seconds(0)
+    var has_begun = now > 0
+    console.print(narrow, is_found, terminal, positive, has_begun)
+}
+
+func length(text: String): Long {
+    var call = DynamicLibrary.Call(c_library.declarations["length"])
+    call.arguments["text"] = text
+    return call.call()
+}
+
+func first_of(text: String, character: Integer): Long {
+    var call = DynamicLibrary.Call(c_library.declarations["first_of"])
+    call.arguments["text"] = text
+    call.arguments["character"] = character
+    return call.call()
+}
+
+func is_a_terminal(file: Integer): Boolean {
+    var call = DynamicLibrary.Call(c_library.declarations["is_a_terminal"])
+    call.arguments["file"] = file
+    return call.call()
+}
+
+func absolute(value: Long): Long {
+    var call = DynamicLibrary.Call(c_library.declarations["absolute"])
+    call.arguments["value"] = value
+    return call.call()
+}
+
+func seconds(kept: Long): Long {
+    var call = DynamicLibrary.Call(c_library.declarations["seconds"])
+    call.arguments["kept"] = kept
+    return call.call()
+}

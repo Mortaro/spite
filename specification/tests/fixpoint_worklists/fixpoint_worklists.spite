@@ -1,0 +1,34 @@
+var console = Console()
+var build = Build()
+
+func FixpointWorklists() {
+    var owned = Owned()
+    owned.study("main")
+    var owned_count = owned.written.count()
+    console.print("owned:", owned_count)
+    var walked = Walked()
+    walked.study("main")
+    var walked_count = walked.count()
+    console.print("walked:", walked_count)
+    var listed = listed_loops()
+    console.print("loops that run every pass:", listed)
+    crash walked_count == 0
+}
+
+func listed_loops(): Integer {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    var lines = report.split("\n")
+    var listed = 0
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.starts_with("- [") and line.contains("fixpoint_worklists/") and line.contains("fixed-point loop") {
+            listed = listed + 1
+        }
+        index = index + 1
+    }
+    return listed
+}

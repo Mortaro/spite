@@ -1,0 +1,32 @@
+var console = Console()
+var build = Build()
+
+func LiveWritesToAPrintingPieceKeepEveryRun() {
+    var meter = Meter()
+    var index = 0
+    while index < 3 {
+        meter.amount = index + 1
+        index = index + 1
+    }
+    var shown = meter.shown()
+    console.print("level after the loop:", shown)
+    print_report()
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var is_ours = line.starts_with("- [") and line.contains("live_writes_to_a_printing_piece_keep_every_run/")
+        var is_a_setter_line = is_ours and line.contains("the calls of")
+        if line.starts_with("## Setter calls in loops of writes") or is_a_setter_line {
+            console.print(line)
+        }
+        index = index + 1
+    }
+}

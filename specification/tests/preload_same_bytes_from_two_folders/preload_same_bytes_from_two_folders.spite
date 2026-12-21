@@ -1,0 +1,136 @@
+var console = Console()
+var program = Program()
+var compiled_for = Build()
+
+var root = ".spite/preload_same_bytes_from_two_folders"
+
+func PreloadSameBytesFromTwoFolders() {
+    reset()
+    write_the_app("{root}/one/app")
+    write_the_app("{root}/two/app")
+    compile("{root}/one/app")
+    compile("{root}/two/app")
+    var first = executable_of("{root}/one/app")
+    var second = executable_of("{root}/two/app")
+    var same = first.count() == second.count()
+    var index = 0
+    while same and index < first.count() {
+        var left = first[index]
+        var right = second[index]
+        crash left
+        crash right
+        same = left == right or names_the_folder(first, second, index)
+        index = index + 1
+    }
+    console.print("the same bytes from two folders, but for where the source sits:", same)
+    var holds_a_disk_path = holds_anywhere(first, "app/assets")
+    var holds_a_volume_path = holds_anywhere(first, "assets://levels/first.txt")
+    console.print(
+        "the files are stored by their volume path:",
+        holds_a_volume_path,
+        "and never by the disk's:",
+        not holds_a_disk_path,
+    )
+}
+
+func holds_anywhere(bytes: Buffer, text: String): Boolean {
+    var start = 0
+    var found = false
+    while start < bytes.count() and not found {
+        found = holds_at(bytes, start, text)
+        start = start + 1
+    }
+    return found
+}
+
+func names_the_folder(first: Buffer, second: Buffer, index: Integer): Boolean {
+    var start = index - 2
+    var found = false
+    while start <= index and not found {
+        found = holds_at(first, start, "one") and holds_at(second, start, "two")
+        start = start + 1
+    }
+    return found
+}
+
+func holds_at(bytes: Buffer, start: Integer, text: String): Boolean {
+    var length = text.length()
+    fallback start >= 0 and start + length <= bytes.count()
+    var piece = bytes.read_string_at(start, length)
+    return piece == text
+}
+
+func write_the_app(folder: String) {
+    make_directory(folder)
+    make_directory("{folder}/assets")
+    make_directory("{folder}/assets/levels")
+    write_file("{folder}/assets/notes.txt", "notes\n")
+    write_file("{folder}/assets/levels/first.txt", "the first level\n")
+    var lines = List<String>()
+    lines.append("var console = Console()")
+    lines.append("var assets = Volume(\"assets\")")
+    lines.append("")
+    lines.append("func App() \{")
+    lines.append("    preload \"assets\"")
+    lines.append("    var level = assets.file(\"levels/first.txt\")")
+    lines.append("    var text = level.read_as_string()")
+    lines.append("    crash text")
+    lines.append("    var text_trimmed = text.trim()")
+    lines.append("    console.print(text_trimmed)")
+    lines.append("}")
+    lines.append("")
+    var joined = lines.join("\n")
+    write_file("{folder}/app.spite", joined)
+}
+
+func executable_of(folder: String): Buffer {
+    var built: Path? = "{folder}/.spite/build/app{executable_ending()}"
+    crash built
+    var file = File(built)
+    var bytes = file.read_as_buffer()
+    crash bytes
+    return bytes
+}
+
+func reset() {
+    var root_path: Path? = root
+    crash root_path
+    var last = Directory(root_path)
+    if last.exists() {
+        crash last.remove_all()
+    }
+    make_directory(root)
+    make_directory("{root}/one")
+    make_directory("{root}/two")
+}
+
+func make_directory(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    crash made.create()
+}
+
+func write_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func compile(folder: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var process = Process(compiler, ["--build"])
+    process.working_directory = folder
+    var code = process.run()
+    crash code
+    console.print("compile exit", code)
+}
+
+func executable_ending(): String {
+    if compiled_for.target_operating_system == "windows" {
+        return ".exe"
+    }
+    return ""
+}

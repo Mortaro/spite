@@ -1,0 +1,61 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/edited"
+
+# ../../../spite_documentation/compiler.md#formatting
+func AFileEditedDuringTheCompileIsKept() {
+    var here = program.working_directory()
+    crash here
+    make_the_folder()
+    write_the_program("{folder}/edited.spite", "first", "   ")
+    write_the_program(".spite/edited_by_an_editor.txt", "second", "")
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var arguments = ["--check", "--release"]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = folder
+    checking.keeps_errors_apart = true
+    checking.environment_variables["SPITE_EDIT_BEFORE_WRITING"] = "{here}/.spite/edited_by_an_editor.txt"
+    var checked_code = checking.run()
+    crash checked_code
+    var errors = checking.read_errors_as_string()
+    crash errors
+    var noted = errors.contains(
+        "edited.spite: note: it changed while it was being compiled, so it is left as it is and the program is read again",
+    )
+    var formatted = errors.contains("formatted ")
+    console.print("checked", checked_code, "noted", noted, "formatted", formatted)
+    var entry_path: Path? = "{folder}/edited.spite"
+    crash entry_path
+    var entry = File(entry_path)
+    var text = entry.read_as_string()
+    crash text
+    var kept = text.contains("\"second\"")
+    var first_gone = not text.contains("\"first\"")
+    console.print("the edit is kept", kept, "the old text is gone", first_gone)
+}
+
+func make_the_folder() {
+    var made_path: Path? = folder
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func write_the_program(path: String, word: String, trailing: String) {
+    var lines = List<String>()
+    lines.append("var console = Console()")
+    lines.append("")
+    lines.append("func Edited() \{")
+    lines.append("    console.print(\"{word}\"){trailing}")
+    lines.append("}")
+    lines.append("")
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var joined = lines.join("\n")
+    crash file.write_string(joined)
+}

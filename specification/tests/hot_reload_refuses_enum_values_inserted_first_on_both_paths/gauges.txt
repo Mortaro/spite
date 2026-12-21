@@ -1,0 +1,101 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var gauge = Gauge()
+
+var _most_waits = 1200
+var _settling_pauses = 20
+
+func Gauges() {
+    var first = gauge.describe()
+    console.print(first)
+    wait_for_the_server()
+    save_and_wait("body_changed.txt")
+    var after_the_body = gauge.describe()
+    console.print("after a body change:", after_the_body)
+    save_and_wait("function_added.txt")
+    var after_the_function = gauge.describe()
+    console.print("after a new function:", after_the_function)
+    var told = log_text()
+    var lines = told.split("\n")
+    lines.each(print_an_answer)
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    console.print("the compile server listens")
+}
+
+func save_and_wait(name: String) {
+    var answered = answers_logged()
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text
+    var to_path: Path? = "{build.program}/gauge.spite"
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while answers_logged() == answered and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    var settled = 0
+    while settled < _settling_pauses {
+        program.sleep(fifty_milliseconds)
+        settled = settled + 1
+    }
+}
+
+func print_an_answer(line: String) {
+    fallback line.starts_with("answered ")
+    var parts = line.split(" ")
+    var kind = parts[1]
+    var stepped_aside = line.split("for the program: full | ")
+    if stepped_aside.count() > 1 {
+        var reason = stepped_aside[1]
+        console.print("answered {kind}: {reason}")
+        return
+    }
+    console.print("answered {kind}")
+}
+
+func answers_logged(): Integer {
+    var told = log_text()
+    var lines = told.split("\n")
+    return lines.count_where(is_an_answer)
+}
+
+func is_an_answer(line: String): Boolean {
+    return line.starts_with("answered ") and line.contains(": status ")
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/gauges.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func log_text(): String {
+    var file_path: Path? = beside("compile_server.log")
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text
+    return text
+}

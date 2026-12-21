@@ -1,0 +1,69 @@
+var console = Console()
+
+var bag = List<Thing>()
+var worn = List<Thing>()
+var level = 0
+var children = List<Label>()
+
+func Shelf() {
+    <Label text={bag_text()} />
+    <Label text="level {level}" />
+    <Label text="{bag.count()} carried, {worn.count()} worn" />
+    var index = 0
+    while index < worn.count() {
+        <Label text={worn_name(index)} />
+        index = index + 1
+    }
+}
+
+func update(frame: Integer) {
+    bag = things("cup", frame)
+    worn = things("hat", frame)
+    level = frame
+}
+
+func things(name: String, count: Integer): List<Thing> {
+    var made = List<Thing>()
+    var index = 0
+    while index < count {
+        var thing = Thing()
+        thing.name = "{name} {index}"
+        made.append(thing)
+        index = index + 1
+    }
+    return made
+}
+
+func bag_text(): String {
+    var last = last_carried()
+    fallback last
+    return "carrying {last.name}"
+}
+
+func last_carried(): Thing? {
+    return bag.last()
+}
+
+func worn_name(index: Integer): String {
+    var found = worn[index]
+    fallback found
+    return found.name
+}
+
+func reset_counts() {
+    var index = 0
+    while index < children.count() {
+        var child = children[index]
+        child.runs = 0
+        index = index + 1
+    }
+}
+
+func report() {
+    var index = 0
+    while index < children.count() {
+        var child = children[index]
+        console.print("{child.text}: ran {child.runs} times")
+        index = index + 1
+    }
+}

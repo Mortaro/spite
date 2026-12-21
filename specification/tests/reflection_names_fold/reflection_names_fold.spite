@@ -1,0 +1,67 @@
+var console = Console()
+
+var alpha = Part.Alpha()
+var beta = Part.Inner.Beta()
+var kept_classes = List<Class>()
+var kept_namespaces = List<Class>()
+
+func ReflectionNamesFold() {
+    console.print(alpha.first_value, beta.second_value)
+    kept_classes.append(Part.Alpha)
+    kept_classes.append(Part.Inner.Beta)
+    kept_namespaces.append(Part)
+    kept_namespaces.append(Part.Inner)
+    var class_name = Part.Alpha.name
+    var class_path = Part.Inner.Beta.name_with_outer_classes
+    console.print(class_name, class_path)
+    show_a_kept_class(0)
+    show_a_kept_class(1)
+    var namespace_name = Part.Inner.name
+    var namespace_path = Part.Inner.name_with_outer_classes
+    console.print(namespace_name, namespace_path)
+    show_a_kept_namespace(1)
+    var class_count = Part.nested_classes.count()
+    var inner_count = Part.Inner.nested_classes.count()
+    var every_count = Class.instances.count()
+    console.print(class_count, inner_count, every_count)
+    show_the_counts()
+    var names = Part.nested_classes.map_names()
+    var joined = names.join(",")
+    console.print(joined)
+    var shelf = Shelf<Part.Alpha>()
+    var held = shelf.held_name()
+    console.print(held)
+    Class.instances.each(show_a_namespace)
+}
+
+func show_a_kept_class(index: Integer) {
+    var kept = kept_classes[index]
+    crash kept
+    console.print(kept.name, kept.name_with_outer_classes)
+}
+
+func show_a_kept_namespace(index: Integer) {
+    var kept = kept_namespaces[index]
+    crash kept
+    console.print(kept.name, kept.name_with_outer_classes)
+}
+
+func show_the_counts() {
+    var kept = kept_namespaces[0]
+    var class_count = kept.nested_classes.count()
+    var inner_count = kept.nested_classes.count()
+    console.print(class_count, inner_count)
+    var names = kept.nested_classes.map_names()
+    var joined = names.join(",")
+    console.print(joined)
+}
+
+func show_a_namespace(namespace: Class) {
+    fallback not namespace.nested_classes.is_empty()
+    var path = namespace.name_with_outer_classes
+    var depth = path.split(".").count()
+    var count = namespace.nested_classes.count()
+    var names = namespace.nested_classes.map_names()
+    var joined = names.join(",")
+    console.print(namespace, path, depth, count, joined)
+}

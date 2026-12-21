@@ -1,0 +1,30 @@
+var console = Console()
+var program = Program()
+
+var greeting = "hello"
+var turns = 0
+
+var _port = 47339
+
+func ReplPortRefusesAnUnparsableNumber() {
+    var client = Tcp.Client()
+    crash client.connect_locally(_port)
+    crash client.write_line("turns = 99999999999999999999")
+    wait_a_little()
+    var answer = client.read_line()
+    crash answer
+    console.print(answer)
+    crash client.write_line("Program().exit(0)")
+    wait_a_little()
+    client.close()
+}
+
+func wait_a_little() {
+    var waited = Duration(50, 'milliseconds')
+    var count = 0
+    while count < 20 {
+        program.sleep(waited)
+        count = count + 1
+    }
+    turns = turns + count
+}

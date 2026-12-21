@@ -1,0 +1,74 @@
+var console = Console()
+
+var _body: Body? = null
+var _hooked: Body? = null
+var _notes = List<String>()
+
+func FunctionTakingNullFits() {
+    var body = Body()
+    body.mass = 7
+    var keep: Function<Body, Nothing> = _set_body
+    keep(body)
+    if _body {
+        console.print("kept", _body.mass)
+    }
+    var counted: Function<Integer, Integer> = doubled_or_zero
+    var doubled = counted(4)
+    console.print("counted", doubled)
+    var noted: Function<String, Body, Nothing> = note
+    noted("first", body)
+    var held: Function<Body?, Nothing> = note_a_body
+    var narrower: Function<Body, Nothing> = held
+    narrower(body)
+    var notes = _notes.join(", ")
+    console.print("noted", notes)
+    var maybe: Function<Integer?, Integer>? = doubled_or_zero
+    var present = doubled_through(maybe)
+    console.print("present", present)
+    var missing: Function<Integer?, Integer>? = null
+    var absent = doubled_through(missing)
+    console.print("missing", absent)
+    var hooks = List<Function<Body, Nothing>>()
+    hooks.append(_set_hooked)
+    crash hooks[0]
+    hooks[0](body)
+    if _hooked {
+        console.print("hooked", _hooked.mass)
+    }
+    var again: Function<Body, Nothing> = _set_hooked
+    hooks.remove(again)
+    var left = hooks.count()
+    console.print("left", left)
+    console.print("names", keep.name, counted.name)
+    var other = Body()
+    other.mass = 9
+    var hook = <Hook on_enter={_set_body} />
+    hook.enter(other)
+    if _body {
+        console.print("entered", _body.mass)
+    }
+}
+
+func doubled_through(given: Function<Integer, Integer>?): Integer {
+    fallback given
+    return given(5)
+}
+
+func doubled_or_zero(number: Integer?): Integer {
+    if number {
+        return number * 2
+    }
+    return 0
+}
+
+func note(label: String, body: Body?) {
+    if body {
+        _notes.append("{label} {body.mass}")
+    } else {
+        _notes.append("{label} none")
+    }
+}
+
+func note_a_body(body: Body?) {
+    note("held", body)
+}

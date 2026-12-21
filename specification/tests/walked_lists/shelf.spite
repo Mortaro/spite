@@ -1,0 +1,33 @@
+type Child {
+    to_debug: Function<String>
+}
+
+var books = List<Child>()
+var counted = 0
+
+func append_child(child: Child?) {
+    fallback child
+    books.append(child)
+}
+
+func append_children(items: List<Child?>) {
+    items.each(append_child)
+}
+
+func append_counted(items: List<Child?>) {
+    items.each(append_child)
+    counted = counted + items.count()
+}
+
+func describe(): String {
+    var parts = books.map(shown_book)
+    var inside = parts.join(", ")
+    return "{books.count()} [{inside}] counted {counted}"
+}
+
+func shown_book(book: Child): String {
+    if book.class == Book {
+        return "Book {book.pages}"
+    }
+    return "something else"
+}

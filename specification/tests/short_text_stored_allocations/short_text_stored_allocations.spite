@@ -1,0 +1,95 @@
+var console = Console()
+var program = Program()
+
+var named = ""
+var kept: List<String> = ["first"]
+
+var _rounds = 1000
+
+func ShortTextStoredAllocations() {
+    var before_literals = program.live_allocations()
+    var literals = written_labels(_rounds)
+    var after_literals = program.live_allocations()
+    var before_labels = program.live_allocations()
+    var labels = made_labels(_rounds)
+    var after_labels = program.live_allocations()
+    var label_count = labels.count()
+    var last = labels[label_count - 1]
+    var literal_count = literals.count()
+    var listed = after_labels - before_labels - (after_literals - before_literals)
+    console.print("stored in a list:", label_count, literal_count, last, listed)
+    var before_fifteen = program.live_allocations()
+    var fifteen = label_of("abcdefghijklmn", 7)
+    var after_fifteen = program.live_allocations()
+    var before_sixteen = program.live_allocations()
+    var sixteen = label_of("abcdefghijklmno", 7)
+    var after_sixteen = program.live_allocations()
+    var fifteen_length = fifteen.length()
+    var sixteen_length = sixteen.length()
+    console.print(
+        "answered:",
+        fifteen_length,
+        sixteen_length,
+        after_fifteen - before_fifteen,
+        after_sixteen - before_sixteen,
+    )
+    var before_attribute = program.live_allocations()
+    named = label_of("n", 8)
+    var after_attribute = program.live_allocations()
+    console.print("in an attribute:", named, after_attribute - before_attribute)
+    var before_kept = program.live_allocations()
+    var ninth = label_of("k", 9)
+    keep(ninth)
+    var after_kept = program.live_allocations()
+    var kept_count = kept.count()
+    console.print("passed and kept:", kept_count, after_kept - before_kept)
+    var written_keys = Dictionary<String, Integer>()
+    var before_written_keys = program.live_allocations()
+    written_keys["k0"] = 0
+    written_keys["k1"] = 1
+    written_keys["k2"] = 2
+    written_keys["k3"] = 3
+    var after_written_keys = program.live_allocations()
+    var made_keys = Dictionary<String, Integer>()
+    var before_made_keys = program.live_allocations()
+    var index = 0
+    while index < 4 {
+        var key = label_of("k", index)
+        made_keys[key] = index
+        index = index + 1
+    }
+    var after_made_keys = program.live_allocations()
+    var found = made_keys["k3"]
+    var keyed = after_made_keys - before_made_keys - (after_written_keys - before_written_keys)
+    if found {
+        console.print("dictionary keys:", found, keyed)
+    }
+}
+
+func written_labels(count: Integer): List<String> {
+    var made = List<String>()
+    var index = 0
+    while index < count {
+        made.append("id")
+        index = index + 1
+    }
+    return made
+}
+
+func made_labels(count: Integer): List<String> {
+    var made = List<String>()
+    var index = 0
+    while index < count {
+        made.append("id{index % 10}")
+        index = index + 1
+    }
+    return made
+}
+
+func label_of(start: String, number: Integer): String {
+    return "{start}{number}"
+}
+
+func keep(text: String) {
+    kept.append(text)
+}

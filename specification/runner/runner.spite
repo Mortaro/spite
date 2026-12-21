@@ -1,0 +1,1527 @@
+union Entry {
+    Directory
+    File
+}
+
+var console = Console()
+var program = Program()
+var environment = Environment()
+var build = Build()
+
+var kernel = DynamicLibrary()
+var compiler = "..\\spite_compiler\\.spite\\spite.exe"
+var library = "../spite_standard_library"
+var documentation_folder = "../spite_documentation"
+var documentation = Documentation()
+var documentation_is_read = false
+var passed = 0
+var failed = 0
+var found_folders = List<String>()
+var failed_folders = List<String>()
+var failures_file = "runner/.spite/failed.txt"
+var suite_failures_file = ".suite_failed.txt"
+var linux_suite_failures_file = ".suite_failed_for_linux.txt"
+var both_builds_file = "runner/same_in_both_builds.txt"
+var parent_folder = ""
+var copies_folder = ".copies"
+var elsewhere_folder = ".copies_elsewhere/in/another/folder"
+var linux_folder = ".linux_suite"
+var cache_folder = ".suite_cache"
+var cache_tests = [
+    "a_broken_cache_entry_is_read_again"
+    "a_formatted_file_is_cached_as_written"
+    "a_markup_file_is_lowered_again_when_an_answer_changes"
+    "the_cache_folder_is_a_setting"
+]
+var refused_for_linux = 0
+var runners_folder = ".spite/runner"
+var runner_folder = ""
+var running = List<Child>()
+var waiting = List<String>()
+var started_count = 0
+
+var _refused_mark = "refused for Linux:"
+var _ran_mark = "exit code"
+var _listening_mark = "spite: repl listening on 127.0.0.1:"
+
+func Runner() {
+    load "../spite"
+    var opened = kernel.load_file("kernel32.dll")
+    crash opened
+    kernel.declarations["current_process_identifier"] = DynamicLibrary.FunctionDeclaration(
+        "GetCurrentProcessId",
+        [],
+        Integer,
+    )
+    if not environment.one_test.is_empty() {
+        run_alone(environment.one_test)
+        return
+    }
+    make_the_runner_folder()
+    if environment.linux {
+        start_the_linux_folder()
+    }
+    var named = named_folders()
+    var only_the_documentation = not environment.documentation.is_empty() and environment.tests.is_empty()
+    if only_the_documentation and not environment.failed {
+        named = documentation_names()
+    }
+    if named.is_empty() and environment.both {
+        named = same_in_both_builds()
+    }
+    var is_the_whole_suite = named.is_empty()
+    if is_the_whole_suite {
+        named = every_folder()
+    }
+    if environment.linux {
+        named = only_tests(named)
+    }
+    write_the_documentation(named)
+    waiting = named
+    if is_the_whole_suite {
+        waiting = likely_failures_first(named)
+    }
+    run_in_parallel()
+    remove_the_runner_folder()
+    keep_the_failures()
+    if is_the_whole_suite {
+        keep_the_suite_failures()
+    }
+    if environment.linux {
+        console.print(
+            "{passed} built for Linux into {linux_folder}, {refused_for_linux} refused for Linux, {failed} failed",
+        )
+    } else {
+        console.print("{passed} passed, {failed} failed")
+    }
+    if failed > 0 {
+        program.exit(1)
+    }
+}
+
+func run_alone(folder: String) {
+    run_one(folder)
+    if failed > 0 {
+        program.exit(1)
+    }
+}
+
+func run_in_parallel() {
+    var twenty_milliseconds = Duration(20, 'milliseconds')
+    var at_once = jobs_at_once()
+    var next = 0
+    while next < waiting.count() or not running.is_empty() {
+        while next < waiting.count() and running.count() < at_once {
+            var folder = waiting[next]
+            start_one(folder)
+            next = next + 1
+        }
+        var finished_any = collect_the_finished()
+        if not finished_any {
+            program.sleep(twenty_milliseconds)
+        }
+    }
+}
+
+func jobs_at_once(): Integer {
+    if environment.jobs > 0 {
+        return environment.jobs
+    }
+    var processors = program.environment("NUMBER_OF_PROCESSORS")
+    if not processors {
+        return 4
+    }
+    var number: Integer? = processors
+    if not number or number < 1 {
+        return 4
+    }
+    return number
+}
+
+func start_one(folder: String) {
+    var executable = program.executable_path()
+    crash executable
+    started_count = started_count + 1
+    var output_path = "{runner_folder}/{started_count}.txt"
+    var windows_output = output_path.replace("/", "\\")
+    var handed = ""
+    if environment.linux {
+        handed = " --linux"
+    }
+    if environment.both {
+        handed = " --both"
+    }
+    var command = "cmd /d /s /c \"\"{executable}\" --one-test={folder}{handed} >\"{windows_output}\" 2>&1\""
+    var child = Child(folder, output_path)
+    if child.start(command) {
+        running.append(child)
+        return
+    }
+    child.close()
+    fail(folder, "the runner could not start a process to run it: {command}")
+}
+
+func collect_the_finished(): Boolean {
+    var still = List<Child>()
+    var finished_any = false
+    var index = 0
+    while index < running.count() {
+        var child = running[index]
+        if child.has_finished() {
+            finish_one(child)
+            finished_any = true
+        } else if child.seconds_running() >= environment.time_limit {
+            child.stop()
+            child.close()
+            fail(child.folder, "stopped after {environment.time_limit} seconds, the program did not finish")
+            finished_any = true
+        } else {
+            still.append(child)
+        }
+        index = index + 1
+    }
+    running = still
+    return finished_any
+}
+
+func finish_one(child: Child) {
+    var code = child.exit_code()
+    child.close()
+    var file = file_at(child.output_path)
+    var printed = file.read_as_string()
+    var text = ""
+    if printed {
+        text = cleaned(printed)
+    }
+    if code == 0 and text.starts_with(_refused_mark) {
+        refused_for_linux = refused_for_linux + 1
+        return
+    }
+    if code == 0 {
+        passed = passed + 1
+        return
+    }
+    failed_folders.append(child.folder)
+    failed = failed + 1
+    if text.is_empty() {
+        console.print("FAILED {child.folder}: its run ended with exit code {code} and printed nothing")
+    } else {
+        console.print(text)
+    }
+}
+
+func make_the_runner_folder() {
+    make_a_folder(".spite")
+    make_a_folder(runners_folder)
+    var process_id = current_process_identifier()
+    runner_folder = "{runners_folder}/{process_id}"
+    remove_the_runner_folder()
+    make_a_folder(runner_folder)
+}
+
+func remove_the_runner_folder() {
+    var folder = folder_at(runner_folder)
+    if folder.exists() {
+        crash folder.remove_all()
+    }
+}
+
+func file_at(text: String): File {
+    var path: Path? = text
+    crash path
+    return File(path)
+}
+
+func folder_at(text: String): Directory {
+    var path: Path? = text
+    crash path
+    return Directory(path)
+}
+
+func make_a_folder(path: String) {
+    var folder = folder_at(path)
+    if not folder.exists() {
+        crash folder.create()
+    }
+}
+
+func named_folders(): List<String> {
+    var named = List<String>()
+    if environment.failed {
+        var last = last_failures()
+        var failure_index = 0
+        while failure_index < last.count() {
+            var failure = last[failure_index]
+            named.append(failure)
+            failure_index = failure_index + 1
+        }
+    }
+    if environment.tests.is_empty() {
+        return named
+    }
+    var patterns = environment.tests.split(",")
+    var index = 0
+    while index < patterns.count() {
+        var pattern = patterns[index]
+        var trimmed = pattern.trim()
+        add_named(named, trimmed)
+        index = index + 1
+    }
+    return named
+}
+
+func add_named(named: List<String>, pattern: String) {
+    fallback not pattern.is_empty()
+    var without_slash = trimmed_slash(pattern)
+    if not without_slash.ends_with("*") {
+        named.append(without_slash)
+        return
+    }
+    var prefix_length = without_slash.length() - 1
+    var prefix = without_slash.slice(0, prefix_length)
+    crash prefix
+    var every = every_folder()
+    var index = 0
+    while index < every.count() {
+        var folder = every[index]
+        if folder.starts_with(prefix) {
+            named.append(folder)
+        }
+        index = index + 1
+    }
+}
+
+func last_failures(): List<String> {
+    return lines_in(failures_file)
+}
+
+# ../README.md#the-same-answers-in-both-builds
+func same_in_both_builds(): List<String> {
+    var lines = lines_in(both_builds_file)
+    var folders = List<String>()
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if not line.starts_with("#") {
+            folders.append(line)
+        }
+        index = index + 1
+    }
+    return folders
+}
+
+func lines_in(path: String): List<String> {
+    var file = file_at(path)
+    var text = file.read_as_string()
+    var found = List<String>()
+    if not text {
+        return found
+    }
+    var lines = text.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var trimmed = line.trim()
+        if not trimmed.is_empty() {
+            found.append(trimmed)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func keep_the_failures() {
+    var folder = Directory("runner/.spite")
+    if not folder.exists() {
+        crash folder.create()
+    }
+    var joined = failed_folders.join("\n")
+    var file = file_at(failures_file)
+    crash file.write_string(joined)
+}
+
+# ../README.md#a-suite-runs-what-may-fail-first
+func likely_failures_first(every: List<String>): List<String> {
+    var known = Dictionary<String, Boolean>()
+    var index = 0
+    while index < every.count() {
+        var folder = every[index]
+        known[folder] = true
+        index = index + 1
+    }
+    var ordered = List<String>()
+    var placed = Dictionary<String, Boolean>()
+    var failures_path = own_suite_failures_file()
+    var failed_before = lines_in(failures_path)
+    var changed = changed_folders()
+    place_the_known(failed_before, known, placed, ordered)
+    place_the_known(changed, known, placed, ordered)
+    place_the_known(every, known, placed, ordered)
+    return ordered
+}
+
+func place_the_known(
+    listed: List<String>,
+    known: Dictionary<String, Boolean>,
+    placed: Dictionary<String, Boolean>,
+    ordered: List<String>,
+) {
+    var index = 0
+    while index < listed.count() {
+        var folder = listed[index]
+        if known[folder] and not placed[folder] {
+            placed[folder] = true
+            ordered.append(folder)
+        }
+        index = index + 1
+    }
+}
+
+func own_suite_failures_file(): String {
+    if environment.linux {
+        return linux_suite_failures_file
+    }
+    return suite_failures_file
+}
+
+# ../README.md#a-suite-runs-what-may-fail-first
+func changed_folders(): List<String> {
+    var folders = List<String>()
+    var no_arguments = List<String>()
+    var listing = Process(
+        "git diff --name-only master -- tests conformance 2>nul & git ls-files --others --exclude-standard -- tests conformance 2>nul",
+        no_arguments,
+    )
+    var listed = listing.run()
+    fallback listed
+    var printed = listing.read_output_as_string()
+    fallback printed
+    var lines = printed.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var parts = line.trim().split("/")
+        if parts.count() > 2 {
+            var parent = parts[0]
+            var name = parts[1]
+            folders.append("{parent}/{name}")
+        }
+        index = index + 1
+    }
+    return folders
+}
+
+# ../README.md#a-suite-runs-what-may-fail-first
+func keep_the_suite_failures() {
+    var joined = failed_folders.join("\n")
+    var failures_path = own_suite_failures_file()
+    var file = file_at(failures_path)
+    crash file.write_string(joined)
+}
+
+func every_folder(): List<String> {
+    found_folders = List<String>()
+    keep_folders_in("tests")
+    keep_folders_in("conformance")
+    var documented = documentation_names()
+    documented.each(found_folders.append)
+    return found_folders
+}
+
+# ../README.md#the-documentations-programs
+func documentation_names(): List<String> {
+    read_the_documentation()
+    return documentation.names()
+}
+
+func read_the_documentation() {
+    fallback not documentation_is_read
+    documentation_is_read = true
+    if not environment.documentation.is_empty() {
+        documentation_folder = environment.documentation
+    }
+    documentation.read_pages(documentation_folder)
+    fallback not documentation.missing_folder.is_empty()
+    fail(
+        "docs",
+        "{documentation_folder} is not a folder: clone spite_documentation beside this repository, or name it with --documentation=<folder>",
+    )
+}
+
+func write_the_documentation(named: List<String>) {
+    var index = 0
+    var asks = false
+    while index < named.count() {
+        var folder = named[index]
+        if folder.starts_with("docs/") {
+            asks = true
+        }
+        index = index + 1
+    }
+    fallback asks
+    read_the_documentation()
+    documentation.write_out()
+}
+
+func keep_folders_in(parent: String) {
+    parent_folder = parent
+    var directory = folder_at(parent)
+    var entries = directory.entries()
+    crash entries
+    entries.each(keep_folder)
+}
+
+func keep_folder(entry: Entry) {
+    if entry.class == Directory {
+        var name = entry.folder_name
+        found_folders.append("{parent_folder}/{name}")
+    }
+}
+
+func trimmed_slash(folder: String): String {
+    var forward = folder.replace("\\", "/")
+    if forward.ends_with("/") {
+        var last = forward.length() - 1
+        var sliced = forward.slice(0, last)
+        crash sliced
+        return sliced
+    }
+    return forward
+}
+
+func run_one(folder: String) {
+    if environment.linux and folder.starts_with("tests/") {
+        build_for_linux(folder)
+        return
+    }
+    if environment.both {
+        run_in_both_builds(folder)
+        return
+    }
+    if folder.starts_with("tests/") {
+        run_test(folder)
+        return
+    }
+    if folder.starts_with("conformance/") {
+        run_conformance(folder)
+        return
+    }
+    if folder.starts_with("docs/") {
+        run_documentation(folder)
+        return
+    }
+    fail(folder, "a test is tests/<name>, conformance/<name> or docs/<name>")
+}
+
+# ../README.md#the-documentations-programs
+func run_documentation(folder: String) {
+    var parts = folder.split("/")
+    var name = parts.last()
+    crash name
+    var expected = "{documentation.expected_folder}/{name}"
+    var program_folder = "{documentation.programs_folder}/{name}"
+    var where_file = file_at("{expected}/where.txt")
+    if not where_file.exists() {
+        fail(folder, "no page holds a titled program named {name}")
+        return
+    }
+    var where = optional_text(expected, "where.txt")
+    var shown = "{folder} ({where})"
+    var clash = optional_text(expected, "clash.txt")
+    if not clash.is_empty() {
+        fail(shown, "the program at {clash} has the same name, and each program needs a folder of its own")
+        return
+    }
+    var entry = optional_text(expected, "entry.txt")
+    if entry.is_empty() {
+        fail(shown, "none of its files is marked entry")
+        return
+    }
+    var flags = optional_text(expected, "flags.txt")
+    var settings = settings_from(expected)
+    var no_arguments = List<String>()
+    var compiling = compiling_in(program_folder, flags)
+    var compile = Process("{settings}{compiling} {flags} --build 2>&1 1>nul", no_arguments)
+    var compiled = compile.run()
+    var compile_output = compile.read_output_as_string()
+    crash compile_output
+    var printed = cleaned(compile_output)
+    var error_file = file_at("{expected}/error.txt")
+    var is_error = error_file.exists()
+    if is_error and compiled == 0 {
+        fail(shown, "it compiled, and the page says it is refused")
+        return
+    }
+    if not is_error and compiled != 0 {
+        fail(shown, "it did not compile: {printed}")
+        return
+    }
+    fallback documentation_words_are_there(shown, expected, printed)
+    var output_file = file_at("{expected}/expected_output.txt")
+    if output_file.exists() {
+        fallback documentation_output_matches(shown, expected, program_folder, name, settings)
+    }
+    passed = passed + 1
+}
+
+func settings_from(expected: String): String {
+    var variables = optional_text(expected, "variables.txt")
+    fallback not variables.is_empty()
+    var lines = variables.split("\n")
+    var settings = List<String>()
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        settings.append("set \"{line}\" && ")
+        index = index + 1
+    }
+    return settings.join("")
+}
+
+func documentation_words_are_there(shown: String, expected: String, printed: String): Boolean {
+    var wanted_file = file_at("{expected}/expected_diagnostic.txt")
+    if not wanted_file.exists() {
+        return true
+    }
+    var wanted = optional_text(expected, "expected_diagnostic.txt")
+    var flat_printed = flattened(printed)
+    var lines = wanted.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var flat_line = flattened(line)
+        if not flat_line.is_empty() and not flat_printed.contains(flat_line) {
+            fail(shown, "the compiler did not print what the page shows\n  expected: {line}\n  got:      {printed}")
+            return false
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func documentation_output_matches(
+    shown: String,
+    expected: String,
+    program_folder: String,
+    name: String,
+    settings: String,
+): Boolean {
+    var working = absolute_working()
+    var project = project_in(program_folder)
+    var windows_folder = project.replace("/", "\\")
+    var at = "{working}\\{windows_folder}"
+    var command = "{settings}cd /d \"{at}\" && \"{at}\\.spite\\build\\{name}.exe\" <nul 2>&1"
+    var no_arguments = List<String>()
+    var running = Process(command, no_arguments)
+    var answered = running.run()
+    crash answered
+    var printed = running.read_output_as_string()
+    crash printed
+    var shown = without_the_listening_line(printed)
+    var got = without_trailing_spaces(shown)
+    var wanted_text = optional_text(expected, "expected_output.txt")
+    var wanted = without_trailing_spaces(wanted_text)
+    if got != wanted {
+        fail(shown, "the output differs from the page\n  expected: {wanted}\n  got:      {got}")
+        return false
+    }
+    return true
+}
+
+func flattened(text: String): String {
+    var tabs = text.replace("\t", " ")
+    var returns = tabs.replace("\r", " ")
+    var flat = returns.replace("\n", " ")
+    while flat.contains("  ") {
+        flat = flat.replace("  ", " ")
+    }
+    return flat.trim()
+}
+
+func without_trailing_spaces(text: String): String {
+    var lines = text.lines()
+    var kept = List<String>()
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var trimmed = line
+        while trimmed.ends_with(" ") or trimmed.ends_with("\t") {
+            var trimmed_length = trimmed.length()
+            var shorter = trimmed.slice(0, trimmed_length - 1)
+            crash shorter
+            trimmed = shorter
+        }
+        kept.append(trimmed)
+        index = index + 1
+    }
+    var joined = kept.join("\n")
+    return joined.trim()
+}
+
+func run_test(folder: String) {
+    var wanted = expected_text(folder, "expected_exit_code.txt")
+    fallback wanted
+    var copy = copy_of(folder)
+    fallback copy
+    var flags = optional_text(folder, "flags.txt")
+    var no_arguments = List<String>()
+    var compiling = compiling_in(copy, flags)
+    var compile = Process("{compiling} {flags} --build 2>&1 1>nul", no_arguments)
+    var compiled = compile.run()
+    if compiled != 0 {
+        var output = compile.read_output_as_string()
+        crash output
+        var errors = in_the_folder(output, copy, folder)
+        fail(folder, "it did not compile: {errors}")
+        return
+    }
+    fallback source_is_unchanged(folder, copy)
+    var output = compile.read_output_as_string()
+    crash output
+    var moved = in_the_folder(output, copy, folder)
+    var printed = cleaned(moved)
+    fallback fixed_source_checks_clean(folder, copy, "{flags} --build", printed)
+    var built = build_moved_back(copy, folder)
+    fallback built
+    var executable = executable_of(folder)
+    if runs_elsewhere(folder) {
+        built_for_another_system(folder, executable)
+        return
+    }
+    var input = "<nul"
+    var input_file = file_at("{folder}/input.txt")
+    if input_file.exists() {
+        input = "<{folder}/input.txt"
+    }
+    var program_arguments = optional_text(folder, "arguments.txt")
+    var running = Process("{executable} {program_arguments} {input} 2>&1", no_arguments)
+    running.environment_variables["SPITE_COMPILER"] = compiler_under_test()
+    var cache_given = shared_cache_of(folder)
+    if not cache_given.is_empty() {
+        running.environment_variables["CACHE_PATH"] = cache_given
+    }
+    var answered = running.run()
+    crash answered
+    var answer = answered.to_string()
+    if answer != wanted {
+        var told = running.read_output_as_string()
+        crash told
+        var told_here = in_the_folder(told, copy, folder)
+        var shown = told_here.trim()
+        fail(folder, "it answered {answer}, and {wanted} was expected\n  printed:  {shown}")
+        return
+    }
+    var output_file = file_at("{folder}/expected_output.txt")
+    if output_file.exists() {
+        var expected_output = optional_text(folder, "expected_output.txt")
+        var printed = running.read_output_as_string()
+        crash printed
+        var moved = in_the_folder(printed, copy, folder)
+        var output = cleaned(moved)
+        if not matches(output, expected_output) {
+            fail(folder, "the output differs\n  expected: {expected_output}\n  got:      {output}")
+            return
+        }
+    }
+    fallback builds_the_same_elsewhere(folder, copy, flags)
+    passed = passed + 1
+}
+
+# ../README.md#the-same-answers-in-both-builds
+func run_in_both_builds(folder: String) {
+    if folder.starts_with("conformance/") {
+        refused_in_both_builds(folder)
+        return
+    }
+    if not folder.starts_with("tests/") {
+        fail(folder, "--both runs tests/<name> and conformance/<name>")
+        return
+    }
+    var release = answer_of_a_build(folder, "")
+    fallback release
+    var development = answer_of_a_build(folder, " --hot-reload")
+    fallback development
+    if release != development {
+        fail(
+            folder,
+            "a release build and a --hot-reload build answer differently\n  release:    {release}\n  hot reload: {development}",
+        )
+        return
+    }
+    var takes_arguments = file_at("{folder}/arguments.txt")
+    if release.starts_with(_ran_mark) and not takes_arguments.exists() {
+        var started = answer_of_a_start(folder)
+        fallback started
+        if release != started {
+            fail(
+                folder,
+                "a release build and a --hot-reload start answer differently\n  release:    {release}\n  started:    {started}",
+            )
+            return
+        }
+    }
+    passed = passed + 1
+}
+
+# ../README.md#the-same-answers-in-both-builds
+func answer_of_a_start(folder: String): String? {
+    var copy = copy_of(folder)
+    fallback copy
+    var project = project_in(copy)
+    var last_build = folder_at("{project}/.spite")
+    if last_build.exists() {
+        crash last_build.remove_all()
+    }
+    var flags = optional_text(folder, "flags.txt")
+    var no_arguments = List<String>()
+    var compiling = compiling_in(copy, "{flags} --hot-reload")
+    var input = "<nul"
+    var input_file = file_at("{folder}/input.txt")
+    if input_file.exists() {
+        var working = absolute_working()
+        var windows_folder = folder.replace("/", "\\")
+        input = "<\"{working}\\{windows_folder}\\input.txt\""
+    }
+    var running = Process("{compiling} {flags} --hot-reload {input} 2>&1", no_arguments)
+    var answered = running.run()
+    crash answered
+    var printed = running.read_output_as_string()
+    crash printed
+    stop_the_compile_server(copy)
+    var moved = in_the_folder(printed, copy, folder)
+    var whole_output = cleaned(moved)
+    var output = without_the_fixes(whole_output, folder)
+    return "{_ran_mark} {answered}, printed:\n{output}"
+}
+
+# ../README.md#the-same-answers-in-both-builds
+func without_the_fixes(printed: String, folder: String): String {
+    var lines = printed.split("\n")
+    var kept = List<String>()
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var is_a_fix = line.starts_with(folder) and line.contains(": fixed: ")
+        var is_progress = line.starts_with("spite --hot-reload: ") and line.ends_with(" s)")
+        if not is_a_fix and not is_progress and not line.starts_with("formatted ") {
+            kept.append(line)
+        }
+        index = index + 1
+    }
+    return kept.join("\n")
+}
+
+# ../README.md#the-same-answers-in-both-builds
+func stop_the_compile_server(copy: String) {
+    var directory = folder_at(copy)
+    var name = directory.folder_name
+    var project = project_in(copy)
+    var port_file = file_at("{project}/.spite/build/{name}.compile_server")
+    fallback port_file.exists()
+    var told = port_file.read_as_string()
+    fallback told
+    var parts = told.trim().split(" ")
+    fallback parts.count() == 2
+    var id = parts[1]
+    var stop_file = file_at("{project}/.spite/build/{name}.compile_server_stop_{id}")
+    fallback stop_file.write_string(id)
+    var port_text = parts[0]
+    var port: Integer? = port_text
+    fallback port
+    var socket = Tcp.Client()
+    if socket.connect_locally(port) and socket.write_line("stop") {
+        socket.close()
+    }
+}
+
+# ../README.md#the-same-answers-in-both-builds
+func answer_of_a_build(folder: String, added: String): String? {
+    var copy = copy_of(folder)
+    fallback copy
+    var flags = optional_text(folder, "flags.txt")
+    var no_arguments = List<String>()
+    var compiling = compiling_in(copy, "{flags}{added}")
+    var compile = Process("{compiling} {flags}{added} --build 2>&1 1>nul", no_arguments)
+    var compiled = compile.run()
+    if compiled != 0 {
+        var compile_output = compile.read_output_as_string()
+        crash compile_output
+        var moved_errors = in_the_folder(compile_output, copy, folder)
+        var errors = cleaned(moved_errors)
+        return "it did not compile (exit code {compiled}): {errors}"
+    }
+    var executable = executable_of(copy)
+    var input = "<nul"
+    var input_file = file_at("{folder}/input.txt")
+    if input_file.exists() {
+        input = "<{folder}/input.txt"
+    }
+    var program_arguments = optional_text(folder, "arguments.txt")
+    var running = Process("{executable} {program_arguments} {input} 2>&1", no_arguments)
+    var answered = running.run()
+    crash answered
+    var printed = running.read_output_as_string()
+    crash printed
+    var moved = in_the_folder(printed, copy, folder)
+    var output = cleaned(moved)
+    return "{_ran_mark} {answered}, printed:\n{output}"
+}
+
+# ../README.md#the-same-answers-in-both-builds
+func refused_in_both_builds(folder: String) {
+    var release = refusal_of_a_build(folder, "")
+    fallback release
+    var development = refusal_of_a_build(folder, " --hot-reload")
+    fallback development
+    if release != development {
+        fail(
+            folder,
+            "a release build and a --hot-reload build refuse differently\n  release:    {release}\n  hot reload: {development}",
+        )
+        return
+    }
+    passed = passed + 1
+}
+
+func refusal_of_a_build(folder: String, added: String): String? {
+    var copy = copy_of(folder)
+    fallback copy
+    var flags = built_only(folder)
+    var no_arguments = List<String>()
+    var compiling = compiling_in(copy, "{flags}{added}")
+    var compile = Process("{compiling} {flags}{added} 2>&1 1>nul", no_arguments)
+    var compiled = compile.run()
+    var output = compile.read_output_as_string()
+    crash output
+    var moved = in_the_folder(output, copy, folder)
+    var printed = cleaned(moved)
+    var errors = without_formatting(printed)
+    return "exit code {compiled}, printed:\n{errors}"
+}
+
+# ../README.md#the-suite-on-linux
+func start_the_linux_folder() {
+    var last = folder_at(linux_folder)
+    if last.exists() {
+        crash last.remove_all()
+    }
+    make_a_folder(linux_folder)
+    make_a_folder("{linux_folder}/tests")
+}
+
+func only_tests(named: List<String>): List<String> {
+    var tests = List<String>()
+    var index = 0
+    while index < named.count() {
+        var folder = named[index]
+        if folder.starts_with("tests/") {
+            tests.append(folder)
+        }
+        index = index + 1
+    }
+    return tests
+}
+
+# ../README.md#the-suite-on-linux
+func build_for_linux(folder: String) {
+    var wanted = expected_text(folder, "expected_exit_code.txt")
+    fallback wanted
+    var system = optional_text(folder, "runs_on.txt")
+    if not system.is_empty() and system != "linux" {
+        console.print("{_refused_mark} {folder}: it runs on {system} only (runs_on.txt)")
+        return
+    }
+    var copy = copy_of(folder)
+    fallback copy
+    var written_flags = optional_text(folder, "flags.txt")
+    var without_target = written_flags.replace("--target-operating-system=linux", "")
+    var flags = "{without_target} --target-operating-system=linux"
+    var no_arguments = List<String>()
+    var compiling = compiling_in(copy, flags)
+    var compile = Process("{compiling} {flags} --build 2>&1 1>nul", no_arguments)
+    var compiled = compile.run()
+    var output = compile.read_output_as_string()
+    crash output
+    if compiled != 0 {
+        var errors = in_the_folder(output, copy, folder)
+        var refusal = linux_refusal(errors)
+        if refusal {
+            console.print("{_refused_mark} {folder}: {refusal}")
+            return
+        }
+        fail(folder, "it did not compile for Linux: {errors}")
+        return
+    }
+    var shipped = "{linux_folder}/{folder}"
+    fallback mirrored(folder, shipped)
+    fallback build_moved_back(copy, shipped)
+    var working = absolute_working()
+    var forward_working = working.replace("\\", "/")
+    var windows_copy = copy.replace("/", "\\")
+    var built_in = file_at("{shipped}/built_in.txt")
+    crash built_in.write_string("{forward_working}/{copy}\n{working}\\{windows_copy}\n{copy}\n")
+    passed = passed + 1
+}
+
+# ../README.md#the-suite-on-linux
+func linux_refusal(errors: String): String? {
+    var lines = errors.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var refuses = line.contains("_built_for_linux") or line.contains("a Linux build")
+        if refuses or line.contains("for another system than this compiler's") {
+            return line.trim()
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# ../README.md#a-program-for-another-system-is-built-and-not-run
+func runs_elsewhere(folder: String): Boolean {
+    var system_file = file_at("{folder}/runs_on.txt")
+    fallback system_file.exists()
+    var system = optional_text(folder, "runs_on.txt")
+    return system != build.target_operating_system
+}
+
+func built_for_another_system(folder: String, executable: String) {
+    var forward = executable.replace("\\", "/")
+    var built = file_at(forward)
+    if not built.exists() {
+        fail(folder, "it was built for another system, and {executable} is not there")
+        return
+    }
+    passed = passed + 1
+}
+
+func builds_the_same_elsewhere(folder: String, copy: String, flags: String): Boolean {
+    var asked = file_at("{folder}/same_bytes_in_another_folder.txt")
+    if not asked.exists() {
+        return true
+    }
+    var directory = folder_at(folder)
+    var name = directory.folder_name
+    var elsewhere = "{elsewhere_folder}/{name}"
+    fallback mirrored(folder, elsewhere)
+    var no_arguments = List<String>()
+    var compiling = compiling_in(elsewhere, flags)
+    var compile = Process("{compiling} {flags} --build 2>&1 1>nul", no_arguments)
+    var compiled = compile.run()
+    if compiled != 0 {
+        var output = compile.read_output_as_string()
+        crash output
+        fail(folder, "it did not compile in {elsewhere}: {output}")
+        return false
+    }
+    var extensions = List<String>()
+    extensions.append("exe")
+    extensions.append("crashes")
+    extensions.append("functions")
+    var index = 0
+    while index < extensions.count() {
+        var extension = extensions[index]
+        var built_name = "{name}.{extension}"
+        fallback same_bytes(folder, copy, elsewhere, built_name)
+        index = index + 1
+    }
+    return true
+}
+
+func same_bytes(folder: String, copy: String, elsewhere: String, built_name: String): Boolean {
+    var copy_project = project_in(copy)
+    var elsewhere_project = project_in(elsewhere)
+    var windows_copy = copy_project.replace("/", "\\")
+    var windows_elsewhere = elsewhere_project.replace("/", "\\")
+    var first = "{windows_copy}\\.spite\\build\\{built_name}"
+    var second = "{windows_elsewhere}\\.spite\\build\\{built_name}"
+    var no_arguments = List<String>()
+    var comparing = Process("fc /b \"{first}\" \"{second}\" >nul 2>&1", no_arguments)
+    var compared = comparing.run()
+    if compared == 0 {
+        return true
+    }
+    fail(
+        folder,
+        "its {built_name} built in {copy} and in {elsewhere} differ, and a build must not depend on its folder",
+    )
+    return false
+}
+
+func source_is_unchanged(folder: String, copy: String): Boolean {
+    var asked = file_at("{folder}/source_unchanged.txt")
+    if not asked.exists() {
+        return true
+    }
+    var entry = entry_of(folder)
+    var written = optional_text(folder, entry)
+    var compiled = optional_text(copy, entry)
+    if written == compiled {
+        return true
+    }
+    fail(folder, "compiling it changed its source, and it must not")
+    return false
+}
+
+func compiling_in(copy: String, flags: String): String {
+    var working = absolute_working()
+    var project = project_in(copy)
+    var windows_copy = project.replace("/", "\\")
+    var windows_compiler = compiler.replace("/", "\\")
+    var library_given = library_flag(working, flags)
+    var release_given = release_flag(flags)
+    var cache_given = cache_flag(copy, flags)
+    var checks_every_function = every_function_checked(copy)
+    return "{checks_every_function}cd /d \"{working}\\{windows_copy}\" && \"{working}\\{windows_compiler}\"{library_given}{release_given}{cache_given}"
+}
+
+# ../README.md#a-rule-is-checked-in-every-function
+func every_function_checked(copy: String): String {
+    var is_a_rule = copy.starts_with("{copies_folder}_conformance/")
+    var is_a_page = copy.starts_with("{documentation.programs_folder}/")
+    if is_a_rule or is_a_page {
+        return "set \"SPITE_CHECKS_EVERY_FUNCTION=true\" && "
+    }
+    return ""
+}
+
+# ../README.md#one-cache-for-every-test
+func cache_flag(copy: String, flags: String): String {
+    fallback not flags.contains("--cache-path")
+    var shared = shared_cache_of(copy)
+    fallback not shared.is_empty()
+    return " \"--cache-path={shared}\""
+}
+
+# ../README.md#one-cache-for-every-test
+func shared_cache_of(folder: String): String {
+    var place = folder.replace("\\", "/")
+    var segments = place.split("/")
+    var name = segments.last()
+    crash name
+    fallback not cache_tests.contains(name)
+    var working = absolute_working()
+    var forward = working.replace("\\", "/")
+    return "{forward}/{cache_folder}"
+}
+
+# ../README.md#which-build-a-test-is
+func release_flag(flags: String): String {
+    var development_flags = ["--development", "--hot-reload", "--repl", "--release"]
+    var index = 0
+    while index < development_flags.count() {
+        var flag = development_flags[index]
+        fallback not flags.contains(flag)
+        index = index + 1
+    }
+    return " --release"
+}
+
+func library_flag(working: String, flags: String): String {
+    fallback not flags.contains("--standard-library-path")
+    var forward = working.replace("\\", "/")
+    return " \"--standard-library-path={forward}/{library}\""
+}
+
+# ../README.md#a-program-beside-its-spite-folder
+func project_in(place: String): String {
+    var directory = folder_at(place)
+    var name = directory.folder_name
+    var nested = file_at("{place}/{name}/{name}.spite")
+    if nested.exists() {
+        return "{place}/{name}"
+    }
+    return place
+}
+
+# ../README.md#a-program-beside-its-spite-folder
+func entry_of(folder: String): String {
+    var directory = folder_at(folder)
+    var name = directory.folder_name
+    var project = project_in(folder)
+    if project == folder {
+        return "{name}.spite"
+    }
+    return "{name}/{name}.spite"
+}
+
+# ../README.md#a-test-that-compiles-a-program
+func compiler_under_test(): String {
+    var working = absolute_working()
+    return "{working}\\{compiler}"
+}
+
+func absolute_working(): String {
+    var working = program.working_directory()
+    crash working
+    return working
+}
+
+func optional_text(folder: String, name: String): String {
+    var file = file_at("{folder}/{name}")
+    var text = file.read_as_string()
+    fallback text
+    return cleaned(text)
+}
+
+func run_conformance(folder: String) {
+    var wanted = expected_text(folder, "expected_errors.txt")
+    fallback wanted
+    var copy = copy_of(folder)
+    fallback copy
+    var flags = built_only(folder)
+    var no_arguments = List<String>()
+    var compiling = compiling_in(copy, flags)
+    var compile = Process("{compiling} {flags} 2>&1 1>nul", no_arguments)
+    var compiled = compile.run()
+    var only_formats = only_formatting(wanted)
+    if compiled == 0 and not only_formats {
+        fail(folder, "it compiled, and it must fail")
+        return
+    }
+    var output = compile.read_output_as_string()
+    crash output
+    var moved = in_the_folder(output, copy, folder)
+    var errors = cleaned(moved)
+    if not wanted.starts_with("formatted ") {
+        errors = without_formatting(errors)
+    }
+    if not matches(errors, wanted) {
+        fail(folder, "the errors differ\n  expected: {wanted}\n  got:      {errors}")
+        return
+    }
+    if only_formats {
+        check_formatted_once(folder, copy, flags)
+        return
+    }
+    fallback fixed_source_checks_clean(folder, copy, flags, errors)
+    passed = passed + 1
+}
+
+# ../README.md#a-fixed-program-is-compiled-again
+func fixed_source_checks_clean(folder: String, copy: String, flags: String, first: String): Boolean {
+    if not first.contains(": fixed: ") {
+        return true
+    }
+    var no_arguments = List<String>()
+    var compiling = compiling_in(copy, flags)
+    var again = Process("{compiling} {flags} 2>&1 1>nul", no_arguments)
+    var compiled = again.run()
+    crash compiled
+    var output = again.read_output_as_string()
+    crash output
+    var moved = in_the_folder(output, copy, folder)
+    var printed = cleaned(moved)
+    var second = without_formatting(printed)
+    var refused_before = mistakes_of(first)
+    var lines = second.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var mistake = without_digits(line)
+        var is_new = not line.is_empty() and not refused_before.contains(mistake)
+        if line.contains(": fixed: ") or is_new {
+            fail(folder, "its fixed source, compiled again, was not taken as it is: {second}")
+            return false
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func mistakes_of(printed: String): List<String> {
+    var mistakes = List<String>()
+    var lines = printed.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var mistake = without_digits(line)
+        if not line.contains(": fixed: ") {
+            mistakes.append(mistake)
+        }
+        index = index + 1
+    }
+    return mistakes
+}
+
+# ../README.md#a-fixed-program-is-compiled-again
+func without_digits(line: String): String {
+    var digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    var bare = line
+    var index = 0
+    while index < digits.count() {
+        var digit = digits[index]
+        bare = bare.replace(digit, "")
+        index = index + 1
+    }
+    return bare
+}
+
+func built_only(folder: String): String {
+    var flags = optional_text(folder, "flags.txt")
+    if flags.contains("--check") or flags.contains("--build") {
+        return flags
+    }
+    return "{flags} --build"
+}
+
+func check_formatted_once(folder: String, copy: String, flags: String) {
+    var no_arguments = List<String>()
+    var compiling = compiling_in(copy, flags)
+    var again = Process("{compiling} {flags} 2>&1 1>nul", no_arguments)
+    var compiled = again.run()
+    var output = again.read_output_as_string()
+    crash output
+    var moved = in_the_folder(output, copy, folder)
+    var printed = cleaned(moved)
+    if compiled != 0 or not printed.is_empty() {
+        fail(folder, "compiling the formatted program again did not pass silently: {printed}")
+        return
+    }
+    fallback source_is_as_expected(folder, copy)
+    passed = passed + 1
+}
+
+func source_is_as_expected(folder: String, copy: String): Boolean {
+    var entry = entry_of(folder)
+    var entry_is_right = source_matches(folder, copy, entry, "expected_source.txt")
+    fallback entry_is_right
+    var others = optional_text(folder, "expected_other_sources.txt")
+    var paths = others.split("\n")
+    var index = 0
+    while index < paths.count() {
+        var path = paths[index]
+        var right = true
+        if not path.is_empty() {
+            right = source_matches(folder, copy, path, "{path}.expected")
+        }
+        fallback right
+        index = index + 1
+    }
+    return true
+}
+
+func source_matches(folder: String, copy: String, written_name: String, expected_name: String): Boolean {
+    var asked = file_at("{folder}/{expected_name}")
+    if not asked.exists() {
+        return true
+    }
+    var wanted = exact_text(folder, expected_name)
+    var written = exact_text(copy, written_name)
+    if written == wanted {
+        return true
+    }
+    fail(folder, "the formatted {written_name} differs\n  expected: {wanted}\n  got:      {written}")
+    return false
+}
+
+func exact_text(folder: String, name: String): String {
+    var file = file_at("{folder}/{name}")
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
+
+func only_formatting(wanted: String): Boolean {
+    var lines = wanted.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        fallback line.starts_with("formatted ") or line.contains(": fixed: ")
+        index = index + 1
+    }
+    return true
+}
+
+func without_formatting(errors: String): String {
+    var lines = errors.split("\n")
+    var kept = List<String>()
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if not line.starts_with("formatted ") and not line.starts_with("fetched ") {
+            kept.append(line)
+        }
+        index = index + 1
+    }
+    return kept.join("\n")
+}
+
+func copy_of(folder: String): String? {
+    var directory = folder_at(folder)
+    var name = directory.folder_name
+    var copies = copies_folder
+    if folder.starts_with("conformance/") {
+        copies = "{copies_folder}_conformance"
+    }
+    var copy = "{copies}/{name}"
+    fallback mirrored(folder, copy)
+    return copy
+}
+
+func mirrored(folder: String, copy: String): Boolean {
+    var last_copy = folder_at(copy)
+    if last_copy.exists() and not last_copy.remove_all() {
+        fail(folder, "its copy from the last run, {copy}, could not be removed, and every run copies it fresh")
+        return false
+    }
+    var windows_folder = folder.replace("/", "\\")
+    var windows_copy = copy.replace("/", "\\")
+    var no_arguments = List<String>()
+    var copying = Process(
+        "robocopy {windows_folder} {windows_copy} /E /XD .spite /NFL /NDL /NJH /NJS /NP 2>&1",
+        no_arguments,
+    )
+    var copied = copying.run()
+    crash copied
+    if copied >= 8 {
+        var output = copying.read_output_as_string()
+        crash output
+        fail(
+            folder,
+            "it could not be copied into {copy}, which the compiler formats instead of the checked-in files: {output}",
+        )
+        return false
+    }
+    return true
+}
+
+func build_moved_back(copy: String, folder: String): Boolean {
+    var copy_project = project_in(copy)
+    var folder_project = project_in(folder)
+    var windows_copy = copy_project.replace("/", "\\")
+    var windows_folder = folder_project.replace("/", "\\")
+    var no_arguments = List<String>()
+    var moving = Process(
+        "robocopy {windows_copy}\\.spite\\build {windows_folder}\\.spite\\build /MIR /NFL /NDL /NJH /NJS /NP 2>&1",
+        no_arguments,
+    )
+    var moved = moving.run()
+    crash moved
+    if moved >= 8 {
+        var output = moving.read_output_as_string()
+        crash output
+        fail(folder, "its build could not be copied back from {copy}: {output}")
+        return false
+    }
+    return true
+}
+
+func in_the_folder(output: String, copy: String, folder: String): String {
+    var windows_copy = copy.replace("/", "\\")
+    var windows_folder = folder.replace("/", "\\")
+    var working = absolute_working()
+    var forward_working = working.replace("\\", "/")
+    var absolute = output.replace("{working}\\{windows_copy}", folder)
+    var absolute_forward = absolute.replace("{forward_working}/{copy}", folder)
+    var forward = absolute_forward.replace(copy, folder)
+    return forward.replace(windows_copy, windows_folder)
+}
+
+func expected_text(folder: String, name: String): String? {
+    var file = file_at("{folder}/{name}")
+    var text = file.read_as_string()
+    if not text {
+        fail(folder, "it has no {name}")
+        return null
+    }
+    return cleaned(text)
+}
+
+func executable_of(folder: String): String {
+    var directory = folder_at(folder)
+    var name = directory.folder_name
+    var project = project_in(folder)
+    var windows_folder = project.replace("/", "\\")
+    var ending = ""
+    if built_for(folder) == "windows" {
+        ending = ".exe"
+    }
+    return "{windows_folder}\\.spite\\build\\{name}{ending}"
+}
+
+# ../README.md#the-suite-on-linux
+func built_for(folder: String): String {
+    var system_file = file_at("{folder}/runs_on.txt")
+    if not system_file.exists() {
+        return build.target_operating_system
+    }
+    return optional_text(folder, "runs_on.txt")
+}
+
+func matches(got: String, wanted: String): Boolean {
+    var got_lines = got.split("\n")
+    var wanted_lines = wanted.split("\n")
+    fallback got_lines.count() == wanted_lines.count()
+    var index = 0
+    while index < wanted_lines.count() {
+        var wanted_line = wanted_lines[index]
+        var got_line = got_lines[index]
+        crash got_line
+        fallback line_matches(got_line, wanted_line)
+        index = index + 1
+    }
+    return true
+}
+
+func line_matches(got: String, wanted: String): Boolean {
+    if not wanted.contains("...") {
+        return got == wanted
+    }
+    var pieces = wanted.split("...")
+    var first = pieces[0]
+    crash first
+    fallback got.starts_with(first)
+    var at = first.length()
+    var index = 1
+    while index < pieces.count() {
+        var piece = pieces[index]
+        var got_length = got.length()
+        var rest = got.slice(at, got_length)
+        crash rest
+        var found = rest.index_of(piece)
+        if index == pieces.count() - 1 {
+            return rest.ends_with(piece)
+        }
+        fallback found
+        at = at + found + piece.length()
+        index = index + 1
+    }
+    return true
+}
+
+func cleaned(text: String): String {
+    var without_returns = text.replace("\r", "")
+    var without_the_port = without_the_listening_line(without_returns)
+    return without_the_port.trim()
+}
+
+# ../README.md#which-build-a-test-is
+func without_the_listening_line(text: String): String {
+    if not text.contains(_listening_mark) {
+        return text
+    }
+    var lines = text.split("\n")
+    var kept = List<String>()
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if not line.starts_with(_listening_mark) {
+            kept.append(line)
+        }
+        index = index + 1
+    }
+    return kept.join("\n")
+}
+
+func fail(folder: String, why: String) {
+    failed_folders.append(folder)
+    console.print("FAILED {folder}: {why}")
+    failed = failed + 1
+}
+
+func current_process_identifier(): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["current_process_identifier"])
+    return call.call()
+}

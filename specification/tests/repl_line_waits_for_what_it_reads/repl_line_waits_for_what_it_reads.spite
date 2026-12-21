@@ -1,0 +1,59 @@
+var console = Console()
+var program = Program()
+
+var client = Tcp.Client()
+var snapshot: String? = null
+var missing: String? = null
+
+var _port = 47361
+var _pauses = 4
+
+func ReplLineWaitsForWhatItReads() {
+    crash client.connect_locally(_port)
+    ask("1 + 1")
+    crash client.write_line("snapshot_size() * 2")
+    wait_a_little()
+    console.print("the constructor sets snapshot")
+    snapshot = "ready"
+    wait_a_little()
+    show_the_answer()
+    crash client.write_line("missing_size()")
+    crash client.write_line("show_the_last_answer()")
+    console.print("the constructor returns")
+}
+
+func snapshot_size(): Integer {
+    crash snapshot
+    return snapshot.length()
+}
+
+func missing_size(): Integer {
+    crash missing
+    return missing.length()
+}
+
+func show_the_last_answer() {
+    show_the_answer()
+    program.exit(0)
+}
+
+func ask(line: String) {
+    crash client.write_line(line)
+    wait_a_little()
+    show_the_answer()
+}
+
+func show_the_answer() {
+    var answer = client.read_line()
+    crash answer
+    console.print(answer)
+}
+
+func wait_a_little() {
+    var waited = Duration(50, 'milliseconds')
+    var count = 0
+    while count < _pauses {
+        program.sleep(waited)
+        count = count + 1
+    }
+}

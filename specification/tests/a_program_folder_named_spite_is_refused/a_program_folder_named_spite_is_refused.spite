@@ -1,0 +1,53 @@
+var console = Console()
+var program = Program()
+
+var outer = ".spite/reserved"
+var folder = ".spite/reserved/spite"
+
+func AProgramFolderNamedSpiteIsRefused() {
+    remove_the_old_copy()
+    make_a_folder(".spite")
+    make_a_folder(".spite/reserved")
+    make_a_folder(folder)
+    write_a_file(
+        "{folder}/spite.spite",
+        "var console = Console()\n\nfunc Spite() \{\n    console.print(\"spite\")\n}\n",
+    )
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var arguments = ["--check", "--release"]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = folder
+    checking.keeps_errors_apart = true
+    var code = checking.run()
+    crash code
+    var output = checking.read_errors_as_string()
+    crash output
+    console.print("exit code", code)
+    var refused = output.contains("'spite' is reserved for the built-in Spite class: name the folder something else")
+    console.print("refused", refused)
+    remove_the_old_copy()
+}
+
+func remove_the_old_copy() {
+    var old_path: Path? = outer
+    crash old_path
+    var old = Directory(old_path)
+    fallback old.exists()
+    crash old.remove_all()
+}
+
+func make_a_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func write_a_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

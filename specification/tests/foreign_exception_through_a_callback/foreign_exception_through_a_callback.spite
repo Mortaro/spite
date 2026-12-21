@@ -1,0 +1,33 @@
+var console = Console()
+
+var fixture = DynamicLibrary()
+
+func ForeignExceptionThroughACallback() {
+    var fixture_opened = fixture.load_file("tests/foreign_exception_through_a_callback/fixture.dll")
+    crash fixture_opened
+    fixture.declarations["throwing"] = DynamicLibrary.FunctionDeclaration(
+        "throw_now",
+        [DynamicLibrary.Argument("count", Integer)],
+        Nothing,
+    )
+    fixture.declarations["call_and_catch"] = DynamicLibrary.FunctionDeclaration(
+        "call_and_catch",
+        [DynamicLibrary.Argument("callback", Function<Integer, Nothing>)],
+        Integer,
+    )
+    console.print("before the throw")
+    var answer = call_and_catch(throwing)
+    console.print("never printed", answer)
+}
+
+func throwing(count: Integer) {
+    var call = DynamicLibrary.Call(fixture.declarations["throwing"])
+    call.arguments["count"] = count
+    call.call()
+}
+
+func call_and_catch(callback: Function<Integer, Nothing>): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["call_and_catch"])
+    call.arguments["callback"] = callback
+    return call.call()
+}

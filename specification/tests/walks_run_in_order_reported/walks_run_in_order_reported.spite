@@ -1,0 +1,62 @@
+var console = Console()
+var build = Build()
+
+var tally = List<Integer>()
+
+var _particle_count = 3000
+var _rounds = 400
+
+func WalksRunInOrderReported() {
+    var particles = List<Particle>()
+    var index = 0
+    while index < _particle_count {
+        var made = Particle(index)
+        particles.append(made)
+        index = index + 1
+    }
+    var energies = particles.map(tallied)
+    var total = energies.sum()
+    particles.each(settle)
+    var settled = particles.sum_energy()
+    var tallied_count = tally.count()
+    console.print("map:", total, "each:", settled, "tallied:", tallied_count)
+    print_report()
+}
+
+func tallied(particle: Particle): Integer {
+    var total = 0
+    var step = 0
+    while step < _rounds {
+        total = total + (particle.seed + step) % 7
+        step = step + 1
+    }
+    tally.append(total)
+    return total
+}
+
+func settle(particle: Particle) {
+    var step = 0
+    while step < _rounds {
+        particle.energy = particle.energy + (particle.seed + step) % 5
+        step = step + 1
+    }
+    fallback particle.energy > 0
+    particle.energy = particle.energy + 1
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        var is_ours = line.starts_with("- [") and line.contains("walks_run_in_order_reported.spite")
+        if is_ours and line.contains("runs in order") {
+            console.print(line)
+        }
+        index = index + 1
+    }
+}

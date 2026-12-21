@@ -1,0 +1,24 @@
+var console = Console()
+var adder = Adder()
+
+var fixture = DynamicLibrary()
+var adding = ForeignCallback(adder.add_one, 'no_context')
+
+func ForeignFaultUnderAFunctionEndingInAStop() {
+    var fixture_opened = fixture.load_file("tests/foreign_fault_under_a_function_ending_in_a_stop/fixture.dll")
+    crash fixture_opened
+    fixture.declarations["call_back_guarded"] = DynamicLibrary.FunctionDeclaration(
+        "call_back_guarded",
+        [DynamicLibrary.Argument("callback", Long)],
+        Integer,
+    )
+    console.print("before the fault")
+    var answer = call_back_guarded(adding.address)
+    console.print("never printed", answer)
+}
+
+func call_back_guarded(callback: Long): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["call_back_guarded"])
+    call.arguments["callback"] = callback
+    return call.call()
+}

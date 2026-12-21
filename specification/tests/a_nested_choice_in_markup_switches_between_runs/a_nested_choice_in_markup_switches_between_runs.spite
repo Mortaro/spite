@@ -1,0 +1,61 @@
+var console = Console()
+
+func ANestedChoiceInMarkupSwitchesBetweenRuns() {
+    var shelf = Shelf()
+    show(shelf)
+    shelf.disabled = true
+    show(shelf)
+    shelf.themed = true
+    show(shelf)
+    var themed_off = shelf.children[1]
+    crash themed_off
+    shelf.disabled = false
+    show(shelf)
+    var themed_on = shelf.children[1]
+    crash themed_on
+    shelf.count = 2
+    show(shelf)
+    var counted = shelf.children[1]
+    crash counted
+    console.print("kept in its branch:", counted === themed_on, "the other branch's dropped:", not themed_off.parent)
+    shelf.themed = false
+    show(shelf)
+    console.print("left its branch:", not themed_on.parent)
+    shelf.themed = true
+    var back = shelf.children[1]
+    crash back
+    console.print("back in its branch:", back.title, "a new object:", back !== themed_on)
+    var cup = Item()
+    cup.name = "cup"
+    shelf.held = cup
+    show(shelf)
+    cup.broken = true
+    show(shelf)
+    cup.name = "mug"
+    show(shelf)
+    shelf.held = null
+    show(shelf)
+    var picked = badge(true, false)
+    console.print(picked.title)
+    picked = badge(true, true)
+    console.print(picked.title)
+    picked = badge(false, true)
+    console.print(picked.title)
+}
+
+func show(shelf: Shelf) {
+    var shown = shelf.labels()
+    console.print(shown)
+}
+
+func badge(themed: Boolean, disabled: Boolean): Row {
+    if themed {
+        if disabled {
+            return <Row title="themed badge off" />
+        } else {
+            return <Row title="themed badge on" />
+        }
+    } else {
+        return <Row title="plain badge" />
+    }
+}

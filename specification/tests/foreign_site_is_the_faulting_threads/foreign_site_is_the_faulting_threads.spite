@@ -1,0 +1,46 @@
+var console = Console()
+var waiter = Waiter()
+
+var fixture = DynamicLibrary()
+var blocking = ForeignCallback(waiter.block, 'no_context')
+
+var _rounds = 400000000
+var _kept = 2
+
+func ForeignSiteIsTheFaultingThreads() {
+    var fixture_opened = fixture.load_file("tests/foreign_site_is_the_faulting_threads/fixture.dll")
+    crash fixture_opened
+    fixture.declarations["start_later"] = DynamicLibrary.FunctionDeclaration(
+        "start_later",
+        [DynamicLibrary.Argument("callback", Long)],
+        Nothing,
+    )
+    console.print("before the fault")
+    start_later(blocking.address)
+    var turned = turned_over()
+    var depth = descend(turned)
+    console.print(depth)
+}
+
+func turned_over(): Integer {
+    var sum = 0
+    var round = 0
+    while round < _rounds {
+        sum = (sum + round) % _kept
+        round = round + 1
+    }
+    return sum
+}
+
+func descend(depth: Integer): Integer {
+    if depth < 0 {
+        return -1
+    }
+    return descend(depth + 1) + 1
+}
+
+func start_later(callback: Long) {
+    var call = DynamicLibrary.Call(fixture.declarations["start_later"])
+    call.arguments["callback"] = callback
+    call.call()
+}

@@ -1,0 +1,89 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var panel = Panel()
+
+var _most_waits = 1200
+
+func Reader() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var first = lit_now()
+    console.print(first)
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    console.print("the compile server listens")
+    write_panel("\"goodbye\"")
+    var now = lit_after(first)
+    console.print(now)
+    panel.status = "set later"
+    var held = lit_now()
+    console.print(held)
+    write_panel("status")
+    var back = lit_after(now)
+    console.print(back)
+    var told = log_text()
+    var lines = told.split("\n")
+    lines.each(print_an_answer)
+}
+
+func lit_after(before: String): String {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    var now = lit_now()
+    while now == before and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        now = lit_now()
+        waited = waited + 1
+    }
+    return now
+}
+
+func lit_now(): String {
+    var lamp = panel.node.find_first_child(Lamp)
+    crash lamp
+    return lamp.lit
+}
+
+func print_an_answer(line: String) {
+    if line.starts_with("answered ") {
+        var parts = line.split(" in ")
+        var first_part = parts[0]
+        crash first_part
+        console.print(first_part)
+    }
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/reader.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func log_text(): String {
+    var file_path: Path? = beside("compile_server.log")
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
+
+func write_panel(answered: String) {
+    var file_path: Path? = "{build.program}/panel.spite"
+    crash file_path
+    var file = File(file_path)
+    var text = "var node = TreeNode(this)\nvar status = \"hello\"\n\nfunc Panel() \{\n    <Lamp lit=\{shown()} />\n}\n\nfunc shown(): String \{\n    return {answered}\n}\n"
+    var written = file.write_string(text)
+    if not written {
+        console.print("panel.spite could not be written")
+    }
+}

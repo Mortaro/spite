@@ -1,0 +1,100 @@
+var console = Console()
+
+var _seed: Long = 77
+var _picks = 4000
+
+func RandomPositions() {
+    distinct_indices_never_repeat()
+    order_is_a_permutation()
+    weighted_index_follows_the_weights()
+    picking_an_item()
+}
+
+func distinct_indices_never_repeat() {
+    var dice = Random(_seed)
+    var some = dice.distinct_indices(5, 20)
+    var all = dice.distinct_indices(9, 4)
+    var nothing_picked = dice.distinct_indices(0, 4)
+    var some_count = some.count()
+    var some_distinct = no_repeats(some)
+    var all_sorted = all.sort_by(itself)
+    var all_text = all_sorted.to_debug()
+    var none_count = nothing_picked.count()
+    console.print(
+        "5 of 20:",
+        some_count,
+        "no repeats:",
+        some_distinct,
+        "9 of 4 gives all of them:",
+        all_text,
+        "0 of 4:",
+        none_count,
+    )
+}
+
+func order_is_a_permutation() {
+    var dice = Random(_seed)
+    var shuffled = dice.order(10)
+    var sorted = shuffled.sort_by(itself)
+    var sorted_text = sorted.to_debug()
+    var empty = dice.order(0)
+    var empty_count = empty.count()
+    var again = Random(_seed)
+    var same = again.order(10)
+    console.print(
+        "order(10) sorted:",
+        sorted_text,
+        "order(0):",
+        empty_count,
+        "the same seed, the same order:",
+        shuffled == same,
+    )
+}
+
+func weighted_index_follows_the_weights() {
+    var dice = Random(_seed)
+    var weights = [1.0, 0.0, 3.0]
+    var counts = [0, 0, 0]
+    var picked = 0
+    while picked < _picks {
+        var place = dice.weighted_index(weights)
+        var held = counts[place]
+        crash held
+        counts[place] = held + 1
+        picked = picked + 1
+    }
+    var never = counts[1]
+    var light = counts[0]
+    var heavy = counts[2]
+    var ratio: Float = heavy
+    var light_amount: Float = light
+    ratio = ratio / light_amount
+    console.print("a weight of 0 is never picked:", never == 0, "3 against 1 is about 3:", ratio > 2.7 and ratio < 3.3)
+}
+
+func picking_an_item() {
+    var dice = Random(_seed)
+    var crates = ["wood", "iron", "gold"]
+    var last = crates.count() - 1
+    var place = dice.integer_between(0, last)
+    var crate = crates[place]
+    crash crate
+    var listed = crates.contains(crate)
+    console.print("a crate is picked from the list:", listed)
+}
+
+func no_repeats(positions: List<Integer>): Boolean {
+    var place = 0
+    while place < positions.count() {
+        var position = positions[place]
+        crash position
+        var found = positions.index_of(position)
+        fallback found == place
+        place = place + 1
+    }
+    return true
+}
+
+func itself(value: Integer): Integer {
+    return value
+}

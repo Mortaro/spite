@@ -1,0 +1,29 @@
+param([string]$compiler, [string]$library, [string]$folder)
+$build = Join-Path $folder '.spite\build'
+$portFile = Join-Path $build 'lasting.compile_server'
+$said = Join-Path $folder 'said.txt'
+$program = Join-Path $build 'lasting.exe'
+$line = '"' + $compiler + '" --hot-reload "--standard-library-path=' + $library + '"'
+$shell = Start-Process -FilePath 'cmd.exe' -ArgumentList @('/c', ('"' + $line + '"')) -WorkingDirectory $folder -WindowStyle Hidden -PassThru
+function Wait-For([scriptblock]$test) {
+    $waited = 0
+    while (-not (& $test) -and $waited -lt 1200) { Start-Sleep -Milliseconds 250; $waited++ }
+    return (& $test)
+}
+function Said() { if (Test-Path $said) { (Get-Content $said -Raw).Trim() } else { '' } }
+if (-not (Wait-For { Test-Path $portFile })) { 'the compile server never listened'; exit 0 }
+'the compile server listens'
+if (-not (Wait-For { (Said) -eq 'hello' })) { 'the program never said hello' }
+Get-CimInstance Win32_Process | Where-Object { $_.ParentProcessId -eq $shell.Id } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+Stop-Process -Id $shell.Id -Force -ErrorAction SilentlyContinue
+'the shell and the run are killed'
+Copy-Item (Join-Path $folder 'goodbye.txt') (Join-Path $folder 'greeter.spite') -Force
+if (Wait-For { (Said) -eq 'goodbye' }) { 'a body edit reloads: goodbye' } else { 'a body edit did not reload: ' + (Said) }
+Copy-Item (Join-Path $folder 'twice.txt') (Join-Path $folder 'greeter.spite') -Force
+if (Wait-For { (Said) -eq 'goodbye 2' }) { 'a new attribute reloads: goodbye 2' } else { 'a new attribute did not reload: ' + (Said) }
+$id = ((Get-Content $portFile -Raw -ErrorAction SilentlyContinue) -split ' ')[1]
+Get-Process -Name 'lasting' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program } | Stop-Process -Force
+'the program is stopped'
+$server = 'compile-server='
+$gone = Wait-For { -not (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'compile-server=' -and $_.CommandLine -match 'killed_shell' }) }
+if ($gone) { 'the compile server is gone' } else { 'the compile server still runs' }

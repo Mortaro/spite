@@ -1,0 +1,32 @@
+var console = Console()
+var hits = Hits()
+
+var fixture = DynamicLibrary()
+var counting = ForeignCallback(hits.hit, 'no_context')
+
+var _threads = 4
+var _calls = 5000
+
+func ForeignThreadsCallIntoASingleton() {
+    var fixture_opened = fixture.load_file("tests/foreign_threads_call_into_a_singleton/fixture.dll")
+    crash fixture_opened
+    fixture.declarations["hit_from_threads"] = DynamicLibrary.FunctionDeclaration(
+        "hit_from_threads",
+        [
+            DynamicLibrary.Argument("threads", Integer)
+            DynamicLibrary.Argument("calls", Integer)
+            DynamicLibrary.Argument("hit", Long)
+        ],
+        Nothing,
+    )
+    hit_from_threads(_threads, _calls, counting.address)
+    console.print("no call was lost:", hits.total)
+}
+
+func hit_from_threads(threads: Integer, calls: Integer, hit: Long) {
+    var call = DynamicLibrary.Call(fixture.declarations["hit_from_threads"])
+    call.arguments["threads"] = threads
+    call.arguments["calls"] = calls
+    call.arguments["hit"] = hit
+    call.call()
+}
