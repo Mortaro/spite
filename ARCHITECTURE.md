@@ -321,7 +321,7 @@ Every function of the program's own classes outside a generic class is built in 
 refuses only in what the program reaches (D4540, spite_compiler#872): the plan hands the builder its
 `UnreachedChecking` (`BuildPlan.unreached_checking()`), `EveryFunctionChecked` for `--check`, else
 `ReachedFunctionsChecked`, which builds none of them. Until #872 part 4 names the flag that asks a build for both, the
-spec runner sets `SPITE_CHECKS_EVERY_FUNCTION=true` for conformance and docs tests, which the plan reads
+spec runner sets `SPITE_CHECKS_EVERY_FUNCTION=true` for conformance and docs tests, which `command_line` reads
 ([DEVELOPMENT_BUILDS.md](DEVELOPMENT_BUILDS.md#a-test-asks-for-every-function-to-be-checked)). One that takes a member a walk hands it (as
 `check_the_unreached` says) is built per member walked, never on its own, and so is a wrapper, whose answer is its
 wrapped function's (`: wrapped.returns`): it is built per function it wraps. A build that checks them, inspectable or not
