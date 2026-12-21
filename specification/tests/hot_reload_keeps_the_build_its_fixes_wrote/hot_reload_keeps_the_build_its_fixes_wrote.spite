@@ -14,9 +14,9 @@ func HotReloadKeepsTheBuildItsFixesWrote() {
     make_a_folder(child)
     copy_a_text("quick.txt", "{child}/quick.spite")
     var here = program.working_directory()
-    crash here
+    crash here.class == String
     var named = program.environment("SPITE_COMPILER")
-    crash named
+    crash named.class == String
     compiler = named
     library = "{here}/../spite_standard_library"
     var built = "{child}/.spite/build"
@@ -48,11 +48,11 @@ func run_once(step: String) {
     running.working_directory = child_path
     running.with_errors = true
     var code = running.run()
-    crash code
+    crash code.class == Integer
     var printed = running.read_output_as_string()
-    crash printed
+    crash printed.class == String
     var ran = printed.contains("quick runs")
-    var said = read_a_text("{child}/.spite/build/quick.build_kept").trim()
+    var said = read_a_text("{child}/.spite/build/quick.build_kept").trimmed
     var forward = said.replace("\\", "/")
     var hidden = with_folders_hidden(forward)
     console.print("{step} printed: {ran}")
@@ -70,7 +70,7 @@ func with_its_folder_hidden(word: String): String {
         return word
     }
     var parts = word.split("/")
-    var name = parts.last()
+    var name = parts.last
     crash name
     return "<folder>/{name}"
 }
@@ -80,7 +80,7 @@ func is_absolute(word: String): Boolean {
         return true
     }
     var drive = word.index_of(":/")
-    fallback drive
+    fallback drive.class == Integer
     return drive == 1
 }
 
@@ -90,14 +90,14 @@ func stop_the_compile_server(folder: String) {
     var port_file = File(port_path)
     fallback port_file.exists()
     var told = port_file.read_as_string()
-    fallback told
-    var parts = told.trim().split(" ")
-    fallback parts.count() == 2
+    fallback told.class == String
+    var parts = told.trimmed.split(" ")
+    fallback parts.count == 2
     var id = parts[1]
     write_a_text("{folder}/quick.compile_server_stop_{id}", id)
     var port_text = parts[0]
     var port: Integer? = port_text
-    fallback port
+    fallback port.class == Integer
     var socket = Tcp.Client()
     if socket.connect_locally(port) and socket.write_line("stop") {
         socket.close()
@@ -114,7 +114,7 @@ func read_a_text(path: String): String {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    crash text
+    crash text.class == String
     return text
 }
 

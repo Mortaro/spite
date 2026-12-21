@@ -13,16 +13,16 @@ var _inside_weston = "d=$(mktemp -d); XDG_RUNTIME_DIR=$d weston --backend=headle
 
 func ALinuxBuildOpensAWaylandWindow() {
     var inside = program.environment(_marker)
-    if inside {
+    if inside.class == String {
         open_a_window()
         return
     }
     var path = program.executable_path()
-    crash path
+    crash path.class == String
     var weston = Process("/bin/sh", ["-c", _inside_weston, path])
     var code = weston.run()
     var output = weston.read_output_as_string()
-    crash output
+    crash output.class == String
     var trimmed = output.trim()
     console.print(trimmed)
     console.print("exit", code)

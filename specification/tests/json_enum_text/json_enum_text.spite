@@ -12,16 +12,22 @@ func JsonEnumText() {
     crash found
     marker.tag = found
     marker.color = 'blue'
-    var writer = JsonWriter<Marker>()
-    var written = writer.write(marker)
+    var written_json: Json = marker
+    var written = written_json.text
     console.print(written)
-    var reader = JsonReader<Marker>()
-    var read_back = reader.read(written)
+    var read_back: Marker? = null
+    var read_back_json = Json().parse(written)
+    if read_back_json.class == Json {
+        read_back = read_back_json
+    }
     crash read_back
     crash read_back.tag
     console.print(read_back.tag, read_back.color)
-    var unknown_reader = JsonReader<Marker>()
-    var unknown = unknown_reader.read("\{\"tag\":\"green\"}")
+    var unknown: Marker? = null
+    var unknown_json = Json().parse("\{\"tag\":\"green\"}")
+    if unknown_json.class == Json {
+        unknown = unknown_json
+    }
     if unknown {
         console.print("read a colour the enum does not have")
     } else {

@@ -19,11 +19,11 @@ func ProgramEdges() {
 
 func report_environment() {
     var value = program.environment("SPITE_PROGRAM_EDGES_LONG")
-    crash value
-    var length = value.length()
+    crash value.class == String
+    var length = value.length
     console.print("the child reads a variable of", length, "bytes")
     var missing = program.environment("SPITE_PROGRAM_EDGES_NOT_SET")
-    if missing {
+    if missing.class == String {
         console.print("a variable that is not set was read")
     } else {
         console.print("a variable that is not set is null")
@@ -32,14 +32,14 @@ func report_environment() {
 
 func where_it_runs() {
     var folder = program.working_directory()
-    crash folder
+    crash folder.class == String
     var source_path: Path? = "{folder}/tests/program_edges/program_edges/program_edges.spite"
     crash source_path
     var source = File(source_path)
     var found = source.exists()
     console.print("the working directory holds the test:", found)
     var executable = program.executable_path()
-    crash executable
+    crash executable.class == String
     var named = executable.ends_with("program_edges{executable_ending()}")
     console.print("the executable is program_edges.exe:", named)
 }
@@ -58,7 +58,7 @@ func counting() {
         "bytes at least the room",
         more_bytes >= _buffer_size,
     )
-    var size = room.count()
+    var size = room.filled_bytes
     console.print("the buffer holds:", size)
 }
 
@@ -74,7 +74,7 @@ func hold_a_buffer(): Buffer {
 
 func long_environment_value() {
     var executable = program.executable_path()
-    crash executable
+    crash executable.class == String
     var child = Process(executable, ["--role=child"])
     var letters = ""
     var length = 0
@@ -84,10 +84,10 @@ func long_environment_value() {
     }
     child.environment_variables["SPITE_PROGRAM_EDGES_LONG"] = letters
     var code = child.run()
-    crash code
+    crash code.class == Integer
     var output = child.read_output_as_string()
-    crash output
-    var trimmed = output.trim()
+    crash output.class == String
+    var trimmed = output.trimmed
     console.print("the child ended with", code)
     console.print(trimmed)
 }

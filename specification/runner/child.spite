@@ -93,7 +93,7 @@ func start(command: String): Boolean {
     var limits = zeroed(limit_size)
     limits.write_integer_little_endian_at(16, kills_on_close)
     set_information_job_object(job, extended_limits, limits, limit_size)
-    var line = command.to_buffer()
+    var line: Buffer = command
     var ending: Byte = 0
     line.append(ending)
     var startup = zeroed(startup_size)
@@ -114,7 +114,7 @@ func start(command: String): Boolean {
     fallback made != 0
     var made_process = information.read_long_little_endian_at(0)
     var made_thread = information.read_long_little_endian_at(8)
-    crash made_process and made_thread
+    crash made_process.class == Long and made_thread.class == Long
     process = made_process
     assign_process_to_job_object(job, process)
     resume_thread(made_thread)
@@ -149,7 +149,7 @@ func exit_code(): Integer {
     var read = exit_code_of_process(process, answer)
     crash read != 0
     var code = answer.read_integer_little_endian_at(0)
-    crash code
+    crash code.class == Integer
     return code
 }
 

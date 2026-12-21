@@ -7,34 +7,32 @@ func BinaryClassCrossesAsItsFingerprint() {
     wardrobe.worn.append(Look.Hair)
     wardrobe.worn.append(Look.Boots)
     wardrobe.buff = Look.Hair
-    var writer = BinaryWriter<Wardrobe>()
-    var bytes = writer.write(wardrobe)
-    var size = bytes.count()
+    var bytes: Buffer = wardrobe
+    var size = bytes.filled_bytes
     var first_worn = bytes.read_long_little_endian_at(1)
-    crash first_worn
+    crash first_worn.class == Long
     var is_hair = first_worn == Look.Hair.fingerprint
     console.print("bytes:", size, "the first worn is Hair's fingerprint:", is_hair)
-    var reader = BinaryReader<Wardrobe>()
-    var read = reader.read(bytes)
+    var read: Wardrobe? = bytes
     crash read
     read.worn.each(show)
     var buff_name = read.buff.name
     var no_favourite = not read.favourite
     console.print("buff", buff_name, "no favourite:", no_favourite)
-    var class_reader = BinaryReader<Class>()
     var unknown = Buffer()
     unknown.append_long_little_endian(_fingerprint_of_no_class)
-    var unknown_read = class_reader.read(unknown)
+    var unknown_read: Class? = unknown
     var unknown_fails = not unknown_read
     var library = Buffer()
     library.append_long_little_endian(String.fingerprint)
-    var library_read = class_reader.read(library)
+    var library_read: Class? = library
     var library_fails = not library_read
     console.print("an unknown fingerprint fails:", unknown_fails, "a library class fails:", library_fails)
 }
 
 func show(part: Class) {
     var made = part()
-    var shown = made.to_debug()
+    var shown_description = Console.Description()
+    var shown = shown_description.of(made)
     console.print("worn", shown)
 }

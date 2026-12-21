@@ -14,10 +14,10 @@ var _folder_length = 200
 func AnEntryPathPastTheWindowsLimitBuilds() {
     reset()
     var here = program.working_directory()
-    crash here
+    crash here.class == String
     var folder = deep_folder(here)
     var entry_path = "{here}/{folder}/{entry_name}.spite"
-    var is_long = entry_path.length() > _classic_limit
+    var is_long = entry_path.length > _classic_limit
     console.print("the entry path passes 260 characters:", is_long)
     write_file(
         "{folder}/{entry_name}.spite",
@@ -35,7 +35,7 @@ func AnEntryPathPastTheWindowsLimitBuilds() {
 
 func deep_folder(here: String): String {
     var padding = root
-    while here.length() + padding.length() + entry_name.length() < _folder_length {
+    while here.length + padding.length + entry_name.length < _folder_length {
         padding = "{padding}/deeper"
     }
     var folder = "{padding}/{entry_name}"
@@ -45,14 +45,14 @@ func deep_folder(here: String): String {
 
 func compile(folder: String): String {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler.class == String
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code
+    crash code.class == Integer
     var errors = process.read_errors_as_string()
-    crash errors
+    crash errors.class == String
     var refused = errors.contains("error:")
     var stopped = errors.contains("the program stopped")
     return "compile exit {code}, refused {refused}, stopped {stopped}"
@@ -66,12 +66,12 @@ func run_copy(here: String, copied: String): String {
     }
     var process = Process(runnable, no_arguments)
     var code = process.run()
-    if not code {
+    if code.class != Integer {
         return "the built program did not run"
     }
     var output = process.read_output_as_string()
-    crash output
-    return output.trim()
+    crash output.class == String
+    return output.trimmed
 }
 
 func copy_file(from: String, to: String) {
@@ -81,7 +81,7 @@ func copy_file(from: String, to: String) {
     crash to_path
     var source = File(from_path)
     var bytes = source.read_as_buffer()
-    if not bytes {
+    if bytes.class != Buffer {
         console.print("the built program could not be read")
         return
     }
@@ -111,7 +111,7 @@ func make_directories(path: String) {
     var parts = path.split("/")
     var made = List<String>()
     var index = 0
-    while index < parts.count() {
+    while index < parts.count {
         var part = parts[index]
         made.append(part)
         var joined = made.join("/")

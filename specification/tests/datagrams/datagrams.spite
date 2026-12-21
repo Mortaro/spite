@@ -13,7 +13,7 @@ func Datagrams() {
     var picked = client_port > 0
     console.print("server port: {server_port}, the client was given a port: {picked}")
     var ping_text = "ping"
-    var ping = ping_text.to_buffer()
+    var ping: Buffer = ping_text
     var server_address: IpAddress? = "127.0.0.1"
     crash server_address
     var sent = client.send_to(server_address, _server_port, ping)
@@ -25,7 +25,7 @@ func Datagrams() {
     var from_address = arrived.sender_address
     console.print("server got {arrived_bytes} from {from_address}")
     var pong_text = "pong!"
-    var pong = pong_text.to_buffer()
+    var pong: Buffer = pong_text
     var reply_port = arrived.sender_port
     var same_port = reply_port == client_port
     console.print("the datagram came from the client's port: {same_port}")
@@ -33,7 +33,7 @@ func Datagrams() {
     var answer = client.receive()
     crash answer
     var answer_buffer = answer.read_as_buffer()
-    var answer_count = answer_buffer.count()
+    var answer_count = answer_buffer.filled_bytes
     console.print("replied: {replied}, client got {answer_count} bytes")
     var empty = Buffer()
     var local_host: IpAddress? = "localhost"
@@ -42,7 +42,7 @@ func Datagrams() {
     var empty_arrived = server.receive()
     crash empty_arrived
     var empty_buffer = empty_arrived.read_as_buffer()
-    var empty_count = empty_buffer.count()
+    var empty_count = empty_buffer.filled_bytes
     console.print("an empty datagram arrives as {empty_count} bytes")
     var taken = Udp.Server()
     var twice = taken.open_locally(_server_port)
@@ -57,9 +57,9 @@ func Datagrams() {
 func joined(bytes: Buffer): String {
     var text = ""
     var index = 0
-    while index < bytes.count() {
+    while index < bytes.filled_bytes {
         var held = bytes[index]
-        crash held
+        crash held.class == Byte
         var value: Integer = held
         if index > 0 {
             text = "{text},"
