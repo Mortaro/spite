@@ -1404,6 +1404,7 @@ func read_a_negated_unary(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpr
 
 func read_a_negated_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
     var loops = Loops(state)
+    fallback not loops.read_a_negated_class_test(binary)
     if binary.operator == 'or' {
         read_the_negated_left(binary.left)
         note_the_facts_before_a_call(binary.right)
@@ -1664,6 +1665,7 @@ func read_a_fact(condition: Compiler.Expression?) {
 func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
     var operators = Operators(state.values.context, state.values)
     var loops = Loops(state)
+    fallback not loops.read_a_present_class_test(binary)
     if binary.operator == 'and' {
         read_a_fact(binary.left)
         note_the_facts_before_a_call(binary.right)
@@ -1681,8 +1683,7 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         read_a_bound_at_most(binary)
         return
     }
-    var counts = binary.operator == 'equal_equal' or binary.operator == 'greater_or_equal' or binary.operator == 'greater'
-    counts = counts or binary.operator == 'not_equal'
+    var counts = binary.operator == 'equal_equal' or binary.operator == 'greater_or_equal' or binary.operator == 'greater' or binary.operator == 'not_equal'
     if counts and Written.Reads().reads_a_count(binary.left) {
         crash binary.left
         read_a_count_fact(binary, binary.left)
@@ -1742,11 +1743,10 @@ func asks_presence(tested_written: Compiler.Expression, member: Model.Type): Boo
 
 # ../../../../spite_documentation/control_flow.md#presence-is-asked-with-the-class
 func tested_of_a_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
-    var left = binary.left
-    if Operators(state.values.context, state.values).reads_the_class_of_its_value(binary) and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return left.target
+    if Operators(state.values.context, state.values).reads_the_class_of_its_value(binary) and binary.left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return binary.left.target
     }
-    return class_tested_expression(left)
+    return class_tested_expression(binary.left)
 }
 
 # ../../../../spite_documentation/values_and_types.md#unions
