@@ -698,8 +698,9 @@ Since spite_compiler#872 part 1 (D4540), only `--check` builds the functions not
 other build refuses and fixes only what the program reaches. A conformance or docs test is about a rule, reached or
 not, and many of them also need what only a build finds (lowering, the proofs that run when the program is lowered),
 so the spec runner compiles them with `SPITE_CHECKS_EVERY_FUNCTION=true` in the environment. `command_line` reads it
-(`take_the_test_settings`) as the flag `checks_every_function`, and the plan then checks every function in that build
-too. It is a bridge for the tests alone: it lasts only until #872 part 4 names the flag that validates the whole
+(`take_the_test_settings`) once the plan is decided and sets the plan's `checks_every_function`, so every function is
+checked in that build too; it is no flag, since the flags hold what a program's `Build` may declare and a test's
+program declares no such setting. It is a bridge for the tests alone: it lasts only until #872 part 4 names the flag that validates the whole
 codebase, which then takes its place in the runner, and it is not documented for programs.
 
 ## 10. Steps
