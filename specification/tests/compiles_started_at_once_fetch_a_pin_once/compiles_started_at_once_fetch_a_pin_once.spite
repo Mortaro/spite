@@ -1,0 +1,110 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var root = ".spite/compiles_started_at_once_fetch_a_pin_once"
+
+func CompilesStartedAtOnceFetchAPinOnce() {
+    reset()
+    make_directory("{root}/repo")
+    make_directory("{root}/repo/kit")
+    write_file("{root}/repo/kit/widget.spite", "var size = 4\n")
+    git(["init", "--quiet"])
+    git(["add", "."])
+    git(["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "first"])
+    var commit = head()
+    make_directory("{root}/app")
+    var app = "var console = Console()\n\nfunc App() \{\n    load \"../repo@{commit}/kit\"\n    var widget = Widget()\n    console.print(widget.size)\n}\n"
+    write_file("{root}/app/app.spite", app)
+    var script = compiles_at_once()
+    write_file("{root}/app/compile.sh", script)
+    start_the_compiles()
+    var fetches = 0
+    var compiles = ["first", "second", "third"]
+    var index = 0
+    while index < compiles.count {
+        var name = compiles[index]
+        var printed = read_file("{root}/app/{name}.txt")
+        if printed.contains("fetched ../repo@{commit} into ") {
+            fetches = fetches + 1
+        }
+        var code = read_file("{root}/app/{name}_code.txt")
+        console.print(name, "compile exit", code.trimmed)
+        index = index + 1
+    }
+    console.print("fetched", fetches, "time")
+}
+
+func reset() {
+    var clean = Process("rm", ["-rf", root])
+    if build.target_operating_system == "windows" {
+        var windows_root = root.replace("/", "\\")
+        clean = Process("cmd", ["/c", "if exist {windows_root} rmdir /s /q {windows_root}"])
+    }
+    crash clean.run().class == Integer
+    make_directory(root)
+}
+
+func compiles_at_once(): String {
+    var lines = List<String>()
+    lines.append("unset GIT_DIR GIT_PREFIX GIT_WORK_TREE")
+    lines.append("cd \"$(dirname \"$0\")\" || exit 1")
+    lines.append("compile() \{ \"$SPITE_COMPILER\" --validate-unreached > \"$1.txt\" 2>&1; echo $? > \"$1_code.txt\"; }")
+    lines.append("compile first &")
+    lines.append("compile second &")
+    lines.append("compile third &")
+    lines.append("wait")
+    lines.append("")
+    return lines.join("\n")
+}
+
+func start_the_compiles() {
+    var here = program.working_directory()
+    crash here.class == String
+    var forward = "{here}/{root}".replace("\\", "/")
+    var both = Process("git", ["-c", "alias.together=!sh '{forward}/app/compile.sh'", "together"])
+    var code = both.run()
+    crash code.class == Integer
+    console.print("together", code)
+}
+
+func git(arguments: List<String>) {
+    var process = Process("git", arguments)
+    process.working_directory = "{root}/repo"
+    var code = process.run()
+    crash code.class == Integer
+    crash code == 0
+}
+
+func head(): String {
+    var process = Process("git", ["rev-parse", "--short=7", "HEAD"])
+    process.working_directory = "{root}/repo"
+    var code = process.run()
+    crash code.class == Integer
+    var output = process.read_output_as_string()
+    crash output.class == String
+    return output.trimmed
+}
+
+func read_file(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func make_directory(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    crash made.create()
+}
+
+func write_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
