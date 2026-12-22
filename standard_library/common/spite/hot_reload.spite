@@ -110,6 +110,7 @@ func reload_now(): String {
         _start_a_server_when_alone(executable)
     }
     if not answered and (quiet or _runs_alone()) {
+        _say_the_line_waits()
         answered = _waited_for_the_server(executable, address)
     }
     if not answered and quiet {
@@ -452,6 +453,14 @@ func _waits_for_the_server_now(): String {
     }
     _said_it_waits = true
     return last_answer
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func _say_the_line_waits() {
+    fallback quiet
+    var started_by_a_run = program.environment("SPITE_COMPILE_SERVER")
+    fallback started_by_a_run
+    console.error("spite: the compile server is still reading the program, so the line runs once it listens")
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-program-asks-the-compile-server-itself
