@@ -555,6 +555,14 @@ checks the whole program, so an error in another file that followed from the cha
 file's own (D5233, D5236). An error in a line typed into the REPL has that line as its place, not a file: it is
 told in that line's answer alone, never counted, kept or voided.
 
+### A waiting line is given every error
+
+A line typed or sent over the REPL's port waits for its own answer, and whoever sent it may never have read the
+console, so that answer has every error in full, those told before too: a bare `1 error, 1 from before: <place>` would
+leave out the words (`ToldErrors.a_line_waits`, asked of the session file before the compile, `QuickCall.a_line_waits`).
+An error first told to a line is told in full to the next save as well, since the console did not show it; `void:` and
+the count stay as they are.
+
 ## A failing answer never ends or restarts the server
 
 A compile stops at its first mistake outside a check and runs itself again for a fix it wrote (D1833), which starts the

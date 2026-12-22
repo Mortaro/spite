@@ -4,6 +4,7 @@ var error_mark = ": error: "
 var as_above = " (as above)"
 var told_keys = List<String>()
 var told_places = List<String>()
+var a_line_waits = false
 
 # ../../../documentation/hot_reload.md#a-reload-tells-which-errors-still-count
 func answer_lines(printed: List<String>, changed: List<String>): List<String> {
@@ -39,9 +40,32 @@ func answer_lines(printed: List<String>, changed: List<String>): List<String> {
         var closing = closing_of(counted, from_before)
         lines.append(closing)
     }
-    told_keys = keys
-    told_places = places
+    if a_line_waits {
+        keep_only_the_found(keys)
+    } else {
+        told_keys = keys
+        told_places = places
+    }
     return lines
+}
+
+# ../../../documentation/hot_reload.md#a-waiting-line-is-given-every-error
+func keep_only_the_found(keys: List<String>) {
+    var found_keys = List<String>()
+    var found_places = List<String>()
+    var index = 0
+    while index < told_keys.count {
+        var key = told_keys[index]
+        var place = told_places[index]
+        crash place.class == String
+        if keys.contains(key) {
+            found_keys.append(key)
+            found_places.append(place)
+        }
+        index = index + 1
+    }
+    told_keys = found_keys
+    told_places = found_places
 }
 
 # ../../../documentation/hot_reload.md#a-reload-tells-which-errors-still-count
@@ -53,7 +77,7 @@ func is_an_error_in_a_file(line: String): Boolean {
 
 func add_an_error(line: String, place: String, shown: List<String>, from_before: List<String>) {
     var key = key_of(line)
-    if told_keys.contains(key) {
+    if told_keys.contains(key) and not a_line_waits {
         from_before.append(place)
     } else {
         shown.append(line)
