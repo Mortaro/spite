@@ -170,16 +170,15 @@ func join_the_checks(path: String, own_checks: Dictionary<String, String>, kept_
 func lift_the_branch() {
     fallback narrowed.count > 1
     var below = narrowed.count - 2
-    var inner = narrowed.last
-    crash inner.class == Dictionary<String, Compiler.Model.Type>
-    var declared = names.last
-    crash declared.class == Dictionary<String, String>
-    var inside = declared.values
-    var paths = inner.keys
+    crash narrowed.last.class == Dictionary<String, Compiler.Model.Type>
+    crash names.last.class == Dictionary<String, String>
+    var inside = names.last.values
+    var paths = narrowed.last.keys
     var index = 0
     while index < paths.count {
         var path = paths[index]
-        if not inside.contains(root_of(path)) {
+        var root = root_of(path)
+        if not inside.contains(root) {
             lift(path, below)
         }
         index = index + 1
@@ -187,16 +186,16 @@ func lift_the_branch() {
 }
 
 func lift(path: String, below: Integer) {
-    var inner = narrowed.last
-    crash inner.class == Dictionary<String, Compiler.Model.Type>
-    var proven = inner[path]
+    crash narrowed.last.class == Dictionary<String, Compiler.Model.Type>
+    var proven = narrowed.last[path]
     crash proven
     var frame = narrowed[below]
+    crash frame.class == Dictionary<String, Compiler.Model.Type>
     frame[path] = proven
-    var inner_stamps = stamps.last
-    crash inner_stamps.class == Dictionary<String, Integer>
+    crash stamps.last.class == Dictionary<String, Integer>
     var frame_stamps = stamps[below]
-    var lifted_stamp = inner_stamps[path]
+    crash frame_stamps.class == Dictionary<String, Integer>
+    var lifted_stamp = stamps.last[path]
     var earlier = frame_stamps[path]
     if earlier.class == Integer and lifted_stamp.class == Integer and earlier < lifted_stamp {
         lifted_stamp = earlier
@@ -204,10 +203,10 @@ func lift(path: String, below: Integer) {
     if lifted_stamp.class == Integer {
         frame_stamps[path] = lifted_stamp
     }
-    var inner_checks = checks.last
-    crash inner_checks.class == Dictionary<String, String>
+    crash checks.last.class == Dictionary<String, String>
     var frame_checks = checks[below]
-    var check = inner_checks[path]
+    crash frame_checks.class == Dictionary<String, String>
+    var check = checks.last[path]
     if check.class == String {
         frame_checks[path] = check
     } else {
