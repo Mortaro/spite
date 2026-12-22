@@ -87,7 +87,7 @@ func read_an_absolute_link(folder: String, linked: String) {
     var path_segments = path.split("/")
     crash path_segments.remove_last().class == String
     var page_folder = path_segments.join("/")
-    var holder = holder_of(folder, page_folder)
+    var holder = holder_of(folder, path, page_folder)
     if holder.class != String {
         unchecked.append(linked)
         return
@@ -101,19 +101,37 @@ func read_an_absolute_link(folder: String, linked: String) {
 }
 
 # ../../../documentation/style.md#comments-are-links
-func holder_of(folder: String, page_folder: String): String? {
+func holder_of(folder: String, path: String, page_folder: String): String? {
     fallback not folder.contains("://")
+    var farthest_with_the_page: String? = null
+    var nearest_with_the_folder: String? = null
     var segments = folder.split("/")
     while not segments.is_empty {
         var holder = segments.join("/")
-        var page_folder_path: Path? = "{holder}/{page_folder}"
-        if page_folder_path {
-            var found_folder = Directory(page_folder_path)
-            if found_folder.exists() {
-                return holder
-            }
+        if has_the_page(holder, path) {
+            farthest_with_the_page = holder
+        }
+        if nearest_with_the_folder.class != String and has_the_folder(holder, page_folder) {
+            nearest_with_the_folder = holder
         }
         crash segments.remove_last().class == String
     }
-    return null
+    if farthest_with_the_page.class == String {
+        return farthest_with_the_page
+    }
+    return nearest_with_the_folder
+}
+
+func has_the_page(holder: String, path: String): Boolean {
+    var page_path: Path? = "{holder}/{path}"
+    fallback page_path
+    var page = File(page_path)
+    return page.exists()
+}
+
+func has_the_folder(holder: String, page_folder: String): Boolean {
+    var page_folder_path: Path? = "{holder}/{page_folder}"
+    fallback page_folder_path
+    var found_folder = Directory(page_folder_path)
+    return found_folder.exists()
 }

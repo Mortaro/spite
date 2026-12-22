@@ -536,15 +536,15 @@ A link may also be absolute, to a markdown file of a Spite repository on GitHub:
 func Game() {
 ```
 
-The compiler looks for the folder the linked page sits in, under a folder named after the repository
-(`spite_documentation` here, `spite_compiler/compiler/proofs` for `.../spite_compiler/blob/master/compiler/proofs/contract.md`),
-beside the file's folder or beside any folder above it, the nearest first, and checks the page there, file and
-heading, as it checks a relative link. Where no such folder is found the link is not checked, so a file read anywhere
+The compiler looks for the page in the folders above the file, by its path in the repository (`documentation/style.md` here), and takes it from the
+outermost one that has it, since the repository's own folder is further out than any folder in it. So a package or a library with a `documentation` folder of
+its own still links to Spite's pages. It checks the page there, file and heading, as it checks a relative link. If the page is nowhere but one of these folders
+has a `documentation`, the link is an error. Without such a folder the link is not checked, so a file read anywhere
 compiles, a library copied without its markdown too. Any other absolute link is an error.
 
 The standard library's files follow these rules too, and link only this way: a relative link in one is an error, so
 its links hold wherever the library is read, from a folder checked out alone or from inside the compiler, and are
-checked wherever `spite_documentation` sits beside it. A file of a pinned repository has its comments dropped when it
+checked wherever the repository around it is there. A file of a pinned repository has its comments dropped when it
 is read, and a loaded package's file keeps them, so a fix written into it keeps them too, but no comment rule
 looks at either and their links are not checked: a package loaded pinned with `@` compiles without the markdown it
 links beside it.
