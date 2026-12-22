@@ -3182,9 +3182,11 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Rule**: a pass may append to a list held by a local of the function around the loop when that local is declared
   once, made there with no arguments and never assigned again, every read of it in the function is the receiver of
   one of the list's own functions other than `subscribe` (so it is never handed anywhere), and every read of it in
-  the loop is the receiver of `append`. Nothing but the loop can reach the list, and the loop only appends. Each
-  chunk a band takes appends to a list of its own, kept by the chunk's place in a table; after the join the chunks'
-  lists are appended in place order, which is the order running in order appends in. A loop run in order (one band,
+  the loop is the receiver of `append`. Nothing but the loop can reach the list, and the loop only appends. An
+  append excused this way stands in the loop's own body: a function a pass calls may have a name of its own spelled
+  the same, and its append is studied like any other write. Each chunk a band takes appends to a list of its own,
+  kept by the chunk's place in a table; after the join the chunks' lists are appended in place order, which is the
+  order running in order appends in. A loop run in order (one band,
   chunks of no size) is handed the list itself. A list given as a parameter, or held by a local the function did not
   make, may be appended to the same way when the loop only appends to it and the function never assigns the local;
   then any list of its type the passes read could be it, so every such read must be of a list a pass made, or of a
@@ -3196,7 +3198,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: the append is studied as any write into a list the pass does not own, and refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/parted_lists.spite`, `chunked_appends.spite`,
   `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
-- **Checked by**: tests/band_passes_append_to_a_list_their_function_made.
+- **Checked by**: tests/band_passes_append_to_a_list_their_function_made,
+  tests/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
+  the list's name, and it holds a list every pass shares).
 
 ### A call that only changes a singleton waits for the join
 
