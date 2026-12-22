@@ -1,0 +1,141 @@
+union Gear {
+    Sword
+    Shield
+}
+
+var console = Console()
+
+func ListFormsMatchTheirLoopsByHand() {
+    load "../spite"
+    var numbers = [3, 1, 4, 1, 5]
+    var tripled = numbers.map(tripled_of)
+    var tripled_by_hand = numbers.mapped_to_integers(tripled_of)
+    var tripled_text = tripled.join(",")
+    var tripled_by_hand_text = tripled_by_hand.join(",")
+    console.print("map", tripled_text, tripled_by_hand_text)
+    var placed = numbers.map_with_index(placed_of)
+    var placed_by_hand = numbers.mapped_with_index_to_integers(placed_of)
+    var placed_text = placed.join(",")
+    var placed_by_hand_text = placed_by_hand.join(",")
+    console.print("map_with_index", placed_text, placed_by_hand_text)
+    var total = numbers.sum_by(tripled_of)
+    var total_by_hand = numbers.summed_to_integer(tripled_of)
+    console.print("sum_by", total, total_by_hand)
+    var steps = 0..4
+    var squares = steps.map(squared_of)
+    var squares_by_hand = steps.mapped_to_integers(squared_of)
+    var squares_text = squares.join(",")
+    var squares_by_hand_text = squares_by_hand.join(",")
+    console.print("range map", squares_text, squares_by_hand_text)
+    var stepped = steps.map_with_index(placed_of)
+    var stepped_by_hand = steps.mapped_with_index_to_integers(placed_of)
+    var stepped_text = stepped.join(",")
+    var stepped_by_hand_text = stepped_by_hand.join(",")
+    console.print("range map_with_index", stepped_text, stepped_by_hand_text)
+    compare_the_class_forms()
+}
+
+func compare_the_class_forms() {
+    var gear = List<Gear>()
+    var short_sword = Sword(4)
+    gear.append(short_sword)
+    var shield = Shield(2)
+    gear.append(shield)
+    var long_sword = Sword(7)
+    gear.append(long_sword)
+    var swords = gear.filter_swords()
+    var swords_by_hand = swords_of(gear)
+    var first_sword = swords.first
+    crash first_sword.class == Sword
+    var first_sword_by_hand = swords_by_hand.first
+    crash first_sword_by_hand.class == Sword
+    console.print("filter", swords.count, swords_by_hand.count, first_sword.edge, first_sword_by_hand.edge)
+    var sword_count = gear.count_swords()
+    var sword_count_by_hand = swords_counted(gear)
+    console.print("count", sword_count, sword_count_by_hand)
+    var holds_a_shield = gear.any_shields()
+    var holds_a_shield_by_hand = any_shield_in(gear)
+    console.print("any", holds_a_shield, holds_a_shield_by_hand)
+    var only_swords = gear.all_swords()
+    var only_swords_by_hand = all_swords_in(gear)
+    console.print("all", only_swords, only_swords_by_hand)
+    var kept_by_hand = without_shields(gear)
+    gear.remove_where_shields()
+    var still_only_swords = gear.all_swords()
+    console.print("remove_where", gear.count, kept_by_hand.count, still_only_swords, shield.weight)
+}
+
+func tripled_of(number: Integer): Integer {
+    return number * 3
+}
+
+func placed_of(number: Integer, place: Integer): Integer {
+    return number * 10 + place
+}
+
+func squared_of(number: Integer): Integer {
+    return number * number
+}
+
+func swords_of(items: List<Gear>): List<Sword> {
+    var gathered = List<Sword>()
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        if item.class == Sword {
+            gathered.append(item)
+        }
+        index = index + 1
+    }
+    return gathered
+}
+
+func swords_counted(items: List<Gear>): Integer {
+    var counted = 0
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        if item.class == Sword {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    return counted
+}
+
+func any_shield_in(items: List<Gear>): Boolean {
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        if item.class == Shield {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func all_swords_in(items: List<Gear>): Boolean {
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        if item.class != Sword {
+            return false
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func without_shields(items: List<Gear>): List<Gear> {
+    var kept = List<Gear>()
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        if item.class == Sword {
+            kept.append(item)
+        }
+        index = index + 1
+    }
+    return kept
+}

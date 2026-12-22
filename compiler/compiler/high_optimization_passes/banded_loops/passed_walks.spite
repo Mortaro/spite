@@ -98,10 +98,9 @@ func walk_of_a_declaration(
     declared: HighIntermediaryRepresentation.Statements.Declare,
 ): HighIntermediaryRepresentation.Statements.While? {
     fallback declared.value and declared.value.class == HighIntermediaryRepresentation.Values.Call
-    var name = declared.value.function.name
-    var with_index = name.starts_with("_map_with_index_to_")
-    fallback declared.value.function.is_synthetic
-    fallback name.starts_with("_map_to_") or with_index
+    var loops = MapLoops()
+    fallback loops.is_a_map_loop(declared.value.function)
+    var with_index = loops.takes_the_index
     var walked = walked_class_of(declared.value.function.owner)
     fallback walked
     var element = element_of(walked)

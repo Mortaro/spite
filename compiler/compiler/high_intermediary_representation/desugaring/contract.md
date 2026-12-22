@@ -45,3 +45,16 @@ never printed. An argument its parameter's class converts (`paint(text)` with `p
 literal and foreign-class checks stay there), so the loop rule sees that call too. Casts with no Spite spelling (a
 whole number widened, a value into a union, a nullable narrowed) stay the high IR's `Conversion` nodes: those are the
 plain form.
+
+## A form a list answers is a plain member
+
+`list_forms.spite` (mortaro/spite#953): `map` and `map_with_index` on a `List` or a `Range`, `sum_by`, and the class
+forms of a list of a union (`filter_<class>`, `count_<class>`, `any_<class>`, `all_<class>`, `remove_where_<class>`)
+answer a type no library member can name, so for each listing copy and each answer type the compiler writes one
+ordinary member as Spite text, a loop over `_read_value` or `_reaches` with the answer type written `Answer`. The
+text is parsed against the listing's file, read by `Reading.read_as_a_typed_form` with `Answer` bound to the answer
+type (the member's `bound_type`), kept on the listing beside its written members and built by the ordinary builder,
+like any function the program calls. Nothing is written into a file (D5054), and nothing after the builder knows
+these members by name: a pass that treats one specially knows it by the shape of its loop
+(`../../high_optimization_passes/banded_loops/map_loops.spite`), so the same loop written by hand is treated the same.
+`count(test)` is the library's `count_where`.

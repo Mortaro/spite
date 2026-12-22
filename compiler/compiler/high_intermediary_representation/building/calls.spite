@@ -481,9 +481,8 @@ func class_form_call(
                 var one_reading = Validators.HighIntermediaryRepresentation.UnionMemberOrAttribute.Validator()
                 var one_reading_answer = one_reading.check(context, name, united, member, candidates)
                 context.tell(one_reading_answer)
-                var making = PassedForms(context, values)
-                var made = making.class_form(owner, form, member)
-                crash made
+                var forms = HighIntermediaryRepresentation.Desugaring.ListForms(context)
+                var made = forms.class_member(owner, form, member)
                 var no_values = List<Compiler.Value>()
                 return HighIntermediaryRepresentation.Values.Call(made, receiver, no_values, "", "")
             }
@@ -560,9 +559,11 @@ func summed_form(receiver: Compiler.Value, owner: Model.ClassModel, written: Com
         context.tell(summed_answer)
         return values.unbuilt()
     }
-    var forms = PassedForms(context, values)
-    var summing = forms.sum_for(listing, measure.value_type)
-    crash summing
+    var measure_signature = measure.value_type.signature_or_empty()
+    var total = measure_signature.answer
+    crash total.class == Model.Type
+    var forms = HighIntermediaryRepresentation.Desugaring.ListForms(context)
+    var summing = forms.sum_member(listing, total)
     var arguments = List<Compiler.Value>()
     arguments.append(measure)
     return HighIntermediaryRepresentation.Values.Call(summing, listed, arguments, "", "")
