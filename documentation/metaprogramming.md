@@ -1105,7 +1105,8 @@ does and the `type` asks only for what null answers too, `to_string()` and `to_d
 `Shelf<String?>` compiles, and a null item prints as `null`, as printing a null anywhere does. A `T?` is refused
 for a `type` that needs anything else (`it may be null, and null has no function 'label'`), and so is a function
 value. A constraint names a `type`
-and nothing else: `generic $count_type: Integer` is an error on the `generic` line.
+and nothing else: a class (`generic $count_type: Integer`, `generic $table_type: Dictionary<String, Integer>`), an enum,
+a union or a `T?` is an error on the `generic` line.
 
 The check runs once for each class given, wherever the class is made: written between `<` and `>`, or read from the
 constructor's arguments (`Label(pet)` is checked as `Label<Pet>` would be). It costs nothing at run time, because the
