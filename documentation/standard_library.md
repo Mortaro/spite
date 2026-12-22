@@ -782,31 +782,43 @@ output build finished
 | `with_errors` | `Boolean` | `false`; `true` reads the child's error stream into the output too, as the shell's `2>&1` |
 | `keeps_errors_apart` | `Boolean` | `false`; `true` reads the child's error stream on its own, for `read_errors_as_string()` |
 | `time_limit` | `Duration?` | `null`, the default, waits as long as the child takes; past the limit the child, and everything it started, is stopped and `run()` answers `null` |
-| `run()` | `Integer?` | runs it through the system's shell, waits for it and answers its exit code (`null` when it could not start or was stopped at its `time_limit`, so no exit code is made up for it; on Linux and macOS, a child a signal ended answers 128 plus the signal's number, as a shell reports it); captures standard output as bytes on Windows, where byte `0x1A` does not end the output |
+| `run()` | `Integer?` | runs it (below), waits for it and answers its exit code (`null` when it could not start, was not startable as written (below) or was stopped at its `time_limit`, so no exit code is made up for it; on Linux and macOS, a child a signal ended answers 128 plus the signal's number, as a shell reports it); captures standard output as bytes on Windows, where byte `0x1A` does not end the output |
 | `read_output_as_string()` | `String?` | what it wrote to its standard output; `null` before `run()`, after a run that could not start, or when those bytes are not UTF-8 |
 | `read_output_as_buffer()` | `Buffer?` | the same output as the bytes it wrote, for a child that writes bytes; `null` before `run()` or after a run that could not start |
 | `read_errors_as_string()` | `String?` | what it wrote to its error stream, when `keeps_errors_apart` is `true`; `null` otherwise, before `run()`, or after a run that could not start |
 | `read_errors_as_buffer()` | `Buffer?` | the same error stream as bytes |
 | `was_stopped` | `Boolean` | `true` after a run its `time_limit` stopped; what it wrote until then can still be read |
-| `start()` | `Boolean` | starts it in the background through the system's shell and does not wait for it: nothing it writes reaches the console and it reads nothing, it is in a process group of its own, so the terminal's Ctrl+C does not stop it, and it goes on after the program ends; answers whether it started |
+| `start()` | `Boolean` | starts it in the background and does not wait for it: nothing it writes reaches the console and it reads nothing, it is in a process group of its own, so the terminal's Ctrl+C does not stop it, and it goes on after the program ends; answers whether it started |
 | `run_attached()` | `Integer?` | runs it with the program's own terminal, so what it writes and reads is the user's, and answers its exit code, read as `run()` reads it; `null` when the system could not start it |
 
-Each argument reaches the child whole, as one argument, whatever it holds. On Linux and macOS each is put in single
-quotes for the shell, so the child's `argv` holds exactly the text given. On Windows a program reads its own
-command line, so an argument is quoted the way Windows splits one back apart (the rules of `CommandLineToArgvW`):
-an argument with no space, tab, quote or `& | < > ^` is written as it is; one with them is put in double quotes,
-with a `"` inside written `\"` and the backslashes before a quote doubled; and one shaped `key=value` quotes only
-its value, so `-script=a b` reaches the child's command line as `-script="a b"` (the form Unreal and other
-programs that read `-key=value` themselves expect) and still splits back into `-script=a b`.
-A `%` is still read by the Windows shell.
+Each argument reaches the child whole, as one argument, whatever it holds, and no text given to a `Process` ever
+starts a second command. The command itself is shell text, so `Process("git --version", [])` and `Process("echo", ["hi"])` run.
+
+On Windows a command that is a program file, named as a path or found by its name in the working folder and then on
+the `PATH` with the `PATHEXT` endings (`git` finds `git.exe`), is started by the system directly, with no shell between:
+a program reads its own command line, so each argument is quoted the way Windows splits one back apart (the rules of
+`CommandLineToArgvW`): an argument with no space, tab, quote or `& | < > ^` is written as it is; one with them is put
+in double quotes, with a `"` inside written `\"` and the backslashes before a quote doubled; and one shaped `key=value`
+quotes only its value, so `-script=a b` reaches the child's command line as `-script="a b"` (the form Unreal and other
+programs that read `-key=value` themselves expect) and still splits back into `-script=a b`. Anything else, `cmd`'s own
+commands (`echo`, `type`, `dir`), a `.bat` or `.cmd` file and a command with a space or a shell character in it, runs
+through `cmd.exe`, and there every argument is quoted the same way and then each `( ) % ! ^ " < > & |` in it is escaped
+with `^`, so the shell reads it as text: `%PATH%` reaches the child as `%PATH%`. A child that cannot be handed an
+argument as written is not started, and `run()` answers `null`: an argument with a line end through `cmd.exe`, an
+argument with a `"` or a `%` to a `.bat` or `.cmd` file, which reads its arguments again, and a NUL anywhere.
+On Linux and macOS each argument is put in single quotes for the shell, so the child's `argv` holds exactly the text
+given; only a NUL is not startable.
 
 A command that names a file is written the way its system spells a path, so `Process("tools/build.exe", [])` runs
-`tools\build.exe` on Windows, whose shell reads a `/` as the start of a switch; a command that names no file (`echo`,
-`git`) is written as given. Arguments are passed as they are.
+`tools\build.exe` on Windows; a command that names no file (`echo`, `git`) is written as given.
 
-`working_directory` and `environment_variables` are set by the shell line itself, before the command: a
-`cd` into the folder and one assignment per variable, so a relative command or path is read from that folder, and
-a folder that does not exist fails the run with the shell's exit code. The output is read as it arrives, up to 64 KiB at a time, and each
+`working_directory` is the folder the child starts in, so a relative command or path is read from that folder, and
+a folder that does not exist is a child that could not start: `run()` answers `null`. `environment_variables` are
+handed to the system with the child, as its environment, never written into a command line: on Windows a name is
+matched without regard to case, as Windows does, so `path` replaces `PATH`. A name that is empty or holds a `=`, and
+a name or value that holds a NUL, cannot be an environment variable, and the child is not started.
+
+The output is read as it arrives, up to 64 KiB at a time, and each
 piece appended in place, so reading 50 MB takes as long as the child takes to write it. It is kept as bytes, and
 read as text only when asked, so a child that writes bytes is never forced through a `String`.
 

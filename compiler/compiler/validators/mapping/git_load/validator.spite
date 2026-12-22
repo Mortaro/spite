@@ -26,6 +26,8 @@ func check(
     answer.take(commit_answer)
     var folder_answer = check_the_folder()
     answer.take(folder_answer)
+    var option_answer = check_an_option()
+    answer.take(option_answer)
     return answer
 }
 
@@ -164,6 +166,20 @@ func check_the_commit(): Validators.Answer {
 func check_the_folder(): Validators.Answer {
     fallback not place.stays_inside
     return mistake("'{keyword} \"{written}\"' names the folder '{place.folder}', which is not inside the repository")
+}
+
+# ../../../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
+func check_an_option(): Validators.Answer {
+    var parts = [repository, commit, place.folder]
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        if part.starts_with("-") {
+            return mistake("'{keyword} \"{written}\"' names '{part}', which starts with '-', so git would read it as an option: a repository, a commit and a folder never start with '-'")
+        }
+        index = index + 1
+    }
+    return Validators.Answer()
 }
 
 func mistake(text: String): Validators.Answer {
