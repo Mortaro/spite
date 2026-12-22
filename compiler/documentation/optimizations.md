@@ -1340,8 +1340,8 @@ be null, a held-back function value) is freed by a count that knows it, written 
 (`low_intermediary_representation/lowering/closing_stores.spite`, `suspect_walks.spite`, `trial_deletion.spite`):
 
 - **Where a cycle can be closed.** The graph of which class holds which through a counted link (an attribute that is
-  released, a list's items, a function value's receiver, which is every class one of whose functions is taken as a
-  value, a union's members, the classes fitting a `type`, and anything for a type the compiler cannot narrow) gives
+  released, a list's items, a function value's receiver, which is
+  [the class of a function that flows into the place it is held in](#a-function-value-leads-only-to-what-flows-into-it), a union's members, the classes fitting a `type`, and anything for a type the compiler cannot narrow) gives
   its components; a class is cycle capable when its component has two classes or it holds itself. A store closes a
   cycle when its holder is cycle capable and its value may be a class of the holder's component: an attribute store
   that is not the constructor's first store of a fresh slot and not an attribute default, and `append`, `prepend`,
@@ -1399,6 +1399,38 @@ hot-reloaded build. A program with no closing store carries none of it.
 
 **What a program can observe:** a cycle's `drop()`s run at the next collection instead of never, all of the cycle's
 before any of its memory goes; `--debug-memory` balances.
+
+## A function value leads only to what flows into it
+
+A function value holds the object its function is called on, so a cycle can run through it. Which classes that may be is
+asked for each place that keeps one: an attribute of a class, or the items of a list class. The answer is the classes
+whose functions [flow into that place](proofs.md#a-call-through-a-function-value-reaches-what-flows-into-it)
+(`FunctionValueReach.stored_at`). A `door.on_open` that is only ever given `bell.ring` leads to `Bell`, and to no other
+class one of whose functions is taken somewhere. Before, one function of a class taken as a value made the class
+reachable from every function value of the program, so classes that can never form a cycle were marked, counted at
+their drop points and walked.
+
+- **A library class that keeps a function it is given** (`Spite.Attribute`, a `List` of functions) is followed the same
+  way, for each class it is made for. An `Observer` leads nowhere, as before: it
+  [holds its subscribers back](proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back). A library function
+  that only calls what it is handed (`each`, `map`) keeps nothing, so it leads nowhere either.
+- **A function that is called through another one**, because [it also takes
+  null](functions_and_operators.md#a-function-that-also-takes-null-fits) where the place never hands one, leads to the
+  function value behind it, and from there to what flowed into that one.
+- **Where the flow is not known** (a value cast from a union, answered by a foreign call), the place leads to every
+  class one of whose taken functions has the place's parameters and answer, and to every class with a taken function
+  when none has.
+- **What stays wide:** a union or a `type` that a function value fits leads to every class one of whose functions is taken,
+  and so does every place in a prompt or a `--hot-reload` build, where a later line may let another function flow in.
+
+**What a program can observe:** nothing but time and size. A real cycle through a function value is freed where it was.
+
+**Lives in:** `low_intermediary_representation/lowering/closing_stores.spite` (`add_what_is_held`).
+
+**Checked by:** tests/a_function_value_leads_only_to_what_flows_into_it,
+tests/a_function_value_stored_in_another_object_is_freed, tests/an_own_function_value_set_by_index_is_freed,
+tests/a_copied_class_keeping_its_own_function_value_is_freed, tests/function_value_read_through_a_type_is_freed,
+tests/a_cycle_through_a_function_that_also_takes_null_is_freed.
 
 ## A store into an object no object holds closes no cycle
 
@@ -6614,6 +6646,22 @@ pattern selection `equals` fits, and the tables a class keeps while running. A l
 every class of the compiler; making their 580 given `equals` made the compiler's `--validate-unreached` 6 times slower
 (mortaro/spite#674), mostly through [the set proof](#a-list-used-as-a-set-keeps-a-hash-index), which read their
 list comparisons as writes.
+
+## A class lists its functions in one order
+
+A class's functions are listed in six places: the `.functions` an object and a class answer while running, a walk over
+them, a lookup by a name or a pattern, a count, and a list known while compiling. All ask `ListedFunctions.of`, which
+answers the functions the class writes, then each attribute's `get_` and `set_`, then what the class is given
+(`equals`, `copy`, `deep_copy`): the order the class's own text has once the compiler has written its members into it.
+
+A setter or getter that a template stands for (`set_attribute(attribute: AttributeDeclaration, ...)`) has no text, and
+its function is made when something names it. The listing makes it, in its attribute's place. Read from the made
+functions alone, a listing named `set_level` only where a write to `level` had been built before it, so the class and
+its object could list different functions (mortaro/spite#1208).
+
+**What a program can observe:** every listing of a class names the same functions, called or not.
+
+**Checked by:** tests/every_listing_names_the_setters_of_a_template, tests/function_values.
 
 ## A listed equals is built when something calls it
 

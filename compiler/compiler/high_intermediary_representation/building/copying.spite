@@ -540,6 +540,7 @@ func copy_in_of(model: Model.ClassModel): Model.FunctionModel {
     var outer = statements
     statements = List<Compiler.Statement>()
     var namespace = model.file.namespace
+    var is_late = false
     if namespace == "List" {
         copy_a_list_through_the_table(model, own_type, table_type)
     } else if namespace == "Dictionary" {
@@ -547,14 +548,33 @@ func copy_in_of(model: Model.ClassModel): Model.FunctionModel {
     } else if copies_itself(declared) {
         copy_itself_once(own_type, table_type)
     } else {
-        copy_through_the_table(model, own_type, table_type)
+        context.need_defaults(model.key)
+        is_late = true
     }
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     body.statements = statements
     statements = outer
     var function = HighIntermediaryRepresentation.HighFunction(made, body)
     context.synthetic_functions.append(function)
+    if is_late {
+        var late = LateCopy(model, function)
+        context.late_copies.append(late)
+    }
     return made
+}
+
+# ../../../documentation/proofs.md#a-deep-copy-is-written-when-every-class-is-known
+func write_a_late_copy(late: LateCopy) {
+    var own_type = late.model.type_of_an_instance()
+    var table_model = copy_table()
+    var table_type = table_model.type_of_an_instance()
+    var outer = statements
+    statements = List<Compiler.Statement>()
+    copy_through_the_table(late, own_type, table_type)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    body.statements = statements
+    statements = outer
+    late.function.body = body
 }
 
 # ../../../documentation/proofs.md#a-deep-copy-copies-a-graph-with-its-shape
@@ -704,7 +724,8 @@ func only_calls_the_helper(declared: Model.FunctionModel): Boolean {
     return only.value.callee.name == "_deep_copy_of_this"
 }
 
-func copy_through_the_table(model: Model.ClassModel, own_type: Model.Type, table_type: Model.Type) {
+func copy_through_the_table(late: LateCopy, own_type: Model.Type, table_type: Model.Type) {
+    var model = late.model
     var table = HighIntermediaryRepresentation.Values.LocalRead(table_type, "table")
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     answer_a_copy_already_made(own_type, table)
@@ -734,7 +755,7 @@ func copy_through_the_table(model: Model.ClassModel, own_type: Model.Type, table
         index = index + 1
     }
     if points_back(model) {
-        settle_later(model, table_type, copied, table)
+        settle_later(late, table_type, copied, table)
     }
     var answered = HighIntermediaryRepresentation.Statements.Return(copied, 0)
     statements.append(answered)
@@ -790,10 +811,10 @@ func points_back(model: Model.ClassModel): Boolean {
     return false
 }
 
-func settle_later(model: Model.ClassModel, table_type: Model.Type, copied: Compiler.Value, table: Compiler.Value) {
+func settle_later(late: LateCopy, table_type: Model.Type, copied: Compiler.Value, table: Compiler.Value) {
     var library_members = Symbols.LibraryMembers()
     var calls = Calls(values.context, values)
-    var settling = settling_of(model, table_type)
+    var settling = settling_of(late, table_type)
     var parameter_types = List<Model.Type>()
     parameter_types.append(table_type)
     var signature = Model.Signature(parameter_types, null, false)
@@ -807,12 +828,13 @@ func settle_later(model: Model.ClassModel, table_type: Model.Type, copied: Compi
     statements.append(noted)
 }
 
-func settling_of(model: Model.ClassModel, table_type: Model.Type): Model.FunctionModel {
-    var known = model.function_named("_settle_back_in")
-    if known {
-        return known
+func settling_of(late: LateCopy, table_type: Model.Type): Model.FunctionModel {
+    var body = settling_body_of(late.model, table_type)
+    if late.settling {
+        late.settling.body = body
+        return late.settling.function
     }
-    var own_type = model.type_of_an_instance()
+    var model = late.model
     var is_synthetic = true
     var made = Model.FunctionModel(
         "_settle_back_in",
@@ -831,6 +853,17 @@ func settling_of(model: Model.ClassModel, table_type: Model.Type): Model.Functio
     var parameter = Model.ParameterModel("table", table_type, false)
     made.parameters.append(parameter)
     model.declared_functions.append(made)
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+    late.settling = function
+    return made
+}
+
+func settling_body_of(
+    model: Model.ClassModel,
+    table_type: Model.Type,
+): HighIntermediaryRepresentation.Statements.Block {
+    var own_type = model.type_of_an_instance()
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var index = 0
     while index < model.declared_attributes.count {
@@ -840,9 +873,7 @@ func settling_of(model: Model.ClassModel, table_type: Model.Type): Model.Functio
         }
         index = index + 1
     }
-    var function = HighIntermediaryRepresentation.HighFunction(made, body)
-    context.synthetic_functions.append(function)
-    return made
+    return body
 }
 
 func settle_a_back_reference(

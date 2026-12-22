@@ -21,6 +21,7 @@ var bound = Dictionary<String, Boolean>()
 var taken_as_values = List<String>()
 var is_taken = Dictionary<String, Boolean>()
 var taken_by_signature = Dictionary<String, List<String>>()
+var receiver_types = Dictionary<String, List<Model.Type>>()
 var called_keys = Dictionary<String, Boolean>()
 var handed_to_foreign_code = List<String>()
 var hands_unknown_values_to_foreign_code = false
@@ -230,6 +231,21 @@ func fallback_for(signature: String): List<String> {
         return same
     }
     return taken_as_values
+}
+
+# ../../documentation/optimizations.md#a-function-value-leads-only-to-what-flows-into-it
+func stored_at(place_key: String, held_type: Model.Type): List<String> {
+    fallback places.contains(place_key)
+    var index = places[place_key]
+    crash index.class == Integer
+    if is_unknown[index] == true {
+        var signature = signatures.signature_of(held_type)
+        var every = fallback_for(signature)
+        return every.copy()
+    }
+    var keys = held[index]
+    crash keys.class == List<String>
+    return keys.copy()
 }
 
 func is_a_function(of_type: Model.Type): Boolean {
@@ -621,6 +637,7 @@ func visit_a_conversion(conversion: Values.Conversion) {
 # ../../documentation/proofs.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison
 func visit_a_taken_function(taken: Values.Function.Value) {
     visit(taken.receiver)
+    var receiver_place = visited
     if compares_what_it_is_handed {
         visited = place("{current_key}|left")
         return
@@ -630,6 +647,7 @@ func visit_a_taken_function(taken: Values.Function.Value) {
         is_taken[key] = true
         taken_as_values.append(key)
     }
+    note_a_receiver(key, taken.receiver, receiver_place)
     var signature = signatures.signature_of(taken.value_type)
     if not taken_by_signature.contains(signature) {
         var none_yet = List<String>()
@@ -643,6 +661,25 @@ func visit_a_taken_function(taken: Values.Function.Value) {
     var made = temporary_place()
     add_a_key(made, key)
     visited = made
+}
+
+# ../../documentation/optimizations.md#a-function-value-leads-only-to-what-flows-into-it
+func note_a_receiver(key: String, receiver: Compiler.Value?, receiver_place: Integer) {
+    fallback receiver
+    if not receiver_types.contains(key) {
+        var none_yet = List<Model.Type>()
+        receiver_types[key] = none_yet
+    }
+    var known = receiver_types[key]
+    crash known.class == List<Model.Type>
+    known.append(receiver.value_type)
+    fallback is_a_function(receiver.value_type)
+    var from = receiver_place
+    if from < 0 {
+        from = unknown_place
+    }
+    var into = place("receiver:{key}")
+    flow(from, into)
 }
 
 func places_of(arguments: List<Compiler.Value>): List<Integer> {
