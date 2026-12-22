@@ -211,6 +211,14 @@ each answers:
 | a decimal into a whole number | the fraction lost toward zero (`3.75` is `3`, `-3.75` is `-3`, `-128.5` into a `Tiny` is `-128`), or `null` for `nan`, an infinity, and a whole part outside the range |
 | a `Double` into a `Float` | the nearest `Float`; `nan` and the infinities stay what they are, and a finite `Double` beyond the largest `Float` is `null` |
 
+### A short number is read with one operation
+
+A text read as a `Double` answers the `Double` nearest to what is written, however long it is. Where its digits make a
+whole number up to 2^53 and its power of ten is 22 at most either way, that number and that power of ten are both
+`Double`s exactly. One multiplication or division of two exact numbers is rounded once, to the nearest `Double`, so its
+answer is already the right one, and reading `7`, `1.5` or `-2.25e3` makes no object. Every other text is worked out
+digit by digit with whole numbers of any length, and answers the same way.
+
 ### Wider arithmetic goes wider operand first
 
 Arithmetic is done in the left side's type, and the right side is cast to it: `count * total` with an `Integer`
