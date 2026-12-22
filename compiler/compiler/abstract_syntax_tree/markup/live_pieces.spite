@@ -541,6 +541,7 @@ func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpressio
     }
     var target = member.target
     crash target
+    read_an_item_of_a_block(target, member.name)
     if answers_a_value(target) {
         read_expression(target)
         return
@@ -557,11 +558,21 @@ func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpressio
     read_expression(target)
 }
 
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+func read_an_item_of_a_block(target: Compiler.Expression, member: String) {
+    fallback in_the_region and target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    var list = target.target
+    fallback list and list.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var region_value = region_locals[list.name]
+    fallback region_value.class == String
+    watch("@{list.name}={region_value}", "[].{member}")
+}
+
 func read_a_member_of_a_name(
     target: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
-    fallback not target.is_a_class_name and not is_a_class_path(target.name)
+    fallback not target.is_a_class_name and not held.names_a_class(target.name)
     var region_value = region_locals[target.name]
     if in_the_region and region_value.class == String {
         watch("@{target.name}={region_value}", member.name)
@@ -581,14 +592,8 @@ func read_a_member_of_a_name(
     unfollow("{target.name}.{member.name}")
 }
 
-func is_a_class_path(name: String): Boolean {
-    var first = name.slice(0, 1)
-    fallback first.class == String
-    return first != first.lower_case
-}
-
 func is_an_object_class(head: String): Boolean {
-    fallback not head.is_empty and is_a_class_path(head)
+    fallback not head.is_empty and held.names_a_class(head)
     var values = ["Integer", "Long", "Short", "Byte", "Boolean", "String", "Float", "Double", "Decimal", "Rune"]
     return not values.contains(head)
 }
@@ -611,7 +616,7 @@ func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
 
 # ../../../../documentation/markup.md#a-call-reads-what-its-function-reads
 func read_a_called_name(callee: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression) {
-    fallback not callee.is_a_class_name and not is_a_class_path(callee.name)
+    fallback not callee.is_a_class_name and not held.names_a_class(callee.name)
     if is_a_local(callee.name) or watched.contains(callee.name) {
         read_a_name(callee.name)
         unfollow("{callee.name}(...)")
@@ -697,6 +702,9 @@ func calls_on_its_own_local(callee: Compiler.Expression?): Boolean {
 
 func read_an_index(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression) {
     var root = chain_of(index.target)
+    if root.is_empty and index.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        root = held_root_of(index.target)
+    }
     if not root.is_empty {
         watch(root, "[]")
     }
@@ -715,6 +723,11 @@ func held_root_of(value: Compiler.Expression?): String {
     fallback value
     if value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return held_root_of_a_name(value.name)
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        var listed = held_root_of(value.target)
+        fallback not listed.is_empty
+        return "{listed}.[]"
     }
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var inner = held_root_of(value.target)

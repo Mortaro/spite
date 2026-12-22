@@ -767,9 +767,11 @@ save that only changed a body then ran on objects whose slots still held nothing
 
 A class whose writes a brace hears tells them from its setters, and each write in the program tells beside its store
 ([markup.md](../../documentation/markup.md#another-objects-attribute)). When a save makes a brace read an attribute its
-class does not tell yet, functions outside the changed file change too, so the compile server answers `full`
-(`HeardClasses`, which compares what the fresh classes tell with what the kept ones do; and a changed list of what a file's
-pieces read never takes the path that parses that file alone).
+class does not tell yet, or makes a function a brace reads through (`hero.total`, answered by `Hero.get_total`) read
+something else, functions outside the changed file change too, so the compile server answers `full`
+(`HeardClasses`, which compares what the fresh classes tell, and what each followed function reads
+(`SymbolTable.live_followed`), with the kept ones). A changed list of what a file's pieces read, or of what one of its
+followed functions reads, never takes the path that parses that file alone.
 
 ## A reload keeps making what the running program makes
 

@@ -83,6 +83,24 @@ func need_the_hearing(filler: Model.ClassModel, shape_key: String, name: String)
         function = deaf_function(filler, shape_key, name)
     }
     context.need(function)
+    if name == names.watching {
+        note_the_half_heard(filler, shape_key)
+    }
+}
+
+# ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
+func note_the_half_heard(filler: Model.ClassModel, shape_key: String) {
+    var path = context.hearing_readers[shape_key]
+    var shape = context.program.shape_keyed(shape_key)
+    fallback path.class == String and shape
+    var half_heard = context.resolver.state.symbols.live_half_heard
+    var key = "{filler.file.path}|{shape.name}"
+    var member = half_heard[key]
+    fallback member.class == String
+    half_heard.remove_at(key)
+    var live_read = Validators.AbstractSyntaxTree.LiveRead.Validator()
+    var answer = live_read.check_a_half_heard_class(path, shape.name, filler.shown, member)
+    answer.tell()
 }
 
 # ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow

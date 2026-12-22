@@ -78,6 +78,37 @@ func members_read(root: String, roots: List<String>, members: List<String>): Lis
 }
 
 # ../../../documentation/markup.md#an-object-held-as-a-type
+func paths_given_to(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+    var declared = watches.written_names.declared(written, where)
+    if not declared or library.holds(declared.owner.path) {
+        return List<String>()
+    }
+    var name = watches.symbols.name_of(declared.declaration)
+    return paths_fitting(declared.owner, name)
+}
+
+# ../../../documentation/markup.md#a-read-the-compiler-cannot-follow
+func note_the_half_heard(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, path: String, member: String) {
+    var declared = watches.written_names.declared(written, where)
+    fallback declared
+    var name = watches.symbols.name_of(declared.declaration)
+    watches.symbols.live_half_heard["{path}|{name}"] = member
+}
+
+# ../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+func members_written(
+    written: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+    read: List<String>,
+): List<String> {
+    var declared = watches.written_names.declared(written, where)
+    if declared and library.holds(declared.owner.path) {
+        return List<String>()
+    }
+    return read
+}
+
+# ../../../documentation/markup.md#an-object-held-as-a-type
 func hear(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, members: List<String>) {
     var declared = watches.written_names.declared(written, where)
     fallback declared
@@ -118,6 +149,18 @@ func hear_the_late_through(entry: String, paths: List<String>) {
     fallback owner
     var fits_late = fitting_among(paths, owner, name)
     tell_from(fits_late, member)
+    var index = 0
+    while index < fits_late.count {
+        var path = fits_late[index]
+        var tree = watches.symbols.file_for(path)
+        if tree and watches.function_answering(tree, member) {
+            watches.prepare_every_attribute(tree, member)
+            if not watches.reads_only_public_attributes(tree, member) {
+                watches.symbols.live_half_heard["{path}|{name}"] = member
+            }
+        }
+        index = index + 1
+    }
 }
 
 func tell_from(paths: List<String>, member: String) {

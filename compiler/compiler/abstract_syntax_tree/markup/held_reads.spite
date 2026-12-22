@@ -39,12 +39,17 @@ func is_made_here(value: Compiler.Expression?): Boolean {
 }
 
 func makes_an_object(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
-    fallback call.callee
-    if call.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return call.callee.is_a_class_name or names_a_class(call.callee.name)
+    return names_a_class_path(call.callee)
+}
+
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+func names_a_class_path(value: Compiler.Expression?): Boolean {
+    fallback value
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return value.is_a_class_name or names_a_class(value.name)
     }
-    fallback call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    return call.callee.is_a_class_name or names_a_class(call.callee.name)
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return value.is_a_class_name or names_a_class(value.name)
 }
 
 func names_a_class(name: String): Boolean {

@@ -254,10 +254,53 @@ about `player.life` as any store does. The list belongs to the object: a copy st
 The piece fills and empties that list itself: after it runs, `_live_watching_0()` reads `item` again and, when it
 holds another object than last time, leaves the old one's list and joins the new one's, so a piece hears only the
 object it shows. A chain is followed link by link (`item.owner.name` watches `item` for `owner` and the owner for
-`name`), and so is a list entry (`items[0].name`). A function called on the object (`item.describe()`) counts as
-reading every attribute of its class.
+`name`), and so is a list entry (`items[0].name`). A function called on the object (`item.describe()`), or its
+getter (`item.total`), is followed into what it reads
+([What another object's function reads](#what-another-objects-function-reads)).
 This holds wherever the component's file is read: when it is read late (a class only a test class makes) and the
 object's class was already resolved, the compiler resolves that class again with its new members.
+
+### What another object's function reads
+
+A brace that reads `hero.total`, answered by `get_total()` or by a function, hears what that function reads: the
+attributes of `hero` it reads, private ones included, a list it walks and that list's items, another object
+(`owner.name`), a tree (`node.find_all_children(Pod)`) and what a lookup found there, and what each function it calls
+reads. It hears nothing else: a write of an attribute the function does not read runs no piece.
+
+```gdscript
+var node = TreeNode(this)
+
+func get_total(): Integer {
+    var total = 0
+    var pods = node.find_all_children(Pod)
+    var index = 0
+    while index < pods.count {
+        var pod = pods[index]
+        total = total + pod.size
+        index = index + 1
+    }
+    return total
+}
+```
+
+`<Label shown={hero.total} />` runs again when a `Pod` is placed under the hero, taken out or moved, and when the
+`size` of a `Pod` standing there is written.
+
+A function is followed only while it does nothing but read. One that writes an attribute, asks a singleton, makes tags or
+calls something the compiler cannot follow counts as reading every public attribute of its class, and the compiler
+says in a note that it may miss what only that function reads
+([A read the compiler cannot follow](#a-read-the-compiler-cannot-follow)). A build that swaps code compiles in full
+when a save changes what such a function reads
+([hot_reload.md](../compiler/documentation/hot_reload.md#a-brace-that-reads-more-is-compiled-in-full)).
+
+### One change runs a piece once
+
+A piece that hears one change in two places, a list through two names or two nodes that are both moved, runs once. Each run
+leaves everything the last one listened to and joins what it read this time, and a change tells only those that were
+listening when it began, once each.
+
+A piece never runs because of itself: what it changes in a tree while it runs, its own tags placed under the node it
+reads included, does not start it again.
 
 ### A chain that may be missing
 
@@ -271,8 +314,10 @@ dictionary (`party[0].life.points`).
 
 A chain may pass an object held as a `type`: with `type Fighter { life: Body.Life }` and `var hero: Fighter? = null`,
 a brace reading `hero.life.points` hears what a chain of classes would. A write to `points` runs it, another life
-given to the hero runs it and moves it to the new life, and so does another hero of any class. A member the class
-answers with a getter (`get_name()`) runs the brace when an attribute of that class is written.
+given to the hero runs it and moves it to the new life, and so does another hero of any class. A member one of those
+classes answers with a function is followed for that class as for an object held as its own class
+([What another object's function reads](#what-another-objects-function-reads)), and a tree read through the `type`
+(`hero.node.children`) is heard the same way.
 
 The compiler sees the whole program, so it knows each class given to the `type`. Each class of the program that has the
 `type`'s members can tell its writes; one that is never given to the `type`, and that no other brace reads, tells
@@ -402,6 +447,13 @@ value kept in an attribute or local, and a local given a value where it cannot b
 standard library other than a list or dictionary) is reported the same way, and its writes are not heard. An object held
 as a `type` is heard through the classes given to it ([above](#an-object-held-as-a-type)). A class of
 a folder the program loads (`load "shop"`) is read like the program's own, and its writes are heard.
+
+A function of another object that does more than read ([above](#what-another-objects-function-reads)) keeps the brace
+heard for that object's public attributes, and the note says what may be missed:
+
+```
+board.spite: note: a brace of 'Board' reads 'counter.asked', and the compiler cannot follow everything its function reads: it may not run again when something only that function reads is written
+```
 
 ### An error in a live piece names its line
 
@@ -1226,7 +1278,10 @@ var intensity = 0
 
 A live piece that reads a lookup, `node.find_all_children(Lamp)`, `node.children` or `node.find_first_parent(Camera)` alike, runs again
 whenever the tree changes where the lookup can see it: when an object is placed or taken out anywhere below the node,
-and when the node itself, or one above it, is moved. The piece listens to the node it reads, as it listens to a
+and when the node itself, or one above it, is moved. One move runs it once. What a lookup found is followed too:
+a brace reading `pod.size` of the `pod` that `hero.node.find_first_child(Pod)` answered, or of each one in
+`find_all_children(Pod)`, runs again when that `size` is written. It does not matter how the node is reached: through an
+attribute, a parameter, a local or an object held as a `type`. The piece listens to the node it reads, as it listens to a
 list it reads ([A list a brace reads](#a-list-a-brace-reads)), from the end of the constructor on, so no
 `on_enter_tree` bookkeeping is written for it.
 A node no piece listens to tells no one, and what it would tell with is left out of the program
