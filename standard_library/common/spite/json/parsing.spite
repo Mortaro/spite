@@ -267,7 +267,11 @@ func _unicode_escape_of(code: Integer): String {
     var code_point = _read_hexadecimal()
     if code_point >= _first_high_surrogate and code_point < _first_low_surrogate and _consume("\\u") {
         var low = _read_hexadecimal()
+        var is_a_low_surrogate = low >= _first_low_surrogate and low <= _highest_surrogate
         code_point = 65536 + (code_point - _first_high_surrogate) * 1024 + low - _first_low_surrogate
+        if not is_a_low_surrogate {
+            code_point = -1
+        }
     }
     var is_a_surrogate = code_point >= _first_high_surrogate and code_point <= _highest_surrogate
     if code_point < 0 or code_point > _largest_unicode or is_a_surrogate {

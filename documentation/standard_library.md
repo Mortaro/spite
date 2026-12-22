@@ -195,8 +195,10 @@ There is no `to_integer()` or `to_float()`: text becomes a number by its convers
 One character is a `Rune`: `text[index]` answers the one that starts at byte `index` (`null` past the end, inside a
 character, or on bytes that are no UTF-8, such as a program argument or variable from outside), and `rune.unicode` is its
 Unicode number, which is what a font or a parser looks a character up by. `Rune(233)` makes one, and a number outside
-Unicode (below 0, past `1114111`) or a surrogate (`55296` to `57343`, which UTF-8 never holds) halts, since it is no
-character. Its text, `String(from: rune)`, is its character (`var character: String = rune`), so printing a rune or placing it in text, `"[{rune}]"`, writes the
+Unicode (below 0, past `1114111`, which is `0x10FFFF`) or a surrogate (`55296` to `57343`, `0xD800` to `0xDFFF`, which
+UTF-8 never holds) halts, since it is no character. A number read from outside is checked first, like an index:
+`fallback code >= 0 and code <= 1114111 and (code < 55296 or code > 57343)`. The library's own readers do so: a
+Json `\u` escape that names half a surrogate pair, or a high half not followed by a low one, makes the Json `null`. Its text, `String(from: rune)`, is its character (`var character: String = rune`), so printing a rune or placing it in text, `"[{rune}]"`, writes the
 character; `==` compares the numbers. A text becomes a rune through `Rune(from: String)`, the cast every comparison
 and argument gets: a text of one character is that character's rune, and any other text (empty, several characters,
 or bytes that are no UTF-8) is `null`, like any conversion that can fail, so text from outside never stops a program. So a test of one character is written `letter == "/"` (it compares
