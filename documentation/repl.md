@@ -442,9 +442,9 @@ combat/attack.spite:15: error: 'targets' may be missing: ... (in Combat.Attack.s
 ```
 
 An error is printed in full once; while it stays, a later answer only names its place in the last line (`from
-before`). `void:` names the places of errors the reload no longer finds, the changed file's own and those that came
-from it in other files, since every reload checks the whole program again. A reload that leaves none ends
-`no errors`.
+before`). A line typed or sent to the port while files are broken gets every error in full in its own answer.
+`void:` names the places of errors the reload no longer finds, the changed file's own and those that came from it in
+other files, since every reload checks the whole program again. A reload that leaves none ends `no errors`.
 
 ### A reload that breaks what the running code rests on
 
