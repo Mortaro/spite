@@ -32,6 +32,7 @@ var unwind: UnwindTables
 var call_shape: Generators.X64.CallShape
 var keeping: Generators.X64.BlockKeeping
 var routine_code: RoutineCode
+var system: Generators.X64.SystemEmitting = Generators.X64.No.System()
 
 var _largest_inlined_size: Long = 120
 var _largest_tagged_class = 65535
@@ -144,7 +145,7 @@ func allocates_with(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.JoinThread: return false
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return false
         LowIntermediaryRepresentation.Instructions.ImportCall: return false
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return false
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return false
         LowIntermediaryRepresentation.Instructions.CompareExchange: return false
         LowIntermediaryRepresentation.Instructions.Stop: return false
         LowIntermediaryRepresentation.Instructions.Exit: return false
@@ -316,7 +317,7 @@ func emit_the_making_routine() {
     at_label("48 8B 05", slot_label)
     code("48 85 C0")
     var has_slot = encoder.jump_if(_jump_if_not_equal_opcode)
-    call_import("TlsAlloc")
+    system.call_a_primitive("thread_slot")
     code("89 C0 48 83 F8 40")
     var no_slot = encoder.jump_if(_jump_if_above_or_equal_opcode)
     code("48 83 C0 01 48 89 C1 31 C0")
@@ -334,9 +335,8 @@ func emit_the_making_routine() {
     var installing = encoder.jump()
     land(none_kept)
     give_the_lock_back()
-    call_import("GetProcessHeap")
-    code("48 89 C1 BA 08 00 00 00 41 B8 80 04 00 00")
-    call_import("HeapAlloc")
+    code("B9 80 04 00 00")
+    system.call_a_primitive("zeroed_heap_block")
     code("48 85 C0")
     var out_of_memory = encoder.jump_if(_jump_if_equal_opcode)
     code("49 89 C3 B8 01 00 00 00")
@@ -414,8 +414,8 @@ func emit_the_allocating_routine() {
     back(tagging)
     land(chunk_used_up)
     code("48 89 54 24 28 4C 89 5C 24 30")
-    code("31 C9 BA 00 00 01 00 41 B8 00 30 00 00 41 B9 04 00 00 00")
-    call_import("VirtualAlloc")
+    code("B9 00 00 01 00")
+    system.call_a_primitive("pages")
     code("48 8B 54 24 28 4C 8B 5C 24 30 48 85 C0")
     var no_chunk = encoder.jump_if(_jump_if_equal_opcode)
     keeping.list_a_new_chunk(routine_code)
@@ -425,9 +425,8 @@ func emit_the_allocating_routine() {
     land(large)
     sweep_before_a_large_block("48 81 F9 00 00 10 00", "48 89 C8")
     code("48 89 4C 24 20")
-    call_import("GetProcessHeap")
-    code("48 89 C1 BA 08 00 00 00 4C 8B 44 24 20 49 83 C0 {large_header}")
-    call_import("HeapAlloc")
+    code("48 8B 4C 24 20 48 83 C1 {large_header}")
+    system.call_a_primitive("zeroed_heap_block")
     code("48 85 C0")
     var no_large = encoder.jump_if(_jump_if_equal_opcode)
     keeping.mark_a_new_large_block(routine_code)
@@ -599,8 +598,8 @@ func give_back_the_pages_all_free() {
     code("48 8B 4C 24 60 48 8B 54 24 70")
     test_the_page()
     var in_use = encoder.jump_if(_jump_if_not_equal_opcode)
-    code("C7 44 91 20 FF FF FF FF 49 89 D1 49 C1 E1 0C 49 01 C9 4C 89 C9 BA 00 10 00 00 41 B8 00 40 00 00")
-    call_import("VirtualFree")
+    code("C7 44 91 20 FF FF FF FF 49 89 D1 49 C1 E1 0C 49 01 C9 4C 89 C9 BA 00 10 00 00")
+    system.call_a_primitive("pages_emptied")
     var given = encoder.jump()
     land(in_use)
     code("41 83 F9 FF")
@@ -639,8 +638,8 @@ func give_back_the_chunks_all_free() {
     var all_given = encoder.jump_if(_jump_if_equal_opcode)
     code("48 89 C1 48 8B 50 08 48 89 54 24 20")
     keeping.unlist_a_given_back_chunk(routine_code)
-    code("31 D2 41 B8 00 80 00 00")
-    call_import("VirtualFree")
+    code("BA 00 00 01 00")
+    system.call_a_primitive("pages_given_back")
     code("4C 8B 5C 24 40 49 81 6B 30 00 00 01 00 48 8B 44 24 20")
     back(each_chunk)
     land(all_given)
@@ -855,9 +854,8 @@ func emit_the_freeing_routine() {
     code("C7 41 F8 00 00 40 5B")
     keeping.unlist_a_large_block(routine_code)
     code("48 89 4C 24 20")
-    call_import("GetProcessHeap")
-    code("48 89 C1 31 D2 4C 8B 44 24 20 49 83 E8 {large_header}")
-    call_import("HeapFree")
+    code("48 8B 4C 24 20 48 83 E9 {large_header}")
+    system.call_a_primitive("heap_block_given_back")
     back(done)
     land(not_large)
     code("8D 90 FF FF DF A4 81 FA 80 00 00 00")
@@ -918,9 +916,8 @@ func emit_the_resizing_routine() {
     sweep_before_a_large_block("48 81 FA 00 00 10 00", "48 89 D0")
     code("48 89 4C 24 20 48 89 54 24 28")
     keeping.lock_the_large_blocks(routine_code)
-    call_import("GetProcessHeap")
-    code("48 89 C1 BA 08 00 00 00 4C 8B 44 24 20 49 83 E8 {large_header} 4C 8B 4C 24 28 49 83 C1 {large_header}")
-    call_import("HeapReAlloc")
+    code("48 8B 4C 24 20 48 83 E9 {large_header} 48 8B 54 24 28 48 83 C2 {large_header}")
+    system.call_a_primitive("zeroed_heap_block_grown")
     keeping.list_the_moved_large_block(routine_code)
     code("48 85 C0")
     var no_large = encoder.jump_if(_jump_if_equal_opcode)

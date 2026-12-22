@@ -1131,8 +1131,8 @@ writes read only, a stack that never runs, and section headers for the tools). I
 (`x64/conventions/system_v.spite`, which `x64/frames.spite` reads: the whole numbers and decimals counted apart, the stacked ones
 above the return address; a resumable function's frame comes in `rdi`, the first argument register), and a foreign
 function's arguments go the same way, with `al` the count of decimal registers
-([A foreign call follows the convention table](#a-foreign-call-follows-the-convention-table)). The lowering still names Windows' kernel functions (`the system's TlsAlloc`, `Sleep`,
-`WriteFile` ...), and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
+([A foreign call follows the convention table](#a-foreign-call-follows-the-convention-table)). What the lowering and the shared machine code ask of the system is a system primitive (`heap_block`, `written`,
+`pause` ..., [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own)); some still name Windows' kernel functions (`the system's RtlVirtualUnwind` ...), and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
 no shared code names a system library or a C function, D4802): in a Linux build each is a routine of the target (`system_routines.spite`),
 written with system calls, called the way the runtime routines call them (`rcx`, `rdx`, `r8`, `r9`) and keeping
 every register but `rax`, reached through the same table of addresses a Windows build reads its imports from, so the
@@ -1153,7 +1153,7 @@ a negative error number where the C library answers -1, and the library tests fo
 Any other library is a shared object the `linux` folder's `DynamicLibrary._open_library` loads in Spite (its segments
 mapped, its relocations applied); its handle is the address of the table it leaves, a count at 0, the image's
 address and size at 8 and 16, the table's size at 24, then a name address and a symbol address per entry from 32.
-`GetProcAddress`'s routine searches the carried functions for handle 1 and that table for any other handle, so a
+`library_function`'s routine searches the carried functions for handle 1 and that table for any other handle, so a
 foreign call's first run finds a shared object's function as it finds a system call.
 A library that needs `libc.so.6` is opened through the system's dynamic linker (`DynamicLibrary.SystemLinker`), and
 the C library keeps each thread's state in `fs`. A thread's block keeps that state's address at `0x1F10`, zero until the
@@ -1163,7 +1163,7 @@ releaser the library writes once the C library is open), it calls `adopt_for_the
 register, takes the thread's `fs` when it has one (the thread that started the dynamic linker) and otherwise calls the
 maker, which makes the thread its own state with the dynamic linker's `_dl_allocate_tls` and puts it in `fs`. So the
 calls run at once, with no lock and nothing switched per call, and a program that never opens the C library pays one
-test of a zero cell. A thread `CreateThread` started hands its state to the releaser when its entry returns. A
+test of a zero cell. A thread `thread_started` started hands its state to the releaser when its entry returns. A
 callback's trampoline (`_called_from_c_...`) starts, once the maker is there, with `adopt_for_spite`: a thread inherits
 `gs` from the thread that made it, so a thread C made starts with its maker's block. When the block's C state is this
 thread's `fs` the thread is the block's own; otherwise `gettid` against the identity at `0x48` says, and a thread
@@ -1182,9 +1182,9 @@ routine the target has no answer for (`SystemRoutines.answers`).
 is not the system the compiler itself was built for. Every decision about parallelism (what runs at once, the pool,
 the scheduler, their queues and the copies for code run alone) is the shared lowering's (D4431), and the thread
 primitives it is made of are low instructions (D4432): `StartThread`, `JoinThread`, `ThreadIdentity` and
-`ThreadPrimitive` (`lock`, `unlock`, `wait_on_condition`, `wake_one_on_condition`, `wake_all_on_condition`,
+`SystemPrimitive` (`lock`, `unlock`, `wait_on_condition`, `wake_one_on_condition`, `wake_all_on_condition`,
 `let_the_thread_go`, `clock_ticks`, `clock_frequency`, `processor_count` and `pause`). Each target gives them its
-system's form (Windows' `windows_x64/system_names.spite` names its kernel32 functions). On Linux they are system routines: `CreateThread` maps one region per thread (a guard
+system's form (Windows' `windows_x64/system_names.spite` names its kernel32 functions). On Linux they are system routines: `thread_started` (the `StartThread` instruction) maps one region per thread (a guard
 page, the stack [each build reserves](#a-thread-reserves-the-stack-its-frames-need), a 256 KiB signal stack and the thread's 8 KiB block, its record at
 `0x1F00`) and starts it with `clone` (`CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|
 CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID`): the new thread's `fs` is zero, for the C library's state
@@ -1218,8 +1218,12 @@ A crash report walks its callers through the frame pointers: `RtlCaptureContext`
 ends the walk), so no unwind table is written. A resumable function points `rbp` at its frame on the heap, so the
 walk reads the table `unwind.resumable_frames` (each resumable function's start, end and outgoing room, written once
 every function is placed): there the caller's `rbp` and return address are on the stack above the outgoing room.
-`VirtualAlloc` maps 64 KiB more and keeps the 64 KiB boundary inside, as the small block allocator finds a block's
-header by masking its address. `GetCommandLineW` rebuilds the command line from the kernel's arguments with Windows'
+`pages` maps 64 KiB more and keeps the 64 KiB boundary inside, as the small block allocator finds a block's
+header by masking its address; `pages_emptied` is `madvise` with `MADV_DONTNEED` and `pages_given_back` is `munmap`, each of
+the size asked. `written` writes until every byte is written and answers 0 at the first refusal. `thread_slot` counts
+the slots of the thread's block from `0x1480` and answers `no_thread_slot_left` past the 336th, where the block's
+record begins. `_start` ignores `SIGPIPE`, so a write into a closed pipe is refused (`EPIPE`) and the line is lost,
+as on Windows, instead of ending the program; a program it starts inherits that. `command_line` rebuilds the command line from the kernel's arguments with Windows'
 quoting (a `"` escaped, backslashes before a quote or the end doubled), so the settings read it as on Windows.
 `AddVectoredExceptionHandler` keeps the program's `_fault_handler`, gives the thread a signal stack (`sigaltstack`)
 and listens for `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` with `SA_SIGINFO|SA_ONSTACK|SA_RESTORER`. The signal handler
@@ -1227,14 +1231,14 @@ makes the Windows shapes the lowering reads on its signal stack: an exception re
 `0xc00000fd` when a `SIGSEGV`'s address is within 64 KiB below to 1 MiB above the stack pointer; the faulting
 instruction; read, write or execute from the page fault's error code; the address) and a context with the
 ucontext's `rsp`, `rbp` and `rip`, then calls `_fault_handler`. When that answers, the handler hands the same shapes
-to the filter `SetUnhandledExceptionFilter` kept (`_unhandled_fault`), as Windows does when no handler of the library
+to the filter `last_fault_handler` kept (`_unhandled_fault`), as Windows does when no handler of the library
 took the fault, so a fault inside a foreign call is reported with the foreign function and its library. When that
 answers too (a code it does not watch), the signal's default comes back and the instruction faults again, so the
 kernel ends the program as it would have.
 
 #### The heap of a Linux build
 
-`HeapAlloc`, `HeapFree` and `HeapReAlloc` keep a heap of their own (mortaro/spite#845): the small block allocator
+`heap_block`, `heap_block_given_back` and `heap_block_grown` (and their zeroed forms) keep a heap of their own (mortaro/spite#845): the small block allocator
 takes its large blocks from them (over 1016 bytes), as the lowering does for its own tables (the pending frees, the trial
 deletion's sets, the singletons kept to the end). A block keeps 16 bytes before it: its size class and the bytes
 asked. A block of at most 256 KiB, header included, is rounded up to a power of two from 32 bytes. It comes from a
@@ -1310,7 +1314,7 @@ reads like one ending in `ret`
 ([Freeing a chain takes no stack per link](optimizations.md#freeing-a-chain-takes-no-stack-per-link)). The
 lowering writes three handlers (`lowering.spite`): `_fault_handler`, the vectored one, reports at once unless this
 thread is in a foreign call and the fault is outside the program's own code, and then leaves it to the library's
-own handlers; the current foreign-call site and library are kept in two thread slots (`TlsAlloc` at the start), so
+own handlers; the current foreign-call site and library are kept in two thread slots (`thread_slot` at the start), so
 the decision and the report's `foreign=` are the faulting thread's own, and a foreign call puts back the site it found
 when it returns, so after a foreign call made from a callback the outer call's site holds again; `_frame_handler` reports a watched fault that
 reaches a Spite frame and any unwinding through one; `_unhandled_fault`, the unhandled-exception filter, reports one
