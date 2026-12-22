@@ -742,7 +742,8 @@ built. When a program's own singleton adds wrappers (`SymbolTable.wrapping_class
 reach, walks over functions included, notes each function a wrapper was added to (`FunctionModel.has_a_wrapper`), and
 puts back everything else it built, as the check of the functions nobody calls does. A getter with a wrapper is then a
 call wherever it is read (`Accessors.reads_its_storage`); every other getter is read in place, exactly as in a program
-that wraps nothing.
+that wraps nothing. A setter is the same: only one with a wrapper is called where its attribute is written
+(`Accessors.writes_its_storage`).
 
 A wrapper that first pass did not see (one added from a function that waits for late answers, say) is never skipped:
 when `Wrappings.add` meets an accessor without `has_a_wrapper`, it marks it and the build stops, puts the program model
