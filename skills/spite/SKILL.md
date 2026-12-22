@@ -446,7 +446,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   file with markup.
 - An attribute's type may be left out when the compiler reads it from the default's signatures, as a local's: a literal,
   a list or dictionary literal (a literal is the library's type whatever the class is named), a constructor (a generic
-  one's `<...>` read from its arguments, `var still = Vector3(0.0, 0.0, 0.0)`), a class's function (`var full = Thing.Full()` is what `Full` answers),
+  one's `<...>` read from its arguments, `var still = Vector3(0.0, 0.0, 0.0)`, in a list literal too, `[Vector3(0.0, 1.0, 0.0)]`), a class's function (`var full = Thing.Full()` is what `Full` answers),
   another attribute, a member read (`class.source_files`), a `[ ]` read or a chain of calls whose functions declare their
   answers (`var texture = _source.with_layer("a").texture()`). A default that reads its own type through other
   attributes (`var a = b.next()` beside `var b = a.next()`) is an error naming the circle, and one answering nothing or

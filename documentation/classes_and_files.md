@@ -272,7 +272,9 @@ calls on any of those whose functions declare their answer types. With `func siz
 `texture()` answers. A type is read wherever the attribute is
 read, a tag's prop included. A literal's type is the library's whatever the class is named: `var amount = 0.5` in a
 class `Uniform.Float` is a `Spite.Float`, not the class itself. A constructor of a generic class left without its
-`<...>` takes them from its arguments, as in a local: `var still = Vector3(0.0, 0.0, 0.0)` is a `Vector3<Float>`.
+`<...>` takes them from its arguments, as in a local: `var still = Vector3(0.0, 0.0, 0.0)` is a `Vector3<Float>`,
+and a list literal takes its element type from its first entry read the same way: `var starts = [Vector3(0.0, 1.0,
+0.0)]` is a `List<Vector3<Float>>`.
 
 A default whose type depends on its own attribute's type has no type to read, and the error names the circle:
 

@@ -58,7 +58,7 @@ func value_type_of(expression: Compiler.Expression?): Model.Type? {
         AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return name_type_of(expression)
         AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return index_type_of(expression)
         AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return operation_type_of(expression)
-        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return written_value_type(expression)
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return list_value_type_of(expression)
         AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return written_value_type(expression)
         AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return null
     }
@@ -98,6 +98,16 @@ func operation_type_of(operation: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
     fallback left and right
     fallback left.is_the_same_as(right)
     return left
+}
+
+# ../../../documentation/classes_and_files.md#an-attribute-takes-the-type-of-its-default
+func list_value_type_of(list: AbstractSyntaxTree.Shapes.Expressions.ListLiteral): Model.Type? {
+    var first = list.entries.first()
+    var element = value_type_of(first)
+    if element {
+        return monomorphiser.list_type_of(element)
+    }
+    return written_value_type(list)
 }
 
 func written_value_type(expression: Compiler.Expression): Model.Type? {
