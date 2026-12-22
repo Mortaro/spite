@@ -181,5 +181,8 @@ want to write or read an attribute in a way of your own.
 `read` is safe with bytes from strangers: whatever is in them, you get a value or `null`. Private attributes, those that start with `_`,
 aren't written.
 
+Reading [calls the setters](../../documentation/json.md#a-value-from-outside-goes-through-the-setters) that `Player` has. Let them correct a wrong
+value: a `crash` in one of them would stop your program.
+
 Both go through the attributes one by one, with `write_attribute` and `read_attribute`. Reopen those to treat some
 differently ([metaprogramming.md](../../documentation/metaprogramming.md)).
