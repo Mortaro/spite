@@ -20,7 +20,7 @@ func least_count_for(
     if not function {
         return -1
     }
-    if not function.parameters.is_empty() {
+    if not function.parameters.is_empty {
         return -1
     }
     studying = List<String>()
@@ -55,9 +55,9 @@ func element_pass_of(
     fallback element.kind == 'object' and not element.is_nullable and context.has_a_class(element)
     var model = context.class_of(element)
     fallback not library.holds(model.file.path) and not model.is_singleton
-    var name_length = name.length()
+    var name_length = name.length
     var member_name = name.slice(5, name_length)
-    crash member_name
+    crash member_name.class == String
     work_class = model
     return model.function_named(member_name)
 }
@@ -75,7 +75,7 @@ func holds_a_number(of_type: Model.Type?): Boolean {
 
 func weight_of_function(function: Model.FunctionModel): Integer {
     var known = weights[function.name]
-    if known {
+    if known.class == Integer {
         return known
     }
     if studying.contains(function.name) or not function.declaration {
@@ -94,7 +94,7 @@ func weight_of_function(function: Model.FunctionModel): Integer {
     }
     var own_names = List<String>()
     var parameter_index = 0
-    while parameter_index < function.parameters.count() {
+    while parameter_index < function.parameters.count {
         var parameter = function.parameters[parameter_index]
         if not holds_a_number(parameter.parameter_type) {
             refused = true
@@ -112,14 +112,14 @@ func weight_of_function(function: Model.FunctionModel): Integer {
     if not refused {
         weight = weight_of_block(declaration.body)
     }
-    crash studying.remove_last()
+    crash studying.remove_last().class == String
     weights[function.name] = weight
     return weight
 }
 
 func note_the_locals(walk: AbstractSyntaxTree.Walk, own_names: List<String>) {
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
         if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
@@ -131,7 +131,7 @@ func note_the_locals(walk: AbstractSyntaxTree.Walk, own_names: List<String>) {
 
 func check_the_statements(walk: AbstractSyntaxTree.Walk, own_names: List<String>) {
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         check_a_statement(found.statement, own_names)
         index = index + 1
@@ -175,7 +175,7 @@ func check_the_expressions(walk: AbstractSyntaxTree.Walk, own_names: List<String
     var named_functions = 0
     var called_functions = 0
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         var expression = found.expression
         if names_a_function(expression, own_names) {
@@ -233,7 +233,7 @@ func weight_of_block(block: AbstractSyntaxTree.Shapes.Statements.Block?): Intege
     fallback block
     var total = 0
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         var weight = weight_of_statement(statement)
         total = capped(total + weight)
@@ -269,7 +269,7 @@ func weight_of_a_loop(loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
         return heaviest
     }
     var fitted: Integer? = passes
-    crash fitted
+    crash fitted.class == Integer
     return fitted
 }
 
@@ -308,7 +308,7 @@ func clamped_bound(written: Long): Integer {
         return 1000000
     }
     var fitted: Integer? = written
-    crash fitted
+    crash fitted.class == Integer
     return fitted
 }
 
@@ -318,7 +318,7 @@ func literal_bound(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpress
     }
     var digits = literal.text.replace("_", "")
     var value: Integer? = digits
-    if not value {
+    if value.class != Integer {
         return 8
     }
     if value < 1 {
@@ -341,7 +341,7 @@ func weight_of_an_if(branch: AbstractSyntaxTree.Shapes.Statements.IfStatement): 
         link = link.else_if()
     }
     var weight = weight_of_block(last.else_branch)
-    while not links.is_empty() {
+    while not links.is_empty {
         var current = links.remove_last()
         crash current
         var tested = weight_of_calls_in(current.condition)
@@ -360,7 +360,7 @@ func weight_of_a_line(statement: Compiler.WrittenStatement): Integer {
     walk.read_statement(statement)
     var total = 1
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         var weight = weight_of_a_call(found.expression)
         total = capped(total + weight)
@@ -375,7 +375,7 @@ func weight_of_calls_in(expression: Compiler.Expression?): Integer {
     walk.read_expression(expression)
     var total = 0
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         var weight = weight_of_a_call(found.expression)
         total = capped(total + weight)

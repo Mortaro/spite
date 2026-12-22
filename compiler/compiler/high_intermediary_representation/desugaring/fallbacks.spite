@@ -137,12 +137,12 @@ func scalar_default_of(answer: Model.Type): Compiler.Expression {
 # contract.md#a-fallback-is-an-if-that-notes-and-returns
 func class_named_by(named: AbstractSyntaxTree.Shapes.Types.NamedType): Compiler.Expression {
     var first = named.path[0]
-    crash first
+    crash first.class == String
     var identifier = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(first)
     identifier.is_a_class_name = is_a_class_name(first)
     var callee: Compiler.Expression = identifier
     var index = 1
-    while index < named.path.count() {
+    while index < named.path.count {
         var part = named.path[index]
         var member = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(callee, part)
         member.is_a_class_name = is_a_class_name(part)
@@ -153,7 +153,7 @@ func class_named_by(named: AbstractSyntaxTree.Shapes.Types.NamedType): Compiler.
 }
 
 func is_a_class_name(name: String): Boolean {
-    fallback not name.is_empty()
+    fallback not name.is_empty
     var code = name.byte_at(0)
     return code >= 65 and code <= 90
 }
@@ -170,9 +170,9 @@ func is_built_with_no_arguments(answer: Model.Type): Boolean {
     var model = state.context.class_of(answer)
     fallback not model.is_singleton
     var index = 0
-    while index < model.declared_functions.count() {
+    while index < model.declared_functions.count {
         var function = model.declared_functions[index]
-        fallback not function.is_a_constructor() or function.parameters.count() <= 0
+        fallback not function.is_a_constructor() or function.parameters.count <= 0
         index = index + 1
     }
     return true

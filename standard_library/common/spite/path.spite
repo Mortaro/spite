@@ -11,35 +11,35 @@ func Path(from: String): Path? {
 
 func get_name(): String {
     var parts = _text.split("/")
-    var last = parts.last()
-    crash last
+    var last = parts.last
+    crash last.class == String
     return last
 }
 
 func get_extension(): String {
     var name = get_name()
     var pieces = name.split(".")
-    fallback pieces.count() > 1 and not name.starts_with(".")
-    var extension = pieces.last()
-    crash extension
+    fallback pieces.count > 1 and not name.starts_with(".")
+    var extension = pieces.last
+    crash extension.class == String
     return extension
 }
 
 func get_parent(): Path {
     var opening = _volume_opening(_text)
-    if opening {
+    if opening.class == String {
         return _parent_on_a_volume(opening)
     }
     var parts = _text.split("/")
-    var last = parts.last()
-    if last and last == ".." {
+    var last = parts.last
+    if last.class == String and last == ".." {
         return _climbed_once_more()
     }
     var parent = Path()
-    fallback parts.count() > 1
-    crash parts.remove_last()
+    fallback parts.count > 1
+    crash parts.remove_last().class == String
     var kept = parts.join("/")
-    if kept.is_empty() {
+    if kept.is_empty {
         parent._text = "/"
         parent._written = "/"
         return parent
@@ -55,10 +55,10 @@ func get_written(): String {
 
 func get_is_rooted(): Boolean {
     var opening = _volume_opening(_text)
-    if opening {
+    if opening.class == String {
         return true
     }
-    var has_a_drive = _text.length() >= 2 and _text.byte_at(1) == 58
+    var has_a_drive = _text.length >= 2 and _text.byte_at(1) == 58
     return _text.starts_with("/") or has_a_drive
 }
 
@@ -77,14 +77,14 @@ func equals(other: Path): Boolean {
     return _text == other._text
 }
 
-func to_string(): String {
+func _as_text(): String {
     return _text
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files
 func get_is_on_a_volume(): Boolean {
     var opening = _volume_opening(_text)
-    if opening {
+    if opening.class == String {
         return true
     }
     return false
@@ -98,7 +98,7 @@ func _climbed_once_more(): Path {
 }
 
 func _opened(tidied: String): String {
-    var is_a_bare_drive = tidied.length() == 2 and tidied.byte_at(1) == 58
+    var is_a_bare_drive = tidied.length == 2 and tidied.byte_at(1) == 58
     if is_a_bare_drive {
         return "{tidied}/"
     }
@@ -106,9 +106,9 @@ func _opened(tidied: String): String {
 }
 
 func _is_a_path(text: String): Boolean {
-    fallback not text.is_empty()
+    fallback not text.is_empty
     var index = 0
-    while index < text.length() {
+    while index < text.length {
         fallback text.byte_at(index) != 0
         index = index + 1
     }
@@ -117,7 +117,7 @@ func _is_a_path(text: String): Boolean {
 
 func _normalised(written: String): String {
     var opening = _volume_opening(written)
-    if opening {
+    if opening.class == String {
         return _normalised_on_a_volume(written, opening)
     }
     var forward = written.replace("\\", "/")
@@ -125,7 +125,7 @@ func _normalised(written: String): String {
     var parts = forward.split("/")
     var kept = List<String>()
     var index = 0
-    while index < parts.count() {
+    while index < parts.count {
         var part = parts[index]
         _keep(kept, part, is_rooted)
         index = index + 1
@@ -134,21 +134,20 @@ func _normalised(written: String): String {
     if is_rooted {
         return "/{joined_parts}"
     }
-    if kept.is_empty() {
+    if kept.is_empty {
         return "."
     }
     return joined_parts
 }
 
 func _keep(kept: List<String>, part: String, is_rooted: Boolean) {
-    fallback not part.is_empty() and part != "."
+    fallback not part.is_empty and part != "."
     if part != ".." {
         kept.append(part)
         return
     }
-    var last = kept.last()
-    if last and last != ".." {
-        crash kept.remove_last()
+    if kept.last.class == String and kept.last != ".." {
+        crash kept.remove_last().class == String
         return
     }
     if not is_rooted {
@@ -166,38 +165,38 @@ func _preloaded_bytes_at(index: Integer): Buffer
 func _volume_opening(text: String): String? {
     var mark = "://"
     var at = text.index_of(mark)
-    fallback at
+    fallback at.class == Integer
     fallback at > 1
     var name = text.slice(0, at)
-    fallback name
+    fallback name.class == String
     var plain = not name.contains("/") and not name.contains("\\") and not name.contains(":")
     fallback plain
-    var mark_length = mark.length()
+    var mark_length = mark.length
     return text.slice(0, at + mark_length)
 }
 
 func _normalised_on_a_volume(written: String, opening: String): String {
-    var opening_length = opening.length()
-    var written_length = written.length()
+    var opening_length = opening.length
+    var written_length = written.length
     var rest = written.slice(opening_length, written_length)
-    crash rest
+    crash rest.class == String
     var inside = _normalised("/{rest}")
-    var inside_length = inside.length()
+    var inside_length = inside.length
     var without_the_root = inside.slice(1, inside_length)
-    crash without_the_root
+    crash without_the_root.class == String
     return "{opening}{without_the_root}"
 }
 
 func _parent_on_a_volume(opening: String): Path {
     var parent = Path()
     parent._text = opening
-    var opening_length = opening.length()
-    var length = _text.length()
+    var opening_length = opening.length
+    var length = _text.length
     var rest = _text.slice(opening_length, length)
-    crash rest
+    crash rest.class == String
     var parts = rest.split("/")
-    if parts.count() > 1 {
-        crash parts.remove_last()
+    if parts.count > 1 {
+        crash parts.remove_last().class == String
         var kept = parts.join("/")
         parent._text = "{opening}{kept}"
     }
@@ -242,14 +241,14 @@ func _preloaded_index_of(key: String): Integer? {
 
 func _preloaded_bytes(): Buffer? {
     var found = _preloaded_file_index()
-    fallback found
+    fallback found.class == Integer
     return _preloaded_bytes_at(found)
 }
 
 func _preloaded_names(want_folders: Boolean): List<String>? {
     var folder = _folder_key()
     var start = _preloaded_index_of(folder)
-    fallback start
+    fallback start.class == Integer
     var names = List<String>()
     var count = _preloaded_count()
     var index = start + 1
@@ -266,17 +265,17 @@ func _preloaded_names(want_folders: Boolean): List<String>? {
 }
 
 func _keep_a_child(names: List<String>, folder: String, entry: String, want_folders: Boolean) {
-    var folder_length = folder.length()
-    var entry_length = entry.length()
+    var folder_length = folder.length
+    var entry_length = entry.length
     var rest = entry.slice(folder_length, entry_length)
-    crash rest
+    crash rest.class == String
     var slash = rest.index_of("/")
-    if slash {
-        var last = rest.length() - 1
+    if slash.class == Integer {
+        var last = rest.length - 1
         var is_a_child_folder = slash == last
         if want_folders and is_a_child_folder {
             var folder_name = rest.slice(0, slash)
-            crash folder_name
+            crash folder_name.class == String
             names.append(folder_name)
         }
         return
@@ -289,7 +288,7 @@ func _keep_a_child(names: List<String>, folder: String, entry: String, want_fold
 func _volume_name_of_a_root(): String? {
     var mark = "://"
     fallback _text.ends_with(mark)
-    var mark_length = mark.length()
-    var length = _text.length()
+    var mark_length = mark.length
+    var length = _text.length
     return _text.slice(0, length - mark_length)
 }

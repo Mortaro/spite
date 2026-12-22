@@ -581,7 +581,12 @@ its markup is printed as it is: the setter it adds for an attribute a live block
 the storage and runs `_live_0()`) is printed with the type the attribute was given (`func set_shown(value: Boolean)`)
 and its calls, and compiling the printed file gives that setter no second call. A setter that tells another class's
 live piece (`set_name`, ending in `_jsx_tell("name")`) makes its class watched as soon as the printed class is read,
-so it builds even when the program reads the class before the live piece that watches it. The `_live_*` and `_children_of_*`
+so it builds even when the program reads the class before the live piece that watches it. The members every class is
+given are printed as functions of the class too, since the compiler writes them into it right after reading it: an
+attribute's `func set_age(value: Integer)` and `func get_age(): Integer` where the class writes none and no
+`set_attribute` or `get_attribute` template, and `equals`, `copy` and `deep_copy` where it writes none
+([Every attribute has a setter and a getter](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter),
+[Every class has equals](functions_and_operators.md#every-class-has-equals)). The `_live_*` and `_children_of_*`
 members the markup becomes are not printed: compiling the printed markup makes them again, so a printed folder of a
 program with tags and live blocks builds and runs as the same program. `--desugar` is the view with no markup at
 all ([below](#see-the-classes-desugared)).
@@ -628,19 +633,14 @@ spite --final-classes=.spite/final --check
 
 `--desugar`, given beside `--final-classes`, writes the same files in the same folders, with nothing left written
 as sugar: what [Every operator is a function](functions_and_operators.md#every-operator-is-a-function) says each
-operator calls is written as that call, and every accessor the compiler writes for an attribute is printed as a
-function of its class.
+operator calls is written as that call.
 
 - `a + b`, `a - b`, `a * b`, `a / b` and `a % b` are `a.sum(b)`, `a.subtract(b)`, `a.multiply(b)`, `a.divide(b)` and
   `a.remainder(b)`, numbers included, so `count + 1` is `count.sum(1)`;
 - `a == b` is `a.equals(b)` and `a != b` is `not a.equals(b)`; `a < b` and `a > b` are `a.less_than(b)` and
   `a.greater_than(b)`, and `a <= b` and `a >= b` are `not a.greater_than(b)` and `not a.less_than(b)`;
-- `-a` is `a.negate()` (a written number such as `-1` stays a number);
-- `a[x]` is `a.get_at(x)`, and `a[x] = v` is the statement `a.set_at(x, v)`;
-- an attribute whose class writes no setter or getter for it, and no `set_attribute` or `get_attribute` template,
-  gets the two the compiler writes, `func set_age(value: Integer)` and `func get_age(): Integer`, after the class's own
-  functions and linked to the file of the attribute
-  ([Every attribute has a setter and a getter](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)).
+- `-a` is `a.negated`, the read of `get_negated()` (a written number such as `-1` stays a number);
+- `a[x]` is `a.get_at(x)`, and `a[x] = v` is the statement `a.set_at(x, v)`.
 
 What reads no function stays as written: `and`, `or`, `not`, `===` and `!==`, a comparison with `null`, a class test
 (`shape.class == Circle`), and the storage `attributes["age"].value`, which the accessors themselves read and write.
@@ -653,7 +653,7 @@ nesting legal).
 ```gdscript
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
     var first = sizes[0]
-    crash first
+    crash first.class == Integer
     if first >= step {
         sizes[0] = first - step
     }
@@ -666,11 +666,11 @@ is printed
 ```gdscript
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
     var first = sizes.get_at(0)
-    crash first
+    crash first.class == Integer
     if not first.less_than(step) {
         sizes.set_at(0, first.subtract(step))
     }
-    return first.negate().multiply(step)
+    return first.negated.multiply(step)
 }
 ```
 
@@ -736,7 +736,7 @@ The report has one section per optimisation, with how many places it lists:
   and the section has one line instead, at the place that does it (`` every text literal is made on each
   evaluation: `loud` is written in place, but it starts from a text something else may hold ``). Write into a
   copy of its own (`var loud = name.copy()`), and the line goes.
-- **Loops run in order**: each `while index < list.count()` loop over a list's positions, heavy enough for bands,
+- **Loops run in order**: each `while index < list.count` loop over a list's positions, heavy enough for bands,
   that runs in order ([concurrency.md](concurrency.md#a-loop-over-a-lists-positions-runs-in-bands)), with the first thing its passes do that
   the compiler cannot prove keeps each pass to its own item, and the function where they do it
   (`` a loop over the positions of a `List<Shape>` runs in order: it writes `Driver.tally` of something it does not

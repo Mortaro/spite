@@ -23,10 +23,10 @@ func filled(): Buffer {
 func listing(bytes: Buffer): String {
     var parts = List<String>()
     var index = 0
-    while index < bytes.count() {
+    while index < bytes.filled_bytes {
         var held = bytes[index]
-        crash held
-        var shown = held.to_string()
+        crash held.class == Byte
+        var shown: String = held
         parts.append(shown)
         index = index + 1
     }
@@ -35,9 +35,9 @@ func listing(bytes: Buffer): String {
 
 func emptiness_and_truncation() {
     var bytes = Buffer()
-    var empty_at_first = bytes.is_empty()
+    var empty_at_first = bytes.is_empty
     bytes = filled()
-    var empty_after = bytes.is_empty()
+    var empty_after = bytes.is_empty
     console.print("empty at first", empty_at_first, "after filling", empty_after)
     bytes.truncate(4)
     var four = listing(bytes)
@@ -47,11 +47,11 @@ func emptiness_and_truncation() {
     var after_negative = listing(bytes)
     console.print("truncate(4)", four, "truncate(10)", still_four, "truncate(-1)", after_negative)
     bytes.clear()
-    var cleared = bytes.count()
-    var empty_again = bytes.is_empty()
+    var cleared = bytes.filled_bytes
+    var empty_again = bytes.is_empty
     var held = Byte.Largest()
     bytes.append(held)
-    var after_append = bytes.count()
+    var after_append = bytes.filled_bytes
     console.print("clear", cleared, empty_again, "then append", after_append)
 }
 
@@ -73,9 +73,9 @@ func both_orders() {
     var big = bytes.read_integer_big_endian_at(0)
     var little = bytes.read_integer_little_endian_at(4)
     var crossed = bytes.read_integer_little_endian_at(0)
-    crash big
-    crash little
-    crash crossed
+    crash big.class == Integer
+    crash little.class == Integer
+    crash crossed.class == Integer
     console.print("one buffer, both orders:", listed)
     console.print("big", big, "little", little, "big bytes read little", crossed)
 }

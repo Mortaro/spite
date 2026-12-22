@@ -11,19 +11,19 @@ func resolve_ip_addresses(): List<IpAddress> {
         return [literal]
     }
     var from_hosts = _addresses_in_hosts()
-    if not from_hosts.is_empty() {
+    if not from_hosts.is_empty {
         return from_hosts
     }
     var servers = _name_servers()
     var index = 0
-    while index < servers.count() {
+    while index < servers.count {
         var server = servers[index]
         var ipv4_answers = _asked_of(server, 1)
-        if ipv4_answers {
+        if ipv4_answers.class == List<IpAddress> {
             var ipv6_answers = _asked_of(server, 28)
-            if ipv6_answers {
+            if ipv6_answers.class == List<IpAddress> {
                 var ipv6_index = 0
-                while ipv6_index < ipv6_answers.count() {
+                while ipv6_index < ipv6_answers.count {
                     var ipv6_answer = ipv6_answers[ipv6_index]
                     ipv4_answers.append(ipv6_answer)
                     ipv6_index = ipv6_index + 1
@@ -39,17 +39,17 @@ func resolve_ip_addresses(): List<IpAddress> {
 func _addresses_in_hosts(): List<IpAddress> {
     var ipv4_addresses = List<IpAddress>()
     var ipv6_addresses = List<IpAddress>()
-    var wanted = lower_case()
+    var wanted = lower_case
     var lines = _lines_of_file("/etc/hosts")
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         var fields = line._fields_before_a_comment()
         var field_index = 1
         var named = false
-        while field_index < fields.count() {
+        while field_index < fields.count {
             var field = fields[field_index]
-            var lower_field = field.lower_case()
+            var lower_field = field.lower_case
             if lower_field == wanted {
                 named = true
             }
@@ -57,10 +57,10 @@ func _addresses_in_hosts(): List<IpAddress> {
         }
         if named {
             var written = fields[0]
-            crash written
+            crash written.class == String
             var address = IpAddress()
             if address._read_text(written) {
-                if address.is_ipv4() {
+                if address.is_ipv4 {
                     ipv4_addresses.append(address)
                 } else {
                     ipv6_addresses.append(address)
@@ -70,7 +70,7 @@ func _addresses_in_hosts(): List<IpAddress> {
         index = index + 1
     }
     var every_index = 0
-    while every_index < ipv6_addresses.count() {
+    while every_index < ipv6_addresses.count {
         var ipv6_address = ipv6_addresses[every_index]
         ipv4_addresses.append(ipv6_address)
         every_index = every_index + 1
@@ -82,13 +82,13 @@ func _name_servers(): List<IpAddress> {
     var servers = List<IpAddress>()
     var lines = _lines_of_file("/etc/resolv.conf")
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         var fields = line._fields_before_a_comment()
-        if fields.count() >= 2 {
+        if fields.count >= 2 {
             var keyword = fields[0]
             var written = fields[1]
-            crash keyword and written
+            crash keyword.class == String and written.class == String
             var server = IpAddress()
             if keyword == "nameserver" and server._read_text(written) {
                 servers.append(server)
@@ -96,7 +96,7 @@ func _name_servers(): List<IpAddress> {
         }
         index = index + 1
     }
-    if servers.is_empty() {
+    if servers.is_empty {
         var local_server = IpAddress()
         local_server._parts = [_loopback_first_part, 0, 0, 1]
         servers.append(local_server)
@@ -109,26 +109,26 @@ func _lines_of_file(path: String): List<String> {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    fallback text
+    fallback text.class == String
     return text.split("\n")
 }
 
 func _fields_before_a_comment(): List<String> {
     var kept = this
     var comment = index_of("#")
-    if comment {
+    if comment.class == Integer {
         var before = slice(0, comment)
-        crash before
+        crash before.class == String
         kept = before
     }
     var spaced = kept.replace("\t", " ")
     var pieces = spaced.split(" ")
     var fields = List<String>()
     var index = 0
-    while index < pieces.count() {
+    while index < pieces.count {
         var piece = pieces[index]
-        var trimmed = piece.trim()
-        if not trimmed.is_empty() {
+        var trimmed = piece.trimmed
+        if not trimmed.is_empty {
             fields.append(trimmed)
         }
         index = index + 1
@@ -139,7 +139,7 @@ func _fields_before_a_comment(): List<String> {
 # https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds
 func _asked_of(server: IpAddress, record_type: Integer): List<IpAddress>? {
     var system = Linux.Kernel()
-    var as_ipv6 = server.is_ipv6()
+    var as_ipv6 = server.is_ipv6
     var family = server._system_family(as_ipv6)
     var socket = system.socket(family, _datagrams_closed_on_exec, 17)
     fallback socket >= 0
@@ -148,8 +148,8 @@ func _asked_of(server: IpAddress, record_type: Integer): List<IpAddress>? {
     var server_length = server._system_address_length(as_ipv6)
     var answers: List<IpAddress>? = null
     var attempt = 0
-    while attempt < 2 and not answers {
-        var question_size: Long = question.count()
+    while attempt < 2 and answers.class != List<IpAddress> {
+        var question_size: Long = question.filled_bytes
         var sent = system.send_to(socket, question, question_size, 0, server_address, server_length)
         fallback sent > 0
         var waiting = Buffer(8)
@@ -164,7 +164,7 @@ func _asked_of(server: IpAddress, record_type: Integer): List<IpAddress>? {
             var received = system.receive(socket, room, room_size, 0, nothing, nothing)
             if received > 12 {
                 var received_count: Integer? = received
-                crash received_count
+                crash received_count.class == Integer
                 room._take_written(received_count)
                 answers = _answers_in(room, record_type)
             }
@@ -179,22 +179,22 @@ func _name_question(record_type: Integer): Buffer {
     var question = Buffer()
     var header = [_question_identifier, 256, 1, 0, 0, 0]
     var index = 0
-    while index < header.count() {
+    while index < header.count {
         var value = header[index]
-        crash value
+        crash value.class == Integer
         var narrow: UnsignedShort? = value
-        crash narrow
+        crash narrow.class == UnsignedShort
         question.append_unsigned_short_big_endian(narrow)
         index = index + 1
     }
     var labels = split(".")
     index = 0
-    while index < labels.count() {
+    while index < labels.count {
         var label = labels[index]
-        var label_length = label.length()
+        var label_length = label.length
         if label_length > 0 and label_length < 64 {
             var length_byte: Byte? = label_length
-            crash length_byte
+            crash length_byte.class == Byte
             question.append(length_byte)
             question.append_string(label)
         }
@@ -202,7 +202,7 @@ func _name_question(record_type: Integer): Buffer {
     }
     question.append(0)
     var narrow_type: UnsignedShort? = record_type
-    crash narrow_type
+    crash narrow_type.class == UnsignedShort
     question.append_unsigned_short_big_endian(narrow_type)
     var internet_class: UnsignedShort = 1
     question.append_unsigned_short_big_endian(internet_class)
@@ -214,7 +214,7 @@ func _answers_in(reply: Buffer, record_type: Integer): List<IpAddress>? {
     var flags = reply.read_unsigned_short_big_endian_at(2)
     var question_count = reply.read_unsigned_short_big_endian_at(4)
     var answer_count = reply.read_unsigned_short_big_endian_at(6)
-    crash identifier and flags and question_count and answer_count
+    crash identifier.class == UnsignedShort and flags.class == UnsignedShort and question_count.class == UnsignedShort and answer_count.class == UnsignedShort
     var identifier_number: Integer = identifier
     var flags_number: Integer = flags
     fallback identifier_number == _question_identifier
@@ -225,22 +225,22 @@ func _answers_in(reply: Buffer, record_type: Integer): List<IpAddress>? {
     var questions_left: Integer = question_count
     while questions_left > 0 {
         var after_name = _after_a_name(reply, at)
-        fallback after_name
+        fallback after_name.class == Integer
         at = after_name + 4
         questions_left = questions_left - 1
     }
     var answers_left: Integer = answer_count
     while answers_left > 0 {
         var after_name = _after_a_name(reply, at)
-        fallback after_name
-        fallback after_name + 10 <= reply.count()
+        fallback after_name.class == Integer
+        fallback after_name + 10 <= reply.filled_bytes
         var found_type = reply.read_unsigned_short_big_endian_at(after_name)
         var data_length = reply.read_unsigned_short_big_endian_at(after_name + 8)
-        crash found_type and data_length
+        crash found_type.class == UnsignedShort and data_length.class == UnsignedShort
         var found_type_number: Integer = found_type
         var data_length_number: Integer = data_length
         var data_at = after_name + 10
-        fallback data_at + data_length_number <= reply.count()
+        fallback data_at + data_length_number <= reply.filled_bytes
         if found_type_number == record_type {
             var address = _address_in_answer(reply, data_at, data_length_number)
             if address {
@@ -255,9 +255,9 @@ func _answers_in(reply: Buffer, record_type: Integer): List<IpAddress>? {
 
 func _after_a_name(reply: Buffer, start: Integer): Integer? {
     var at = start
-    while at < reply.count() {
+    while at < reply.filled_bytes {
         var length = reply[at]
-        crash length
+        crash length.class == Byte
         var length_number: Integer = length
         if length_number == 0 {
             return at + 1
@@ -276,7 +276,7 @@ func _address_in_answer(reply: Buffer, at: Integer, length: Integer): IpAddress?
         var index = 0
         while index < 4 {
             var part = reply[at + index]
-            crash part
+            crash part.class == Byte
             var part_number: Integer = part
             parts.append(part_number)
             index = index + 1
@@ -286,7 +286,7 @@ func _address_in_answer(reply: Buffer, at: Integer, length: Integer): IpAddress?
         var index = 0
         while index < 8 {
             var group = reply.read_unsigned_short_big_endian_at(at + index * 2)
-            crash group
+            crash group.class == UnsignedShort
             var group_number: Integer = group
             parts.append(group_number)
             index = index + 1

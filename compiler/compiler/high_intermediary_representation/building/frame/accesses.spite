@@ -41,9 +41,9 @@ func Accesses(starting_program: Model.ProgramModel) {
 }
 
 func add(other: Accesses) {
-    var read_names = other.reads.keys()
+    var read_names = other.reads.keys
     read_names.each(note_a_read)
-    var written_names = other.writes.keys()
+    var written_names = other.writes.keys
     written_names.each(note_a_write)
     other.callees.each(note_a_callee)
     other.own_callees.each(note_an_own_callee)
@@ -63,9 +63,9 @@ func add(other: Accesses) {
 }
 
 func join_names(from: Dictionary<String, Boolean>, into: Dictionary<String, Boolean>) {
-    var names = from.keys()
+    var names = from.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         into[name] = true
         index = index + 1
@@ -74,7 +74,7 @@ func join_names(from: Dictionary<String, Boolean>, into: Dictionary<String, Bool
 
 func join_keys(from: List<String>, into: List<String>) {
     var index = 0
-    while index < from.count() {
+    while index < from.count {
         var key = from[index]
         into.append(key)
         index = index + 1
@@ -100,9 +100,9 @@ func add_made_effects(other: Accesses) {
 }
 
 func add_effects(other: Accesses) {
-    var read_names = other.reads.keys()
+    var read_names = other.reads.keys
     read_names.each(note_a_read)
-    var written_names = other.writes.keys()
+    var written_names = other.writes.keys
     written_names.each(note_a_write)
     uses_files = uses_files or other.uses_files
     uses_the_console = uses_the_console or other.uses_the_console
@@ -130,18 +130,18 @@ func note_an_arity(arity: Integer) {
 
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
 func conflict_with(other: Accesses): String {
-    var written_names = writes.keys()
+    var written_names = writes.keys
     var index = 0
-    while index < written_names.count() {
+    while index < written_names.count {
         var name = written_names[index]
         if other.reads.contains(name) or other.writes.contains(name) {
             return "`{name}`"
         }
         index = index + 1
     }
-    var read_names = reads.keys()
+    var read_names = reads.keys
     var read_index = 0
-    while read_index < read_names.count() {
+    while read_index < read_names.count {
         var read_name = read_names[read_index]
         if other.writes.contains(read_name) {
             return "`{read_name}`"
@@ -167,9 +167,8 @@ func gather_block(block: HighIntermediaryRepresentation.Statements.Block?) {
 }
 
 func ends_in_a_stop(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
-    var last = block.statements.last()
-    fallback last
-    return last.class == HighIntermediaryRepresentation.Statements.Stop
+    fallback block.statements.last
+    return block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
@@ -179,12 +178,12 @@ func gather_a_crash_path(block: HighIntermediaryRepresentation.Statements.Block)
     path.in_a_constructor = in_a_constructor
     path.follows_its_parameters = follows_its_parameters
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         path.gather_statement(statement)
         index = index + 1
     }
-    var read_names = path.reads.keys()
+    var read_names = path.reads.keys
     read_names.each(note_a_read)
     join_names(path.own_reads, own_reads)
     join_names(path.outer_reads, outer_reads)
@@ -259,7 +258,7 @@ func gather_an_attribute_write(write: HighIntermediaryRepresentation.Statements.
 func gather_a_shape_write(write: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
     var fillers = program.fillers_of(write.shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         var name = "{filler.name}.{write.member}"
         writes[name] = true
@@ -354,7 +353,7 @@ func gather_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineO
         next = left_link_of(lowest)
     }
     gather(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -447,7 +446,7 @@ func note_a_called_key(key: String) {
 func gather_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     var fillers = program.fillers_of(call.shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         var key = "{filler.name}.{call.member.name}"
         callees.append(key)
@@ -524,7 +523,7 @@ func gather_a_value_call(call: HighIntermediaryRepresentation.Values.Function.Va
 func note_what_a_value_calls(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
     crash call.called
     if not value_targets.is_known {
-        var arity = call.arguments.count()
+        var arity = call.arguments.count
         value_call_arities.append(arity)
         return
     }

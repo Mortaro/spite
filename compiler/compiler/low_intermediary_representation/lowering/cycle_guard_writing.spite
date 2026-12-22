@@ -32,16 +32,16 @@ func write_the_guard() {
     write_end()
 }
 
-func entry_bytes(): Integer {
+func get_entry_bytes(): Integer {
     return addresses * 8 + 8
 }
 
-func owner_offset(): Integer {
+func get_owner_offset(): Integer {
     return addresses * 8
 }
 
 func entry_at(entries: Integer, index: Integer): Integer {
-    var width = entry_bytes()
+    var width = entry_bytes
     var bytes = machine.constant_of(width)
     var scaled = machine.product_of(index, bytes)
     return machine.sum_of(entries, scaled)
@@ -72,7 +72,7 @@ func write_enters() {
     var in_range = machine.compared('less', index, count)
     var done = machine.loop_while(in_range)
     var entry = entry_at(entries, index)
-    var owner_at = owner_offset()
+    var owner_at = owner_offset
     var owner = machine.loaded(entry, owner_at)
     var same_address = holds_the_addresses(entry)
     var same_thread = machine.compared('equal', owner, thread)
@@ -91,7 +91,7 @@ func write_enters() {
     machine.copied(doubled, capacity)
     machine.step_by(doubled, 8)
     var twice = machine.sum_of(doubled, capacity)
-    var width = entry_bytes()
+    var width = entry_bytes
     var bytes = machine.constant_of(width)
     var size = machine.product_of(twice, bytes)
     var is_new = machine.is_zero(entries)
@@ -115,7 +115,7 @@ func write_enters() {
     if addresses > 1 {
         machine.stored(added, 8, 2)
     }
-    var thread_at = owner_offset()
+    var thread_at = owner_offset
     machine.stored(added, thread_at, thread)
     var more = machine.plus_number(count, 1)
     machine.stored(guard, 16, more)
@@ -139,7 +139,7 @@ func write_leaves() {
     var in_range = machine.compared_to('greater_or_equal', index, 0)
     var done = machine.loop_while(in_range)
     var entry = entry_at(entries, index)
-    var owner_at = owner_offset()
+    var owner_at = owner_offset
     var owner = machine.loaded(entry, owner_at)
     var is_mine = machine.compared('equal', owner, thread)
     var not_mine = machine.opened_when(is_mine)
@@ -148,7 +148,7 @@ func write_leaves() {
     var has_next = machine.compared('less', moving, last)
     var shifted = machine.loop_while(has_next)
     var here = entry_at(entries, moving)
-    var width = entry_bytes()
+    var width = entry_bytes
     var offset = 0
     while offset < width {
         var next_offset = offset + width

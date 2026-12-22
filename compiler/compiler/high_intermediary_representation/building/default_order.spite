@@ -25,15 +25,15 @@ func note(
 
 # ../../../../documentation/classes_and_files.md#defaults-are-given-in-the-order-their-reads-need
 func judge(program: HighIntermediaryRepresentation.HighProgram) {
-    fallback not waiting_owners.is_empty()
+    fallback not waiting_owners.is_empty
     built = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
     program.built_functions.each(note_a_built_function)
     var index = 0
-    while index < waiting_owners.count() {
+    while index < waiting_owners.count {
         var owner = waiting_owners[index]
         var groups = waiting_groups[index]
         var body = waiting_bodies[index]
-        crash owner and groups and body
+        crash owner and groups.class == List<Compiler.HighIntermediaryRepresentation.Statements.Block> and body
         judge_a_class(owner, groups, body)
         index = index + 1
     }
@@ -58,7 +58,7 @@ func judge_a_class(
     held_functions = List<Model.FunctionModel>()
     var names = List<String>()
     var index = 0
-    while index < owner.declared_attributes.count() {
+    while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
         names.append(attribute.name)
         index = index + 1
@@ -66,24 +66,24 @@ func judge_a_class(
     var reads = List<List<String>>()
     var writes = List<List<String>>()
     var known_holders = -1
-    while known_holders != holders.count() {
-        known_holders = holders.count()
+    while known_holders != holders.count {
+        known_holders = holders.count
         reads = List<List<String>>()
         writes = List<List<String>>()
         read_every_group(groups, reads, writes)
     }
     var rule = Validators.HighIntermediaryRepresentation.DefaultOrder.Validator()
     var unfilled_answer = rule.check_the_unfilled(owner, names, reads, writes)
-    if unfilled_answer.is_a_mistake() {
+    if unfilled_answer.is_a_mistake {
         unfilled_answer.tell()
         return
     }
     var is_refused = false
     var checked = 0
-    while checked < owner.declared_attributes.count() {
+    while checked < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[checked]
         var rule_answer = rule.check(owner, attribute, names, reads, writes)
-        if rule_answer.is_a_mistake() {
+        if rule_answer.is_a_mistake {
             is_refused = true
         }
         rule_answer.tell()
@@ -93,7 +93,7 @@ func judge_a_class(
     var order = order_of_the_defaults(names, reads)
     var statements = List<Compiler.Statement>()
     var placed_index = 0
-    while placed_index < order.count() {
+    while placed_index < order.count {
         var position = order[placed_index]
         var group = groups[position]
         crash group
@@ -109,7 +109,7 @@ func order_of_the_defaults(names: List<String>, reads: List<List<String>>): List
     placing = List<String>()
     var order = List<Integer>()
     var position = 0
-    while position < names.count() {
+    while position < names.count {
         place(names, reads, position, order)
         position = position + 1
     }
@@ -118,16 +118,16 @@ func order_of_the_defaults(names: List<String>, reads: List<List<String>>): List
 
 func place(names: List<String>, reads: List<List<String>>, position: Integer, order: List<Integer>) {
     var name = names[position]
-    crash name
+    crash name.class == String
     fallback not placed.contains(name) and not placing.contains(name)
     placing.append(name)
     var needs = reads[position]
-    crash needs
+    crash needs.class == List<String>
     var index = 0
-    while index < needs.count() {
+    while index < needs.count {
         var needed = needs[index]
         var needed_position = names.index_of(needed)
-        if needed_position {
+        if needed_position.class == Integer {
             place(names, reads, needed_position, order)
         }
         index = index + 1
@@ -143,7 +143,7 @@ func read_every_group(
     writes: List<List<String>>,
 ) {
     var index = 0
-    while index < groups.count() {
+    while index < groups.count {
         var group = groups[index]
         var group_reads = reads_of_a_group(group)
         reads.append(group_reads)
@@ -154,13 +154,13 @@ func read_every_group(
 
 func reads_ahead(names: List<String>, reads: List<List<String>>): Boolean {
     var index = 0
-    while index < reads.count() {
+    while index < reads.count {
         var group_reads = reads[index]
         var later = 0
-        while later < group_reads.count() {
+        while later < group_reads.count {
             var name = group_reads[later]
             var position = names.index_of(name)
-            if position and position > index {
+            if position.class == Integer and position > index {
                 return true
             }
             later = later + 1
@@ -292,7 +292,7 @@ func read_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOpe
         next = read_left_link_of(lowest)
     }
     read(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -317,7 +317,7 @@ func read_an_attribute(read_value: HighIntermediaryRepresentation.Values.Attribu
             found.append(name)
         }
         var written_at = written.index_of(name)
-        if written_at {
+        if written_at.class == Integer {
             written.remove_at(written_at)
         }
         follow_what_it_holds(name)
@@ -353,7 +353,7 @@ func own_function_named(value: Compiler.Value?): Model.FunctionModel? {
 
 func hold(holder: String, function: Model.FunctionModel) {
     var index = 0
-    while index < holders.count() {
+    while index < holders.count {
         var held = held_functions[index]
         crash held
         fallback holders[index] != holder or held.key() != function.key()
@@ -365,7 +365,7 @@ func hold(holder: String, function: Model.FunctionModel) {
 
 func follow_what_it_holds(holder: String) {
     var index = 0
-    while index < holders.count() {
+    while index < holders.count {
         var held = held_functions[index]
         crash held
         if holders[index] == holder {

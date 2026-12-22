@@ -83,7 +83,7 @@ func emitted(): Buffer {
         state.kernels.emit_the_detection()
     }
     var first_calls = FirstCalls(state)
-    if first_calls.waits_for_first_calls() {
+    if first_calls.waits_for_first_calls {
         first_calls.emit_the_stub()
     }
     state.routines_end = encoder.position()
@@ -129,7 +129,7 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     state.current_place = function.place
     var start = encoder.position()
     var shown_place = function.place
-    if shown_place.is_empty() {
+    if shown_place.is_empty {
         shown_place = "-\t-\t-"
     }
     places.note_the_place(start, shown_place)
@@ -162,9 +162,9 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     } else {
         state.frame_slots = state.allocation.state.frame_slot_total
         state.decimal_save_base = state.frame_slots
-        state.frame_slots = state.frame_slots + 2 * state.allocation.state.saved_decimals.count()
+        state.frame_slots = state.frame_slots + 2 * state.allocation.state.saved_decimals.count
         state.room_slots = frames.rooms_of(function)
-        var frame = 8 * (state.frame_slots + state.allocation.state.saved.count() + state.room_slots) + outgoing
+        var frame = 8 * (state.frame_slots + state.allocation.state.saved.count + state.room_slots) + outgoing
         var rounded = (frame + 15) / 16 * 16
         encoder.prologue(rounded)
         frames.save_the_kept_registers()
@@ -176,13 +176,13 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     }
     state.block_offsets = List<Integer>()
     var block_count = 0
-    while block_count < function.blocks.count() {
+    while block_count < function.blocks.count {
         state.block_offsets.append(0)
         block_count = block_count + 1
     }
     block_analysis.find_the_loop_heads(function)
     var position = 0
-    while position < state.allocation.state.layout.count() {
+    while position < state.allocation.state.layout.count {
         state.current_block = position
         var block_index = state.allocation.state.layout[position]
         if state.loop_heads[block_index] == true {
@@ -195,7 +195,7 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     }
     var cold = encoder.position()
     places.note_the_place(cold, state.current_place)
-    state.current_block = state.allocation.state.layout.count() + 1
+    state.current_block = state.allocation.state.layout.count + 1
     cold_stops.emit_the_cold_stops()
     edge_moves.emit_the_edge_stubs()
     state.block_fixups.each(fixups.fix_a_block)
@@ -221,7 +221,7 @@ func emit_block(function: LowIntermediaryRepresentation.LowFunction, block_index
     var here = encoder.position()
     state.block_offsets[block_index] = here
     var wanted = block.place
-    if wanted.is_empty() {
+    if wanted.is_empty {
         wanted = state.current_place
     }
     places.note_the_place(here, wanted)
@@ -231,22 +231,21 @@ func emit_block(function: LowIntermediaryRepresentation.LowFunction, block_index
     state.allocation.state.current_block = block_index
     if state.allocation.answers.moves_at_the_head(block_index) {
         var coming = state.allocation.state.predecessors[block_index]
-        crash coming
+        crash coming.class == List<Integer>
         var only = coming[0]
-        crash only
+        crash only.class == Integer
         edge_moves.emit_the_moves(only, block_index)
     }
     state.current_instructions = block.instructions
     state.instruction_position = 0
     state.skipped_position = -1
     block.instructions.each(emit_instruction)
-    var last = block.instructions.last()
     var ends = false
-    if last {
-        ends = state.allocation.answers.ends_the_block(last)
+    if block.instructions.last {
+        ends = state.allocation.answers.ends_the_block(block.instructions.last)
     }
     var following = block_index + 1
-    if not ends and following < function.blocks.count() {
+    if not ends and following < function.blocks.count {
         edge_moves.go_to_block(following)
     }
 }
@@ -352,13 +351,13 @@ func function_map(): String {
     var lines = List<String>()
     lines.append("# spite functions 1")
     var index = 0
-    while index < state.span_keys.count() {
+    while index < state.span_keys.count {
         var key = state.span_keys[index]
         var start = state.span_starts[index]
-        crash start
+        crash start.class == Integer
         var end = state.code_end
         var following = state.span_starts[index + 1]
-        if following {
+        if following.class == Integer {
             end = following
         }
         var start_text = hexadecimal_of(start)
@@ -374,19 +373,19 @@ func function_map(): String {
 # ../../../documentation/architecture.md#what-the-compiler-writes-itself
 # ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
 func add_the_folded(lines: List<String>) {
-    var folded = state.program.folded_into.keys()
+    var folded = state.program.folded_into.keys
     var index = 0
-    while index < folded.count() {
+    while index < folded.count {
         var key = folded[index]
         var kept = state.program.folded_into[key]
-        crash kept
+        crash kept.class == String
         var at = state.span_keys.index_of(kept)
-        if at {
+        if at.class == Integer {
             var start = state.span_starts[at]
-            crash start
+            crash start.class == Integer
             var end = state.code_end
             var following = state.span_starts[at + 1]
-            if following {
+            if following.class == Integer {
                 end = following
             }
             var start_text = hexadecimal_of(start)
@@ -405,7 +404,7 @@ func hexadecimal_of(value: Integer): String {
     while place < 8 {
         var digit = rest % 16
         var character = digits.slice(digit, digit + 1)
-        crash character
+        crash character.class == String
         shown = "{character}{shown}"
         rest = rest / 16
         place = place + 1

@@ -57,7 +57,7 @@ func ExactSums(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
 
 func study() {
     var index = 0
-    while index < program.lowered_functions.count() {
+    while index < program.lowered_functions.count {
         var function = program.lowered_functions[index]
         indexes[function.key] = index
         callers.append(0)
@@ -67,14 +67,14 @@ func study() {
         index = index + 1
     }
     index = 0
-    while index < program.lowered_functions.count() {
+    while index < program.lowered_functions.count {
         var function = program.lowered_functions[index]
         make_the_facts(function)
         note_the_callers(function)
         index = index + 1
     }
     index = 0
-    while index < program.lowered_functions.count() {
+    while index < program.lowered_functions.count {
         var opening = program.lowered_functions[index]
         open_when_uncalled(opening, index)
         index = index + 1
@@ -82,7 +82,7 @@ func study() {
     holders = Holders(program)
     holders.study(indexes, opened, alive)
     index = 0
-    while index < program.lowered_functions.count() {
+    while index < program.lowered_functions.count {
         var function = program.lowered_functions[index]
         current = index
         if alive[index] == true {
@@ -94,7 +94,7 @@ func study() {
     while changed {
         changed = false
         index = 0
-        while index < program.lowered_functions.count() {
+        while index < program.lowered_functions.count {
             var function = program.lowered_functions[index]
             current = index
             if alive[index] == true {
@@ -139,18 +139,17 @@ func make_the_facts(function: LowIntermediaryRepresentation.LowFunction) {
         register = register + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var place = 0
-        while place < block.instructions.count() {
+        while place < block.instructions.count {
             var instruction = block.instructions[place]
             operands.read(instruction)
             var defined = 0
-            while defined < operands.defines.count() {
+            while defined < operands.defines.count {
                 var target = operands.defines[defined]
-                crash target
                 var count = counts[target]
-                crash count
+                crash count.class == Integer
                 counts[target] = count + 1
                 defined = defined + 1
             }
@@ -159,14 +158,14 @@ func make_the_facts(function: LowIntermediaryRepresentation.LowFunction) {
         block_index = block_index + 1
     }
     block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var constant_block = function.blocks[block_index]
         var at = 0
-        while at < constant_block.instructions.count() {
+        while at < constant_block.instructions.count {
             var instruction = constant_block.instructions[at]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
                 var defined_count = counts[instruction.target]
-                crash defined_count
+                crash defined_count.class == Integer
                 if defined_count == 1 and instruction.target >= function.parameter_count {
                     flags[instruction.target] = true
                     values[instruction.target] = instruction.number
@@ -180,15 +179,15 @@ func make_the_facts(function: LowIntermediaryRepresentation.LowFunction) {
     register = 0
     while register < register_total {
         var defined_count = counts[register]
-        crash defined_count
+        crash defined_count.class == Integer
         narrow_flags.append(defined_count > 0 and register >= function.parameter_count)
         register = register + 1
     }
     block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var narrowing_block = function.blocks[block_index]
         var narrow_at = 0
-        while narrow_at < narrowing_block.instructions.count() {
+        while narrow_at < narrowing_block.instructions.count {
             var narrowing = narrowing_block.instructions[narrow_at]
             note_a_narrow_definition(narrowing, narrow_flags)
             narrow_at = narrow_at + 1
@@ -249,9 +248,8 @@ func note_a_narrow_definition(instruction: Compiler.Instruction, narrow_flags: L
     if not stays {
         operands.read(instruction)
         var index = 0
-        while index < operands.defines.count() {
+        while index < operands.defines.count {
             var target = operands.defines[index]
-            crash target
             narrow_flags[target] = false
             index = index + 1
         }
@@ -260,7 +258,7 @@ func note_a_narrow_definition(instruction: Compiler.Instruction, narrow_flags: L
 
 func note_the_callers(function: LowIntermediaryRepresentation.LowFunction) {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(note_a_caller)
         block_index = block_index + 1
@@ -270,9 +268,9 @@ func note_the_callers(function: LowIntermediaryRepresentation.LowFunction) {
 func note_a_caller(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call and indexes.contains(instruction.function) {
         var called = indexes[instruction.function]
-        crash called
+        crash called.class == Integer
         var count = callers[called]
-        crash count
+        crash count.class == Integer
         callers[called] = count + 1
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
@@ -288,7 +286,7 @@ func note_a_caller(instruction: Compiler.Instruction) {
 func take_the_function(key: String) {
     if indexes.contains(key) {
         var called = indexes[key]
-        crash called
+        crash called.class == Integer
         taken[called] = true
     }
 }
@@ -296,14 +294,14 @@ func take_the_function(key: String) {
 func open_the_function(key: String) {
     if indexes.contains(key) {
         var called = indexes[key]
-        crash called
+        crash called.class == Integer
         opened[called] = true
     }
 }
 
 func open_when_uncalled(function: LowIntermediaryRepresentation.LowFunction, index: Integer) {
     var count = callers[index]
-    crash count
+    crash count.class == Integer
     var is_entry = function.key == program.entry
     var is_open = opened[index] == true or count == 0 or is_entry
     var is_dead = count == 0 and taken[index] != true and not is_entry
@@ -324,8 +322,8 @@ func open_when_uncalled(function: LowIntermediaryRepresentation.LowFunction, ind
 
 func fact_in(lists: List<List<Exact>>, function_index: Integer, register: Integer): Exact {
     var facts = lists[function_index]
-    crash facts
-    if register < 0 or register >= facts.count() {
+    crash facts.class == List<Exact>
+    if register < 0 or register >= facts.count {
         var unknown = Exact()
         unknown.forget()
         return unknown
@@ -335,14 +333,14 @@ func fact_in(lists: List<List<Exact>>, function_index: Integer, register: Intege
 
 func float_of(function_index: Integer, register: Integer): Exact {
     if not is_settled {
-        return unknown_fact()
+        return unknown_fact
     }
     return fact_in(floats, function_index, register)
 }
 
 func double_of(function_index: Integer, register: Integer): Exact {
     if not is_settled {
-        return unknown_fact()
+        return unknown_fact
     }
     return fact_in(doubles, function_index, register)
 }
@@ -368,13 +366,13 @@ func joined_or_taken(known: Exact, adding: Exact): Exact {
 
 func definition_fact(function_index: Integer, instruction: Compiler.Instruction, size: Integer): Exact {
     if not is_settled {
-        return unknown_fact()
+        return unknown_fact
     }
     current = function_index
     return defined_decimal(instruction, size)
 }
 
-func unknown_fact(): Exact {
+func get_unknown_fact(): Exact {
     var unknown = Exact()
     unknown.forget()
     return unknown
@@ -382,16 +380,16 @@ func unknown_fact(): Exact {
 
 func is_constant(register: Integer): Boolean {
     var flags = constant_flags[current]
-    crash flags
-    fallback register >= 0 and register < flags.count()
+    crash flags.class == List<Boolean>
+    fallback register >= 0 and register < flags.count
     return flags[register] == true
 }
 
 func constant_value(register: Integer): Long {
     var values = constant_values[current]
-    crash values
+    crash values.class == List<Long>
     var value = values[register]
-    crash value
+    crash value.class == Long
     return value
 }
 
@@ -403,7 +401,7 @@ func join_into(known: Exact, adding: Exact) {
 func join_whole_into(known: Exact, adding: Exact, target: Integer) {
     var grown = grown_by(known, adding)
     var narrow_flags = narrows[current]
-    crash narrow_flags
+    crash narrow_flags.class == List<Boolean>
     var only_narrow = narrow_flags[target] == true
     var smallest: Long = -2147483648
     var largest: Long = _largest_integer
@@ -419,7 +417,7 @@ func grown_by(known: Exact, adding: Exact): Exact {
         return known
     }
     if not adding.is_known {
-        return unknown_fact()
+        return unknown_fact
     }
     if known.is_empty {
         var taken = Exact()
@@ -497,9 +495,9 @@ func joined(first: Exact, second: Exact): Exact {
         return made
     }
     var exponent = first.exponent.minimum(second.exponent)
-    if first.is_zero() {
+    if first.is_zero {
         exponent = second.exponent
-    } else if second.is_zero() {
+    } else if second.is_zero {
         exponent = first.exponent
     }
     if not aligns(first, exponent) or not aligns(second, exponent) {
@@ -518,7 +516,7 @@ func joined(first: Exact, second: Exact): Exact {
 }
 
 func aligns(fact: Exact, exponent: Integer): Boolean {
-    if fact.is_zero() {
+    if fact.is_zero {
         return true
     }
     var shift = fact.exponent - exponent
@@ -556,7 +554,7 @@ func largest_exponent_of(size: Integer): Integer {
 }
 
 func checked_exact(made: Exact, size: Integer) {
-    if not (made.is_empty or not made.is_known or made.is_zero()) {
+    if not (made.is_empty or not made.is_known or made.is_zero) {
         var precision = precision_of(size)
         var room: Long = 1
         room = room.shifted_left(precision)
@@ -579,9 +577,9 @@ func sum_of(left: Exact, right: Exact, subtracting: Boolean, size: Integer): Exa
         return made
     }
     var exponent = left.exponent.minimum(right.exponent)
-    if left.is_zero() {
+    if left.is_zero {
         exponent = right.exponent
-    } else if right.is_zero() {
+    } else if right.is_zero {
         exponent = left.exponent
     }
     if not aligns(left, exponent) or not aligns(right, exponent) {
@@ -605,7 +603,7 @@ func sum_of(left: Exact, right: Exact, subtracting: Boolean, size: Integer): Exa
 
 func bit_length(value: Long): Integer {
     fallback value > 0
-    return 64 - value.leading_zero_count()
+    return 64 - value.leading_zero_count
 }
 
 func product_of(left: Exact, right: Exact, size: Integer): Exact {
@@ -617,7 +615,7 @@ func product_of(left: Exact, right: Exact, size: Integer): Exact {
         made.forget()
         return made
     }
-    if left.is_zero() or right.is_zero() {
+    if left.is_zero or right.is_zero {
         made.hold(0, 0, 0)
         made.negative_zero = true
         return made
@@ -679,7 +677,7 @@ func decoded(number: Long, size: Integer): Exact {
     if stored_exponent > 0 {
         mantissa = fraction + hidden
         var stored_exponent_integer: Integer? = stored_exponent
-        crash stored_exponent_integer
+        crash stored_exponent_integer.class == Integer
         exponent = stored_exponent_integer - bias
     }
     if mantissa == 0 {
@@ -687,7 +685,7 @@ func decoded(number: Long, size: Integer): Exact {
         made.negative_zero = is_negative
         return made
     }
-    var trailing = mantissa.trailing_zero_count()
+    var trailing = mantissa.trailing_zero_count
     mantissa = mantissa.shifted_right(trailing)
     exponent = exponent + trailing
     if is_negative {
@@ -708,7 +706,7 @@ func range_of_width(width: LowIntermediaryRepresentation.Instructions.Load.Width
         'bits_8': return byte_range(is_signed)
         'bits_16': return short_range(is_signed)
         'bits_32': return integer_range(is_signed)
-        'bits_64': return unknown_fact()
+        'bits_64': return unknown_fact
     }
 }
 
@@ -735,7 +733,7 @@ func integer_range(is_signed: Boolean): Exact {
 
 func spread_through(function: LowIntermediaryRepresentation.LowFunction) {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         local_wholes.clear()
         local_floats.clear()
@@ -750,7 +748,7 @@ func spread_through(function: LowIntermediaryRepresentation.LowFunction) {
 func read_fact(lists: List<List<Exact>>, local: Dictionary<Integer, Exact>, register: Integer): Exact {
     if is_local and local.contains(register) {
         var held = local[register]
-        crash held
+        crash held.class == Exact
         return held
     }
     return fact_in(lists, current, register)
@@ -767,9 +765,8 @@ func spread_one(instruction: Compiler.Instruction) {
     var targets = List<Integer>()
     operands.defines.each(targets.append)
     var index = 0
-    while index < targets.count() {
+    while index < targets.count {
         var target = targets[index]
-        crash target
         var whole = defined_whole(instruction)
         var whole_known = fact_in(wholes, current, target)
         join_whole_into(whole_known, whole, target)
@@ -787,7 +784,7 @@ func spread_one(instruction: Compiler.Instruction) {
 }
 
 func spread_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
-    if not stored.region.is_empty() {
+    if not stored.region.is_empty {
         if stored.width == 'bits_32' {
             var single = read_fact(floats, local_floats, stored.source)
             join_into_region(region_floats, stored.region, single)
@@ -811,12 +808,12 @@ func join_into_keys(
         var function = program.lowered_functions[current]
         crash function
         var keys = holders.keys_of(function, current, stored.address, stored.region, false)
-        if keys.is_empty() {
+        if keys.is_empty {
             join_into_region(wild, stored.region, adding)
             return
         }
         var index = 0
-        while index < keys.count() {
+        while index < keys.count {
             var key = keys[index]
             join_into_region(keyed, key, adding)
             index = index + 1
@@ -837,27 +834,27 @@ func keyed_fact(
     var function = program.lowered_functions[current]
     crash function
     var keys = holders.keys_of(function, current, loaded.address, region, true)
-    if keys.is_empty() {
+    if keys.is_empty {
         return region_fact(every, region)
     }
     var made = Exact()
     if wild.contains(region) {
         var wild_fact = wild[region]
-        crash wild_fact
+        crash wild_fact.class == Exact
         made = joined_or_taken(made, wild_fact)
     }
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         if keyed.contains(key) {
             var held = keyed[key]
-            crash held
+            crash held.class == Exact
             made = joined_or_taken(made, held)
         }
         index = index + 1
     }
     if made.is_empty {
-        return unknown_fact()
+        return unknown_fact
     }
     return made
 }
@@ -870,36 +867,35 @@ func join_into_region(regions: Dictionary<String, Exact>, region: String, adding
         changed = true
     }
     var known = regions[region]
-    crash known
+    crash known.class == Exact
     join_into(known, adding)
 }
 
 func region_fact(regions: Dictionary<String, Exact>, region: String): Exact {
-    if region.is_empty() or regions_unknown or killed.contains(region) {
-        return unknown_fact()
+    if region.is_empty or regions_unknown or killed.contains(region) {
+        return unknown_fact
     }
     if not regions.contains(region) {
-        return unknown_fact()
+        return unknown_fact
     }
     var known = regions[region]
-    crash known
+    crash known.class == Exact
     return known
 }
 
 func spread_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
     if indexes.contains(call.function) {
         var called = indexes[call.function]
-        crash called
+        crash called.class == Integer
         var callee = program.lowered_functions[called]
         crash callee
-        if callee.parameter_count != call.arguments.count() {
+        if callee.parameter_count != call.arguments.count {
             open_the_function(call.function)
             return
         }
         var index = 0
-        while index < call.arguments.count() {
+        while index < call.arguments.count {
             var argument = call.arguments[index]
-            crash argument
             var whole = read_fact(wholes, local_wholes, argument)
             var whole_parameter = fact_in(wholes, called, index)
             join_into(whole_parameter, whole)
@@ -919,40 +915,40 @@ func defined_whole(instruction: Compiler.Instruction): Exact {
         LowIntermediaryRepresentation.Instructions.Constant: return whole_range(instruction.number, instruction.number)
         LowIntermediaryRepresentation.Instructions.Copy: return read_fact(wholes, local_wholes, instruction.source)
         LowIntermediaryRepresentation.Instructions.Arithmetic: return whole_arithmetic(instruction)
-        LowIntermediaryRepresentation.Instructions.Check: return unknown_fact()
+        LowIntermediaryRepresentation.Instructions.Check: return unknown_fact
         LowIntermediaryRepresentation.Instructions.Compare: return whole_range(0, 1)
         LowIntermediaryRepresentation.Instructions.Decimal.Compare: return whole_range(0, 1)
         LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return converted_whole(instruction)
         LowIntermediaryRepresentation.Instructions.Load: return range_of_width(instruction.width, instruction.is_signed)
         LowIntermediaryRepresentation.Instructions.Select: return selected_whole(instruction)
-        LowIntermediaryRepresentation.Instructions.Store: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Call: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.CallAt: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.ForeignAddress: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.DataAddress: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.FunctionAddress: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Allocate: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Retain: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Free: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Resize: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.CopyBytes: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.OpenLibrary: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Jump: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Branch: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Return: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.FrameAddress: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.ThreadIdentity: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.FrameRoom: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.StartThread: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.JoinThread: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.AtomicAdd: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.ImportCall: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.CompareExchange: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Stop: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Exit: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.VectorLoop: return unknown_fact()
+        LowIntermediaryRepresentation.Instructions.Store: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Call: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.CallAt: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.ForeignAddress: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.DataAddress: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.FunctionAddress: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Allocate: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Retain: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Free: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Resize: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.CopyBytes: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.OpenLibrary: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Jump: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Branch: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Return: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.FrameAddress: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.ThreadIdentity: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.FrameRoom: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.StartThread: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.JoinThread: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.AtomicAdd: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.ImportCall: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.CompareExchange: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Stop: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Exit: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.VectorLoop: return unknown_fact
     }
 }
 
@@ -970,7 +966,7 @@ func selected_decimal(selecting: LowIntermediaryRepresentation.Instructions.Sele
 
 func converted_whole(conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion): Exact {
     if conversion.to_decimal_size != 0 {
-        return unknown_fact()
+        return unknown_fact
     }
     return range_of_width(conversion.whole_width, conversion.whole_is_signed)
 }
@@ -981,7 +977,7 @@ func whole_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions.Ari
     if arithmetic.operator == 'remainder' and by_constant {
         var divisor = constant_value(arithmetic.right)
         if divisor != 0 and divisor > -1000000000 and divisor < 1000000000 {
-            var most = divisor.absolute() - 1
+            var most = divisor.absolute - 1
             if left.is_known and not left.is_empty and left.low >= 0 {
                 return whole_range(0, most)
             }
@@ -1034,7 +1030,7 @@ func wide_range(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmeti
     if arithmetic.width == 'bits_32' and arithmetic.is_signed {
         return integer_range(true)
     }
-    return unknown_fact()
+    return unknown_fact
 }
 
 func defined_decimal(instruction: Compiler.Instruction, size: Integer): Exact {
@@ -1045,37 +1041,37 @@ func defined_decimal(instruction: Compiler.Instruction, size: Integer): Exact {
         LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return converted_decimal(instruction, size)
         LowIntermediaryRepresentation.Instructions.Load: return loaded_decimal(instruction, size)
         LowIntermediaryRepresentation.Instructions.Select: return selected_decimal(instruction, size)
-        LowIntermediaryRepresentation.Instructions.Compare: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Check: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Decimal.Compare: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Store: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Call: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.CallAt: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.ForeignAddress: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.DataAddress: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.FunctionAddress: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Allocate: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Retain: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Free: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Resize: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.CopyBytes: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.OpenLibrary: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Jump: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Branch: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Return: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.FrameAddress: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.ThreadIdentity: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.FrameRoom: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.StartThread: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.JoinThread: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.AtomicAdd: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.ImportCall: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.CompareExchange: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Stop: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Exit: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Arithmetic: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.VectorLoop: return unknown_fact()
+        LowIntermediaryRepresentation.Instructions.Compare: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Check: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Decimal.Compare: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Store: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Call: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.CallAt: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.ForeignAddress: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.DataAddress: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.FunctionAddress: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Allocate: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Retain: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Free: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Resize: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.CopyBytes: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.OpenLibrary: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Jump: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Branch: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Return: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.FrameAddress: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.ThreadIdentity: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.FrameRoom: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.StartThread: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.JoinThread: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.AtomicAdd: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.ImportCall: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.CompareExchange: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Stop: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Exit: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.Arithmetic: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.VectorLoop: return unknown_fact
     }
 }
 
@@ -1095,7 +1091,7 @@ func decimal_arithmetic(
         own_size = 8
     }
     if own_size != size {
-        return unknown_fact()
+        return unknown_fact
     }
     var left = decimal_in(arithmetic.left, size)
     var right = decimal_in(arithmetic.right, size)
@@ -1103,14 +1099,14 @@ func decimal_arithmetic(
         'add': return sum_of(left, right, false, size)
         'subtract': return sum_of(left, right, true, size)
         'multiply': return product_of(left, right, size)
-        'divide': return unknown_fact()
-        'remainder': return unknown_fact()
-        'bits_and': return unknown_fact()
-        'bits_or': return unknown_fact()
-        'bits_xor': return unknown_fact()
-        'shift_left': return unknown_fact()
-        'shift_right': return unknown_fact()
-        'square_root': return unknown_fact()
+        'divide': return unknown_fact
+        'remainder': return unknown_fact
+        'bits_and': return unknown_fact
+        'bits_or': return unknown_fact
+        'bits_xor': return unknown_fact
+        'shift_left': return unknown_fact
+        'shift_right': return unknown_fact
+        'square_root': return unknown_fact
     }
 }
 
@@ -1119,7 +1115,7 @@ func converted_decimal(
     size: Integer,
 ): Exact {
     if conversion.to_decimal_size != size {
-        return unknown_fact()
+        return unknown_fact
     }
     var made = Exact()
     if conversion.from_decimal_size == 0 {
@@ -1141,16 +1137,16 @@ func loaded_decimal(loaded: LowIntermediaryRepresentation.Instructions.Load, siz
     if size == 8 and loaded.width == 'bits_64' {
         return keyed_fact(keyed_doubles, wild_doubles, region_doubles, loaded)
     }
-    return unknown_fact()
+    return unknown_fact
 }
 
 func find_the_kills(function: LowIntermediaryRepresentation.LowFunction) {
     read_the_definitions(function)
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var killing_block = function.blocks[block_index]
         var at = 0
-        while at < killing_block.instructions.count() {
+        while at < killing_block.instructions.count {
             var instruction = killing_block.instructions[at]
             kill_through(function, instruction)
             at = at + 1
@@ -1169,18 +1165,17 @@ func read_the_definitions(function: LowIntermediaryRepresentation.LowFunction) {
         register = register + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var place = 0
-        while place < block.instructions.count() {
+        while place < block.instructions.count {
             var instruction = block.instructions[place]
             operands.read(instruction)
             var defined = 0
-            while defined < operands.defines.count() {
+            while defined < operands.defines.count {
                 var target = operands.defines[defined]
-                crash target
                 var places_of = definition_lists[target]
-                crash places_of
+                crash places_of.class == List<Compiler.Instruction>
                 places_of.append(instruction)
                 defined = defined + 1
             }
@@ -1202,7 +1197,7 @@ func kill_through(function: LowIntermediaryRepresentation.LowFunction, instructi
         return
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        if instruction.region.is_empty() {
+        if instruction.region.is_empty {
             var address_passed = List<Integer>()
             var address = provenance(function, instruction.address, address_passed)
             kill_for(function, address)
@@ -1211,9 +1206,8 @@ func kill_through(function: LowIntermediaryRepresentation.LowFunction, instructi
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.ImportCall or instruction.class == LowIntermediaryRepresentation.Instructions.ThreadPrimitive {
         var index = 0
-        while index < instruction.arguments.count() {
+        while index < instruction.arguments.count {
             var argument = instruction.arguments[index]
-            crash argument
             var argument_passed = List<Integer>()
             var held = provenance(function, argument, argument_passed)
             kill_for(function, held)
@@ -1224,23 +1218,23 @@ func kill_through(function: LowIntermediaryRepresentation.LowFunction, instructi
 
 func kill_for(function: LowIntermediaryRepresentation.LowFunction, found: String) {
     if found.starts_with("owner:") {
-        var length = found.length()
+        var length = found.length
         var owner = found.slice(6, length)
-        crash owner
+        crash owner.class == String
         killed["{owner}.[]"] = true
     } else if found.starts_with("parameter:") {
-        var parameter_length = found.length()
+        var parameter_length = found.length
         var parameter_text = found.slice(10, parameter_length)
-        crash parameter_text
+        crash parameter_text.class == String
         var parameter: Integer? = parameter_text
-        crash parameter
+        crash parameter.class == Integer
         kill_through_the_callers(current, parameter)
     } else if found.starts_with("fresh:") {
-        var fresh_length = found.length()
+        var fresh_length = found.length
         var fresh_text = found.slice(6, fresh_length)
-        crash fresh_text
+        crash fresh_text.class == String
         var fresh: Integer? = fresh_text
-        crash fresh
+        crash fresh.class == Integer
         kill_where_installed(function, fresh)
     } else if found == "unknown buffer" {
         regions_unknown = true
@@ -1249,15 +1243,15 @@ func kill_for(function: LowIntermediaryRepresentation.LowFunction, found: String
 
 func kill_where_installed(function: LowIntermediaryRepresentation.LowFunction, buffer: Integer) {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var place = 0
-        while place < block.instructions.count() {
+        while place < block.instructions.count {
             var instruction = block.instructions[place]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Store and instruction.source == buffer and instruction.region.ends_with("._buffer") {
-                var length = instruction.region.length()
+                var length = instruction.region.length
                 var owner = instruction.region.slice(0, length - 8)
-                crash owner
+                crash owner.class == String
                 killed["{owner}.[]"] = true
             }
             place = place + 1
@@ -1282,7 +1276,7 @@ func kill_in_every_caller(function_index: Integer, parameter: Integer) {
     var saved_current = current
     var saved_lists = definition_lists
     var caller = 0
-    while caller < program.lowered_functions.count() {
+    while caller < program.lowered_functions.count {
         var calling = program.lowered_functions[caller]
         current = caller
         kill_in_the_calls(calling, function_index, parameter)
@@ -1301,18 +1295,17 @@ func kill_in_the_calls(
     crash callee
     var read = false
     var block_index = 0
-    while block_index < calling.blocks.count() {
+    while block_index < calling.blocks.count {
         var block = calling.blocks[block_index]
         var place = 0
-        while place < block.instructions.count() {
+        while place < block.instructions.count {
             var instruction = block.instructions[place]
-            if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.function == callee.key and parameter < instruction.arguments.count() {
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.function == callee.key and parameter < instruction.arguments.count {
                 if not read {
                     read_the_definitions(calling)
                     read = true
                 }
                 var argument = instruction.arguments[parameter]
-                crash argument
                 var no_buffers = List<Integer>()
                 var owner = buffer_owner(calling, argument, no_buffers)
                 kill_for(calling, owner)
@@ -1325,12 +1318,12 @@ func kill_in_the_calls(
 
 # ../../../documentation/optimizations.md#every-loop-after-lowering-settles-with-no-round-limit
 func provenance(function: LowIntermediaryRepresentation.LowFunction, register: Integer, passed: List<Integer>): String {
-    if passed.contains(register) or register < 0 or register >= definition_lists.count() {
+    if passed.contains(register) or register < 0 or register >= definition_lists.count {
         return "unknown"
     }
     passed.append(register)
     var places = definition_lists[register]
-    if places.count() != 1 {
+    if places.count != 1 {
         return "unknown"
     }
     var instruction = places[0]
@@ -1407,21 +1400,21 @@ func buffer_owner(
     buffer: Integer,
     on_the_way: List<Integer>,
 ): String {
-    if on_the_way.contains(buffer) or buffer < 0 or buffer >= definition_lists.count() {
+    if on_the_way.contains(buffer) or buffer < 0 or buffer >= definition_lists.count {
         return "unknown buffer"
     }
     var walked = on_the_way.copy()
     walked.append(buffer)
     var places = definition_lists[buffer]
-    if places.is_empty() and buffer < function.parameter_count {
+    if places.is_empty and buffer < function.parameter_count {
         return "parameter:{buffer}"
     }
-    if places.is_empty() {
+    if places.is_empty {
         return "unknown buffer"
     }
     var agreed = ""
     var index = 0
-    while index < places.count() {
+    while index < places.count {
         var instruction = places[index]
         var found = buffer_owner_of(function, instruction, buffer, walked)
         if index > 0 and found != agreed {
@@ -1497,13 +1490,13 @@ func owner_of_a_placed_buffer(
 }
 
 func owner_of_a_loaded_buffer(loaded: LowIntermediaryRepresentation.Instructions.Load): String {
-    if loaded.region.is_empty() {
+    if loaded.region.is_empty {
         return "unknown buffer"
     }
     if loaded.region.ends_with("._buffer") {
-        var length = loaded.region.length()
+        var length = loaded.region.length
         var owner = loaded.region.slice(0, length - 8)
-        crash owner
+        crash owner.class == String
         return "owner:{owner}"
     }
     return "owner:{loaded.region}"

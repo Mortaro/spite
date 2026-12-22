@@ -32,7 +32,7 @@ func Pass(starting_function: LowIntermediaryRepresentation.LowFunction, starting
 }
 
 func transformed(): LowIntermediaryRepresentation.LowFunction {
-    if function.is_resumable or function.blocks.count() > largest_block_count {
+    if function.is_resumable or function.blocks.count > largest_block_count {
         return function
     }
     register_total = operands.most_register_of(function)
@@ -42,10 +42,10 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     drop_the_steady_counts()
     var tried = 0
     var block_index = 0
-    while block_index < function.blocks.count() and tried < most_tried {
+    while block_index < function.blocks.count and tried < most_tried {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() and tried < most_tried {
+        while index < block.instructions.count and tried < most_tried {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and is_a_plain_object(block_index, index, instruction) {
                 tried = tried + 1
@@ -72,10 +72,10 @@ func count_the_registers() {
         index = index + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var instruction_index = 0
-        while instruction_index < block.instructions.count() {
+        while instruction_index < block.instructions.count {
             var instruction = block.instructions[instruction_index]
             operands.read(instruction)
             operands.uses.each(count_a_reading)
@@ -92,13 +92,13 @@ func count_the_registers() {
 
 func count_a_reading(register: Integer) {
     var count = reading_counts[register]
-    crash count
+    crash count.class == Integer
     reading_counts[register] = count + 1
 }
 
 func count_a_definition(register: Integer) {
     var count = definition_counts[register]
-    crash count
+    crash count.class == Integer
     definition_counts[register] = count + 1
 }
 
@@ -107,8 +107,8 @@ func is_constant(register: Integer, value: Long): Boolean {
     var count = definition_counts[register]
     var known = constant_known[register]
     var held = constant_values[register]
-    crash count
-    crash held
+    crash count.class == Integer
+    crash held.class == Long
     return count == 1 and known == true and held == value
 }
 
@@ -116,13 +116,13 @@ func find_the_releases() {
     releasing = List<Integer>()
     release_heads = List<Integer>()
     var index = 0
-    while index < function.blocks.count() {
+    while index < function.blocks.count {
         releasing.append(-1)
         release_heads.append(-1)
         index = index + 1
     }
     index = 0
-    while index < function.blocks.count() {
+    while index < function.blocks.count {
         var released = released_by_the_test(index)
         if released >= 0 {
             note_the_release(index, released)
@@ -134,7 +134,7 @@ func find_the_releases() {
 func released_by_the_test(block_index: Integer): Integer {
     var tested = function.blocks[block_index]
     crash tested
-    var count = tested.instructions.count()
+    var count = tested.instructions.count
     if count < 2 {
         return -1
     }
@@ -159,7 +159,7 @@ func null_test_of(
         return -1
     }
     var readers = reading_counts[compare.target]
-    crash readers
+    crash readers.class == Integer
     if readers != 1 or branch.when_true == branch.when_false {
         return -1
     }
@@ -169,7 +169,7 @@ func null_test_of(
 func note_the_release(tested_index: Integer, released: Integer) {
     var tested = function.blocks[tested_index]
     crash tested
-    var last = tested.instructions.last()
+    var last = tested.instructions.last
     if last.class == LowIntermediaryRepresentation.Instructions.Branch {
         var counting = last.when_false
         if only_follows(counting, tested_index) and counts_down(counting, released) {
@@ -182,7 +182,7 @@ func note_the_release(tested_index: Integer, released: Integer) {
 
 func only_follows(block_index: Integer, predecessor: Integer): Boolean {
     var coming = flow.predecessors_of(block_index)
-    fallback coming.count() == 1
+    fallback coming.count == 1
     var only = coming[0]
     return only == predecessor
 }
@@ -191,7 +191,7 @@ func counts_down(block_index: Integer, released: Integer): Boolean {
     var block = function.blocks[block_index]
     crash block
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         fallback is_a_count_step(instruction, released)
         index = index + 1
@@ -252,7 +252,7 @@ func stores_the_count(stored: LowIntermediaryRepresentation.Instructions.Store, 
 func note_the_freeing(counting_index: Integer, released: Integer) {
     var counting = function.blocks[counting_index]
     crash counting
-    var last = counting.instructions.last()
+    var last = counting.instructions.last
     if last.class == LowIntermediaryRepresentation.Instructions.Branch {
         var freeing = last.when_true
         if only_follows(freeing, counting_index) and only_frees(freeing, released) {
@@ -265,7 +265,7 @@ func only_frees(block_index: Integer, released: Integer): Boolean {
     var block = function.blocks[block_index]
     crash block
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         fallback is_a_free_step(instruction, released)
         index = index + 1
@@ -316,7 +316,7 @@ func is_a_free_step(instruction: Compiler.Instruction, released: Integer): Boole
 }
 
 func frees_alone(call: LowIntermediaryRepresentation.Instructions.Call, released: Integer): Boolean {
-    fallback call.target < 0 and call.presence < 0 and call.arguments.count() == 1
+    fallback call.target < 0 and call.presence < 0 and call.arguments.count == 1
     var argument = call.arguments[0]
     return argument == released and call.function.starts_with("_free_")
 }
@@ -334,21 +334,21 @@ func is_a_plain_object(
     crash block
     var class_register = -1
     var next = index + 1
-    while next < block.instructions.count() {
+    while next < block.instructions.count {
         var instruction = block.instructions[next]
         if instruction.class == LowIntermediaryRepresentation.Instructions.Store and instruction.address == allocate.target {
             if instruction.offset == 0 {
                 class_register = instruction.source
             }
         } else if instruction.class != LowIntermediaryRepresentation.Instructions.Constant {
-            next = block.instructions.count()
+            next = block.instructions.count
         }
         next = next + 1
     }
     fallback class_register >= 0
     var known = constant_known[class_register]
     var class_id = constant_values[class_register]
-    crash class_id
+    crash class_id.class == Long
     fallback known == true
     return frees.frees_plainly(class_id)
 }
@@ -364,7 +364,7 @@ func leave_out_when_unread(
     made_class = allocate.class_id
     count_the_headers()
     find_the_members()
-    fallback members.count() <= 64
+    fallback members.count <= 64
     follow_the_holders()
     refused = false
     check_every_use()
@@ -378,12 +378,12 @@ func count_the_headers() {
     crash block
     header_count = 0
     var next = made_index + 1
-    while next < block.instructions.count() {
+    while next < block.instructions.count {
         var instruction = block.instructions[next]
         if is_a_header_store(instruction) {
             header_count = next - made_index
         } else if instruction.class != LowIntermediaryRepresentation.Instructions.Constant {
-            next = block.instructions.count()
+            next = block.instructions.count
         }
         next = next + 1
     }
@@ -408,19 +408,19 @@ func find_the_members() {
     }
     add_a_member(made_register)
     var grew = true
-    while grew and members.count() <= 64 {
+    while grew and members.count <= 64 {
         grew = false
         var block_index = 0
-        while block_index < function.blocks.count() {
+        while block_index < function.blocks.count {
             var block = function.blocks[block_index]
             var instruction_index = 0
-            while instruction_index < block.instructions.count() {
+            while instruction_index < block.instructions.count {
                 var instruction = block.instructions[instruction_index]
                 if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
                     var from = dense[instruction.source]
                     var to = dense[instruction.target]
-                    crash from
-                    crash to
+                    crash from.class == Integer
+                    crash to.class == Integer
                     if from >= 0 and to < 0 {
                         add_a_member(instruction.target)
                         grew = true
@@ -434,14 +434,14 @@ func find_the_members() {
 }
 
 func add_a_member(register: Integer) {
-    dense[register] = members.count()
+    dense[register] = members.count
     members.append(register)
 }
 
 func no_holders(): List<Boolean> {
     var held = List<Boolean>()
     var index = 0
-    while index < members.count() {
+    while index < members.count {
         held.append(false)
         index = index + 1
     }
@@ -451,7 +451,7 @@ func no_holders(): List<Boolean> {
 func follow_the_holders() {
     holding_in = List<List<Boolean>>()
     var index = 0
-    while index < function.blocks.count() {
+    while index < function.blocks.count {
         var held = no_holders()
         holding_in.append(held)
         index = index + 1
@@ -459,17 +459,17 @@ func follow_the_holders() {
     var waiting = List<Integer>()
     waiting.append(made_block)
     var steps = 0
-    while not waiting.is_empty() and steps < _most_walk_steps {
+    while not waiting.is_empty and steps < _most_walk_steps {
         var taken = waiting.remove_last()
-        crash taken
+        crash taken.class == Integer
         var entering = holding_in[taken]
-        crash entering
+        crash entering.class == List<Boolean>
         holding = copy_of(entering)
         walk_the_block(taken, false)
         var leaving = flow.successors[taken]
-        crash leaving
+        crash leaving.class == List<Integer>
         var successor_index = 0
-        while successor_index < leaving.count() {
+        while successor_index < leaving.count {
             var next = leaving[successor_index]
             if merged_into(next) {
                 waiting.append(next)
@@ -478,7 +478,7 @@ func follow_the_holders() {
         }
         steps = steps + 1
     }
-    if not waiting.is_empty() {
+    if not waiting.is_empty {
         refused = true
     }
 }
@@ -491,10 +491,10 @@ func copy_of(held: List<Boolean>): List<Boolean> {
 
 func merged_into(block_index: Integer): Boolean {
     var entering = holding_in[block_index]
-    crash entering
+    crash entering.class == List<Boolean>
     var changed = false
     var index = 0
-    while index < members.count() {
+    while index < members.count {
         var now = holding[index]
         var before = entering[index]
         if now == true and before != true {
@@ -508,9 +508,9 @@ func merged_into(block_index: Integer): Boolean {
 
 func check_every_use() {
     var index = 0
-    while index < function.blocks.count() and not refused {
+    while index < function.blocks.count and not refused {
         var entering = holding_in[index]
-        crash entering
+        crash entering.class == List<Boolean>
         holding = copy_of(entering)
         walk_the_block(index, true)
         index = index + 1
@@ -521,7 +521,7 @@ func walk_the_block(block_index: Integer, checking: Boolean) {
     var block = function.blocks[block_index]
     crash block
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         if checking {
             check_the_uses(block_index, index, instruction)
@@ -534,7 +534,7 @@ func walk_the_block(block_index: Integer, checking: Boolean) {
 func holds(register: Integer): Boolean {
     fallback register >= 0 and register < register_total
     var at = dense[register]
-    crash at
+    crash at.class == Integer
     fallback at >= 0
     var held = holding[at]
     return held == true
@@ -542,7 +542,7 @@ func holds(register: Integer): Boolean {
 
 func set_holding(register: Integer, value: Boolean) {
     var at = dense[register]
-    crash at
+    crash at.class == Integer
     if at >= 0 {
         holding[at] = value
     }
@@ -557,9 +557,8 @@ func step_through(block_index: Integer, index: Integer, instruction: Compiler.In
     operands.read(instruction)
     var defined = operands.defines.copy()
     var defined_index = 0
-    while defined_index < defined.count() {
+    while defined_index < defined.count {
         var register = defined[defined_index]
-        crash register
         set_holding(register, false)
         defined_index = defined_index + 1
     }
@@ -573,9 +572,8 @@ func check_the_uses(block_index: Integer, index: Integer, instruction: Compiler.
     operands.read(instruction)
     var used = operands.uses.copy()
     var use_index = 0
-    while use_index < used.count() {
+    while use_index < used.count {
         var register = used[use_index]
-        crash register
         if holds(register) and not may_read(block_index, index, instruction, register) {
             refused = true
         }
@@ -585,7 +583,7 @@ func check_the_uses(block_index: Integer, index: Integer, instruction: Compiler.
 
 func may_read(block_index: Integer, index: Integer, instruction: Compiler.Instruction, register: Integer): Boolean {
     var released = releasing[block_index]
-    crash released
+    crash released.class == Integer
     if released == register {
         return true
     }
@@ -637,7 +635,7 @@ func may_read(block_index: Integer, index: Integer, instruction: Compiler.Instru
 func stores_an_attribute(stored: LowIntermediaryRepresentation.Instructions.Store, register: Integer): Boolean {
     fallback register == made_register and stored.address == made_register and stored.source != made_register
     var count = definition_counts[made_register]
-    crash count
+    crash count.class == Integer
     return count == 1 and is_an_attribute_offset(stored.offset) and not holds(stored.source)
 }
 
@@ -654,20 +652,20 @@ func tests_for_a_release(
 ): Boolean {
     var block = function.blocks[block_index]
     crash block
-    fallback index == block.instructions.count() - 2
+    fallback index == block.instructions.count - 2
     var tested = released_by_the_test(block_index)
     fallback tested == register
-    var last = block.instructions.last()
+    var last = block.instructions.last
     if last.class == LowIntermediaryRepresentation.Instructions.Branch {
         var counting = releasing[last.when_false]
-        crash counting
+        crash counting.class == Integer
         return counting == register
     }
     return false
 }
 
 func releases_alone(call: LowIntermediaryRepresentation.Instructions.Call, register: Integer): Boolean {
-    fallback call.function == "_release" and call.arguments.count() == 1
+    fallback call.function == "_release" and call.arguments.count == 1
     var argument = call.arguments[0]
     return argument == register
 }
@@ -677,7 +675,7 @@ func leave_it_out() {
     crash block
     var kept = List<Compiler.Instruction>()
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         var is_a_header = index > made_index and index <= made_index + header_count and is_a_header_store(instruction)
         if index == made_index {
@@ -695,14 +693,14 @@ func leave_it_out() {
 
 func leave_out_the_attribute_stores() {
     var count = definition_counts[made_register]
-    crash count
+    crash count.class == Integer
     fallback count == 1
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var kept = List<Compiler.Instruction>()
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if not stores_into_the_made(instruction) {
                 kept.append(instruction)
@@ -724,10 +722,10 @@ func stores_into_the_made(instruction: Compiler.Instruction): Boolean {
 # ../../../documentation/optimizations.md#an-object-that-outlives-the-function-is-not-counted-in-it
 func drop_the_steady_counts() {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Load and is_a_steady_load(instruction) {
                 drop_the_counts_of(instruction.target)
@@ -741,17 +739,17 @@ func drop_the_steady_counts() {
 func is_a_steady_load(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
     fallback loaded.is_invariant and loaded.width == 'bits_64' and loaded.target >= 0
     var count = definition_counts[loaded.target]
-    crash count
+    crash count.class == Integer
     return count == 1
 }
 
 func drop_the_counts_of(loaded: Integer) {
     made_register = loaded
     find_the_members()
-    fallback members.count() <= 64 and only_copied_into()
+    fallback members.count <= 64 and only_copied_into()
     refused = false
     var block_index = 0
-    while block_index < function.blocks.count() and not refused {
+    while block_index < function.blocks.count and not refused {
         check_the_steady_block(block_index)
         block_index = block_index + 1
     }
@@ -762,10 +760,10 @@ func drop_the_counts_of(loaded: Integer) {
 
 func only_copied_into(): Boolean {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             fallback writes_only_members(instruction)
             index = index + 1
@@ -784,9 +782,8 @@ func writes_only_members(instruction: Compiler.Instruction): Boolean {
     }
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
-        crash register
         fallback not is_a_member(register)
         index = index + 1
     }
@@ -796,7 +793,7 @@ func writes_only_members(instruction: Compiler.Instruction): Boolean {
 func is_a_member(register: Integer): Boolean {
     fallback register >= 0 and register < register_total
     var at = dense[register]
-    crash at
+    crash at.class == Integer
     return at >= 0
 }
 
@@ -804,10 +801,10 @@ func check_the_steady_block(block_index: Integer) {
     var block = function.blocks[block_index]
     crash block
     var released = releasing[block_index]
-    crash released
+    crash released.class == Integer
     fallback not is_a_member(released)
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         if not reads_steadily(instruction) {
             refused = true
@@ -866,9 +863,8 @@ func stores_steadily(stored: LowIntermediaryRepresentation.Instructions.Store): 
 func passes_steadily(call: LowIntermediaryRepresentation.Instructions.Call): Boolean {
     var frees_something = call.function.starts_with("_free_") or call.hands_over
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
-        crash argument
         fallback not frees_something or not is_a_member(argument)
         index = index + 1
     }
@@ -878,9 +874,8 @@ func passes_steadily(call: LowIntermediaryRepresentation.Instructions.Call): Boo
 func reads_a_member(instruction: Compiler.Instruction): Boolean {
     operands.read(instruction)
     var index = 0
-    while index < operands.uses.count() {
+    while index < operands.uses.count {
         var register = operands.uses[index]
-        crash register
         if is_a_member(register) {
             return true
         }
@@ -891,11 +886,11 @@ func reads_a_member(instruction: Compiler.Instruction): Boolean {
 
 func drop_the_steady_block_counts() {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var kept = List<Compiler.Instruction>()
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if not counts_a_member(instruction) {
                 kept.append(instruction)
@@ -919,19 +914,18 @@ func counts_a_member(instruction: Compiler.Instruction): Boolean {
 }
 
 func releases_a_member(call: LowIntermediaryRepresentation.Instructions.Call): Boolean {
-    fallback call.function == "_release" and call.arguments.count() == 1
+    fallback call.function == "_release" and call.arguments.count == 1
     var released = call.arguments[0]
-    crash released
     return is_a_member(released)
 }
 
 func skip_a_steady_release(block_index: Integer) {
     var released = release_heads[block_index]
-    crash released
+    crash released.class == Integer
     fallback is_a_member(released)
     var block = function.blocks[block_index]
     crash block
-    var last = block.instructions.last()
+    var last = block.instructions.last
     if last.class == LowIntermediaryRepresentation.Instructions.Branch {
         var skipping = LowIntermediaryRepresentation.Instructions.Jump(last.when_true)
         crash block.instructions.remove_last()

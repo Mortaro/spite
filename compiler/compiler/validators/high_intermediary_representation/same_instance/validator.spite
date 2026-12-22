@@ -46,8 +46,9 @@ func check_the_name(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ): Validators.Answer {
     var path = context.path()
-    fallback not context.resolver.state.symbols.generated_texts[path]
-    fallback call.arguments.count() == 1
+    var generated_text = context.resolver.state.symbols.generated_texts[path]
+    fallback generated_text.class != String
+    fallback call.arguments.count == 1
     crash callee.target
     var receiver_printer = Printers.Spite.ExpressionPrinter(callee.target)
     var receiver_text = receiver_printer.text()
@@ -120,7 +121,7 @@ func plain_name(context: HighIntermediaryRepresentation.Building.Context, named:
 
 func first_value_of(held: List<Model.Type>): Model.Type? {
     var index = 0
-    while index < held.count() {
+    while index < held.count {
         var member = held[index]
         if not is_an_object(member) {
             return member
@@ -139,7 +140,7 @@ func is_an_object(member: Model.Type): Boolean {
 
 func may_be_the_same(left_held: List<Model.Type>, right_held: List<Model.Type>, fitting_pairs: List<String>): Boolean {
     var index = 0
-    while index < left_held.count() {
+    while index < left_held.count {
         var member = left_held[index]
         if holds_the_same(right_held, member, fitting_pairs) {
             return true
@@ -152,7 +153,7 @@ func may_be_the_same(left_held: List<Model.Type>, right_held: List<Model.Type>, 
 # ../../../../../documentation/functions_and_operators.md#the-same-instance
 func holds_the_same(held: List<Model.Type>, wanted: Model.Type, fitting_pairs: List<String>): Boolean {
     var index = 0
-    while index < held.count() {
+    while index < held.count {
         var member = held[index]
         if member.is_the_same_as(wanted) or may_both_be(member, wanted, fitting_pairs) {
             return true
@@ -175,7 +176,7 @@ func check_a_rewrite(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     refused: Validators.Answer,
 ): Validators.Answer {
-    fallback refused.is_a_mistake() and call.arguments.count() == 1
+    fallback refused.is_a_mistake and call.arguments.count == 1
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
     fallback sites.tree_of(context)
     fallback not replacements.replacement_of(call)

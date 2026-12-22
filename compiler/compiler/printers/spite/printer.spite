@@ -1,6 +1,7 @@
 var file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var lines = List<String>()
 var splits_nested_choices = false
+var prints_written_members = false
 
 func Printer(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
     file = starting_file
@@ -11,19 +12,19 @@ func text(): String {
     lines = List<String>()
     file.heading.each(add_a_comment)
     file.misplaced_comments.each(add_a_misplaced_comment)
-    var has_a_heading = not file.heading.is_empty() or not file.misplaced_comments.is_empty()
-    if has_a_heading and not file.declarations.is_empty() {
+    var has_a_heading = not file.heading.is_empty or not file.misplaced_comments.is_empty
+    if has_a_heading and not file.declarations.is_empty {
         lines.append("")
     }
     var order = declaration_order()
     var index = 0
-    while index < order.count() {
+    while index < order.count {
         var place = order[index]
         var declaration = file.declarations[place]
         crash declaration
         if index > 0 {
             var before = order[index - 1]
-            crash before
+            crash before.class == Integer
             if needs_a_blank_line(place, before) {
                 lines.append("")
             }
@@ -58,10 +59,10 @@ func declaration_order(): List<Integer> {
     var last_rank = 15
     while rank <= last_rank {
         var index = 0
-        while index < file.declarations.count() {
+        while index < file.declarations.count {
             var declaration = file.declarations[index]
             var declared_rank = file.rank_of(declaration, class_name)
-            if declared_rank == rank {
+            if declared_rank == rank and is_printed(declaration) {
                 order.append(index)
             }
             index = index + 1
@@ -69,6 +70,14 @@ func declaration_order(): List<Integer> {
         rank = rank + 1
     }
     return order
+}
+
+func is_printed(declaration: Compiler.Declaration): Boolean {
+    if prints_written_members {
+        return true
+    }
+    var written = Symbols.WrittenMembers()
+    return not written.is_a_written_member(declaration)
 }
 
 func needs_a_blank_line(place: Integer, before_place: Integer): Boolean {
@@ -82,7 +91,7 @@ func needs_a_blank_line(place: Integer, before_place: Integer): Boolean {
     var follows_the_singleton = before.class == AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration
     var is_an_attribute = declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
     var follows_an_attribute = before.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
-    var groups_its_attributes = not file.keeps_its_declared_layout()
+    var groups_its_attributes = not file.keeps_its_declared_layout
     if is_an_attribute and follows_an_attribute and groups_its_attributes {
         return in_another_group(declaration, before)
     }

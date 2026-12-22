@@ -11,13 +11,13 @@ func AFixInAPackageHoldsForEveryProgram() {
     crash package_path
     var package = File(package_path)
     var written = package.read_as_string()
-    crash written
+    crash written.class == String
     var first_b = checked_in("program_b")
     console.print("program_b checks", first_b)
     var then_a = checked_in("program_a")
     console.print("program_a checks", then_a)
     var after_a = package.read_as_string()
-    crash after_a
+    crash after_a.class == String
     console.print("the package is as written", after_a == written)
     var second_b = checked_in("program_b")
     console.print("program_b still checks", second_b)
@@ -25,16 +25,16 @@ func AFixInAPackageHoldsForEveryProgram() {
 
 func checked_in(program_folder: String): Integer {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler.class == String
     var arguments = ["--check", "--release"]
     var checking = Process(compiler, arguments)
     checking.working_directory = "{folder}/{program_folder}"
     checking.keeps_errors_apart = true
     var code = checking.run()
-    crash code
+    crash code.class == Integer
     var errors = checking.read_errors_as_string()
-    crash errors
-    if not errors.is_empty() {
+    crash errors.class == String
+    if not errors.is_empty {
         console.print(errors)
     }
     return code
@@ -98,7 +98,7 @@ func write_a_program(program_folder: String, class_name: String, extra: String) 
     lines.append("    load \"../shared_kit\"")
     lines.append("    var pipe = SharedKit.Pipe()")
     lines.append("    pipe.open()")
-    if not extra.is_empty() {
+    if not extra.is_empty {
         lines.append(extra)
     }
     lines.append("    pipe.pump()")
@@ -114,7 +114,7 @@ func write_lines(inner_folder: String, file_name: String, lines: List<String>) {
     var reached = folder
     make(reached)
     var index = 0
-    while index < parts.count() {
+    while index < parts.count {
         var part = parts[index]
         reached = "{reached}/{part}"
         make(reached)

@@ -92,7 +92,7 @@ func defer_a_stop(
 
 func emit_the_cold_stops() {
     var index = 0
-    while index < state.cold_jumps.count() {
+    while index < state.cold_jumps.count {
         var at = state.cold_jumps[index]
         var arithmetic = state.cold_arithmetics[index]
         var check = state.cold_checks[index]
@@ -101,13 +101,13 @@ func emit_the_cold_stops() {
         var source = state.cold_sources[index]
         var immediate = state.cold_immediates[index] == true
         var cold_block = state.cold_blocks[index]
-        crash cold_block
+        crash cold_block.class == Integer
         state.allocation.state.current_block = cold_block
         crash arithmetic
         crash check
-        crash kind
-        crash target
-        crash source
+        crash kind.class == Integer
+        crash target.class == Integer
+        crash source.class == Integer
         fixups.patch_here(at)
         emit_a_cold_stop(arithmetic, check, kind, target, source, immediate)
         index = index + 1
@@ -168,7 +168,7 @@ func stop_not_fitting(
 }
 
 func owner_of(check: LowIntermediaryRepresentation.Instructions.Check): String {
-    if check.owner.is_empty() {
+    if check.owner.is_empty {
         return state.current_key
     }
     return check.owner

@@ -28,7 +28,7 @@ func never_exists(index: Integer): Boolean {
     var outside = context.taken_outside_defaults[index]
     fallback outside != true
     var slots = context.taken_default_slots[index]
-    fallback slots and not slots.is_empty()
+    fallback slots.class == List<String> and not slots.is_empty
     return slots.all(is_judged_replaced)
 }
 
@@ -44,13 +44,13 @@ func is_judged_replaced(slot: String): Boolean {
 func judge() {
     fallback context.plan.leaves_replaced_defaults_uncompared
     var slots = slots_to_judge()
-    fallback not slots.is_empty()
+    fallback not slots.is_empty
     note_the_functions()
     note_the_classes_made_elsewhere()
     find_the_makings()
     var judged = Dictionary<String, Boolean>()
     var index = 0
-    while index < slots.count() {
+    while index < slots.count {
         var slot = slots[index]
         judged[slot] = is_replaced(slot)
         index = index + 1
@@ -64,13 +64,13 @@ func judge() {
 
 # ../../../documentation/proofs.md#a-function-taken-only-as-a-replaced-default-is-never-compared
 func confirm() {
-    fallback context.plan.leaves_replaced_defaults_uncompared and not context.left_out_of_the_comparers.is_empty()
+    fallback context.plan.leaves_replaced_defaults_uncompared and not context.left_out_of_the_comparers.is_empty
     var slots = slots_to_judge()
     note_the_functions()
     note_the_classes_made_elsewhere()
     find_the_makings()
     var index = 0
-    while index < slots.count() {
+    while index < slots.count {
         var slot = slots[index]
         if is_judged_replaced(slot) {
             var still_replaced = is_replaced(slot)
@@ -82,7 +82,7 @@ func confirm() {
 
 # ../../../documentation/proofs.md#a-function-taken-only-as-a-replaced-default-is-never-compared
 func check_the_late_makings(built: List<HighIntermediaryRepresentation.HighFunction>) {
-    fallback context.plan.leaves_replaced_defaults_uncompared and not context.left_out_of_the_comparers.is_empty()
+    fallback context.plan.leaves_replaced_defaults_uncompared and not context.left_out_of_the_comparers.is_empty
     var slots = slots_to_judge()
     note_the_functions()
     built.each(note_a_function)
@@ -90,7 +90,7 @@ func check_the_late_makings(built: List<HighIntermediaryRepresentation.HighFunct
     makings = List<HighIntermediaryRepresentation.Values.MakeObject>()
     built.each(look_at_a_function)
     var index = 0
-    while index < slots.count() {
+    while index < slots.count {
         var slot = slots[index]
         if is_judged_replaced(slot) {
             var still_replaced = is_replaced(slot)
@@ -107,10 +107,10 @@ func look_at_a_function(function: HighIntermediaryRepresentation.HighFunction) {
 func slots_to_judge(): List<String> {
     var slots = List<String>()
     var index = 0
-    while index < context.taken_functions.count() {
+    while index < context.taken_functions.count {
         var outside = context.taken_outside_defaults[index]
         var taken_slots = context.taken_default_slots[index]
-        crash taken_slots
+        crash taken_slots.class == List<String>
         if outside != true {
             add_the_new(slots, taken_slots)
         }
@@ -121,7 +121,7 @@ func slots_to_judge(): List<String> {
 
 func add_the_new(slots: List<String>, added: List<String>) {
     var index = 0
-    while index < added.count() {
+    while index < added.count {
         var slot = added[index]
         if not slots.contains(slot) {
             slots.append(slot)
@@ -140,21 +140,21 @@ func note_a_wanted_class(slot: String) {
 func class_of_slot(slot: String): String {
     var parts = slot.split("$")
     var class_key = parts[0]
-    crash class_key
+    crash class_key.class == String
     return class_key
 }
 
 func attribute_of_slot(slot: String): String {
     var parts = slot.split("$")
     var attribute = parts[1]
-    crash attribute
+    crash attribute.class == String
     return attribute
 }
 
 func left_out_now(): String {
     var left_out = List<String>()
     var index = 0
-    while index < context.taken_functions.count() {
+    while index < context.taken_functions.count {
         var taken = context.taken_functions[index]
         if never_exists(index) {
             var key = taken.key()
@@ -167,7 +167,7 @@ func left_out_now(): String {
 
 func forget_the_compared_counts() {
     var index = 0
-    while index < context.function_comparer_counts.count() {
+    while index < context.function_comparer_counts.count {
         context.function_comparer_counts[index] = -1
         index = index + 1
     }
@@ -192,11 +192,11 @@ func note_the_classes_made_elsewhere() {
     made_elsewhere = made_by_the_lowering.copy()
     made_elsewhere.append(context.program.entry)
     var index = 0
-    while index < context.reflected.count() {
+    while index < context.reflected.count {
         var known = context.reflected[index]
         var parts = known.split(":")
         var kind = parts[0]
-        crash kind
+        crash kind.class == String
         made_elsewhere.append(kind)
         index = index + 1
     }
@@ -204,9 +204,9 @@ func note_the_classes_made_elsewhere() {
 
 func find_the_makings() {
     makings = List<HighIntermediaryRepresentation.Values.MakeObject>()
-    var keys = built_by_key.keys()
+    var keys = built_by_key.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var function = built_by_key[key]
         crash function
@@ -225,7 +225,7 @@ func is_replaced(slot: String): Boolean {
     var found = defaults[class_key]
     fallback found and holds_it_alone(found.body)
     var index = 0
-    while index < makings.count() {
+    while index < makings.count {
         var made = makings[index]
         if made.value_type.name == class_key {
             fallback replaces_it(made)
@@ -248,7 +248,7 @@ func holds_it_alone(body: HighIntermediaryRepresentation.Statements.Block): Bool
     start_looking()
     var placed = 0
     var index = 0
-    while index < body.statements.count() {
+    while index < body.statements.count {
         var statement = body.statements[index]
         placed = placed + placed_by(statement)
         index = index + 1
@@ -308,7 +308,7 @@ func replaces_it(made: HighIntermediaryRepresentation.Values.MakeObject): Boolea
 func replaces_it_first(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
     start_looking()
     var index = 0
-    while index < body.statements.count() {
+    while index < body.statements.count {
         var statement = body.statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and is_this(statement.object) {
             look_at(statement.value)
@@ -463,7 +463,7 @@ func look_at_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOpe
         next = left_link_of(lowest)
     }
     look_at(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link

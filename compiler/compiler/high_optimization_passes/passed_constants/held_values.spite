@@ -16,7 +16,8 @@ var lowered_attribute_names = [
     "_is_foreign"
     "_length"
     "_values"
-    "item_count"
+    "filled_bytes"
+    "reserved_bytes"
     "address"
     "context"
     "_function"
@@ -43,13 +44,13 @@ func is_open(function: Model.FunctionModel): Boolean {
 func parameters_of(function: Model.FunctionModel): List<ValueSet> {
     var key = function.key()
     var found = parameters[key]
-    if found {
+    if found.class == List<ValueSet> {
         return found
     }
     var made = List<ValueSet>()
     var open = is_open(function)
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var set = ValueSet()
         if open {
             set.make_any()
@@ -104,7 +105,7 @@ func attribute_set(attribute: Model.AttributeModel): ValueSet {
 func note_a_reader(attribute: Model.AttributeModel) {
     var key = attribute_key(attribute)
     var found = readers[key]
-    if found {
+    if found.class == List<String> {
         if not found.contains(walked_key) {
             found.append(walked_key)
         }
@@ -124,7 +125,7 @@ func start_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     assigned_names = Dictionary<String, Boolean>()
     note_the_assigned(built.body)
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if not assigned_names.contains(parameter.name) {
             walked_parameters[parameter.name] = index
@@ -166,12 +167,12 @@ func note_the_assigned_in_an_if(branch: HighIntermediaryRepresentation.Statement
 func local_set(name: String): ValueSet {
     var set = ValueSet()
     var position = walked_parameters[name]
-    if walked_is_open or not position {
+    if walked_is_open or position.class != Integer {
         set.make_any()
         return set
     }
     var function_sets = parameters[walked_key]
-    if not function_sets {
+    if function_sets.class != List<ValueSet> {
         set.make_any()
         return set
     }

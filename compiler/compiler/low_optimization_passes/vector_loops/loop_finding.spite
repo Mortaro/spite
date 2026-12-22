@@ -16,10 +16,10 @@ func count_the_definitions() {
         register = register + 1
     }
     var block_index = 0
-    while block_index < state.function.blocks.count() {
+    while block_index < state.function.blocks.count {
         var block = state.function.blocks[block_index]
         var place = 0
-        while place < block.instructions.count() {
+        while place < block.instructions.count {
             var instruction = block.instructions[place]
             state.operands.read(instruction)
             state.operands.defines.each(count_a_definition)
@@ -28,7 +28,7 @@ func count_the_definitions() {
         block_index = block_index + 1
     }
     block_index = 0
-    while block_index < state.function.blocks.count() {
+    while block_index < state.function.blocks.count {
         var constant_block = state.function.blocks[block_index]
         constant_block.instructions.each(note_a_constant)
         block_index = block_index + 1
@@ -37,7 +37,7 @@ func count_the_definitions() {
 
 func count_a_definition(register: Integer) {
     var count = state.definitions[register]
-    crash count
+    crash count.class == Integer
     state.definitions[register] = count + 1
 }
 
@@ -52,28 +52,28 @@ func note_a_constant(instruction: Compiler.Instruction) {
 }
 
 func is_constant(register: Integer): Boolean {
-    fallback register >= 0 and register < state.known.count()
+    fallback register >= 0 and register < state.known.count
     return state.known[register] == true
 }
 
 func constant_value(register: Integer): Long {
     var value = state.values[register]
-    crash value
+    crash value.class == Long
     return value
 }
 
 func find_the_predecessors() {
     state.predecessors = List<List<Integer>>()
     var block_index = 0
-    while block_index < state.function.blocks.count() {
+    while block_index < state.function.blocks.count {
         var coming = List<Integer>()
         state.predecessors.append(coming)
         block_index = block_index + 1
     }
     block_index = 0
-    while block_index < state.function.blocks.count() {
+    while block_index < state.function.blocks.count {
         var block = state.function.blocks[block_index]
-        var last = block.instructions.last()
+        var last = block.instructions.last
         if last {
             note_the_edges(block_index, last)
         }
@@ -95,22 +95,22 @@ func note_the_edges(from_block: Integer, last: Compiler.Instruction) {
 
 func note_an_edge(from_block: Integer, to_block: Integer) {
     var coming = state.predecessors[to_block]
-    crash coming
+    crash coming.class == List<Integer>
     coming.append(from_block)
 }
 
 func predecessors_of(block_index: Integer): List<Integer> {
     var coming = state.predecessors[block_index]
-    crash coming
+    crash coming.class == List<Integer>
     return coming
 }
 
 func try_the_loop_at(block_index: Integer) {
     var block = state.function.blocks[block_index]
     crash block
-    var last = block.instructions.last()
-    var first = block.instructions.first()
-    var paired = block.instructions.count() == 2 and first and last
+    var last = block.instructions.last
+    var first = block.instructions.first
+    var paired = block.instructions.count == 2 and first and last
     if paired and first.class == LowIntermediaryRepresentation.Instructions.Compare and last.class == LowIntermediaryRepresentation.Instructions.Branch {
         var signed_below = first.comparison == 'less' and first.is_signed and first.left >= 0 and first.right >= 0
         if signed_below and last.condition == first.target and state.definitions[first.target] == 1 {
@@ -144,7 +144,7 @@ func find_the_path(start: Integer) {
     state.stop_blocks = List<Integer>()
     state.in_path = List<Boolean>()
     var block_index = 0
-    while block_index < state.function.blocks.count() {
+    while block_index < state.function.blocks.count {
         state.in_path.append(false)
         block_index = block_index + 1
     }
@@ -152,7 +152,7 @@ func find_the_path(start: Integer) {
     var steps = 0
     while current != state.header {
         steps = steps + 1
-        if steps > 64 or current < 0 or current >= state.function.blocks.count() {
+        if steps > 64 or current < 0 or current >= state.function.blocks.count {
             state.failed = true
             return
         }
@@ -163,19 +163,18 @@ func find_the_path(start: Integer) {
         state.in_path[current] = true
         state.path.append(current)
         var coming = predecessors_of(current)
-        if coming.count() != 1 {
+        if coming.count != 1 {
             state.failed = true
             return
         }
         var block = state.function.blocks[current]
-        var last = block.instructions.last()
-        if not last {
+        if not block.instructions.last {
             state.failed = true
             return
         }
-        current = next_on_the_path(last)
+        current = next_on_the_path(block.instructions.last)
     }
-    if state.path.is_empty() {
+    if state.path.is_empty {
         state.failed = true
     }
 }
@@ -201,10 +200,9 @@ func next_on_the_path(last: Compiler.Instruction): Integer {
 func is_a_stop_block(block_index: Integer): Boolean {
     var block = state.function.blocks[block_index]
     crash block
-    var last = block.instructions.last()
     var coming = predecessors_of(block_index)
-    if last and last.class == LowIntermediaryRepresentation.Instructions.Stop {
-        return not last.continues and coming.count() == 1
+    if block.instructions.last and block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Stop {
+        return not block.instructions.last.continues and coming.count == 1
     }
     return false
 }

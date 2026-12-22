@@ -10,17 +10,17 @@ func check_a_caller_function(
     written: String,
     called: String,
 ): Validators.Answer {
-    fallback member.is_empty() and element_type
+    fallback member.is_empty and element_type
     fallback caller_function
-    fallback caller_function.parameters.count() == 1
+    fallback caller_function.parameters.count == 1
     var parts = called.split(written)
-    var prefix = parts.first()
-    crash prefix
-    var length = prefix.length()
+    var prefix = parts.first
+    crash prefix.class == String
+    var length = prefix.length
     var form = prefix
     if prefix.ends_with("_") {
         var sliced_form = prefix.slice(0, length - 1)
-        crash sliced_form
+        crash sliced_form.class == String
         form = sliced_form
     }
     return mistake(
@@ -42,11 +42,10 @@ func check_a_member_and_a_value(
     fallback questions.asks_a_question(template) and element_type
     var element_shown = element_class.shown
     var holders = templates.enum_members_listing(element_class, member)
-    var holder = holders.first()
-    fallback holder
+    fallback holders.first.class == String
     return mistake(
         context,
-        "'{called}' could read the member '{member}' of '{element_shown}' or compare '{holder}' with '{member}', a value of its enum: rename the member '{member}'",
+        "'{called}' could read the member '{member}' of '{element_shown}' or compare '{holders.first}' with '{member}', a value of its enum: rename the member '{member}'",
     )
 }
 
@@ -58,7 +57,7 @@ func check_an_enum_value(
     written: String,
     element_shown: String,
 ): Validators.Answer {
-    if holders.count() > 1 {
+    if holders.count > 1 {
         var first = holders[0]
         var second = holders[1]
         return mistake(
@@ -66,7 +65,7 @@ func check_an_enum_value(
             "'{called}' could read '{first}' or '{second}', whose enums both list '{written}': write the comparison as a Boolean member of {element_shown}, or pass a function",
         )
     }
-    fallback holders.is_empty() and element_type
+    fallback holders.is_empty and element_type
     return mistake(
         context,
         "'{element_shown}' has no attribute or zero argument function '{written}' for '{called}', and no enum of its members lists '{written}'",
@@ -84,7 +83,7 @@ func check_a_template_rewrite(
     name: String,
     refused: Validators.Answer,
 ): Validators.Answer {
-    fallback refused.is_a_mistake()
+    fallback refused.is_a_mistake
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
     fallback sites.tree_of(context)
     var call = called_in(context, name)
@@ -116,7 +115,7 @@ func called_in(
         AbstractSyntaxTree.Shapes.Statements.LoadStatement: return null
         AbstractSyntaxTree.Shapes.Statements.Block: return null
     }
-    fallback found_calls.count() == 1
+    fallback found_calls.count == 1
     return found_calls[0]
 }
 
@@ -167,7 +166,7 @@ func search_a_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpress
         link = left_link_of(link)
     }
     search(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var current = links[index]
         crash current

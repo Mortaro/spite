@@ -78,12 +78,12 @@ var _initial_state: List<UnsignedInteger> = [
 ]
 
 func hash(bytes: Buffer): Buffer {
-    var counted = bytes.count()
+    var counted = bytes.filled_bytes
     return _digest(bytes, counted)
 }
 
 func hmac(key: Buffer, message: Buffer): Buffer {
-    var key_count = key.count()
+    var key_count = key.filled_bytes
     var block = Buffer(64)
     if key_count > 64 {
         var hashed_key = _digest(key, key_count)
@@ -91,10 +91,10 @@ func hmac(key: Buffer, message: Buffer): Buffer {
     } else {
         block.append_buffer(key, 0, key_count)
     }
-    while block.count() < 64 {
+    while block.filled_bytes < 64 {
         block.append(0)
     }
-    var message_count = message.count()
+    var message_count = message.filled_bytes
     var inner_input = Buffer(message_count + 64)
     var outer_input = Buffer(96)
     var index = 0
@@ -103,9 +103,9 @@ func hmac(key: Buffer, message: Buffer): Buffer {
         var inner_byte = key_byte.bits_exclusive_or(54)
         var outer_byte = key_byte.bits_exclusive_or(92)
         var inner_value: Byte? = inner_byte
-        crash inner_value
+        crash inner_value.class == Byte
         var outer_value: Byte? = outer_byte
-        crash outer_value
+        crash outer_value.class == Byte
         inner_input.append(inner_value)
         outer_input.append(outer_value)
         index = index + 1
@@ -129,7 +129,7 @@ func _zeroed(size: Integer): Buffer {
 
 func _byte_at(room: Buffer, at: Integer): Integer {
     var held = room[at]
-    crash held
+    crash held.class == Byte
     return held
 }
 
@@ -140,7 +140,7 @@ func _digest(source: Buffer, source_length: Integer): Buffer {
     var index = 0
     while index < 8 {
         var initial = _initial_state[index]
-        crash initial
+        crash initial.class == UnsignedInteger
         state.write_unsigned_integer_little_endian_at(index * 4, initial)
         index = index + 1
     }
@@ -153,7 +153,7 @@ func _digest(source: Buffer, source_length: Integer): Buffer {
     var copied = 0
     while copied < rest {
         var held = source[offset + copied]
-        crash held
+        crash held.class == Byte
         tail[copied] = held
         copied = copied + 1
     }
@@ -181,7 +181,7 @@ func _digest(source: Buffer, source_length: Integer): Buffer {
 
 func _state_word(room: Buffer, at: Integer): UnsignedInteger {
     var held = room.read_unsigned_integer_little_endian_at(at)
-    crash held
+    crash held.class == UnsignedInteger
     return held
 }
 
@@ -189,7 +189,7 @@ func _compress(state: Buffer, source: Buffer, source_at: Integer, schedule: Buff
     var index = 0
     while index < 16 {
         var word = source.read_unsigned_integer_big_endian_at(source_at + index * 4)
-        crash word
+        crash word.class == UnsignedInteger
         schedule.write_unsigned_integer_little_endian_at(index * 4, word)
         index = index + 1
     }
@@ -218,11 +218,11 @@ func _compress(state: Buffer, source: Buffer, source_at: Integer, schedule: Buff
     while round < 64 {
         var big_e = _big_sigma(working_e, 6, 11, 25)
         var chosen = working_e.bits_and(working_f)
-        var inverted = working_e.bits_inverted()
+        var inverted = working_e.bits_inverted
         var others = inverted.bits_and(working_g)
         var choice = chosen.bits_exclusive_or(others)
         var constant = _round_constants[round]
-        crash constant
+        crash constant.class == UnsignedInteger
         var scheduled = _state_word(schedule, round * 4)
         var first_sum = working_h.wrapping_sum(big_e)
         first_sum = first_sum.wrapping_sum(choice)

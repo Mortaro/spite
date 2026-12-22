@@ -84,7 +84,7 @@ func holds_a_singleton(value: Compiler.Value): Boolean {
 
 func are_quiet(values: List<Compiler.Value>, bound: Dictionary<String, Long>): Boolean {
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         fallback is_quiet(value, bound)
         index = index + 1
@@ -130,14 +130,14 @@ func is_a_fresh_conversion(conversion: Values.Conversion): Boolean {
 }
 
 func is_a_quiet_making(made: Values.MakeObject, bound: Dictionary<String, Long>): Boolean {
-    var uses_before = first_uses.count()
+    var uses_before = first_uses.count
     if is_quiet_by_its_parts(made, bound) {
         return true
     }
     fallback for_dropped_defaults
     first_uses.truncate(uses_before)
     var singletons_used = closed.runs_to_its_end(made)
-    fallback singletons_used
+    fallback singletons_used.class == List<Values.MakeObject>
     note_first_uses(singletons_used)
     return true
 }
@@ -175,7 +175,7 @@ func is_a_quiet_function(key: String, arguments: List<Compiler.Value>, outer: Di
     fallback function and not functions_not_quiet.contains(key)
     if visiting.contains(key) {
         var visited_at = visiting.index_of(key)
-        crash visited_at
+        crash visited_at.class == Integer
         note_a_recursion_to(visited_at)
         return false
     }
@@ -183,11 +183,11 @@ func is_a_quiet_function(key: String, arguments: List<Compiler.Value>, outer: Di
     var fresh_here = List<String>()
     var question = key
     var index = 0
-    while index < function.function.parameters.count() and index < arguments.count() {
+    while index < function.function.parameters.count and index < arguments.count {
         var parameter = function.function.parameters[index]
         var argument = arguments[index]
         var known = constant_of(argument, outer)
-        if known {
+        if known.class == Long {
             bound[parameter.name] = known
             question = "{question} {parameter.name}={known}"
         }
@@ -198,13 +198,13 @@ func is_a_quiet_function(key: String, arguments: List<Compiler.Value>, outer: Di
         index = index + 1
     }
     var answered = answers[question]
-    if answered {
+    if answered.class == List<Values.MakeObject> {
         note_first_uses(answered)
         return true
     }
     fallback not refused.contains(question)
     var outer_recursion = earliest_recursion
-    var place = visiting.count()
+    var place = visiting.count
     earliest_recursion = place
     var outer_uses = first_uses
     first_uses = List<Values.MakeObject>()
@@ -216,7 +216,7 @@ func is_a_quiet_function(key: String, arguments: List<Compiler.Value>, outer: Di
     var quiet = is_a_quiet_block(function.body, bound)
     fresh_names = outer_fresh
     this_is_fresh = outer_this_is_fresh
-    var last = visiting.count() - 1
+    var last = visiting.count - 1
     visiting.remove_at(last)
     var own_uses = first_uses
     first_uses = outer_uses
@@ -251,7 +251,7 @@ func note_first_uses(uses: List<Values.MakeObject>) {
 
 func note_a_first_use(made: Values.MakeObject) {
     var index = 0
-    while index < first_uses.count() {
+    while index < first_uses.count {
         var known = first_uses[index]
         fallback known.value_type.name != made.value_type.name
         index = index + 1
@@ -264,7 +264,7 @@ func notes_a_singleton_made(value: Compiler.Value?): Boolean {
     if value.class == Values.MakeObject {
         var made_model = model.class_named(value.value_type.name)
         fallback made_model
-        fallback made_model.is_singleton and value.arguments.is_empty()
+        fallback made_model.is_singleton and value.arguments.is_empty
         note_a_first_use(value)
         return true
     }
@@ -299,7 +299,7 @@ func is_a_quiet_block(block: Statements.Block?, bound: Dictionary<String, Long>)
         return true
     }
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         fallback is_a_quiet_statement(statement, bound)
         index = index + 1
@@ -372,18 +372,18 @@ func is_a_quiet_if(branch: Statements.If, bound: Dictionary<String, Long>): Bool
         } else if folded == 0 {
             quiet = is_a_quiet_block(current.else_branch, bound)
         } else {
-            var used = first_uses.count()
+            var used = first_uses.count
             uses_before.append(used)
             quiet = is_quiet(current.condition, bound) and is_a_quiet_block(current.then_branch, bound)
             link = undecided_link_after(next, quiet)
             quiet = quiet and (link or is_a_quiet_block(current.else_branch, bound))
         }
     }
-    var index = uses_before.count() - 1
+    var index = uses_before.count - 1
     while index >= 0 {
         var before = uses_before[index]
-        crash before
-        quiet = quiet and first_uses.count() == before
+        crash before.class == Integer
+        quiet = quiet and first_uses.count == before
         index = index - 1
     }
     return quiet
@@ -411,7 +411,7 @@ func folded_condition(condition: Compiler.Value?, bound: Dictionary<String, Long
 func folded_comparison(operation: Values.MachineOperation, bound: Dictionary<String, Long>): Integer {
     var left = constant_of(operation.left, bound)
     var right = constant_of(operation.right, bound)
-    if not left or not right {
+    if left.class != Long or right.class != Long {
         return -1
     }
     var holds = false

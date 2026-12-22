@@ -50,7 +50,7 @@ func assign_a_name(
     var known = KnownCalls(state.context, state.values)
     known.forget_a_declaration(target.name)
     var internal_name = state.context.scope.internal_name_of(target.name)
-    if internal_name {
+    if internal_name.class == String {
         var declared_type = state.context.scope.types[internal_name]
         crash declared_type
         fitting.is_on_its_own_line = true
@@ -83,7 +83,7 @@ func assign_a_name(
     }
     var attribute = state.context.current_class.attribute_named(target.name)
     var setter = own_setter_of(target.name, attribute)
-    var through_the_setter = not attribute and setter and setter.parameters.count() == 1
+    var through_the_setter = not attribute and setter and setter.parameters.count == 1
     if attribute and setter {
         var accessors = Accessors()
         through_the_setter = not accessors.writes_its_storage(setter, attribute)
@@ -106,7 +106,7 @@ func assign_a_name(
         var number_attribute = Validators.HighIntermediaryRepresentation.NumberAttribute.Validator()
         var number_attribute_answer = number_attribute.check(state.context, own.value_type, attribute)
         state.context.tell(number_attribute_answer)
-        if number_attribute_answer.is_a_mistake() {
+        if number_attribute_answer.is_a_mistake {
             state.values.go_on_past_a_mistake()
             return
         }
@@ -127,7 +127,7 @@ func own_setter_of(name: String, attribute: Model.AttributeModel?): Model.Functi
     var own_storage = Validators.HighIntermediaryRepresentation.OwnStorage.Validator()
     var own_storage_answer = own_storage.check(state.context, name)
     state.context.tell(own_storage_answer)
-    fallback not own_storage_answer.is_a_mistake()
+    fallback not own_storage_answer.is_a_mistake
     if not setter {
         setter = templates.member_template_of(state.context.current_class, setter_name)
     }
@@ -168,9 +168,11 @@ func assign_a_member(
         setter = templates.member_template_of(owner, setter_name)
     }
     var writes_through_a_setter = is_outside or not attribute
-    if not writes_through_a_setter and setter and attribute {
+    if setter and attribute {
         var accessors = Accessors()
-        writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
+        if not writes_through_a_setter or not setter.is_synthetic {
+            writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
+        }
     }
     if writes_through_a_setter and setter {
         var set_printer = Printers.Spite.ExpressionPrinter(target)
@@ -412,9 +414,9 @@ func assign_an_attribute(
 
 func forget_the_printed_path(path: String) {
     fallback path.starts_with("this.")
-    var length = path.length()
+    var length = path.length
     var printed = path.slice(5, length)
-    crash printed
+    crash printed.class == String
     state.context.scope.forget(printed)
 }
 
@@ -429,11 +431,10 @@ func may_be_null(value: Compiler.Value): Boolean {
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func note_an_undone_loop_check(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, path: String) {
     var site = CheckSite("undone in the loop", state.context)
-    var base = state.context.loop_bases.last()
-    if base {
+    if state.context.loop_bases.last.class == Integer {
         var frame = state.context.scope.frame_of(path)
         site.has_a_loop = true
-        site.is_narrowed_outside = frame >= 0 and frame < base
+        site.is_narrowed_outside = frame >= 0 and frame < state.context.loop_bases.last
     }
     site.is_read_in_the_loop = state.context.loop_reads.contains(path)
     crash statement.target
@@ -444,10 +445,9 @@ func note_an_undone_loop_check(statement: AbstractSyntaxTree.Shapes.Statements.A
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func note_an_undone_loop_proof(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, path: String) {
-    var base = state.context.loop_bases.last()
-    fallback base
+    fallback state.context.loop_bases.last.class == Integer
     var frame = state.context.scope.frame_of(path)
-    fallback frame >= 0 and frame < base
+    fallback frame >= 0 and frame < state.context.loop_bases.last
     fallback state.context.loop_reads.contains(path)
     crash statement.target
     var printer = Printers.Spite.ExpressionPrinter(statement.target)
@@ -455,16 +455,16 @@ func note_an_undone_loop_proof(statement: AbstractSyntaxTree.Shapes.Statements.A
     state.context.undone_lines.append(statement.line)
     var written = printer.text()
     state.context.undone_texts.append(written)
-    var depth = state.context.loop_bases.count()
+    var depth = state.context.loop_bases.count
     state.context.undone_depths.append(depth)
 }
 
 func note_what_the_loop_left_undone() {
-    var depth = state.context.loop_bases.count()
-    var index = state.context.undone_paths.count() - 1
+    var depth = state.context.loop_bases.count
+    var index = state.context.undone_paths.count - 1
     while index >= 0 {
         var undone_depth = state.context.undone_depths[index]
-        crash undone_depth
+        crash undone_depth.class == Integer
         if undone_depth == depth {
             note_an_undone_path(index)
             state.context.undone_paths.remove_at(index)
@@ -478,11 +478,11 @@ func note_what_the_loop_left_undone() {
 
 func note_an_undone_path(index: Integer) {
     var path = state.context.undone_paths[index]
-    crash path
+    crash path.class == String
     var line = state.context.undone_lines[index]
     var written = state.context.undone_texts[index]
-    crash line
-    crash written
+    crash line.class == Integer
+    crash written.class == String
     var site = CheckSite("left undone", state.context)
     if state.context.scope.narrowed_type_of(path) {
         site.is_still_narrowed = true
@@ -569,9 +569,9 @@ func assign_the_bound_member(
 ): Boolean {
     var reads = Reads(state.values.context, state.values)
     var function = state.context.current_function
-    var binding = function.binding_or_empty()
+    var binding = function.binding_or_empty
     fallback binding.member_type
-    if not binding.shape.is_empty() {
+    if not binding.shape.is_empty {
         return assign_through_the_shape(statement, target, function)
     }
     var read = reads.bound_member_read(target)
@@ -603,7 +603,7 @@ func assign_a_shape_member(
     var fitting = Fitting(state.values.context, state.values)
     var statements = Statements(state)
     var object = state.values.value_of(attributes.target, null)
-    var binding = function.binding_or_empty()
+    var binding = function.binding_or_empty
     var own_attribute = attribute_of_its_class(object, binding.member)
     if own_attribute {
         var read = HighIntermediaryRepresentation.Values.AttributeRead(object, own_attribute)
@@ -785,7 +785,7 @@ func a_binary_runs_code(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         next = running_left_link_of(lowest)
     }
     var found = runs_code(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while not found and index >= 0 {
         var link = links[index]
         crash link

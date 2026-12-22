@@ -32,10 +32,10 @@ func count_the_readings() {
         index = index + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var instruction_index = 0
-        while instruction_index < block.instructions.count() {
+        while instruction_index < block.instructions.count {
             var instruction = block.instructions[instruction_index]
             operands.read(instruction)
             operands.uses.each(count_a_reading)
@@ -47,7 +47,7 @@ func count_the_readings() {
 
 func count_a_reading(register: Integer) {
     var count = readings[register]
-    crash count
+    crash count.class == Integer
     readings[register] = count + 1
 }
 
@@ -55,7 +55,7 @@ func remove_the_dead(block: LowIntermediaryRepresentation.LowBlock) {
     var kept = List<Compiler.Instruction>()
     var dropped = false
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         if is_dead(instruction) and not checks.is_checked_at(block.instructions, index) {
             dropped = true
@@ -78,9 +78,9 @@ func is_dead(instruction: Compiler.Instruction): Boolean {
     }
     fallback operands.is_pure(instruction)
     operands.read(instruction)
-    fallback not operands.defines.is_empty()
+    fallback not operands.defines.is_empty
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
         fallback readings[register] == 0
         index = index + 1

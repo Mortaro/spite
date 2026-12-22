@@ -19,12 +19,12 @@ func answers(): Boolean {
     var launch = Launch(command_line)
     var told = launch.port_text()
     var parts = told.split(" ")
-    fallback parts.count() == 2
+    fallback parts.count == 2
     var port_part = parts[0]
     var port: Integer? = port_part
-    fallback port
+    fallback port.class == Integer
     var address = command_line.flags["reload_at"]
-    crash address
+    crash address.class == String
     var asked_path = command_line.beside_the_executable("compile_server_asks")
     launch.write_a_file(asked_path, address)
     fallback socket.connect_locally(port)
@@ -34,7 +34,7 @@ func answers(): Boolean {
     }
     var sent = socket.write_line(asked)
     var first = socket.read_line()
-    if not sent or not first or first == "full" {
+    if not sent or first.class != String or first == "full" {
         socket.close()
         return false
     }
@@ -45,7 +45,7 @@ func answers(): Boolean {
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func print_the_answer() {
     var line: String? = first_line
-    while line and line != "end" {
+    while line.class == String and line != "end" {
         console.print(line)
         line = socket.read_line()
     }

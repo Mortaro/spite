@@ -53,7 +53,7 @@ func Runner() {
         [],
         Integer,
     )
-    if not environment.one_test.is_empty() {
+    if not environment.one_test.is_empty {
         run_alone(environment.one_test)
         return
     }
@@ -62,14 +62,14 @@ func Runner() {
         start_the_linux_folder()
     }
     var named = named_folders()
-    var only_the_documentation = not environment.documentation.is_empty() and environment.tests.is_empty()
+    var only_the_documentation = not environment.documentation.is_empty and environment.tests.is_empty
     if only_the_documentation and not environment.failed {
         named = documentation_names()
     }
-    if named.is_empty() and environment.both {
+    if named.is_empty and environment.both {
         named = same_in_both_builds()
     }
-    var is_the_whole_suite = named.is_empty()
+    var is_the_whole_suite = named.is_empty
     if is_the_whole_suite {
         named = every_folder()
     }
@@ -110,8 +110,8 @@ func run_in_parallel() {
     var twenty_milliseconds = Duration(20, 'milliseconds')
     var at_once = jobs_at_once()
     var next = 0
-    while next < waiting.count() or not running.is_empty() {
-        while next < waiting.count() and running.count() < at_once {
+    while next < waiting.count or not running.is_empty {
+        while next < waiting.count and running.count < at_once {
             var folder = waiting[next]
             start_one(folder)
             next = next + 1
@@ -128,11 +128,11 @@ func jobs_at_once(): Integer {
         return environment.jobs
     }
     var processors = program.environment("NUMBER_OF_PROCESSORS")
-    if not processors {
+    if processors.class != String {
         return 4
     }
     var number: Integer? = processors
-    if not number or number < 1 {
+    if number.class != Integer or number < 1 {
         return 4
     }
     return number
@@ -140,7 +140,7 @@ func jobs_at_once(): Integer {
 
 func start_one(folder: String) {
     var executable = program.executable_path()
-    crash executable
+    crash executable.class == String
     started_count = started_count + 1
     var output_path = "{runner_folder}/{started_count}.txt"
     var windows_output = output_path.replace("/", "\\")
@@ -165,7 +165,7 @@ func collect_the_finished(): Boolean {
     var still = List<Child>()
     var finished_any = false
     var index = 0
-    while index < running.count() {
+    while index < running.count {
         var child = running[index]
         if child.has_finished() {
             finish_one(child)
@@ -190,7 +190,7 @@ func finish_one(child: Child) {
     var file = file_at(child.output_path)
     var printed = file.read_as_string()
     var text = ""
-    if printed {
+    if printed.class == String {
         text = cleaned(printed)
     }
     if code == 0 and text.starts_with(_refused_mark) {
@@ -203,7 +203,7 @@ func finish_one(child: Child) {
     }
     failed_folders.append(child.folder)
     failed = failed + 1
-    if text.is_empty() {
+    if text.is_empty {
         console.print("FAILED {child.folder}: its run ended with exit code {code} and printed nothing")
     } else {
         console.print(text)
@@ -250,20 +250,20 @@ func named_folders(): List<String> {
     if environment.failed {
         var last = last_failures()
         var failure_index = 0
-        while failure_index < last.count() {
+        while failure_index < last.count {
             var failure = last[failure_index]
             named.append(failure)
             failure_index = failure_index + 1
         }
     }
-    if environment.tests.is_empty() {
+    if environment.tests.is_empty {
         return named
     }
     var patterns = environment.tests.split(",")
     var index = 0
-    while index < patterns.count() {
+    while index < patterns.count {
         var pattern = patterns[index]
-        var trimmed = pattern.trim()
+        var trimmed = pattern.trimmed
         add_named(named, trimmed)
         index = index + 1
     }
@@ -271,18 +271,18 @@ func named_folders(): List<String> {
 }
 
 func add_named(named: List<String>, pattern: String) {
-    fallback not pattern.is_empty()
+    fallback not pattern.is_empty
     var without_slash = trimmed_slash(pattern)
     if not without_slash.ends_with("*") {
         named.append(without_slash)
         return
     }
-    var prefix_length = without_slash.length() - 1
+    var prefix_length = without_slash.length - 1
     var prefix = without_slash.slice(0, prefix_length)
-    crash prefix
+    crash prefix.class == String
     var every = every_folder()
     var index = 0
-    while index < every.count() {
+    while index < every.count {
         var folder = every[index]
         if folder.starts_with(prefix) {
             named.append(folder)
@@ -300,7 +300,7 @@ func same_in_both_builds(): List<String> {
     var lines = lines_in(both_builds_file)
     var folders = List<String>()
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if not line.starts_with("#") {
             folders.append(line)
@@ -314,15 +314,15 @@ func lines_in(path: String): List<String> {
     var file = file_at(path)
     var text = file.read_as_string()
     var found = List<String>()
-    if not text {
+    if text.class != String {
         return found
     }
     var lines = text.split("\n")
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
-        var trimmed = line.trim()
-        if not trimmed.is_empty() {
+        var trimmed = line.trimmed
+        if not trimmed.is_empty {
             found.append(trimmed)
         }
         index = index + 1
@@ -344,14 +344,14 @@ func keep_the_failures() {
 func likely_failures_first(every: List<String>): List<String> {
     var known = Dictionary<String, Boolean>()
     var index = 0
-    while index < every.count() {
+    while index < every.count {
         var folder = every[index]
         known[folder] = true
         index = index + 1
     }
     var ordered = List<String>()
     var placed = Dictionary<String, Boolean>()
-    var failures_path = own_suite_failures_file()
+    var failures_path = own_suite_failures_file
     var failed_before = lines_in(failures_path)
     var changed = changed_folders()
     place_the_known(failed_before, known, placed, ordered)
@@ -367,7 +367,7 @@ func place_the_known(
     ordered: List<String>,
 ) {
     var index = 0
-    while index < listed.count() {
+    while index < listed.count {
         var folder = listed[index]
         if known[folder] and not placed[folder] {
             placed[folder] = true
@@ -377,7 +377,7 @@ func place_the_known(
     }
 }
 
-func own_suite_failures_file(): String {
+func get_own_suite_failures_file(): String {
     if environment.linux {
         return linux_suite_failures_file
     }
@@ -398,10 +398,10 @@ func changed_folders(): List<String> {
     fallback printed
     var lines = printed.split("\n")
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
-        var parts = line.trim().split("/")
-        if parts.count() > 2 {
+        var parts = line.trimmed.split("/")
+        if parts.count > 2 {
             var parent = parts[0]
             var name = parts[1]
             folders.append("{parent}/{name}")
@@ -414,7 +414,7 @@ func changed_folders(): List<String> {
 # ../README.md#a-suite-runs-what-may-fail-first
 func keep_the_suite_failures() {
     var joined = failed_folders.join("\n")
-    var failures_path = own_suite_failures_file()
+    var failures_path = own_suite_failures_file
     var file = file_at(failures_path)
     crash file.write_string(joined)
 }
@@ -437,11 +437,11 @@ func documentation_names(): List<String> {
 func read_the_documentation() {
     fallback not documentation_is_read
     documentation_is_read = true
-    if not environment.documentation.is_empty() {
+    if not environment.documentation.is_empty {
         documentation_folder = environment.documentation
     }
     documentation.read_pages(documentation_folder)
-    fallback not documentation.missing_folder.is_empty()
+    fallback not documentation.missing_folder.is_empty
     fail(
         "docs",
         "{documentation_folder} is not a folder: clone spite_documentation beside this repository, or name it with --documentation=<folder>",
@@ -451,7 +451,7 @@ func read_the_documentation() {
 func write_the_documentation(named: List<String>) {
     var index = 0
     var asks = false
-    while index < named.count() {
+    while index < named.count {
         var folder = named[index]
         if folder.starts_with("docs/") {
             asks = true
@@ -467,7 +467,7 @@ func keep_folders_in(parent: String) {
     parent_folder = parent
     var directory = folder_at(parent)
     var entries = directory.entries()
-    crash entries
+    crash entries.class == List<Entry>
     entries.each(keep_folder)
 }
 
@@ -481,9 +481,9 @@ func keep_folder(entry: Entry) {
 func trimmed_slash(folder: String): String {
     var forward = folder.replace("\\", "/")
     if forward.ends_with("/") {
-        var last = forward.length() - 1
+        var last = forward.length - 1
         var sliced = forward.slice(0, last)
-        crash sliced
+        crash sliced.class == String
         return sliced
     }
     return forward
@@ -516,7 +516,7 @@ func run_one(folder: String) {
 # ../README.md#the-documentations-programs
 func run_documentation(folder: String) {
     var parts = folder.split("/")
-    var name = parts.last()
+    var name = parts.last
     crash name
     var expected = "{documentation.expected_folder}/{name}"
     var program_folder = "{documentation.programs_folder}/{name}"
@@ -528,12 +528,12 @@ func run_documentation(folder: String) {
     var where = optional_text(expected, "where.txt")
     var shown = "{folder} ({where})"
     var clash = optional_text(expected, "clash.txt")
-    if not clash.is_empty() {
+    if not clash.is_empty {
         fail(shown, "the program at {clash} has the same name, and each program needs a folder of its own")
         return
     }
     var entry = optional_text(expected, "entry.txt")
-    if entry.is_empty() {
+    if entry.is_empty {
         fail(shown, "none of its files is marked entry")
         return
     }
@@ -544,7 +544,7 @@ func run_documentation(folder: String) {
     var compile = Process("{settings}{compiling} {flags} --build 2>&1 1>nul", no_arguments)
     var compiled = compile.run()
     var compile_output = compile.read_output_as_string()
-    crash compile_output
+    crash compile_output.class == String
     var printed = cleaned(compile_output)
     var error_file = file_at("{expected}/error.txt")
     var is_error = error_file.exists()
@@ -566,11 +566,11 @@ func run_documentation(folder: String) {
 
 func settings_from(expected: String): String {
     var variables = optional_text(expected, "variables.txt")
-    fallback not variables.is_empty()
+    fallback not variables.is_empty
     var lines = variables.split("\n")
     var settings = List<String>()
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         settings.append("set \"{line}\" && ")
         index = index + 1
@@ -587,10 +587,10 @@ func documentation_words_are_there(shown: String, expected: String, printed: Str
     var flat_printed = flattened(printed)
     var lines = wanted.split("\n")
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         var flat_line = flattened(line)
-        if not flat_line.is_empty() and not flat_printed.contains(flat_line) {
+        if not flat_line.is_empty and not flat_printed.contains(flat_line) {
             fail(shown, "the compiler did not print what the page shows\n  expected: {line}\n  got:      {printed}")
             return false
         }
@@ -614,9 +614,9 @@ func documentation_output_matches(
     var no_arguments = List<String>()
     var running = Process(command, no_arguments)
     var answered = running.run()
-    crash answered
+    crash answered.class == Integer
     var printed = running.read_output_as_string()
-    crash printed
+    crash printed.class == String
     var shown = without_the_listening_line(printed)
     var got = without_trailing_spaces(shown)
     var wanted_text = optional_text(expected, "expected_output.txt")
@@ -635,34 +635,34 @@ func flattened(text: String): String {
     while flat.contains("  ") {
         flat = flat.replace("  ", " ")
     }
-    return flat.trim()
+    return flat.trimmed
 }
 
 func without_trailing_spaces(text: String): String {
-    var lines = text.lines()
+    var lines = text.lines
     var kept = List<String>()
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         var trimmed = line
         while trimmed.ends_with(" ") or trimmed.ends_with("\t") {
-            var trimmed_length = trimmed.length()
+            var trimmed_length = trimmed.length
             var shorter = trimmed.slice(0, trimmed_length - 1)
-            crash shorter
+            crash shorter.class == String
             trimmed = shorter
         }
         kept.append(trimmed)
         index = index + 1
     }
     var joined = kept.join("\n")
-    return joined.trim()
+    return joined.trimmed
 }
 
 func run_test(folder: String) {
     var wanted = expected_text(folder, "expected_exit_code.txt")
-    fallback wanted
+    fallback wanted.class == String
     var copy = copy_of(folder)
-    fallback copy
+    fallback copy.class == String
     var flags = optional_text(folder, "flags.txt")
     var no_arguments = List<String>()
     var compiling = compiling_in(copy, flags)
@@ -670,14 +670,14 @@ func run_test(folder: String) {
     var compiled = compile.run()
     if compiled != 0 {
         var output = compile.read_output_as_string()
-        crash output
+        crash output.class == String
         var errors = in_the_folder(output, copy, folder)
         fail(folder, "it did not compile: {errors}")
         return
     }
     fallback source_is_unchanged(folder, copy)
     var output = compile.read_output_as_string()
-    crash output
+    crash output.class == String
     var moved = in_the_folder(output, copy, folder)
     var printed = cleaned(moved)
     fallback fixed_source_checks_clean(folder, copy, "{flags} --build", printed)
@@ -697,17 +697,17 @@ func run_test(folder: String) {
     var running = Process("{executable} {program_arguments} {input} 2>&1", no_arguments)
     running.environment_variables["SPITE_COMPILER"] = compiler_under_test()
     var cache_given = shared_cache_of(folder)
-    if not cache_given.is_empty() {
+    if not cache_given.is_empty {
         running.environment_variables["CACHE_PATH"] = cache_given
     }
     var answered = running.run()
-    crash answered
-    var answer = answered.to_string()
+    crash answered.class == Integer
+    var answer = "{answered}"
     if answer != wanted {
         var told = running.read_output_as_string()
-        crash told
+        crash told.class == String
         var told_here = in_the_folder(told, copy, folder)
-        var shown = told_here.trim()
+        var shown = told_here.trimmed
         fail(folder, "it answered {answer}, and {wanted} was expected\n  printed:  {shown}")
         return
     }
@@ -715,7 +715,7 @@ func run_test(folder: String) {
     if output_file.exists() {
         var expected_output = optional_text(folder, "expected_output.txt")
         var printed = running.read_output_as_string()
-        crash printed
+        crash printed.class == String
         var moved = in_the_folder(printed, copy, folder)
         var output = cleaned(moved)
         if not matches(output, expected_output) {
@@ -738,9 +738,9 @@ func run_in_both_builds(folder: String) {
         return
     }
     var release = answer_of_a_build(folder, "")
-    fallback release
+    fallback release.class == String
     var development = answer_of_a_build(folder, " --hot-reload")
-    fallback development
+    fallback development.class == String
     if release != development {
         fail(
             folder,
@@ -751,7 +751,7 @@ func run_in_both_builds(folder: String) {
     var takes_arguments = file_at("{folder}/arguments.txt")
     if release.starts_with(_ran_mark) and not takes_arguments.exists() {
         var started = answer_of_a_start(folder)
-        fallback started
+        fallback started.class == String
         if release != started {
             fail(
                 folder,
@@ -766,7 +766,7 @@ func run_in_both_builds(folder: String) {
 # ../README.md#the-same-answers-in-both-builds
 func answer_of_a_start(folder: String): String? {
     var copy = copy_of(folder)
-    fallback copy
+    fallback copy.class == String
     var project = project_in(copy)
     var last_build = folder_at("{project}/.spite")
     if last_build.exists() {
@@ -784,9 +784,9 @@ func answer_of_a_start(folder: String): String? {
     }
     var running = Process("{compiling} {flags} --hot-reload {input} 2>&1", no_arguments)
     var answered = running.run()
-    crash answered
+    crash answered.class == Integer
     var printed = running.read_output_as_string()
-    crash printed
+    crash printed.class == String
     stop_the_compile_server(copy)
     var moved = in_the_folder(printed, copy, folder)
     var whole_output = cleaned(moved)
@@ -799,7 +799,7 @@ func without_the_fixes(printed: String, folder: String): String {
     var lines = printed.split("\n")
     var kept = List<String>()
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         var is_a_fix = line.starts_with(folder) and line.contains(": fixed: ")
         var is_progress = line.starts_with("spite --hot-reload: ") and line.ends_with(" s)")
@@ -819,15 +819,15 @@ func stop_the_compile_server(copy: String) {
     var port_file = file_at("{project}/.spite/build/{name}.compile_server")
     fallback port_file.exists()
     var told = port_file.read_as_string()
-    fallback told
-    var parts = told.trim().split(" ")
-    fallback parts.count() == 2
+    fallback told.class == String
+    var parts = told.trimmed.split(" ")
+    fallback parts.count == 2
     var id = parts[1]
     var stop_file = file_at("{project}/.spite/build/{name}.compile_server_stop_{id}")
     fallback stop_file.write_string(id)
     var port_text = parts[0]
     var port: Integer? = port_text
-    fallback port
+    fallback port.class == Integer
     var socket = Tcp.Client()
     if socket.connect_locally(port) and socket.write_line("stop") {
         socket.close()
@@ -837,7 +837,7 @@ func stop_the_compile_server(copy: String) {
 # ../README.md#the-same-answers-in-both-builds
 func answer_of_a_build(folder: String, added: String): String? {
     var copy = copy_of(folder)
-    fallback copy
+    fallback copy.class == String
     var flags = optional_text(folder, "flags.txt")
     var no_arguments = List<String>()
     var compiling = compiling_in(copy, "{flags}{added}")
@@ -845,7 +845,7 @@ func answer_of_a_build(folder: String, added: String): String? {
     var compiled = compile.run()
     if compiled != 0 {
         var compile_output = compile.read_output_as_string()
-        crash compile_output
+        crash compile_output.class == String
         var moved_errors = in_the_folder(compile_output, copy, folder)
         var errors = cleaned(moved_errors)
         return "it did not compile (exit code {compiled}): {errors}"
@@ -859,9 +859,9 @@ func answer_of_a_build(folder: String, added: String): String? {
     var program_arguments = optional_text(folder, "arguments.txt")
     var running = Process("{executable} {program_arguments} {input} 2>&1", no_arguments)
     var answered = running.run()
-    crash answered
+    crash answered.class == Integer
     var printed = running.read_output_as_string()
-    crash printed
+    crash printed.class == String
     var moved = in_the_folder(printed, copy, folder)
     var output = cleaned(moved)
     return "{_ran_mark} {answered}, printed:\n{output}"
@@ -870,9 +870,9 @@ func answer_of_a_build(folder: String, added: String): String? {
 # ../README.md#the-same-answers-in-both-builds
 func refused_in_both_builds(folder: String) {
     var release = refusal_of_a_build(folder, "")
-    fallback release
+    fallback release.class == String
     var development = refusal_of_a_build(folder, " --hot-reload")
-    fallback development
+    fallback development.class == String
     if release != development {
         fail(
             folder,
@@ -885,14 +885,14 @@ func refused_in_both_builds(folder: String) {
 
 func refusal_of_a_build(folder: String, added: String): String? {
     var copy = copy_of(folder)
-    fallback copy
+    fallback copy.class == String
     var flags = built_only(folder)
     var no_arguments = List<String>()
     var compiling = compiling_in(copy, "{flags}{added}")
     var compile = Process("{compiling} {flags}{added} 2>&1 1>nul", no_arguments)
     var compiled = compile.run()
     var output = compile.read_output_as_string()
-    crash output
+    crash output.class == String
     var moved = in_the_folder(output, copy, folder)
     var printed = cleaned(moved)
     var errors = without_formatting(printed)
@@ -912,7 +912,7 @@ func start_the_linux_folder() {
 func only_tests(named: List<String>): List<String> {
     var tests = List<String>()
     var index = 0
-    while index < named.count() {
+    while index < named.count {
         var folder = named[index]
         if folder.starts_with("tests/") {
             tests.append(folder)
@@ -925,14 +925,14 @@ func only_tests(named: List<String>): List<String> {
 # ../README.md#the-suite-on-linux
 func build_for_linux(folder: String) {
     var wanted = expected_text(folder, "expected_exit_code.txt")
-    fallback wanted
+    fallback wanted.class == String
     var system = optional_text(folder, "runs_on.txt")
-    if not system.is_empty() and system != "linux" {
+    if not system.is_empty and system != "linux" {
         console.print("{_refused_mark} {folder}: it runs on {system} only (runs_on.txt)")
         return
     }
     var copy = copy_of(folder)
-    fallback copy
+    fallback copy.class == String
     var written_flags = optional_text(folder, "flags.txt")
     var without_target = written_flags.replace("--target-operating-system=linux", "")
     var flags = "{without_target} --target-operating-system=linux"
@@ -941,11 +941,11 @@ func build_for_linux(folder: String) {
     var compile = Process("{compiling} {flags} --build 2>&1 1>nul", no_arguments)
     var compiled = compile.run()
     var output = compile.read_output_as_string()
-    crash output
+    crash output.class == String
     if compiled != 0 {
         var errors = in_the_folder(output, copy, folder)
         var refusal = linux_refusal(errors)
-        if refusal {
+        if refusal.class == String {
             console.print("{_refused_mark} {folder}: {refusal}")
             return
         }
@@ -967,11 +967,11 @@ func build_for_linux(folder: String) {
 func linux_refusal(errors: String): String? {
     var lines = errors.split("\n")
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         var refuses = line.contains("_built_for_linux") or line.contains("a Linux build")
         if refuses or line.contains("for another system than this compiler's") {
-            return line.trim()
+            return line.trimmed
         }
         index = index + 1
     }
@@ -1011,7 +1011,7 @@ func builds_the_same_elsewhere(folder: String, copy: String, flags: String): Boo
     var compiled = compile.run()
     if compiled != 0 {
         var output = compile.read_output_as_string()
-        crash output
+        crash output.class == String
         fail(folder, "it did not compile in {elsewhere}: {output}")
         return false
     }
@@ -1020,7 +1020,7 @@ func builds_the_same_elsewhere(folder: String, copy: String, flags: String): Boo
     extensions.append("crashes")
     extensions.append("functions")
     var index = 0
-    while index < extensions.count() {
+    while index < extensions.count {
         var extension = extensions[index]
         var built_name = "{name}.{extension}"
         fallback same_bytes(folder, copy, elsewhere, built_name)
@@ -1090,7 +1090,7 @@ func every_function_checked(copy: String): String {
 func cache_flag(copy: String, flags: String): String {
     fallback not flags.contains("--cache-path")
     var shared = shared_cache_of(copy)
-    fallback not shared.is_empty()
+    fallback not shared.is_empty
     return " \"--cache-path={shared}\""
 }
 
@@ -1098,7 +1098,7 @@ func cache_flag(copy: String, flags: String): String {
 func shared_cache_of(folder: String): String {
     var place = folder.replace("\\", "/")
     var segments = place.split("/")
-    var name = segments.last()
+    var name = segments.last
     crash name
     fallback not cache_tests.contains(name)
     var working = absolute_working()
@@ -1110,7 +1110,7 @@ func shared_cache_of(folder: String): String {
 func release_flag(flags: String): String {
     var development_flags = ["--development", "--hot-reload", "--repl", "--release"]
     var index = 0
-    while index < development_flags.count() {
+    while index < development_flags.count {
         var flag = development_flags[index]
         fallback not flags.contains(flag)
         index = index + 1
@@ -1154,22 +1154,22 @@ func compiler_under_test(): String {
 
 func absolute_working(): String {
     var working = program.working_directory()
-    crash working
+    crash working.class == String
     return working
 }
 
 func optional_text(folder: String, name: String): String {
     var file = file_at("{folder}/{name}")
     var text = file.read_as_string()
-    fallback text
+    fallback text.class == String
     return cleaned(text)
 }
 
 func run_conformance(folder: String) {
     var wanted = expected_text(folder, "expected_errors.txt")
-    fallback wanted
+    fallback wanted.class == String
     var copy = copy_of(folder)
-    fallback copy
+    fallback copy.class == String
     var flags = built_only(folder)
     var no_arguments = List<String>()
     var compiling = compiling_in(copy, flags)
@@ -1181,7 +1181,7 @@ func run_conformance(folder: String) {
         return
     }
     var output = compile.read_output_as_string()
-    crash output
+    crash output.class == String
     var moved = in_the_folder(output, copy, folder)
     var errors = cleaned(moved)
     if not wanted.starts_with("formatted ") {
@@ -1208,19 +1208,19 @@ func fixed_source_checks_clean(folder: String, copy: String, flags: String, firs
     var compiling = compiling_in(copy, flags)
     var again = Process("{compiling} {flags} 2>&1 1>nul", no_arguments)
     var compiled = again.run()
-    crash compiled
+    crash compiled.class == Integer
     var output = again.read_output_as_string()
-    crash output
+    crash output.class == String
     var moved = in_the_folder(output, copy, folder)
     var printed = cleaned(moved)
     var second = without_formatting(printed)
     var refused_before = mistakes_of(first)
     var lines = second.split("\n")
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         var mistake = without_digits(line)
-        var is_new = not line.is_empty() and not refused_before.contains(mistake)
+        var is_new = not line.is_empty and not refused_before.contains(mistake)
         if line.contains(": fixed: ") or is_new {
             fail(folder, "its fixed source, compiled again, was not taken as it is: {second}")
             return false
@@ -1234,7 +1234,7 @@ func mistakes_of(printed: String): List<String> {
     var mistakes = List<String>()
     var lines = printed.split("\n")
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         var mistake = without_digits(line)
         if not line.contains(": fixed: ") {
@@ -1250,7 +1250,7 @@ func without_digits(line: String): String {
     var digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
     var bare = line
     var index = 0
-    while index < digits.count() {
+    while index < digits.count {
         var digit = digits[index]
         bare = bare.replace(digit, "")
         index = index + 1
@@ -1272,10 +1272,10 @@ func check_formatted_once(folder: String, copy: String, flags: String) {
     var again = Process("{compiling} {flags} 2>&1 1>nul", no_arguments)
     var compiled = again.run()
     var output = again.read_output_as_string()
-    crash output
+    crash output.class == String
     var moved = in_the_folder(output, copy, folder)
     var printed = cleaned(moved)
-    if compiled != 0 or not printed.is_empty() {
+    if compiled != 0 or not printed.is_empty {
         fail(folder, "compiling the formatted program again did not pass silently: {printed}")
         return
     }
@@ -1290,10 +1290,10 @@ func source_is_as_expected(folder: String, copy: String): Boolean {
     var others = optional_text(folder, "expected_other_sources.txt")
     var paths = others.split("\n")
     var index = 0
-    while index < paths.count() {
+    while index < paths.count {
         var path = paths[index]
         var right = true
-        if not path.is_empty() {
+        if not path.is_empty {
             right = source_matches(folder, copy, path, "{path}.expected")
         }
         fallback right
@@ -1319,14 +1319,14 @@ func source_matches(folder: String, copy: String, written_name: String, expected
 func exact_text(folder: String, name: String): String {
     var file = file_at("{folder}/{name}")
     var text = file.read_as_string()
-    fallback text
+    fallback text.class == String
     return text
 }
 
 func only_formatting(wanted: String): Boolean {
     var lines = wanted.split("\n")
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         fallback line.starts_with("formatted ") or line.contains(": fixed: ")
         index = index + 1
@@ -1338,7 +1338,7 @@ func without_formatting(errors: String): String {
     var lines = errors.split("\n")
     var kept = List<String>()
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if not line.starts_with("formatted ") and not line.starts_with("fetched ") {
             kept.append(line)
@@ -1374,10 +1374,10 @@ func mirrored(folder: String, copy: String): Boolean {
         no_arguments,
     )
     var copied = copying.run()
-    crash copied
+    crash copied.class == Integer
     if copied >= 8 {
         var output = copying.read_output_as_string()
-        crash output
+        crash output.class == String
         fail(
             folder,
             "it could not be copied into {copy}, which the compiler formats instead of the checked-in files: {output}",
@@ -1398,10 +1398,10 @@ func build_moved_back(copy: String, folder: String): Boolean {
         no_arguments,
     )
     var moved = moving.run()
-    crash moved
+    crash moved.class == Integer
     if moved >= 8 {
         var output = moving.read_output_as_string()
-        crash output
+        crash output.class == String
         fail(folder, "its build could not be copied back from {copy}: {output}")
         return false
     }
@@ -1422,7 +1422,7 @@ func in_the_folder(output: String, copy: String, folder: String): String {
 func expected_text(folder: String, name: String): String? {
     var file = file_at("{folder}/{name}")
     var text = file.read_as_string()
-    if not text {
+    if text.class != String {
         fail(folder, "it has no {name}")
         return null
     }
@@ -1453,12 +1453,12 @@ func built_for(folder: String): String {
 func matches(got: String, wanted: String): Boolean {
     var got_lines = got.split("\n")
     var wanted_lines = wanted.split("\n")
-    fallback got_lines.count() == wanted_lines.count()
+    fallback got_lines.count == wanted_lines.count
     var index = 0
-    while index < wanted_lines.count() {
+    while index < wanted_lines.count {
         var wanted_line = wanted_lines[index]
         var got_line = got_lines[index]
-        crash got_line
+        crash got_line.class == String
         fallback line_matches(got_line, wanted_line)
         index = index + 1
     }
@@ -1471,21 +1471,21 @@ func line_matches(got: String, wanted: String): Boolean {
     }
     var pieces = wanted.split("...")
     var first = pieces[0]
-    crash first
+    crash first.class == String
     fallback got.starts_with(first)
-    var at = first.length()
+    var at = first.length
     var index = 1
-    while index < pieces.count() {
+    while index < pieces.count {
         var piece = pieces[index]
-        var got_length = got.length()
+        var got_length = got.length
         var rest = got.slice(at, got_length)
-        crash rest
+        crash rest.class == String
         var found = rest.index_of(piece)
-        if index == pieces.count() - 1 {
+        if index == pieces.count - 1 {
             return rest.ends_with(piece)
         }
-        fallback found
-        at = at + found + piece.length()
+        fallback found.class == Integer
+        at = at + found + piece.length
         index = index + 1
     }
     return true
@@ -1494,7 +1494,7 @@ func line_matches(got: String, wanted: String): Boolean {
 func cleaned(text: String): String {
     var without_returns = text.replace("\r", "")
     var without_the_port = without_the_listening_line(without_returns)
-    return without_the_port.trim()
+    return without_the_port.trimmed
 }
 
 # ../README.md#which-build-a-test-is
@@ -1505,7 +1505,7 @@ func without_the_listening_line(text: String): String {
     var lines = text.split("\n")
     var kept = List<String>()
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if not line.starts_with(_listening_mark) {
             kept.append(line)

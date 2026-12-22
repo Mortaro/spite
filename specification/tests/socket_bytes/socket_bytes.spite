@@ -20,10 +20,10 @@ func SocketBytes() {
     send(client, 1, 2, _third_byte)
     var received = receive(peer, 3)
     var first = received[0]
-    crash first
+    crash first.class == Byte
     var third = received[2]
-    crash third
-    var received_count = received.count()
+    crash third.class == Byte
+    var received_count = received.filled_bytes
     console.print("peer received:", received_count, first, third)
     var answer = Buffer()
     answer.append(7)
@@ -31,20 +31,20 @@ func SocketBytes() {
     answer.append(9)
     crash peer.write_buffer(answer)
     var from_peer = Buffer()
-    while from_peer.count() < 3 and not client.closed {
+    while from_peer.filled_bytes < 3 and not client.closed {
         var more = client.read_as_buffer()
-        if more {
-            var more_count = more.count()
+        if more.class == Buffer {
+            var more_count = more.filled_bytes
             from_peer.append_buffer(more, 0, more_count)
         }
     }
     var second = from_peer[1]
-    crash second
-    received_count = from_peer.count()
+    crash second.class == Byte
+    received_count = from_peer.filled_bytes
     console.print("client received:", received_count, second)
     crash peer.write_line("hello over the wire")
     var line = client.read_line()
-    crash line
+    crash line.class == String
     console.print("client read the line:", line)
     var not_text = Buffer()
     not_text.append(_invalid_utf8_byte)
@@ -52,19 +52,19 @@ func SocketBytes() {
     crash peer.write_buffer(not_text)
     crash peer.write_line("after it")
     var refused = client.read_line()
-    if not refused {
+    if refused.class != String {
         console.print("a line that is not UTF-8 is null, open:", not client.closed)
     }
     var following = client.read_line()
-    crash following
+    crash following.class == String
     console.print("then the next line:", following)
     client.close()
     var after = peer.read_as_buffer()
-    if not after {
+    if after.class != Buffer {
         console.print("peer closed:", peer.closed)
     }
     var last_line = peer.read_line()
-    if not last_line {
+    if last_line.class != String {
         console.print("no line after the close")
     }
     peer.close()
@@ -82,10 +82,10 @@ func send(client: Tcp.Client, first: Byte, second: Byte, third: Byte) {
 
 func receive(connection: Tcp.Connection, wanted: Integer): Buffer {
     var received = Buffer()
-    while received.count() < wanted and not connection.closed {
+    while received.filled_bytes < wanted and not connection.closed {
         var more = connection.read_as_buffer()
-        if more {
-            var more_count = more.count()
+        if more.class == Buffer {
+            var more_count = more.filled_bytes
             received.append_buffer(more, 0, more_count)
         }
     }

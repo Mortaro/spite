@@ -140,9 +140,9 @@ func learn_a_passed_site(name: String) {
 
 func site_type_of(name: String): String {
     var place = sites.index_of(name)
-    crash place
+    crash place.class == Integer
     var tag = site_types[place]
-    crash tag
+    crash tag.class == String
     return tag
 }
 
@@ -232,11 +232,11 @@ func takes(name: String, attribute: String, value: Compiler.Expression): Boolean
     fallback sites.contains(name) and attribute != "parent"
     start_reading()
     read_expression(value)
-    var follows = unfollowed_texts.is_empty()
-    fallback settings.keeps_every_brace_live or not reads.is_empty() or not watches.is_empty() or not follows
+    var follows = unfollowed_texts.is_empty
+    fallback settings.keeps_every_brace_live or not reads.is_empty or not watches.is_empty or not follows
     var printer = Printers.Spite.ExpressionPrinter(value)
     var printed = printer.text()
-    var index = pieces.count()
+    var index = pieces.count
     var lines = List<String>()
     var function_name = "_live_{index}"
     var site = "_live_site_{name}"
@@ -287,7 +287,7 @@ func start_reading() {
 func add_the_definitions(lines: List<String>) {
     printed_definers = List<Compiler.WrittenStatement>()
     var index = 0
-    while index < definers.count() {
+    while index < definers.count {
         var definer = definers[index]
         if holds_the_definer(definer) and is_first_definer(definer, index) {
             printed_definers.append(definer)
@@ -301,7 +301,7 @@ func add_the_definitions(lines: List<String>) {
 
 func holds_the_definer(definer: Compiler.WrittenStatement): Boolean {
     var index = 0
-    while index < used_definers.count() {
+    while index < used_definers.count {
         var used = used_definers[index]
         if used === definer {
             return true
@@ -323,14 +323,14 @@ func is_first_definer(definer: Compiler.WrittenStatement, place: Integer): Boole
 
 func note_the_reads(index: Integer) {
     var place = 0
-    while place < reads.count() {
+    while place < reads.count {
         var read = reads[place]
         piece_reads.append(read)
         piece_owners.append(index)
         place = place + 1
     }
     place = 0
-    while place < watches.count() {
+    while place < watches.count {
         var watched_entry = watches[place]
         file.live_watches.append("{index}|{watched_entry}")
         place = place + 1
@@ -345,7 +345,7 @@ func report(printed: String, value: Compiler.Expression) {
 
 # ../../../../documentation/markup.md#a-live-piece-only-reads
 func note_the_writes(printed: String, line: Integer) {
-    fallback not written_texts.is_empty()
+    fallback not written_texts.is_empty
     var first = written_texts[0]
     file.live_writes.append("{printed}|{first}")
     file.live_writes_lines.append(line)
@@ -353,7 +353,7 @@ func note_the_writes(printed: String, line: Integer) {
 
 func note_unfollowed(printed: String, line: Integer) {
     var first = unfollowed_texts[0]
-    crash first
+    crash first.class == String
     file.live_unfollowed.append("{printed}|{first}")
     file.live_unfollowed_lines.append(line)
 }
@@ -403,7 +403,7 @@ func read_both(first: Compiler.Expression?, second: Compiler.Expression?) {
 
 func read_a_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral) {
     var index = 0
-    while index < text.pieces.count() {
+    while index < text.pieces.count {
         var piece = text.pieces[index]
         read_expression(piece.hole)
         index = index + 1
@@ -447,7 +447,7 @@ func read_a_getter(name: String) {
     fallback not attribute_names.contains(name) and not names_a_local(name)
     var getter = getter_of(name)
     var function = function_declarations[getter]
-    fallback function and function.parameters.is_empty()
+    fallback function and function.parameters.is_empty
     var callee = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(getter)
     read_a_called_name(callee)
 }
@@ -456,9 +456,9 @@ func getter_of(name: String): String {
     if not name.starts_with("_") {
         return "get_{name}"
     }
-    var name_length = name.length()
+    var name_length = name.length
     var bare = name.slice(1, name_length)
-    crash bare
+    crash bare.class == String
     return "_get_{bare}"
 }
 
@@ -480,7 +480,7 @@ func read_a_local(name: String) {
     var outer = in_the_region
     in_the_region = false
     var index = 0
-    while index < definers.count() {
+    while index < definers.count {
         var definer = definers[index]
         var defined = definer_names[index]
         if defined == name and not holds_the_definer(definer) {
@@ -496,10 +496,10 @@ func read_a_local(name: String) {
 # ../../../../documentation/markup.md#a-local-given-again
 func read_the_others_given(definer: Compiler.WrittenStatement, name: String) {
     var index = 0
-    while index < definers.count() {
+    while index < definers.count {
         var other = definers[index]
         var defined = definer_names[index]
-        crash defined
+        crash defined.class == String
         if other === definer and defined != name {
             read_a_local(defined)
         }
@@ -516,13 +516,13 @@ func unfollow(text: String) {
 # ../../../../documentation/markup.md#another-objects-attribute
 func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
     var root = chain_of(member.target)
-    if not root.is_empty() {
+    if not root.is_empty {
         watch(root, member.name)
         read_expression(member.target)
         return
     }
     var held_root = held_root_of(member.target)
-    if not held_root.is_empty() {
+    if not held_root.is_empty {
         watch(held_root, member.name)
         read_expression(member.target)
         return
@@ -551,7 +551,7 @@ func read_a_member_of_a_name(
 ) {
     fallback not target.is_a_class_name and not is_a_class_path(target.name)
     var region_value = region_locals[target.name]
-    if in_the_region and region_value {
+    if in_the_region and region_value.class == String {
         watch("@{target.name}={region_value}", member.name)
         return
     }
@@ -571,12 +571,12 @@ func read_a_member_of_a_name(
 
 func is_a_class_path(name: String): Boolean {
     var first = name.slice(0, 1)
-    fallback first
-    return first != first.lower_case()
+    fallback first.class == String
+    return first != first.lower_case
 }
 
 func is_an_object_class(head: String): Boolean {
-    fallback not head.is_empty() and is_a_class_path(head)
+    fallback not head.is_empty and is_a_class_path(head)
     var values = ["Integer", "Long", "Short", "Byte", "Boolean", "String", "Float", "Double", "Decimal", "Rune"]
     return not values.contains(head)
 }
@@ -627,7 +627,7 @@ func read_a_called_name(callee: AbstractSyntaxTree.Shapes.Expressions.Identifier
 # ../../../../documentation/markup.md#a-live-piece-only-reads
 func judge_a_write(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement) {
     var root = root_name_of(statement.target)
-    fallback not root.is_empty() and not names_a_local(root)
+    fallback not root.is_empty and not names_a_local(root)
     fallback root == "this" or attribute_names.contains(root)
     var printer = Printers.Spite.StatementPrinter(statement)
     var printed = printer.text()
@@ -641,7 +641,7 @@ func judge_a_changing_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpre
     fallback call.callee and call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     fallback changing_calls.contains(call.callee.name)
     var root = root_name_of(call.callee.target)
-    fallback not root.is_empty() and not names_a_local(root)
+    fallback not root.is_empty and not names_a_local(root)
     fallback root == "this" or attribute_names.contains(root)
     var printer = Printers.Spite.ExpressionPrinter(call)
     var printed = printer.text()
@@ -685,7 +685,7 @@ func calls_on_its_own_local(callee: Compiler.Expression?): Boolean {
 
 func read_an_index(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression) {
     var root = chain_of(index.target)
-    if not root.is_empty() {
+    if not root.is_empty {
         watch(root, "[]")
     }
     read_both(index.target, index.index)
@@ -706,7 +706,7 @@ func held_root_of(value: Compiler.Expression?): String {
     }
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var inner = held_root_of(value.target)
-    fallback not inner.is_empty()
+    fallback not inner.is_empty
     return "{inner}.{value.name}"
 }
 
@@ -722,7 +722,7 @@ func held_root_of_a_name(name: String): String {
     fallback not inside or inside === reading_region
     fallback not is_made_here(name)
     var head = types.head_of_name(name)
-    fallback head.is_empty() or is_an_object_class(head)
+    fallback head.is_empty or is_an_object_class(head)
     return "%:{name}"
 }
 
@@ -737,7 +737,7 @@ func is_made_here(name: String): Boolean {
 func read_a_held_call(callee: Compiler.Expression?) {
     fallback in_a_function and callee and callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var held_root = held_root_of(callee.target)
-    fallback not held_root.is_empty()
+    fallback not held_root.is_empty
     watch(held_root, callee.name)
 }
 
@@ -745,7 +745,7 @@ func read_a_held_call(callee: Compiler.Expression?) {
 func answers_a_value(value: Compiler.Expression): Boolean {
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     var head = types.head_of_value(value)
-    return not head.is_empty() and not is_an_object_class(head)
+    return not head.is_empty and not is_an_object_class(head)
 }
 
 # ../../../../documentation/markup.md#another-objects-attribute
@@ -756,14 +756,14 @@ func chain_of(value: Compiler.Expression?): String {
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         var target = chain_of(value.target)
-        fallback not target.is_empty()
+        fallback not target.is_empty
         return "{target}.{value.name}"
     }
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
     var target = chain_of(value.target)
-    fallback not target.is_empty()
+    fallback not target.is_empty
     var place = place_of(value.index)
-    fallback not place.is_empty()
+    fallback not place.is_empty
     return "{target}[{place}]"
 }
 
@@ -828,7 +828,7 @@ func read_a_value_and_tag(value: Compiler.Expression?, element: AbstractSyntaxTr
 func read_a_tag(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
     fallback element
     var index = 0
-    while index < element.written_attributes.count() {
+    while index < element.written_attributes.count {
         var attribute = element.written_attributes[index]
         read_expression(attribute.value)
         index = index + 1
@@ -864,7 +864,7 @@ func read_a_loop(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
 func read_cases(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement) {
     read_expression(statement.value)
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         read_expression(switch_case.value)
         read_a_block(switch_case.body)
@@ -888,8 +888,8 @@ func starts_a_block(statement: Compiler.WrittenStatement): Boolean {
     reading_region = null
     var printer = Printers.Spite.StatementPrinter(statement)
     var printed = printer.lines_at("")
-    var first = printed.first()
-    crash first
+    var first = printed.first
+    crash first.class == String
     var opened = first.replace(" \{", "")
     return accepts_a_region(opened, statement.line)
 }
@@ -908,9 +908,9 @@ func starts_a_child(expression: Compiler.Expression): Boolean {
 }
 
 func accepts_a_region(printed: String, line: Integer): Boolean {
-    var follows = unfollowed_texts.is_empty()
-    fallback settings.keeps_every_brace_live or not reads.is_empty() or not watches.is_empty() or not follows
-    var index = pieces.count()
+    var follows = unfollowed_texts.is_empty
+    fallback settings.keeps_every_brace_live or not reads.is_empty or not watches.is_empty or not follows
+    var index = pieces.count
     pieces.append("")
     var lines = List<String>()
     add_the_definitions(lines)
@@ -952,10 +952,9 @@ func hands_through_the_node(owner: String): Boolean {
 func earlier_counts(index: Integer, owner: String): String {
     var counts = List<String>()
     var place = 0
-    while place < region_indexes.count() {
+    while place < region_indexes.count {
         var earlier = region_indexes[place]
         var earlier_owner = region_owners[place]
-        crash earlier
         if earlier < index and earlier_owner == owner {
             counts.append(" - _live_count_{earlier}")
         }
@@ -1001,15 +1000,15 @@ func add_a_region(index: Integer, owner: String, lowered: List<Compiler.WrittenS
     lines.append("")
     var owner_type = file.class_name()
     var place = sites.index_of(owner)
-    if place {
+    if place.class == Integer {
         var site_type = site_types[place]
-        crash site_type
+        crash site_type.class == String
         owner_type = site_type
     }
     lines.append("func _live_in_{index}(live_owner_{index}: {owner_type}) \{")
     lines.append("    fallback _live_fixed_{index} >= 0")
     var definitions = region_definitions[index]
-    if definitions and not definitions.is_empty() {
+    if definitions.class == String and not definitions.is_empty {
         lines.append(definitions)
     }
     lines.append("    var live_at_{index} = _live_fixed_{index}{added}")
@@ -1044,11 +1043,11 @@ func add_a_run_over_the_sites(lines: List<String>, index: Integer, owner: String
     var held = List<String>()
     var tags = List<String>()
     var place = 0
-    while place < region_sites.count() {
+    while place < region_sites.count {
         var site = region_sites[place]
         var tag = region_site_tags[place]
         var region = region_site_pieces[place]
-        crash site and tag and region
+        crash tag.class == String and region.class == Integer
         if region == index {
             held.append(site)
             tags.append(tag)
@@ -1057,26 +1056,27 @@ func add_a_run_over_the_sites(lines: List<String>, index: Integer, owner: String
     }
     var made = List<String>()
     place = 0
-    while place < made_braces.count() {
+    while place < made_braces.count {
         var made_name = made_braces[place]
         var region = made_brace_regions[place]
-        crash made_name and region
+        crash region.class == Integer
         if region == index {
             made.append(made_name)
         }
         place = place + 1
     }
+    site_regions.held_tree_type = tree_type
     site_regions.add_the_run(lines, index, owner, held, tags, made)
 }
 
 func add_the_rotations(lines: List<String>, index: Integer) {
     var place = 0
-    while place < region_sites.count() {
+    while place < region_sites.count {
         var site = region_sites[place]
         var tag = region_site_tags[place]
         var owner = region_site_pieces[place]
-        crash tag
-        crash owner
+        crash tag.class == String
+        crash owner.class == Integer
         if owner == index {
             lines.append("    _live_last_{site} = _live_held_{site}")
             lines.append("    _live_last_{site}.reverse()")
@@ -1099,12 +1099,12 @@ func add_the_handed_rotation(lines: List<String>, site: String) {
 # ../../../../documentation/markup.md#a-tag-in-a-live-block-is-matched
 func add_the_unhanding(lines: List<String>, site: String) {
     lines.append("    var live_unhanding_{site} = 0")
-    lines.append("    while live_unhanding_{site} < _live_last_handed_{site}.count() \{")
+    lines.append("    while live_unhanding_{site} < _live_last_handed_{site}.count \{")
     lines.append("        var live_handed_{site} = _live_last_handed_{site}[live_unhanding_{site}]")
     lines.append("        var live_holder_{site} = _live_last_{site}[live_unhanding_{site}]")
     lines.append("        crash live_holder_{site}")
     lines.append("        var live_handed_at_{site} = 0")
-    lines.append("        while live_handed_at_{site} < live_handed_{site}.count() \{")
+    lines.append("        while live_handed_at_{site} < live_handed_{site}.count \{")
     lines.append("            var live_handed_child_{site} = live_handed_{site}[live_handed_at_{site}]")
     lines.append("            if live_handed_child_{site}.node.parent === live_holder_{site} \{")
     lines.append("                live_handed_child_{site}.node.remove_from_parent()")
@@ -1117,32 +1117,31 @@ func add_the_unhanding(lines: List<String>, site: String) {
 
 func add_the_region_members(lines: List<String>) {
     var place = 0
-    while place < kept_passed.count() {
+    while place < kept_passed.count {
         var kept_owner = kept_passed[place]
         var made_list = passed_list_making()
         lines.append("var _live_passed_{kept_owner} = {made_list}")
         place = place + 1
     }
     place = 0
-    while place < region_indexes.count() {
+    while place < region_indexes.count {
         var index = region_indexes[place]
-        crash index
         lines.append("var _live_count_{index} = 0")
         lines.append("var _live_fixed_{index} = -1")
         lines.append("var _live_run_{index} = 0")
         place = place + 1
     }
     place = 0
-    while place < made_braces.count() {
+    while place < made_braces.count {
         var made = made_braces[place]
         lines.append("var _live_{made} = List<{tree_type}>()")
         place = place + 1
     }
     place = 0
-    while place < region_sites.count() {
+    while place < region_sites.count {
         var site = region_sites[place]
         var tag = region_site_tags[place]
-        crash tag
+        crash tag.class == String
         lines.append("var _live_last_{site} = List<{tag}>()")
         lines.append("var _live_held_{site} = List<{tag}>()")
         if handing_sites.contains(site) {
@@ -1157,10 +1156,10 @@ func add_the_region_members(lines: List<String>) {
 # ../../../../documentation/markup.md#a-tag-in-a-live-block-is-matched
 func add_the_takes(lines: List<String>) {
     var place = 0
-    while place < region_sites.count() {
+    while place < region_sites.count {
         var site = region_sites[place]
         var tag = region_site_tags[place]
-        crash tag
+        crash tag.class == String
         lines.append("")
         lines.append("func _live_take_{site}(place: Integer): {tag} \{")
         lines.append("    if place < 0 \{")
@@ -1198,17 +1197,17 @@ func add_the_handing(lines: List<String>, site: String, indent: String) {
 func place_a_piece(declaration: Compiler.Declaration) {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.body
     var line = piece_lines[declaration.name]
-    fallback line
+    fallback line.class == Integer
     var lines = SourceLines()
     var copied = piece_definers[declaration.name]
-    if copied {
+    if copied.class == List<Compiler.WrittenStatement> {
         var start = 1
         if declaration.name.starts_with("_live_in_") {
             start = 0
         }
         var copies = List<Compiler.WrittenStatement>()
         var index = 0
-        while index < copied.count() {
+        while index < copied.count {
             var copy = declaration.body.statements[start + index]
             crash copy
             copies.append(copy)
@@ -1218,7 +1217,7 @@ func place_a_piece(declaration: Compiler.Declaration) {
     }
     var value = piece_values[declaration.name]
     if value {
-        var last = declaration.body.statements.last()
+        var last = declaration.body.statements.last
         crash last
         crash last.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement and last.value
         lines.follow_a_value(value, last.value)
@@ -1248,14 +1247,14 @@ func place_a_site(declaration: Compiler.Declaration) {
     fallback declaration.name.starts_with("_live_site")
     var name = declaration.name.replace("_live_sites_", "").replace("_live_site_", "")
     var line = site_lines[name]
-    fallback line
+    fallback line.class == Integer
     var lines = SourceLines()
     lines.hold_a_site(file.path, declaration.line, line)
 }
 
 func attribute_set_by(setter: String): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and is_set_by(declaration.name, setter) {
             return declaration
@@ -1273,11 +1272,10 @@ func is_set_by(name: String, setter: String): Boolean {
 func splice_a_region(declaration: Compiler.Declaration) {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.body
     var place = 0
-    while place < region_indexes.count() {
+    while place < region_indexes.count {
         var index = region_indexes[place]
         var lowered = region_bodies[place]
-        crash index
-        crash lowered
+        crash lowered.class == List<Compiler.WrittenStatement>
         if declaration.name == "_live_in_{index}" {
             splice_the_body(declaration.body, lowered)
         }
@@ -1288,7 +1286,7 @@ func splice_a_region(declaration: Compiler.Declaration) {
 func splice_the_body(body: AbstractSyntaxTree.Shapes.Statements.Block, lowered: List<Compiler.WrittenStatement>) {
     var spliced = List<Compiler.WrittenStatement>()
     var index = 0
-    while index < body.statements.count() {
+    while index < body.statements.count {
         var statement = body.statements[index]
         if is_the_placeholder(statement) {
             lowered.each(spliced.append)
@@ -1313,10 +1311,10 @@ func is_the_placeholder(statement: Compiler.WrittenStatement): Boolean {
 func drop_the_unread_definers(declaration: Compiler.Declaration) {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.body
     var class_name = file.class_name()
-    fallback declaration.is_a_constructor_of(class_name) and declaration.parameters.is_empty()
+    fallback declaration.is_a_constructor_of(class_name) and declaration.parameters.is_empty
     var kept_statements = List<Compiler.WrittenStatement>()
     var index = 0
-    while index < declaration.body.statements.count() {
+    while index < declaration.body.statements.count {
         var statement = declaration.body.statements[index]
         if not is_an_unread_definer(statement, declaration.body.statements) {
             kept_statements.append(statement)
@@ -1330,7 +1328,7 @@ func is_an_unread_definer(statement: Compiler.WrittenStatement, statements: List
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
     fallback is_a_copied_definer(statement)
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var other = statements[index]
         if other !== statement {
             fallback not reads_the_name(other, statement.name)
@@ -1350,7 +1348,7 @@ func reads_the_name(statement: Compiler.WrittenStatement, name: String): Boolean
 
 func is_a_copied_definer(statement: Compiler.WrittenStatement): Boolean {
     var index = 0
-    while index < copied_definers.count() {
+    while index < copied_definers.count {
         var copied = copied_definers[index]
         if copied === statement {
             return true
@@ -1368,7 +1366,7 @@ func needs_a_handle(name: String): Boolean {
 
 # ../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func add_the_members() {
-    fallback not pieces.is_empty() or reassembles
+    fallback not pieces.is_empty or reassembles
     file.live_attributes = watched.copy()
     file.live_attribute_types = watched_types.copy()
     if generated.next_line == 0 {
@@ -1376,12 +1374,12 @@ func add_the_members() {
     }
     var lines = List<String>()
     var index = 0
-    while index < handled.count() {
+    while index < handled.count {
         var name = handled[index]
         var place = sites.index_of(name)
-        crash place
+        crash place.class == Integer
         var tag = site_types[place]
-        crash tag
+        crash tag.class == String
         if passed_sites.contains(name) {
             lines.append("var _live_sites_{name} = List<{tag}>()")
             site_regions.add_the_keeping(lines, name)
@@ -1425,7 +1423,7 @@ func learn_an_again(name: String, tag: String) {
 # ../../../../documentation/markup.md#a-reload-that-changes-the-tags
 func is_setup(statement: Compiler.WrittenStatement): Boolean {
     var index = 0
-    while index < setup.count() {
+    while index < setup.count {
         var kept = setup[index]
         if kept === statement {
             return true
@@ -1449,14 +1447,14 @@ func is_the_listening(statement: Compiler.WrittenStatement): Boolean {
 # ../../../documentation/hot_reload.md#a-reload-that-changes-the-tags
 func add_the_setters(lines: List<String>) {
     var index = 0
-    while index < watched.count() {
+    while index < watched.count {
         var name = watched[index]
         var written = watched_types[index]
-        crash written
+        crash written.class == String
         var setter = generated.setter_of(name)
         var calls = setter_calls(name)
         var stays = settings.keeps_every_setter and not name.starts_with("_")
-        var wanted = not calls_of(name).is_empty() or stays
+        var wanted = not calls_of(name).is_empty or stays
         if wanted and not written_setters.contains(setter) {
             lines.append("func {setter}(value: {written}) \{")
             lines.append("    attributes[\"{name}\"].value = value")
@@ -1468,12 +1466,12 @@ func add_the_setters(lines: List<String>) {
 }
 
 # ../../../documentation/hot_reload.md#a-reload-that-changes-the-tags
-func dispatches(): Boolean {
-    return settings.dispatches_the_writes and not pieces.is_empty()
+func get_dispatches(): Boolean {
+    return settings.dispatches_the_writes and not pieces.is_empty
 }
 
 func setter_calls(name: String): List<String> {
-    if dispatches() {
+    if dispatches {
         return ["    _live_written(\"{name}\")"]
     }
     return calls_of(name)
@@ -1481,10 +1479,10 @@ func setter_calls(name: String): List<String> {
 
 # ../../../documentation/hot_reload.md#a-reload-that-changes-the-tags
 func add_the_written_dispatch() {
-    fallback dispatches()
+    fallback dispatches
     var names_read = List<List<String>>()
     var piece = 0
-    while piece < pieces.count() {
+    while piece < pieces.count {
         var tests = names_read_by(piece)
         names_read.append(tests)
         piece = piece + 1
@@ -1497,7 +1495,7 @@ func names_read_by(piece: Integer): List<String> {
     var call = "    _live_{piece}()"
     var tests = List<String>()
     var index = 0
-    while index < watched.count() {
+    while index < watched.count {
         var name = watched[index]
         var calls = calls_of(name)
         if calls.contains(call) {
@@ -1511,10 +1509,10 @@ func names_read_by(piece: Integer): List<String> {
 func calls_of(name: String): List<String> {
     var called = List<Integer>()
     var index = 0
-    while index < piece_reads.count() {
+    while index < piece_reads.count {
         var read = piece_reads[index]
         var owner = piece_owners[index]
-        crash owner
+        crash owner.class == Integer
         if read == name and not called.contains(owner) {
             called.append(owner)
         }
@@ -1523,7 +1521,7 @@ func calls_of(name: String): List<String> {
     unfollowed_pieces.each(called.append)
     var calls = List<String>()
     index = 0
-    while index < pieces.count() {
+    while index < pieces.count {
         if called.contains(index) {
             calls.append("    _live_{index}()")
         }
@@ -1534,7 +1532,7 @@ func calls_of(name: String): List<String> {
 
 func add_the_written_calls() {
     var index = 0
-    while index < watched.count() {
+    while index < watched.count {
         var name = watched[index]
         var setter = generated.setter_of(name)
         if written_setters.contains(setter) {
@@ -1546,9 +1544,9 @@ func add_the_written_calls() {
 
 func call_from_a_written_setter(setter: String, name: String) {
     var calls = setter_calls(name)
-    fallback not calls.is_empty()
+    fallback not calls.is_empty
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         append_the_calls(declaration, setter, calls)
         index = index + 1
@@ -1559,9 +1557,9 @@ func append_the_calls(declaration: Compiler.Declaration, setter: String, calls: 
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
     fallback declaration.name == setter and declaration.body
     var place = 0
-    while place < calls.count() {
+    while place < calls.count {
         var call = calls[place]
-        var written = call.trim()
+        var written = call.trimmed
         if not generated.makes_the_call(declaration.body, written) {
             var called = generated.parsed_expression(written, declaration.line)
             var statement = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(called)
@@ -1576,13 +1574,13 @@ func append_the_calls(declaration: Compiler.Declaration, setter: String, calls: 
 func note_a_passed_list(declaration: Compiler.Declaration) {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
     fallback declaration.name.starts_with("_live_passed_")
-    var name_length = declaration.name.length()
+    var name_length = declaration.name.length
     var owner = declaration.name.slice(13, name_length)
-    crash owner
+    crash owner.class == String
     var place = sites.index_of(owner)
-    fallback place
+    fallback place.class == Integer
     var tag = site_types[place]
-    crash tag
+    crash tag.class == String
     file.live_passed.append(declaration)
     file.live_passed_tags.append(tag)
 }
@@ -1597,7 +1595,7 @@ func keep_the_passed(owner: String): Boolean {
 # ../../../../documentation/markup.md#a-live-block-among-the-children
 func passed_list_making(): String {
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == "children" {
             var written = generated.type_of_an_attribute(declaration)
@@ -1629,11 +1627,11 @@ func definitions_of_the_passed(
     reading_the_passed = false
     unfollowed_locals = outer_unfollowed
     var index = 0
-    while index < unfollowed_texts.count() {
+    while index < unfollowed_texts.count {
         var unfollowed = unfollowed_texts[index]
         var kept_type = local_types[unfollowed]
         var is_kept = false
-        if kept_type and given_in_blocks.contains(unfollowed) {
+        if kept_type.class == String and given_in_blocks.contains(unfollowed) {
             is_kept = true
         }
         if is_kept and not captured.contains(unfollowed) {
@@ -1665,24 +1663,24 @@ func hands_again(
     region_locals = Dictionary<String, String>()
     var printed = ""
     var index = 0
-    while index < children.count() {
+    while index < children.count {
         var child = children[index]
         if not again_blocks.contains(index) and not gives_a_passed_local(child) {
-            var read_before = reads.count() + watches.count() + unfollowed_texts.count()
+            var read_before = reads.count + watches.count + unfollowed_texts.count
             var shown = read_a_passed_statement(child)
-            var read_after = reads.count() + watches.count() + unfollowed_texts.count()
+            var read_after = reads.count + watches.count + unfollowed_texts.count
             if read_after > read_before and not types.is_a_maker(child.expression) {
                 hands_again_from_a_block = true
             }
-            if printed.is_empty() {
+            if printed.is_empty {
                 printed = shown
             }
         }
         index = index + 1
     }
-    var follows = unfollowed_texts.is_empty()
-    fallback not reads.is_empty() or not watches.is_empty() or not follows
-    var piece = pieces.count()
+    var follows = unfollowed_texts.is_empty
+    fallback not reads.is_empty or not watches.is_empty or not follows
+    var piece = pieces.count
     var lines = List<String>()
     if passed_sites.contains(name) {
         var tag = site_type_of(name)
@@ -1703,9 +1701,9 @@ func hands_again(
 # ../../../../documentation/markup.md#children-made-where-the-brace-is
 func find_the_blocks_again(name: String, children: List<AbstractSyntaxTree.Shapes.Markup.Child>) {
     var filling = Children(children)
-    var holds_text = filling.holds_text()
+    var holds_text = filling.holds_text
     var index = 0
-    while index < children.count() {
+    while index < children.count {
         var child = children[index]
         var is_a_block = child.statement or runs_a_brace_in_place(child, holds_text)
         if is_a_block and not gives_a_passed_local(child) {
@@ -1713,12 +1711,12 @@ func find_the_blocks_again(name: String, children: List<AbstractSyntaxTree.Shape
             region_locals = Dictionary<String, String>()
             read_the_locals_before(children, index)
             var shown = read_a_passed_statement(child)
-            var follows = unfollowed_texts.is_empty()
-            if not reads.is_empty() or not watches.is_empty() or not follows {
+            var follows = unfollowed_texts.is_empty
+            if not reads.is_empty or not watches.is_empty or not follows {
                 again_blocks.append(index)
                 hands_again_from_a_block = true
                 var lines = List<String>()
-                var piece = pieces.count()
+                var piece = pieces.count
                 lines.append("func _live_{piece}() \{")
                 lines.append("    _set_again_{name}_{index}()")
                 lines.append("}")
@@ -1757,7 +1755,7 @@ func read_the_locals_before(children: List<AbstractSyntaxTree.Shapes.Markup.Chil
 func learn_a_given_before(statement: Compiler.WrittenStatement) {
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
     var head = types.head_of(statement.declared_type)
-    if head.is_empty() {
+    if head.is_empty {
         head = types.head_of_value(statement.value)
     }
     fallback head == "List" or head == "Dictionary"
@@ -1771,7 +1769,7 @@ func runs_a_brace_in_place(child: AbstractSyntaxTree.Shapes.Markup.Child, holds_
 }
 
 func add_a_piece(lines: List<String>, printed: String, follows: Boolean, line: Integer) {
-    var piece = pieces.count()
+    var piece = pieces.count
     var text = lines.join("\n")
     piece_lines["_live_{piece}"] = line
     pieces.append(text)
@@ -1789,8 +1787,8 @@ func read_a_passed_statement(child: AbstractSyntaxTree.Shapes.Markup.Child): Str
         read_statement(child.statement)
         var printer = Printers.Spite.StatementPrinter(child.statement)
         var printed = printer.lines_at("")
-        var first = printed.first()
-        crash first
+        var first = printed.first
+        crash first.class == String
         return first.replace(" \{", "")
     }
     fallback child.expression
@@ -1802,7 +1800,7 @@ func read_a_passed_statement(child: AbstractSyntaxTree.Shapes.Markup.Child): Str
 
 # ../../../../documentation/markup.md#children-made-where-the-brace-is
 func drop_the_moved_definers() {
-    fallback pieces.is_empty() and not copied_definers.is_empty()
+    fallback pieces.is_empty and not copied_definers.is_empty
     file.declarations.each(drop_the_unread_definers)
 }
 
@@ -1815,15 +1813,15 @@ func learn_a_made_brace(made: String, region: Integer) {
 # ../../../../documentation/markup.md#children-made-where-the-brace-is
 func add_the_made_drops(lines: List<String>, index: Integer) {
     var place = 0
-    while place < made_braces.count() {
+    while place < made_braces.count {
         var made = made_braces[place]
         var region = made_brace_regions[place]
-        crash region
+        crash region.class == Integer
         if region == index {
             lines.append("    var live_dropping_{made} = _live_{made}.copy()")
             lines.append("    _live_{made}.clear()")
             lines.append("    var live_dropped_at_{made} = 0")
-            lines.append("    while live_dropped_at_{made} < live_dropping_{made}.count() \{")
+            lines.append("    while live_dropped_at_{made} < live_dropping_{made}.count \{")
             lines.append("        var live_leaving_{made} = live_dropping_{made}[live_dropped_at_{made}]")
             lines.append("        live_leaving_{made}.node.remove_from_parent()")
             lines.append("        live_dropped_at_{made} = live_dropped_at_{made} + 1")
@@ -1834,11 +1832,11 @@ func add_the_made_drops(lines: List<String>, index: Integer) {
 }
 
 func is_a_letter_run(text: String): Boolean {
-    fallback not text.is_empty()
+    fallback not text.is_empty
     var index = 0
-    while index < text.length() {
+    while index < text.length {
         var letter = text.slice(index, index + 1)
-        crash letter
+        crash letter.class == String
         fallback identifier_letters.contains(letter)
         index = index + 1
     }

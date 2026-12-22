@@ -7,7 +7,7 @@ var store = ".spite/cache_store"
 # ../../../compiler/compiler/cache/contract.md
 func ABrokenCacheEntryIsReadAgain() {
     var here = program.working_directory()
-    crash here
+    crash here.class == String
     remove_the_folder(store)
     remove_the_folder(folder)
     make_the_folder(".spite")
@@ -18,7 +18,7 @@ func ABrokenCacheEntryIsReadAgain() {
     )
     write_a_file("{folder}/helper.spite", "func greeting(): String \{\n    return \"hello\"\n}\n")
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler.class == String
     var store_path = "{here}/{store}"
     var first = checked(compiler, store_path)
     var first_entries = entries_in(store)
@@ -38,15 +38,15 @@ func checked(compiler: String, store_path: String): String {
     checking.working_directory = folder
     checking.environment_variables["CACHE_PATH"] = store_path
     var code = checking.run()
-    crash code
+    crash code.class == Integer
     var output = checking.read_output_as_string()
-    crash output
+    crash output.class == String
     return "{code}:{output}"
 }
 
 func entries_in(path: String): Integer {
     var files = files_in(path)
-    return files.count()
+    return files.count
 }
 
 func files_in(path: String): List<File> {
@@ -55,9 +55,9 @@ func files_in(path: String): List<File> {
     crash folder_path
     var holder = Directory(folder_path)
     var inside = holder.entries()
-    crash inside
+    crash inside.class == List<Directory.Entry>
     var index = 0
-    while index < inside.count() {
+    while index < inside.count {
         var entry = inside[index]
         if entry.class == Directory {
             var deeper = files_in(entry.path)
@@ -74,23 +74,23 @@ func files_in(path: String): List<File> {
 func break_every_entry(path: String): Integer {
     var files = files_in(path)
     var index = 0
-    while index < files.count() {
+    while index < files.count {
         var file = files[index]
         crash file.write_string("broken")
         index = index + 1
     }
-    return files.count()
+    return files.count
 }
 
 func mended_entries(path: String): Integer {
     var files = files_in(path)
     var mended = 0
     var index = 0
-    while index < files.count() {
+    while index < files.count {
         var file = files[index]
         var text = file.read_as_buffer()
-        crash text
-        if text.count() > 6 {
+        crash text.class == Buffer
+        if text.filled_bytes > 6 {
             mended = mended + 1
         }
         index = index + 1

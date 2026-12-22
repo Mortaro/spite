@@ -2,14 +2,14 @@ var _lowercase_z_code = 122
 
 func last_segment(path: String): String {
     var trimmed = path
-    var keep_going = trimmed.length() > 1
+    var keep_going = trimmed.length > 1
     while keep_going {
-        var trimmed_length = trimmed.length()
+        var trimmed_length = trimmed.length
         var last_letter = trimmed.slice(trimmed_length - 1, trimmed_length)
-        crash last_letter
+        crash last_letter.class == String
         if last_letter == "/" or last_letter == "\\" {
             var sliced_trimmed = trimmed.slice(0, trimmed_length - 1)
-            crash sliced_trimmed
+            crash sliced_trimmed.class == String
             trimmed = sliced_trimmed
             keep_going = trimmed_length > 1
         } else {
@@ -17,8 +17,8 @@ func last_segment(path: String): String {
         }
     }
     var segments = trimmed.replace("\\", "/").split("/")
-    var last = segments.last()
-    crash last
+    var last = segments.last
+    crash last.class == String
     return last
 }
 
@@ -28,15 +28,15 @@ func of_folder(folder_name: String): String {
 
 # ../../../documentation/standard_library.md#snake-camel-and-pascal-case
 func class_name_of(written: String): String {
-    return written.pascal_case()
+    return written.pascal_case
 }
 
 func written_in_snake_case(name: String): Boolean {
-    fallback not name.is_empty()
+    fallback not name.is_empty
     var first = name.byte_at(0)
     fallback is_lower_letter(first)
     var index = 1
-    while index < name.length() {
+    while index < name.length {
         var code = name.byte_at(index)
         var allowed = is_lower_letter(code) or is_digit(code) or code == 95
         fallback allowed
@@ -55,26 +55,26 @@ func is_digit(code: Integer): Boolean {
 
 # ../../../documentation/standard_library.md#snake-camel-and-pascal-case
 func snake_case_of(name: String): String {
-    return name.snake_case()
+    return name.snake_case
 }
 
 # ../../../documentation/packages.md
 func suggested_snake_case(name: String): String {
     var written = snake_case_of(name)
     var digits = leading_digits_of(written)
-    var digits_length = digits.length()
-    var written_length = written.length()
+    var digits_length = digits.length
+    var written_length = written.length
     var rest = written.slice(digits_length, written_length)
-    crash rest
+    crash rest.class == String
     var words = without_outer_underscores(rest)
-    if digits.is_empty() or words.is_empty() {
+    if digits.is_empty or words.is_empty {
         return "{digits}{words}"
     }
     return "{words}_{digits}"
 }
 
 func leading_digits_of(written: String): String {
-    var length = written.length()
+    var length = written.length
     var index = 0
     var is_a_digit = length > 0
     while is_a_digit {
@@ -87,22 +87,22 @@ func leading_digits_of(written: String): String {
         }
     }
     var digits = written.slice(0, index)
-    crash digits
+    crash digits.class == String
     return digits
 }
 
 func without_outer_underscores(written: String): String {
     var trimmed = written
     while trimmed.starts_with("_") {
-        var front_length = trimmed.length()
+        var front_length = trimmed.length
         var without_front = trimmed.slice(1, front_length)
-        crash without_front
+        crash without_front.class == String
         trimmed = without_front
     }
     while trimmed.ends_with("_") {
-        var back_length = trimmed.length()
+        var back_length = trimmed.length
         var without_back = trimmed.slice(0, back_length - 1)
-        crash without_back
+        crash without_back.class == String
         trimmed = without_back
     }
     return trimmed
@@ -125,7 +125,7 @@ func has_one_letter_words_in_a_row(name: String): Boolean {
     var words = name.split("_")
     var before = ""
     var index = 0
-    while index < words.count() {
+    while index < words.count {
         var word = words[index]
         if is_one_letter(before) and is_one_letter(word) {
             return true
@@ -137,7 +137,7 @@ func has_one_letter_words_in_a_row(name: String): Boolean {
 }
 
 func is_one_letter(word: String): Boolean {
-    fallback word.length() == 1
+    fallback word.length == 1
     var code = word.byte_at(0)
     return is_lower_letter(code)
 }
@@ -149,9 +149,9 @@ func right_spelling_of(name: String): String {
         spelled = snake_case_of(class_name)
     }
     while spelled.ends_with("_") {
-        var length = spelled.length()
+        var length = spelled.length
         var trimmed = spelled.slice(0, length - 1)
-        crash trimmed
+        crash trimmed.class == String
         spelled = trimmed
     }
     return spelled
@@ -159,7 +159,7 @@ func right_spelling_of(name: String): String {
 
 func has_two_capitals_in_a_row(name: String): Boolean {
     var index = 1
-    while index < name.length() {
+    while index < name.length {
         var before = name.byte_at(index - 1)
         var code = name.byte_at(index)
         if is_upper_letter(before) and is_upper_letter(code) {
@@ -175,7 +175,7 @@ func with_capitals_as_words(written: String): String {
     var segments = written.split(".")
     var spelled = List<String>()
     var index = 0
-    while index < segments.count() {
+    while index < segments.count {
         var segment = segments[index]
         if has_two_capitals_in_a_row(segment) {
             var snake = snake_case_of(segment)
@@ -194,7 +194,7 @@ func is_upper_letter(code: Integer): Boolean {
 }
 
 func joined(namespace: String, name: String): String {
-    if namespace.is_empty() {
+    if namespace.is_empty {
         return name
     }
     return "{namespace}.{name}"

@@ -13,7 +13,7 @@ func KeptBuild(starting_command_line: CommandLine) {
 func keep() {
     fallback command_line.plan.swaps
     var manifest = text_beside("reload_host")
-    fallback not manifest.is_empty()
+    fallback not manifest.is_empty
     write_beside("build_host", manifest)
     var built_key = key()
     write_beside("build_key", built_key)
@@ -26,7 +26,7 @@ func run_if_kept() {
     launch.wait_for_a_busy_server()
     if starts_the_kept_build(launch) {
         var outputs = Outputs(command_line)
-        if launch.started_id.is_empty() {
+        if launch.started_id.is_empty {
             outputs.run_the_program()
         } else {
             outputs.run_the_started_program(launch)
@@ -45,7 +45,7 @@ func starts_the_kept_build(launch: Launch): Boolean {
         return false
     }
     var kept_key = text_beside("build_key")
-    if kept_key.is_empty() {
+    if kept_key.is_empty {
         write_beside("build_kept", "built again: the kept build has no key (built by a compiler that keeps none)")
         return false
     }
@@ -61,18 +61,18 @@ func starts_the_kept_build(launch: Launch): Boolean {
         return false
     }
     var manifest = text_beside("build_host")
-    if manifest.is_empty() {
+    if manifest.is_empty {
         write_beside("build_kept", "built again: the kept build has no manifest")
         return false
     }
     var reader = CommandLine.ReloadHostReader()
     var host = reader.read(manifest)
     var changed = changed_file(host)
-    if not changed.is_empty() {
+    if not changed.is_empty {
         write_beside("build_kept", "built again: {changed} changed since the kept build")
         return false
     }
-    if not host.waiting_keys.is_empty() and not launch.takes_a_resting_server() {
+    if not host.waiting_keys.is_empty and not launch.takes_a_resting_server() {
         write_beside(
             "build_kept",
             "built again: the kept build leaves functions to their first calls and no resting compile server holds it",
@@ -97,7 +97,7 @@ func mark(): String {
 # ../../../documentation/hot_reload.md#a-program-started-again-reuses-its-compile-server
 func mark_of_the_running_build(): String {
     var built = text_beside("build_host")
-    fallback not built.is_empty()
+    fallback not built.is_empty
     var running = text_beside("reload_host")
     fallback running == built
     return mark()
@@ -106,10 +106,10 @@ func mark_of_the_running_build(): String {
 # ../../../documentation/development_builds.md#keys
 func key(): String {
     var compiler = program.executable_path()
-    crash compiler
+    crash compiler.class == String
     var named = Cache.CompilerDigest("", compiler)
     var compiler_digest = named.source_of_the_compiler()
-    if compiler_digest.is_empty() {
+    if compiler_digest.is_empty {
         var facts = Outputs.ReloadFacts()
         compiler_digest = facts.digest_of_file(compiler)
     }
@@ -127,11 +127,11 @@ func names_the_build(word: String): Boolean {
 
 func changed_file(host: Model.ReloadHost): String {
     var facts = Outputs.ReloadFacts()
-    if host.file_paths.is_empty() {
+    if host.file_paths.is_empty {
         return "the kept manifest lists no file, so everything"
     }
     var index = 0
-    while index < host.file_paths.count() {
+    while index < host.file_paths.count {
         var path = host.file_paths[index]
         var kept = host.file_digests[path]
         var forward = path.replace("\\", "/")
@@ -159,6 +159,6 @@ func text_beside(extension: String): String {
     var file = File(file_path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text
+    fallback text.class == String
     return text
 }

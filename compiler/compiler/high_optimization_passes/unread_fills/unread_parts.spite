@@ -19,14 +19,14 @@ func leave_out_once(body: HighIntermediaryRepresentation.Statements.Block): Bool
     body.statements.each(note_a_filling)
     var kept = List<Compiler.Statement>()
     var index = 0
-    while index < body.statements.count() {
+    while index < body.statements.count {
         var statement = body.statements[index]
         if not is_an_unread_part(statement) {
             kept.append(statement)
         }
         index = index + 1
     }
-    var changed = kept.count() != body.statements.count()
+    var changed = kept.count != body.statements.count
     body.statements = kept
     return changed
 }
@@ -34,7 +34,7 @@ func leave_out_once(body: HighIntermediaryRepresentation.Statements.Block): Bool
 func rewritten(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
         var counted = reads[value.name]
-        if counted {
+        if counted.class == Integer {
             reads[value.name] = counted + 1
         } else {
             reads[value.name] = 1
@@ -45,9 +45,9 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 
 func note_a_filling(statement: Compiler.Statement) {
     var filled = filled_local_of(statement)
-    fallback not filled.is_empty()
+    fallback not filled.is_empty
     var counted = filled_into[filled]
-    if counted {
+    if counted.class == Integer {
         filled_into[filled] = counted + 1
     } else {
         filled_into[filled] = 1
@@ -65,7 +65,7 @@ func filled_local_of(statement: Compiler.Statement): String {
 
 func is_an_unread_part(statement: Compiler.Statement): Boolean {
     var filled = filled_local_of(statement)
-    if not filled.is_empty() {
+    if not filled.is_empty {
         return is_unread(filled)
     }
     fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
@@ -76,12 +76,12 @@ func is_an_unread_part(statement: Compiler.Statement): Boolean {
 func is_unread(name: String): Boolean {
     var read = 0
     var counted_reads = reads[name]
-    if counted_reads {
+    if counted_reads.class == Integer {
         read = counted_reads
     }
     var filled = 0
     var counted_fillings = filled_into[name]
-    if counted_fillings {
+    if counted_fillings.class == Integer {
         filled = counted_fillings
     }
     return read == filled

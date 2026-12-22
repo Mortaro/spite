@@ -39,11 +39,11 @@ func proves_a_memo(function: Model.FunctionModel): Boolean {
     var model = high.model.class_named(function.owner)
     fallback model and model.is_singleton
     var caches = model.declared_attributes.filter(is_a_cache)
-    fallback not caches.is_empty()
+    fallback not caches.is_empty
     var proof = Writes(high, built_by_key)
     proof.guards_made_singletons = true
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var attribute_key = "{model.key}.{attribute.name}"
         if caches.contains(attribute) {
@@ -63,7 +63,7 @@ func proves_a_memo(function: Model.FunctionModel): Boolean {
     note_the_writes(function_key, model)
     var life = OwnCopyLife(high, built_by_key, model)
     index = 0
-    while index < written_names.count() {
+    while index < written_names.count {
         var name = written_names[index]
         var cache = model.attribute_named(name)
         crash cache
@@ -83,7 +83,7 @@ func is_a_cache(attribute: Model.AttributeModel): Boolean {
     reads = 0
     keyed_uses = 0
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var built = high.built_functions[index]
         fallback confinement.writes_only_a_making(built, model, attribute)
         count_the_keyed_uses(built, model, attribute)
@@ -99,7 +99,7 @@ func count_the_keyed_uses(
 ) {
     var values = walk.values_in(built.body)
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         if is_a_read_of(value, model, attribute) {
             reads = reads + 1
@@ -126,7 +126,7 @@ func note_the_writes(key: String, model: Model.ClassModel) {
     fallback built
     var statements = walk.statements_in(built.body)
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
             var written = statement.attribute
@@ -138,7 +138,7 @@ func note_the_writes(key: String, model: Model.ClassModel) {
     }
     var values = walk.values_in(built.body)
     index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         if value.class == HighIntermediaryRepresentation.Values.Call {
             var called = value.function.key()
@@ -152,7 +152,7 @@ func is_a_parameter(arguments: List<Compiler.Value>, function: Model.FunctionMod
     var key = arguments[0]
     fallback key and key.class == HighIntermediaryRepresentation.Values.LocalRead
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if parameter.name == key.name {
             return true

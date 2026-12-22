@@ -77,14 +77,14 @@ func analysed(lowered: LowIntermediaryRepresentation.LowFunction, work_limit: In
     reached = List<Boolean>()
     pending = List<Boolean>()
     var index = 0
-    while index < function.blocks.count() {
+    while index < function.blocks.count {
         var empty = State(0)
         entries.append(empty)
         reached.append(false)
         pending.append(false)
         index = index + 1
     }
-    fallback not function.blocks.is_empty()
+    fallback not function.blocks.is_empty
     registers = registers_of_the_function()
     var ordering = LowOptimizationPasses.CompileTimeEvaluation.Unrolling(function)
     order = ordering.block_order()
@@ -112,9 +112,8 @@ func analysed(lowered: LowIntermediaryRepresentation.LowFunction, work_limit: In
     while sweeping and not gave_up {
         sweeping = false
         var position = 0
-        while position < order.count() and not gave_up {
+        while position < order.count and not gave_up {
             var block_index = order[position]
-            crash block_index
             if pending[block_index] == true {
                 flow_from(block_index)
                 sweeping = true
@@ -126,13 +125,12 @@ func analysed(lowered: LowIntermediaryRepresentation.LowFunction, work_limit: In
 }
 
 func enter_a_parameter(start: State, index: Integer) {
-    if has_start and index < start_kinds.count() {
+    if has_start and index < start_kinds.count {
         var kind = start_kinds[index]
         var value = start_values[index]
         var tag = start_tags[index]
-        crash kind
-        crash value
-        crash tag
+        crash value.class == Long
+        crash tag.class == Integer
         start.place_register(index, kind, value, tag)
         return
     }
@@ -144,9 +142,8 @@ func start_from(snapshot: State, arguments: List<Integer>) {
     start_values = List<Long>()
     start_tags = List<Integer>()
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
-        crash argument
         var kind = snapshot.kind_of(argument)
         var value: Long = 0
         var tag = -1
@@ -174,10 +171,10 @@ func registers_of_the_function(): Registers {
         index = index + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             count_the_definitions(instruction, counts)
             index = index + 1
@@ -188,7 +185,7 @@ func registers_of_the_function(): Registers {
     index = 0
     while index < total {
         var count = counts[index]
-        crash count
+        crash count.class == Integer
         if index < function.parameter_count {
             count = count + 1
         }
@@ -207,11 +204,10 @@ func count_the_definitions(instruction: Compiler.Instruction, counts: List<Integ
     }
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
-        if register < counts.count() {
+        if register < counts.count {
             var count = counts[register]
-            crash count
             counts[register] = count + weight
         }
         index = index + 1
@@ -269,10 +265,10 @@ func note_the_uses() {
         index = index + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             note_a_use(instruction, block_index)
             index = index + 1
@@ -284,13 +280,12 @@ func note_the_uses() {
 func note_a_use(instruction: Compiler.Instruction, block_index: Integer) {
     operands.read(instruction)
     var index = 0
-    while index < operands.uses.count() {
+    while index < operands.uses.count {
         var register = operands.uses[index]
         if register < total and registers.slot_of(register) == -1 {
             var users = use_blocks[register]
-            crash users
-            var last = users.last()
-            if not last or last != block_index {
+            crash users.class == List<Integer>
+            if users.last.class != Integer or users.last != block_index {
                 users.append(block_index)
             }
         }
@@ -324,7 +319,7 @@ func push(block_index: Integer) {
 }
 
 func is_reached(block_index: Integer): Boolean {
-    fallback block_index >= 0 and block_index < reached.count()
+    fallback block_index >= 0 and block_index < reached.count
     return reached[block_index] == true
 }
 
@@ -351,26 +346,18 @@ func flow_from(block_index: Integer) {
     walk(block_index)
     wake_the_users()
     var leaving = successors.copy()
-    var index = 0
-    while index < leaving.count() {
-        var successor = leaving[index]
-        crash successor
-        arrive(successor)
-        index = index + 1
-    }
+    leaving.each(arrive)
 }
 
 func wake_the_users() {
     var index = 0
-    while index < registers.changed.count() {
+    while index < registers.changed.count {
         var register = registers.changed[index]
-        crash register
         var users = use_blocks[register]
-        crash users
+        crash users.class == List<Integer>
         var position = 0
-        while position < users.count() {
+        while position < users.count {
             var user = users[position]
-            crash user
             if reached[user] == true {
                 pending[user] = true
             }
@@ -382,7 +369,7 @@ func wake_the_users() {
 }
 
 func arrive(successor: Integer) {
-    if successor < 0 or successor >= entries.count() {
+    if successor < 0 or successor >= entries.count {
         gave_up = true
         return
     }
@@ -411,7 +398,7 @@ func walk(block_index: Integer) {
     crash block
     var ended = false
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         if ended {
             keep(instruction)
@@ -427,7 +414,7 @@ func walk(block_index: Integer) {
     if work > most_work and not rewriting {
         gave_up = true
     }
-    if not ended and block_index + 1 < function.blocks.count() {
+    if not ended and block_index + 1 < function.blocks.count {
         successors.append(block_index + 1)
     }
 }
@@ -484,9 +471,8 @@ func opaque_step(instruction: Compiler.Instruction): Boolean {
     operands.read(instruction)
     var defined = operands.defines.copy()
     var index = 0
-    while index < defined.count() {
+    while index < defined.count {
         var register = defined[index]
-        crash register
         state.forget(register, false)
         index = index + 1
     }
@@ -508,9 +494,8 @@ func executed_on_scratch(instruction: Compiler.Instruction): Integer {
     operands.read(instruction)
     var used = operands.uses.copy()
     var index = 0
-    while index < used.count() {
+    while index < used.count {
         var register = used[index]
-        crash register
         if register >= total or not state.holds(register) {
             return -1
         }
@@ -522,9 +507,8 @@ func executed_on_scratch(instruction: Compiler.Instruction): Integer {
     operands.read(instruction)
     var defined = operands.defines.copy()
     index = 0
-    while index < defined.count() {
+    while index < defined.count {
         var target = defined[index]
-        crash target
         if target >= total {
             return -1
         }
@@ -598,8 +582,7 @@ func plain_step(instruction: Compiler.Instruction, target: Integer): Boolean {
 # ../../../../documentation/architecture.md#a-checked-operation-is-two-instructions
 func check_step(check: LowIntermediaryRepresentation.Instructions.Check): Boolean {
     fallback rewriting
-    var checked = kept.last()
-    if checked and checked.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
+    if kept.last and kept.last.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
         kept.append(check)
     }
     return false
@@ -751,7 +734,7 @@ func forget_loaded(loaded: LowIntermediaryRepresentation.Instructions.Load, insi
         return
     }
     var place: Integer? = at
-    crash place
+    crash place.class == Integer
     var word_tag = state.word_tag_at(tag, place / 8)
     var pointee = state.word_base(word_tag)
     if word_tag == state.plain_tag {
@@ -867,7 +850,7 @@ func copy_bytes_step(copying: LowIntermediaryRepresentation.Instructions.CopyByt
         var object = state.tag_of(destination)
         var base = state.value_of(destination)
         var room = state.sizes[object]
-        crash room
+        crash room.class == Integer
         var count: Long = room
         if state.holds_a_number(copying.count) {
             count = state.value_of(copying.count)
@@ -1054,9 +1037,8 @@ func branch_step(test: LowIntermediaryRepresentation.Instructions.Branch): Boole
 func unknown_call(arguments: List<Integer>) {
     var reached = List<Integer>()
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
-        crash argument
         if state.may_point(argument) and not reaches_known_objects(argument, reached) {
             poison()
             return
@@ -1074,9 +1056,8 @@ func reaches_known_objects(argument: Integer, reached: List<Integer>): Boolean {
 
 func arguments_are_known(arguments: List<Integer>): Boolean {
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
-        crash argument
         fallback state.holds(argument)
         index = index + 1
     }
@@ -1091,12 +1072,11 @@ func memo_key_of(key: String, arguments: List<Integer>): String {
     var pieces = List<String>()
     pieces.append(key)
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
-        crash argument
         fallback state.tag_of(argument) == -1
         var value = state.value_of(argument)
-        var written = value.to_string()
+        var written: String = value
         pieces.append(written)
         index = index + 1
     }
@@ -1105,10 +1085,10 @@ func memo_key_of(key: String, arguments: List<Integer>): String {
 
 func simulated(key: String, arguments: List<Integer>): Boolean {
     var memo_key = memo_key_of(key, arguments)
-    fallback memo_key.is_empty() or not failed_calls.contains(memo_key)
+    fallback memo_key.is_empty or not failed_calls.contains(memo_key)
     var site = "{walking} {key}"
     fallback not failing_sites.contains(site)
-    if not memo_key.is_empty() and known_answers.contains(memo_key) {
+    if not memo_key.is_empty and known_answers.contains(memo_key) {
         return remembered(memo_key)
     }
     var limit = steps_per_call
@@ -1122,9 +1102,8 @@ func simulated(key: String, arguments: List<Integer>): Boolean {
     var values = List<Long>()
     var argument_tags = List<Integer>()
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
-        crash argument
         var value = state.value_of(argument)
         var tag = state.tag_of(argument)
         values.append(value)
@@ -1143,7 +1122,7 @@ func simulated(key: String, arguments: List<Integer>): Boolean {
         machine.failed = false
         machine.restore_the_watched()
         machine.end_watch()
-        if not memo_key.is_empty() {
+        if not memo_key.is_empty {
             failed_calls[memo_key] = true
         }
         failing_sites[site] = true
@@ -1160,7 +1139,7 @@ func simulated(key: String, arguments: List<Integer>): Boolean {
     }
     machine.end_watch()
     var plain = machine.answer_tag == -1 and machine.presence_tag == -1
-    if plain and not call_changed and not call_left_objects and not memo_key.is_empty() {
+    if plain and not call_changed and not call_left_objects and not memo_key.is_empty {
         known_answers[memo_key] = machine.answer
         known_presences[memo_key] = machine.presence
     }
@@ -1170,8 +1149,8 @@ func simulated(key: String, arguments: List<Integer>): Boolean {
 func remembered(memo_key: String): Boolean {
     var answer = known_answers[memo_key]
     var presence = known_presences[memo_key]
-    crash answer
-    crash presence
+    crash answer.class == Long
+    crash presence.class == Long
     machine.answer = answer
     machine.answer_tag = -1
     machine.presence = presence
@@ -1241,16 +1220,7 @@ func call_step(called: LowIntermediaryRepresentation.Instructions.Call): Boolean
 }
 
 func passes_a_known_closure(arguments: List<Integer>): Boolean {
-    var index = 0
-    while index < arguments.count() {
-        var argument = arguments[index]
-        crash argument
-        if is_a_known_closure(argument) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+    return arguments.any(is_a_known_closure)
 }
 
 func is_a_known_closure(register: Integer): Boolean {
@@ -1273,7 +1243,7 @@ func note_a_candidate(called: LowIntermediaryRepresentation.Instructions.Call) {
     candidate_states.append(snapshot)
     candidate_callers.append(function)
     candidate_blocks.append(walking)
-    var place = kept.count()
+    var place = kept.count
     candidate_places.append(place)
 }
 
@@ -1283,22 +1253,22 @@ func called_name(called: LowIntermediaryRepresentation.Instructions.CallAt): Str
     fallback machine.is_function(tag)
     var index = machine.function_of(tag)
     var name = machine.function_names[index]
-    crash name
+    crash name.class == String
     return name
 }
 
 func is_directly_callable(name: String, called: LowIntermediaryRepresentation.Instructions.CallAt): Boolean {
     var callee = machine.known_functions[name]
     fallback callee
-    var plain = called.decimal_sizes.is_empty() and called.answer_decimal_size == 0
-    var plain_callee = callee.parameter_decimal_sizes.is_empty() and callee.answer_decimal_size == 0
-    var fits = callee.parameter_count == called.arguments.count() and not callee.is_resumable
+    var plain = called.decimal_sizes.is_empty and called.answer_decimal_size == 0
+    var plain_callee = callee.parameter_decimal_sizes.is_empty and callee.answer_decimal_size == 0
+    var fits = callee.parameter_count == called.arguments.count and not callee.is_resumable
     return plain and plain_callee and fits
 }
 
 func call_at_step(called: LowIntermediaryRepresentation.Instructions.CallAt): Boolean {
     var name = called_name(called)
-    var direct = not name.is_empty() and is_directly_callable(name, called)
+    var direct = not name.is_empty and is_directly_callable(name, called)
     var known = direct and is_simulable(name) and arguments_are_known(called.arguments)
     if known and simulated(name, called.arguments) {
         answer_the_call(called.target, called.presence)
@@ -1357,7 +1327,7 @@ func constantized(register: Integer): Integer {
     if not state.holds_a_number(register) {
         return register
     }
-    if register >= 0 and register < single_constants.count() and single_constants[register] == true {
+    if register >= 0 and register < single_constants.count and single_constants[register] == true {
         return register
     }
     var number = state.value_of(register)
@@ -1405,10 +1375,10 @@ func note_the_single_constants() {
         index = index + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             note_a_definition(instruction, counts)
             index = index + 1
@@ -1418,7 +1388,7 @@ func note_the_single_constants() {
     index = 0
     while index < total {
         var count = counts[index]
-        crash count
+        crash count.class == Integer
         if count != 1 or index < function.parameter_count {
             single_constants[index] = false
         }
@@ -1429,16 +1399,15 @@ func note_the_single_constants() {
 func note_a_definition(instruction: Compiler.Instruction, counts: List<Integer>) {
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
-        if register < counts.count() {
+        if register < counts.count {
             var count = counts[register]
-            crash count
             counts[register] = count + 1
         }
         index = index + 1
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target < single_constants.count() {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target < single_constants.count {
         single_constants[instruction.target] = true
     }
 }
@@ -1447,7 +1416,7 @@ func rewrite() {
     note_the_single_constants()
     rewriting = true
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         if reached[block_index] == true {
             begin_at(block_index)
             kept = List<Compiler.Instruction>()
@@ -1474,9 +1443,8 @@ func state_after(block_index: Integer, target: Integer): State? {
 func full_state(source: State, listed: List<Integer>): State {
     trip_registers = registers.copied()
     var index = 0
-    while index < listed.count() {
+    while index < listed.count {
         var block_index = listed[index]
-        crash block_index
         var block = function.blocks[block_index]
         crash block
         block.instructions.each(make_its_definitions_local)
@@ -1501,7 +1469,7 @@ func full_state(source: State, listed: List<Integer>): State {
 func make_its_definitions_local(instruction: Compiler.Instruction) {
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
         if trip_registers.slot_of(register) == -1 {
             trip_registers.make_local(register)
@@ -1514,9 +1482,8 @@ func entry_state(header: Integer, outside: List<Integer>): State? {
     var joined = State(0)
     var any = false
     var index = 0
-    while index < outside.count() {
+    while index < outside.count {
         var predecessor = outside[index]
-        crash predecessor
         var after = state_after(predecessor, header)
         if after {
             if any {
@@ -1563,7 +1530,7 @@ func one_trip(header: Integer, current: State, listed: List<Integer>, places: Li
     trip_locals = List<State>()
     trip_reached = List<Boolean>()
     var index = 0
-    while index < listed.count() {
+    while index < listed.count {
         var empty = State(0)
         trip_locals.append(empty)
         trip_reached.append(false)
@@ -1575,10 +1542,9 @@ func one_trip(header: Integer, current: State, listed: List<Integer>, places: Li
     trip_back_reached = false
     trip_decided = false
     var position = 0
-    while position < listed.count() {
+    while position < listed.count {
         if trip_reached[position] == true {
             var block_index = listed[position]
-            crash block_index
             var went = walked_in_trip(block_index, position, header, places)
             if not went {
                 return -1
@@ -1604,9 +1570,8 @@ func walked_in_trip(block_index: Integer, position: Integer, header: Integer, pl
     }
     var leaving = successors.copy()
     var index = 0
-    while index < leaving.count() {
+    while index < leaving.count {
         var successor = leaving[index]
-        crash successor
         var went = arrived_in_trip(successor, position, header, places)
         fallback went
         index = index + 1
@@ -1623,7 +1588,7 @@ func arrived_in_trip(successor: Integer, position: Integer, header: Integer, pla
         return true
     }
     var place = places[successor]
-    crash place
+    crash place.class == Integer
     fallback place > position
     if trip_reached[place] == true {
         var there = trip_locals[place]
@@ -1649,22 +1614,20 @@ func join_the_way_back() {
 func decides_an_exit(block_index: Integer, places: List<Integer>): Boolean {
     var block = function.blocks[block_index]
     crash block
-    fallback not block.instructions.is_empty()
-    var last = block.instructions.last()
-    crash last
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var leaves = is_outside(last.when_true, places) or is_outside(last.when_false, places)
-        return leaves and state.holds_a_number(last.condition)
+    fallback not block.instructions.is_empty
+    crash block.instructions.last
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        var leaves = is_outside(block.instructions.last.when_true, places) or is_outside(block.instructions.last.when_false, places)
+        return leaves and state.holds_a_number(block.instructions.last.condition)
     }
     return false
 }
 
 func is_outside(block_index: Integer, places: List<Integer>): Boolean {
-    if block_index < 0 or block_index >= places.count() {
+    if block_index < 0 or block_index >= places.count {
         return true
     }
     var place = places[block_index]
-    crash place
     return place < 0
 }
 

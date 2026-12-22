@@ -24,7 +24,7 @@ func check(
         place = " in {instance}"
     }
     var text = "'{name}' answers {article} {shown}, but{place} it reaches its end without a 'return', so a caller would get {got} nobody wrote: end it with 'return <value>', or with 'crash' if it cannot get there"
-    if not steps.is_empty() {
+    if not steps.is_empty {
         var path = steps.join(", then ")
         text = "'{name}' answers {article} {shown}, but{place} {path} it reaches its end without a 'return', so a caller would get {got} nobody wrote: end that path with 'return <value>', or with 'crash' if it cannot happen"
     }
@@ -49,12 +49,11 @@ func noted_up_to_a_branch(
     if block.case_written != "" {
         steps.append("in the case {block.case_written} of the 'switch' at line {block.switch_line}")
     }
-    var last = block.statements.last()
-    fallback last
-    switch last {
-        HighIntermediaryRepresentation.Statements.If: return last
-        HighIntermediaryRepresentation.Statements.While: steps.append("when the 'while' at line {last.line} ends")
-        HighIntermediaryRepresentation.Statements.Block: note_the_path(last, steps)
+    fallback block.statements.last
+    switch block.statements.last {
+        HighIntermediaryRepresentation.Statements.If: return block.statements.last
+        HighIntermediaryRepresentation.Statements.While: steps.append("when the 'while' at line {block.statements.last.line} ends")
+        HighIntermediaryRepresentation.Statements.Block: note_the_path(block.statements.last, steps)
         HighIntermediaryRepresentation.Statements.Declare: return null
         HighIntermediaryRepresentation.Statements.Assign: return null
         HighIntermediaryRepresentation.Statements.Assign.Attribute: return null

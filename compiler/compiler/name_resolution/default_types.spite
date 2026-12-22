@@ -23,24 +23,24 @@ func default_type_of(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribu
     }
     var place = "{state.context.key}|{declaration.name}"
     var first_read = reading_now.index_of(place)
-    if first_read {
+    if first_read.class == Integer {
         note_the_circle(first_read, declaration.name)
         return null
     }
     reading_now.append(place)
     var found = value_type_of(declaration.value)
-    crash reading_now.remove_last()
+    crash reading_now.remove_last().class == String
     return found
 }
 
 func note_the_circle(first_read: Integer, name: String) {
-    fallback circle.is_empty()
+    fallback circle.is_empty
     var index = first_read
-    while index < reading_now.count() {
+    while index < reading_now.count {
         var place = reading_now[index]
         var parts = place.split("|")
-        var read_name = parts.last()
-        crash read_name
+        var read_name = parts.last
+        crash read_name.class == String
         circle.append(read_name)
         index = index + 1
     }
@@ -69,7 +69,7 @@ func literal_value_type(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralEx
         return own_type()
     }
     var known = typing.literal_type_of(literal)
-    fallback not known.is_empty()
+    fallback not known.is_empty
     return types.type_of_a_library_name(known)
 }
 
@@ -120,7 +120,7 @@ func call_type_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): M
         return types.type_of(written)
     }
     var asked = typing.literal_type_of(call)
-    if not asked.is_empty() {
+    if not asked.is_empty {
         return types.type_of_a_library_name(asked)
     }
     var callee = call.callee
@@ -138,7 +138,7 @@ func inferred_from_the_arguments(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     written: Compiler.Type,
 ): Model.Type? {
-    fallback call.generic_arguments.is_empty()
+    fallback call.generic_arguments.is_empty
     fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType
     var path = written.path
     var joined = path.join(".")
@@ -150,7 +150,7 @@ func inferred_from_the_arguments(
     fallback monomorphiser.is_a_template(file)
     var argument_types = List<Model.Type>()
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         var argument_type = value_type_of(argument)
         fallback argument_type
@@ -172,8 +172,8 @@ func member_call_type_of(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExp
 func preset_type_of(written: Compiler.Type): Model.Type {
     var owner_type = types.type_of_a_preset(written)
     var named = written_path_of(written)
-    var name = named.last()
-    crash name
+    var name = named.last
+    crash name.class == String
     var owner = class_answering(owner_type)
     if not owner {
         return owner_type
@@ -193,7 +193,7 @@ func written_path_of(written: Compiler.Type): List<String> {
 
 func member_type_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.Type? {
     var flag = typing.literal_type_of(member)
-    if not flag.is_empty() {
+    if not flag.is_empty {
         return types.type_of_a_library_name(flag)
     }
     var receiver = value_type_of(member.target)
@@ -247,7 +247,7 @@ func class_answering(receiver: Model.Type): Model.ClassModel? {
     state.line = outer_line
     state.read_parameters = outer_parameters
     fallback owner
-    fallback not monomorphiser.is_a_template(owner.file) or not owner.bound_types.is_empty()
+    fallback not monomorphiser.is_a_template(owner.file) or not owner.bound_types.is_empty
     return owner
 }
 
@@ -255,7 +255,7 @@ func class_answering(receiver: Model.Type): Model.ClassModel? {
 func answer_in(owner: Model.ClassModel, name: String): Model.Type? {
     var answer: Compiler.Type? = null
     var index = 0
-    while index < owner.file.declarations.count() {
+    while index < owner.file.declarations.count {
         var declaration = owner.file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == name {
             answer = declaration.result
@@ -277,7 +277,7 @@ func attribute_type_in(owner: Model.ClassModel, name: String): Model.Type? {
     }
     var found: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? = null
     var index = 0
-    while index < owner.file.declarations.count() {
+    while index < owner.file.declarations.count {
         var declaration = owner.file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == name {
             found = declaration

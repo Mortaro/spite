@@ -32,15 +32,15 @@ func swap_in(path: String, address: Long): String {
     crash file_path
     var file = File(file_path)
     var bytes = file.read_as_buffer()
-    if not bytes {
+    if bytes.class != Buffer {
         return "the new code '{path}' cannot be read"
     }
     var loaded_at = bytes.read_long_little_endian_at(0)
     var size = bytes.read_integer_little_endian_at(8)
     var slot_count = bytes.read_integer_little_endian_at(12)
-    crash loaded_at
-    crash size
-    crash slot_count
+    crash loaded_at.class == Long
+    crash size.class == Integer
+    crash slot_count.class == Integer
     var end = address + size
     if loaded_at != address or end > room_end {
         return "the new code '{path}' was compiled for another place than the room kept for it"
@@ -55,7 +55,7 @@ func swap_in(path: String, address: Long): String {
     placed.write_buffer_at(0, bytes, 16, size)
     var imports_at = 16 + size + 16 * slot_count
     var resolved = _imports_answered(bytes, imports_at)
-    if not resolved.is_empty() {
+    if not resolved.is_empty {
         return resolved
     }
     _put_back_slots = List<Long>()
@@ -65,8 +65,8 @@ func swap_in(path: String, address: Long): String {
         var at = 16 + size + 16 * pair
         var slot = bytes.read_long_little_endian_at(at)
         var value = bytes.read_long_little_endian_at(at + 8)
-        crash slot
-        crash value
+        crash slot.class == Long
+        crash value.class == Long
         var running = _read_long(slot)
         _put_back_slots.append(slot)
         _put_back_values.append(running)
@@ -86,16 +86,16 @@ func _write_a_slot(slot: Long, value: Long) {
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#system-functions-a-reload-adds
 func _imports_answered(bytes: Buffer, start: Integer): String {
     var import_count = bytes.read_integer_little_endian_at(start)
-    crash import_count
+    crash import_count.class == Integer
     fallback import_count != 0
     var at = start + 4 + 8
     var library_length = bytes.read_integer_little_endian_at(at)
-    crash library_length
+    crash library_length.class == Integer
     at = at + 4 + library_length
     var name_length = bytes.read_integer_little_endian_at(at)
-    crash name_length
+    crash name_length.class == Integer
     var name = bytes.read_string_at(at + 4, name_length)
-    crash name
+    crash name.class == String
     return "the new code calls the system's '{name}', which the running program does not carry"
 }
 
@@ -106,7 +106,7 @@ func _memory_at(address: Long, size: Integer): Buffer {
     crash memory
     memory.size = size
     var placed: Buffer? = memory
-    crash placed
+    crash placed.class == Buffer
     return placed
 }
 

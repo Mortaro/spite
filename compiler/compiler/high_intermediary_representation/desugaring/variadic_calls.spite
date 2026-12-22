@@ -3,11 +3,10 @@ func plain_arguments(
     parameters: List<Model.ParameterModel>,
     written: List<Compiler.Expression>,
 ): List<Compiler.Expression> {
-    var last = parameters.last()
-    if not last or not last.is_variadic {
+    if not parameters.last or not parameters.last.is_variadic {
         return written
     }
-    var fixed_count = parameters.count() - 1
+    var fixed_count = parameters.count - 1
     return listed(written, fixed_count)
 }
 
@@ -16,18 +15,18 @@ func plain_value_arguments(signature: Model.Signature, written: List<Compiler.Ex
     if not signature.is_variadic {
         return written
     }
-    var fixed_count = signature.parameters.count() - 1
+    var fixed_count = signature.parameters.count - 1
     return listed(written, fixed_count)
 }
 
 func listed(written: List<Compiler.Expression>, fixed_count: Integer): List<Compiler.Expression> {
-    if written.count() < fixed_count {
+    if written.count < fixed_count {
         return written
     }
     var plain = List<Compiler.Expression>()
     var rest = List<Compiler.Expression>()
     var index = 0
-    while index < written.count() {
+    while index < written.count {
         var argument = written[index]
         if index < fixed_count {
             plain.append(argument)

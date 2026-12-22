@@ -34,7 +34,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     context = high.context
     program = high
     uses.read_the_program(high)
-    var proven_numbers = program.numbers_nothing_writes.keys()
+    var proven_numbers = program.numbers_nothing_writes.keys
     proven_numbers.each(crash_on_a_late_write)
     if not shrinks_every_class or not high.is_optimized() {
         var text_class = context.program.class_named("String")
@@ -58,13 +58,13 @@ func shrink_a_class(model: Model.ClassModel) {
     var found = uses.defaults[model.key]
     fallback found
     var spans = uses.spans_of(model, found.body)
-    fallback spans.count() == model.declared_attributes.count()
+    fallback spans.count == model.declared_attributes.count
     var kept = List<Compiler.Statement>()
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var span = spans[index]
-        crash span
+        crash span.class == List<Compiler.Statement>
         var key = uses.key_of(attribute)
         var leaves = false
         if program.absent_attributes.contains(key) {
@@ -103,7 +103,7 @@ func keeps(attribute: Model.AttributeModel): Boolean {
 
 func keep_the_span(kept: List<Compiler.Statement>, span: List<Compiler.Statement>) {
     var index = 0
-    while index < span.count() {
+    while index < span.count {
         var statement = span[index]
         kept.append(statement)
         index = index + 1
@@ -149,10 +149,9 @@ func is_unchanging(of_type: Model.Type): Boolean {
 
 func stand_in(model: Model.ClassModel, attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
     var key = uses.key_of(attribute)
-    var only = span.first()
-    crash only
-    var value = assigned_value(only)
-    var is_constant = span.count() == 1 and is_a_constant(value)
+    crash span.first
+    var value = assigned_value(span.first)
+    var is_constant = span.count == 1 and is_a_constant(value)
     if is_constant {
         crash value
         program.absent_attributes.append(key)
@@ -218,16 +217,15 @@ func rebuild(model: Model.ClassModel, attribute: Model.AttributeModel, span: Lis
     )
     model.declared_functions.append(made)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
-    var last_index = span.count() - 1
+    var last_index = span.count - 1
     var index = 0
     while index < last_index {
         var statement = span[index]
         body.statements.append(statement)
         index = index + 1
     }
-    var last = span.last()
-    crash last
-    var value = assigned_value(last)
+    crash span.last
+    var value = assigned_value(span.last)
     crash value
     var answered = HighIntermediaryRepresentation.Statements.Return(value, 0)
     body.statements.append(answered)
@@ -239,9 +237,9 @@ func rebuild(model: Model.ClassModel, attribute: Model.AttributeModel, span: Lis
 
 func is_pure(span: List<Compiler.Statement>): Boolean {
     span_locals = List<String>()
-    var last_index = span.count() - 1
+    var last_index = span.count - 1
     var index = 0
-    while index < span.count() {
+    while index < span.count {
         var statement = span[index]
         fallback is_a_pure_statement(statement, index == last_index)
         index = index + 1
@@ -315,7 +313,7 @@ func the_program_drops(): Boolean {
     }
     drops_known = true
     var index = 0
-    while index < program.built_functions.count() {
+    while index < program.built_functions.count {
         var function = program.built_functions[index]
         var declared = function.function
         if declared.name == "drop" and is_the_programs(declared.owner) {
@@ -335,10 +333,9 @@ func is_the_programs(owner: String): Boolean {
 }
 
 func holds_a_quiet_singleton(span: List<Compiler.Statement>): Boolean {
-    fallback span.count() == 1
-    var only = span.first()
-    crash only
-    var value = assigned_value(only)
+    fallback span.count == 1
+    crash span.first
+    var value = assigned_value(span.first)
     if value.class == HighIntermediaryRepresentation.Values.MakeObject {
         return is_a_quiet_singleton(value)
     }
@@ -346,7 +343,7 @@ func holds_a_quiet_singleton(span: List<Compiler.Statement>): Boolean {
 }
 
 func is_a_quiet_singleton(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
-    fallback made.arguments.is_empty() and made.value_type.kind == 'object'
+    fallback made.arguments.is_empty and made.value_type.kind == 'object'
     fallback not the_program_drops()
     var model = context.program.class_named(made.value_type.name)
     fallback model
@@ -359,7 +356,7 @@ func is_a_quiet_singleton(made: HighIntermediaryRepresentation.Values.MakeObject
     if quiet and made.constructor {
         quiet = makes_only_its_own(model.key, made.constructor.name)
     }
-    var last = quiet_on_the_way.count() - 1
+    var last = quiet_on_the_way.count - 1
     quiet_on_the_way.remove_at(last)
     span_locals = outer_locals
     if quiet and not program.quiet_singletons.contains(model.key) {
@@ -370,11 +367,11 @@ func is_a_quiet_singleton(made: HighIntermediaryRepresentation.Values.MakeObject
 
 func makes_only_its_own(owner: String, name: String): Boolean {
     var index = 0
-    while index < program.built_functions.count() {
+    while index < program.built_functions.count {
         var function = program.built_functions[index]
         var declared = function.function
         if declared.owner == owner and declared.name == name {
-            fallback declared.parameters.is_empty()
+            fallback declared.parameters.is_empty
             return function.body.statements.all(is_a_quiet_statement)
         }
         index = index + 1
@@ -419,15 +416,15 @@ func is_a_pure_argument(value: Compiler.Value): Boolean {
 func is_a_pure_owner(owner: String): Boolean {
     var simple = owner
     var opening = owner.index_of("<")
-    if opening and opening > 0 {
+    if opening.class == Integer and opening > 0 {
         var sliced_simple = owner.slice(0, opening)
-        crash sliced_simple
+        crash sliced_simple.class == String
         simple = sliced_simple
     }
     var bound = simple.index_of("_of_")
-    if bound and bound > 0 {
+    if bound.class == Integer and bound > 0 {
         var sliced_simple = simple.slice(0, bound)
-        crash sliced_simple
+        crash sliced_simple.class == String
         simple = sliced_simple
     }
     return pure_owners.contains(simple)

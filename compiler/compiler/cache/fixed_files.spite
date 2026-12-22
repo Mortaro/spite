@@ -7,7 +7,7 @@ var library = Mapping.LibraryFile()
 var nothing = "nothing"
 var found_nothing = false
 
-var _version = 1
+var _version = 2
 
 # contract.md#the-fixed-entry
 func fixed(
@@ -30,14 +30,14 @@ func fixed(
         var answers = questions.answers_now(record.questions)
         var answered_key = answered_key_of(early_key, record.questions, answers)
         var kept = cache.entry(answered_key)
-        if kept {
+        if kept.class == Buffer {
             found_nothing = true
             questions.mark_from_the_answers(tree, record.questions, answers)
             return fixing.fixed_with_the_tags(tree, class_name, symbols)
         }
     }
     var found = fixing.fixed_with_the_answers(tree, class_name, questions)
-    if is_its_parse and found.is_empty() {
+    if is_its_parse and found.is_empty {
         found_nothing = true
         keep_nothing_found(early_key, questions, record)
     }
@@ -64,14 +64,14 @@ func keep_the_formatted(
     var questions = Symbols.FileQuestions(symbols, tree.path)
     var fixing = Fixes.AbstractSyntaxTree.EveryFix()
     var found = fixing.fixed_with_the_answers(tree, class_name, questions)
-    fallback found.is_empty()
+    fallback found.is_empty
     keep_nothing_found(early_key, questions, record)
 }
 
 func keep_nothing_found(early_key: String, questions: Symbols.FileQuestions, record: Record?) {
     var asked = questions.asked
     var key = answered_key_of(early_key, asked.questions, asked.answers)
-    var bytes = nothing.to_buffer()
+    var bytes: Buffer = nothing
     cache.keep(key, bytes)
     fallback not record
     cache.keep_record(early_key, asked)

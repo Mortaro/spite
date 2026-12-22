@@ -53,6 +53,18 @@ func letter_for(grade: Integer): String {
 40 C
 ```
 
+### A condition is the cast to Boolean
+
+A value that is not a `Boolean` is a condition through its cast, `Boolean(from: value)`, the conversion every
+`if`, `while`, `fallback`, `crash`, `and`, `or` and `not` applies. The library writes the ones that can be false:
+anything empty (`func Boolean(from: Sized)`, [a conversion taking a type](classes_and_files.md#a-conversion-taking-a-type)),
+a number that is `0` and `null` (`Boolean(from: Null)`), so `if name` is false for `""`, `if items` for an empty
+list, a program's own collection with `is_empty` included, and `if count` for `0`. Any other class has no false value, so a `T?` of it is false only when it
+is null. A program gives a class of its own a false value by reopening `Boolean` in its own files
+(`spite/boolean.spite` holding `func Boolean(from: Inventory): Boolean`), and that reopening reaches only that
+program or package. The conversion only reads: one that waits, changes anything or reaches the system is an error.
+Presence alone, whatever the value, is [`value.class == Class`](#presence-is-asked-with-the-class).
+
 An `if` that only returns `null` from a function returning a `T?`, or only returns from one returning nothing, is
 a `fallback` spelled the long way, and the compiler rewrites it into that `fallback` with a `fixed:` line
 ([failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback)). In a function returning a number, a
@@ -136,15 +148,15 @@ func stamp_of(path: Path): String {
     var file = File(path)
     var modified = file.last_written()
     var size = file.byte_count()
-    if modified and size {
+    if modified and size.class == Long {
         return "{modified}-{size}"
     }
     return "missing"
 }
 ```
 
-Write `if modified and size`, not `if modified { if size { ... } }`. The error reads `this 'if' only contains
-another 'if' and neither has an 'else': write one condition, 'if modified and size'`. It is only refused when the outer
+Write `if modified and size.class == Long`, not `if modified { if size.class == Long { ... } }`. The error reads `this 'if' only
+contains another 'if' and neither has an 'else': write one condition, 'if modified and size.class == Long'`. It is only refused when the outer
 `if` holds nothing else and neither `if` has an `else` or an `else if`: an inner `if` beside other statements, or
 under an `else`, is fine.
 
@@ -173,7 +185,7 @@ counting, adding up or finding a member of each element) becomes that template, 
 (`this 'while' walked every element of 'items' only to add up 'price'; wrote 'var total = items.sum_price()'`); in a
 generic class or a walk, which are never rewritten, it is the error naming the template.
 The compiler only recognises the plain shape: `var index = 0` right before the loop, the condition
-`index < items.count()`, a last statement `index = index + 1`, and one statement in between that reads
+`index < items.count`, a last statement `index = index + 1`, and one statement in between that reads
 `items[index]` (directly, or through one `var item = items[index]` first). The index may be read nowhere else in the
 loop, and not after it. The one statement is a call of a member of the element (`item.restock()`), an `append` of the
 element or of a member to a list you declared just before, an `if` on a member or on a function that does the same
@@ -203,7 +215,7 @@ alone too: `(0..count - 1).each(show)` would hand `show` the number itself. To c
 ([Passing a function for each element](collections.md#passing-a-function-for-each-element)).
 
 When you do need to walk a list by hand (because the body needs more than one call, you walk two lists, or stop
-early), index it. The loop's condition `index < names.count()` proves `names[index]` inside the body, so the read needs no
+early), index it. The loop's condition `index < names.count` proves `names[index]` inside the body, so the read needs no
 narrowing:
 
 ```gdscript title=while_basics/while_basics.spite entry
@@ -212,7 +224,7 @@ var console = Console()
 func WhileBasics() {
     var names = ["alpha", "beta", "gamma"]
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var number = index + 1
         console.print("{number}. {name}")
@@ -238,7 +250,7 @@ var console = Console()
 func EarlyExit() {
     var words = ["alpha", "beta", "stop", "gamma"]
     var index = 0
-    while index < words.count() and words[index] != "stop" {
+    while index < words.count and words[index] != "stop" {
         console.print(words[index])
         index = index + 1
     }
@@ -537,7 +549,7 @@ generic $item_type
 var items = List<$item_type>()
 
 func held_count(): Integer {
-    return items.count()
+    return items.count
 }
 ```
 ```gdscript title=generic_class_test_doc/generic_class_test_doc.spite entry
@@ -555,8 +567,8 @@ func GenericClassTestDoc() {
     var holds_numbers = counted.class == Storage<Integer>
     console.print(holds_words, holds_numbers)
     if counted.class == Storage<String> {
-        var first = counted.items.first()
-        crash first
+        var first = counted.items.first
+        crash first.class == String
         console.print(first)
     }
 }
@@ -588,7 +600,7 @@ generic $wanted_type
 func first(items: List<CodegenClassTestDoc.Shown>): $wanted_type? {
     var index = 0
     var found: $wanted_type? = null
-    while index < items.count() {
+    while index < items.count {
         var item = items[index]
         if item.class == $wanted_type {
             found = item
@@ -600,7 +612,7 @@ func first(items: List<CodegenClassTestDoc.Shown>): $wanted_type? {
 ```
 ```gdscript title=codegen_class_test_doc/codegen_class_test_doc.spite entry
 type Shown {
-    to_debug: Function<String>
+    class: Class
 }
 
 var console = Console()
@@ -611,10 +623,10 @@ func CodegenClassTestDoc() {
     items.append(42)
     var find_text = Find<String>()
     var text = find_text.first(items)
-    crash text
+    crash text.class == String
     var find_number = Find<Integer>()
     var number = find_number.first(items)
-    crash number
+    crash number.class == Integer
     console.print(text, number + 1)
 }
 ```
@@ -678,16 +690,63 @@ func is_fish(creature: Creature): Boolean {
 A `_:` is refused anyway (above), but a switch shaped like this one never reaches that error: the fix removes the
 `_:` with the switch.
 
+## Presence is asked with the class
+
+Spite has no `is` operator (D5074): what a value is, is asked of its class, which is metaprogramming.
+`value.class == Class` is true when `value` holds a `Class` and false for another class or for `null`,
+`value.class != Class` is its opposite, and `value.class == Null` asks whether the value is missing. Asked of a value's own type
+it asks only whether the value is there: `count.class == Integer`, on an `Integer?`, is true for `0` too, and `if count`
+is not (`0` is false, [Conditions](#a-condition-is-the-cast-to-boolean)). The same holds for a `type` the value is
+held as: `value.class == Console.Shown`, on a `Console.Shown?`, asks presence, in every copy of a function, since whatever
+class a copy holds fits it, and the narrowed value keeps that class: an `Integer` stays an `Integer`. It narrows in
+an `if`, a `fallback`, a `crash` and a `while`, whether it asks a name, a member such as `names.first` or a keyed
+read such as `scores[name]`. It is the one way to ask for presence in generic code, where `$value_type` may be a
+`Boolean` or a number:
+
+```gdscript title=is_doc/is_doc.spite entry
+var console = Console()
+
+func IsDoc() {
+    var scores = {"ana": 0, "bo": 3}
+    show(scores, "ana")
+    show(scores, "cy")
+}
+
+func show(scores: Dictionary<String, Integer>, name: String) {
+    var found = scores[name]
+    if found.class == Integer {
+        console.print(name, "has", found)
+    }
+    if found.class == Null {
+        console.print(name, "has no points")
+    }
+}
+```
+```output
+ana has 0
+ana has no points
+cy has no points
+```
+
+Code written before conditions became casts (D5010) asked presence with a plain `if count`, so moving it keeps its
+meaning by writing `count.class == Integer` there. The compiler finds those conditions when it checks with the setting
+`SPITE_MIGRATE_PRESENCE` set: it builds each one as the presence test it was and prints
+`path:line: migrate presence: [count] is [Integer] (plain Class)`, and the compiler's
+[scripts/migrate_presence.py](https://github.com/mortaro/spite/blob/master/compiler/scripts/migrate_presence.py)
+rewrites each into `count.class == Integer` on its line. It runs once, on request: in new code `if count` is the cast.
+
 ## A value narrowed by a type it may fit
 
 A class is not a type, so a class is never compared with one: whether a value's class can be used where a `type` is
-wanted is asked, with `value.class.satisfies_type(Named)` ([reflection.md](reflection.md#whether-a-class-satisfies-a-type)),
-by the one rule for [what fits a type](values_and_types.md#what-fits-a-type). It is how a value held as one `type` or
-as a union is narrowed to another `type` it may fit: inside `if value.class.satisfies_type(Named) { }` the value reads
-as a `Named` (`value.name`), and the `else` narrows nothing. A union none of whose members fits the `type` is refused,
-since the answer could only be `false`: `'creature' is a 'Creature', which holds only Cat, Fish, and none of them fits
-the type 'Named', so it never fits it: ask for a type one of them fits`. Given a union, it asks whether the class is
-one of the union's members (`creature.class.satisfies_type(Furry)`), narrowing nothing.
+wanted is asked, with `value.class.satisfies_type(Named)`
+([reflection.md](reflection.md#whether-a-class-satisfies-a-type)), by the one rule for [what fits a
+type](values_and_types.md#what-fits-a-type). It is how a value held as one `type` or as a union is narrowed to
+another `type` it may fit: inside `if value.class.satisfies_type(Named) { }` the value reads as a `Named`
+(`value.name`), and the `else` narrows nothing. A value whose own class is known and fits keeps that class, as in a
+copy for `Integer`, where the value stays an `Integer`. A union none of whose members fits the `type` is refused,
+since the answer could only be `false`: `'creature' is a 'Creature', which holds only Cat, Fish, and none of them
+fits the type 'Named', so it never fits it: ask for a type one of them fits`. Given a union, it asks whether the
+class is one of the union's members (`creature.class.satisfies_type(Furry)`), narrowing nothing.
 
 Nothing is searched while running. A function taking the `type` is copied per argument type, so in each copy the
 class is known and the question folds to `true` or `false`, the dead branch removed, as for any class test in a copy;
@@ -738,7 +797,7 @@ func TypeTestDoc() {
     components.append(glow)
     components.append(plain)
     var index = 0
-    while index < components.count() {
+    while index < components.count {
         var component = components[index]
         var key = key_of(component)
         var shown = shown_of(component)
@@ -884,7 +943,7 @@ func ReturnedLocalNarrowing() {
 }
 
 func rounded(scaled: Float): Integer {
-    var whole: Integer = scaled.round()
+    var whole: Integer = scaled.rounded
     return whole
 }
 ```
@@ -892,7 +951,7 @@ func rounded(scaled: Float): Integer {
 this value is a Float, which may not fit in an Integer: write 'var converted: Integer? = value' on its own line
 ```
 
-Write `var whole: Integer? = scaled.round()`, then `crash whole` (or another way to narrow it), then `return whole`.
+Write `var whole: Integer? = scaled.rounded`, then `crash whole` (or another way to narrow it), then `return whole`.
 
 ---
 

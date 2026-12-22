@@ -179,7 +179,7 @@ var _fixed_literal_symbol_count = 288
 
 func compress(bytes: Buffer): Buffer {
     _source = bytes
-    _source_length = bytes.count()
+    _source_length = bytes.filled_bytes
     _head = _integers(_hash_size)
     _previous = _integers(_window)
     _literal_frequencies = _integers(_literal_room)
@@ -204,7 +204,7 @@ func compress(bytes: Buffer): Buffer {
     var position = 0
     while position < _source_length {
         position = _step(position)
-        if _symbols.count() >= _block_symbols {
+        if _symbols.count >= _block_symbols {
             _add_symbol(256, 0)
             _write_block(false)
             _start_block()
@@ -223,7 +223,7 @@ func compress(bytes: Buffer): Buffer {
 
 func decompress(bytes: Buffer): Buffer? {
     _input = bytes
-    _input_length = bytes.count()
+    _input_length = bytes.filled_bytes
     _position = 0
     _bit_buffer = 0
     _bit_count = 0
@@ -254,7 +254,7 @@ func _integers(count: Integer): Buffer {
 
 func _get(room: Buffer, index: Integer): Integer {
     var held = room.read_integer_little_endian_at(index * 4)
-    crash held
+    crash held.class == Integer
     return held
 }
 
@@ -264,19 +264,19 @@ func _put(room: Buffer, index: Integer, value: Integer) {
 
 func _get_long(room: Buffer, index: Integer): Long {
     var held = room.read_long_little_endian_at(index * 8)
-    crash held
+    crash held.class == Long
     return held
 }
 
 func _byte_of(room: Buffer, index: Integer): Integer {
     var held = room[index]
-    crash held
+    crash held.class == Byte
     return held
 }
 
 func _entry(table: List<Integer>, index: Integer): Integer {
     var held = table[index]
-    crash held
+    crash held.class == Integer
     return held
 }
 
@@ -398,7 +398,7 @@ func _add_match(match_length: Integer, distance: Integer) {
 func _code_for(bases: List<Integer>, value: Integer): Integer {
     var code = 0
     var next = 1
-    var total = bases.count()
+    var total = bases.count
     var searching = true
     while searching and next < total {
         var base = _entry(bases, next)
@@ -432,7 +432,7 @@ func _write_block(last: Boolean) {
 }
 
 func _write_symbols() {
-    var total = _symbols.count()
+    var total = _symbols.count
     var index = 0
     while index < total {
         var symbol = _entry(_symbols, index)
@@ -574,7 +574,7 @@ func _build_code(frequencies: Buffer, symbol_count: Integer, limit: Integer, len
         }
         index = index + 1
     }
-    var used_count = used.count()
+    var used_count = used.count
     if used_count == 1 {
         var only = _entry(used, 0)
         _put(lengths, only, 1)
@@ -590,7 +590,7 @@ func _build_code(frequencies: Buffer, symbol_count: Integer, limit: Integer, len
 }
 
 func _tree_lengths(frequencies: Buffer, used: List<Integer>, limit: Integer, lengths: Buffer) {
-    var leaves = used.count()
+    var leaves = used.count
     var nodes = leaves * 2
     var weights = Buffer(nodes * 8)
     var filled = 0
@@ -669,7 +669,7 @@ func _fit_kraft(used: List<Integer>, limit: Integer, lengths: Buffer) {
     var one: Long = 1
     var capacity = one.shifted_left(limit)
     var kraft: Long = 0
-    var leaves = used.count()
+    var leaves = used.count
     var leaf = 0
     while leaf < leaves {
         var symbol = _entry(used, leaf)
@@ -820,7 +820,7 @@ func _read_bits(bits: Integer): Integer {
     var mask = one.shifted_left(bits) - 1
     var masked = _bit_buffer.bits_and(mask)
     var value: Integer? = masked
-    crash value
+    crash value.class == Integer
     _bit_buffer = _bit_buffer.shifted_right(bits)
     _bit_count = _bit_count - bits
     return value
@@ -830,7 +830,7 @@ func _decode_symbol(table: Buffer, mask: Long): Integer {
     _refill()
     var wide_index = _bit_buffer.bits_and(mask)
     var index: Integer? = wide_index
-    crash index
+    crash index.class == Integer
     var entry = _get(table, index)
     var bits = entry.bits_and(15)
     if bits == 0 {
@@ -899,7 +899,7 @@ func _decode_symbols() {
         fallback not _failed
         if symbol < 256 {
             var literal: Byte? = symbol
-            crash literal
+            crash literal.class == Byte
             _result.append(literal)
         } else if symbol > 256 {
             _copy_match(symbol)
@@ -924,7 +924,7 @@ func _copy_match(symbol: Integer) {
     var distance_base = _entry(_distance_bases, distance_symbol)
     var distance_more = _read_bits(distance_bits)
     var distance = distance_base + distance_more
-    var at = _result.count()
+    var at = _result.filled_bytes
     _fail_when(distance > at)
     fallback not _failed
     var from = at - distance
@@ -932,7 +932,7 @@ func _copy_match(symbol: Integer) {
     while copied < match_length {
         var value = _byte_of(_result, from + copied)
         var held: Byte? = value
-        crash held
+        crash held.class == Byte
         _result.append(held)
         copied = copied + 1
     }

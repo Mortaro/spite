@@ -1,94 +1,25 @@
 generic $value_type
 
-var path = ""
-var keys = Dictionary<Spite.AttributeDeclaration, String>()
+var _members = Dictionary<String, Json>()
 
-var _members: List<String>? = null
-
-func write(value: $value_type?): String {
-    if $value_type == Boolean {
-        return written_boolean(value)
-    } else if $value_type == Null {
-        return written_present(value)
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-converts-to-json
+func write(value: $value_type?): Json {
+    if $value_type == Null {
+        return _written_present(value)
     }
-    if value {
+    if value.class == $value_type {
         return _written(value)
     }
-    return "null"
+    return Json()
 }
 
-func written_boolean(value: $value_type?): String {
-    if value == true {
-        return "true"
-    }
-    if value == false {
-        return "false"
-    }
-    return "null"
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/json.md#infinity-and-not-a-number
-func written_decimal(shown: $value_type): String {
-    crash shown - shown == 0
-    return shown.to_json()
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/json.md#infinity-and-not-a-number
-func written_list(shown: $value_type): String {
-    var element_json = JsonWriter<$value_type.element_type>()
-    var elements = List<String>()
-    var count = shown.count()
-    var index = 0
-    while index < count {
-        element_json.path = "{path}[{index}]"
-        var element = shown[index]
-        var element_text = element_json.write(element)
-        elements.append(element_text)
-        index = index + 1
-    }
-    var joined_elements = elements.join(",")
-    return "[{joined_elements}]"
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/json.md#infinity-and-not-a-number
-func written_dictionary(shown: $value_type): String {
-    var entry_json = JsonWriter<$value_type.value_type>()
-    var key_json = JsonWriter<$value_type.key_type>()
-    var held_keys = shown.keys()
-    var held_values = shown.values()
-    var entries = List<String>()
-    var count = held_keys.count()
-    var index = 0
-    while index < count {
-        var key = held_keys[index]
-        crash key
-        var quoted_key = key_json.key_text(key)
-        entry_json.path = "{path}[{quoted_key}]"
-        var entry = held_values[index]
-        crash entry
-        var entry_text = entry_json.write(entry)
-        entries.append("{quoted_key}:{entry_text}")
-        index = index + 1
-    }
-    var joined_entries = entries.join(",")
-    return "\{{joined_entries}}"
-}
-
-func key_text(key: $value_type): String {
-    if $value_type == String {
-        return key.to_json()
-    }
-    return "\"{key}\""
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/json.md#every-type-answers-to_json
-func written_object(shown: $value_type): String {
-    var members = List<String>()
-    _members = members
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-converts-to-json
+func object_json(shown: $value_type): Json {
+    _members = Dictionary<String, Json>()
     write_attributes(shown)
-    _members = null
-    var joined_members = members.join(",")
-    return "\{{joined_members}}"
+    var made = Json()
+    made.value = _members
+    return made
 }
 
 func write_attribute(attribute: Spite.AttributeDeclaration, shown: $value_type) {
@@ -96,36 +27,70 @@ func write_attribute(attribute: Spite.AttributeDeclaration, shown: $value_type) 
     fallback not name.starts_with("_")
     fallback not attribute.class.is_singleton
     var attribute_json = JsonWriter<attribute.class>()
-    var class_name = $value_type.name
-    attribute_json.path = "{class_name}.{name}"
-    var attribute_text = attribute_json.write(shown.attributes[attribute].value)
-    var given = keys[attribute]
-    var key = "\"{name}\""
-    if given and not keys.is_empty() {
-        key = given.to_json()
-    }
-    var member = "{key}:{attribute_text}"
-    crash _members
-    _members.append(member)
+    var member = attribute_json.write(shown.attributes[attribute].value)
+    _members[name] = member
 }
 
-func written_present(value: $value_type?): String {
+func _written_present(value: $value_type?): Json {
     var inner = JsonWriter<$value_type.value_type>()
-    inner.path = path
     return inner.write(value)
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/json.md#every-type-answers-to_json
-func _written(shown: $value_type): String {
-    if $value_type == Float or $value_type == Double {
-        return written_decimal(shown)
+func _written(shown: $value_type): Json {
+    var made = Json()
+    if $value_type == Json {
+        return shown
+    } else if $value_type == Double or $value_type == String or $value_type == Boolean {
+        made.value = shown
+    } else if $value_type == Float or $value_type == Integer or $value_type == Long or $value_type == Short {
+        var number: Double = shown
+        made.value = number
+    } else if $value_type == Tiny or $value_type == Byte or $value_type == UnsignedShort {
+        var small: Double = shown
+        made.value = small
+    } else if $value_type == UnsignedInteger or $value_type == UnsignedLong {
+        var unsigned: Double = shown
+        made.value = unsigned
     } else if $value_type == List {
-        return written_list(shown)
+        made.value = _written_items(shown)
     } else if $value_type == Dictionary {
-        return written_dictionary(shown)
+        made.value = _written_entries(shown)
+    } else if $value_type == Enum {
+        var name: String = shown
+        made.value = name
+    } else {
+        var converted: Json? = shown
+        crash converted.class == Json
+        return converted
     }
-    if $value_type == Enum or keys.is_empty() {
-        return shown.to_json()
+    return made
+}
+
+func _written_items(shown: $value_type): List<Json> {
+    var element_json = JsonWriter<$value_type.element_type>()
+    var items = List<Json>()
+    var index = 0
+    while index < shown.count {
+        var element = shown[index]
+        var item = element_json.write(element)
+        items.append(item)
+        index = index + 1
     }
-    return written_object(shown)
+    return items
+}
+
+func _written_entries(shown: $value_type): Dictionary<String, Json> {
+    var entry_json = JsonWriter<$value_type.value_type>()
+    var held_keys = shown.keys
+    var held_values = shown.values
+    var entries = Dictionary<String, Json>()
+    var index = 0
+    while index < held_keys.count and index < held_values.count {
+        var key = held_keys[index]
+        var entry = held_values[index]
+        var key_text: String = key
+        entries[key_text] = entry_json.write(entry)
+        index = index + 1
+    }
+    return entries
 }

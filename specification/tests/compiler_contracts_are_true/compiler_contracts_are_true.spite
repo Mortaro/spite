@@ -35,17 +35,17 @@ func declared_flags(): List<String> {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    crash text
+    crash text.class == String
     var lines = text.split("\n")
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("var ") {
-            var line_length = line.length()
+            var line_length = line.length
             var rest = line.slice(4, line_length)
-            crash rest
+            crash rest.class == String
             var parts = rest.split(" ")
-            var name = parts.first()
+            var name = parts.first
             crash name
             flags.append(name)
         }
@@ -76,9 +76,9 @@ func judge_the_contracts_under(folder_path: String, below_the_root: String, flag
     crash written_path
     var folder = Directory(written_path)
     var entries = folder.entries()
-    crash entries
+    crash entries.class == List<Entry>
     var index = 0
-    while index < entries.count() {
+    while index < entries.count {
         var entry = entries[index]
         switch entry {
             Directory: judge_a_folder(entry, below_the_root, flags)
@@ -98,14 +98,14 @@ func judge_a_folder(folder: Directory, below_the_root: String, flags: List<Strin
 func judge_a_file(file: File, below_the_root: String, flags: List<String>) {
     fallback file.file_name == "contract.md"
     var text = file.read_as_string()
-    crash text
+    crash text.class == String
     var lines = text.split("\n")
-    var below_length = below_the_root.length()
+    var below_length = below_the_root.length
     var last_before_the_slash = below_length - 1
     var folder = below_the_root.slice(0, last_before_the_slash)
-    crash folder
+    crash folder.class == String
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         judge_a_line(folder, line, flags)
         index = index + 1
@@ -115,7 +115,7 @@ func judge_a_file(file: File, below_the_root: String, flags: List<String>) {
 func judge_a_line(stage: String, line: String, flags: List<String>) {
     var parts = line.split("`")
     var index = 1
-    while index < parts.count() {
+    while index < parts.count {
         var named = parts[index]
         judge_a_name(stage, named, flags)
         index = index + 2
@@ -130,7 +130,7 @@ func judge_a_name(stage: String, named: String, flags: List<String>) {
         judge_a_flag(stage, named, flags)
         return
     }
-    var path = named.split("#").first()
+    var path = named.split("#").first
     crash path
     var is_a_file = ends_a_file(path)
     if is_a_file and not exists_beside(stage, path) {
@@ -145,10 +145,10 @@ func judge_a_name(stage: String, named: String, flags: List<String>) {
 }
 
 func judge_a_flag(stage: String, named: String, flags: List<String>) {
-    var named_length = named.length()
+    var named_length = named.length
     var written = named.slice(2, named_length)
-    crash written
-    var word = written.split("=").first()
+    crash written.class == String
+    var word = written.split("=").first
     crash word
     var name = word.replace("-", "_")
     if not flags.contains(name) {
@@ -159,7 +159,7 @@ func judge_a_flag(stage: String, named: String, flags: List<String>) {
 
 func ends_a_file(path: String): Boolean {
     var index = 0
-    while index < file_endings.count() {
+    while index < file_endings.count {
         var ending = file_endings[index]
         if path.ends_with(ending) {
             return true
@@ -186,14 +186,14 @@ func exists_beside(stage: String, path: String): Boolean {
     crash folder_in_the_stage_path
     var folder_in_the_stage = Directory(folder_in_the_stage_path)
     var entries_in_the_stage = folder_in_the_stage.entries()
-    if entries_in_the_stage {
+    if entries_in_the_stage.class == List<Entry> {
         return true
     }
     var folder_in_the_compiler_path: Path? = "{root}/{path}"
     crash folder_in_the_compiler_path
     var folder_in_the_compiler = Directory(folder_in_the_compiler_path)
     var entries_in_the_compiler = folder_in_the_compiler.entries()
-    if entries_in_the_compiler {
+    if entries_in_the_compiler.class == List<Entry> {
         return true
     }
     return exists_in_the_repository(path)
@@ -209,7 +209,7 @@ func exists_in_the_repository(path: String): Boolean {
     }
     var folder = Directory(file_path)
     var entries = folder.entries()
-    if entries {
+    if entries.class == List<Entry> {
         return true
     }
     return false

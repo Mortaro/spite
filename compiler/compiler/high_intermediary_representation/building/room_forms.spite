@@ -14,9 +14,17 @@ func RoomForms(starting_context: Context, starting_values: Values) {
 
 func is_a_buffer(model: Model.ClassModel): Boolean {
     fallback model.key == "Buffer"
-    fallback model.attribute_named("item_count")
-    fallback model.attribute_named("_capacity")
+    fallback model.attribute_named("filled_bytes")
+    fallback model.attribute_named("reserved_bytes")
     return true
+}
+
+# ../../../documentation/optimizations.md#a-buffer-grows-where-its-count-does
+func room_name_of(owner: Model.ClassModel): String {
+    if is_a_buffer(owner) {
+        return "reserved_bytes"
+    }
+    return "_capacity"
 }
 
 func is_a_list(model: Model.ClassModel): Boolean {
@@ -30,7 +38,7 @@ func is_a_list(model: Model.ClassModel): Boolean {
 func holds_room(attribute: Model.AttributeModel): Boolean {
     var owner = context.program.class_named(attribute.owner)
     fallback owner
-    fallback attribute.name == "item_count" or attribute.name == "_capacity"
+    fallback attribute.name == "filled_bytes" or attribute.name == "reserved_bytes"
     return is_a_buffer(owner)
 }
 
@@ -91,7 +99,7 @@ func room_for(
     crash owner
     var arguments = List<Compiler.Value>()
     arguments.append(count)
-    if attribute.name == "_capacity" {
+    if attribute.name == "reserved_bytes" {
         var resizing = resize_room_of(owner)
         var resized = HighIntermediaryRepresentation.Values.Call(resizing, object, arguments, "", "")
         return HighIntermediaryRepresentation.Statements.Evaluate(resized, 0)
@@ -145,7 +153,8 @@ func reserve_of(owner: Model.ClassModel): Model.FunctionModel {
     var growing = grown_room(owner)
     var own_type = owner.type_of_an_instance()
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
-    var capacity = owner.attribute_named("_capacity")
+    var room_name = room_name_of(owner)
+    var capacity = owner.attribute_named(room_name)
     crash capacity
     place_at(made, capacity)
     var boolean = context.boolean()
@@ -167,7 +176,8 @@ func reserve_of(owner: Model.ClassModel): Model.FunctionModel {
 func grown_room(owner: Model.ClassModel): HighIntermediaryRepresentation.Statements.Block {
     var integer = context.scalar_type("Integer")
     var own_type = owner.type_of_an_instance()
-    var capacity = owner.attribute_named("_capacity")
+    var room_name = room_name_of(owner)
+    var capacity = owner.attribute_named(room_name)
     crash capacity
     var block = HighIntermediaryRepresentation.Statements.Block(0)
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
@@ -325,7 +335,7 @@ func place_the_lines(block: HighIntermediaryRepresentation.Statements.Block?, li
     fallback block
     block.line = line
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         place_a_line(statement, line)
         index = index + 1

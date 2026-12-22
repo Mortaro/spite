@@ -20,7 +20,7 @@ func reasons(): List<String> {
         found.append("each round does more than run the pass")
     }
     var group = PassGroup(high, shape.owner_key, shape.pass_key)
-    if not group.other_objects.is_empty() {
+    if not group.other_objects.is_empty {
         var other = group.other_objects[0]
         found.append("a pass calls `{other}` on another object of its class")
     }
@@ -34,10 +34,10 @@ func reasons(): List<String> {
     var uses = StateUses(group, shape, scratch, drained)
     uses.study(written)
     relations = uses.relations
-    takes_a_fallback = not uses.reason_ring.is_empty()
+    takes_a_fallback = not uses.reason_ring.is_empty
     add_a_reason(found, "1", uses.reason_one)
     var reason_two = drain_reason
-    if reason_two.is_empty() {
+    if reason_two.is_empty {
         reason_two = uses.reason_two
     }
     add_a_reason(found, "2", reason_two)
@@ -48,17 +48,17 @@ func reasons(): List<String> {
 }
 
 func add_a_reason(found: List<String>, number: String, reason: String) {
-    fallback not reason.is_empty()
+    fallback not reason.is_empty
     found.append("({number}) {reason}")
 }
 
 func written_attributes(group: PassGroup, facts: HighIntermediaryRepresentation.Building.Facts): List<String> {
     var found = List<String>()
     var index = 0
-    while index < group.keys.count() {
+    while index < group.keys.count {
         var key = group.keys[index]
         var slots = facts.attribute_writes[key]
-        if slots {
+        if slots.class == List<String> {
             add_the_attributes(found, slots, facts.attribute_slots)
         }
         index = index + 1
@@ -72,7 +72,7 @@ func add_the_attributes(
     attribute_slots: HighIntermediaryRepresentation.Building.AttributeSlots,
 ) {
     var index = 0
-    while index < slots.count() {
+    while index < slots.count {
         var slot = slots[index]
         var owner = attribute_slots.owner_of(slot)
         var name = attribute_slots.name_of(slot)
@@ -86,19 +86,19 @@ func add_the_attributes(
 func find_the_drain(group: PassGroup, facts: HighIntermediaryRepresentation.Building.Facts) {
     drain_reason = "no loop before it runs the pass for every item it adds to `{shape.list_name}`"
     var index = shape.place - 2
-    while index >= 0 and drained.is_empty() {
+    while index >= 0 and drained.is_empty {
         var statement = shape.block.statements[index]
         crash statement
         if statement.class == HighIntermediaryRepresentation.Statements.While {
             drained = drained_by(statement)
         }
-        fallback not drained.is_empty() or is_quiet(group, statement)
+        fallback not drained.is_empty or is_quiet(group, statement)
         index = index - 1
     }
-    fallback not drained.is_empty()
+    fallback not drained.is_empty
     drain_reason = ""
     var other = changes_the_list_elsewhere(facts)
-    if not other.is_empty() {
+    if not other.is_empty {
         drain_reason = "`{other}` changes `{shape.list_name}` outside the loop that runs the pass for each item it adds"
     }
 }
@@ -107,9 +107,9 @@ func drained_by(loop: HighIntermediaryRepresentation.Statements.While): String {
     fallback loop.condition
     fallback loop.condition.class == HighIntermediaryRepresentation.Values.Negation
     fallback loop.condition.negated
-    fallback loop.condition.negated.class == HighIntermediaryRepresentation.Values.Call and loop.condition.negated.function.name == "is_empty"
+    fallback loop.condition.negated.class == HighIntermediaryRepresentation.Values.Call and loop.condition.negated.function.name == "get_is_empty"
     var waiting = own_attribute(loop.condition.negated.receiver)
-    fallback not waiting.is_empty()
+    fallback not waiting.is_empty
     var statements = walk.statements_in(loop.body)
     fallback statements.any(runs_each_new_item)
     return waiting
@@ -126,7 +126,7 @@ func runs_each_new_item(statement: Compiler.Statement): Boolean {
     crash item
     fallback item.class == HighIntermediaryRepresentation.Values.LocalRead
     var statements = statement.then_branch.statements
-    fallback statements.count() == 2
+    fallback statements.count == 2
     var first = statements[0]
     var second = statements[1]
     return appends_to_the_list(first, item.name) and calls_the_pass(second, item.name)
@@ -150,7 +150,7 @@ func calls_the_pass(statement: Compiler.Statement, item: String): Boolean {
 }
 
 func passes_only(arguments: List<Compiler.Value>, item: String): Boolean {
-    fallback arguments.count() == 1
+    fallback arguments.count == 1
     var argument = arguments[0]
     fallback argument.class == HighIntermediaryRepresentation.Values.LocalRead
     return argument.name == item
@@ -162,12 +162,12 @@ func is_quiet(group: PassGroup, statement: Compiler.Statement): Boolean {
     walk.add_inner_statements(inner, statement)
     var owner_prefix = "{shape.owner_key}."
     var index = 0
-    while index < inner.count() {
+    while index < inner.count {
         var held = inner[index]
         fallback held.class != HighIntermediaryRepresentation.Statements.Assign.Attribute
         var values = walk.values_of(held)
         var place = 0
-        while place < values.count() {
+        while place < values.count {
             var value = values[place]
             var reached = group.reached_key(value)
             fallback not reached.starts_with(owner_prefix)
@@ -180,7 +180,7 @@ func is_quiet(group: PassGroup, statement: Compiler.Statement): Boolean {
 
 func changes_the_list_elsewhere(facts: HighIntermediaryRepresentation.Building.Facts): String {
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var built = high.built_functions[index]
         if changes_in(facts, built) {
             return built.function.key()
@@ -197,14 +197,14 @@ func changes_in(
     var changes = 0
     var statements = walk.statements_in(built.body)
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         if replaces_the_list(statement) and built.function.name != "_attribute_defaults" {
             return true
         }
         var values = walk.values_of(statement)
         var place = 0
-        while place < values.count() {
+        while place < values.count {
             var value = values[place]
             if changes_the_list(facts, value) {
                 changes = changes + 1

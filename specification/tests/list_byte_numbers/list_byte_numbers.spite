@@ -29,7 +29,7 @@ func ListByteNumbers() {
     bytes.append_float_little_endian(float)
     var double: Double = -0.25
     bytes.append_double_little_endian(double)
-    var counted = bytes.count()
+    var counted = bytes.filled_bytes
     console.print("appended", counted, "bytes")
     show_numbers(bytes)
     var big = Buffer()
@@ -37,33 +37,33 @@ func ListByteNumbers() {
     big.append_integer_big_endian(_sample_integer)
     big.append_float_big_endian(1.5)
     var big_short = big.read_unsigned_short_big_endian_at(0)
-    crash big_short
+    crash big_short.class == UnsignedShort
     var big_integer = big.read_integer_big_endian_at(2)
-    crash big_integer
+    crash big_integer.class == Integer
     var big_float = big.read_float_big_endian_at(6)
-    crash big_float
+    crash big_float.class == Float
     console.print("big-endian:", big_short, big_integer, big_float)
     var wrong_order = big.read_integer_little_endian_at(2)
-    crash wrong_order
+    crash wrong_order.class == Integer
     console.print("big-endian bytes read little-endian:", wrong_order)
     bytes.write_integer_little_endian_at(1, _sample_integer)
     var rewritten = bytes.read_integer_little_endian_at(1)
-    crash rewritten
+    crash rewritten.class == Integer
     console.print("written in place:", rewritten)
     var past_end = bytes.read_long_little_endian_at(counted - 4)
     var below = bytes.read_short_little_endian_at(-1)
     var missed = 0
-    if not past_end {
+    if past_end.class != Long {
         missed = missed + 1
     }
-    if not below {
+    if below.class != Short {
         missed = missed + 1
     }
     console.print("a read past the end and one below 0 are null:", missed == 2)
     var copied = Buffer()
     copied.append_buffer(bytes, 3, 4)
     var copied_number = copied.read_integer_little_endian_at(0)
-    crash copied_number
+    crash copied_number.class == Integer
     console.print("a run copied out:", copied_number)
     var header = Buffer()
     header.append_integer_little_endian(1)
@@ -100,14 +100,14 @@ func show_numbers(bytes: Buffer) {
     var unsigned_long = bytes.read_unsigned_long_little_endian_at(25)
     var float = bytes.read_float_little_endian_at(33)
     var double = bytes.read_double_little_endian_at(37)
-    crash tiny and short and unsigned_short and integer and swapped
-    crash unsigned_integer and long and unsigned_long and float and double
+    crash tiny.class == Tiny and short.class == Short and unsigned_short.class == UnsignedShort and integer.class == Integer and swapped.class == Integer
+    crash unsigned_integer.class == UnsignedInteger and long.class == Long and unsigned_long.class == UnsignedLong and float.class == Float and double.class == Double
     console.print(tiny, short, unsigned_short, integer, swapped, unsigned_integer)
     console.print(long, unsigned_long, float, double)
 }
 
 func sum_header(header: Buffer, body: Integer): Integer {
-    crash body >= 0 and body + 10 <= header.count()
+    crash body >= 0 and body + 10 <= header.filled_bytes
     var first = header.read_integer_little_endian_at(body)
     var second = header.read_integer_little_endian_at(body + 4)
     var third = header.read_short_little_endian_at(body + 8)
@@ -115,14 +115,14 @@ func sum_header(header: Buffer, body: Integer): Integer {
 }
 
 func image_total(image: Buffer, height: Integer, stride: Integer): Integer {
-    crash height * stride <= image.count()
+    crash height * stride <= image.filled_bytes
     var total = 0
     var row = 0
     while row < height {
         var column = 0
         while column < stride {
             var pixel = image[row * stride + column]
-            crash pixel
+            crash pixel.class == Byte
             total = total + pixel
             column = column + 1
         }
@@ -134,7 +134,7 @@ func image_total(image: Buffer, height: Integer, stride: Integer): Integer {
 func walk_records(bytes: Buffer): Long {
     var total: Long = 0
     var position = 0
-    while position + 3 < bytes.count() {
+    while position + 3 < bytes.filled_bytes {
         var whole = bytes.read_integer_little_endian_at(position)
         total = total + whole
         position = position + 4
@@ -145,13 +145,13 @@ func walk_records(bytes: Buffer): Long {
 func read_records(message: Buffer): Integer {
     var position = 0
     var count = message.read_unsigned_short_little_endian_at(position)
-    crash count
+    crash count.class == UnsignedShort
     position = position + 2
     var whole: Integer = count
     var first = message.read_integer_little_endian_at(position)
-    crash first
+    crash first.class == Integer
     position = position + 4
     var second = message.read_integer_little_endian_at(position)
-    crash second
+    crash second.class == Integer
     return whole + first + second
 }

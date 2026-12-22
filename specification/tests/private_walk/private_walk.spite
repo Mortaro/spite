@@ -9,16 +9,22 @@ func PrivateWalk() {
     console.print("charge after doubling:", charge)
     reset_attributes(gadget)
     show_attributes(gadget)
-    var shown = gadget.to_debug()
+    var shown_description = Console.Description()
+    var shown = shown_description.of(gadget)
     console.print(shown)
-    var written = JsonWriter<Gadget>().write(gadget)
+    var written_json: Json = gadget
+    var written = written_json.text
     console.print(written)
-    var read = JsonReader<Gadget>().read("\{\"power\":4,\"_charge\":9}")
+    var read: Gadget? = null
+    var read_json = Json().parse("\{\"power\":4,\"_charge\":9}")
+    if read_json.class == Json {
+        read = read_json
+    }
     crash read
     var read_charge = read.charge()
     console.print("read", read.power, read_charge)
-    var bytes = BinaryWriter<Gadget>().write(gadget)
-    var back = BinaryReader<Gadget>().read(bytes)
+    var bytes: Buffer = gadget
+    var back: Gadget? = bytes
     crash back
     var back_charge = back.charge()
     var back_pet = back.has_pet()

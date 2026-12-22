@@ -20,9 +20,9 @@ func HotReloadWaitingKeptBuildNeedsItsServer() {
     copy_a_text("greeter.txt", "{child}/greeter.spite")
     write_a_text("{outside}/typed.txt", "greet(1)\n")
     var here = program.working_directory()
-    crash here
+    crash here.class == String
     var named = program.environment("SPITE_COMPILER")
-    crash named
+    crash named.class == String
     compiler = named
     library = "{here}/../standard_library"
     remove_a_file("{built}/{executable_name()}")
@@ -40,7 +40,7 @@ func HotReloadWaitingKeptBuildNeedsItsServer() {
     var first = server_id()
     var first_port = server_port()
     stop_the_compile_server(first)
-    var stopped = not first.is_empty() and stops_listening(first_port)
+    var stopped = not first.is_empty and stops_listening(first_port)
     remove_a_file("{built}/greeter.compile_server")
     console.print("the resting server is stopped: {stopped}")
     run_once("with no server")
@@ -71,11 +71,11 @@ func run_once(step: String) {
     running.working_directory = child_path
     running.with_errors = true
     var code = running.run()
-    crash code
+    crash code.class == Integer
     var printed = running.read_output_as_string()
-    crash printed
+    crash printed.class == String
     var greeted = printed.contains("greeted")
-    var said = read_a_text("{built}/greeter.build_kept").trim()
+    var said = read_a_text("{built}/greeter.build_kept").trimmed
     var forward = said.replace("\\", "/")
     var hidden = with_folders_hidden(forward)
     console.print("{step} greeted: {greeted}")
@@ -88,25 +88,25 @@ func server_told(): List<String> {
     var port_file = File(port_path)
     fallback port_file.exists()
     var told = port_file.read_as_string()
-    fallback told
-    var parts = told.trim().split(" ")
-    fallback parts.count() == 2
+    fallback told.class == String
+    var parts = told.trimmed.split(" ")
+    fallback parts.count == 2
     return parts
 }
 
 func server_id(): String {
     var parts = server_told()
-    var id = parts.last()
+    var id = parts.last
     fallback id
     return id
 }
 
 func server_port(): Integer {
     var parts = server_told()
-    var port_text = parts.first()
+    var port_text = parts.first
     fallback port_text
     var port: Integer? = port_text
-    fallback port
+    fallback port.class == Integer
     return port
 }
 
@@ -127,7 +127,7 @@ func stops_listening(port: Integer): Boolean {
 }
 
 func stop_the_compile_server(id: String) {
-    fallback not id.is_empty()
+    fallback not id.is_empty
     write_a_text("{built}/greeter.compile_server_stop_{id}", id)
     var port = server_port()
     fallback port > 0 and server_id() == id
@@ -148,7 +148,7 @@ func with_its_folder_hidden(word: String): String {
         return word
     }
     var parts = word.split("/")
-    var name = parts.last()
+    var name = parts.last
     crash name
     return "<folder>/{name}"
 }
@@ -158,7 +158,7 @@ func is_absolute(word: String): Boolean {
         return true
     }
     var drive = word.index_of(":/")
-    fallback drive
+    fallback drive.class == Integer
     return drive == 1
 }
 
@@ -172,7 +172,7 @@ func read_a_text(path: String): String {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    crash text
+    crash text.class == String
     return text
 }
 

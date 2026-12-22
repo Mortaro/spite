@@ -28,7 +28,7 @@ func of(name: String): Scalar? {
     }
     fallback not not_numbers.contains(name)
     var files = map.classes_by_namespace[name]
-    fallback files
+    fallback files.class == List<Compiler.Mapping.ClassFile>
     read_the_class(name, files)
     return known[name]
 }
@@ -43,7 +43,7 @@ func is_a_scalar(name: String): Boolean {
 
 func read_the_class(name: String, files: List<Mapping.ClassFile>) {
     var index = 0
-    while index < files.count() {
+    while index < files.count {
         var class_file = files[index]
         if library.holds_the_class(class_file) {
             read_a_file(name, class_file)
@@ -60,13 +60,13 @@ func read_a_file(name: String, class_file: Mapping.ClassFile) {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    fallback text and text.contains("func set_this(")
+    fallback text.class == String and text.contains("func set_this(")
     var parsing = AbstractSyntaxTree(class_file.path, class_file.namespace, text)
     var tree = file_reading.tree_of(parsing, true)
     declared_attributes = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
     has_arithmetic = false
     var index = 0
-    while index < tree.declarations.count() {
+    while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
             declared_attributes.append(declaration)
@@ -74,7 +74,7 @@ func read_a_file(name: String, class_file: Mapping.ClassFile) {
         index = index + 1
     }
     index = 0
-    while index < tree.declarations.count() {
+    while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
             read_a_function(name, declaration)
@@ -104,7 +104,7 @@ func read_the_range(name: String, function: AbstractSyntaxTree.Shapes.Declaratio
     largest = ""
     is_decimal = false
     function.body.statements.each(read_a_statement)
-    crash not smallest.is_empty() and not largest.is_empty()
+    crash not smallest.is_empty and not largest.is_empty
     var is_signed = smallest.starts_with("-")
     var size = size_of(is_signed)
     var scalar = Scalar(name, size, is_signed, is_decimal, smallest, largest)
@@ -206,14 +206,14 @@ func size_of(is_signed: Boolean): Integer {
 func whole_part(text: String): String {
     var parts = text.split(".")
     var whole = parts[0]
-    crash whole
+    crash whole.class == String
     return whole
 }
 
 func bits_of(digits: String): Integer {
     var rest = digits
     var bits = 0
-    while not rest.is_empty() and rest != "0" {
+    while not rest.is_empty and rest != "0" {
         rest = halved(rest)
         bits = bits + 1
     }
@@ -223,8 +223,8 @@ func bits_of(digits: String): Integer {
 func is_a_power_of_two(digits: String): Boolean {
     var rest = digits
     while rest != "1" {
-        fallback not rest.is_empty()
-        var last_index = rest.length() - 1
+        fallback not rest.is_empty
+        var last_index = rest.length - 1
         var last = rest.byte_at(last_index)
         var is_even = (last - _zero_code) % 2 == 0
         fallback is_even
@@ -237,12 +237,12 @@ func halved(digits: String): String {
     var result = ""
     var carry = 0
     var index = 0
-    while index < digits.length() {
+    while index < digits.length {
         var digit = digits.byte_at(index) - _zero_code
         var current = carry * 10 + digit
         var half = current / 2
         carry = current - half * 2
-        if not result.is_empty() or half > 0 {
+        if not result.is_empty or half > 0 {
             result = "{result}{half}"
         }
         index = index + 1
@@ -253,7 +253,7 @@ func halved(digits: String): String {
 func increased(digits: String): String {
     var result = ""
     var carry = 1
-    var index = digits.length() - 1
+    var index = digits.length - 1
     while index >= 0 {
         var digit = digits.byte_at(index) - _zero_code + carry
         carry = 0
@@ -286,11 +286,11 @@ func is_below(left: String, right: String): Boolean {
 }
 
 func is_smaller_magnitude(left: String, right: String): Boolean {
-    if left.length() != right.length() {
-        return left.length() < right.length()
+    if left.length != right.length {
+        return left.length < right.length
     }
     var index = 0
-    while index < left.length() {
+    while index < left.length {
         var left_byte = left.byte_at(index)
         var right_byte = right.byte_at(index)
         if left_byte != right_byte {

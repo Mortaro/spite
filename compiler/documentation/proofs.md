@@ -225,7 +225,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   before the `while`, with nothing logged between, counts too; a copy made right before it the same way. A check
   of the same path still in force at the end of the body proves it for the next pass, so only what comes after that
   check counts there (`NarrowedRead.next_pass_start`, `statements.spite`: `note_what_the_next_pass_starts_proven`):
-  `while target.name != "dragon" { forget_target() crash target }` stands.
+  `while target.name != "dragon" { forget_target() crash target }` stands. A class test is such a check:
+  `fallback items[0].class == String` reads `items[0]` again rather than through the earlier proof
+  (`TypeTests.reads_a_class_again`), as a bare `fallback items[0]` did before presence was asked with the class.
 - **Buys**: no re-check after a harmless call; a call that may null what was proven is never read past.
   A read proven by a `[]` or count proof (`NarrowedRead.watched_lists`) is refused past a call that may shrink its list, whatever the call's answer is used for: `Assignments.note_a_shrink` writes a key for each shrinking call in the program's own code, by the attribute that holds the list, or by the list's class when a parameter or another list's item reaches it. A `fallback`, `crash` or `if` on the same read after a call tests the list again and proves it anew. A local made in the function and not handed on is not counted, and neither is what the library does inside its own functions, since a call of a library function that shrinks is itself the shrinking call.
   A local that may hold a list held elsewhere (a parameter, a local given anything but a list made there or answered new by the library (a `copy()`, a `split`, not an item), and a made list once it is stored, passed or given to another local: `HandedLists`, `Context.shared_lists`) is watched by every read of a list of its type, judged against every such local of the whole function, and a local list nothing else can hold is watched only through its own name, so `var alias = items`, `alias.clear()` and `given.clear()` on a parameter that is the attribute are refused before `items[0]`. A call or a write that may assign the attribute holding the list, or an attribute on the way to it, counts as a shrink (`shelf.renew()` assigning `items`; `Writes.renews_a_list`). A count kept in a `var` proves from the line it was counted (`Context.counted_starts`, `Statements.stamp_the_kept_counts`), so a shrink between the count and the read, or anywhere in a loop around the read, is refused.
@@ -350,6 +352,24 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/a_drop_in_a_cycle_through_drops_runs_anywhere, conformance/a_drop_made_by_a_foreign_callback_runs_anywhere,
   tests/hot_reload_takes_back_a_proof_a_local_drop_gave.
 
+### A drop of an object a singleton keeps never runs
+
+- **Status**: built, for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: a singleton lives as long as the program, so an object made straight into one of its attributes by the
+  attribute's default (`var watcher = FileSystemWatcher()` in a `singleton`) is never let go while the program runs
+  when nothing writes that attribute again, by its name or through a shape. When every object of a class is made
+  that way, the class's `drop()` never runs at a call, and no call counts it.
+- **Buys**: a development build proves what a release build proves. Its hot reload keeps a `FileSystemWatcher` in
+  the `HotReload` singleton, whose drop reaches a write of a list's length; counted at every call, it took back every
+  proof of a list read through a getter (`if names.first.class == String { return names.first }`), in development builds
+  only (D4530).
+- **Falls back**: a class made any other way, or kept in an attribute something writes again, keeps its drop as
+  [A drop whose objects stay where they are made runs only there](#a-drop-whose-objects-stay-where-they-are-made-runs-only-there)
+  decides it.
+- **Lives in**: `high_intermediary_representation/local_drops.spite` (`is_kept_for_the_run`, `kept_making`), asked by
+  `assignments.spite` (`read_a_function`).
+- **Checked by**: tests/a_drop_a_singleton_keeps_keeps_a_proof.
+
 ### An assignment lets go of what it overwrites
 
 - **Status**: built (mortaro/spite#924), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
@@ -433,10 +453,12 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   functions and constructors, and the answers of program functions. Places a list flows between are one group
   (a union-find). A group is lost when one of its lists goes where the flow cannot follow: an item or argument a
   collection function stores (anything but the receiver of a function that never hands it on, or an argument it only
-  reads, as `equals` does), a `type`, a conversion that is not a presence test, a value call's, shape call's or
+  reads, as `equals` does), a `type`, a conversion that is not a presence test (a class test such as
+  `x.class == List<String>` only reads the class, so it keeps the list), a value call's, shape call's or
   foreign call's answer, the parameters and answer of a function taken as a value, filling a `type`'s member or never
   called in the program; only a fresh list (`List<String>()`, `copy()`), `null` or a list of the group is written into
-  it. A function subscribed only to lists of groups not lost (a live piece's `_live_heard_<n>_<k>`, mortaro/spite#675)
+  it. The `equals`, `copy` and `deep_copy` the compiler writes into every class only read the lists or make fresh ones, so
+  they are not walked. A function subscribed only to lists of groups not lost (a live piece's `_live_heard_<n>_<k>`, mortaro/spite#675)
   is then reached by each call of a collection function that changes a list and tells its subscribers whose receiver
   or argument is a place of its group, not by every `notify` of the list's observer: an `append` on another
   `List<String>` anywhere else in the program reaches no live piece ([markup.md](../../documentation/markup.md#a-list-a-brace-reads)).
@@ -510,7 +532,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   null, whatever made it (D1447: a call's answer, a copy of an attribute or another local, a proven `[]` read);
   in a generic class or a walk only a written type or a construction makes it plain, since its type may differ per
   instance. The plain-value refusal judges a local by the type it is declared with (written, or the type of its first
-  value), so a local declared `T?` and narrowed since is refused as narrowed instead.
+  value), so a local declared `T?` and narrowed since is refused as narrowed instead. A value whose class `Boolean`
+  converts from (`String`, a list, a number, a `Sized` value: D5010) is never a plain value: its check asks the cast,
+  emptiness or zero, not presence, so it stays.
 - **Falls back**: the redundant check is refused; a check the compiler cannot prove redundant (two equal checks
   with a statement between, a condition with a call, a stronger check after a weaker one) stays.
 - **Lives in**: the proof `proofs/proven_checks`, judging what `statements.spite` recorded
@@ -559,7 +583,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   literal cannot reach a run.
 - **Falls back**: the evaluator (`proofs/literal_conversions/evaluator.spite`) walks the high representation over its
   own model of objects, and reads a decimal itself where the library reads one (`Double._decimal_of`, `Float._decimal_of`,
-  which each system's folder implements, D4802), so it never asks a system library; it stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
+  which each system's folder implements, D4802), so it never asks a system library. An `equals` the builder guards
+  against a cycle (D5031) runs as its `_equals_unguarded`, since no comparison is under way while it folds a literal.
+  It stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
   a foreign call, a singleton, a write through a `this` it did not
   make, a function value, a reflected class, a `stop`, an arithmetic that would halt or overflow, a read past a
   buffer, or more than 1 000 000 steps for one literal (20 000 000 for all the literals written in the program's own
@@ -1310,6 +1336,26 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `every_writer_can_be_built`, `writes_its_object`) asks it.
 - **Checked by**: tests/class_walk, tests/run_time_kinds, tests/reflection_objects, tests/stateful_singleton_writes.
 
+### Whether a function is pure
+
+- **Status**: built.
+- **Rule**: a function is pure when it does not wait, writes neither its own object (nor anything it holds) nor a
+  singleton, and reaches no call of the system (a foreign function, a file, the clock); writing an object it makes
+  itself is not a write a caller sees.
+- **Buys**: a program's `Boolean(from:)` is proven to only read ([below](#a-cast-to-boolean-only-reads)).
+- **How**: `building/purity.spite` asks the study (`building/facts.spite`): `waits`, `writes(function, "this")`,
+  `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call. It
+  does not follow into `Spite.Fault`, the report a stop writes: a call that stops never answers its caller, so what
+  the report asks of the system is no effect a caller sees.
+
+### A cast to Boolean only reads
+
+A condition runs `Boolean(from: x)` ([control_flow.md](../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean)),
+so a program's own cast must not change what it tests. Every `Boolean(from:)` the program writes (the library's are
+read by hand) is studied as [a pure function](#whether-a-function-is-pure): one that waits, changes its object, a
+singleton or anything it holds, or reaches the system is refused at its line. The proof studies only the casts and
+what they call, so it runs in every build.
+
 ### What a function reads and writes
 
 - **Status**: built (mortaro/spite#470).
@@ -1929,7 +1975,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   the function makes leaves it, the object its outer `var` holds outlives every object it made, so that back
   reference is never read once its object is freed, but by a `drop()` as the function's names go (D2609).
 - **How**: each function of the program is read for the stores it makes: `x.a = y`, `x.f.append(y)` (and
-  `insert`, `prepend`, `add`, `set_at`), `x.f[k] = y`, and a constructor that keeps its argument in an attribute. A
+  `insert`, `prepend`, `add`, `set_at`), `x.f[k] = y`, and a constructor that keeps its argument in an attribute. The
+  accessors, `equals`, `copy` and `deep_copy` the compiler writes into every class are not read: a setter's
+  `a = value` would count as a store made apart from any link, and keep every back reference counted. A
   call of a program function adds that function's own stores, with `this` and its parameters replaced by the call's
   receiver and arguments, so `team.recruit(player)` beside `player.play_for(team)` links the two as
   `team.players.append(player)` beside `player.team = team` would (D1396). When two classes declare the name, the

@@ -64,7 +64,7 @@ func counts_up_to_the_keys(condition: Compiler.Value?): Boolean {
     fallback condition.operator == 'less'
     fallback condition.left and condition.left.class == HighIntermediaryRepresentation.Values.LocalRead
     fallback condition.right and condition.right.class == HighIntermediaryRepresentation.Values.Call
-    fallback condition.right.function.name == "count" and condition.right.arguments.is_empty()
+    fallback condition.right.function.name == "get_count" and condition.right.arguments.is_empty
     fallback condition.right.function.owner.starts_with("List_of_")
     fallback condition.right.receiver and condition.right.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
     counter = condition.left.name
@@ -75,13 +75,13 @@ func counts_up_to_the_keys(condition: Compiler.Value?): Boolean {
 
 func finds_the_choice(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
     var index = 0
-    while index < body.statements.count() {
+    while index < body.statements.count {
         var statement = body.statements[index]
-        if statement.class == HighIntermediaryRepresentation.Statements.If and statement.crashes_unless.is_empty() {
+        if statement.class == HighIntermediaryRepresentation.Statements.If and statement.crashes_unless.is_empty {
             var taken = statement.then_branch.statements
-            if taken.count() == 1 or taken.count() == 2 {
+            if taken.count == 1 or taken.count == 2 {
                 note_the_choice(body, taken)
-                return not chosen.is_empty()
+                return not chosen.is_empty
             }
         }
         index = index + 1
@@ -91,7 +91,7 @@ func finds_the_choice(body: HighIntermediaryRepresentation.Statements.Block): Bo
 
 func note_the_choice(body: HighIntermediaryRepresentation.Statements.Block, taken: List<Compiler.Statement>) {
     var index = 0
-    while index < taken.count() {
+    while index < taken.count {
         var statement = taken[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Assign {
             if names_a_scanned_key(body, statement.value) {
@@ -103,7 +103,7 @@ func note_the_choice(body: HighIntermediaryRepresentation.Statements.Block, take
         }
         index = index + 1
     }
-    if taken.count() == 1 {
+    if taken.count == 1 {
         kept_value = ""
     }
 }
@@ -117,7 +117,7 @@ func names_a_scanned_key(body: HighIntermediaryRepresentation.Statements.Block, 
     }
     fallback read.class == HighIntermediaryRepresentation.Values.LocalRead
     var index = 0
-    while index < body.statements.count() {
+    while index < body.statements.count {
         var statement = body.statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == read.name {
             return reads_the_counted_key(statement.value)
@@ -135,7 +135,7 @@ func reads_the_counted_key(value: Compiler.Value?): Boolean {
         read = read.converted
     }
     fallback read.class == HighIntermediaryRepresentation.Values.Call
-    fallback read.function.name == "get_at" and read.arguments.count() == 1
+    fallback read.function.name == "get_at" and read.arguments.count == 1
     fallback helper.is_the_name(read.receiver, keys_name)
     var position = read.arguments[0]
     return helper.is_the_name(position, counter)
@@ -154,7 +154,7 @@ func starts_before_the_loop(): Boolean {
     }
     var is_counter_started = false
     var is_chosen_started = false
-    var is_value_started = kept_value.is_empty()
+    var is_value_started = kept_value.is_empty
     var index = first
     while index < at {
         var statement = block.statements[index]
@@ -185,7 +185,7 @@ func starts_with(statement: HighIntermediaryRepresentation.Statements.Declare): 
     }
     if statement.name == keys_name {
         fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
-        fallback statement.value.function.name == "keys" and statement.value.arguments.is_empty()
+        fallback statement.value.function.name == "get_keys" and statement.value.arguments.is_empty
         fallback statement.value.function.owner.starts_with("Dictionary_of_")
         fallback statement.value.receiver and helper.is_a_plain_list(statement.value.receiver)
         dictionary = statement.value.receiver
@@ -198,7 +198,7 @@ func starts_with(statement: HighIntermediaryRepresentation.Statements.Declare): 
         starting_names.append(statement.name)
         return true
     }
-    fallback not kept_value.is_empty() and statement.name == kept_value
+    fallback not kept_value.is_empty and statement.name == kept_value
     fallback reads_a_value(statement.value, chosen)
     value_type = statement.declared_type.present()
     starting_names.append(statement.name)
@@ -215,10 +215,10 @@ func reads_a_key(value: Compiler.Value?, place: String): Boolean {
         read = read.converted
     }
     fallback read.class == HighIntermediaryRepresentation.Values.Call
-    fallback read.function.name == "get_at" and read.arguments.count() == 1
+    fallback read.function.name == "get_at" and read.arguments.count == 1
     fallback helper.is_the_name(read.receiver, keys_name)
     var position = read.arguments[0]
-    if place.is_empty() {
+    if place.is_empty {
         fallback helper.is_a_number(position, 0)
     } else {
         fallback helper.is_the_name(position, place)
@@ -229,7 +229,7 @@ func reads_a_key(value: Compiler.Value?, place: String): Boolean {
 
 func reads_a_value(value: Compiler.Value?, key: String): Boolean {
     fallback value and value.class == HighIntermediaryRepresentation.Values.Call
-    fallback value.function.name == "get_at" and value.arguments.count() == 1
+    fallback value.function.name == "get_at" and value.arguments.count == 1
     fallback value.function.owner.starts_with("Dictionary_of_")
     fallback value.receiver and is_the_dictionary(value.receiver)
     var asked = value.arguments[0]
@@ -253,14 +253,13 @@ func is_the_dictionary(value: Compiler.Value): Boolean {
 # ../../../../documentation/proofs.md#a-dictionary-used-only-as-a-priority-queue
 func scans_for_the_smallest(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
     var steps = body.statements
-    fallback steps.count() >= 3
-    var stepping = steps.last()
-    crash stepping
+    fallback steps.count >= 3
+    crash steps.last
     helper.counter = counter
-    fallback helper.steps_once(stepping)
+    fallback helper.steps_once(steps.last)
     var compares = 0
     var index = 0
-    while index < steps.count() - 1 {
+    while index < steps.count - 1 {
         var step = steps[index]
         if is_a_compare(step) {
             compares = compares + 1
@@ -287,7 +286,7 @@ func is_a_read_in_the_scan(statement: Compiler.Statement): Boolean {
         scanned_values.append(statement.name)
         return true
     }
-    fallback kept_value.is_empty() and reads_a_value(statement.value, chosen)
+    fallback kept_value.is_empty and reads_a_value(statement.value, chosen)
     held_values.append(statement.name)
     value_type = statement.declared_type.present()
     return true
@@ -295,7 +294,7 @@ func is_a_read_in_the_scan(statement: Compiler.Statement): Boolean {
 
 func is_a_scanned_value(statement: HighIntermediaryRepresentation.Statements.Declare): Boolean {
     var index = 0
-    while index < scanned_keys.count() {
+    while index < scanned_keys.count {
         var key = scanned_keys[index]
         if reads_a_value(statement.value, key) {
             return true
@@ -308,7 +307,7 @@ func is_a_scanned_value(statement: HighIntermediaryRepresentation.Statements.Dec
 # ../../../../documentation/proofs.md#a-dictionary-used-only-as-a-priority-queue
 func is_a_compare(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.If
-    fallback statement.crashes_unless.is_empty() and not statement.else_branch
+    fallback statement.crashes_unless.is_empty and not statement.else_branch
     fallback chooses_the_scanned(statement.then_branch)
     fallback statement.condition and statement.condition.class == HighIntermediaryRepresentation.Values.MachineOperation
     if statement.condition.operator == 'or' {
@@ -336,7 +335,7 @@ func is_a_key_compared(compared: Model.Type): Boolean {
 
 func compares_values(scanned: Compiler.Value?, held: Compiler.Value?): Boolean {
     fallback is_one_of(scanned, scanned_values)
-    if not kept_value.is_empty() {
+    if not kept_value.is_empty {
         return helper.is_the_name(held, kept_value)
     }
     return is_one_of(held, held_values)
@@ -368,12 +367,12 @@ func compares_then_by_key(condition: HighIntermediaryRepresentation.Values.Machi
 
 func chooses_the_scanned(taken: HighIntermediaryRepresentation.Statements.Block): Boolean {
     var wanted = 1
-    if not kept_value.is_empty() {
+    if not kept_value.is_empty {
         wanted = 2
     }
-    fallback taken.statements.count() == wanted
+    fallback taken.statements.count == wanted
     var index = 0
-    while index < taken.statements.count() {
+    while index < taken.statements.count {
         var statement = taken.statements[index]
         fallback statement.class == HighIntermediaryRepresentation.Statements.Assign
         if statement.name == chosen {
@@ -399,7 +398,7 @@ func is_one_of_converted(value: Compiler.Value?, names: List<String>): Boolean {
 # ../../../../documentation/proofs.md#a-dictionary-used-only-as-a-priority-queue
 func takes_after_the_loop(): Boolean {
     var index = at + 1
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         fallback not reads_what_the_scan_kept(statement)
         note_a_removal(statement)
@@ -411,7 +410,7 @@ func takes_after_the_loop(): Boolean {
 func note_a_removal(statement: Compiler.Statement) {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
-    fallback statement.value.function.name == "remove_at" and statement.value.arguments.count() == 1
+    fallback statement.value.function.name == "remove_at" and statement.value.arguments.count == 1
     fallback statement.value.receiver and is_the_dictionary(statement.value.receiver)
     var asked = statement.value.arguments[0]
     fallback helper.is_the_name(asked, chosen)
@@ -422,5 +421,5 @@ func reads_what_the_scan_kept(statement: Compiler.Statement): Boolean {
     if helper.reads_a_name(statement, counter) or helper.reads_a_name(statement, keys_name) {
         return true
     }
-    return not kept_value.is_empty() and helper.reads_a_name(statement, kept_value)
+    return not kept_value.is_empty and helper.reads_a_name(statement, kept_value)
 }
