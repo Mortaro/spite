@@ -3554,7 +3554,37 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `low_intermediary_representation/lowering/wait_watch_writing.spite` (`_waits_lock`,
   `_waits_work`, `_waits_left`), `singletons.spite` (`watch_the_wait`), `pool_writing.spite` (the worker's note,
   the join).
-- **Checked by**: tests/threads_that_wait_for_each_other_stop.
+- **Missing**: a wait inside C is not seen: a thread that holds a singleton while a C call waits for a thread C
+  started, which wants that singleton, waits forever unreported, since the watch counts a thread inside C as running.
+- **Checked by**: hand, once: no circle of singleton locks and joins can be written any more that the compiler does
+  not prevent ([below](#singletons-whose-locks-cross-share-one-lock)); the crossed singletons of
+  tests/singletons_crossed_by_another_thread_share_a_lock stopped with the report in a build that did not share
+  their lock yet.
+
+### Singletons whose locks cross share one lock
+
+- **Status**: built (#1148).
+- **Proves**: two threads never wait for each other forever over the locks of singletons the program never wrote a
+  lock for: when a locked function of one singleton, holding its lock, can take the lock of another, and a locked
+  function of that one can take the first's, directly or through more of them, they are one circle and every
+  singleton of it takes one lock, the lock of the first of them by name. A thread holding it holds them all, so no
+  order between them is left to get wrong, and a thread that takes it again, through any of them, only goes deeper,
+  as it does for one singleton.
+- **Rule**: for each locked singleton, the compiler walks every function its locked functions reach while they hold
+  its lock, through calls, function values and attribute writes and reads of other singletons, and stops at a locked
+  function of another singleton, which it notes. Singletons that reach each other through those notes are a circle.
+  Only singletons that are locked share: one reached by one thread only has no lock, so a program with one thread
+  and no callbacks pays nothing, and a program without a circle keeps one lock per singleton. A circle's singletons
+  never share their lock with readers ([below](#reading-functions-share-the-lock)), since a thread reading one of
+  them could not then take another to write.
+- **Falls back**: a singleton whose locked functions, while holding its lock, wait for work the program started
+  (a join), start work or run a loop in bands keeps a lock of its own: a lock shared with what that work runs
+  would never be let go. A circle through it is stopped by
+  [the watch](#threads-that-wait-for-each-other-forever-stop-the-program).
+- **Lives in**: `high_intermediary_representation/waits.spite` (`share_the_locks_of_circles`,
+  `locked_while_holding`, `lock_owner_of`), `low_intermediary_representation/lowering/singletons.spite`
+  (`lock_label_of`).
+- **Checked by**: tests/singletons_crossed_by_another_thread_share_a_lock.
 
 ### Reading functions share the lock
 

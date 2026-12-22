@@ -269,7 +269,7 @@ func lock_the_singleton() {
 
 func lock_a_singleton(class_key: String) {
     var lowering = FunctionLowering(state)
-    var label = slot_label_of(class_key)
+    var label = lock_label_of(class_key)
     var slot = lowering.new_register()
     var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(slot, label)
     lowering.emit(addressed)
@@ -470,7 +470,7 @@ func unlock_the_singleton() {
 
 func unlock_a_singleton(class_key: String) {
     var lowering = FunctionLowering(state)
-    var label = slot_label_of(class_key)
+    var label = lock_label_of(class_key)
     var slot = lowering.new_register()
     var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(slot, label)
     lowering.emit(addressed)
@@ -717,6 +717,15 @@ func made_singletons_label(): Integer {
     return record_label_of("")
 }
 
+# ../../../documentation/proofs.md#singletons-whose-locks-cross-share-one-lock
+func lock_label_of(class_key: String): Integer {
+    if state.waits {
+        var owner = state.waits.lock_owner_of(class_key)
+        return slot_label_of(owner)
+    }
+    return slot_label_of(class_key)
+}
+
 func slot_label_of(class_key: String): Integer {
     return record_label_of(class_key)
 }
@@ -742,7 +751,7 @@ func record_label_of(class_key: String): Integer {
 # ../../../documentation/optimizations.md#a-counted-loop-of-reads-shares-its-singletons-lock
 func share_a_singleton(class_key: String): Integer {
     var lowering = FunctionLowering(state)
-    var label = slot_label_of(class_key)
+    var label = lock_label_of(class_key)
     var slot = lowering.new_register()
     var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(slot, label)
     lowering.emit(addressed)
@@ -826,7 +835,7 @@ func unshare_a_singleton(class_key: String, exclusive: Integer) {
     unlock_a_singleton(class_key)
     lowering.jump_to(after)
     lowering.switch_to(shared)
-    var label = slot_label_of(class_key)
+    var label = lock_label_of(class_key)
     var slot = lowering.new_register()
     var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(slot, label)
     lowering.emit(addressed)

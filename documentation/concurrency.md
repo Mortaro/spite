@@ -141,6 +141,13 @@ itself or through other threads, for this one` and its frames, and the program e
 ends, however long, is never taken for one: the program stops only when the same circle stood still for four
 checks in a row ([proofs.md](../compiler/documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program)).
 
+Singletons whose locks cross never get there: when a locked function of one can take the lock of another while it
+holds its own, and the other can take the first's, the compiler gives all of them one lock, so a thread that holds
+one holds them all and nothing waits in a circle
+([proofs.md](../compiler/documentation/proofs.md#singletons-whose-locks-cross-share-one-lock)). A program whose
+callback thread enters `Second` and then calls `First`, while the main thread is in `First` and calls `Second`,
+runs to its end.
+
 ### No lock to write
 
 Work the compiler runs at once never shares anything one of them writes, so it needs no lock, and there is no
