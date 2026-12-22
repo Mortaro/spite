@@ -1,0 +1,28 @@
+var console = Console()
+
+var _first_record = 1200
+
+func ByteNumbers() {
+    var message = Buffer()
+    message.append_unsigned_short_big_endian(2)
+    message.append_integer_big_endian(_first_record)
+    message.append_integer_big_endian(-35)
+    var records = read_records(message)
+    console.print("records:", records)
+    var missing = message.read_long_big_endian_at(6)
+    console.print("a read past the end is null:", missing.class == Null)
+}
+
+func read_records(message: Buffer): Integer {
+    var at = 0
+    var count = message.read_unsigned_short_big_endian_at(at)
+    crash count.class == UnsignedShort
+    at = at + 2
+    var first = message.read_integer_big_endian_at(at)
+    crash first.class == Integer
+    at = at + 4
+    var second = message.read_integer_big_endian_at(at)
+    crash second.class == Integer
+    console.print(count, "records:", first, second)
+    return count
+}

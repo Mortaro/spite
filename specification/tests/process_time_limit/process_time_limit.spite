@@ -1,0 +1,20 @@
+var console = Console()
+
+var _patience_seconds = 300
+
+func ProcessTimeLimit() {
+    var timed = Process("cmd", ["/c", "echo", "answer"])
+    timed.keeps_errors_apart = true
+    timed.time_limit = Duration(_patience_seconds, 'seconds')
+    var code = timed.run()
+    if code.class != Integer {
+        console.print("stopped", timed.was_stopped)
+        return
+    }
+    var output = timed.read_output_as_string()
+    var errors = timed.read_errors_as_string()
+    crash output.class == String and errors.class == String
+    var trimmed_output = output.trimmed
+    var error_bytes = errors.length
+    console.print(code, trimmed_output, "errors:", error_bytes)
+}

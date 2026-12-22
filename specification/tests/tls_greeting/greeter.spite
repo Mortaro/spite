@@ -1,0 +1,17 @@
+var server = Tls.Server()
+
+var _port = 47421
+
+func listen(certificate: Tls.Certificate): Boolean {
+    server.certificate = certificate
+    return server.listen_locally(_port)
+}
+
+func serve() {
+    var peer = server.accept()
+    crash peer
+    var name = peer.read_line()
+    crash name.class == String
+    crash peer.write_line("hello {name}, over TLS from {peer.remote_address}")
+    peer.close()
+}
