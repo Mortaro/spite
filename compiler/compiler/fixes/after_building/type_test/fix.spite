@@ -47,7 +47,7 @@ func fixed_a_binary(
 ): Compiler.Expression {
     if binary.operator == 'and' or binary.operator == 'or' {
         binary.left = fixed(context, values, binary.left)
-        narrow_by_the_left(context, binary)
+        narrow_by_the_left(context, values, binary)
         binary.right = fixed(context, values, binary.right)
         context.scope.leave()
         return binary
@@ -89,21 +89,44 @@ func fixed_a_binary(
 # ../../../../../documentation/control_flow.md#the-left-of-and-is-there-for-the-right
 func narrow_by_the_left(
     context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
 ) {
     var facts_state = HighIntermediaryRepresentation.Building.StatementsState()
     facts_state.start_from(context)
     var facts = HighIntermediaryRepresentation.Building.Statements(facts_state)
+    if binary.operator == 'and' {
+        context.scope.enter()
+        narrow_by_each_part(context, values, facts, binary.left)
+        return
+    }
     facts.state.facts_paths = List<String>()
     facts.state.facts_types = List<Model.Type>()
-    if binary.operator == 'and' {
-        facts.read_facts(binary.left)
-    } else {
-        facts.read_a_negated_fact(binary.left)
-        facts.remember_a_negated_reading(binary.left)
-    }
+    facts.read_a_negated_fact(binary.left)
+    facts.remember_a_negated_reading(binary.left)
     context.scope.enter()
     facts.narrow_all(facts.state.facts_paths, facts.state.facts_types)
+}
+
+# ../../../../../documentation/proofs.md#narrowing-a-t
+func narrow_by_each_part(
+    context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
+    facts: HighIntermediaryRepresentation.Building.Statements,
+    left: Compiler.Expression?,
+) {
+    var operators = HighIntermediaryRepresentation.Building.Operators(context, values)
+    var crashes = HighIntermediaryRepresentation.Building.Crashes(facts.state)
+    var parts = List<Compiler.Expression>()
+    crashes.gather_the_parts(left, parts)
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        var linked = operators.with_its_links(part)
+        facts.read_facts(linked)
+        facts.narrow_all(facts.state.facts_paths, facts.state.facts_types)
+        index = index + 1
+    }
 }
 
 # ../../../../../documentation/control_flow.md#a-comparison-no-copy-builds
