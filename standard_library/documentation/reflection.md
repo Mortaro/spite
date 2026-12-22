@@ -14,7 +14,8 @@ func PetForm() {
     Pet.attributes.each(describe)
     var rex = Pet()
     rex.attributes.each(show)
-    console.print(rex.class, Pet.functions["bark"] == null)
+    var barks = Pet.has_function("bark")
+    console.print(rex.class, barks)
 }
 
 func describe(attribute: AttributeDeclaration) {
@@ -30,7 +31,7 @@ func show(attribute: Attribute<Console.Printable>) {
 1 age Integer
 name is Rex
 age is 3
-Pet true
+Pet false
 ```
 
 These are the classes you meet there. How to work with them, what is known while compiling and what it costs is in

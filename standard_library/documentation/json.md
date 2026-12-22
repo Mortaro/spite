@@ -78,13 +78,12 @@ func KeyNames() {
 }
 
 func show(json: Json) {
-    var value = json.value
-    switch value {
-        Dictionary<String, Json>: console.print("an object with", value.keys)
-        String: console.print("the text", value)
-        List<Json>: console.print("a list of", value.count)
-        Double: console.print("the number", value)
-        Boolean: console.print("it is", value)
+    switch json.value {
+        Dictionary<String, Json>: console.print("an object with", json.value.keys)
+        String: console.print("the text", json.value)
+        List<Json>: console.print("a list of", json.value.count)
+        Double: console.print("the number", json.value)
+        Boolean: console.print("it is", json.value)
         Null: console.print("nothing")
     }
 }

@@ -12,25 +12,25 @@ func CarParts() {
     var handle = Part("handle")
     car.node.append_child(door)
     door.node.append_child(handle)
-    var top = handle.node.root
     var parts = car.node.find_all_children(Part)
-    console.print(top.name, parts.count, door.node.index)
+    console.print(handle.node.has_child(car), parts.count, door.node.index)
     door.node.remove_from_parent()
     var above = handle.node.parent
-    crash above
-    console.print(car.node.children.is_empty, above.name)
+    if above.class == Part {
+        console.print(car.node.children.is_empty, above.name)
+    }
 }
 ```
 ```gdscript title=car_parts/part.spite
-var name: String
 var node = TreeNode(this)
+var name: String
 
 func Part(starting_name: String) {
     name = starting_name
 }
 ```
 ```output
-car 2 0
+false 2 0
 true door
 ```
 

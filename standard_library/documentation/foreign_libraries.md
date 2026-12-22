@@ -4,6 +4,7 @@ Calls functions of a library that was written in another language: a `.dll` on W
 
 ```gdscript title=text_length_in_c/text_length_in_c.spite entry system=windows
 var console = Console()
+
 var c_runtime = DynamicLibrary()
 
 func TextLengthInC() {
