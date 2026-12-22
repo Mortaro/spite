@@ -5,6 +5,9 @@ var headers = Dictionary<String, String>()
 
 var _body = Buffer(0)
 var _connection = Tcp.Connection()
+var _name_symbols: List<Integer> = [33, 35, 36, 37, 38, 39, 42, 43, 45, 46, 94, 95, 96, 124, 126]
+var _delete_code = 127
+var _lowercase_z_code = 122
 
 func header(name: String): String? {
     var lowered = name.lower_case
@@ -30,4 +33,57 @@ func write_body_string(text: String) {
 
 func write_body_buffer(buffer: Buffer) {
     _body = buffer
+}
+
+func _opening(host: String): String? {
+    fallback _is_name(method) and _is_target(path)
+    var lines = _header_lines(headers, ["host", "content-length", "transfer-encoding"])
+    fallback lines.class == String and _is_value(host)
+    return "{method} {path} HTTP/1.1\r\nhost: {host}\r\n{lines}"
+}
+
+func _header_lines(written: Dictionary<String, String>, left_out: List<String>): String? {
+    var lines = ""
+    var names = written.keys
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var value = written[name]
+        crash value.class == String
+        fallback _is_name(name) and _is_value(value)
+        var lowered = name.lower_case
+        if not left_out.contains(lowered) {
+            lines = "{lines}{name}: {value}\r\n"
+        }
+        index = index + 1
+    }
+    return lines
+}
+
+func _is_name(text: String): Boolean {
+    var lowered = text.lower_case
+    var index = 0
+    while index < lowered.length {
+        var code = lowered.byte_at(index)
+        var is_digit = code >= 48 and code <= 57
+        var is_letter = code >= 97 and code <= _lowercase_z_code
+        fallback is_digit or is_letter or _name_symbols.contains(code)
+        index = index + 1
+    }
+    return not text.is_empty
+}
+
+func _is_target(text: String): Boolean {
+    var spaced = text.contains(" ") or text.contains("\t")
+    return not text.is_empty and not spaced and _is_value(text)
+}
+
+func _is_value(text: String): Boolean {
+    var index = 0
+    while index < text.length {
+        var code = text.byte_at(index)
+        fallback code >= 32 and code != _delete_code or code == 9
+        index = index + 1
+    }
+    return true
 }

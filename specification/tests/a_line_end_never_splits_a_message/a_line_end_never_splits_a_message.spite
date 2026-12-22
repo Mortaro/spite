@@ -1,0 +1,52 @@
+var console = Console()
+var program = Program()
+
+var host = Host()
+var visitor = Visitor()
+var server = Http.Server()
+var frames = 0
+
+var _port = 47942
+
+func ALineEndNeverSplitsAMessage() {
+    crash server.listen_locally(_port)
+    answer("a second header", "x-name", "ada\r\nset-cookie: stolen=1")
+    answer("a second response", "x-name", "ada\r\n\r\nHTTP/1.1 200 OK")
+    answer("a name with a line end", "x-name: ada\r\nset-cookie", "stolen=1")
+    answer("a whole answer", "x-name", "ada")
+    server.close()
+    crash host.listen()
+    var one_millisecond = Duration(1, 'milliseconds')
+    while not visitor.done or not host.done {
+        frames = frames + 1
+        if frames == 1 {
+            host.serve()
+            visitor.visit()
+        }
+        program.sleep(one_millisecond)
+    }
+    visitor.refused.each(show)
+    console.print("the host heard:")
+    host.heard.each(show)
+}
+
+func answer(label: String, name: String, value: String) {
+    var client = Tcp.Client()
+    crash client.connect_locally(_port)
+    crash client.write_string("GET / HTTP/1.1\r\nhost: here\r\nconnection: close\r\n\r\n")
+    var request = server.next_request()
+    crash request
+    var response = Http.Response()
+    response.set_header(name, value)
+    var written = server.respond(request, response)
+    console.print("{label}: written {written}")
+    var line = client.read_line()
+    while line.class == String {
+        console.print("    {line}")
+        line = client.read_line()
+    }
+}
+
+func show(line: String) {
+    console.print(line)
+}

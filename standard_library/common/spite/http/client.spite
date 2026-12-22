@@ -11,10 +11,12 @@ var _lowercase_f_code = 102
 
 func send(address: IpAddress, port: Integer, request: Http.Request): Http.Response? {
     var host = address._host_text()
+    var opening = request._opening(host)
+    fallback opening.class == String
     var key = "{host} {port}"
     var reused = _take_idle(key)
     if reused {
-        var first_line = _ask(reused, host, request)
+        var first_line = _ask(reused, opening, request)
         if first_line.class == String {
             return _finish(reused, key, request, first_line)
         }
@@ -24,7 +26,7 @@ func send(address: IpAddress, port: Integer, request: Http.Request): Http.Respon
     var connected = client.connect(address, port)
     fallback connected
     var connection = client._connection
-    var answer = _ask(connection, host, request)
+    var answer = _ask(connection, opening, request)
     if answer.class != String {
         connection.close()
     }
@@ -62,25 +64,9 @@ func _take_idle(key: String): Tcp.Connection? {
     return null
 }
 
-func _ask(connection: Tcp.Connection, host: String, request: Http.Request): String? {
+func _ask(connection: Tcp.Connection, opening: String, request: Http.Request): String? {
     var body_length = request._body.filled_bytes
-    var host_header = host
-    var method = request.method
-    var path = request.path
-    var head = "{method} {path} HTTP/1.1\r\nhost: {host_header}\r\n"
-    var names = request.headers.keys
-    var index = 0
-    while index < names.count {
-        var name = names[index]
-        var value = request.headers[name]
-        crash value.class == String
-        if name != "host" and name != "content-length" {
-            head = "{head}{name}: {value}\r\n"
-        }
-        index = index + 1
-    }
-    head = "{head}content-length: {body_length}\r\n\r\n"
-    var bytes: Buffer = head
+    var bytes: Buffer = "{opening}content-length: {body_length}\r\n\r\n"
     bytes.append_buffer(request._body, 0, body_length)
     var written = connection.write_buffer(bytes)
     fallback written
