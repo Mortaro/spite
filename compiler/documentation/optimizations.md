@@ -7039,9 +7039,9 @@ lowers its exponent. An end moves out at most 61 times between two lowerings (a 
 multiples, so the magnitude of an end stays below `2^60`), the exponent lowers at most 60 times (each lowering at least doubles the largest multiple), and
 there are finitely many registers, parameters and list types. A counter (`index = index + 1`) so reaches the whole
 32-bit range in about 33 changes, and a register only 32-bit arithmetic writes holds that range at most.
-A round limit stands behind that proof, since a compiler never hangs: past 200 rounds, far beyond what the ladder
-lets a real program take, every fact that still changes is forgotten (unknown proves nothing), and the next
-rounds end.
+A round limit stands behind that proof, since a compiler never hangs: past 200 rounds over the program, or 1000
+rounds spreading one function until it settles, far beyond what the ladder lets a real program take, every fact
+that still changes is forgotten (unknown proves nothing), and the next rounds end.
 
 **When it does not apply:** a term that may round (a division, a square root, a product too large to be exact, a
 decimal read from a file), a starting total that may be `-0.0`, or a total the proof cannot follow keeps the loop's
