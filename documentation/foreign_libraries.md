@@ -286,7 +286,7 @@ Many C functions write their result into memory that you give them. That memory 
 
 | Class | C writes into it | Then |
 |---|---|---|
-| `DynamicLibrary.CBuffer(size)` | bytes | set `count` to how many C wrote, and use it as a `Buffer` or a `String` |
+| `DynamicLibrary.CBuffer(size)` | bytes | set `count` to how many C wrote, and use it as a `Buffer?` or a `String?`. A `count` that can't be right gives `null` |
 | `DynamicLibrary.CWideBuffer(size)` | text of Windows | use it as a `String` |
 
 If the room was too small, C says so in its own way, and you call again with a larger one:

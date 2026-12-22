@@ -101,7 +101,7 @@ spite --connect --command="1 + 2"
 spite                  # build it and run it, ready to change
 spite --release        # the optimised build, run: what you ship and measure
 spite --release --build   # build that executable without running it
-spite --check          # look for mistakes in everything, build nothing
+spite --validate-unreached   # look for mistakes in everything, build nothing
 VOLUME=3 spite         # run it with its setting `volume`
 ```
 

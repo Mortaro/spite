@@ -13,7 +13,7 @@ This compiles `game/game.spite` and the classes it uses, and runs the result. Th
 spite                               the development build, run: save a file and it changes while it runs
 spite --release                     the optimised build, run: what you ship and measure
 spite --build                       build without running (add --release for the optimised executable)
-spite --check                       look for mistakes in everything, build nothing
+spite --validate-unreached          look for mistakes in everything, build nothing
 spite --connect --command="x"       send a line of Spite to the program a plain spite runs in this folder
 spite --executable-path=out/game.exe    put the executable there
 spite --target-operating-system=linux --build    build for Linux
@@ -87,19 +87,22 @@ from flags when you start the executable yourself ([programs.md](programs.md#run
 
 ## Choose the outputs
 
-`spite` builds the executable and runs it. `--build` stops before running, `--check` before building:
+`spite` builds the executable and runs it. `--build` stops before running, `--validate-unreached` before building:
 
 ```bash
-spite            # build .spite/build/game.exe and run it
-spite --build    # build it, run nothing
-spite --check    # find the mistakes, write no executable
+spite                         # build .spite/build/game.exe and run it
+spite --build                 # build it, run nothing
+spite --validate-unreached    # find the mistakes, write no executable
 ```
 
-`--check` never touches an executable that is there, so you can use it while the program runs. A build does the opposite: it
+A build checks what your program uses. `--validate-unreached` checks [every file and every function](#every-function-is-checked). Given
+together with `--build`, it checks everything and builds too.
+
+Alone, it never touches an executable that is there, so you can use it while the program runs. A build does the opposite: it
 first removes the old executable. If the build fails, nothing is left that runs old code. Only a development run whose files,
 compiler and flags are the same as last time starts the executable that is there.
 
-Every compile, `--check` included, first [formats your files](#formatting).
+Every compile, `--validate-unreached` included, first [formats your files](#formatting).
 
 These flags write something in addition, and can be combined with each other and with any build:
 
@@ -159,7 +162,7 @@ reports. The exceptions:
   C library included ([foreign_libraries.md](foreign_libraries.md#a-library-that-needs-the-c-library)).
 - **Exit codes** keep only their lowest 8 bits, as Linux does.
 
-From Windows you can only build for Linux, so give `--build` or `--check`. A compiler built for Linux builds and runs Linux
+From Windows you can only build for Linux, so give `--build` or `--validate-unreached`. A compiler built for Linux builds and runs Linux
 programs there, itself included.
 
 A program chooses its own code for a system with
@@ -173,7 +176,7 @@ Every option is a field of the class `Build`:
 | Option | Default | What it does |
 |---|---|---|
 | `build` | `false` | builds without running |
-| `check` | `false` | only looks for mistakes |
+| `validate_unreached` | `false` | looks for mistakes in what nothing reaches, too. Without `build`, it builds nothing |
 | `executable_path` | `""` | where the executable goes. `""` is `.spite/build/<name>.exe` |
 | `final_classes` | `""` | writes the merged classes to this folder |
 | `desugar` | `false` | writes them with every operator as the call it makes |
@@ -232,12 +235,12 @@ VOLUME=7 spite
 
 Every compile first writes your files in the one style. A file that changes is told with `formatted <path>`, and what is
 compiled is the formatted file, so the lines in an error are the lines you see. Nothing turns this off, and there is no
-command that only formats: an editor or linter runs `spite --check`. What is rewritten and what is refused is on
+command that only formats: an editor or linter runs `spite --validate-unreached`. What is rewritten and what is refused is on
 [style.md](style.md).
 
 Only your own files are written: the program's folder with everything below it, and the `spite/` folder beside it. A package you
 load is formatted by [its own compile](packages.md#a-package-is-fixed-by-its-own-compile). A build leaves a file that nothing
-names as it is, and `--check` formats that one too. Folders named `.spite` and `.git` are never read.
+names as it is, and `--validate-unreached` formats that one too. Folders named `.spite` and `.git` are never read.
 
 **A file you edit during the compile is never overwritten.** Right before writing, the compiler reads the file again. If it
 changed, your text stays, the compiler says so and compiles again:
@@ -262,7 +265,7 @@ that a line you type can still read it. It writes a function's machine code when
 ### Every function is checked
 
 A build looks only at what the program reaches. A mistake in a function that nothing calls, or in a file that nothing names,
-waits until something uses it. `--check` looks at everything: every file of the program's folder and of the packages it loads,
+waits until something uses it. `--validate-unreached` looks at everything: every file of the program's folder and of the packages it loads,
 and every function in them.
 
 ```gdscript
@@ -272,7 +275,7 @@ func never_called(): Integer {
 ```
 
 ```
-$ spite --check
+$ spite --validate-unreached
 game.spite:9: error: this class has no function 'missing_function' (in Game.never_called)
 ```
 
@@ -283,6 +286,12 @@ Run it before you share a change. Three things to know:
 - An attribute that only an uncalled function reads counts as read.
 
 In a file that nothing names, a build still follows the `load` lines, so leaving the file out never changes what is built.
+
+### Checking the standard library
+
+If you change a [standard library of your own](#where-the-standard-library-comes-from), run `spite --validate-unreached` in its folder. It checks every
+function of every class, called or not. A mistake there is always an error: the compiler corrects nothing in a library. Since the folder holds no program,
+nothing else can be run in it.
 
 ## Counting memory: `--debug-memory`
 
@@ -303,7 +312,7 @@ object in memory, for tools that read the memory of a running program.
 ## Inspect merged classes
 
 ```bash
-spite --final-classes=.spite/final --check
+spite --final-classes=.spite/final --validate-unreached
 ```
 
 This writes every class the program ends up with, as Spite you can read, format and compile. It shows what is otherwise
@@ -330,7 +339,7 @@ Add `--desugar` to see [the function behind every operator](functions_and_operat
 ```gdscript
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
     var first = sizes[0]
-    crash first
+    crash first.class == Integer
     if first >= step {
         sizes[0] = first - step
     }
@@ -343,11 +352,11 @@ is written as
 ```gdscript
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
     var first = sizes.get_at(0)
-    crash first
+    crash first.class == Integer
     if not first.less_than(step) {
         sizes.set_at(0, first.subtract(step))
     }
-    return first.negate().multiply(step)
+    return first.negated.multiply(step)
 }
 ```
 
@@ -357,7 +366,7 @@ func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
 | `a == b`, `a != b` | `a.equals(b)`, `not a.equals(b)` |
 | `a < b`, `a > b` | `a.less_than(b)`, `a.greater_than(b)` |
 | `a <= b`, `a >= b` | `not a.greater_than(b)`, `not a.less_than(b)` |
-| `-a` | `a.negate()` |
+| `-a` | `a.negated` |
 | `a[x]`, `a[x] = v` | `a.get_at(x)`, `a.set_at(x, v)` |
 
 An attribute without a setter or getter gets the ones [the compiler writes](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter),
@@ -369,7 +378,7 @@ These files are for reading. Compiled again, they would be corrected back: Spite
 ## Read what was not optimised
 
 ```bash
-spite --optimization-report=.spite/optimization.md --check
+spite --optimization-report=.spite/optimization.md --validate-unreached
 ```
 
 The compiler makes your program fast without being asked, and says nothing about it. This report lists the places where it
@@ -394,7 +403,7 @@ couldn't, each with a link to the line and the reason:
 | Setter calls in loops of writes | whether the setter's calls run [once after the loop](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes) or for each write | |
 | Drop places | where each value is let go | |
 
-With `--check` the report takes no longer than the check, but the loops, singletons and drop places are only known to a
+With `--validate-unreached` alone the report takes no longer than the check, but the loops, singletons and drop places are only known to a
 build. Take `--release` for a report of what you ship: a development build optimises nothing, so its report is short.
 
 The report describes the program that is built. An unused function isn't in it, and lines of the library are, since they cost you the
@@ -414,7 +423,7 @@ The exit code is then 1. A mistake in a flag is told before anything is read:
 - A value of the wrong type names the forms it takes: `'--volume=many' was given to the compiler, but 'Build.volume' is an
   Integer: a whole number, like --volume=3`.
 - A flag given twice, a value without its flag (`spite game`), and flags that contradict each other
-  (`--check --build`) are refused.
+  (`--release --repl`) are refused.
 
 ## How many errors are listed
 
@@ -426,14 +435,27 @@ One compile tells you as much as it can:
   second round of errors after fixing the first is normal.
 - One line of code is told one mistake at a time.
 
-Your own files come first, at most 25 errors, then those of loaded packages, at most 25 together. `and N more in the program`
-says how many are left. What the compiler corrected by itself is told before them.
+An error is printed as soon as the compiler is sure of it, and none is left out, however many there are.
 
-### A check shows its rounds on a terminal
+### The same mistake elsewhere is one short line
 
-Many wrong types can make a check slow, since the compiler starts again after each. On a terminal it shows how far it is, in a
-line it removes at the end: `spite --check: round 3, 2 failing places found so far`. Nothing of it is written to a file or
-pipe.
+A mistake is told in full once. The next places with the same mistake only get their line:
+
+```
+combat/attack.spite:12: error: unknown type 'Node': did you mean 'TreeNode'? (in Combat.Attack.strike)
+combat/arrow.spite:8: error: unknown type 'Node' (as above)
+```
+
+`fixed:` lines are shortened in the same way.
+
+### A check ends with the count of errors left
+
+The last line says how many errors are left, `3 errors`. Sometimes the compiler corrects a file and compiles again, and an error it had already printed is gone.
+Then a line before the last names those places, and they aren't counted:
+
+```
+void: combat/attack.spite:12
+```
 
 ---
 

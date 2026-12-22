@@ -12,7 +12,7 @@ size and speed so that a person can read it, and nobody reads the messages two p
 that every message describes itself, and that is only needed when the reader is unknown. Here it is not. Two Spite programs compile from
 the same source, so both ends already know every type and nothing has to describe itself; the bytes are about a
 quarter the size of the JSON and much faster to write and read ([measured below](#how-fast-and-how-small)). JSON is
-for talking to systems that are not Spite ([The wire format](targets.md#the-wire-format)).
+for talking to systems that are not Spite.
 
 ## A Json value
 

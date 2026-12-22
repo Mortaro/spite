@@ -280,8 +280,24 @@ A development build refuses what a release build refuses, with the same words. T
 | a class of the standard library that you [reopen](packages.md#monkey-patching-mods) | everything that uses it is built again |
 | nothing that runs, such as a comment | nothing is rebuilt, and the answer says so |
 
+Only the program you work on watches its files: one started in its own folder, or in one below or above it. If you start it from anywhere else, it is a tool that you
+use, and a save leaves it alone.
+
 If a save is refused, the program goes on as it was, and the next save tries again. So it does no harm to save a file that is half finished. Where nothing
 else helps, the answer says to start the program again.
+
+### Which errors still count
+
+An error is printed in full once. After the next save, you read what changed since:
+
+```text
+spite: combat/attack.spite changed
+void: combat/attack.spite:12
+combat/attack.spite:15: error: 'targets' may be missing: ... (in Combat.Attack.strike)
+3 errors, 2 from before: combat/arrow.spite:8, world/map.spite:40
+```
+
+`void:` names the errors that are gone. The last line always says everything that is left, or `no errors`.
 
 ### Changing a class's attributes
 
@@ -357,10 +373,11 @@ In a release build nothing is ever reloaded, so the check costs nothing there.
 
 - Every function is called through a slot that holds its address. A reload writes the new code into memory and changes the slots.
 - A second process, the compile server, keeps the compiled program in memory. After a save it compiles only what changed. That is why most saves are quick.
-  A larger change, such as a new file or another signature, takes a full compile.
+  A larger change, such as a new file or another signature, takes a full compile. The program goes on meanwhile, and says once that it does. If you save again before
+  that is done, only the newest save counts.
 - The new code is put in while the program waits, or at the end of a pass of a loop. Nothing is replaced in the middle of a step.
 - The compiler checks the whole program after a quick swap. If it finds a mistake then, it prints it, and the new code runs on until you fix it.
-- If you start the program again without a change, the last build is used and starts at once.
+- The compile server ends with the program. If you start the program again without a change, the last build is used and starts at once.
 
 The compiler's own pages tell the rest: [development builds](../compiler/documentation/development_builds.md) and
 [hot reload](../compiler/documentation/hot_reload.md).
