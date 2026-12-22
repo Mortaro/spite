@@ -675,7 +675,6 @@ func call_a_filler(
         counting.retain(own)
         var symbol_name = Lowered(own, -1)
         symbol_name.owned = true
-        symbol_name = quoted_as_the_member_asks(symbol_name, call.member.name)
         var copied_symbol = LowIntermediaryRepresentation.Instructions.Copy(target, symbol_name.value)
         lowering.emit(copied_symbol)
         lowering.jump_to(after)
@@ -686,7 +685,6 @@ func call_a_filler(
         var enumeration = enum_model_of(filler.name)
         var string_type = call.value_type
         var named = enum_text_of(own, enumeration, string_type)
-        named = quoted_as_the_member_asks(named, call.member.name)
         var copied_name = LowIntermediaryRepresentation.Instructions.Copy(target, named.value)
         lowering.emit(copied_name)
         lowering.jump_to(after)
@@ -710,9 +708,6 @@ func call_a_filler(
     }
     var member_name = call.member.name
     var filling_class = state.layout.program.class_named(filler.name)
-    if filling_class and member_name == "to_string" and not filling_class.function_named("to_string") {
-        member_name = "to_debug"
-    }
     if filling_class and call.member.is_an_attribute {
         member_name = "get_{member_name}"
     }
@@ -987,43 +982,6 @@ func boxes_a_filling_attribute(call: HighIntermediaryRepresentation.Values.Shape
         index = index + 1
     }
     return false
-}
-
-# ../../../../documentation/standard_library.md#console
-func quoted_as_the_member_asks(named: Lowered, member_name: String): Lowered {
-    if member_name == "to_debug" {
-        return quoted_enum_text(named, "'")
-    }
-    return named
-}
-
-func quoted_enum_text(named: Lowered, quote_text: String): Lowered {
-    var lowering = FunctionLowering(state)
-    var counting = Counting(state)
-    var values = Values(state)
-    var value_type = Model.Type('object', "String")
-    var quote = HighIntermediaryRepresentation.Values.TextConstant(quote_text, value_type, false)
-    var opening = values.lower_text(quote)
-    var arguments = List<Integer>()
-    arguments.append(opening.value)
-    arguments.append(named.value)
-    var joined = lowering.new_register()
-    var summed = LowIntermediaryRepresentation.Instructions.Call(joined, "String.sum", arguments, -1, false)
-    lowering.emit(summed)
-    counting.release(opening.value)
-    counting.release(named.value)
-    var closing_quote_value_type = Model.Type('object', "String")
-    var closing_quote = HighIntermediaryRepresentation.Values.TextConstant(quote_text, closing_quote_value_type, false)
-    var closing = values.lower_text(closing_quote)
-    var closing_arguments = List<Integer>()
-    closing_arguments.append(joined)
-    closing_arguments.append(closing.value)
-    var finished = lowering.new_register()
-    var closed = LowIntermediaryRepresentation.Instructions.Call(finished, "String.sum", closing_arguments, -1, false)
-    lowering.emit(closed)
-    counting.release(joined)
-    counting.release(closing.value)
-    return counting.owned(finished)
 }
 
 func decimal_converted(source: Integer, from_type: Model.Type, to_type: Model.Type): Lowered {

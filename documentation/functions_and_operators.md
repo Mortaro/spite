@@ -376,7 +376,7 @@ constraint; `attributes` and `functions` are met the same way ([reflection.md](r
 
 A value reflection reads has a type the program names too: `Attribute<Value>.value` is a `Value`, which a
 function taking attributes names ([reflection.md](reflection.md#a-class-and-an-instance-of-it)). Making text of a
-value typed by a `type`, in a hole, `console.print` or a `String` place, goes through the compiler's `type Printable`
+value typed by a `type`, in a hole, `console.print` or a `String` place, goes through `Console.Printable`
 ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)): every class that reaches
 it needs its own `String(from:)`, and nothing stands in for a missing one.
 

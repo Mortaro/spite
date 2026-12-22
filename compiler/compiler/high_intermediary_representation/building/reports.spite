@@ -633,7 +633,8 @@ func can_be_shown(present: Model.Type, objects_too: Boolean): Boolean {
     }
     fallback objects_too and state.context.has_a_class(present)
     var model = state.context.class_of(present)
-    var shown = model.function_named("to_string")
+    var names = Model.LanguageNames()
+    var shown = model.function_named(names.value_text)
     if shown {
         return shown.parameters.is_empty
     }
@@ -650,7 +651,8 @@ func text_of_a_shown(value: Compiler.Value): Compiler.Value {
     if value.value_type.kind == 'enumeration' {
         return state.values.enum_text(value)
     }
-    var written = calls.method_call(value, "to_string", no_arguments)
+    var names = Model.LanguageNames()
+    var written = calls.method_call(value, names.value_text, no_arguments)
     if value.value_type.kind == 'scalar' {
         return written
     }

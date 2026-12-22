@@ -694,8 +694,8 @@ func label(index: Integer, round: Integer): String {
 ```
 
 The digits are the ones the library's `String(from: Integer)` writes: a `-` for a number below 0, and `0` for zero.
-A hole is turned into text through a `to_string` the compiler writes for every class with a conversion to `String`
-(`text_bridges.spite`); for `Integer` and `Long` that written `to_string` is recognised as the library's conversion,
+A hole is turned into text through a function the compiler writes for every class with a conversion to `String`
+(`text_bridges.spite`); for `Integer` and `Long` that written function is recognised as the library's conversion,
 since a program cannot declare a second `String(from: Integer)`. It applies inside an
 [append in place](#text-appended-to-itself-grows-in-place) too (`log = "{log}{index},"`). When it does not apply: a
 number that is the whole text (`"{index}"`), which calls the conversion, and a number of another type. What a user
@@ -733,7 +733,7 @@ the text's room, which can be up to twice its length.
 A `String` is a 32-byte object that holds its length and a `Buffer` of its bytes, and a `Buffer` holds a pointer
 to its storage. Every text is one allocation: the `String`, then its `Buffer`, then the bytes. A written text, a
 join and an append's first text get room for 47 bytes or for the whole text if that is longer; a `String()` (what
-`slice`, `split`, a number's `to_string()` and the rest of the library start from) gets the room its default
+`slice`, `split`, a number's text and the rest of the library start from) gets the room its default
 `Buffer(16)` asks for, at least 47 bytes. Every other `Buffer` (one `Buffer(n)` makes) has room for 47 bytes inside
 itself too, so a short buffer is one allocation and not two. When the bytes outgrow the room, they move to storage
 of their own, and the room inside is not used again.
@@ -966,7 +966,7 @@ func noted(kind: String) {
 When every call of `noted` hands it a literal, `counts` is hashed and searched by addresses.
 
 **Why the answers are unchanged:** the order of a dictionary is the order of its key list, which a hash never
-touches (`keys()`, `values()`, `each`, `to_debug` and `==` read the lists), so only where a key's slot is changes.
+touches (`keys()`, `values()`, `each` and `==` read the lists), so only where a key's slot is changes.
 Every key of the class, set or asked, is a literal of the data, and two such keys are equal exactly when their
 addresses are, so equal keys get one tag and one slot as before. The decision is per class, so a copy, a deep copy
 and `==` between two dictionaries of the class (which hashes one's keys into the other's table) all use the same
@@ -1028,7 +1028,7 @@ the join would and hands them, with its written pieces, to a comparison it write
 (`high_optimization_passes/constant_texts/piece_forms.spite`): `_equals_pieces_tw`, `_contains_pieces_tw`,
 `_starts_with_pieces_tw` or `_holds_pieces_tw`, named by the kinds of its pieces (`t` a text, `w` a whole number).
 Each walks the other text from a start with `_pieces_end_at_tw`, which compares each text piece where it lies and
-each `Integer` or `Long` hole digit by digit (`_whole_ends_at`, the digits `to_string()` writes, with the `-`), so
+each `Integer` or `Long` hole digit by digit (`_whole_ends_at`, the digits its text has, with the `-`), so
 no text is made.
 
 ```spite
@@ -1060,7 +1060,7 @@ An interpolation on the left of `==` is compared in place when the right is a lo
 nothing it calls runs in another order.
 
 **When it does not apply:** an interpolation stored in a local first, one with a hole of another type (a decimal,
-an enum, a `String?`), `"{index}"` alone (a number's `to_string()`), a program that reopens `String` with its own
+an enum, a `String?`), `"{index}"` alone (a number's own text), a program that reopens `String` with its own
 `equals`, `contains`, `starts_with` or `sum`, and a program that breaks the proof. **What a program can observe:**
 fewer allocations under `--debug-memory` for an interpolation longer than 47 bytes, and the time; the answers are
 the ones the made text gave.
@@ -1087,7 +1087,7 @@ where the buffers, the starts and the end are names the loop does not assign. `S
 `replace`, `split`, `trim`, `Buffer(from: text)`, `upper_case` and `lower_case`, and `Buffer`'s `append_buffer`, `copy`,
 `read_buffer_at` and `read_string_at` are each one copy per run instead of a call per byte. `equals`, `starts_with`, `ends_with`,
 `contains`, `index_of`, `split` and `replace` compare eight bytes at a time (one 64-bit load from each side), and
-look for a match only where the first byte matches. A number's `to_string()` counts its digits, makes room once
+look for a match only where the first byte matches. A number's text counts its digits, makes room once
 and writes them from the last, into the text it answers.
 
 ```
@@ -1104,12 +1104,12 @@ When it applies: every call of these functions. What a user can observe: the tim
 
 Inside a number's class, `get_this()` reads the number from the `Buffer` the class declares as `_buffer`. The
 compiler writes a read at 0 of the number's own type from that room as the number itself, with no `Buffer` made,
-so `index.to_string()`, `count.to_long()` and the rest of the numbers' functions cost no allocation. A read of
+so `"{index}"`, `index.absolute` and the rest of the numbers' functions cost no allocation. A read of
 another type or offset (a number's bytes) still makes the room, and lets it go once read.
 
 ```
 func digits(count: Integer): String {
-    return count.to_string()
+    return count
 }
 ```
 
@@ -1904,7 +1904,7 @@ it:
 
 - an attribute read or write in the program's code;
 - a read or write through a union (`shape.name` reads `name` of every class that fills the union);
-- the functions the compiler writes for the program: `to_debug()`, `deep_copy()`, the JSON and binary readers and
+- the functions the compiler writes for the program: `deep_copy()`, the JSON and binary readers and
   writers, reflection walks (`Class.attributes.each(...)`) and templates over attributes. They are built like any
   other function, so their reads count;
 - the attributes the generated machine code reads by name (a list's `_buffer` and `_length`, a library's
@@ -3790,7 +3790,7 @@ attributes from parameters), nothing else in the program writes it, and it holds
    the value (`Call.known_regions`). An object read from a list, an attribute or a function value, or made from an
    argument that is not a literal, holds no known value. A parameter is followed only for a function every caller
    of which the pass sees: not one a function value, a call through a `type` or the compiler's own calls
-   (`drop`, `to_string`, `to_debug`, `deep_copy`) can reach.
+   (`drop`, a value's text, `deep_copy`) can reach.
 2. **The copy** (`low_optimization_passes/compile_time_evaluation`, before the calls given a known closure). A
    marked call gets its own copy of the callee in which each read of the attribute through that parameter is the
    value, and the copy is evaluated like any function: it is kept only when that decided a branch. The lowering
@@ -4422,7 +4422,7 @@ func half_of(value: Float): Float {
 
 `divide` reads both operands with `get_this()`, and each read is the register that holds the number. Before, every
 `get_this()` allocated a `Buffer` of four bytes, stored the number in it and loaded it again, so every library
-function of a number (`sum`, `minimum`, `to_string`, `bits`, the maths) paid an allocation per operand. When it does
+function of a number (`sum`, `minimum`, its text, `bits`, the maths) paid an allocation per operand. When it does
 not apply: a read at another offset or of another width, and `Buffer(from: value)`, which still copies the bytes into a
 `Buffer` the caller keeps. What a user can observe: the time, and no allocation under `--debug-memory`.
 
@@ -5552,7 +5552,7 @@ func count_words(words: List<String>): Dictionary<String, Integer> {
 When it applies: every dictionary. When it does not: the work around it; a read written twice
 (`if counts[word] { total = total + counts[word] }`) still looks the key up twice. What a user can observe: the
 time, one more allocation for a dictionary's table once it holds a key, and `remove_at`, which takes time in
-proportion to the table, as the documentation says. `keys()`, `values()` and `to_debug()` answer in insertion order
+proportion to the table, as the documentation says. `keys()`, `values()` and `console.debug` answer in insertion order
 as before.
 
 ## A dictionary keyed by numbers hashes the numbers
@@ -6570,7 +6570,7 @@ func total(): Integer {
 
 compiles `_fused_is_lit_then_sum_brightness` and not `filter_is_lit`, which nothing else calls.
 
-**When it does not apply:** a constructor, `drop`, `to_string`, `to_debug` and the functions the lowering calls by
+**When it does not apply:** a constructor, `drop`, a value's text and the functions the lowering calls by
 name (`_read_value`, `_settled`, `_attribute_defaults`) are kept, and so is a function another class's function
 called that nothing else reaches. A class whose objects only a dropped function made keeps its layout. **What a
 program can observe:** a smaller executable, and nothing else.

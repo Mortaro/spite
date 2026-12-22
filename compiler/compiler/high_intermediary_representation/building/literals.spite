@@ -413,14 +413,24 @@ func hole_text_of(
     if context.hole_is_text {
         return value
     }
-    if value.value_type.is_nullable {
+    if value.value_type.is_nullable or asks_for_no_text(value.value_type) {
         return shown_or_null(value)
     }
     if value.value_type.kind == 'enumeration' {
         return values.enum_text(value)
     }
+    var names = Model.LanguageNames()
     var no_arguments = List<Compiler.Value>()
-    return calls.method_call(value, "to_string", no_arguments)
+    return calls.method_call(value, names.value_text, no_arguments)
+}
+
+# ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func asks_for_no_text(given: Model.Type): Boolean {
+    fallback given.kind == 'shape'
+    var shape = context.program.shape_keyed(given.name)
+    fallback shape
+    var names = Model.LanguageNames()
+    return not shape.member_named(names.value_text)
 }
 
 # ../../../../documentation/values_and_types.md#values-in-text
@@ -440,10 +450,11 @@ func shown_or_null(value: Compiler.Value): Compiler.Value {
     var calls = Calls(context, values)
     var fitting = Fitting(context, values)
     fitting.need_the_printable_shape()
-    var wanted = Model.Type('shape', fitting.printable)
+    var names = Model.LanguageNames()
+    var wanted = Model.Type('shape', names.printable)
     var shown = fitting.fitted(value, wanted)
     var no_arguments = List<Compiler.Value>()
-    return calls.shape_method_call(shown, "to_string", no_arguments)
+    return calls.shape_method_call(shown, names.value_text, no_arguments)
 }
 
 func cast_text_of(value: Compiler.Value, wanted: Model.Type): Compiler.Value? {
@@ -454,17 +465,19 @@ func cast_text_of(value: Compiler.Value, wanted: Model.Type): Compiler.Value? {
     if given.kind == 'enumeration' {
         return values.enum_text(value)
     }
+    if asks_for_no_text(given) {
+        return shown_or_null(value)
+    }
+    var names = Model.LanguageNames()
     var no_arguments = List<Compiler.Value>()
     if given.kind == 'shape' {
-        var shape = context.program.shape_keyed(given.name)
-        fallback shape and shape.member_named("to_string")
-        return calls.shape_method_call(value, "to_string", no_arguments)
+        return calls.shape_method_call(value, names.value_text, no_arguments)
     }
     var has_text = given.kind == 'scalar' or given.kind == 'object'
     fallback has_text
     var model = context.class_of(given)
-    fallback model.function_named("to_string")
-    return calls.method_call(value, "to_string", no_arguments)
+    fallback model.function_named(names.value_text)
+    return calls.method_call(value, names.value_text, no_arguments)
 }
 
 func joined_with(joined: Compiler.Value?, next: Compiler.Value): Compiler.Value {

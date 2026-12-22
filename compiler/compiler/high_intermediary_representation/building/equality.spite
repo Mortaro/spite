@@ -339,9 +339,54 @@ func unguarded_helper(
     return made
 }
 
+# ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func guard_class(): Model.ClassModel {
-    var debugging = Debugging(context, values)
-    return debugging.guard_named("Spite._PairsBeingCompared", 2)
+    var key = "Spite._PairsBeingCompared"
+    var known = context.program.class_named(key)
+    if known {
+        return known
+    }
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var made = Model.ClassModel(key, key, no_file, false)
+    var boolean = context.boolean()
+    var is_written_by_the_compiler = true
+    var entering = Model.FunctionModel(
+        "enters",
+        key,
+        boolean,
+        null,
+        null,
+        null,
+        null,
+        null,
+        false,
+        is_written_by_the_compiler,
+        false,
+        false,
+    )
+    var long_type = context.scalar_type("Long")
+    var address = Model.ParameterModel("address", long_type, false)
+    entering.parameters.append(address)
+    var other_address = Model.ParameterModel("other_address", long_type, false)
+    entering.parameters.append(other_address)
+    made.declared_functions.append(entering)
+    var leaving = Model.FunctionModel(
+        "leaves",
+        key,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        false,
+        is_written_by_the_compiler,
+        false,
+        false,
+    )
+    made.declared_functions.append(leaving)
+    context.program.add(made)
+    return made
 }
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals

@@ -431,13 +431,6 @@ func need_the_settling(handle: Model.Type) {
     context.makes_work = true
 }
 
-func need_the_work_text(work_model: Model.ClassModel) {
-    fallback not context.work_texts.contains(work_model.key)
-    context.work_texts.append(work_model.key)
-    var debugging = Debugging(context, this)
-    debugging.work_to_debug(work_model)
-}
-
 # ../../../../documentation/packages.md#the-spite-class-holds-the-library
 func class_key_of(expression: Compiler.Expression?): String {
     var path = class_path_of(expression)
@@ -746,17 +739,13 @@ func shape_with_null_of(maybe: Model.Type, name: String): Model.ShapeModel? {
     }
     var model = context.class_of(present)
     var member = model.function_named(name)
-    fallback member or name == "to_debug"
+    fallback member
     var shown = context.shown(maybe)
     var made = Model.ShapeModel(key, shown)
-    if member {
-        made.members.append(member)
-    }
+    made.members.append(member)
     var null_class = context.program.null_class()
     fallback made.is_answered_by_null(null_class)
-    if member {
-        context.need(member)
-    }
+    context.need(member)
     context.program.shapes[key] = made
     var shape_type = Model.Type('shape', key)
     var fitting = Fitting(context, this)
@@ -851,7 +840,11 @@ func member_answered_by(model: Model.ClassModel, name: String, shown: String): M
         return function
     }
     var getter = model.function_named("get_{name}")
+    var names = Model.LanguageNames()
     var asked = shown
+    if name == names.value_text {
+        asked = model.shown
+    }
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
     var unknown_member_answer = unknown_member.check_a_function(context, getter, asked, name)
     context.tell(unknown_member_answer)

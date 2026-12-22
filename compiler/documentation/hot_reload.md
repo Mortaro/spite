@@ -55,7 +55,7 @@ Target: a changed function reloads in well under 0.1 s of swapping, after the co
    writes each changed function's slot, and makes the new manifest the running one. A library is never unloaded: a
    call already running finishes on the old code, and values the old code made stay valid.
 6. **The ends.** A reload never swaps `_start`, so in such a build `_start` calls `_ends`, an ordinary function
-   with a slot that ends every piece the program holds at exit (the `to_debug` guard's table, the singletons, the
+   with a slot that ends every piece the program holds at exit (the table of pairs being compared, the singletons, the
    callback table). A reload that brings a piece in changes `_ends` and swaps it, so the piece is ended too
    (`tests/hot_reload_frees_a_piece_it_brings_in`), and a later reload whose program no longer has the piece still
    ends the one the running program has (`tests/repl_line_after_a_shown_object_frees_its_guard`). Other builds end the pieces in `_start` itself. Before `_start` lets go of the reload point, it forgets it (`stop_the_check_points`), and a check point that finds no reload point calls nothing, so a `drop()` that runs while the program ends, and loops or sleeps, reaches no freed reload state (mortaro/spite#804, `tests/hot_reload_ends_with_a_drop_that_waits`).

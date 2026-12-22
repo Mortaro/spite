@@ -5,7 +5,7 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
 var values = Values(context)
 var is_on_its_own_line = false
-var printable = "Printable"
+var language_names = Model.LanguageNames()
 
 func Fitting(starting_context: Context, starting_values: Values) {
     context = starting_context
@@ -42,10 +42,6 @@ func fitted_value_of(expression: Compiler.Expression?, wanted: Model.Type): Comp
 func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
     var literals = Literals(context, values)
     if value.value_type.kind == 'handle' and wanted.kind != 'handle' {
-        var debugged = handle_debugged(value, wanted)
-        if debugged {
-            return debugged
-        }
         var result = values.result_of_handle(value)
         return fitted(result, wanted)
     }
@@ -503,7 +499,7 @@ func reflected_function(described: Model.FunctionModel): Compiler.Value {
 
 # ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
 func shown_through_their_own(value: Compiler.Value): Compiler.Value {
-    return answered_through_their_own(value, "to_string")
+    return answered_through_their_own(value, language_names.value_text)
 }
 
 # ../../../../documentation/values_and_types.md#null-is-the-one-null
@@ -522,10 +518,10 @@ func answered_through_their_own(value: Compiler.Value, name: String): Compiler.V
 }
 
 func answering_shape_key(name: String): String {
-    if name == "to_string" {
-        return printable
+    if name == language_names.value_text {
+        return language_names.printable
     }
-    return "{printable}|{name}"
+    return "{language_names.printable}|{name}"
 }
 
 # ../../../../documentation/values_and_types.md#null-is-the-one-null
@@ -545,12 +541,12 @@ func null_answers_in(value: Compiler.Value, wanted: Model.Type) {
 }
 
 func need_the_printable_shape() {
-    need_an_answering_shape(printable, "to_string")
+    need_an_answering_shape(language_names.printable, language_names.value_text)
 }
 
 func need_an_answering_shape(key: String, name: String) {
     if not context.program.shape_keyed(key) {
-        var made = Model.ShapeModel(key, printable)
+        var made = Model.ShapeModel(key, language_names.printable)
         var text = context.text()
         var shown = Model.FunctionModel(name, key, text, null, null, null, null, null, false, false, false, false)
         made.members.append(shown)
@@ -680,7 +676,6 @@ func fits_as_a_class(shape: Model.ShapeModel, given: Model.Type, shown: String) 
     var rule = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
     var rule_answer = rule.check_a_class(context, given, shown, shape)
     context.tell(rule_answer)
-    debugged_when_asked(filler, shape)
     judging_starts(given, shape)
     var index = 0
     while index < shape.members.count {
@@ -762,15 +757,6 @@ func judging_starts(given: Model.Type, shape: Model.ShapeModel) {
 
 func judging_ends() {
     crash values.members_being_compared.remove_last().class == String
-}
-
-func debugged_when_asked(filler: Model.ClassModel, shape: Model.ShapeModel) {
-    fallback shape.member_named("to_debug")
-    fallback not filler.function_named("to_debug")
-    var held = filler.attribute_named("to_debug")
-    fallback not held or held.attribute_type.kind != 'function'
-    var debugging = Debugging(context, values)
-    debugging.make_to_debug_of(filler)
 }
 
 # ../../../../documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
@@ -982,7 +968,7 @@ func assigned_attribute_of(given: Model.Type, assigned: String): Model.Attribute
 # ../../../documentation/proofs.md#a-value-fits-a-type
 func is_a_written_member(member: Model.FunctionModel): Boolean {
     fallback not member.name.starts_with("_") and not values.is_a_copy_name(member.name)
-    return member.name != "to_debug" and not member.is_met_by_every_value
+    return not member.is_met_by_every_value
 }
 
 func judge_an_attribute_type(
@@ -1221,7 +1207,7 @@ func answers_only_text(shape: Model.ShapeModel): Boolean {
     var index = 0
     while index < shape.members.count {
         var member = shape.members[index]
-        fallback not is_a_written_member(member) or member.name == "to_string"
+        fallback not is_a_written_member(member) or member.name == language_names.value_text
         index = index + 1
     }
     return true
@@ -1273,7 +1259,7 @@ func has_a_fitting_getter(getter: Model.FunctionModel, member: Model.FunctionMod
 # ../../../../documentation/values_and_types.md#what-fits-a-type
 func has_a_filling_member(given: Model.Type, member: Model.FunctionModel): Boolean {
     if given.kind == 'enumeration' or given.is_a_walked_name {
-        return member.name == "to_string"
+        return member.name == language_names.value_text
     }
     fallback context.has_a_class(given)
     var filler = context.class_of(given)
@@ -1448,20 +1434,6 @@ func decimal_conversion(given: Model.Type, wanted: Model.Type, value: Compiler.V
     return converted
 }
 
-func handle_debugged(value: Compiler.Value, wanted: Model.Type): Compiler.Value? {
-    fallback wanted.kind == 'shape'
-    var shape = context.program.shape_keyed(wanted.name)
-    fallback shape
-    fallback shape.members.count == 1
-    var member = shape.members[0]
-    fallback member.name == "to_debug"
-    var carrier_type = Model.Type('object', value.value_type.carrier)
-    var carrier = context.class_of(carrier_type)
-    values.need_the_work_text(carrier)
-    var carried = HighIntermediaryRepresentation.Values.Conversion(carrier_type, 'proven', value, "")
-    return fitted(carried, wanted)
-}
-
 # ../../../../documentation/values_and_types.md#enums
 func number_read_into_an_enum(receiver: Compiler.Value, found: Model.Type): Compiler.Value {
     var operators = Operators(context, values)
@@ -1530,7 +1502,7 @@ func absent_stand_in(): Model.Type {
     var absent = Model.ClassModel(key, key, no_file, false)
     context.program.add(absent)
     literals.need_text_constants()
-    answer_null(absent, "to_string")
+    answer_null(absent, language_names.value_text)
     return made
 }
 
