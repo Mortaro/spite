@@ -1,0 +1,71 @@
+var console = Console()
+var program = Program()
+var register = Register()
+
+var early = Bench("oak")
+
+var _most_waits = 1200
+
+# ../../../compiler/documentation/hot_reload.md#a-reload-keeps-making-what-the-running-program-makes
+func ReplLineReadsAnAttributeLeftUnread() {
+    register.names.append("the workshop")
+    console.print(early.name)
+}
+
+func wait_for_the_server(): String {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while text_beside("compile_server").is_empty() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    return "the compile server listens"
+}
+
+func left_unread(): String {
+    var manifest = text_beside("reload_host")
+    var lines = manifest.split("\n")
+    var found = List<String>()
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.starts_with("unread") and line.contains("Bench.") {
+            var parts = line.split(".")
+            var name = parts.remove_last()
+            crash name
+            found.append(name)
+        }
+        index = index + 1
+    }
+    return found.join(" ")
+}
+
+func first_answer(): String {
+    var log = text_beside("compile_server.log")
+    var lines = log.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.starts_with("answered ") {
+            var words = line.split(" ")
+            var kind = words[1]
+            crash kind
+            return kind
+        }
+        index = index + 1
+    }
+    return "no answer"
+}
+
+func text_beside(extension: String): String {
+    var executable = program.executable_path()
+    crash executable
+    var stem = executable.replace(".exe", "")
+    var file_path: Path? = "{stem}.{extension}"
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
