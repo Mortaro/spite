@@ -888,8 +888,12 @@ now 18
 - `unsubscribe(function)` takes the same function again.
 - `notify(value)` calls all of them, in the order in which they subscribed, before it returns.
 
-Subscribing doesn't keep the subscriber alive. When it is freed, it is no longer called ([memory.md](memory.md#cycles-are-freed)). A copy of an observer
-starts with nobody subscribed. An observer that nobody ever subscribes to is left out of the program.
+Subscribing doesn't keep the subscriber alive. When it is freed, it is no longer called ([memory.md](memory.md#cycles-are-freed)). An observer that
+nobody ever subscribes to is left out of the program.
+
+A copy of an observer starts with nobody subscribed, and so does the one in a `deep_copy()` of an object that has an observer. A `copy()` of that object
+shares its observer, as it shares every object it holds, so the subscribers hear both. To give the copy its own, write
+`twin.changed = Observer<Integer>()`.
 
 ### A list tells its changes
 
