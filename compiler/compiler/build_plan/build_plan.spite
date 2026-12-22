@@ -2,7 +2,7 @@
 
 enum Kind {
     'release'
-    'check'
+    'validation'
     'development'
     'reload'
     'typed_line'
@@ -55,8 +55,8 @@ func decide(flags: Dictionary<String, String>) {
     holds = swaps or flags["development"] == "true"
     follows_the_compared_flows = not holds
     leaves_replaced_defaults_uncompared = not holds
-    is_lowered = flags["check"] != "true"
-    checks_every_function = not is_lowered
+    checks_every_function = flags["validate_unreached"] == "true"
+    is_lowered = not checks_every_function or flags["build"] == "true"
     translates_alone = is_lowered and swaps
     var asks_for_code = flags.contains("reload_at") or flags.contains("compile_server")
     reloads = asks_for_code and flags["writes_the_start"] != "true"
@@ -98,7 +98,7 @@ func port_is_served(flags: Dictionary<String, String>): Boolean {
 
 func get_kind_of_the_build(): Kind {
     if not is_lowered {
-        return 'check'
+        return 'validation'
     }
     if reloads and has_a_session {
         return 'typed_line'
@@ -158,7 +158,7 @@ func get_program_writing(): Outputs.ProgramWriting {
 # ../../documentation/architecture.md#the-plan-chooses-which-files-are-read
 func get_program_reading(): Symbols.ProgramReading {
     var lines_meet_the_files_as_loaded = has_a_session and not watches_the_folders
-    if not is_lowered or lines_meet_the_files_as_loaded {
+    if checks_every_function or lines_meet_the_files_as_loaded {
         return Symbols.EveryFile()
     }
     return Symbols.ReachedFiles()

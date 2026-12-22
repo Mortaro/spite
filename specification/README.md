@@ -119,7 +119,7 @@ the compiler under test for every test it runs, as `suite_on_linux.sh` does on L
 
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler
-    var checking = Process(compiler, ["--check"])
+    var checking = Process(compiler, ["--validate-unreached"])
 
 No test writes where a compiler sits, nor a command of one system's shell: folders and files are made, copied and
 removed with `Directory` and `File`, and a built program is run by the path its build wrote, so the test runs on Windows
@@ -127,12 +127,11 @@ and on Linux alike.
 
 ### A rule is checked in every function
 
-A build refuses and fixes only what the program reaches; `--check` checks every function, called or not
-(mortaro/spite#872, D4540). A `conformance/` test or a program of the documentation shows a rule, which holds in a
-function nothing calls too, and it is built, so the runner compiles it with `SPITE_CHECKS_EVERY_FUNCTION=true` set,
-which makes that build check every function as `--check` does (`every_function_checked`). A `tests/` program is
-compiled without it, as a program is. The variable is a bridge for this runner alone: it lasts only until #872
-part 4 names the flag that validates the whole codebase, which then replaces it here.
+A build refuses and fixes only what the program reaches; `--validate-unreached` checks every file and every function,
+called or not (D4540, D5053). A `conformance/` test or a program of the documentation shows a rule, which holds in a
+function nothing calls too, and it is built, so the runner compiles it with `--validate-unreached` beside `--build`
+(`every_function_checked`): the build checks every function and still builds. A `tests/` program is compiled without
+it, as a program is.
 
 ### The same answers in both builds
 

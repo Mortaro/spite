@@ -1,6 +1,6 @@
 # Development builds
 
-How a `--hot-reload`, `--repl` or `--check` build starts from a shared cache and loads lazily, and why its answers
+How a `--hot-reload`, `--repl` or `--validate-unreached` build starts from a shared cache and loads lazily, and why its answers
 are the release build's answers (mortaro/spite#860, D4530). This is a design; what is built so far is step 2a, the
 build plan (`compiler/build_plan/`, mortaro/spite#862: the plan chooses the proof and pass lists, and no pass or proof
 tests the mode), step 3, the store, the file entry and the desugared entry with its recorded answers
@@ -54,14 +54,14 @@ bolted on. The stages must first be made pure at their boundaries (section 9).
 | program | measured | where |
 |---|---|---|
 | a game of 7,896 files | reading and resolution 206-304 s, then building never ends: 304k functions built, 730k waiting, 15 GB, stopped by the memory guard | hb1 STATUS, #857 |
-| same, `--check` | 45 min and not done, 18.5 GB, one core; 81% in `PlacedLookups.reached_while_making` | hrt STATUS, #853 |
-| Slop hot_reload_check | `--check` 12 s, hot-reload build 37 s, plain build 47 s; writing the executable 8 s, digests 3 s, freeing at exit 4 s | hr10 STATUS |
+| same, `--validate-unreached` | 45 min and not done, 18.5 GB, one core; 81% in `PlacedLookups.reached_while_making` | hrt STATUS, #853 |
+| Slop hot_reload_check | `--validate-unreached` 12 s, hot-reload build 37 s, plain build 47 s; writing the executable 8 s, digests 3 s, freeing at exit 4 s | hr10 STATUS |
 | Slop slop_check | 29,131 functions in a plain build, 35,686 in a swap build | hb1 STATUS |
 | a large user interface program | kept start 2.3 s; a fresh build 106 s; typed lines 6-8 s; a rested server's first line 110 s | hrt STATUS, #855 |
 | the compiler, `--hot-reload` | 136-149 s | hrt, hb1 |
 
 From these, rough per-function costs (one thread):
-- front end (read, resolve, build, check): Slop's `--check` is 12 s for about 29k functions, about **0.4 ms** a function;
+- front end (read, resolve, build, check): Slop's `--validate-unreached` is 12 s for about 29k functions, about **0.4 ms** a function;
 - back end (lower, emit): 37 s minus the check, the write, the digests and the freeing, about 10 s for 35.7k
   functions, about **0.3 ms** a function;
 - the 1M+ functions of #857 come from per-class and per-tag specialisations: Slop's `Binding_of_<class>` per
@@ -213,7 +213,7 @@ runs the program itself exactly as before, so errors are told the same way. Only
 starts through the server (`Rounds.is_the_first_round`): a later round is the same command line run again for a
 failed check, and a server it started would fail on the same mistake and, telling it, remove the rounds' ledger
 (`.spite/failed_checks.txt`), so every round failed the same check again up to `most_rounds` before anything was
-told (mortaro/spite#978). `--build`, `--check`, Linux and
+told (mortaro/spite#978). `--build`, `--validate-unreached`, Linux and
 `--release` builds never start this way. Since mortaro/spite#729 (D4690, D4700) this is what a plain `spite` run on
 Windows is: a build without `--release` is the development build, with the REPL on a free port.
 
@@ -405,8 +405,8 @@ Each target has a script that measures it, so a step can show its number. Times 
 | the same game, second start, nothing changed | (kept build) | under 5 s, under 3 GB | the same, run twice |
 | restart after a one-file edit (one body) | a full build | under 5 s on the game, under 2 s on the large user interface | the script with `edit <file> <old> <new>` (one body changed between runs) |
 | a typed line | 6-8 s; 110 s after a rest (#855) | under 0.5 s | the script with `line <text>`: `1 + 1` and a call of a program function |
-| `--check`, unchanged program | 12 s on Slop; 45+ min on the game (#853) | under 2 s on the game | the script with `-- --check` (two runs) |
-| `--check` after a one-file edit | as above | under 3 s on the game | the script with `edit ...` and `-- --check` |
+| `--validate-unreached`, unchanged program | 12 s on Slop; 45+ min on the game (#853) | under 2 s on the game | the script with `-- --validate-unreached` (two runs) |
+| `--validate-unreached` after a one-file edit | as above | under 3 s on the game | the script with `edit ...` and `-- --validate-unreached` |
 | errors after a typed line with a mistake | (full compile) | under 0.3 s | the script with a wrong `line` |
 | a release build | unchanged | unchanged bytes; time lower by the front end's share when the cache is warm | the identity check (section 9) |
 
@@ -627,7 +627,7 @@ record of what its body read (its needs and the answers, the second and third gr
 Where a development build spends its time, measured with batch_nr6b on 2026-12-19 (D4887), in samples of the
 main thread:
 
-| | spec runner, cold `--development --build` (5.3 s) | spec runner, warm `--check` (4.8 s) | the compiler's own source, warm `--development --check` (cold: 81 s, 2.1 GB) |
+| | spec runner, cold `--development --build` (5.3 s) | spec runner, warm `--validate-unreached` (4.8 s) | the compiler's own source, warm `--development --validate-unreached` (cold: 81 s, 2.1 GB) |
 |---|---|---|---|
 | frame starts (`Frame.Starts.start_what_the_frames_reach`, mortaro/spite#963) | 49% | 58% | under 1% |
 | building the bodies | 10.5% | 14% | 28% |
@@ -693,16 +693,14 @@ summary's stores, so the closing-slot study has to stop depending on that order 
 
 ### A test asks for every function to be checked
 
-Since mortaro/spite#872 part 1 (D4540), only `--check` builds the functions nothing calls for their mistakes
+Since mortaro/spite#872 part 1 (D4540), only `--validate-unreached` builds the functions nothing calls for their mistakes
 (`BuildPlan.unreached_checking()`, [architecture.md](architecture.md#checking-the-functions-nobody-calls)); every
 other build refuses and fixes only what the program reaches. A conformance or docs test is about a rule, reached or
 not, and many of them also need what only a build finds (lowering, the proofs that run when the program is lowered),
-so the spec runner compiles them with `SPITE_CHECKS_EVERY_FUNCTION=true` in the environment. `command_line` reads it
-(`take_the_test_settings`) each time the plan is decided (`decide_the_plan`: on the command line, again once the
-program's `Build` is read, and in the compile server) and sets the plan's `checks_every_function`, so every function is
-checked in that build too; it is no flag, since the flags hold what a program's `Build` may declare and a test's
-program declares no such setting. It is a bridge for the tests alone: it lasts only until #872 part 4 names the flag that validates the whole
-codebase, which then takes its place in the runner, and it is not documented for programs.
+so the spec runner compiles them with `--validate-unreached --build` (D5053). The plan reads both flags each time it
+is decided (`decide_the_plan`: on the command line, again once the program's `Build` is read, and in the compile
+server): `--validate-unreached` sets `checks_every_function`, and `--build` keeps the program lowered, so every
+function is checked and the program is still built.
 
 ## 10. Steps
 
@@ -719,7 +717,7 @@ that delivers each is named here. Issue texts for filing are in work/batch_dc1_e
 | 3 (built) | `cache/` store, the file entry (tokens and tree as parsed) and the desugared entry (the tree after desugaring, under the answers to the questions desugaring asked: the first recorded answers), used by every plan | 1 | 2a-2c, 4 | reading time of Slop and of the game, cold and warm | part of #693 (cache passes between builds), #695 begun (proven equal: check 4) |
 | 4 | lazy back end: a development start links runtime, entry and stubs; first calls are compiled by the compile server, prefetched along the call graph, on all threads | 2a (2b helps) | 3, 5 | Slop small program start; game start once building finishes | #753's remaining direction (the program and server already talk), most of #803 |
 | 5 | pure functions: per-function numbering, per-function crash sites, class ids, data labels and texts joined at link | 1 | 2b, 2c, 4 | none slower | needed by 6 and 7; open question 2 |
-| 6 | interface and typed-body entries with recorded answers; per-file checks; judges and cross-call facts incremental from summaries; `--check` on the cache | 3, 5, #853 | 7 | `--check` targets in section 6 | #695, #693 |
+| 6 | interface and typed-body entries with recorded answers; per-file checks; judges and cross-call facts incremental from summaries; `--validate-unreached` on the cache | 3, 5, #853 | 7 | `--validate-unreached` targets in section 6 | #695, #693 |
 | 7 | machine code entries, machine-wide: Slop and the library compiled once per compiler | 4, 5 | 6 | warm Slop start under 3 s; game second start | #857 (the start finishes and is fast), #803 |
 | 8 | a save and a typed line are cache updates; `kept_build`, the kept program and most of `quick_reload` go | 6, 7 | - | restart after one edit; typed line under 0.5 s | #168, #727, #855 |
 | 9 (later) | release reuse of optimised functions keyed by the facts they read; the distributed cache | 6, 7 | - | release time with a warm cache; identity | - |

@@ -61,7 +61,7 @@ false, a branch it guards goes with what only that branch calls, and a call thro
 `type`, never reaches that class's functions. So a class made only under a build flag (`if build.network_server {
 ... }`) leaves none of its code in the build where the flag is false, bindings over `Class.instances` included.
 
-A function nobody calls, outside a generic class, is compiled and checked by `--check`, so a mistake in it is
+A function nobody calls, outside a generic class, is compiled and checked by `--validate-unreached`, so a mistake in it is
 reported there; another build leaves it out, and nothing it would make (a class, a copy function, a shape filler)
 reaches the executable either ([compiler.md](compiler.md#every-function-is-checked)). A `--hot-reload`, `--repl` or
 `--repl-port` build compiles one when a reload or a REPL line first calls it

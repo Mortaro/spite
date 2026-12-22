@@ -7,7 +7,7 @@ var smallest_port = 1
 var largest_port = 65535
 var removed_reasons = {
     "executable": "'spite --build' builds the executable without running it, and 'spite' builds it and runs it"
-    "run": "'spite' builds the program and runs it, 'spite --check' only checks that it compiles, and 'spite --build' builds it without running it"
+    "run": "'spite' builds the program and runs it, 'spite --validate-unreached' only checks that it compiles, and 'spite --build' builds it without running it"
     "translation_units": "the compiler chooses how many C files it compiles a program from"
     "tune_for_this_machine": "a default or --hot-reload build is tuned for the machine that builds it, and an --optimized build, the one shipped, runs on any machine"
 }
@@ -49,10 +49,6 @@ func check(
 
 # ../../../../../documentation/programs.md#compile-time-settings-build
 func check_the_build_settings(flags: Dictionary<String, String>): Validators.Answer {
-    var asks_both = flags["check"] == "true" and flags["build"] == "true"
-    if asks_both {
-        return mistake_of_both()
-    }
     var release_answer = check_the_release(flags)
     if release_answer.is_a_mistake {
         return release_answer
@@ -119,8 +115,8 @@ func check_the_target(flags: Dictionary<String, String>): Validators.Answer {
     if plan.has_a_session {
         return mistake("{system}, and '--repl' runs a program this compiler talks to: leave out one of them")
     }
-    fallback flags["check"] != "true" and flags["build"] != "true"
-    return mistake("{system}, which it cannot run: give --build to build it, or --check to check it")
+    fallback flags["validate_unreached"] != "true" and flags["build"] != "true"
+    return mistake("{system}, which it cannot run: give --build to build it, or --validate-unreached to check it")
 }
 
 # ../../../../../documentation/compiler.md#see-the-classes-desugared
@@ -130,12 +126,6 @@ func check_the_desugaring(flags: Dictionary<String, String>): Validators.Answer 
     fallback folder.class != String or folder.is_empty
     return mistake(
         "'--desugar' says how '--final-classes' writes the classes, and no '--final-classes' is given: give the folder too, spite --final-classes=.spite/final --desugar",
-    )
-}
-
-func mistake_of_both(): Validators.Answer {
-    return mistake(
-        "'--check' only checks that the program compiles and '--build' builds its executable: give one of them",
     )
 }
 
@@ -163,14 +153,11 @@ func check_the_outputs(flags: Dictionary<String, String>): Validators.Answer {
     if reload_answer.is_a_mistake {
         return reload_answer
     }
-    fallback flags["check"] == "true"
-    if flags["build"] == "true" {
-        return mistake_of_both()
-    }
+    fallback flags["validate_unreached"] == "true" and flags["build"] != "true"
     var executable_path = flags["executable_path"]
     fallback executable_path.class == String
     return mistake(
-        "'--executable-path' says where the executable goes, and '--check' builds none: leave out --check to build it",
+        "'--executable-path' says where the executable goes, and '--validate-unreached' alone builds none: give --build too",
     )
 }
 
@@ -214,7 +201,7 @@ func check_one(name: String, value: String, bare_flags: List<String>, build: Mod
     }
     if name == "format" {
         return mistake(
-            "'--format' is not a compiler option: every compile formats the program's own files first, and nothing turns that off: '--check' formats and checks a program without building it",
+            "'--format' is not a compiler option: every compile formats the program's own files first, and nothing turns that off: '--validate-unreached' formats and checks a program without building it",
         )
     }
     if name == "optimization_report" and is_bare {

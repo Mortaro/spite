@@ -1714,7 +1714,7 @@ that get past what is asked of it right after it. A name in `[]` is decided from
 answers. A question that needs every class (`count`, `last`, `map_names()`, `filter(...)`, `each(...)`) reads them
 all, as before. The answers are the same either way: what is skipped is only what the answer never depended on, so a
 file the walk skips is not checked by a build, and a mistake in it is not reported until something reads it or
-`--check` reads every file.
+`--validate-unreached` reads every file.
 
 ### A function that answers a question while compiling
 

@@ -5,7 +5,7 @@ The settings a run is given.
 `command_line.spite` is the entry: `CommandLine`'s `run()` reads `Settings()`, names the program's folder and entry
 (`program_folder`, `program_name`), chooses the build (`choose_the_build`: without `--release`, on Windows, the
 development build, `--development` and `--hot-reload` unless given, D4700), and removes the last build unless the run
-is a reload or a `--check`, and a port file a run before it left (`.spite/build/<name>.repl_port`, D4702).
+is a reload or a `--validate-unreached`, and a port file a run before it left (`.spite/build/<name>.repl_port`, D4702).
 `connect.spite` answers the connect flag, read from the flags given (not a typed setting, since a bare one finds
 the port in the port file of the folder it runs in), handing the port, or the port file's text, to
 `validators/command_line/connect_port` and what the socket answered to `validators/command_line/connection`, `settings_file.spite` reads the `.env` file and
@@ -33,7 +33,7 @@ replaces a body like any class's) so that it refuses only a word given by positi
   a field with no flag is read from its variable (`PLAYER_COUNT`), then from the `.env` file of the folder built
   (`SettingsFile`, which build conditions read too). `build_constants()` adds every setting the program may read as
   `Build.x`, as the text its build conditions and constants are folded from. `written_flags` and `bare_flags` as written.
-- `CommandLine.runs_the_program()`: neither `--check` nor `--build` was given, so the program is run once it is built.
+- `CommandLine.runs_the_program()`: neither `--validate-unreached` nor `--build` was given, so the program is run once it is built.
 - `release`: from `--release`, the compiler's own flag (not a `Build` field): the optimised build. With
   `--development`, `--hot-reload`, `--repl` or `--repl-port` it is refused (`known_flag`'s `check_the_release`).
 - `writes_high_ir`: from `--high-ir`, a Boolean; the whole program's high representation is written to
@@ -53,7 +53,7 @@ walks `Environment.attributes` and reads each by its type, and `Environment` ans
 (`flag_names()`, `is_build_option`, `is_output`, `is_the_compilers_own`, `is_read_without_a_library`,
 `is_left_out_of_a_reload`, `is_connection`). A flag that no group names is a plain flag of the compiler: read, checked as
 its type, and never asked of the program's `Build`. The groups are the private lists of the file, each entry a name
-the compiler checks (`Environment.attributes["check"].name` is a compile error for a flag that does not exist), so a
+the compiler checks (`Environment.attributes["validate_unreached"].name` is a compile error for a flag that does not exist), so a
 removed or misspelled flag stops the build instead of being ignored. A flag joins a group only to say more about it:
 `_outputs` change nothing the program does, `_program_options` are the ones a program reads as `Build.x`,
 `_other_build_reads` the three more `Build` reads (`final_classes`, `desugar`, `target_operating_system`), `_without_a_library` the two a program with no `Build` takes, and
@@ -62,5 +62,5 @@ removed or misspelled flag stops the build instead of being ignored. A flag join
 
 ## What it does not do yet
 
-The original's options (`--check`, `--build`, `--executable-path`, the program's own `Build` and `Environment`
+The original's options (`--validate-unreached`, `--build`, `--executable-path`, the program's own `Build` and `Environment`
 settings, and the exact texts it refuses each one with) are issues labelled `tools`.

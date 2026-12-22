@@ -37,7 +37,7 @@ func run() {
         environment.target_operating_system = compiling_build.target_operating_system
     }
     choose_the_build()
-    only_checks = environment.check
+    only_checks = environment.validate_unreached and not environment.build
     decide_the_plan()
     reloads = plan.reloads
     choose_the_standard_library()
@@ -54,14 +54,6 @@ func run() {
 func decide_the_plan() {
     var constants = build_constants()
     plan.decide(constants)
-    take_the_test_settings()
-}
-
-# ../../documentation/development_builds.md#a-test-asks-for-every-function-to-be-checked
-func take_the_test_settings() {
-    var asked = program.environment("SPITE_CHECKS_EVERY_FUNCTION")
-    fallback asked == "true"
-    plan.checks_every_function = true
 }
 
 # ../../../documentation/compiler.md#development-and-release-builds
@@ -194,7 +186,7 @@ func take_the_build(model: Model.ProgramModel) {
     writes_high_ir = writes_high_ir or environment.high_ir
     writes_low_ir = writes_low_ir or environment.low_ir
     choose_the_build()
-    only_checks = environment.check
+    only_checks = environment.validate_unreached and not environment.build
     decide_the_plan()
     var command_line_rules = Validators.CommandLine.EveryRule()
     var constants = build_constants()

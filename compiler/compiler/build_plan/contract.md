@@ -8,7 +8,7 @@ A pass or proof never tests the mode itself.
   it from the flags (`decide`) once they are read and again once the program's `Build` is read (and the compile server
   when it names the reload address), and hands that one plan on: `Symbols` and `HighIntermediaryRepresentation` take
   it as a parameter (the symbol table's `plan`, the building context's `plan`, which the lowering reads through the
-  high program). No stage makes a plan of its own. `kind` is one of `release`, `check` (`--check`), `development`
+  high program). No stage makes a plan of its own. `kind` is one of `release`, `validation` (`--validate-unreached` without `--build`), `development`
   (a build without `--release` on Windows, which `CommandLine.choose_the_build` gives `--development` and
   `--hot-reload`, D4700; or `--development`, `--hot-reload`, `--repl`, `--repl-port`), `reload` (a reload compile or the compile server) and
   `typed_line` (a reload with a REPL session). Beside it, what the stages not moved yet still ask (steps 2b and 2c of
@@ -61,7 +61,7 @@ A pass or proof never tests the mode itself.
 | `Generators.X64.BlockKeeping` (`block_keeping(low)`, from what the lowering laid out) | the target's small blocks | the allocator's own state, nothing listed | the lowering's walked state, class tags kept, chunks and large blocks listed for a reload's walk |
 | `Development.SessionWiring` (`session()`) | the builder and the reload point's source writer | (no reloader is added) | `Development.Session` when the build has a session (`reads_the_console`, `repl_port`, `continues_a_session`, `answers_in_the_server`), else `Development.NoSession` |
 | `Outputs.ProgramWriting` (`program_writing()`) | outputs | `ExecutableWriting` | `HostedExecutableWriting` on Windows; `ReloadWriting` for the reload plan |
-| `Symbols.ProgramReading` (`program_reading()`) | symbols | `ReachedFiles` | `EveryFile` (also for `--check`) |
+| `Symbols.ProgramReading` (`program_reading()`) | symbols | `ReachedFiles` | `EveryFile` (also for `--validate-unreached`) |
 | `LowIntermediaryRepresentation.LoweringAdditions` (`lowering_additions()`) | the lowering | `NoAdditions` | `Development.ReloadAdditions` |
 | `Development.Reloading` (`reloading()`) | the builder, once it is quiet | `NoReloader` | `AddedReloader`: `Spite.ReloadPoint` and the session's prompt |
 | `Generators.WindowsX64.CrashRescuing` (`crash_rescuing()`, set by `windows_generator(low)`) | the Windows emitter, its runtime routines | `StoppedCrashes`: a crash ends the program (`ExitProcess`) | `RescuedCrashes`: the rescue routines, a crash goes to `_crash_rescue` |

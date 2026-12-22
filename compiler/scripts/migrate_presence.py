@@ -3,7 +3,7 @@
 Before D5010 a condition on a T? asked only whether the value was there; now it asks the value's cast too, so `if count`
 on an Integer? is false for 0. To keep the old meaning, check the program once with the setting SPITE_MIGRATE_PRESENCE:
 
-    SPITE_MIGRATE_PRESENCE=1 spite --check > presence.log 2>&1
+    SPITE_MIGRATE_PRESENCE=1 spite --validate-unreached > presence.log 2>&1
     python migrate_presence.py presence.log . --apply
 
 With the setting, the compiler builds each such condition as the presence test it was and prints

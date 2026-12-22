@@ -504,7 +504,7 @@ development start, `QuietProgress` otherwise; mortaro/spite#803, #864). While it
 at most every 10 seconds says how many functions are built, how many wait and the last one built
 (`spite --hot-reload: building, 5120 functions built, 312 waiting, last Game.Hero.update (95 s)`), so a stuck build
 can be told from a slow one, and a build that keeps making new functions shows which (mortaro/spite#857). A big program's first build
-takes minutes, and without these lines it looks stalled. A `--check`, a `--release` build, the compile server and the compile
+takes minutes, and without these lines it looks stalled. A `--validate-unreached`, a `--release` build, the compile server and the compile
 it runs for a reload print none: a check answers in one report, and a reload's answer is the program's to show.
 On a terminal every line is printed; redirected to a file or a pipe, only the phases entered after the first 5
 seconds are, so a small program's build (and a test that prints the compiler's errors) reads the same each time.
@@ -782,7 +782,7 @@ library is installed with the compiler, so a new compiler is the only way it cha
 ## A development build proves before the program starts
 
 The build that starts a `--hot-reload`, `--repl` or `--repl-port` program runs every proof before the program
-starts, as `--check` and a release build do (`proofs.md#every-build-proves-before-the-program-starts`, D4671), so it
+starts, as `--validate-unreached` and a release build do (`proofs.md#every-build-proves-before-the-program-starts`, D4671), so it
 refuses what they refuse, with the same words, and a refused program does not start. The judging proofs once ran
 after the start (D4439); on Slop they take about 0.14 s. A save is still checked after its swap
 ([The checks run after the swap](#the-checks-run-after-the-swap)).

@@ -154,8 +154,8 @@ field, once, when `Environment()` is first made. A program given any argument ma
 entry starts, so one that never makes it still refuses a flag it does not declare, and a program given none pays
 nothing.
 
-A setting may be named like one of the compiler's own options: `var check = "none"` in `spite/environment.spite` is read from
-`--check=yes` on the built program's command line, and the compiler's `--check` is a different flag, given to `spite`.
+A setting may be named like one of the compiler's own options: `var validate_unreached = "none"` in
+`spite/environment.spite` is read from `--validate-unreached=yes` on the built program's command line, and the compiler's `--validate-unreached` is a different flag, given to `spite`.
 A setting named like a field the program's `spite/build.spite` declares is the error below, since a program's `Build` and
 `Environment` names share one set.
 

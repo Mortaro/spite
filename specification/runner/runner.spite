@@ -1072,18 +1072,17 @@ func compiling_in(copy: String, flags: String): String {
     var library_given = library_flag(working, flags)
     var release_given = release_flag(flags)
     var cache_given = cache_flag(copy, flags)
-    var checks_every_function = every_function_checked(copy)
-    return "{checks_every_function}cd /d \"{working}\\{windows_copy}\" && \"{working}\\{windows_compiler}\"{library_given}{release_given}{cache_given}"
+    var checks_every_function = every_function_checked(copy, flags)
+    return "cd /d \"{working}\\{windows_copy}\" && \"{working}\\{windows_compiler}\"{library_given}{release_given}{cache_given}{checks_every_function}"
 }
 
 # ../README.md#a-rule-is-checked-in-every-function
-func every_function_checked(copy: String): String {
+func every_function_checked(copy: String, flags: String): String {
+    fallback not flags.contains("--validate-unreached")
     var is_a_rule = copy.starts_with("{copies_folder}_conformance/")
     var is_a_page = copy.starts_with("{documentation.programs_folder}/")
-    if is_a_rule or is_a_page {
-        return "set \"SPITE_CHECKS_EVERY_FUNCTION=true\" && "
-    }
-    return ""
+    fallback is_a_rule or is_a_page
+    return " --validate-unreached"
 }
 
 # ../README.md#one-cache-for-every-test
@@ -1260,7 +1259,7 @@ func without_digits(line: String): String {
 
 func built_only(folder: String): String {
     var flags = optional_text(folder, "flags.txt")
-    if flags.contains("--check") or flags.contains("--build") {
+    if flags.contains("--validate-unreached") or flags.contains("--build") {
         return flags
     }
     return "{flags} --build"
