@@ -175,7 +175,7 @@ func emit_the_routines() {
         }
     }
     routine_names = names
-    if names.contains("GetProcAddress") or names.contains("LoadLibraryA") {
+    if names.contains("library_function") or names.contains("library_opened") {
         emit_the_carried_functions()
     }
     names.each(emit_a_routine)
@@ -361,8 +361,8 @@ func answers(name: String): Boolean {
 # ../../../documentation/architecture.md#the-linux-target
 func written_routines(): List<String> {
     return [
-        "LoadLibraryA"
-        "GetProcAddress"
+        "library_opened"
+        "library_function"
         "written"
         "heap_block"
         "zeroed_heap_block"
@@ -378,7 +378,7 @@ func written_routines(): List<String> {
         "RtlLookupFunctionEntry"
         "RtlVirtualUnwind"
         "AddVectoredExceptionHandler"
-        "SetUnhandledExceptionFilter"
+        "last_fault_handler"
         "CreateThread"
         "WaitForSingleObject"
         "thread_joined"
@@ -408,9 +408,9 @@ func emit_the_body(name: String) {
     var simple = simple_body(name)
     if simple.class == String {
         code(simple)
-    } else if name == "LoadLibraryA" {
+    } else if name == "library_opened" {
         emit_the_library_opening()
-    } else if name == "GetProcAddress" {
+    } else if name == "library_function" {
         emit_the_function_finding()
     } else if name == "written" {
         emit_the_writing()
@@ -438,7 +438,7 @@ func emit_the_body(name: String) {
         emit_the_unwinding()
     } else if name == "AddVectoredExceptionHandler" {
         emit_the_fault_listening()
-    } else if name == "SetUnhandledExceptionFilter" {
+    } else if name == "last_fault_handler" {
         emit_the_filter_keeping()
     } else if name == "CreateThread" {
         emit_the_thread_start()
@@ -497,11 +497,11 @@ func simple_bodies(): Dictionary<String, String> {
     var bodies = Dictionary<String, String>()
     bodies["program_ended"] = "89 CF B8 E7 00 00 00 0F 05"
     bodies["standard_stream"] = "48 89 C8"
-    bodies["FreeLibrary"] = _answer_one
+    bodies["library_closed"] = _answer_one
     bodies["thread_slot_given_back"] = _answer_one
     bodies["SetEvent"] = _answer_one
     bodies["CreateEventA"] = _answer_one
-    bodies["stack_kept_for_faults"] = _answer_one
+    bodies["SetThreadStackGuarantee"] = _answer_one
     bodies["rearm_the_guard"] = _answer_one
     bodies["last_error"] = _answer_zero
     bodies["last_error_restored"] = _answer_zero

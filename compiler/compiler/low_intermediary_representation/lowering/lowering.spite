@@ -921,13 +921,7 @@ func listen_for_faults(lowering: FunctionLowering) {
     lowering.emit(found_filter)
     var filtering = List<Integer>()
     filtering.append(filter)
-    var filtered = LowIntermediaryRepresentation.Instructions.ImportCall(
-        -1,
-        "SetUnhandledExceptionFilter",
-        filtering,
-        "",
-        0,
-    )
+    var filtered = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "last_fault_handler", filtering)
     lowering.emit(filtered)
     var room = Buffer()
     room.append(0)
@@ -944,7 +938,13 @@ func listen_for_faults(lowering: FunctionLowering) {
     lowering.emit(addressed)
     var guaranteeing = List<Integer>()
     guaranteeing.append(guarantee)
-    var guaranteed = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "stack_kept_for_faults", guaranteeing)
+    var guaranteed = LowIntermediaryRepresentation.Instructions.ImportCall(
+        -1,
+        "SetThreadStackGuarantee",
+        guaranteeing,
+        "",
+        0,
+    )
     lowering.emit(guaranteed)
 }
 

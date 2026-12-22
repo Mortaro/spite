@@ -5703,7 +5703,8 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `thread_slot_read`, `thread_slot_written` | `r5 = this thread's value in the slot r4` | `TlsGetValue`, `TlsSetValue` | the slot in the thread's region through `gs` |
 | `last_error`, `last_error_restored` | `r4 = the system's last error` | `GetLastError`, `SetLastError` | 0, nothing kept |
 | `command_line` | `r4 = the command line` | `GetCommandLineW` | the starting stack's arguments joined with Windows' quoting, once |
-| `stack_kept_for_faults` | `keep the stack room at r4 for faults` | `SetThreadStackGuarantee` | nothing: the fault handler has its own stack |
+| `library_opened`, `library_function`, `library_closed` | `r5 = the library r4 closed` (the other two are the `OpenLibrary` and `ForeignAddress` instructions) | `LoadLibraryA`, `GetProcAddress`, `FreeLibrary` | the carried functions, and a shared object mapped by the target's own loader |
+| `last_fault_handler` | `the last fault handler = r4` | `SetUnhandledExceptionFilter` | kept for the signal handler to call |
 | `program_ended` | (the `Exit` instruction, and a crash's end) | `ExitProcess` | `exit_group` |
 | `thread_joined` | (in `JoinThread`) | `WaitForSingleObject`, waiting for ever | the futex wait of `JoinThread` |
 
@@ -7236,9 +7237,9 @@ executable holds one `doubled`, and both calls reach it (`tests/identical_functi
 ## A foreign name is never copied
 
 The name of each function a program calls in a foreign library is known while compiling, so the generated code hands
-the system's lookup (`GetProcAddress`) a pointer to that name written into the executable, and keeps the address it
+the system's lookup (the `library_function` primitive, `GetProcAddress` on Windows) a pointer to that name written into the executable, and keeps the address it
 answers in a slot of its own, looked up once. The library's file name is the bytes of the `String` the program passed,
-handed to `LoadLibraryA` as they are. Nothing is copied onto the heap to open a library or find a function in it, and
+handed to `library_opened` (`LoadLibraryA` on Windows) as they are. Nothing is copied onto the heap to open a library or find a function in it, and
 a missing function stops the program naming it from the same constant text.
 
 **When it applies:** every foreign library a program opens, in every build. **What a user can observe:** nothing

@@ -1012,7 +1012,7 @@ a negative error number where the C library answers -1, and the library tests fo
 Any other library is a shared object the `linux` folder's `DynamicLibrary._open_library` loads in Spite (its segments
 mapped, its relocations applied); its handle is the address of the table it leaves, a count at 0, the image's
 address and size at 8 and 16, the table's size at 24, then a name address and a symbol address per entry from 32.
-`GetProcAddress`'s routine searches the carried functions for handle 1 and that table for any other handle, so a
+`library_function`'s routine searches the carried functions for handle 1 and that table for any other handle, so a
 foreign call's first run finds a shared object's function as it finds a system call.
 A library that needs `libc.so.6` is opened through the system's dynamic linker (`DynamicLibrary.SystemLinker`), and
 the C library keeps each thread's state in `fs`. A thread's block keeps that state's address at `0x1F10`, zero until the
@@ -1086,7 +1086,7 @@ makes the Windows shapes the lowering reads on its signal stack: an exception re
 `0xc00000fd` when a `SIGSEGV`'s address is within 64 KiB below to 1 MiB above the stack pointer; the faulting
 instruction; read, write or execute from the page fault's error code; the address) and a context with the
 ucontext's `rsp`, `rbp` and `rip`, then calls `_fault_handler`. When that answers, the handler hands the same shapes
-to the filter `SetUnhandledExceptionFilter` kept (`_unhandled_fault`), as Windows does when no handler of the library
+to the filter `last_fault_handler` kept (`_unhandled_fault`), as Windows does when no handler of the library
 took the fault, so a fault inside a foreign call is reported with the foreign function and its library. When that
 answers too (a code it does not watch), the signal's default comes back and the instruction faults again, so the
 kernel ends the program as it would have.
