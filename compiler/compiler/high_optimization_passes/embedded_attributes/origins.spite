@@ -309,9 +309,7 @@ func follow_both(left: Compiler.Value?, right: Compiler.Value?) {
 }
 
 func follow_alone(value: Compiler.Value?) {
-    if follow(value) < 0 {
-        return
-    }
+    fallback not follow(value) < 0
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -347,7 +345,7 @@ func follow_each_away(values: List<Compiler.Value>) {
     }
 }
 
-func from_anywhere(of_type: Model.Type): Integer {
+func anywhere_of(of_type: Model.Type): Integer {
     if is_held(of_type) {
         return unknown_place(of_type.name)
     }
@@ -377,7 +375,7 @@ func follow(value: Compiler.Value?): Integer {
         HighIntermediaryRepresentation.Values.EnumText: return follow_a_part(value.number)
         HighIntermediaryRepresentation.Values.EnumFromText: return follow_a_part(value.text)
         HighIntermediaryRepresentation.Values.Class.OfValue: return follow_a_part(value.described)
-        HighIntermediaryRepresentation.Values.Function.Fact: return from_anywhere(value.value_type)
+        HighIntermediaryRepresentation.Values.Function.Fact: return anywhere_of(value.value_type)
         HighIntermediaryRepresentation.Values.WholeNumber: return no_place
         HighIntermediaryRepresentation.Values.DecimalNumber: return no_place
         HighIntermediaryRepresentation.Values.TextConstant: return no_place
@@ -431,7 +429,7 @@ func follow_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conve
         return from
     }
     let_go_anywhere(from, conversion.converted)
-    return from_anywhere(conversion.value_type)
+    return anywhere_of(conversion.value_type)
 }
 
 func follow_a_making(made: HighIntermediaryRepresentation.Values.MakeObject): Integer {
@@ -497,7 +495,7 @@ func follow_a_call(call: HighIntermediaryRepresentation.Values.Call): Integer {
     follow_the_arguments(call.arguments, key)
     if not bodies.contains(key) {
         note_what_the_compiler_writes(call)
-        return from_anywhere(call.value_type)
+        return anywhere_of(call.value_type)
     }
     if not is_held(call.value_type) {
         return no_place
@@ -506,7 +504,7 @@ func follow_a_call(call: HighIntermediaryRepresentation.Values.Call): Integer {
         return made_place()
     }
     if not answers_a_held_one(call.function) {
-        return from_anywhere(call.value_type)
+        return anywhere_of(call.value_type)
     }
     return place("answer:{key}")
 }
@@ -535,13 +533,13 @@ func follow_a_call_through_a_type(call: HighIntermediaryRepresentation.Values.Sh
     members_through_types.append(call.member.name)
     follow_and_let_go(call.receiver)
     follow_each_away(call.arguments)
-    return from_anywhere(call.value_type)
+    return anywhere_of(call.value_type)
 }
 
 func follow_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall): Integer {
     follow_alone(call.called)
     follow_each_away(call.arguments)
-    return from_anywhere(call.value_type)
+    return anywhere_of(call.value_type)
 }
 
 func follow_a_function_value(taken: HighIntermediaryRepresentation.Values.Function.Value): Integer {
@@ -555,13 +553,13 @@ func follow_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCa
     follow_and_let_go(call.library)
     follow_each_away(call.arguments)
     call.arguments.each(note_a_value_the_compiler_takes)
-    return from_anywhere(call.value_type)
+    return anywhere_of(call.value_type)
 }
 
 func follow_a_number_room(room: HighIntermediaryRepresentation.Values.NumberRoom): Integer {
     follow_and_let_go(room.made)
     follow_alone(room.number)
-    return from_anywhere(room.value_type)
+    return anywhere_of(room.value_type)
 }
 
 # ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
@@ -582,7 +580,7 @@ func follow_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOper
         follow_alone(link.right)
         index = index - 1
     }
-    return from_anywhere(operation.value_type)
+    return anywhere_of(operation.value_type)
 }
 
 func left_link_of(
