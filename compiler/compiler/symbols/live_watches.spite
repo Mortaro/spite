@@ -23,6 +23,7 @@ var followed = Dictionary<String, Boolean>()
 var changing_operations = Dictionary<String, Boolean>()
 var operation_templates = Dictionary<String, Model.AttributeTemplates>()
 var conversion = "String(from)"
+var walked_node: AbstractSyntaxTree.Walk? = null
 var symbols: SymbolTable
 var written_names: LiveNames
 
@@ -706,7 +707,9 @@ func watch_a_root(
     }
     if is_a_node(written, where) {
         var node_type = node_written(written, where)
-        watch_a_node(lines, watch, path, node_type)
+        var nodes = LiveNodes(this)
+        var joined = nodes.reads_joined(written, where, root, roots, members)
+        watch_a_node(lines, watch, path, node_type, joined)
         watched.append(watch)
         return
     }
@@ -847,6 +850,32 @@ func is_a_node(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Bo
     return is_the_library and path.ends_with("spite/tree_node.spite")
 }
 
+# ../../../documentation/markup.md#a-brace-hears-a-move-that-can-change-what-it-reads
+func node_tree(
+    written: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+): AbstractSyntaxTree.Shapes.SourceFile? {
+    var parts = written.split("<")
+    var bare_class = parts[0]
+    crash bare_class.class == String
+    var class_file = class_file_of(bare_class, where)
+    fallback class_file
+    var tree = symbols.file_for(class_file.path)
+    if tree {
+        return tree
+    }
+    return symbols.tree_to_ask_about(class_file)
+}
+
+func node_walk(tree: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree.Walk {
+    if walked_node and walked_node.file === tree {
+        return walked_node
+    }
+    var walk = AbstractSyntaxTree.Walk(tree)
+    walked_node = walk
+    return walk
+}
+
 # ../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
 func node_written(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
     var start = written.index_of("<")
@@ -861,7 +890,7 @@ func node_written(written: String, where: AbstractSyntaxTree.Shapes.SourceFile):
 }
 
 # ../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
-func watch_a_node(lines: List<String>, watch: LiveWatch, path: LivePath, node_type: String) {
+func watch_a_node(lines: List<String>, watch: LiveWatch, path: LivePath, node_type: String, joined: String) {
     var place = watch.place
     var piece = watch.piece
     var seen = watch.seen()
@@ -880,10 +909,10 @@ func watch_a_node(lines: List<String>, watch: LiveWatch, path: LivePath, node_ty
     if path.may_be_missing {
         var narrowed = path.narrowed()
         watch.joined.append("if {narrowed} \{")
-        watch.joined.append("    {narrowed}._watch_changes({told_function})")
+        watch.joined.append("    {narrowed}._watch_changes({told_function}, {joined})")
         watch.joined.append("}")
     } else {
-        watch.joined.append("watched_{place}._watch_changes({told_function})")
+        watch.joined.append("watched_{place}._watch_changes({told_function}, {joined})")
     }
 }
 

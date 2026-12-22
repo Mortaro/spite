@@ -129,9 +129,13 @@ func make_the_body(model: Model.ClassModel, made: Model.FunctionModel, own_type:
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func is_about_who_listens(model: Model.ClassModel, attribute: Model.AttributeModel): Boolean {
-    if attribute.holds_its_watchers() or keeps_who_hears_a_move(model, attribute) or is_an_observer(model) {
+    if attribute.holds_its_watchers() or is_an_observer(model) or holds_an_observer(attribute) {
         return true
     }
+    return keeps_who_hears_a_move(model, attribute)
+}
+
+func holds_an_observer(attribute: Model.AttributeModel): Boolean {
     var held = attribute.attribute_type.present()
     fallback held.kind == 'object' and context.has_a_class(held)
     var held_class = context.class_of(held)
@@ -144,11 +148,10 @@ func is_an_observer(model: Model.ClassModel): Boolean {
     return library.holds(model.file.path)
 }
 
-# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+# ../../../../documentation/markup.md#a-brace-hears-a-move-that-can-change-what-it-reads
 func keeps_who_hears_a_move(model: Model.ClassModel, attribute: Model.AttributeModel): Boolean {
     var watch_names = Model.WatchNames()
-    var is_the_observer = attribute.name == watch_names.holding_who_hears_a_move
-    fallback is_the_observer or attribute.name == watch_names.counting_who_hears_a_move
+    fallback attribute.name == watch_names.counting_who_hears_a_move or holds_an_observer(attribute)
     fallback model.function_named(watch_names.telling_a_move)
     var library = Mapping.LibraryFile()
     return library.holds(model.file.path)

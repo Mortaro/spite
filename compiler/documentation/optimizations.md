@@ -4313,20 +4313,25 @@ makes nobody wait. A build that inspects the running program keeps it, as it kee
 
 ## A move in a tree nobody hears walks nothing
 
-A piece listens to a node by subscribing to the node's `_watchers`, an `Observer`. Placing an object in a tree, moving it or
-taking it out runs `TreeNode._tell_the_move`, which tells the nodes a piece listens to: the place and each node above it,
-then the moved node and those below it, the last child's branch first. Each node keeps in `_watched_count` how many nodes of its
-branch, itself included, have such an observer. The first listener of a node adds one to the node and to each node above
-it, and a move takes the branch's count from the old place and gives it to the new one, before anyone is told. So a branch with
+A piece listens to a node by subscribing to up to three `Observer`s of it: `_place_watchers` when it reads what is above the
+node, `_children_watchers` when it reads its children, `_branch_watchers` when it reads everything below. `Symbols.LiveReach`
+takes that from the lookup's own body in `TreeNode`: `_parent` is above, `_children` are the children, `_parent._children` the
+`_children_watchers` of the parent (`index`, `siblings`), and the children of any other node the branch (mortaro/spite#1248,
+mortaro/spite#1249). So a brace showing `{node.parent}` is not told of a move below it. Placing an object in a tree, moving it or
+taking it out runs `TreeNode._tell_the_move`, which tells who reads the children of the place, who reads the branch of
+the place and of each node above it, then who reads the place of the moved node and of those below it, the last child's
+branch first. Each node keeps in `_watched_count` how many nodes of its branch, itself included, have `_place_watchers`.
+The first such listener of a node adds one to the node and to each node above it, and a move takes the branch's count from the old place and gives it to the new one, before anyone is told. So a branch with
 a count of 0 is never walked, however many nodes it has, and the walk through another one skips each child whose count is 0
 (mortaro/spite#1210). Moving a branch of 20,000 nodes 400 times with a listener beside it looked at 16,002,400 nodes, and
-looks at 1,600: those above the two places. An observer a telling finds empty, since who listened was freed, is let go
+looks at 1,600: those above the two places. With a listener inside the moved branch every child beside the way to it is still
+asked for its count, so 20,000 direct children of the moved node are 20,000 looks. An observer a telling finds empty, since who listened was freed, is let go
 and taken from the counts.
 
 When no reached function calls that `Observer`'s `subscribe`, no node can have a listener, so
 `HighIntermediaryRepresentation.UntoldObservers` lists the tree's `_tell_the_move` beside the observer, and
 `unsubscribed_observers` leaves out each call of it. `unreached_functions` then leaves out the functions only it called, and the
-nodes lose `_watchers` and `_watched_count`: a move does nothing for a listener, not even a test. It is decided while
+nodes lose the three observers: a move does nothing for a listener, not even a test. It is decided while
 compiling, per tree type (`TreeNode<Spite.Tree.Placed>`, `TreeNode<Slop.Component>`). The calls stay when the program
 replaces a function of `TreeNode`, which may do more than tell, and in a build a later save or a prompt can add a listener
 to (`--development`, `--hot-reload`, `--repl`).

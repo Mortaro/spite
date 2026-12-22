@@ -452,11 +452,13 @@ func hold_a_node(
     lines: List<String>,
 ): String {
     var number = next_holder()
+    var nodes = LiveNodes(watches)
+    var joined = nodes.reads_joined(written, where, root, roots, members)
     var calls = follow_the_members(reader, piece, root, shown, written, where, roots, members, lines)
     var node_type = watches.node_written(written, where)
     var told = "_live_node_heard_{piece}_{number}"
     add_a_told_function(piece, told, "_changed: {node_type}", lines)
-    var holder = LiveHolder(piece, number, node_type, "_watch_changes({told})", "_unwatch_changes({told})")
+    var holder = LiveHolder(piece, number, node_type, "_watch_changes({told}, {joined})", "_unwatch_changes({told})")
     kept_holders.append(holder)
     holder.declare(lines)
     open_a_holder(piece, number, node_type, "held.class == {node_type}", lines)

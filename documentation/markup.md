@@ -1329,16 +1329,34 @@ var intensity = 0
 ### A lookup read by a live piece runs again
 
 A live piece that reads a lookup, `node.find_all_children(Lamp)`, `node.children` or `node.find_first_parent(Camera)` alike, runs again
-whenever the tree changes where the lookup can see it: when an object is placed or taken out anywhere below the node,
-and when the node itself, or one above it, is moved. One move runs it once. What a lookup found is followed too:
+when an object is placed, moved or taken out where the lookup looks. One move runs it once. What a lookup found is followed too:
 a brace reading `pod.size` of the `pod` that `hero.node.find_first_child(Pod)` answered, or of each one in
 `find_all_children(Pod)`, runs again when that `size` is written, and so does one showing the found list as text
 (`"{pods}"`); one reading only `pods.count` does not. It does not matter how the node is reached: through an
 attribute, a parameter, a local or an object held as a `type`. The piece listens to the node it reads, as it listens to a
 list it reads ([A list a brace reads](#a-list-a-brace-reads)), from the end of the constructor on, so no
 `on_enter_tree` bookkeeping is written for it.
-One move tells the place first, then each node above it, then the moved node and those below it. A node no piece listens to
-tells no one, and a moved branch without one is not searched, so moving it costs the same however many nodes it has
+
+#### A brace hears a move that can change what it reads
+
+A move runs a brace only where the brace looks, whatever the lookup is called:
+
+- a brace that reads what is above a node (`{node.parent}`, `{node.find_first_parent(Camera)}`) runs when the node, or one
+  above it, is moved, never for a move below it. A window's `<MainLoop window_parent={node.parent} />` stays quiet
+  while the game under it is placed;
+- one that reads the node's own children (`{node.children.count}`, `find_direct_children`) runs when one of them is placed or taken
+  out, not for a move further down;
+- one that reads the whole branch (`find_all_children`, `find_first_child`, `find_child_by_key`, `has_child`) runs for every move below
+  the node, and not when the node itself is moved: its branch moves along unchanged;
+- one that reads the node's place among its siblings (`{node.index}`, `siblings`, `next`, `previous`) runs when the node or one above
+  it is moved, and when anything is placed beside it or taken out there.
+
+A brace with several of these runs for each of them. What a lookup reads is taken from its body in `TreeNode`, so one a
+program replaces counts for what its own body reads.
+
+One move tells the place first, those reading its children before those reading its branch, then each node above it, then
+the moved node and those below it. A node no piece listens to tells no one, and a moved branch without one is not searched,
+so moving it costs the same however many nodes it has
 ([optimizations.md](optimizations.md#a-move-in-a-tree-nobody-hears-walks-nothing)).
 
 ```gdscript title=live_lookup/live_lookup.spite entry

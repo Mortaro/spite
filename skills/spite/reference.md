@@ -1384,7 +1384,8 @@ its read is the error everywhere.
   so writing that object's attributes runs the piece, and nothing else does. A list held by a local, a parameter or
   an answer is heard itself (`var pods = hero.pods`, then `pods.count`), and an item read from a list is a read of that item
   however it is written (`pods[index].size`, `pods.sum_size()`, `pods.filter(is_big)`). So are a tree node reached that way (`hero.node.find_all_children(Pod)`, through a `type` too: a child
-  placed, taken out or moved runs the piece once), the objects a lookup found (`pod.size`), and what a function or
+  placed, taken out or moved runs the piece once, and only a move that can change what it reads: `node.parent` and the other
+  lookups upward hear no move below the node, `node.children` only its own children, `node.index` and `siblings` what is placed beside it), the objects a lookup found (`pod.size`), and what a function or
   getter of another object reads (`hero.total`), as long as it only reads: one that writes, asks a singleton or calls something
   the compiler cannot follow keeps a note saying what may be missed. An object shown as text (`"{pod}"`, `"{pods}"`,
   `text={pod}`) hears what its `String(from:)` reads. A member of a

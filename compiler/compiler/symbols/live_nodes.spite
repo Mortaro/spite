@@ -3,6 +3,7 @@ var listing_lookups = ["find_all_parents", "find_direct_children", "find_all_chi
 var placed_beside = ["parent", "next", "previous"]
 var placed_around = ["children", "siblings"]
 var other_reads = ["root", "index", "inside_tree", "find_child_by_key", "has_child"]
+var above = "_parent"
 var watches: LiveWatches
 
 # ../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
@@ -46,7 +47,49 @@ func type_a_member(written: String, where: AbstractSyntaxTree.Shapes.SourceFile,
         watches.found_type = "Integer?"
     } else if name == "inside_tree" {
         watches.found_type = "Boolean"
+    } else if name == above {
+        watches.found_type = "{written}?"
     }
+}
+
+# ../../../documentation/markup.md#a-brace-hears-a-move-that-can-change-what-it-reads
+func reads_joined(
+    written: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+    root: String,
+    roots: List<String>,
+    members: List<String>,
+): String {
+    var tree = watches.node_tree(written, where)
+    if not tree {
+        return "true, false, true"
+    }
+    var walk = watches.node_walk(tree)
+    var reach = LiveReach(watches, tree, walk)
+    var lookups = lookups_read(root, roots, members)
+    reach.read_each(lookups)
+    var beside = "{root}.{above}"
+    if reach.reads_beside and not watches.reads_already(beside, "children", roots, members) {
+        roots.append(beside)
+        members.append("children")
+    }
+    return reach.shown()
+}
+
+func lookups_read(root: String, roots: List<String>, members: List<String>): List<String> {
+    var holds = LiveHolds(watches)
+    var lookups = watches.members_of(root, roots, members)
+    var below = holds.members_below(root, roots)
+    var index = 0
+    while index < below.count {
+        var step = below[index]
+        crash step.class == String
+        if step != above {
+            watches.add_once(lookups, step)
+        }
+        index = index + 1
+    }
+    return lookups
 }
 
 # ../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
