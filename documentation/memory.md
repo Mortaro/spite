@@ -133,7 +133,7 @@ attribute holding it, a union holding it, or a list holding it twice all hold on
 as in the original and never shared with the original. Through a cycle the same holds, so a child's `parent` in the
 copy is the copied parent, and a back reference in the copy holds the copy of its object when the same `deep_copy()`
 copied it. A copy that starts at the child alone leaves the `parent` on the original object, since nobody copied the
-parent. A `Group` listing the child before its parent copies them as one graph, in either order, and a list or a
+parent; in a tree the language keeps it has no parent instead ([below](#a-copied-branch-stands-alone)). A `Group` listing the child before its parent copies them as one graph, in either order, and a list or a
 dictionary that two objects of the graph hold is one list or dictionary in the copy too. `copy()` is shallow for a
 list or a dictionary too: the copy holds the very same items, so a change made to an item shows through both.
 
@@ -182,6 +182,55 @@ an enum value and a singleton are shared by the copy, since nothing can change t
 declares its own `func deep_copy()` is copied through that function wherever a deep copy reaches it. An object that
 holds a `ForeignCallback` is never copied: a copy or deep copy that would reach one is a compile error
 ([foreign libraries](foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback)).
+
+### A copied branch stands alone
+
+The place an object has in [a tree the language keeps](markup.md#a-tree-the-language-keeps), its
+`var node = TreeNode(this)`, belongs to that object only, so no copy takes it or shares it:
+
+- `deep_copy()` of an object in a tree copies it and everything below it. The copy's `parent` is `null` and it is its
+  own `root`; nothing above the original is copied.
+- A `deep_copy()` that starts above, at the root or at an object that holds the whole tree, keeps the tree's shape: a
+  copied child is under its parent's copy. So `[tower, tree].deep_copy()` of two branches of one tree gives two
+  branches that each stand alone, since the list doesn't hold their parent.
+- `copy()` gives the copy a place of its own, with no parent and no children, while its other attributes are shared as
+  always. The original keeps its place and its children.
+- Nobody who listens to the original hears the copy.
+
+A copy is placed like any other object, with `append_child`:
+
+```gdscript title=copied_branch/part.spite
+var node = TreeNode<Part>(this)
+var name: String
+
+func Part(starting_name: String) {
+    name = starting_name
+}
+```
+```gdscript title=copied_branch/copied_branch.spite entry
+var console = Console()
+
+func CopiedBranch() {
+    var world = Part("world")
+    var tower = Part("tower")
+    var door = Part("door")
+    world.node.append_child(tower)
+    tower.node.append_child(door)
+    var twin = tower.deep_copy()
+    console.print("a deep copy:", twin.node.root.name, twin.node.children.count)
+    world.node.append_child(twin)
+    console.print("placed:", twin.node.root.name, world.node.children.count)
+    var single = tower.copy()
+    console.print("a copy:", single.node.root.name, single.node.children.count)
+    console.print("the original:", tower.node.root.name, tower.node.children.count)
+}
+```
+```output
+a deep copy: tower 1
+placed: world 2
+a copy: tower 0
+the original: world 1
+```
 
 ## Components in lists, handed to a system
 

@@ -38,6 +38,10 @@ func copy_of(model: Model.ClassModel, is_deep: Boolean): Model.FunctionModel {
     if is_deep and uses_a_table(model) {
         return table_copy_of(model)
     }
+    var own_parts = OwnParts(context)
+    if not is_deep and own_parts.is_a_place(model) {
+        return empty_place_of(model, name)
+    }
     var own_type = model.type_of_an_instance()
     var is_synthetic = true
     var made = Model.FunctionModel(
@@ -64,16 +68,18 @@ func copy_of(model: Model.ClassModel, is_deep: Boolean): Model.FunctionModel {
     statements.append(declared)
     var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "copied")
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
-    var equality = Equality(context, values)
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var read = HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
         var bound = context.program.function_held_back(attribute)
-        if attribute.holds_its_watchers() {
+        var part = own_parts.part_of(model, attribute)
+        if part == 'watches' {
             watch_the_copy_anew(copied, attribute, read)
-        } else if equality.keeps_who_hears_a_move(model, attribute) {
+        } else if part == 'listeners' {
             start_unheard(copied, attribute)
+        } else if part == 'place' and not is_deep {
+            take_its_own_place(copied, attribute, read)
         } else if bound {
             bind_to_the_copy(copied, attribute, read, bound)
         } else if is_deep and needs_its_own(attribute.attribute_type) {
@@ -92,6 +98,89 @@ func copy_of(model: Model.ClassModel, is_deep: Boolean): Model.FunctionModel {
     var function = HighIntermediaryRepresentation.HighFunction(made, body)
     context.synthetic_functions.append(function)
     return made
+}
+
+# ../../../documentation/proofs.md#what-belongs-to-one-object-is-never-copied-from-it
+func empty_place_of(model: Model.ClassModel, name: String): Model.FunctionModel {
+    var own_type = model.type_of_an_instance()
+    var is_synthetic = true
+    var made = Model.FunctionModel(
+        name,
+        model.key,
+        own_type,
+        null,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
+    model.declared_functions.append(made)
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var owner = owner_of_a_place(own)
+    var empty = place_made_for(owner, own_type)
+    var answered = HighIntermediaryRepresentation.Statements.Return(empty, 0)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    body.statements.append(answered)
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+    return made
+}
+
+func owner_of_a_place(place: Compiler.Value): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
+    var model = context.class_of(place.value_type)
+    var owner = model.attribute_named(library_members.tree_node_owner)
+    crash owner
+    return HighIntermediaryRepresentation.Values.AttributeRead(place, owner)
+}
+
+func place_made_for(owner: Compiler.Value, place_type: Model.Type): Compiler.Value {
+    var fitting = Fitting(context, values)
+    var model = context.class_of(place_type)
+    context.need_defaults(model.key)
+    var constructor = values.constructor_of(model)
+    crash constructor
+    context.need(constructor)
+    var taken = constructor.parameters.first
+    crash taken
+    var fitted = fitting.fitted(owner, taken.parameter_type)
+    var arguments = List<Compiler.Value>()
+    arguments.append(fitted)
+    return HighIntermediaryRepresentation.Values.MakeObject(place_type, constructor, arguments, "", false)
+}
+
+# ../../../documentation/proofs.md#what-belongs-to-one-object-is-never-copied-from-it
+func take_its_own_place(copied: Compiler.Value, attribute: Model.AttributeModel, read: Compiler.Value) {
+    var fitting = Fitting(context, values)
+    var held = attribute.attribute_type
+    var shared = HighIntermediaryRepresentation.Statements.Assign.Attribute(copied, attribute, read, 0)
+    statements.append(shared)
+    var place = read
+    if held.is_nullable {
+        var present_type = held.present()
+        place = HighIntermediaryRepresentation.Values.Conversion(present_type, 'present', read, "")
+    }
+    var boolean = context.boolean()
+    var owner = owner_of_a_place(place)
+    var own = HighIntermediaryRepresentation.Values.ThisRead(copied.value_type)
+    var is_its_own = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', owner, own, null)
+    var made = place_made_for(copied, place.value_type)
+    var fitted = fitting.fitted(made, held)
+    var taken = HighIntermediaryRepresentation.Statements.Assign.Attribute(copied, attribute, fitted, 0)
+    var taking = HighIntermediaryRepresentation.Statements.Block(0)
+    taking.statements.append(taken)
+    var asking = HighIntermediaryRepresentation.Statements.If(is_its_own, taking, null, 0, "")
+    if held.is_nullable {
+        var there = HighIntermediaryRepresentation.Statements.Block(0)
+        there.statements.append(asking)
+        var tested = HighIntermediaryRepresentation.Values.PresenceTest(read)
+        asking = HighIntermediaryRepresentation.Statements.If(tested, there, null, 0, "")
+    }
+    statements.append(asking)
 }
 
 func text_copy_of(model: Model.ClassModel, name: String): Model.FunctionModel {
@@ -750,20 +839,21 @@ func copy_through_the_table(late: LateCopy, own_type: Model.Type, table_type: Mo
     statements.append(declared)
     var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "copied")
     remember_the_copy(own_type, copied, table)
-    var equality = Equality(context, values)
+    var own_parts = OwnParts(context)
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var read = HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
-        var is_owned = not context.program.holds_no_count(attribute)
+        var is_settled = is_settled_at_the_end(model, attribute)
         var bound = context.program.function_held_back(attribute)
-        if attribute.holds_its_watchers() {
+        var part = own_parts.part_of(model, attribute)
+        if part == 'watches' {
             watch_the_copy_anew(copied, attribute, read)
-        } else if equality.keeps_who_hears_a_move(model, attribute) {
+        } else if part == 'listeners' {
             start_unheard(copied, attribute)
         } else if bound {
             bind_to_the_copy(copied, attribute, read, bound)
-        } else if is_owned and needs_its_own(attribute.attribute_type) {
+        } else if not is_settled and needs_its_own(attribute.attribute_type) {
             copy_in_deeply(copied, attribute, read, table)
         } else {
             var assigned = HighIntermediaryRepresentation.Statements.Assign.Attribute(copied, attribute, read, 0)
@@ -816,11 +906,20 @@ func remember_the_copy(own_type: Model.Type, copied: Compiler.Value, table: Comp
     statements.append(noted)
 }
 
+# ../../../documentation/proofs.md#what-belongs-to-one-object-is-never-copied-from-it
+func is_settled_at_the_end(model: Model.ClassModel, attribute: Model.AttributeModel): Boolean {
+    if context.program.holds_no_count(attribute) {
+        return true
+    }
+    var own_parts = OwnParts(context)
+    return own_parts.part_of(model, attribute) == 'place_above'
+}
+
 func points_back(model: Model.ClassModel): Boolean {
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        if context.program.holds_no_count(attribute) {
+        if is_settled_at_the_end(model, attribute) {
             return true
         }
         index = index + 1
@@ -881,12 +980,14 @@ func settling_body_of(
     table_type: Model.Type,
 ): HighIntermediaryRepresentation.Statements.Block {
     var own_type = model.type_of_an_instance()
+    var own_parts = OwnParts(context)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        if context.program.holds_no_count(attribute) {
-            settle_a_back_reference(body, attribute, own_type, table_type)
+        if is_settled_at_the_end(model, attribute) {
+            var stands_alone = own_parts.part_of(model, attribute) == 'place_above'
+            settle_a_back_reference(body, attribute, own_type, table_type, stands_alone)
         }
         index = index + 1
     }
@@ -898,6 +999,7 @@ func settle_a_back_reference(
     attribute: Model.AttributeModel,
     own_type: Model.Type,
     table_type: Model.Type,
+    stands_alone: Boolean,
 ) {
     var library_members = Symbols.LibraryMembers()
     var calls = Calls(values.context, values)
@@ -927,6 +1029,13 @@ func settle_a_back_reference(
     copied_here.statements.append(assigned)
     var found_test = HighIntermediaryRepresentation.Values.PresenceTest(found)
     var settling = HighIntermediaryRepresentation.Statements.If(found_test, copied_here, null, 0, "")
+    if stands_alone {
+        var nothing = HighIntermediaryRepresentation.Values.NullConstant(held_type)
+        var let_go = HighIntermediaryRepresentation.Statements.Assign.Attribute(own, attribute, nothing, 0)
+        var left_behind = HighIntermediaryRepresentation.Statements.Block(0)
+        left_behind.statements.append(let_go)
+        settling.else_branch = left_behind
+    }
     var looked_up = HighIntermediaryRepresentation.Statements.Block(0)
     looked_up.statements.append(declared_found)
     looked_up.statements.append(settling)

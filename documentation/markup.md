@@ -1011,6 +1011,10 @@ union `TreeNode.Wanted` of `Class` and `Type`), is compiled for the one written 
 | `append_child(child)`, `insert_child(child, index)`, `remove_from_parent()` | write the tree by hand, as tags do; a child placed elsewhere is moved |
 | `remove_children(start, count)` | takes out up to `count` children from `start` on (a `start` below 0 is the first child), each with its `remove_from_parent()` |
 
+A copy never takes the original's place: a `deep_copy()` of an object in a tree is a branch of its own, with everything
+below it and no parent, and a `copy()` has neither parent nor children
+([memory.md](memory.md#a-copied-branch-stands-alone)).
+
 Placing an object under itself or under one below it halts. What a member answers when no class or type was asked
 for is the tree's type, `Spite.Tree.Placed` for a program's tree, narrowed like any value typed by a `type`.
 

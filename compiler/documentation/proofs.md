@@ -2840,6 +2840,28 @@ object's fill gives.
   tests/deep_copy_shares_a_leaf_through_a_list_and_an_attribute, tests/deep_copy_shares_a_leaf_through_a_union,
   tests/deep_copy_shares_an_object_with_its_own_copy.
 
+### What belongs to one object is never copied from it
+
+- **Status**: built (D5319, D5333).
+- **Rule**: some attributes say something about one object only, and `building/own_parts.spite` (`OwnParts.part_of`)
+  is the one place that names them; the copies and the given `equals` both ask it. `'watches'` is the list of braces
+  reading the object, `'listeners'` what a place keeps about who hears it, `'place_above'` the place a place is under,
+  and `'place'` an attribute holding a place. A place is an object of the library's class that tells a move
+  (`TreeNode`), known by the function that tells it.
+- **How**: a copy starts with no watches and no listeners. A deep copy never copies through `'place_above'`: like a
+  back reference it is looked up in the table when every copy is made, and it is `null` when its object was not
+  copied, where a back reference stays on the original. A `copy()` makes a new place for the copy where the original's
+  place belongs to the original (its `_owner` is the object being copied, tested when the copy is made), and shares a
+  place that belongs to another object. A `copy()` of a place itself is an empty place of the same owner.
+- **Buys**: a deep copy of a branch makes only the branch, and two objects never share one place in a tree.
+- **Falls back**: an attribute the question doesn't name is copied as any other.
+- **Missing**: a class of a program with the same shape, an object made for the one that holds it, is not recognised.
+- **Lives in**: embedded, `high_intermediary_representation/building/own_parts.spite`, `building/copying.spite`
+  (`take_its_own_place`, `empty_place_of`, `settle_a_back_reference`), `building/equality.spite`.
+- **Checked by**: tests/a_copied_branch_stands_alone, tests/a_copied_object_takes_its_own_place,
+  tests/a_copy_of_a_watched_branch_is_not_heard, tests/a_branch_copied_on_every_thread,
+  tests/an_object_somebody_hears_equals_one_nobody_hears.
+
 ### A singleton made at the start is never tested again
 
 - **Status**: built.
