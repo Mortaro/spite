@@ -2988,8 +2988,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   value, every function that can flow into it ([A call through a function value reaches what flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it), the one `Waits.reach`). A class is counted by another thread when that code names a
   value, a local, a parameter, an answer or an attribute of it, or of anything that holds it (an attribute, a list's
   or a dictionary's items, a union's member, a shape's filler); a function value there counts every class whose
-  function is taken as a value, and a union or shape whose members are not known counts every class. A program that
-  makes a `ForeignCallback` counts every class atomically.
+  function is taken as a value, and a union or shape whose members are not known counts every class. The function a
+  `ForeignCallback` hands to C is such code too, with what
+  [a callback counts](#a-callback-counts-only-the-classes-it-reaches).
   A band of a loop over a list's positions is walked on its own, and leaves out the classes its proof
   ([passes that write only what they alone reach](#passes-that-write-only-what-they-alone-reach)) saw only as
   objects the pass made (`Writes.fresh_classes`), less every class a value the pass did not make, or a write
@@ -3002,6 +3003,37 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   walk it reads; it records `HighProgram.thread_counted_classes`.
 - **Checked by**: tests/plain_counts, tests/thread_counted_classes (output only), tests/plain_counts_in_bands
   (a class only a band's passes make takes no locked count, read from the low representation).
+
+### A callback counts only the classes it reaches
+
+- **Status**: built.
+- **Rule**: C may call the function of a `ForeignCallback` on a thread of its own at any moment, while the program's
+  thread runs any function at all. So it is not enough that the callback never reaches a function: that function could
+  still count, without a lock, an object the callback is counting. The rule goes by class: a class the callback's code
+  can count stays counted with a lock everywhere, and every other class counts plainly. What the callback counts is
+  what [other code on another thread counts](#no-other-thread-counts-a-class), and also, since nothing waits for it:
+  - the `drop()` of a class it counts, which runs on C's thread when that thread lets the last one go;
+  - the constructors and attribute defaults of a singleton it counts, which run on C's thread when it is the first to
+    ask for that singleton;
+  - what the fault report counts, since a crash inside the callback is told on C's thread.
+- **Buys**: a program that opens a window counts its own classes plainly: the window's callback reaches the window's
+  queues, events and texts, and nothing of the program's. A singleton's lock is claimed with
+  [a plain store while no task runs](optimizations.md#while-no-task-runs-a-singletons-lock-is-claimed-with-a-plain-store)
+  unless the callback reaches that singleton.
+- **Falls back**: every class counts atomically and every free lock is claimed with a compare-exchange when the
+  callback's function is not a plain function value, when its code meets a union or a shape whose members are not known,
+  and in a build that runs no proofs.
+- **Missing**: [a function only one thread runs](#a-function-only-one-thread-runs-counts-plainly) still asks for a
+  program with no callback. That mark says every count in the function is plain, of any class, and its copies and the
+  functions it frees through count plainly with it. With a callback it would need the mark to say which classes: a
+  count is plain when no band runs beside the function and the callback doesn't count the class, decided at each count
+  and each release instead of once for the function.
+- **Lives in**: `proofs/no_thread_counts` (`beside_the_program`, `ThreadReach.runs_beside_the_program`), which records
+  `Waits.classes_callbacks_count`; `Waits.skips_the_lock_while_idle`.
+- **Checked by**: tests/a_callback_locks_only_the_counts_it_reaches (one object counted by both threads through a
+  list, a singleton, a stored function value, a band the callback starts, a `drop()`, a singleton's constructor, a
+  dictionary, a union and a function value an object holds, each still locked, beside one class only the program's
+  thread counts; read from the low representation), tests/foreign_callbacks_count_references_atomically.
 
 ### A function only one thread runs counts plainly
 

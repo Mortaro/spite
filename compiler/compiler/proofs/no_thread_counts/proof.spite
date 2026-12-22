@@ -11,9 +11,16 @@ func check(checked: HighIntermediaryRepresentation.HighProgram) {
     var waits = checked.waits
     taken = waits.taken_as_values
     checked.counts_every_class_atomically = true
-    fallback not waits.has_callbacks
     crash waits.reach
     var reach = ThreadReach(checked, taken, waits.reach)
+    if waits.has_callbacks {
+        fallback not waits.has_unknown_callbacks
+        var beside = beside_the_program(waits, waits.reach)
+        fallback not beside.reaches_every_class
+        waits.classes_callbacks_count = beside.counted_classes
+        waits.callbacks_are_followed = true
+        reach.add_the_counted(beside)
+    }
     add_the_roots(reach, waits.started_in_parallel)
     add_the_roots(reach, waits.started)
     reach.follow_every_root()
@@ -22,6 +29,20 @@ func check(checked: HighIntermediaryRepresentation.HighProgram) {
     fallback not reach.reaches_every_class
     checked.thread_counted_classes = reach.counted_classes
     checked.counts_every_class_atomically = false
+}
+
+# ../../../documentation/proofs.md#a-callback-counts-only-the-classes-it-reaches
+func beside_the_program(
+    waits: HighIntermediaryRepresentation.Waits,
+    values: HighIntermediaryRepresentation.FunctionValueReach,
+): ThreadReach {
+    var beside = ThreadReach(high, taken, values)
+    beside.runs_beside_the_program = true
+    waits.callback_roots.each(beside.add_a_root)
+    beside.add_the_fault_report()
+    beside.count_a_class("ForeignCallback")
+    beside.follow_every_root()
+    return beside
 }
 
 func add_the_roots(reach: ThreadReach, keys: List<String>) {

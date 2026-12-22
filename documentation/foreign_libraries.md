@@ -644,8 +644,8 @@ its own table. The functions are
 thread C made: a function
 of an ordinary object may reach only the attributes of its own that hold values, its locals and singletons, and a
 singleton it reaches (the owner of a `'no_context'` function included) is made safe for threads by the compiler, a
-lock or atomics as its state needs. A program that makes a `ForeignCallback` counts references
-atomically. A callback never runs the scheduler: a wait on a thread that is not the program's own makes the plain
+lock or atomics as its state needs. The references of every class the callback can reach are counted
+atomically, in the whole program; other classes are not. A callback never runs the scheduler: a wait on a thread that is not the program's own makes the plain
 blocking call. A function value passed for one call is not checked, since it runs on the calling thread.
 
 **Lifetime.** A `ForeignCallback` keeps its function and the function's owner alive, and C may call it for exactly
