@@ -340,8 +340,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `crash` text, or one that does not end in a stop.
 - **Lives in**: `high_intermediary_representation/statements/if.spite` (`If.only_reports_a_crash`), asked by
   `assignments.spite` (`read_an_if`) and by `proofs/calls_that_never_end/call_walk.spite` (`walk_an_if`, while it
-  gathers who calls whom, for [A function that always calls itself is an error](#a-function-that-always-calls-itself-is-an-error)).
-- **Checked by**: tests/a_proof_holds_across_a_call_that_may_crash,
+  gathers who calls whom, for [A function that always calls itself is an error](#a-function-that-always-calls-itself-is-an-error)),
+  and by `proofs/fixpoint_loops/state_uses.spite` (`walk_branches`): a report that shows the loop's state reads it once,
+  on the way out, and a skipped pass changed none of it.
+- **Checked by**: tests/a_proof_holds_across_a_call_that_may_crash, tests/fixpoint_worklists (`Checked`),
   conformance/a_crash_condition_that_empties_a_list_undoes_its_proof, conformance/functions_always_call_each_other.
 
 ### A drop whose objects stay where they are made runs only there
@@ -1025,8 +1027,13 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Buys**: an operation the ranges prove carries no overflow check.
 - **Missing**: loop locals other than counters; an 8-byte counter has a ceiling only from its own loop's bound.
   `absolute` bounds its answer by its receiver's range, and a counter only stepped down by constants under `>` or
-  `>=` keeps a floor and counts its passes like one stepped up (D1515).
+  `>=` keeps a floor and counts its passes like one stepped up (D1515). A call of any other function, a getter
+  too, has its type's range: the proof never reads the function's body.
 - **Falls back**: the check stays and is listed by `--optimization-report`.
+- **Names it asks for**: the library functions that bound their answer (`get_absolute`, `minimum`, `maximum`, `clamp`,
+  `bits_and`, `shifted_right`, `get_count`, `get_length`) are known by the name of their function, a getter's with its
+  `get_`. They stand in `Symbols.LibraryNames.relied_on`, and a library that declares no function or attribute of
+  exactly that name is refused, so a rename there never turns the proof off unseen (mortaro/spite#1231).
 - **Lives in**: the proof `proofs/ranges`, a speed proof run after the acceptance proofs, over every function built from
   the source; it records its fact on each operation (`proves_no_ranges`, the unchecked arithmetic) for the lowering.
   An operation is lowered once wherever the tree holds it, so one the proof visits again (a value two places share)
@@ -1036,7 +1043,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   can; the rule stands so that a builder sharing one later cannot fold it wrongly.
 - **Checked by**: tests/proven_ranges, tests/optimization_report, tests/counter_room, tests/down_counter_ranges,
   tests/leaving_or_proves_ranges, tests/named_bounds_prove_ranges, tests/long_comparisons_bound,
-  tests/clamping_if_keeps_its_bound, tests/shifted_right_bounds_a_narrowing, tests/nullable_read_keeps_its_bound;
+  tests/clamping_if_keeps_its_bound, tests/shifted_right_bounds_a_narrowing, tests/nullable_read_keeps_its_bound,
+  tests/library_functions_bound_their_answers;
   conformance/signed_shift_may_not_fit.
 
 ### A range proves a decimal fits
@@ -3027,7 +3035,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   stored into the pass's own entry found missing by an `if` of the pass function itself, with no `return` before
   it, is made on the item's first pass, which the drain runs (2): in the loop the entry is always there, and the
   loop's first round runs every pass after the drain. The flag is
-  set only there and never read by a pass, and no pass hands the loop's state to anything else.
+  set only there and never read by a pass, and no pass hands the loop's state to anything else, but for the report of
+  a failed `crash` ([A crash's report changes no proof](#a-crashs-report-changes-no-proof)).
 - **Falls back**: the loop runs every pass. **Lives in**: `proofs/fixpoint_loops/state_uses.spite`,
   `own_entries.spite`.
   **Checked by**: tests/fixpoint_loops_reported.
