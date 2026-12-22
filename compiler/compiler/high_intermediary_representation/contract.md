@@ -51,6 +51,9 @@ like "is this call ever reached" or "may this value be null" has no answer on th
   inflection; `building/questions.spite` value calls, reflection questions, waits and writes questions and folded counts.
 - `building/folded/constants.spite` and `building/folded/known_copies.spite`: what a question on a class known while
   compiling answers, and the copy of a function that knows it.
+- `building/fill_reads.spite` and `building/repeated_fills.spite`: what one reflection fill read, and which fills
+  would read something else by now, so only those are made again
+  ([architecture.md](../../documentation/architecture.md#a-fill-is-made-again-only-when-what-it-read-changed)).
 - `building/writers.spite`: the writer a `Spite.Attribute<Value>` carries when `Value` is the attribute's own type, a
   function of the owner's class that writes the field; `Spite.Attribute.set_value` calls it. A write through a union or
   a `type` is refused (`validators/high_intermediary_representation/attribute_kind_written`).
