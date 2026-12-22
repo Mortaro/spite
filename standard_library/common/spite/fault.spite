@@ -167,13 +167,13 @@ func append_the_code(code: Long, accessed: Long) {
 }
 
 func append_the_foreign_call(site: Long) {
-    var written = _foreign_site_text(site)
+    var written = place_of_the_call(site)
     var library = _foreign_library()
-    var length = written.length
+    var length = _read_long(written)
     append("\t")
-    var index = 0
+    var index: Long = 0
     while index < length {
-        var code = written.byte_at(index)
+        var code = _read_byte(written + 8 + index)
         if code == _tab and library {
             append("\tlibrary=")
             append(library.file_name)
@@ -181,6 +181,16 @@ func append_the_foreign_call(site: Long) {
         append_byte(code)
         index = index + 1
     }
+}
+
+func place_of_the_call(site: Long): Long {
+    var record = _foreign_sites()
+    var number = _read_long(record)
+    while number != 0 and number != site {
+        record = record + 16 + _read_long(record + 8)
+        number = _read_long(record)
+    }
+    return record + 8
 }
 
 func append_the_place(address: Long) {
@@ -709,7 +719,7 @@ func _find_the_module(address: Long, module_at: Long)
 
 func _foreign_site(): Long
 
-func _foreign_site_text(site: Long): String
+func _foreign_sites(): Long
 
 func _foreign_library(): DynamicLibrary?
 

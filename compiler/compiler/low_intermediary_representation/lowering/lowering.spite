@@ -181,7 +181,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     if program.reports_faults {
         keep_the_running_sites()
         lower_the_fault_handler()
-        lower_the_site_texts()
+        lower_the_sites()
     }
     additions.write_the_reload_parts(this)
     note_the_steady_singletons()
@@ -1222,42 +1222,36 @@ func keep_the_running_sites() {
     }
 }
 
-func lower_the_site_texts() {
-    var texts_state = FunctionLoweringState()
-    texts_state.start_from(layout, program, singleton_slots)
-    var texts = FunctionLowering(texts_state)
-    var texts_values = Values(texts.state)
-    texts.start("_foreign_site_text")
-    var site = texts.new_register()
-    texts.state.function.parameter_count = 1
+# ../../../../documentation/failure.md#a-report-needs-no-memory
+func lower_the_sites() {
+    var sites_state = FunctionLoweringState()
+    sites_state.start_from(layout, program, singleton_slots)
+    var sites = FunctionLowering(sites_state)
+    sites.start("_foreign_sites")
+    var table = Buffer()
     var index = 0
     while index < program.foreign_sites.count {
         var written = program.foreign_sites[index]
-        var site_number = program.foreign_site_numbers[index]
-        crash site_number.class == Long
-        var number = texts.constant(site_number)
-        var matches = texts.new_register()
-        var compared = LowIntermediaryRepresentation.Instructions.Compare(matches, 'equal', site, number, true)
-        texts.emit(compared)
-        var answering = texts.new_block()
-        var next = texts.new_block()
-        var test = LowIntermediaryRepresentation.Instructions.Branch(matches, answering, next)
-        texts.emit(test)
-        texts.switch_to(answering)
-        var value_type = Model.Type('object', "String")
-        var constant_text = HighIntermediaryRepresentation.Values.TextConstant(written, value_type, false)
-        var text = texts_values.lower_text(constant_text)
-        var answered = LowIntermediaryRepresentation.Instructions.Return(text.value, -1, false)
-        texts.emit(answered)
-        texts.switch_to(next)
+        var number = program.foreign_site_numbers[index]
+        crash number.class == Long
+        add_a_site(table, number, written)
         index = index + 1
     }
-    var empty_value_type = Model.Type('object', "String")
-    var empty = HighIntermediaryRepresentation.Values.TextConstant("foreign=?\tfrom=?", empty_value_type, false)
-    var nothing_known = texts_values.lower_text(empty)
-    var answered_nothing = LowIntermediaryRepresentation.Instructions.Return(nothing_known.value, -1, false)
-    texts.emit(answered_nothing)
-    program.lowered_functions.append(texts.state.function)
+    add_a_site(table, 0, "foreign=?\tfrom=?")
+    var label = sites.state.data_label(table)
+    sites.state.mark_a_constant(label)
+    var address = sites.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(address, label)
+    sites.emit(addressed)
+    var answered = LowIntermediaryRepresentation.Instructions.Return(address, -1, false)
+    sites.emit(answered)
+    program.lowered_functions.append(sites.state.function)
+}
+
+func add_a_site(table: Buffer, number: Long, written: String) {
+    table.append_long_little_endian(number)
+    table.append_long_little_endian(written.length)
+    table.append_string(written)
 }
 
 # ../../../documentation/architecture.md#the-list-let-go-at-exit
