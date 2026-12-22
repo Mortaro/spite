@@ -3072,6 +3072,41 @@ func sum_points(): Long {
 
 It is decided by the high pass `high_optimization_passes/inline_items`, which records each such list in the layout.
 
+## A question asked again is answered once
+
+A question that walks what its object holds from scratch, asked again and again with nothing changed in between,
+is walked once per key: the object remembers each answer beside its own state and answers from memory until the
+state changes.
+
+```spite
+func waits(key: String): Boolean {
+    var seen = List<String>()
+    return waits_through(key, seen)
+}
+```
+
+`waits_through` follows `callees` from `key` to any key in `waiting`; each new key of a build used to walk the
+graph again (mortaro/spite#963: a third of a check of the spec runner was the frame-start walk asking this per
+key).
+
+**When it applies:** to every question the proof
+[a question asked again reads only its own state](proofs.md#a-question-asked-again-reads-only-its-own-state) finds.
+
+**What runs instead:** the class holds a count of changes for each set of attributes a question reads
+(`_version1$asked`, a `Long`; questions reading the same attributes share it), and for each question a dictionary
+of answers by key with the count it was made at. Every write of one of those attributes, and every write of a list
+or dictionary held in one, adds one to the object's count; a write of anything else the object holds does not, so
+a function that keeps its work list in the same object still finds the answers it was given. The call becomes
+`waits_through$asked1(key, seen)`: when the count moved since the answers were made, they start empty again; a key
+already answered gives its answer; otherwise the walk runs, and its answer is kept only when the count did not move
+while it ran. A question that takes a `fallback` writes one ring line (`spite.answered` and the question) when it
+answers from memory, as a [skipped pass](#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed) does,
+so a later crash report says a walk was left out.
+
+**What a program can observe:** the time, its memory (each object keeps its answers until its state changes), and a
+crash report's ring of fallbacks, which shows `spite.answered` where the walk's own fallbacks were. Development
+builds walk every time; their answers are the same (D4530).
+
 ## A list used as a set keeps a hash index
 
 A `List` of texts or whole numbers that the program only appends to, searches and reads keeps a hash index beside

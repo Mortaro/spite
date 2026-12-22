@@ -226,7 +226,10 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([optimizations.md](optimizations.md#a-text-literal-is-made-once-in-the-programs-data)); an interpolation only
    compared becomes a call of a comparison it writes on `String` that matches the pieces in place
    ([optimizations.md](optimizations.md#an-interpolation-only-compared-is-compared-in-place)).
-   After it, the proof `set_lists`, registered through `HighOptimizationPasses.Proving`, marks each `contains`,
+   Then `asked_again` keeps the answers of a question that walks only its object's own state, by key, until that state
+   changes ([optimizations.md](optimizations.md#a-question-asked-again-is-answered-once)); it goes before the lists
+   are read for their shape, so the walk it leaves for a new key still gets its set.
+   Then the proof `set_lists`, registered through `HighOptimizationPasses.Proving`, marks each `contains`,
    `index_of` and `append` of a list used only as a set, and each loop searching one (`Call.is_on_a_set`,
    `While.searches_a_set`), and the pass `indexed_lists` calls the functions it writes for them (`contains$set`,
    `index_of$set`, `append$set`), which keep a hash index in the list.
