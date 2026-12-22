@@ -66,6 +66,14 @@ A test whose `runs_on.txt` says `windows` runs on Windows as any test and is cou
 (its libraries, the `Windows` namespace, `cmd.exe` or PowerShell). A test of the same subject on Linux is its twin, the
 same name with `_on_linux` (or `linux_namespace` for `windows_namespace`), with `runs_on.txt` saying `linux`.
 
+### Every run starts fresh
+
+The runner removes a test's copy, `.copies/<name>`, and copies the test's own files into it again before it compiles
+it, so a run never finds what the run before left there (a source the compiler already fixed, a build it kept). A test
+that writes files writes them inside that copy, under `Build().program`, never beside it: the runner removes any
+folder in `.copies` that is no test's before it starts, and fails when a run leaves one. A test that uses this folder's
+`.spite/` names its files there after itself, since the tests run beside each other, and removes them first.
+
 ### A test on Windows listens only on loopback
 
 A test that runs on Windows never listens on an address other than loopback (`listen_locally`, `127.0.0.1` or `::1`):
@@ -184,7 +192,8 @@ The tests run in parallel, as many at once as the machine has processors; `--job
 every process it started, and fails with `stopped after 300 seconds, the program did not finish`, so a hang
 fails one test and never stops the run. Each test runs in a process of its own, the runner itself started with
 `--one-test=<folder>`, which is also how to run one test with nothing else around it.
-A runner keeps what its tests print in a folder of its own, `.spite/runner/<process id>`, removed when it finishes,
+A runner keeps what its tests print in a folder of its own, `.spite/runner/<process id>`, removed when it finishes (a
+process a test left is stopped with it and may hold its file a moment longer, so the runner tries for ten seconds),
 so two runners can share a checkout as long as they do not run the same test at once (a test's copy and its
 `.spite/build` are shared).
 
