@@ -1245,12 +1245,21 @@ func place_a_setter(declaration: Compiler.Declaration) {
 # ../../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
 func place_a_site(declaration: Compiler.Declaration) {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
-    fallback declaration.name.starts_with("_live_site")
-    var name = declaration.name.replace("_live_sites_", "").replace("_live_site_", "")
-    var line = site_lines[name]
-    fallback line
+    var line = line_of_a_site(declaration.name)
     var lines = SourceLines()
     lines.hold_a_site(file.path, declaration.line, line)
+}
+
+# ../../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
+func line_of_a_site(attribute: String): Integer {
+    if attribute.starts_with("_live_site") {
+        var name = attribute.replace("_live_sites_", "").replace("_live_site_", "")
+        var line = site_lines[name]
+        if line {
+            return line
+        }
+    }
+    return 1
 }
 
 func attribute_set_by(setter: String): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
