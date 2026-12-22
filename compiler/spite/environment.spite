@@ -56,6 +56,13 @@ var _without_a_library: List<String> = [
     Environment.attributes["debug_memory"].name
     Environment.attributes["optimized"].name
 ]
+var _written_by_a_compile: List<String> = [
+    Environment.attributes["final_classes"].name
+    Environment.attributes["desugar"].name
+    Environment.attributes["optimization_report"].name
+    Environment.attributes["high_ir"].name
+    Environment.attributes["low_ir"].name
+]
 var _reload_address: String = Environment.attributes["reload_at"].name
 var _compile_server: String = Environment.attributes["compile_server"].name
 var _writes_the_start: String = Environment.attributes["writes_the_start"].name
@@ -105,4 +112,15 @@ func is_read_without_a_library(name: String): Boolean {
 
 func is_left_out_of_a_reload(name: String): Boolean {
     return is_output(name) or name == _reload_address or name == _compile_server or name == _writes_the_start
+}
+
+# ../../compiler/documentation/development_builds.md#how-a-start-runs-today-step-4
+func is_left_out_of_a_start(name: String): Boolean {
+    var is_written_by_the_start = _written_by_a_compile.contains(name)
+    return is_left_out_of_a_reload(name) and not is_written_by_the_start
+}
+
+# ../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func is_written_by_a_compile(name: String): Boolean {
+    return _written_by_a_compile.contains(name)
 }

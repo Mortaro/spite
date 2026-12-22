@@ -221,7 +221,9 @@ with `--writes-the-start`, its error stream into `<name>.development_start_said`
    refused it. A fix that never settles ends after the same restarts as any compile's
    (`tests/a_start_runs_the_fixed_file`).
 2. It writes the executable with every other function's body left to its first call and the functions and crash
-   maps, writes the port file (it already listens) and writes `<name>.development_start`, so the program starts at
+   maps, and what the run asked for that a compile writes, as a `--build` writes it (`--high-ir`, `--low-ir`,
+   `--optimization-report`, `--final-classes` with `--desugar`; the run hands them to the server, the reloads
+   after it leave them out), writes the port file (it already listens) and writes `<name>.development_start`, so the program starts at
    once (D4662).
 3. The run prints what the server said and runs the executable attached, as before. Meanwhile the server digests
    every lowered function, on every thread (each digest is the function's own), and writes `<name>.reload_host`

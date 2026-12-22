@@ -102,7 +102,18 @@ func write_the_started_program(
     low: LowIntermediaryRepresentation.LoweredProgram,
     generator: Generator,
 ) {
+    if command_line.writes_high_ir {
+        write_high_ir(high)
+        write_the_generated()
+    }
+    var report_path = command_line.flags["optimization_report"]
+    if report_path {
+        write_the_optimization_report(high, low, report_path)
+    }
     write_the_final_classes()
+    if command_line.writes_low_ir {
+        write_low_ir(low)
+    }
     write_the_crash_map(high.crash_sites)
     write_the_executable(generator)
     write_the_class_names(low)

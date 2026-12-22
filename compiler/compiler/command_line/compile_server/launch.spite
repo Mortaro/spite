@@ -140,6 +140,10 @@ func start_hidden(file: String, arguments: String) {
 }
 
 func arguments_text(): String {
+    return arguments_for(false)
+}
+
+func arguments_for(a_start: Boolean): String {
     var words = List<String>()
     var names = command_line.flags.keys()
     var index = 0
@@ -148,6 +152,9 @@ func arguments_text(): String {
         var value = command_line.flags[name]
         crash value
         var is_left_out = name == "program" or environment.is_left_out_of_a_reload(name)
+        if a_start {
+            is_left_out = name == "program" or environment.is_left_out_of_a_start(name)
+        }
         if not is_left_out {
             var flag = name.replace("_", "-")
             if value == "true" {
@@ -165,7 +172,7 @@ func arguments_text(): String {
 
 # ../../../documentation/development_builds.md#how-a-start-runs-today-step-4
 func arguments_of_the_run(): String {
-    var arguments = arguments_text()
+    var arguments = arguments_for(true)
     var words = arguments.split(" ")
     var kept = words.filter(is_not_the_build_flag)
     return kept.join(" ")
