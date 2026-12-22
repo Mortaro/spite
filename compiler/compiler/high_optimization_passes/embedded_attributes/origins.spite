@@ -228,7 +228,8 @@ func first_whole_use(name: String, held: String, from: Integer): Integer {
 func follow_into_a_local(name: String, value: Compiler.Value?) {
     var from = follow(value)
     fallback from >= 0
-    var into = place(local_place(current_key, name))
+    var into_key = local_place(current_key, name)
+    var into = place(into_key)
     flow(from, into)
 }
 
@@ -246,7 +247,8 @@ func follow_an_attribute_write(assigned: HighIntermediaryRepresentation.Statemen
     }
     var from = follow(assigned.value)
     fallback from >= 0
-    var into = place(attribute_place(assigned.attribute))
+    var into_key = attribute_place(assigned.attribute)
+    var into = place(into_key)
     flow(from, into)
     if has_an_accessor(assigned.attribute) {
         let_go_anywhere(from, assigned.value)
@@ -388,7 +390,8 @@ func follow_a_local(local: HighIntermediaryRepresentation.Values.LocalRead): Int
     if not is_held(local.value_type) {
         return no_place
     }
-    var index = place(local_place(current_key, local.name))
+    var index_key = local_place(current_key, local.name)
+    var index = place(index_key)
     if is_declared_wider.contains(local.name) {
         var unknown = unknown_place(local.value_type.name)
         flow(unknown, index)
@@ -408,7 +411,8 @@ func follow_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead): I
     if not is_held(read.value_type) {
         return no_place
     }
-    var index = place(attribute_place(read.attribute))
+    var index_key = attribute_place(read.attribute)
+    var index = place(index_key)
     if has_an_accessor(read.attribute) or not is_held(read.attribute.attribute_type) {
         var unknown = unknown_place(read.value_type.name)
         flow(unknown, index)
@@ -448,11 +452,10 @@ func note_a_kept_making(made: HighIntermediaryRepresentation.Values.MakeObject, 
     written.append(index)
     var defaults = place("this:{made.value_type.name}._attribute_defaults")
     flow(index, defaults)
-    if made.constructor {
-        var key = made.constructor.key()
-        var constructing = place("this:{key}")
-        flow(index, constructing)
-    }
+    fallback made.constructor
+    var key = made.constructor.key()
+    var constructing = place("this:{key}")
+    flow(index, constructing)
 }
 
 func follow_the_arguments(arguments: List<Compiler.Value>, key: String) {
@@ -469,7 +472,8 @@ func follow_the_arguments(arguments: List<Compiler.Value>, key: String) {
         var from = follow(argument)
         var parameter = parameters[index]
         if from >= 0 and parameter and is_held(parameter.parameter_type) {
-            var into = place(local_place(key, parameter.name))
+            var into_key = local_place(key, parameter.name)
+            var into = place(into_key)
             flow(from, into)
         } else {
             let_go_anywhere(from, argument)
@@ -610,7 +614,8 @@ func open(key: String) {
     while index < parameters.count() {
         var parameter = parameters[index]
         if is_held(parameter.parameter_type) {
-            var into = place(local_place(key, parameter.name))
+            var into_key = local_place(key, parameter.name)
+            var into = place(into_key)
             var unknown = unknown_place(parameter.parameter_type.name)
             flow(unknown, into)
         }
@@ -642,7 +647,8 @@ func join_the_attributes_of(owner: Model.ClassModel) {
     while index < owner.declared_attributes.count() {
         var attribute = owner.declared_attributes[index]
         if is_held(attribute.attribute_type) and members_through_types.contains(attribute.name) {
-            var joined = place(attribute_place(attribute))
+            var joined_key = attribute_place(attribute)
+            var joined = place(joined_key)
             var unknown = unknown_place(attribute.attribute_type.name)
             flow(joined, unknown)
             flow(unknown, joined)
