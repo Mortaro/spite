@@ -1517,9 +1517,24 @@ func copy_of(folder: String): String? {
     return copy
 }
 
-func mirrored(folder: String, copy: String): Boolean {
+# ../README.md#every-run-starts-fresh
+func made_free(copy: String): Boolean {
     var last_copy = folder_at(copy)
-    if last_copy.exists() and not last_copy.remove_all() {
+    if not last_copy.exists() {
+        return true
+    }
+    stop_the_compile_server(copy)
+    var twenty_milliseconds = Duration(20, 'milliseconds')
+    var tries = 0
+    while tries < _most_removals and not last_copy.remove_all() {
+        program.sleep(twenty_milliseconds)
+        tries = tries + 1
+    }
+    return not last_copy.exists()
+}
+
+func mirrored(folder: String, copy: String): Boolean {
+    if not made_free(copy) {
         fail(folder, "its copy from the last run, {copy}, could not be removed, and every run copies it fresh")
         return false
     }
