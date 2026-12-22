@@ -92,8 +92,7 @@ func rewritten(
     if not holds_every_comment(tree) {
         return written
     }
-    var printer = Printers.Spite.Printer(tree)
-    var text = printer.text()
+    var text = text_to_save(tree)
     if text == written {
         return written
     }
@@ -400,8 +399,16 @@ func statement_at(block: List<Compiler.WrittenStatement>, line: Integer): Compil
 func shown_alone(file: AbstractSyntaxTree.Shapes.SourceFile, declaration: Compiler.Declaration): String {
     var holder = AbstractSyntaxTree.Shapes.SourceFile(file.path, file.namespace)
     holder.declarations.append(declaration)
-    var printer = Printers.Spite.Printer(holder)
-    return printer.text()
+    return text_to_save(holder)
+}
+
+# ../../../documentation/style.md#a-saved-file-holds-what-its-author-wrote
+func text_to_save(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var printer = Printers.Spite.Printer(tree)
+    replacements.writes_what_was_written = true
+    var text = printer.text()
+    replacements.writes_what_was_written = false
+    return text
 }
 
 # ../../../documentation/markup.md#how-it-is-written
@@ -608,8 +615,7 @@ func wrote_what_was_found(): Boolean {
     while index < trees.count {
         var tree = trees[index]
         var printed = printed_tree(tree)
-        var printer = Printers.Spite.Printer(printed)
-        var text = printer.text()
+        var text = text_to_save(printed)
         var reading = Compiler.AbstractSyntaxTree(tree.path, tree.namespace, text)
         var reread = reading.run()
         check_it_reads_back(tree.path, printed, text, reread)

@@ -641,7 +641,8 @@ another identity when built a second time. The hidden locals are now numbered by
 `if` or `fallback` on a path through a `T?` is built with each link tested first (`crash found.statement` as
 `crash found and found.statement`, `condition_links.spite`: `with_its_links`), and that linked condition was left in the
 tree, so a second build hashed the linked text. A linked condition keeps what was written (`written`), and each build
-of such a statement starts from what was written (`written_form`), as the first did (D4892). The same holds for a
+of such a statement starts from what was written (`written_form`), as the first did (D4892), and a fix saves it
+(`Fixes.text_to_save`). The same holds for a
 late asker, which a normal build already builds twice. So what a typed-body entry still needs is mostly the
 record of what its body read (its needs and the answers, the second and third groups), not a new order of work.
 

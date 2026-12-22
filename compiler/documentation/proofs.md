@@ -124,7 +124,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Falls back**: a read that needs a link nothing proves is refused. So `if not shelf.items.is_empty { shelf.items[0] }` is
   refused while `shelf` may be null: the condition holds when `shelf` is missing. A path with a call in it gets no links.
 - **Lives in**: `condition_links.spite`: `with_its_links` is the one place that writes links out, `proves_its_links` the one that says
-  which class tests have them. Each build of a statement starts again from what was written (`written_form`). A `crash`'s
+  which class tests have them. Each build of a statement starts again from what was written (`written_form`),
+  and a file is saved from it (`Replacements.saved_form_of`). A `crash`'s
   report shows a part behind a link as the first link that is missing (`reports.spite`, `show_a_part`).
 - **Checked by**: tests/a_condition_proves_its_links_in_every_place, tests/a_class_test_proves_its_links,
   tests/a_crash_names_a_missing_link_once;
