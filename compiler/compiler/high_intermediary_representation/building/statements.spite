@@ -1476,7 +1476,13 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     }
     crashes.guard_while_undecided(written_condition, statement.line, is_whole and not decided)
     if not decided {
-        state.context.note_an_undecided_fallback(written_condition, statement.line)
+        var inside = ""
+        if state.context.current_function.walk_copy and state.context.undecided_fallback.is_empty {
+            var constants = Folded.Constants(state.context, state.values)
+            var answered_calls = Folded.AnsweredCalls(state.context, state.values, constants)
+            inside = answered_calls.undecided_inside(written_condition)
+        }
+        state.context.note_an_undecided_fallback(written_condition, statement.line, inside)
     }
     var negated = HighIntermediaryRepresentation.Values.Negation(condition)
     var made = HighIntermediaryRepresentation.Statements.If(negated, failed, null, statement.line, "")
