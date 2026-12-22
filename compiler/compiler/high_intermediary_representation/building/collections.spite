@@ -476,10 +476,21 @@ func field_of(
     return value
 }
 
+# ../../../../documentation/collections.md#a-list-literal-converts-like-any-list
+func is_filled_by_items(wanted: Model.Type): Boolean {
+    fallback wanted.kind == 'object' and context.has_a_class(wanted)
+    var model = context.class_of(wanted)
+    fallback model.bound_types["$element_type"]
+    if model.function_named("append") {
+        return true
+    }
+    return false
+}
+
 func list_type_for(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, expected: Model.Type?): Model.Type {
     if expected {
         var present = expected.present()
-        if present.kind == 'object' {
+        if is_filled_by_items(present) {
             return present
         }
     }
@@ -490,7 +501,7 @@ func list_type_for(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, e
     }
     var first = literal.entries.first
     var list_without_a_type = Validators.HighIntermediaryRepresentation.ListWithoutAType.Validator()
-    var list_without_a_type_answer = list_without_a_type.check_the_first(context, first)
+    var list_without_a_type_answer = list_without_a_type.check_the_first(context, first, expected)
     context.tell(list_without_a_type_answer)
     var first_value = values.value_of(first, null)
     var element = first_value.value_type

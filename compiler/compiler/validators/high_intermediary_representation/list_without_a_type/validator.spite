@@ -1,9 +1,19 @@
 func check_the_first(
     context: HighIntermediaryRepresentation.Building.Context,
     first: Compiler.Expression?,
+    wanted: Model.Type?,
 ): Validators.Answer {
     fallback not first
-    return refused(context)
+    if not wanted {
+        return refused(context)
+    }
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var shown = context.shown(wanted)
+    var article = rules.article_of(shown)
+    return rules.mistake(
+        context,
+        "this empty list has no first item to tell its type, so it cannot become {article} {shown}: name the list first, 'var items = List<Item>()', and give 'items' here",
+    )
 }
 
 func check_the_element(

@@ -77,6 +77,15 @@ A list has the same members whatever it holds. Bytes from a file or a socket, an
 them, are a `Buffer`, which still reads like a list of bytes and adds what bytes need, and `List<Byte>` is an error,
 written or made ([standard_library.md](standard_library.md#bytes-are-a-buffer)).
 
+### A list literal converts like any list
+
+Where a `List<T>` is wanted, the literal's items are that `T`. Where another type is wanted, the literal is first the
+list its first item makes it, and is then converted as a named list is: `var json: Json = ["a", "b"]`,
+`var bytes: Buffer = ["a"]`, `show(["a"])` for a `Json` parameter, or a class of yours with
+`func Bag(from: List<Integer>): Bag?`. With no such conversion the error is the one a named list gets:
+`a List<Integer> cannot be used where an Integer is needed`. An empty literal has no first item to read, so its
+list is made first, `var items = List<String>()`, and `items` is given.
+
 ## `Dictionary<Key, Value>`
 
 A dictionary names two types: what it is keyed by, then what it holds. `Dictionary<String, Integer>` finds a count
