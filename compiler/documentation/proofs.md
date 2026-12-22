@@ -2790,7 +2790,9 @@ refuses nothing (D1781).
   question asked outside it).
   Then every write that can change what the question reads is seen: each write of an attribute the question reads
   or writes first (wherever it is, on `this` or a named object) and each write of the family (always in the
-  class's own functions, on `this`) counts one more change of that object. The rest of the class is not counted.
+  class's own functions, on `this`) counts one more change of that object. Any function of a list or a dictionary that
+  is not known to only read it (`truncate`, `reverse`, `remove_where`) counts as a write. The rest of the class is not
+  counted.
   The count moves right after the write when the write is the last thing its statement does
   (`waiting.append(name_of(key))`: whatever `name_of` asks is asked before the write), and before the statement
   otherwise; then nothing else in that statement may be a call that could ask, or the class is refused, since an
@@ -2806,7 +2808,7 @@ refuses nothing (D1781).
   family and counts the changes), registered among the whole-program high passes right before
   [a list used only as a set](#a-list-used-only-as-a-set).
 - **Checked by**: tests/a_question_asked_again_is_answered_once, tests/a_question_asked_again_beside_bands,
-  tests/a_question_asked_beside_other_work (the asker keeps a work list in the same object, and the crash report
+  tests/a_question_asked_after_its_list_is_cut, tests/a_question_asked_beside_other_work (the asker keeps a work list in the same object, and the crash report
   shows the answers that came from memory), tests/a_question_asked_while_its_state_changes (questions asked inside
   the statement that writes, and from an attribute default).
 
