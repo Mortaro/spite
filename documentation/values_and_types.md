@@ -1102,42 +1102,42 @@ NORTH
 
 It lists classes. A `type` or another union can't be a member. A generic class filled with its types is a class like any other:
 
-```gdscript title=union_copies/bunda.spite
+```gdscript title=union_copies/crate.spite
 generic $filling
 
 var filling = $filling()
 ```
-```gdscript title=union_copies/cu.spite
-var size = 1
+```gdscript title=union_copies/rope.spite
+var length = 30
 ```
-```gdscript title=union_copies/glow.spite
-var shine = 7
+```gdscript title=union_copies/lamp.spite
+var brightness = 7
 ```
 ```gdscript title=union_copies/union_copies.spite entry
-union Butt {
-    Bunda<Cu>
-    Bunda<Glow>
+union Cargo {
+    Crate<Rope>
+    Crate<Lamp>
     List<Integer>
 }
 
 var console = Console()
 
 func UnionCopies() {
-    var held = List<Butt>()
-    var plain = Bunda<Cu>()
-    held.append(plain)
-    var bright = Bunda<Glow>()
-    held.append(bright)
+    var held = List<Cargo>()
+    var rope = Crate<Rope>()
+    held.append(rope)
+    var lamp = Crate<Lamp>()
+    held.append(lamp)
     var numbers = List<Integer>()
     numbers.append(4)
     held.append(numbers)
     held.each(show)
 }
 
-func show(value: Butt) {
+func show(value: Cargo) {
     switch value {
-        Bunda<Cu>: console.print("a cu of size", value.filling.size)
-        Bunda<Glow>: console.print("a glow of shine", value.filling.shine)
+        Crate<Rope>: console.print("a rope of length", value.filling.length)
+        Crate<Lamp>: console.print("a lamp of brightness", value.filling.brightness)
         List<Integer>: show_numbers(value)
     }
 }
@@ -1148,8 +1148,8 @@ func show_numbers(numbers: List<Integer>) {
 }
 ```
 ```output
-a cu of size 1
-a glow of shine 7
+a rope of length 30
+a lamp of brightness 7
 numbers 1
 ```
 

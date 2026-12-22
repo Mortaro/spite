@@ -73,7 +73,7 @@ before the server listens a save waits, `spite: the compile server is not listen
 listens`, and a line waits for it). A line whose reload is refused (a save that does not compile, or that changes
 what a reload cannot take) answers `{"ok":false,"error":"..."}` with the compiler's words, never nothing. Reflection
 follows a reload: `Psd.call_declarations`, `Hero.functions` and the other reflected source facts answer the new
-source, even through an object the program already held. When the program ends, however it ends, the server rests for the next run of the same build, which takes it (another build stops it; no run for five minutes ends it), and it keeps working after the
+source, even through an object the program already held. When the program ends, however it ends, its server ends with it. Until then it keeps working after the
 shell that started the run is closed. A line that crashes stops only that line: its answer is `the line crashed, and
 the program goes on:` and the report, and the program goes on from the check point where the line ran. A save whose
 new code crashes right after the swap (until the loop that swapped comes round again) is reported, its swap taken
@@ -710,8 +710,8 @@ its read is the error everywhere.
   values with one number are an error. Number them only where a C library, a file format or the network fixes the
   numbers; unnumbered values count from 0.
 - A union is declared in the class that consumes it. One name and content declared by two classes of a root is moved
-  by the compiler to the class of the lowest folder holding both (`bunda/bunda.spite`, the class `Bunda`, its file
-  created if missing), and every use is rewritten: plain `Pet` in every class inside that folder, `Bunda.Pet` outside
+  by the compiler to the class of the lowest folder holding both (`farm/farm.spite`, the class `Farm`, its file
+  created if missing), and every use is rewritten: plain `Pet` in every class inside that folder, `Farm.Pet` outside
   it. Any other class names a union or `type` through the class that declares it: `Sibling.Pet` in the
   same folder, `Folder.Class.Pet` from anywhere else; bare only in the declaring class and the classes nested in it;
   written bare elsewhere it is an error naming that
@@ -727,8 +727,8 @@ its read is the error everywhere.
   whichever number each gives it; one enum must list all the values, and the types must fit one of them, else it is
   refused: use a `switch`). A `type`'s enum attribute is met by a class's enum whose values it all lists. Any class is a member, `String`, a number and `Boolean` included: the
   compiler keeps the class with the value, so `switch`, class comparisons and narrowing work on them as on objects. A class written with its
-  codegen values (`Bunda<Cu>`, `List<Integer>`) is a class of its own and a member like any other: `switch` cases name
-  it with its values (`Bunda<Cu>: ...`), tell `Bunda<Cu>` from `Bunda<Glow>`, narrow to that copy and need a case
+  codegen values (`Crate<Rope>`, `List<Integer>`) is a class of its own and a member like any other: `switch` cases name
+  it with its values (`Crate<Rope>: ...`), tell `Crate<Rope>` from `Crate<Lamp>`, narrow to that copy and need a case
   each. A `type` is never a member
   either, refused at its line (`'Named' cannot be a member of union 'Placed': a union lists classes, and 'Named' is a
   type, a shape a class fits; ...`): list the classes that fit, or take the `type` itself where any class that fits
@@ -762,7 +762,7 @@ its read is the error everywhere.
 - Every place names what it holds: an attribute, parameter, answer, local, type member and generic argument
   is a class, a union of classes, a `type` of the functions and attributes it is used through, or a `$name`. There is
   no type of every class; `Class.instances` lists the classes of the program. For any object write the `type` of what the code uses: every value (numbers, enums, function values)
-  has its class, so `type Shown { class: Class }` takes any object and says so (D5013); a function
+  has its class, so `type Shown { class: Class }` takes any object and says so; a function
   taking it is still compiled per class, and a `List<Shown>` keeps each item's class.
 - `Nothing` is the language's own empty union, declared in the library's root class `Spite` (which
   every class falls back to last, so no name of yours hides it) and named plainly: the
@@ -833,9 +833,9 @@ its read is the error everywhere.
   `value.class == Null` works but is rewritten (`fixed:`) to `if not value` in an `if` or `while`; write that form. Two `T?` values compare without narrowing, and two missing ones are equal.
   Narrow the name or the path itself (`fallback target`, `fallback target.weapon`), never a local copied from it,
   which is an error (rewritten with a `fixed:` line in a program's own file). A local read past a call handed anything on
-  the copied path, as an argument or the receiver (`clean(bunda)` or `bunda.clean()` after `var cu = bunda.cu`), keeps a
-  value and stays as written in every program, whatever the call reaches; a call handed only the local (`clean(cu)`), or only
-  `this` (an own `clean()` after `var cu = this.cu`), is followed like any call. Only a path with no call in it narrows: after `if thing.pop().held`, a second `thing.pop().held`
+  the copied path, as an argument or the receiver (`clean(crate)` or `crate.clean()` after `var lid = crate.lid`), keeps a
+  value and stays as written in every program, whatever the call reaches; a call handed only the local (`clean(lid)`), or only
+  `this` (an own `clean()` after `var lid = this.lid`), is followed like any call. Only a path with no call in it narrows: after `if thing.pop().held`, a second `thing.pop().held`
   calls again and is still a `T?`, so write `var held = thing.pop().held` and narrow `held` (a local holding a call's
   answer is not a copy). A getter path (`thing.reading`, `hero.best.life`: every getter on it, the middle ones too) narrows while `get_reading` only reads, until a call or a
   write may assign what it reads; a getter that may write anything is refused on its second read
@@ -1556,7 +1556,7 @@ program serving itself starts both from a frame loop.
 **Bytes are a `Buffer`**, never a `List<Byte>`: the type is a compile error written or made (a literal of `Byte`
 items, except `var bytes = [a, b]`, which is rewritten to `Buffer()` and appends, a call answering one such as `map_<plural>` over a `Byte` attribute or `keys` of a `Dictionary<Byte, ...>`,
 a generic class of yours bound to `Byte` that keeps a list of it), and a list has no byte functions (calling one is a compile
-error naming `Buffer`). A `Buffer` is still a run of bytes (`filled_bytes` for its size and `reserved_bytes` for its room, D5051; `is_empty`, `buffer[index]`, `append(byte)`, `truncate(count)`,
+error naming `Buffer`). A `Buffer` is still a run of bytes (`filled_bytes` for its size and `reserved_bytes` for its room; `is_empty`, `buffer[index]`, `append(byte)`, `truncate(count)`,
 `clear()`, `copy()`; it has no `each` or other list templates, so walk it with a `while` and an index) and adds:
 made with `Buffer()` (how much room it keeps is the compiler's; memory a foreign function writes into is a room
 declared with it, never a `Buffer` sized by hand, see [foreign_libraries.md](../../documentation/foreign_libraries.md#rooms)),
@@ -1665,9 +1665,9 @@ convert from a `Json` answering their `?`, so `var alive: Boolean? = json["playe
 writes `func Temperature(from: Json): Temperature?` in its own class, and `func Json(from: Circle): Json?` in the
 program's reopen of `Json` (`spite/json/json.spite` beside the program, since `Json` is a library folder,
 `load "../spite"`), used wherever a `Circle` is written. A `Float` or `Double`, and whatever holds one (a list, a dictionary, a class with a
-decimal attribute), converts to `Json?`: `null` when a decimal is infinity or not-a-number (D5281), so write
+decimal attribute), converts to `Json?`: `null` when a decimal is infinity or not-a-number, so write
 `var json: Json? = order` and narrow it; a value holding no decimal converts to a plain `Json`. `json.value = speed` stores `null`
-for such a number (D5283) ([json.md](https://github.com/mortaro/spite/blob/master/documentation/json.md#infinity-and-not-a-number)).
+for such a number ([json.md](https://github.com/mortaro/spite/blob/master/documentation/json.md#infinity-and-not-a-number)).
 **Between Spite programs, and for files a Spite program reads back, use bytes instead**: `var bytes: Buffer = order`
 and `var read: Order? = bytes`, `null` on bytes that are not exactly one `Order`; many values are one
 value, a `List<T>` or a class holding them;

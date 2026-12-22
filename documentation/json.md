@@ -24,7 +24,7 @@ nothing and holds `null`; writing `value` makes it hold something, `json.value =
 a list or a dictionary converts to one, `var json: Json = 3`, an empty list literal included (`var items: Json = []`
 holds an empty `List<Json>`), and a decimal to a `Json?`
 ([below](#infinity-and-not-a-number)), but a `String` does not: a text cast to `Json` is read as JSON text
-([below](#json-text)), so a text is held only by writing `value` (D5280).
+([below](#json-text)), so a text is held only by writing `value`.
 
 ```gdscript title=json_kinds/json_kinds.spite entry
 var console = Console()
@@ -116,14 +116,14 @@ unclosed object
 ### Infinity and not-a-number
 
 JSON (RFC 8259) holds neither, and a decimal becomes one through a division by zero or an overflow the program did not
-guard. So a `Float` or `Double` converts to a `Json?`, `null` for infinity, minus infinity and not-a-number (D5281),
+guard. So a `Float` or `Double` converts to a `Json?`, `null` for infinity, minus infinity and not-a-number,
 and so does whatever holds one: a list, a dictionary or a class with a decimal attribute converts to a `Json?` that is
 `null` as a whole when one of its decimals is not a JSON number. Whole numbers, texts and flags always convert, so a
 value that holds no decimal converts to a plain `Json`. A program decides what a refused value means: `crash` when it
 is a bug, `fallback` when, as with a value received from outside, the program should carry on. Nothing about it
 crashes on its own, so a value from outside cannot stop a server.
 
-Writing `json.value` directly cannot hold such a number either: `Json`'s setter stores `null` in its place (D5283), so
+Writing `json.value` directly cannot hold such a number either: `Json`'s setter stores `null` in its place, so
 `json.text` never meets one. Bytes hold both, so a `Float` or `Double` that was infinity or not-a-number is read back
 from a `Buffer` as it was.
 

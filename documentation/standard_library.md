@@ -1646,7 +1646,7 @@ numbers laid out in bytes, so a `Buffer` reads and writes those numbers, in the 
 position the format puts them.
 
 A `Buffer` is still a run of bytes, and everything a list of bytes does it does the same way, with its size said in
-bytes (D5051): `filled_bytes` (the bytes it holds), `reserved_bytes` (the room set aside, the filled bytes included,
+bytes: `filled_bytes` (the bytes it holds), `reserved_bytes` (the room set aside, the filled bytes included,
 so never fewer than `filled_bytes`), `is_empty`, `buffer[index]` (a `Byte?`), `buffer[index] = byte`, `append(byte)`, `truncate(count)`, `clear()`,
 `copy()`, with the meanings they have on a list: `truncate(count)` keeps the first `count` bytes and ignores a count
 past the end, `clear()` empties it and keeps the room, and `copy()` is independent of the original. It has not the
@@ -1684,7 +1684,7 @@ while compiling. A `byte` and a `tiny` are one byte and have no order. A buffer 
 function, and the compiler sizes it and reads back what was written
 ([foreign_libraries.md](foreign_libraries.md#rooms)).
 
-**Every read says where.** A buffer has no reading or writing position of its own (D5051): each read names its
+**Every read says where.** A buffer has no reading or writing position of its own: each read names its
 position, `read_<number>_at(position)` or `buffer[position]`, each write too, `write_<number>_at`, `buffer[position] =
 byte`, or adds at the end, `append_<number>`, and a program walking a message keeps its own, `var at = 0`, moved past
 what it read. There is one way to read a number. `slice(start)` is the bytes from `start` on, a buffer of their own, so
