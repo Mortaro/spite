@@ -1133,9 +1133,20 @@ A refusal stops the check it happened in, and the compile goes on to the other c
 
 The first run drives the rounds, so at most two compilers are in memory: each later round writes what it found to
 `.spite/failed_checks.txt` (`Diagnostics.Ledger`) and answers `goes_on_answer`, and the last one tells everything.
-A round costs one compile up to the next failure, the same as fixing that error and compiling again. A function's check is where it is written (its file and line, `FunctionModel.written_place`), so a failure skips every copy of it, later in the compile or in later rounds (each class filling a generic one, each template or walk copy): those copies would fail on the same line, and a round each told nothing new while the check waited on them (#591). The checks stop at
-25 errors in the program or after `most_rounds` failed checks, a building failure counting as the round it once cost; the list then ends `and possibly more in the program`. A fix
-written in a round restarts the compile from nothing, since the lines it found may have moved.
+A round costs one compile up to the next failure, the same as fixing that error and compiling again. A function's check is where it is written (its file and line, `FunctionModel.written_place`), so a failure skips every copy of it, later in the compile or in later rounds (each class filling a generic one, each template or walk copy): those copies would fail on the same line, and a round each told nothing new while the check waited on them (#591). The reading
+rounds stop after `most_rounds` of them; a building failure costs no round and has no limit. A fix written in a round
+restarts the compile from nothing, since the lines it found may have moved.
+
+### A check shows each mistake as it is found
+
+`Gathering.add` prints each problem it keeps at once (`show`), unless the compile server, a walk that gathers (`goes_on`, whose problems a speculative build may take back) or a question asked of the
+compiler gathers them (`streams`), and notes its printed line in `.spite/shown_lines.txt` (`Diagnostics.ShownLines`).
+The first process of a compile empties that file; a later one (a reading round, or the compile a fix restarts) reads
+it and prints no line twice. A mistake whose words were printed already is printed as one short line (`line_to_print`: the
+place, the words before the advice, `(as above)`). `Fixes.tell` prints its `fixed:` and `note:` lines through
+`print_once` too, so neither repeats. `tell` prints what is left unprinted, then `void: <places>` for the printed
+errors the last compile no longer found (an error a fix resolved), then the count, `N errors`. The order is the order
+found; the set and the words are those the rounds told (D5233, D5236).
 
 A stage does not run on a broken input. Once every file is read, any refusal so far ends the compile before name
 resolution (`tell_if_reading_broke`); once every reached function is built, any refusal ends it before the proofs
@@ -1145,7 +1156,8 @@ so far, since a check of a plain value is a fix or a proof's error before it is 
 the whole build answers then, so `present_values` waits, and the builder's own refusal is dropped when that found an
 error in its function, as it may be an echo of it. So an entry file that does not parse, or one error
 in a stage's input, hides what later stages would say; that is a missing error, never a false one, and `Gathering.add`
-keeps only the first error of a line for the same reason. `Diagnostics.Listing` cuts the list to its limits.
+keeps only the first error of a line for the same reason. `Diagnostics.Listing` cuts the list to its limits only
+for the compile server, which gathers instead of printing.
 
 ## Fixes
 

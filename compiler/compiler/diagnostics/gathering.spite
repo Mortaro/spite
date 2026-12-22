@@ -28,10 +28,15 @@ var entry_path = ""
 var map = Mapping.FolderMap()
 var reload_changed = List<String>()
 var reload_running = List<String>()
+var shown_lines = ShownLines("")
+var full_texts = List<String>()
+var error_mark = ": error: "
 
 # ../../documentation/architecture.md#a-failure-stops-its-own-check
 func start(starting_folder: String) {
     program_folder = starting_folder
+    shown_lines = ShownLines(starting_folder)
+    shown_lines.start()
     var rounds = Rounds()
     rounds.read_what_earlier_rounds_found()
 }
@@ -50,6 +55,60 @@ func add(problem: Problem) {
         problem.typed_line = typed.shown_at(problem.file_path, problem.line)
     }
     problems.append(problem)
+    show(problem)
+}
+
+# ../../documentation/architecture.md#a-check-shows-each-mistake-as-it-is-found
+func streams(): Boolean {
+    return not goes_on and not answers_a_question and failure_telling.class == ToldAtTheEnd
+}
+
+# ../../documentation/architecture.md#a-check-shows-each-mistake-as-it-is-found
+func show(problem: Problem) {
+    fallback streams() and not problem.is_fix
+    print_once(problem)
+}
+
+# ../../documentation/architecture.md#a-check-shows-each-mistake-as-it-is-found
+func print_once(problem: Problem) {
+    fallback not problem.is_a_count and not problem.is_shown
+    problem.is_shown = true
+    var full = printed_line_of(problem)
+    fallback not shown_lines.has_shown(full)
+    var line = line_to_print(problem, full)
+    var rounds = Rounds()
+    rounds.clear_a_running_progress()
+    console.error(line)
+    shown_lines.note(full)
+}
+
+# ../../../documentation/compiler.md#the-same-mistake-elsewhere-is-one-short-line
+func line_to_print(problem: Problem, full: String): String {
+    var seen = full_texts.contains(problem.text)
+    if problem.is_note or not seen {
+        if not seen {
+            full_texts.append(problem.text)
+        }
+        return full
+    }
+    var head = problem.text
+    var advice_at = head.index_of(": ")
+    if advice_at {
+        var cut = head.slice(0, advice_at)
+        crash cut
+        head = cut
+    }
+    var short = Problem(problem.file_path, problem.line, "{head} (as above)")
+    short.typed_line = problem.typed_line
+    short.is_fix = problem.is_fix
+    return printed_line_of(short)
+}
+
+func printed_line_of(problem: Problem): String {
+    var report = Report()
+    report.add(problem)
+    var printer = Printers.Diagnostics.Printer(report)
+    return printer.text()
 }
 
 func has_one_in_the_function_of(problem: Problem): Boolean {
@@ -146,11 +205,70 @@ func tell() {
     var rounds = Rounds()
     rounds.clear_a_running_progress()
     fixes.run()
-    var listing = Listing(problems, program_folder, map, looked_at_everything)
-    var report = listing.report()
-    var printer = Printers.Diagnostics.Printer(report)
-    var text = printer.text()
-    console.error(text)
+    if streams() {
+        tell_what_is_left()
+    } else {
+        var listing = Listing(problems, program_folder, map, looked_at_everything)
+        var report = listing.report()
+        var printer = Printers.Diagnostics.Printer(report)
+        var text = printer.text()
+        console.error(text)
+    }
     rounds.forget()
     program.exit(1)
+}
+
+# ../../documentation/architecture.md#a-check-shows-each-mistake-as-it-is-found
+func tell_what_is_left() {
+    var places = List<String>()
+    var left = 0
+    var index = 0
+    while index < problems.count() {
+        var problem = problems[index]
+        if not problem.is_a_count {
+            var line = printed_line_of(problem)
+            print_once(problem)
+            if not problem.is_fix and not problem.is_note {
+                var place = place_in(line)
+                places.append(place)
+                left = left + 1
+            }
+        }
+        index = index + 1
+    }
+    var voided = List<String>()
+    var shown = shown_lines.shown()
+    var shown_index = 0
+    while shown_index < shown.count() {
+        var earlier = shown[shown_index]
+        var place = place_in(earlier)
+        var was_an_error = earlier.contains(error_mark)
+        if was_an_error and not places.contains(place) and not voided.contains(place) {
+            voided.append(place)
+        }
+        shown_index = shown_index + 1
+    }
+    shown_lines.forget()
+    if not voided.is_empty() {
+        var void_places = voided.join(", ")
+        console.error("void: {void_places}")
+    }
+    fallback left > 0
+    var closing = closing_line_of(left)
+    console.error(closing)
+}
+
+func place_in(line: String): String {
+    var parts = line.split(error_mark)
+    var place = parts.first()
+    crash place
+    return place
+}
+
+# ../../../documentation/compiler.md#a-check-ends-with-the-count-of-errors-left
+func closing_line_of(left: Integer): String {
+    if left == 1 {
+        return "1 error"
+    }
+    return "{left} errors"
 }

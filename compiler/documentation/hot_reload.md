@@ -504,8 +504,8 @@ at most every 10 seconds says how many functions are built, how many wait and th
 can be told from a slow one, and a build that keeps making new functions shows which (mortaro/spite#857). A big program's first build
 takes minutes, and without these lines it looks stalled. A `--check`, a `--release` build, the compile server and the compile
 it runs for a reload print none: a check answers in one report, and a reload's answer is the program's to show.
-On a terminal every line is printed; redirected to a file or a pipe, only the phases entered after the first 5
-seconds are, so a small program's build (and a test that prints the compiler's errors) reads the same each time.
+They are printed only on a terminal: redirected to a file or a pipe, none is, so what a caller reads never depends on
+how fast the machine is (mortaro/spite#993, D5236).
 
 ## A failing answer never ends or restarts the server
 

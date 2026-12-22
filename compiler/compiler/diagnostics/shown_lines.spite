@@ -1,0 +1,93 @@
+# ../../documentation/architecture.md#a-check-shows-each-mistake-as-it-is-found
+
+var round_name = "SPITE_CHECK_ROUND"
+var restarts_name = "SPITE_FIX_RESTARTS"
+var program = Program()
+var lines = List<String>()
+var folder = ""
+var path = ""
+
+func ShownLines(program_folder: String) {
+    folder = "{program_folder}/.spite"
+    path = "{folder}/shown_lines.txt"
+}
+
+func is_a_later_process(): Boolean {
+    var round = program.environment(round_name)
+    if round {
+        return true
+    }
+    var restarts = program.environment(restarts_name)
+    if restarts {
+        return true
+    }
+    return false
+}
+
+func start() {
+    lines = List<String>()
+    if is_a_later_process() {
+        read_the_file()
+        return
+    }
+    forget()
+}
+
+func read_the_file() {
+    var file = the_file()
+    var text = file.read_as_string()
+    fallback text
+    var read = text.split("\n")
+    var index = 0
+    while index < read.count() {
+        var line = read[index]
+        if not line.is_empty() and not lines.contains(line) {
+            lines.append(line)
+        }
+        index = index + 1
+    }
+}
+
+func has_shown(line: String): Boolean {
+    var key = key_of(line)
+    return lines.contains(key)
+}
+
+func shown(): List<String> {
+    var found = List<String>()
+    var index = 0
+    while index < lines.count() {
+        var key = lines[index]
+        var line = key.replace("\\n", "\n")
+        found.append(line)
+        index = index + 1
+    }
+    return found
+}
+
+func key_of(line: String): String {
+    return line.replace("\n", "\\n")
+}
+
+func note(line: String) {
+    var key = key_of(line)
+    lines.append(key)
+    var folder_path: Path? = folder
+    crash folder_path
+    var holder = Directory(folder_path)
+    fallback holder.exists() or holder.create()
+    var file = the_file()
+    fallback file.append_string("{key}\n")
+}
+
+func forget() {
+    var file = the_file()
+    fallback file.exists()
+    fallback file.remove()
+}
+
+func the_file(): File {
+    var file_path: Path? = path
+    crash file_path
+    return File(file_path)
+}

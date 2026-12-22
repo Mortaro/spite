@@ -114,11 +114,18 @@ func handover_place(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression):
     var count = call.arguments.count()
     var foreign_answer = foreign.check_two_arguments(context, count)
     foreign_answer.tell()
+    if foreign_answer.is_a_mistake() {
+        values.go_on_past_a_mistake()
+        return ""
+    }
     var written_place = call.arguments[1]
     var place = literals.symbol_text_of(written_place)
     foreign_answer = foreign.check_a_written_place(context, place)
     foreign_answer.tell()
-    crash place
+    if not place {
+        values.go_on_past_a_mistake()
+        return ""
+    }
     var written_function = call.arguments[0]
     crash written_function
     var value = values.value_of(written_function, null)

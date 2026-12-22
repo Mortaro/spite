@@ -608,8 +608,8 @@ worked out while compiling, so the check folds away with the branch it guards.
   names`, `building`, `proving`, `cleaning the built code`, `lowering`, `noting what a reload compares`, `writing the
   executable`. While it builds, a line at most every 10 seconds says how many functions are built, how many wait
   and the last one built (`spite --hot-reload: building, 5120 functions built, 312 waiting, last Game.Hero.update
-  (95 s)`), so a stuck build can be told from a slow one. A reload and `--check` print none. Redirected to a file or a pipe, only the phases entered after the
-  first 5 seconds print, so a small build stays quiet.
+  (95 s)`), so a stuck build can be told from a slow one. A reload and `--check` print none, and they are printed only on a terminal: redirected to a file
+  or a pipe, none is, so what a caller reads never depends on how fast the machine is.
 - **A run started again keeps its compile server.** When the program ends, its compile server rests instead of
   ending, as long as it still holds the build (no save changed a file since it started): the next run of the same
   build takes it, so its first typed line or save is answered at once instead of waiting for a new server to build

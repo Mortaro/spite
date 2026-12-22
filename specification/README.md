@@ -155,6 +155,13 @@ A test whose compile prints a `fixed:` line is compiled again in its copy, which
 second compile must fix nothing more and refuse nothing the first did not (the same words, at any line), so a fix
 never writes code the same compiler refuses (mortaro/spite#666).
 
+### A refusal lists the same errors in any order
+
+A compile prints each error as soon as it is found, so the order may follow what finishes first (D5233): a
+`conformance/` test passes when its compile prints the lines of `expected_errors.txt` in any order. The closing count
+(`3 errors`) is compared only when `expected_errors.txt` holds one, and a `void: <places>` line leaves out the lines
+at those places and itself, since what counts is the errors left.
+
 ## The format
 
 A program has the standard library with no `load` line. The repositories sit side by side under one folder, as
