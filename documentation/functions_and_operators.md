@@ -78,7 +78,7 @@ shout AGAIN!
 
 A function value read from a list is called where it is read: `steps[index](value)` calls the function in slot
 `index`. Like every `[ ]` read it answers a value that may be missing, so an index the compiler has not proven is
-the same error as for any `[ ]` read (`narrow it first with 'crash steps[index] is ...'`); here the loop's own condition
+the same error as for any `[ ]` read (`narrow it first with 'crash steps[index].class == ...'`); here the loop's own condition
 proves it:
 
 ```gdscript title=function_list/function_list.spite entry
