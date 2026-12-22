@@ -563,9 +563,35 @@ func made_copy(owner: Model.ClassModel, name: String, argument_count: Integer): 
 
 func made_copy_in(owner: Model.ClassModel, argument_count: Integer): Model.FunctionModel? {
     fallback argument_count == 1 and not owner.is_singleton
-    judge_a_copied_registration(owner, "_deep_copy_in")
     var copying = Copying(context, this)
     return copying.copy_in_of(owner)
+}
+
+# ../../../../documentation/foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback
+func judge_a_called_copy(function: Model.FunctionModel) {
+    fallback function.name == "copy" or function.name == "deep_copy"
+    fallback function.parameters.is_empty and function.declaration
+    var written = Symbols.WrittenMembers()
+    fallback written.is_a_written_member(function.declaration)
+    var owner = context.program.class_named(function.owner)
+    fallback owner and not owner.is_singleton
+    judge_a_copied_registration(owner, function.name)
+}
+
+# ../../../../documentation/foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback
+func judge_a_copied_union(union_type: Model.Type, name: String) {
+    fallback name == "copy" or name == "deep_copy"
+    var fitting = Fitting(context, this)
+    var united = fitting.union_model_of(union_type)
+    var index = 0
+    while index < united.members.count {
+        var member = united.members[index]
+        var owner = context.program.class_named(member.name)
+        if owner and not owner.is_singleton {
+            judge_a_copied_registration(owner, name)
+        }
+        index = index + 1
+    }
 }
 
 # ../../../../documentation/foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback

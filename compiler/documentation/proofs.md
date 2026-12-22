@@ -323,6 +323,29 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/function_value_reach_flows_there, conformance/function_value_handed_to_a_function_that_calls_it,
   tests/value_call_reaches_functions_taken_later.
 
+### A crash's report changes no proof
+
+- **Status**: built (mortaro/spite#1212), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: the report a failed `crash` builds runs only on the way out of the program: it prints and stops, so no
+  read after the call that reached it ever runs. What that report calls and writes (`Spite.Fault`'s own state, the
+  lists its frames walk appends to) is left out of what a call may assign, for drops and ordinary calls alike, in
+  every build, so a program proves the same for Windows and Linux, plain and swapping builds. The `crash`'s
+  condition and the values its report shows are worked out before the test and return, so they still count.
+  The REPL goes on after a crashed line, but it reaches the line through a function value whose `Spite.Session`
+  line writes anything; a reload that goes on after a crash right after the swap goes on with code whose proofs
+  never counted the new code at all.
+- **Buys**: a call that may reach a `crash` (on Linux, every `drop()` of a `DynamicLibrary`, through
+  `_close_library`) no longer undoes every proof of every list: `segments.first` holds across it.
+- **Falls back**: the branch counts as any other when it is not the compiler's report: an `if` that holds no
+  `crash` text, or one that does not end in a stop.
+- **Lives in**: `high_intermediary_representation/statements/if.spite` (`If.only_reports_a_crash`), asked by
+  `assignments.spite` (`read_an_if`) and by `proofs/calls_that_never_end/call_walk.spite` (`walk_an_if`, while it
+  gathers who calls whom, for [A function that always calls itself is an error](#a-function-that-always-calls-itself-is-an-error)),
+  and by `proofs/fixpoint_loops/state_uses.spite` (`walk_branches`): a report that shows the loop's state reads it once,
+  on the way out, and a skipped pass changed none of it.
+- **Checked by**: tests/a_proof_holds_across_a_call_that_may_crash, tests/fixpoint_worklists (`Checked`),
+  conformance/a_crash_condition_that_empties_a_list_undoes_its_proof, conformance/functions_always_call_each_other.
+
 ### A drop whose objects stay where they are made runs only there
 
 - **Status**: built (mortaro/spite#908), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
@@ -551,7 +574,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   tries its fix, and hands the site it could not fix to `validators/high_intermediary_representation/proven_check`,
   which words it by its kind.
 - **Checked by**: conformance/check_proves_nothing, conformance/known_fact_checked, conformance/proven_element,
-  conformance/proven_index_check, conformance/fallback_on_plain_value, conformance/leaving_if_proves_nothing,
+  conformance/proven_index_check, conformance/fallback_on_plain_value, conformance/crash_then_if_on_plain_value,
+  conformance/leaving_if_proves_nothing,
   conformance/crash_on_plain_local, conformance/known_fact_inside_its_if, conformance/known_fact_divisor,
   conformance/known_fact_next_line, conformance/known_fact_class_never, conformance/class_test_never_true, conformance/known_fact_class_again,
   conformance/proven_element_by_count, conformance/proven_element_by_earlier_check,
@@ -1003,8 +1027,13 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Buys**: an operation the ranges prove carries no overflow check.
 - **Missing**: loop locals other than counters; an 8-byte counter has a ceiling only from its own loop's bound.
   `absolute` bounds its answer by its receiver's range, and a counter only stepped down by constants under `>` or
-  `>=` keeps a floor and counts its passes like one stepped up (D1515).
+  `>=` keeps a floor and counts its passes like one stepped up (D1515). A call of any other function, a getter
+  too, has its type's range: the proof never reads the function's body.
 - **Falls back**: the check stays and is listed by `--optimization-report`.
+- **Names it asks for**: the library functions that bound their answer (`get_absolute`, `minimum`, `maximum`, `clamp`,
+  `bits_and`, `shifted_right`, `get_count`, `get_length`) are known by the name of their function, a getter's with its
+  `get_`. They stand in `Symbols.LibraryNames.relied_on`, and a library that declares no function or attribute of
+  exactly that name is refused, so a rename there never turns the proof off unseen (mortaro/spite#1231).
 - **Lives in**: the proof `proofs/ranges`, a speed proof run after the acceptance proofs, over every function built from
   the source; it records its fact on each operation (`proves_no_ranges`, the unchecked arithmetic) for the lowering.
   An operation is lowered once wherever the tree holds it, so one the proof visits again (a value two places share)
@@ -1014,7 +1043,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   can; the rule stands so that a builder sharing one later cannot fold it wrongly.
 - **Checked by**: tests/proven_ranges, tests/optimization_report, tests/counter_room, tests/down_counter_ranges,
   tests/leaving_or_proves_ranges, tests/named_bounds_prove_ranges, tests/long_comparisons_bound,
-  tests/clamping_if_keeps_its_bound, tests/shifted_right_bounds_a_narrowing, tests/nullable_read_keeps_its_bound;
+  tests/clamping_if_keeps_its_bound, tests/shifted_right_bounds_a_narrowing, tests/nullable_read_keeps_its_bound,
+  tests/library_functions_bound_their_answers;
   conformance/signed_shift_may_not_fit.
 
 ### A range proves a decimal fits
@@ -1365,7 +1395,10 @@ what they call, so it runs in every build.
 statements in order, a branch's only when every branch that goes on makes them, a loop's body only when its condition
 is always true, and never the right side of an `and` or an `or`. A `return`, a `crash` written in the function, and a
 call that may reach the system's end of the program are ways out, so what follows them is not certain; a call through
-a function value or a `type` may be such a call when the program has one. Functions whose certain calls lead back to
+a function value or a `type` may be such a call when the program has one. The report of a failed `crash` in a function
+it calls is no such way: it ends the program only as a failure, never as the way back, so `console.print` before the
+call that closes the cycle leaves it certain ([A crash's report changes no proof](#a-crashs-report-changes-no-proof)).
+Functions whose certain calls lead back to
 themselves can only overflow the stack, and are refused at the line of the call. Only cycles of the whole call graph
 are walked, and only the program's own functions are told of. It runs in every build.
 
@@ -2391,6 +2424,9 @@ object's fill gives.
   Each monomorphised copy waits on its own: only copies that ask wait.
 - When the building is quiet, the waiting functions are built once on a checkpoint, with every mistake held, only to
   find what they ask about (`find_the_late_questions`); everything is put back and the asked functions are built.
+  A mistake held there (a branch that calls what the class lacks) never judges the recorded sites: that would prove
+  what is present from half a program, and every function built later would be without its proofs
+  (mortaro/spite#1216, tests/what_a_late_branch_builds_is_proven_too).
 - At the next quiet point the answers come from the bodies built so far (`decide_the_late_answers`, the same study the
   compile-time facts proof makes), and the waiting functions are built with each such `if` decided. A function that
   asks about another waiting function waits for it.
@@ -2999,7 +3035,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   stored into the pass's own entry found missing by an `if` of the pass function itself, with no `return` before
   it, is made on the item's first pass, which the drain runs (2): in the loop the entry is always there, and the
   loop's first round runs every pass after the drain. The flag is
-  set only there and never read by a pass, and no pass hands the loop's state to anything else.
+  set only there and never read by a pass, and no pass hands the loop's state to anything else, but for the report of
+  a failed `crash` ([A crash's report changes no proof](#a-crashs-report-changes-no-proof)).
 - **Falls back**: the loop runs every pass. **Lives in**: `proofs/fixpoint_loops/state_uses.spite`,
   `own_entries.spite`.
   **Checked by**: tests/fixpoint_loops_reported.
