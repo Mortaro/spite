@@ -63,8 +63,28 @@ func check_local(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement) 
             "'{local.name}' is read, so it must not start with an underscore: only a parameter the body ignores is named that way",
         )
     }
-    fallback not is_read
+    fallback not is_read and not converts_on_a_write(local)
     refuse(local.line, "'{local.name}' is never read: remove it")
+}
+
+# ../../../../../documentation/style.md#nothing-unused
+func converts_on_a_write(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Boolean {
+    if local.value and reading.may_convert(local.value, local.declared_type) {
+        return true
+    }
+    var writes = writes_of(local.name)
+    var index = 0
+    while index < writes.count {
+        var found = writes[index]
+        var write = found.statement
+        if write.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement and write.value {
+            if reading.may_convert(write.value, local.declared_type) {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func check_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
