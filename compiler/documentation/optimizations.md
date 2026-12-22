@@ -1738,7 +1738,7 @@ Mortaro's machine). The generator now writes its own allocator into every progra
 (`generators/x64/small_blocks.spite`): a block of up to 1016 bytes takes one of 127 size classes, 8 bytes
 apart from 16 bytes up, and comes from that class's free list; a class whose list is empty carves blocks from a
 64 KiB chunk taken from the system (the `pages` primitive), and a freed block goes back on its class's list. Larger blocks
-are the system heap's, as before. Each block carries 8 bytes in front of it, its tag: its size class and whether it is
+are the system heap's, and a thread keeps some of those it lets go of ([below](#a-thread-keeps-the-large-blocks-it-lets-go-of)). Each block carries 8 bytes in front of it, its tag: its size class and whether it is
 live or free, in a program with threads the number of the thread that owns it, and the class number of the object
 made in it ([below](#the-allocators-tag-carries-the-class-number)). With size classes 8 bytes apart an object of 40
 bytes takes a 48-byte block with its tag; 16 bytes apart, every object whose size is a multiple of 16 lost 8 bytes
@@ -1782,8 +1782,8 @@ once and prints `spite: --debug-memory: N allocation(s) leaked` and a `  <Class>
 each class with objects still live, before `allocations: N frees: N`. None of it is in any other build: the
 routines, the list and the report function are written only for `--debug-memory`.
 
-**When it does not apply:** a program that allocates nothing carries none of it; blocks above 1016 bytes are the
-system heap's; a `--debug-memory` build calls its routines for every allocation and free.
+**When it does not apply:** a program that allocates nothing carries none of it; blocks above 1016 bytes come from the
+system heap; a `--debug-memory` build calls its routines for every allocation and free.
 
 **What a user can observe:** only the time and the memory. Memory freed into a class stays with that class until
 its whole chunk is free ([a chunk whose blocks are all free goes back to the system](#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system)). A pointer the program frees and then uses is reused sooner than the system heap reused it, so a
@@ -1804,6 +1804,39 @@ func Points() {
 
 Each `Point` (two `Integer`s) is its size class's list head popped and pushed back, with no call into the system; measured on
 the cases in the report (`objects_that_never_leave_their_function_live_in_the_frame`, `report_over_records`, ...).
+
+## A thread keeps the large blocks it lets go of
+
+A block of more than 1016 bytes comes from the system heap, which every thread of the program shares behind one lock. A
+list that grows asks for one at each doubling and lets go of the one before, so bands that each fill a list waited for
+each other there. A thread now keeps the blocks of 1017 bytes to 256 KiB it lets go of, at most 1 MiB of them, and takes
+them again before it asks the heap (`take_a_kept_large_block`, `keep_a_freed_large_block` in
+`generators/x64/small_blocks.spite`).
+
+    func names_of(rows: List<Row>): List<String> {
+        var names = List<String>()
+        rows.each(keep_the_name)
+        ...
+
+- **Where they are kept.** The thread's own state has 38 lists behind its small ones, four for each doubling of the
+  size, and the bytes it keeps. Nothing of it is shared, so nothing waits.
+- **Which one is taken.** The first of the list for the size asked for, when it is large enough, or else the first of the
+  next list, whose blocks all are. Nothing is searched. A block keeps its own size in the 8 bytes in front of its tag, so
+  it goes back to the list it came from.
+- **It reads like new memory.** The whole block is cleared when it is taken, so a growth inside it finds zeros as
+  well. A block that shrinks but keeps at least half its size stays where it is and its end is cleared; a larger shrink is
+  the heap's, which gives the rest back.
+- **A growth moves.** Within these sizes a grown block is a new one, the bytes copied and the old one kept, and doesn't take
+  the heap's lock when the thread has one that fits.
+- **Which thread keeps it** is the one that lets go of it, whoever asked for it: the heap knows no owners.
+
+A block the thread keeps is marked as let go of, so freeing it twice stops the program as before. When a thread a
+`Parallel` ran on ends, its lists go to the next thread with its small ones.
+
+**When it does not apply:** blocks above 256 KiB, whose pages the system hands out already cleared and takes back at
+once; a thread that keeps 1 MiB already; a build that reloads code, whose large blocks are all on one list it walks.
+
+**What a user can observe:** the time, and up to 1 MiB a thread that stays with the program after a large phase.
 
 ## A chunk whose blocks are all free goes back to the system
 
@@ -5957,7 +5990,7 @@ A `Parallel` (and each band of a banded loop, which the compiler starts with the
 of the pool that waits for work and wakes it, or, when no thread waits, starts a new one with the block;
 `_pool_worker` is every pool thread's entry, which runs a block's work, marks it done, wakes the joiners, and then
 takes the next queued block or waits for one; `_pool_join` waits until a block is done. The pool is one zeroed
-block of the program's data (its lock, its two conditions, the count of waiting threads and the queue), so it is
+block of the program's data (its lock, its two conditions, its four counts and the queue), so it is
 made by nothing: it is empty until the first `Parallel`, and a program that makes no `Parallel` (and no helper
 thread for a blocking call) carries none of it, imports no thread function and allocates nothing for one.
 
@@ -5974,6 +6007,33 @@ once grew it past 1024 threads).
 **What a program can observe:** the time. A `Parallel` costs a lock, a queue entry and a wake when a pool thread is
 waiting, and the start of a thread only when none is; the threads the pool started wait until the program ends.
 A thread that cannot be started stops the program, naming `CreateThread`.
+
+## A thread looks for a moment before it sleeps
+
+A thread of the pool that finished its work slept at once, and so did a caller that joined work still running. Putting a
+thread to sleep and waking it costs the system several microseconds each time, more than many bands take, and a program
+that runs one short loop after another paid it for every band.
+
+A worker with nothing queued now looks at the head of the queue for a moment, and a caller at its block's done mark, before
+either sleeps: 60,000 ticks of the processor's counter, about 15 to 20 microseconds, close to what a sleep and a wake cost.
+What they look at is exactly what the sleep waits for. The looking is one instruction of the low representation,
+`looked_at_briefly`, written once for every system: a compare, a `pause` and a reading of the counter, without the lock.
+
+Wakes are sent only to threads that sleep. The pool counts, under its lock, the workers that are looking, the works in the
+queue and the callers that sleep:
+
+- `_pool_submit` wakes a sleeper only when more works are queued than workers are looking, after it gave the lock back. A
+  worker that stops looking takes the lock and reads the queue once more before it sleeps, so every work in the
+  queue has a worker that will still read it or a wake on its way.
+- `_pool_worker` wakes the callers only when one sleeps.
+
+The head of the queue lies 128 bytes away from the lock, so taking the lock does not take the line away from the workers
+that look.
+
+**When it does not apply:** a wait for a time, a file, a socket or a condition of the program, which sleeps at once.
+
+**What a user can observe:** the time. A program between two parallel loops keeps its pool's processors for those
+microseconds longer.
 
 ## The system primitives are instructions of their own
 
@@ -5993,6 +6053,7 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `clock_ticks`, `clock_frequency` | `the clock's ticks into r7` | `QueryPerformanceCounter`, `QueryPerformanceFrequency` | `clock_gettime` |
 | `processor_count` | `r8 = how many processors run threads` | `GetActiveProcessorCount` | `sched_getaffinity` |
 | `pause` | `pause this thread for r9 milliseconds` | `Sleep` | `nanosleep`, or `sched_yield` for 0 |
+| `looked_at_briefly` | `look at the word at r4 until it isn't 0, for r5 ticks at most` | the processor's own instructions, the same on both | |
 | `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the Linux heap's own lists |
 | `heap_block_grown`, `zeroed_heap_block_grown` | `r6 = the heap block r4 grown to r5 bytes` | `HeapReAlloc` | the same lists |
 | `heap_block_given_back` | `give the heap block r4 back` | `HeapFree` | the same lists |

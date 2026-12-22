@@ -678,6 +678,10 @@ apart, and each block carries 8 bytes in front of it: its size, its owner thread
 worked out while compiling when it is a constant. In a program with threads every thread keeps its own lists, so
 no allocation takes a lock, and a block freed on another thread goes back to its owner's list.
 
+A larger block comes from the system, and a thread keeps up to 1 MiB of those it lets go of, each up to 256 KiB, for its
+next lists and texts of about that size. So several threads that each fill a list don't wait for each other. A block
+used again reads empty, like a new one.
+
 Blocks are carved from 64 KiB chunks. When every block of a chunk is free again, the chunk goes back to the system:
 a thread that asks for a block of 1 MiB or more, or lets go of any large block, once it carved, asked for or let go
 of enough since its last sweep, first sweeps its own lists and gives back each chunk whose blocks are all free, and
