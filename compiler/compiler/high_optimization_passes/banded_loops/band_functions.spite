@@ -11,6 +11,7 @@ var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var owner = Model.ClassModel("", "", no_file, false)
 var integer = Model.Type('scalar', "Integer")
 var boolean = Model.Type('scalar', "Boolean")
+var number_pass: Model.FunctionModel? = null
 
 var _chunks_per_band = 8
 
@@ -38,11 +39,66 @@ func bands_of(list_owner: Model.ClassModel, range: Model.FunctionModel): Model.F
     return made_bands(name, split, held)
 }
 
-func made_bands(name: String, split: Model.FunctionModel, held: Model.FunctionModel): Model.FunctionModel {
+# ../../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func bands_of_a_number_pass(
+    list_owner: Model.ClassModel,
+    range: Model.FunctionModel,
+    pass: Model.FunctionModel,
+): Model.FunctionModel {
+    owner = list_owner
+    var name = "{range.name}$bands"
+    var known = owner.function_named(name)
+    if known {
+        return known
+    }
+    number_pass = pass
+    var split = made_split(range)
+    var shared = made_range_over(range, pass, false)
+    var made = made_bands_of_a_number_pass(name, split, shared)
+    number_pass = null
+    return made
+}
+
+func made_bands_of_a_number_pass(
+    name: String,
+    split: Model.FunctionModel,
+    shared: Model.FunctionModel,
+): Model.FunctionModel {
     var made = function_named(name, null)
     parameter(made, "least")
     parameter(made, "times")
     var body = HighIntermediaryRepresentation.Statements.Block(0)
+    begin_the_bands(body)
+    var least = read("least")
+    var times = read("times")
+    var shorter = operation('divide', least, times, integer)
+    declare(body, "items_of_a_band", shorter)
+    var one = number(1)
+    raise_to(body, "items_of_a_band", one)
+    var length = read("length")
+    var items = read("items_of_a_band")
+    var paid = operation('divide', length, items, integer)
+    declare(body, "paid", paid)
+    var paid_bands = read("paid")
+    lower_to(body, "bands", paid_bands)
+    var splitting_all = split_everything(body, split)
+    declare(body, "skipped", splitting_all)
+    var replayed_claims = read("claims")
+    replay_the_logs(body, replayed_claims)
+    var leftover = HighIntermediaryRepresentation.Statements.Block(0)
+    var from = number(0)
+    var to = read("length")
+    run_in_order(leftover, shared, from, to, "round")
+    var skipped = read("skipped")
+    var nothing_skipped = number(0)
+    var left_some = operation('greater', skipped, nothing_skipped, boolean)
+    var finishing = HighIntermediaryRepresentation.Statements.If(left_some, leftover, null, 0, "")
+    body.statements.append(finishing)
+    add(made, body)
+    return made
+}
+
+func begin_the_bands(body: HighIntermediaryRepresentation.Statements.Block) {
     var counted = count_call()
     declare(body, "length", counted)
     var processors = intrinsic("_processor_count", integer)
@@ -52,6 +108,31 @@ func made_bands(name: String, split: Model.FunctionModel, held: Model.FunctionMo
     declare(body, "bands", processor_count)
     var most_bands = number(64)
     lower_to(body, "bands", most_bands)
+}
+
+func split_everything(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    split: Model.FunctionModel,
+): HighIntermediaryRepresentation.Values.Call {
+    var claim_length = read("length")
+    chunk_size(body, claim_length)
+    var room = intrinsic("_claim_room", integer)
+    var no_room_values = List<Compiler.Value>()
+    var room_owner = this_value()
+    var claimed_room = HighIntermediaryRepresentation.Values.Call(room, room_owner, no_room_values, "", "")
+    declare(body, "claims", claimed_room)
+    var from = number(0)
+    var to = read("length")
+    var bands = read("bands")
+    return split_call(split, from, to, bands)
+}
+
+func made_bands(name: String, split: Model.FunctionModel, held: Model.FunctionModel): Model.FunctionModel {
+    var made = function_named(name, null)
+    parameter(made, "least")
+    parameter(made, "times")
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    begin_the_bands(body)
     var length = read("length")
     lower_to(body, "bands", length)
     var counted_length = read("length")
@@ -63,22 +144,13 @@ func made_bands(name: String, split: Model.FunctionModel, held: Model.FunctionMo
     var several = operation('greater_or_equal', band_count, two, boolean)
     var checked = HighIntermediaryRepresentation.Statements.Block(0)
     var asked = this_value()
+    var no_values = List<Compiler.Value>()
     var held_once = HighIntermediaryRepresentation.Values.Call(held, asked, no_values, "", "")
     var shared = HighIntermediaryRepresentation.Values.Negation(held_once)
     one_band_when(checked, shared)
     var checking = HighIntermediaryRepresentation.Statements.If(several, checked, null, 0, "")
     body.statements.append(checking)
-    var claim_length = read("length")
-    chunk_size(body, claim_length)
-    var room = intrinsic("_claim_room", integer)
-    var no_room_values = List<Compiler.Value>()
-    var room_owner = this_value()
-    var claimed_room = HighIntermediaryRepresentation.Values.Call(room, room_owner, no_room_values, "", "")
-    declare(body, "claims", claimed_room)
-    var from = number(0)
-    var to = read("length")
-    var bands = read("bands")
-    var whole_split = split_call(split, from, to, bands)
+    var whole_split = split_everything(body, split)
     var splitting_all = HighIntermediaryRepresentation.Statements.Evaluate(whole_split, 0)
     body.statements.append(splitting_all)
     var replayed_claims = read("claims")
@@ -103,7 +175,10 @@ func made_split(range: Model.FunctionModel): Model.FunctionModel {
     run_in_order(in_order, range, whole_start, whole_end, "round")
     var walked_end = read("end")
     var walked_start = read("start")
-    var walked = operation('subtract', walked_end, walked_start, integer)
+    var walked: Compiler.Value = operation('subtract', walked_end, walked_start, integer)
+    if number_pass {
+        walked = number(0)
+    }
     var answered = HighIntermediaryRepresentation.Statements.Return(walked, 0)
     in_order.statements.append(answered)
     var asked_per = read("per")
@@ -111,10 +186,20 @@ func made_split(range: Model.FunctionModel): Model.FunctionModel {
     var unclaimed = operation('less', asked_per, one_per, boolean)
     var ordering = HighIntermediaryRepresentation.Statements.If(unclaimed, in_order, null, 0, "")
     alone.statements.append(ordering)
-    claim_the_chunks(alone, range)
+    if number_pass {
+        var none_skipped = number(0)
+        declare(alone, "skipped", none_skipped)
+        var lone = made_range_over(range, number_pass, true)
+        claim_the_chunks(alone, lone)
+    } else {
+        claim_the_chunks(alone, range)
+    }
     var claimed_end = read("end")
     var claimed_start_read = read("start")
-    var claimed_span = operation('subtract', claimed_end, claimed_start_read, integer)
+    var claimed_span: Compiler.Value = operation('subtract', claimed_end, claimed_start_read, integer)
+    if number_pass {
+        claimed_span = read("skipped")
+    }
     var claimed_answer = HighIntermediaryRepresentation.Statements.Return(claimed_span, 0)
     alone.statements.append(claimed_answer)
     var asked_bands = read("bands")
@@ -276,8 +361,12 @@ func run_logged_rounds(
     arguments.append(end)
     var own = this_value()
     var ran = HighIntermediaryRepresentation.Values.Call(range, own, arguments, "", "")
-    var running = HighIntermediaryRepresentation.Statements.Evaluate(ran, 0)
-    repeating.statements.append(running)
+    if number_pass {
+        note_the_skipped(repeating, ran)
+    } else {
+        var running = HighIntermediaryRepresentation.Statements.Evaluate(ran, 0)
+        repeating.statements.append(running)
+    }
     var round = read("chunk_round")
     var all_chunks = read("chunks")
     var earlier = operation('multiply', round, all_chunks, integer)
@@ -295,6 +384,72 @@ func run_logged_rounds(
     var more = operation('less', reached, asked_times, boolean)
     var loop = HighIntermediaryRepresentation.Statements.While(more, repeating, 0)
     block.statements.append(loop)
+}
+
+func note_the_skipped(block: HighIntermediaryRepresentation.Statements.Block, ran: Compiler.Value) {
+    declare(block, "left_out", ran)
+    var left_out = read("left_out")
+    raise_to(block, "skipped", left_out)
+}
+
+# ../../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func made_range_over(range: Model.FunctionModel, pass: Model.FunctionModel, held_once: Boolean): Model.FunctionModel {
+    var name = "{range.name}$held_by_others"
+    if held_once {
+        name = "{range.name}$held_once"
+    }
+    var made = function_named(name, integer)
+    parameter(made, "start")
+    parameter(made, "end")
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var none_skipped = number(0)
+    declare(body, "skipped", none_skipped)
+    var start = read("start")
+    declare(body, "index", start)
+    var asking = intrinsic("_item_held_once", boolean)
+    var asked = List<Compiler.Value>()
+    var asked_index = read("index")
+    asked.append(asked_index)
+    var own = this_value()
+    var chosen: Compiler.Value = HighIntermediaryRepresentation.Values.Call(asking, own, asked, "", "")
+    if not held_once {
+        chosen = HighIntermediaryRepresentation.Values.Negation(chosen)
+    }
+    var passing = HighIntermediaryRepresentation.Statements.Block(0)
+    run_the_pass(passing, pass)
+    var skipping = HighIntermediaryRepresentation.Statements.Block(0)
+    var one = number(1)
+    var skipped = HighIntermediaryRepresentation.Statements.Assign("skipped", one, 0)
+    skipping.statements.append(skipped)
+    var choosing = HighIntermediaryRepresentation.Statements.If(chosen, passing, skipping, 0, "")
+    var walking = HighIntermediaryRepresentation.Statements.Block(0)
+    walking.statements.append(choosing)
+    step(walking, "index")
+    var reached = read("index")
+    var end = read("end")
+    var more = operation('less', reached, end, boolean)
+    var loop = HighIntermediaryRepresentation.Statements.While(more, walking, 0)
+    body.statements.append(loop)
+    var skipped_any = read("skipped")
+    var answered = HighIntermediaryRepresentation.Statements.Return(skipped_any, 0)
+    body.statements.append(answered)
+    add(made, body)
+    return made
+}
+
+func run_the_pass(block: HighIntermediaryRepresentation.Statements.Block, pass: Model.FunctionModel) {
+    var reading = owner.function_named("_read_value")
+    crash reading
+    context.need(reading)
+    var position = List<Compiler.Value>()
+    var index = read("index")
+    position.append(index)
+    var own = this_value()
+    var item = HighIntermediaryRepresentation.Values.Call(reading, own, position, "", "")
+    var no_values = List<Compiler.Value>()
+    var passed = HighIntermediaryRepresentation.Values.Call(pass, item, no_values, "", "")
+    var running = HighIntermediaryRepresentation.Statements.Evaluate(passed, 0)
+    block.statements.append(running)
 }
 
 func close_the_log(

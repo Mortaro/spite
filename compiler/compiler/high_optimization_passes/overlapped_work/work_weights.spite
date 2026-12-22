@@ -6,6 +6,10 @@ var studying = List<String>()
 var heaviest = 100000000
 var unknown_bound = 8
 var largest_bound = 1000000
+var work_per_band = 100000
+var skips_the_endings = false
+var is_rough = false
+var rough_functions = List<String>()
 var numbers_nothing_writes: Dictionary<String, Compiler.Value>
 
 func WorkWeights(high: HighIntermediaryRepresentation.HighProgram) {
@@ -29,19 +33,44 @@ func weight_of_call(call: HighIntermediaryRepresentation.Values.Call): Integer {
 func weight_of_function(key: String): Integer {
     var known = weights[key]
     if known {
+        if rough_functions.contains(key) {
+            is_rough = true
+        }
         return known
     }
     var built = built_by_key[key]
+    if studying.contains(key) {
+        is_rough = true
+    }
     fallback built and not studying.contains(key)
+    var was_rough = is_rough
+    is_rough = false
     studying.append(key)
     var weight = weight_of_block(built.body)
     crash studying.remove_last()
     weights[key] = weight
+    if is_rough {
+        rough_functions.append(key)
+    }
+    is_rough = is_rough or was_rough
     return weight
+}
+
+# ../../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func items_of_a_band(weight: Integer): Integer {
+    return least_count_of(weight, work_per_band)
+}
+
+func least_count_of(weight: Integer, work: Integer): Integer {
+    if weight < 1 {
+        return work
+    }
+    return (work + weight - 1) / weight
 }
 
 func weight_of_block(block: HighIntermediaryRepresentation.Statements.Block?): Integer {
     fallback block
+    fallback not skips_the_endings or not ends_the_program(block)
     var total = 0
     var index = 0
     while index < block.statements.count() {
@@ -51,6 +80,13 @@ func weight_of_block(block: HighIntermediaryRepresentation.Statements.Block?): I
         index = index + 1
     }
     return total
+}
+
+# ../../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func ends_the_program(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var last = block.statements.last()
+    fallback last and last.class == HighIntermediaryRepresentation.Statements.Stop
+    return not last.then
 }
 
 func weight_of_statement(statement: Compiler.Statement): Integer {
@@ -99,6 +135,7 @@ func bound_of(condition: Compiler.Value?): Integer {
             return attribute_bound(right)
         }
     }
+    is_rough = true
     return unknown_bound
 }
 
@@ -109,6 +146,7 @@ func attribute_bound(read: HighIntermediaryRepresentation.Values.AttributeRead):
     if number and number.class == HighIntermediaryRepresentation.Values.WholeNumber {
         return literal_bound(number.number)
     }
+    is_rough = true
     return unknown_bound
 }
 
@@ -175,20 +213,26 @@ func weight_of_value(value: Compiler.Value?): Integer {
         HighIntermediaryRepresentation.Values.LocalRead: return 0
         HighIntermediaryRepresentation.Values.ThisRead: return 0
         HighIntermediaryRepresentation.Values.AttributeRead: return 0
-        HighIntermediaryRepresentation.Values.MakeObject: return 0
-        HighIntermediaryRepresentation.Values.ForeignCall: return 0
+        HighIntermediaryRepresentation.Values.MakeObject: return rough_weight()
+        HighIntermediaryRepresentation.Values.ForeignCall: return rough_weight()
         HighIntermediaryRepresentation.Values.Class.Membership: return 0
         HighIntermediaryRepresentation.Values.PresenceTest: return 0
         HighIntermediaryRepresentation.Values.Function.Value: return 0
-        HighIntermediaryRepresentation.Values.Function.ValueCall: return 0
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return rough_weight()
         HighIntermediaryRepresentation.Values.NumberRoom: return 0
-        HighIntermediaryRepresentation.Values.ShapeCall: return 0
-        HighIntermediaryRepresentation.Values.EnumText: return 0
-        HighIntermediaryRepresentation.Values.EnumFromText: return 0
+        HighIntermediaryRepresentation.Values.ShapeCall: return rough_weight()
+        HighIntermediaryRepresentation.Values.EnumText: return rough_weight()
+        HighIntermediaryRepresentation.Values.EnumFromText: return rough_weight()
         HighIntermediaryRepresentation.Values.Class.Object: return 0
         HighIntermediaryRepresentation.Values.Class.OfValue: return 0
         HighIntermediaryRepresentation.Values.Function.Fact: return 0
     }
+}
+
+# ../../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func rough_weight(): Integer {
+    is_rough = true
+    return 0
 }
 
 # ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop

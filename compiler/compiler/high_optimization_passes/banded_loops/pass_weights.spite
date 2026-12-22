@@ -8,29 +8,42 @@ var refused = false
 var heaviest = 100000000
 var lightest_banded = 256
 var work_per_band_start = 1000000
+var work_per_band = 100000
+var takes_a_fallback = false
+var is_rough = false
 var numbers_nothing_writes = Dictionary<String, Compiler.Value>()
 var follows_element_passes = true
 
-func least_count_for(
+func banded_pass_for(
     context: HighIntermediaryRepresentation.Building.Context,
     owner: Model.ClassModel,
     name: String,
-): Integer {
+): BandedPass? {
     var function = element_pass_of(context, owner, name)
-    if not function {
-        return -1
-    }
-    if not function.parameters.is_empty() {
-        return -1
-    }
+    fallback function and function.parameters.is_empty()
     studying = List<String>()
     weights = Dictionary<String, Integer>()
     refused = false
+    takes_a_fallback = false
+    is_rough = false
     var weight = weight_of_function(function)
-    if refused or weight < lightest_banded {
-        return -1
+    fallback not refused
+    fallback weight >= lightest_banded or not takes_a_fallback
+    var is_heavy_by_guess = is_rough and weight >= lightest_banded
+    if takes_a_fallback or is_heavy_by_guess {
+        var least = least_count_of_weight(weight)
+        return BandedPass(least, null)
     }
-    return least_count_of_weight(weight)
+    var items = items_of_a_band(weight)
+    return BandedPass(items, function)
+}
+
+# ../../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func items_of_a_band(weight: Integer): Integer {
+    if weight < 1 {
+        return work_per_band
+    }
+    return (work_per_band + weight - 1) / weight
 }
 
 func least_count_of_weight(weight: Integer): Integer {
@@ -146,7 +159,7 @@ func check_a_statement(statement: Compiler.WrittenStatement?, own_names: List<St
         AbstractSyntaxTree.Shapes.Statements.IfStatement: return
         AbstractSyntaxTree.Shapes.Statements.WhileStatement: return
         AbstractSyntaxTree.Shapes.Statements.ReturnStatement: return
-        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: return
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: takes_a_fallback = true
         AbstractSyntaxTree.Shapes.Statements.Block: return
         AbstractSyntaxTree.Shapes.Statements.SwitchStatement: refused = true
         AbstractSyntaxTree.Shapes.Statements.CrashStatement: refused = true
@@ -284,19 +297,24 @@ func bound_of(condition: Compiler.Expression?): Integer {
             return named_bound(right.name)
         }
     }
-    return 8
+    return guessed_bound()
 }
 
 # ../../../documentation/optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands
 func named_bound(name: String): Integer {
     var attribute = work_class.attribute_named(name)
     if not attribute {
-        return 8
+        return guessed_bound()
     }
     var number = numbers_nothing_writes["{work_class.key}.{name}"]
     if number and number.class == HighIntermediaryRepresentation.Values.WholeNumber {
         return clamped_bound(number.number)
     }
+    return guessed_bound()
+}
+
+func guessed_bound(): Integer {
+    is_rough = true
     return 8
 }
 

@@ -6107,8 +6107,9 @@ Which loops may band is proven in `pass_weights.spite`.
 (the start of one the first time), so the compiler weighs the pass while compiling: each statement 1,
 a loop's body times its bound (the literal it is counted to, or the number a named constant nothing writes holds,
 `while round < _rounds`, or else 8), a call what its function weighs (a pass the wider rule proves is weighed through
-every function it reaches, the library's included). A pass that
-weighs less than 256 never runs in bands (it is bound by memory, not by the processor). For a heavier pass the
+every function it reaches, the library's included). A light pass of
+numbers alone gets [as many bands as its items pay for](#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for). Any
+other pass that weighs less than 256 runs in order, and for a heavier one the
 compiler writes the smallest count at which the bands pay, the count times the weight reaching a million; the loop
 compares the list's count with it when it starts and runs in order below it.
 
@@ -6123,6 +6124,46 @@ it.
 halts the program with the same message, but the frames it reports are those of its band (the function the band
 runs and the library's `_each_range_` loop), and when several passes would overflow, the one reported may be another
 than the first in the list's order. Not in `--hot-reload`, `--repl` or `--development` builds.
+
+## A light pass runs in as many bands as its items pay for
+
+`particles.each_advance()`, where `advance` is five additions and an `if`, is worth nothing to a second thread over a
+hundred particles and a great deal over a million. So a pass of numbers alone (the first rule of the section above) is
+never refused for being light. What the compiler works out is how many items make one band worth starting, 100,000
+units of weight divided by what one pass weighs, and the driver cuts the list into that many bands when the loop
+starts: the count divided by the items of a band, and never more than the processors. A list too short for two bands
+runs in order, as written, after one division and one comparison. In a counted loop of one such pass the rounds count
+too, since each band runs them all.
+
+```spite
+var x = 0.0
+var speed = 0.0
+
+func advance() {
+    speed = speed - 0.0098
+    x = x + speed * 0.001
+}
+```
+
+**Each item is asked as it is run.** The section above reads every element's reference count before the first band
+starts. For a light pass that read costs as much as the pass, since both wait on the same memory, so here the band asks
+each item right before running it, when the item is in the cache anyway (`_each_range_advance$held_once`). An item held
+somewhere else too is left out, and once every band has joined, the program's own thread runs the ones left out, in
+order (`_each_range_advance$held_by_others`). A pass of numbers reads and writes its own item only, so it doesn't
+matter to any item when the others ran, and an item the list holds twice gets its two passes one after the other.
+
+A pass that takes a `fallback`, or that weighs 256 or more by a guess (a loop whose bound the compiler doesn't know
+counts as 8 rounds), keeps the rule of the section above: the counts are read first, and every processor gets a band.
+
+**A loop over positions follows the same rule** when its passes write nothing but their own item, or only the item's own
+slot in a list of numbers, and their weight is not a guess. A pass that also writes what its item points at, its own
+object, a singleton or a list it appends to keeps the limit of 256. So does one that can reach another item of the same
+class through its own (`body.leader.height`), and one that puts another object in the item's slot.
+
+**The code that reports a stop is not work of the loop.** `crash x` compiles to a test and a report that runs at most
+once. The weight leaves the report out, so three plain loops over 1,000 numbers no longer start threads for it.
+
+**What a program can observe:** the time, as in any band.
 
 ## A counted loop of one banded pass runs its count inside each band
 

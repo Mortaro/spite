@@ -69,13 +69,13 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 
 func band(call: HighIntermediaryRepresentation.Values.Call) {
     fallback call.arguments.is_empty()
-    var least = least_count_of(call)
-    fallback least > 0
-    var bands = bands_of(call)
+    var banded_pass = banded_pass_of(call)
+    fallback banded_pass
+    var bands = bands_of(call, banded_pass)
     fallback bands
     var integer = context.scalar_type("Integer")
     var once = HighIntermediaryRepresentation.Values.WholeNumber(integer, 1, false)
-    banded(call, bands, least, once)
+    banded(call, bands, banded_pass.least, once)
 }
 
 func banded(
@@ -94,29 +94,25 @@ func banded(
     call.arguments = arguments
 }
 
-func least_count_of(call: HighIntermediaryRepresentation.Values.Call): Integer {
+func banded_pass_of(call: HighIntermediaryRepresentation.Values.Call): BandedPass? {
     var name = call.function.name
     var binding = call.function.binding_or_empty()
-    if not name.starts_with("each_") or binding.member.is_empty() {
-        return -1
-    }
+    fallback name.starts_with("each_") and not binding.member.is_empty()
     var owner = context.program.class_named(call.function.owner)
-    if not owner {
-        return -1
-    }
+    fallback owner
     var weights = PassWeights()
     weights.numbers_nothing_writes = program.numbers_nothing_writes
     weights.follows_element_passes = follows_element_passes
-    var least = weights.least_count_for(context, owner, name)
-    if least > 0 {
+    var known = weights.banded_pass_for(context, owner, name)
+    if known {
         keep_the_fallback_ring()
-        return least
+        return known
     }
-    return owned_least_count_of(owner, name)
+    return owned_banded_pass_of(owner, name)
 }
 
 # ../../../documentation/proofs.md#passes-that-write-only-what-they-alone-reach
-func owned_least_count_of(owner: Model.ClassModel, name: String): Integer {
+func owned_banded_pass_of(owner: Model.ClassModel, name: String): BandedPass? {
     var weights = PassWeights()
     weights.follows_element_passes = follows_element_passes
     var pass = weights.element_pass_of(context, owner, name)
@@ -133,7 +129,8 @@ func owned_least_count_of(owner: Model.ClassModel, name: String): Integer {
     var weight = work.weight_of_function(pass_key)
     fallback weight >= weights.lightest_banded
     proof.keep_the_deferred()
-    return weights.least_count_of_weight(weight)
+    var least = weights.least_count_of_weight(weight)
+    return BandedPass(least, null)
 }
 
 # ../../../documentation/proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join
@@ -155,7 +152,7 @@ func note_the_built() {
     }
 }
 
-func bands_of(call: HighIntermediaryRepresentation.Values.Call): Model.FunctionModel? {
+func bands_of(call: HighIntermediaryRepresentation.Values.Call, banded_pass: BandedPass): Model.FunctionModel? {
     var templates = HighIntermediaryRepresentation.Building.Templates(values.context, values)
     var owner = context.program.class_named(call.function.owner)
     fallback owner
@@ -167,6 +164,9 @@ func bands_of(call: HighIntermediaryRepresentation.Values.Call): Model.FunctionM
     fallback range
     building.need(range)
     var functions = BandFunctions(program, values)
+    if banded_pass.number_pass {
+        return functions.bands_of_a_number_pass(owner, range, banded_pass.number_pass)
+    }
     return functions.bands_of(owner, range)
 }
 
@@ -253,10 +253,11 @@ func repeated_to(
     fallback steps_by_one(stepping, counter)
     var call = called_alone(passing, counter)
     fallback call
-    fallback least_count_of(call) > 0
-    var bands = bands_of(call)
+    var banded_pass = banded_pass_of(call)
+    fallback banded_pass
+    var bands = bands_of(call, banded_pass)
     fallback bands
-    return repeated_through(loop, condition, call, bands, bound)
+    return repeated_through(loop, condition, call, bands, banded_pass.least, bound)
 }
 
 func repeated_through(
@@ -264,9 +265,9 @@ func repeated_through(
     condition: HighIntermediaryRepresentation.Values.MachineOperation,
     call: HighIntermediaryRepresentation.Values.Call,
     bands: Model.FunctionModel,
+    least: Integer,
     bound: HighIntermediaryRepresentation.Values.WholeNumber,
 ): Compiler.Statement {
-    var least = least_count_of(call)
     var integer = context.scalar_type("Integer")
     var bound_number = HighIntermediaryRepresentation.Values.WholeNumber(integer, bound.number, false)
     crash condition.left
