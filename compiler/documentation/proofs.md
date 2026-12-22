@@ -556,7 +556,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built (D1447).
 - **Rule**: a `var` holding a bare name or path of a `T?`, never assigned again and whose source is not assigned in
   the function, then narrowed (by `fallback`, `crash`, `if`, `while`, `switch`, `not` of it or an `and` side), is
-  refused: narrow the source itself. `if not copy { }` tests it whether or not its block leaves. A snapshot taken
+  refused: narrow the source itself. `if not copy { }` tests it whether or not its block leaves. A `var` with its
+  type written in a generic class or in a walk's copy (`var read: attribute.class? = given`) is a cast in the other
+  copies, so it is never a copy. A snapshot taken
   before its source changes is allowed
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
   A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`kept_copies.spite`: `getter_may_change_under`), and one through a getter that only reads is a copy like any other.

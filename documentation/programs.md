@@ -117,9 +117,11 @@ value on the command line must be a setting: a flag no field declares, or a word
 program with exit code 1 and an error saying how to declare it. A flag written in snake_case (`--worker_count=4`
 for `var worker_count = 1`) is refused the same way, with the kebab-case spelling to write. The
 default's literal is the setting's type: `false` is a `Boolean`, a whole number an `Integer`, `""` a `String`.
-A setting may also be a value of an enum the `Environment` declares, its type written, `var mood: Mood =
-'calm'`, and then only that enum's value names are accepted, the error listing them. Anything else is an error
-naming the forms. A value that is not of the setting's type
+A setting of any other type writes its type, and the text given is cast to it the way any text meeting that type is
+([classes_and_files.md](classes_and_files.md#constructors-conversions-and-presets)): a value of an enum, `var mood: Mood = 'calm'`,
+takes only that enum's value names, the error listing them, and a class of the program, `var paint: Color =
+"#ffffff"`, is read through its `func Color(from: String): Color?`, a text it answers `null` for being refused. A
+value that is not of the setting's type
 (`--verbose=maybe`, or `VERBOSE=maybe` in the environment or a `.env` file) stops the program with exit code 1
 and an error naming the setting, the value and the form it takes, since the program was started wrong and there
 is no line of it to point to.
@@ -158,7 +160,7 @@ A setting named like a field the program's `spite/build.spite` declares is the e
 `Environment` names share one set.
 
 ```gdscript title=spite/environment.spite
-var workers: Long = 1
+var workers = List<String>()
 ```
 ```gdscript title=setting_type_error/setting_type_error.spite entry error
 var console = Console()
@@ -170,7 +172,7 @@ func SettingTypeError() {
 }
 ```
 ```diagnostic
-so it is declared with only a literal default, and the literal is its type
+so it is declared with a default, and its type is one a text converts to
 ```
 
 ## Compile-time settings: `Build`

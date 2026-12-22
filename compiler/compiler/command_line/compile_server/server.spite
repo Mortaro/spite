@@ -1,6 +1,7 @@
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 
 var gathering = Diagnostics.Gathering()
+var environment = Environment()
 var fixes = Fixes()
 var clock = Clock()
 var program = Program()
@@ -22,20 +23,20 @@ func Server(starting_command_line: CommandLine) {
 }
 
 func asks(): Boolean {
-    return command_line.flags.contains("compile_server")
+    return not environment.compile_server.is_empty
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func serve() {
-    var id = command_line.flags["compile_server"]
-    crash id.class == String
+    var id = environment.compile_server
     var launch = Launch(command_line)
     fallback not launch.is_stopped(id)
     launch.watch_the_program_for(id)
     gathering.failure_telling = Diagnostics.ToldAtOnce()
     fixes.go_on_after_a_fix()
     fixes.leave_a_changed_file_to_the_next_reload()
-    var plan = BuildPlan(command_line.flags)
+    var constants = command_line.build_constants()
+    var plan = BuildPlan(constants)
     var outputs = Outputs(command_line)
     var quick = QuickReload(command_line, outputs)
     var server = Tcp.Server()
@@ -50,8 +51,8 @@ func serve() {
             return
         }
     }
-    command_line.flags["reload_at"] = "0"
-    command_line.flags["build"] = "true"
+    environment.reload_at = "0"
+    environment.build = true
     command_line.reloads = true
     command_line.decide_the_plan()
     if not plan.writes_the_start {
@@ -96,7 +97,8 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var lowering = LowIntermediaryRepresentation(kept)
     var whole = lowering.run()
     quick.keep_the_routines(whole)
-    var plan = BuildPlan(command_line.flags)
+    var constants = command_line.build_constants()
+    var plan = BuildPlan(constants)
     var low_passes = plan.low_passes()
     var low = low_passes.run(whole)
     var written_functions = LowIntermediaryRepresentation.WrittenFunctions()
@@ -107,8 +109,7 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var generator = command_line.plan.windows_generator(low)
     outputs.write_the_started_program(kept, low, generator)
     var launch = Launch(command_line)
-    var id = command_line.flags["compile_server"]
-    crash id.class == String
+    var id = environment.compile_server
     launch.write_the_port(listening_port_now, id)
     var ready_path = command_line.beside_the_executable("development_start")
     launch.write_a_file(ready_path, "ready")
@@ -162,13 +163,14 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
     var mapping = Mapping(command_line.program_folder)
     var map = mapping.run()
     gathering.map = map
-    var symbol_stage = Symbols(map, command_line.program_folder, command_line.flags, command_line.plan)
+    var constants = command_line.build_constants()
+    var symbol_stage = Symbols(map, command_line.program_folder, constants, command_line.plan)
     var symbols = symbol_stage.run()
     quick.keep_the_trees(symbols)
     var resolution = NameResolution(
         symbols,
         command_line.program_folder,
-        command_line.flags,
+        constants,
         command_line.written_flags,
         command_line.bare_flags,
     )
@@ -178,7 +180,8 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
     model.reload_host = command_line.reload_host
     model.running = command_line.running_program()
     outputs.take_the_sources(symbols, model)
-    var building = HighIntermediaryRepresentation(model, resolution.resolver, command_line.flags, command_line.plan)
+    var built_constants = command_line.build_constants()
+    var building = HighIntermediaryRepresentation(model, resolution.resolver, built_constants, command_line.plan)
     var proofs = command_line.plan.proofs()
     building.judge_the_sites_with(proofs.recorded_sites)
     var built = building.run()
@@ -334,8 +337,7 @@ func write_the_whole_build(quick: QuickReload, launch: Launch, log_path: String)
 }
 
 func ends(connection: Tcp.Connection, launch: Launch): Boolean {
-    var id = command_line.flags["compile_server"]
-    crash id.class == String
+    var id = environment.compile_server
     var stop_path = launch.stop_path_of(id)
     launch.write_a_file(stop_path, id)
     var ending = ["ending"]
@@ -365,7 +367,7 @@ func answered_the_question(
     var asking = words[0]
     var quick_call = QuickCall(command_line)
     if asking == "program" {
-        command_line.flags["reload_at"] = address
+        environment.reload_at = address
         command_line.decide_the_plan()
         if quick_call.asks() {
             first_calls.forget_the_start()
@@ -460,8 +462,7 @@ func answered_the_question(
 func answered_in_full(connection: Tcp.Connection, address: String, reason: String): Boolean {
     first_calls.forget_the_start()
     var launch = Launch(command_line)
-    var id = command_line.flags["compile_server"]
-    crash id.class == String
+    var id = environment.compile_server
     launch.forget_the_port(id)
     var log_path = command_line.beside_the_executable("compile_server.log")
     var started = clock.now()
@@ -507,8 +508,7 @@ func answered_in_full(connection: Tcp.Connection, address: String, reason: Strin
 
 # ../../../documentation/hot_reload.md#the-program-asks-the-compile-server-itself
 func asks_this_server(words: List<String>): Boolean {
-    var id = command_line.flags["compile_server"]
-    crash id.class == String
+    var id = environment.compile_server
     var index = 0
     while index < words.count {
         var word = words[index]

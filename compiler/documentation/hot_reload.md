@@ -24,7 +24,7 @@ Target: a changed function reloads in well under 0.1 s of swapping, after the co
    the counts, the scheduler's state) its name and address; every system function the executable imports with the
    address of its entry; the digest of the shared routines (allocating, freeing, stopping); every class's id and
    layout; every enum's values; and a digest of each of the program's files. A reload compiles against it.
-3. **The reloader**, `Spite.HotReload`, library Spite (`spite_standard_library/common/spite/hot_reload.spite`, and
+3. **The reloader**, `Spite.HotReload`, library Spite (`standard_library/common/spite/hot_reload.spite`, and
    `windows/spite/hot_reload.spite` for the room, the compiler's run and the swap), which the start of the program
    starts through `Spite.ReloadPoint`. That class is the one part the compiler writes for the build
    (`.spite/build/spite/reload_point.spite`), since it is what varies: the program's folder, the compiler's path, the
@@ -137,7 +137,7 @@ names every frame, as the release build's does (mortaro/spite#866).
 
 A `--repl` build carries the parts above without the watcher (`--repl --hot-reload` adds it): `Spite.ReloadPoint`
 then also holds the session `Spite.Session` and the console `Spite.ReadEvaluatePrintLoop`
-(`spite_standard_library/common/spite/read_evaluate_print_loop.spite`, and `windows/spite/` for reading the input
+(`standard_library/common/spite/read_evaluate_print_loop.spite`, and `windows/spite/` for reading the input
 without waiting). The start of the program hands the entry instance to the session and starts the console, every
 check point asks the console whether a whole line waits, and once the constructor returns the console reads and
 runs lines until the input ends. A typed line's value is shown through `Console.Shown`, and a null through
@@ -227,7 +227,9 @@ A build that swaps code can reach every live object with its class number: a bui
 (`--debug-memory`) keeps every allocation in the live list (`memory.live`), and any other, a REPL's included, finds
 them in the allocator's own chunks
 ([optimizations.md](optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)). The manifest lists every literal default of a scalar or enum attribute of the
-program's own classes (`default <Class.attribute> <bits> <bytes>`: a whole number, a decimal's bits, a `Boolean` or
+program's own classes, and of each attribute the program declares in its reopening of a library class (an `Environment`
+setting in `spite/environment.spite` included, so a saved new default reaches the running settings with no
+compiler code of their own) (`default <Class.attribute> <bits> <bytes>`: a whole number, a decimal's bits, a `Boolean` or
 an enum value's number) and every text literal default of a `String` attribute (`default <Class.attribute> text
 <the literal as written>`). A reload whose compile finds such a default changed writes `_reload_settle`: once per reload (it keeps
 the generation it settled in the state `reload.settled`), it walks every live object and, in each one of the class,

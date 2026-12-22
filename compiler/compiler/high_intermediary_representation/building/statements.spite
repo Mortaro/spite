@@ -502,6 +502,7 @@ func note_a_copy(
 ) {
     fallback local_type.is_nullable and is_a_bare_path(statement.value)
     fallback not (statement.declared_type and state.context.current_class.shown.contains("<"))
+    fallback not (statement.declared_type and state.context.current_function.is_a_walk_copy)
     crash statement.value
     var printer = Printers.Spite.ExpressionPrinter(statement.value)
     var source = printer.text()
@@ -1691,13 +1692,7 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     fallback codegen_path.is_empty
     var class_path = state.values.class_test_path_of(binary)
     fallback not class_path.is_empty
-    var type_arguments = state.values.type_arguments_of(binary.right)
-    var member = state.context.resolver.types.class_type_in(
-        class_path,
-        type_arguments,
-        state.context.current_class,
-        state.context.line,
-    )
+    var member = state.values.class_test_type_of(binary)
     var tested_written = tested_of_a_test(binary)
     fallback not holds_an_untested_call(tested_written)
     crash tested_written
@@ -1717,13 +1712,7 @@ func read_a_presence_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
     fallback Operators(state.values.context, state.values).reads_the_class_of_its_value(binary)
     var class_path = state.values.class_test_path_of(binary)
     fallback not class_path.is_empty
-    var type_arguments = state.values.type_arguments_of(binary.right)
-    var member = state.context.resolver.types.class_type_in(
-        class_path,
-        type_arguments,
-        state.context.current_class,
-        state.context.line,
-    )
+    var member = state.values.class_test_type_of(binary)
     var tested_written = tested_of_a_test(binary)
     fallback not holds_an_untested_call(tested_written)
     crash tested_written

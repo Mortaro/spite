@@ -1476,9 +1476,7 @@ func is_a_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpress
 
 func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
     var tested = class_tested_value(binary)
-    var path = values.class_test_path_of(binary)
-    var type_arguments = values.type_arguments_of(binary.right)
-    var member = context.resolver.types.class_type_in(path, type_arguments, context.current_class, context.line)
+    var member = values.class_test_type_of(binary)
     var names = Model.LanguageNames()
     if names.is_the_null_class(member) and tested.value_type.is_nullable {
         var there = HighIntermediaryRepresentation.Values.PresenceTest(tested)
@@ -1524,9 +1522,11 @@ func copied_class_test(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     tested_type: Model.Type,
 ): Compiler.Value? {
-    fallback context.current_function.typed_copy
+    fallback context.current_function.typed_copy or context.current_function.is_a_walk_copy
     var is_one_class = tested_type.kind == 'object' or tested_type.kind == 'scalar'
-    fallback is_one_class and not tested_type.is_nullable and context.has_a_class(tested_type)
+    var is_known = tested_type.kind == 'enumeration' or is_one_class and context.has_a_class(tested_type)
+    fallback not tested_type.is_nullable and is_known
+    fallback not tested_type.name.starts_with("Spite.") or context.current_function.typed_copy
     return decided_class_test(binary, tested_type)
 }
 

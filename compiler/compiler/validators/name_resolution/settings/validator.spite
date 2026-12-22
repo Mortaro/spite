@@ -1,6 +1,12 @@
-var literal_kinds = ["Boolean", "Integer", "String"]
+var program = Model.ProgramModel()
 
-func check(folder: String, build: Model.ClassModel?, environment: Model.ClassModel?): Validators.Answer {
+func check(
+    folder: String,
+    build: Model.ClassModel?,
+    environment: Model.ClassModel?,
+    model: Model.ProgramModel,
+): Validators.Answer {
+    program = model
     if build {
         var build_answer = check_the_build(folder, build)
         if build_answer.is_a_mistake {
@@ -117,15 +123,31 @@ func check_a_setting(folder: String, attribute: Model.AttributeModel, build: Mod
         }
     }
     crash attribute.declaration
-    var is_literal = not attribute.declaration.declared_type and literal_kinds.contains(attribute.attribute_type.name)
     var is_an_enum = attribute.attribute_type.kind == 'enumeration' and is_a_plain_literal(attribute.declaration.value)
-    fallback not is_literal and not is_an_enum
+    fallback not is_an_enum and not is_read_from_text(attribute)
     var upper = attribute.name.upper_case
     return mistake_at(
         where,
         attribute,
-        "'Environment.{attribute.name}' is a setting, read from the program's command line (--{attribute.name}=value) or its environment ({upper}), so it is declared with only a literal default, and the literal is its type: 'var {attribute.name} = false' (Boolean), 'var {attribute.name} = 0' (Integer) or 'var {attribute.name} = \"\"' (String), or one value of an enum the Environment declares, its type written: 'var {attribute.name}: Kind = ...'",
+        "'Environment.{attribute.name}' is a setting, read from the program's command line (--{attribute.name}=value) or its environment ({upper}) as a text autocast to its type, so it is declared with a default, and its type is one a text converts to: 'var {attribute.name} = false' (Boolean), 'var {attribute.name} = 0' (Integer) or any number, 'var {attribute.name} = \"\"' (String), one value of an enum, its type written: 'var {attribute.name}: Kind = ...', or a class with a 'from: String' conversion, its type written",
     )
+}
+
+# ../../../../../documentation/programs.md#run-time-settings-environment
+func is_read_from_text(attribute: Model.AttributeModel): Boolean {
+    fallback attribute.declaration and attribute.declaration.value
+    var held = attribute.attribute_type
+    fallback not held.is_nullable
+    if held.kind == 'scalar' or held.name == "String" {
+        return true
+    }
+    fallback held.kind == 'object'
+    var made = program.class_named(held.name)
+    fallback made
+    var text = Model.Type('object', "String")
+    var conversion = made.conversion_from(text)
+    fallback conversion
+    return true
 }
 
 # ../../../../../documentation/packages.md#the-spite-folder-beside-the-program

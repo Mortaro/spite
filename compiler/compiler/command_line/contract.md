@@ -17,18 +17,22 @@ holds, which `validators/command_line/standard_library` judges before `Mapping.S
 ## What it answers
 
 `Settings()` reads the compiler's own settings, declared in `spite/environment.spite` like any program's (D1812, D1813, D1815):
-the library fills and checks each from its flag or its variable and refuses a word given by position. The
-compiler's `Environment` declares the private `_flags`, which the builder fills from the library's `_given_flags()`, for an `Environment`
-declaring it, with every flag given; the library then refuses no flag, and `known_flag` checks the ones that name
-no compiler setting against the `Build` the program declares (`validators/command_line/known_flag`).
+the library's plain walk fills and checks each from its flag or its variable, cast to the setting's type, and refuses a
+word given by position. The compiler's `Environment` replaces the library's `_refuse_the_undeclared` (a reopening
+replaces a body like any class's) so that it refuses only a word given by position, and hands every flag given through
+`given_flags()`; `known_flag` checks the ones that name no compiler setting against the `Build` the program declares
+(`validators/command_line/known_flag`), since only the program's `spite/build.spite` says which those are (D5056).
 
 - `folder`: always `.`, the folder the compiler runs in (D1775).
-- `flags`: each flag given, a compiler setting with its checked value; `written_flags` and `bare_flags` as written.
-  A field of the program's own `Build` with no flag is read from its variable (`PLAYER_COUNT`), then from the
-  `.env` file of the folder built (`SettingsFile`, which build conditions read too).
-  A compiler setting that is on while `_flags` holds nothing and its variable is unset stops the run: that
-  compiler was built by one that does not fill `_flags`, and would otherwise ignore every flag
-  (`validators/command_line/handed_flags`, handed each setting, whether it was given, the flag count and its variable).
+- The compiler's own settings are the typed fields of its `Environment` (`environment.hot_reload`), read and
+  checked by the library's walk; a `Build` option the program's `spite/build.spite` declares is written into the same
+  field (`Environment.take_an_option`), and `CommandLine.is_decided` says whether a setting was given or so declared
+  (D5055). Nothing reads them as text: `BuildPlan` decides from them, and `Environment.handed_settings()` writes them
+  back as flags only for the process a reload or a compile server starts.
+- `build_values`: each flag given that names no compiler setting, a field of the program's own `Build`, as written;
+  a field with no flag is read from its variable (`PLAYER_COUNT`), then from the `.env` file of the folder built
+  (`SettingsFile`, which build conditions read too). `build_constants()` adds every setting the program may read as
+  `Build.x`, as the text its build conditions and constants are folded from. `written_flags` and `bare_flags` as written.
 - `CommandLine.runs_the_program()`: neither `--check` nor `--build` was given, so the program is run once it is built.
 - `release`: from `--release`, the compiler's own flag (not a `Build` field): the optimised build. With
   `--development`, `--hot-reload`, `--repl` or `--repl-port` it is refused (`known_flag`'s `check_the_release`).

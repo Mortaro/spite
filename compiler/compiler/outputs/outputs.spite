@@ -46,15 +46,8 @@ func reads_the_sources_after(): Boolean {
     if command_line.writes_high_ir or writing.reads_the_sources {
         return true
     }
-    var report_path = command_line.flags["optimization_report"]
-    if report_path.class == String and not report_path.is_empty {
-        return true
-    }
-    var wanted = command_line.flags["final_classes"]
-    if wanted.class == String and not wanted.is_empty {
-        return true
-    }
-    return false
+    var settings = command_line.environment
+    return not settings.optimization_report.is_empty or not settings.final_classes.is_empty
 }
 
 func let_go_of_the_sources() {
@@ -73,8 +66,8 @@ func run(
         write_high_ir(high)
         write_the_generated()
     }
-    var report_path = command_line.flags["optimization_report"]
-    if report_path.class == String {
+    var report_path = command_line.environment.optimization_report
+    if not report_path.is_empty {
         write_the_optimization_report(high, low, report_path)
     }
     write_the_final_classes()
@@ -116,11 +109,10 @@ func write_the_start_manifest(high: HighIntermediaryRepresentation.HighProgram, 
 }
 
 func write_the_final_classes() {
-    var wanted = command_line.flags["final_classes"]
-    fallback wanted.class == String
+    var wanted = command_line.environment.final_classes
     fallback not wanted.is_empty
     var writer = FinalClasses(wanted, symbols, program_model)
-    writer.desugars = command_line.flags["desugar"] == "true"
+    writer.desugars = command_line.environment.desugar
     writer.run()
 }
 
@@ -274,9 +266,7 @@ func write_the_reload(high: HighIntermediaryRepresentation.HighProgram, generato
 func written_reload(high: HighIntermediaryRepresentation.HighProgram, generator: Generator): List<String> {
     var told = List<String>()
     crash program_model.reload_host
-    var address_text = command_line.flags["reload_at"]
-    crash address_text.class == String
-    var address: Long? = address_text
+    var address: Long? = command_line.environment.reload_at
     crash address.class == Long
     var declared = declared_function_keys()
     generator.run_reload(program_model.reload_host, address, declared)

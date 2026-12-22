@@ -1018,7 +1018,7 @@ handle writes none of it, and a program that never starts calls in a row has no 
 
 The rest is Spite code. What does not vary with the program is library code: the fault and crash reports
 `Spite.Fault`, the program's settings check `Spite.Settings`, the fallback ring `Spite.Asserts` and the deep copy
-table `Spite.CopyTable` (`spite_standard_library/common/spite/`), read like any library class the first time a program needs one, so a program that never needs one reads none of it. These four and `Spite.Tree` are `Symbols.MachineryNames`: a program that names one, reopens one from a `spite/` folder of
+table `Spite.CopyTable` (`standard_library/common/spite/`), read like any library class the first time a program needs one, so a program that never needs one reads none of it. These four and `Spite.Tree` are `Symbols.MachineryNames`: a program that names one, reopens one from a `spite/` folder of
 its own, or names any `Spite.Internal` name is refused, a crash inside one names no values, and the `Spite`
 class's reflected `nested_classes` leave them out. The reloader
 `Spite.HotReload` and the REPL's console `Spite.ReadEvaluatePrintLoop` are library code too (hot_reload.md), and so
@@ -1266,9 +1266,8 @@ and `tell()` stops with each
 (D2006). A validator never applies a fix and never does IO: a step that writes, removes, moves, connects or runs git
 records what the system answered as a fact (`CommandLine.Attempt`, `Mapping.GitRun`) and hands that, and a file is
 read elsewhere and its content handed in: the symbol table reads the markdown each comment links and whether each
-linked `.spite` file exists into a `Symbols.LinkedFiles` before a file's rules run, `ForeignConstants` reads what a C
-header declares a function to answer into a `HeaderAnswer`, and the settings record what the environment handed into a
-`CommandLine.HandedSetting` (D2055). A rule that needs what a step can answer (whether two signatures are the same, a
+linked `.spite` file exists into a `Symbols.LinkedFiles` before a file's rules run, and `ForeignConstants` reads what a C
+header declares a function to answer into a `HeaderAnswer` (D2055). A rule that needs what a step can answer (whether two signatures are the same, a
 literal, a member kept inline, whether a walk drops an answer) is handed that step (`Values`, `Operators`, `Fitting`,
 `Constraints`, `Keys`, `DroppingWalks`, a proof, a pass) or the site it recorded, and asks it itself (D2055).
 Every rule answers through `Validators.Answer`, those a fixer asks and those it does not: its `check...` returns the
