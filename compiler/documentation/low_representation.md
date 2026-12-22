@@ -44,6 +44,11 @@ the functions made only for it. Things the program needs once, such as a text or
 name. `UnitJoin` then joins the units in the order the functions were built, gives the labels their final numbers, and
 leaves out what an earlier unit brought already. The makers of singletons are lowered last, each once.
 
+A unit names the classes it makes and tests rather than numbering them: an `Allocate` and a `Constant` holding a class id
+carry the class's key, and so does each class word in the unit's data, with a 0 in place of the number. `UnitJoin` gives
+each its number from the layout. A unit's code is then the same whichever classes the program numbered first, which a
+unit kept for another program needs (#869).
+
 So the result does not depend on the order in which functions were lowered.
 
 ## A value of two words

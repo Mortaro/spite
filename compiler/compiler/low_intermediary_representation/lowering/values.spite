@@ -230,8 +230,7 @@ func store_the_part_inside(object: Integer, attribute: Model.AttributeModel, val
     var model = state.layout.program.class_named(held)
     crash model
     if state.layout.has_a_class_word(held) {
-        var id_number = state.layout.class_id_of(held)
-        var class_id = lowering.constant(id_number)
+        var class_id = lowering.class_id_constant(held)
         var stored_id = state.program.class_word_write(part.value, class_id)
         lowering.emit(stored_id)
     }
@@ -335,10 +334,11 @@ func shared_empty_room(): Integer {
             bytes.append(0)
             index = index + 1
         }
-        var class_id: Long = layout.class_id_of("Buffer")
+        var class_id: Long = state.class_number("Buffer")
         bytes.write_long_little_endian_at(0, class_id)
         bytes.write_long_little_endian_at(8, layout.immortal_count)
         var label = lowering.state.data_label(bytes)
+        state.note_a_class_word(label, 0, "Buffer")
         var room_at = layout.inline_offset()
         state.note_a_pointer(label, layout.storage_offset, room_at)
         state.keep_the_empty_room(label)
@@ -411,12 +411,16 @@ func static_object_label(class_key: String): Integer {
         bytes.append(0)
         index = index + 1
     }
-    if state.layout.has_a_class_word(class_key) {
-        var class_id: Long = state.layout.class_id_of(class_key)
+    var has_a_class_word = state.layout.has_a_class_word(class_key)
+    if has_a_class_word {
+        var class_id: Long = state.class_number(class_key)
         bytes.write_long_little_endian_at(0, class_id)
     }
     bytes.write_long_little_endian_at(8, state.layout.immortal_count)
     var label = lowering.state.data_label(bytes)
+    if has_a_class_word {
+        state.note_a_class_word(label, 0, class_key)
+    }
     state.keep_a_static(class_key, label)
     state.name_state(label, "static.{class_key}")
     return label
@@ -449,18 +453,13 @@ func make_object_with(class_key: String, defaults_key: String): Integer {
     var size = state.layout.made_size_of(class_key)
     var size_register = lowering.constant(size)
     var object = lowering.new_register()
-    var class_id = state.layout.class_id_of(class_key)
-    var allocated_class_id = class_id
+    var class_id = state.class_number(class_key)
     var zeroed_bytes = state.layout.size_of(class_key)
-    var allocated = LowIntermediaryRepresentation.Instructions.Allocate(
-        object,
-        size_register,
-        allocated_class_id,
-        zeroed_bytes,
-    )
+    var allocated = LowIntermediaryRepresentation.Instructions.Allocate(object, size_register, class_id, zeroed_bytes)
+    allocated.class_key = class_key
     lowering.emit(allocated)
     if state.layout.has_a_class_word(class_key) {
-        var id_register = lowering.constant(class_id)
+        var id_register = lowering.class_id_constant(class_key)
         var stored_id = state.program.class_word_write(object, id_register)
         lowering.emit(stored_id)
     }
@@ -775,8 +774,7 @@ func lower_class_test(test: HighIntermediaryRepresentation.Values.Class.Membersh
         var members = members_of_the_union(test.member)
         test_the_classes(members, class_id, target)
     } else {
-        var wanted = state.layout.class_id_of(test.member.name)
-        var wanted_register = lowering.constant(wanted)
+        var wanted_register = lowering.class_id_constant(test.member.name)
         var compared = LowIntermediaryRepresentation.Instructions.Compare(
             target,
             'equal',
@@ -858,8 +856,7 @@ func test_the_classes(fillers: List<Model.Type>, class_id: Integer, target: Inte
         var filler = fillers[index]
         var is_held = filler.kind == 'object' or filler.kind == 'scalar' or filler.kind == 'enumeration'
         if is_held and not filler.is_a_walked_name {
-            var wanted = state.layout.class_id_of(filler.name)
-            var wanted_register = lowering.constant(wanted)
+            var wanted_register = lowering.class_id_constant(filler.name)
             var matched = lowering.new_register()
             var compared = LowIntermediaryRepresentation.Instructions.Compare(
                 matched,
@@ -1043,8 +1040,7 @@ func lower_class_of_value(made: HighIntermediaryRepresentation.Values.Class.OfVa
     var index = 0
     while index < made.candidates.count {
         var candidate = made.candidates[index]
-        var wanted = state.layout.class_id_of(candidate)
-        var wanted_register = lowering.constant(wanted)
+        var wanted_register = lowering.class_id_constant(candidate)
         var matches = lowering.new_register()
         var compared = LowIntermediaryRepresentation.Instructions.Compare(
             matches,
