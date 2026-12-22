@@ -1498,7 +1498,7 @@ are walked, and only the program's own functions are told of. It runs in every b
 - **Buys**: no dead branch in the source.
 - **Falls back**: refused, "'if 2 > 1' is decided while compiling and is always true here, so it tells a reader
   nothing: remove the 'if' and keep the code it runs".
-- **Lives in**: `statements.spite` (`note_a_decided_condition`, from `build_if`, `build_while` and `build_assert`),
+- **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`, from `build_if`, `build_while` and `build_assert`),
   judged by `proofs/proven_checks`; `reads.spite` counts each `Build` read it folds (`folded_build_read`).
 - **Checked by**: conformance/decided_if_true, conformance/decided_if_false, conformance/decided_while,
   conformance/decided_fallback_false; tests/decided_conditions_kept, tests/class_or_type_copies_keep_both_tests.
@@ -3413,7 +3413,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Missing**: a call through a function value, a `type` or a union is not followed.
 - **Missing**: a loop on an attribute nothing in it changes is not read as endless, since another thread may set it.
 - **Falls back**: refused, "'while true' is decided while compiling and is always true here: ...".
-- **Lives in**: `statements.spite` (`note_a_decided_condition`), `validators/abstract_syntax_tree/unchanged_loop`
+- **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`), `validators/abstract_syntax_tree/unchanged_loop`
 - **Checked by**: conformance/spinning_loop, conformance/unchanged_loop; tests/parallel_loop_that_leaves.
 
 ### A write to an object only this function holds must be read
