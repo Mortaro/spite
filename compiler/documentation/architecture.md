@@ -734,6 +734,16 @@ routines, operator names (`multiply`, `less_than`), a vector's `x`/`y`/`z`/`w`, 
 and the members the language gives a function value, a walk or a stored attribute rather than a library class
 (`instance`, `value`, `declaration`, `map_names`).
 
+### A getter with a wrapper is called
+
+A getter that only answers its attribute is read in place, so whether it has a wrapper is decided before any reader is
+built. When a program's own singleton adds wrappers (`SymbolTable.wrapping_classes`, the classes whose text holds
+`.wrappers.append(`), `Builder.find_the_wrapped_functions` first builds those singletons' constructors and what they
+reach, walks over functions included, notes each function a wrapper was added to (`FunctionModel.has_a_wrapper`), and
+puts back everything else it built, as the check of the functions nobody calls does. A getter with a wrapper is then a
+call wherever it is read (`Accessors.reads_its_storage`); every other getter is read in place, exactly as in a program
+that wraps nothing.
+
 ### A getter's written name
 
 A program writes `list.count` for the library's `get_count`, so a name matched on the written program, before the
