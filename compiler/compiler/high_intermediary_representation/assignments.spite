@@ -57,6 +57,8 @@ var held_by = Dictionary<String, List<Model.Type>>()
 var class_of_drop = Dictionary<String, String>()
 var drops_run_by = Dictionary<String, List<String>>()
 var drops_reached_from = Dictionary<String, List<String>>()
+var drop_runners = List<Integer>()
+var drop_runners_are_known = false
 
 func Assignments(high: HighProgram) {
     var library_names = Symbols.LibraryNames()
@@ -183,6 +185,7 @@ func forget_the_reaches() {
     reaches = Dictionary<String, List<Boolean>>()
     drops_run_by = Dictionary<String, List<String>>()
     drops_reached_from = Dictionary<String, List<String>>()
+    drop_runners_are_known = false
 }
 
 # ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
@@ -260,15 +263,36 @@ func drops_reached_by(key: String): List<String> {
 
 func add_the_drops_run_in_the_reach(key: String, found: List<String>, waiting: List<String>) {
     var reached = reach_of(key)
+    var runners = functions_that_run_drops()
     var index = 0
-    while index < keys.count {
-        if reached[index] == true {
-            var reached_key = keys[index]
+    while index < runners.count {
+        var runner = runners[index]
+        if reached[runner] == true {
+            var reached_key = keys[runner]
             var run = drops_run_in(reached_key)
             add_the_new_drops(run, found, waiting)
         }
         index = index + 1
     }
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func functions_that_run_drops(): List<Integer> {
+    if drop_runners_are_known {
+        return drop_runners
+    }
+    drop_runners = List<Integer>()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var run = drops_run_in(key)
+        if not run.is_empty {
+            drop_runners.append(index)
+        }
+        index = index + 1
+    }
+    drop_runners_are_known = true
+    return drop_runners
 }
 
 func add_the_new_drops(run: List<String>, found: List<String>, waiting: List<String>) {
@@ -423,6 +447,7 @@ func read_a_function(function: HighFunction) {
 
 # ../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
 func read_again(functions: List<HighFunction>) {
+    held_drops = HeldDrops(model)
     drops_gone_wide = local_drops.read_again(functions)
     functions.each(read_a_function_again)
     var index = 0
