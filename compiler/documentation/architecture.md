@@ -356,7 +356,7 @@ refuses only in what the program reaches (D4540, mortaro/spite#872): the plan ha
 `UnreachedChecking` (`BuildPlan.unreached_checking()`), `EveryFunctionChecked` for `--validate-unreached`, else
 `ReachedFunctionsChecked`, which builds none of them. `--validate-unreached` with `--build` asks for both: every
 function is checked and the program is still lowered and built, which is how the spec runner compiles conformance and
-docs tests ([development_builds.md](architecture.md#checking-the-functions-nobody-calls)). One that takes a member a walk hands it (as
+docs tests ([architecture.md](architecture.md#checking-the-functions-nobody-calls)). One that takes a member a walk hands it (as
 `check_the_unreached` says) is built per member walked, never on its own, and so is a wrapper, whose answer is its
 wrapped function's (`: wrapped.returns`): it is built per function it wraps. A build that checks them, inspectable or not
 (D3740), does so once the reached program is built (`Builder.check_the_unreached`), in the same

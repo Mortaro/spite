@@ -676,7 +676,7 @@ The name says what you get back:
 - You can leave out the `is_`: `filter_alive()` finds `is_alive`.
 - A question can go on after the member: `players.filter_name_starts_with("a")`.
 - The plural is the English one: `map_people` for `person`. If Spite gets a word wrong, you can teach it
-  ([standard_library.md](standard_library.md#plural-and-singular)).
+  ([text.md](../standard_library/documentation/text.md#names-in-another-form)).
 
 In a list of a union, a class can stand where the member would:
 

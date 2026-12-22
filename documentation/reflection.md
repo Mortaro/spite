@@ -652,10 +652,8 @@ are compared the same way, and stay what they are: `attribute.class.name` inside
 
 ## The `Spite` classes
 
-Each class below is ordinary Spite in `common/spite/`. Every member is a get-only attribute named for what it
-answers: a question is `is_...` and answers `Boolean`, a collection is a `List` named in the plural. A question
-that would take an argument is mostly a collection indexed or filtered instead; the few that take one
-(`has_function(name)`, `satisfies_type(type)`) are named where they are taught.
+Each class below is ordinary Spite in `common/spite/`, and everything it has is listed in [the library's page](../standard_library/documentation/reflection.md). Every member only
+answers: a question is `is_...` and answers a `Boolean`, a collection is named in the plural.
 
 ### What a reflection object always has
 
@@ -729,27 +727,7 @@ functions that go with it, nor a setter the compiler wrote to tell them.
 
 ### `Spite.Class`
 
-| Member | Answers | Example |
-|---|---|---|
-| `.name` | the class's own name, a `String`, without its outer classes however the class was reached (`.name_with_outer_classes` has them, as the class is written: a class of a repository's folder named like it is `Framework.Ui.TextField`, [packages.md](packages.md#a-repositorys-folder-named-like-it), and a class of the standard library is nested in `Spite`, so `String.name_with_outer_classes` is `Spite.String` and `Console.Look`'s is `Spite.Console.Look`, [packages.md](packages.md#the-spite-class-holds-the-library)); a copy of a generic class keeps the classes it was given, each without its outer classes | `Monster.name` is `Monster`, `Part.Axle.name` and a walk's `part.name` are `Axle`, and `Custom<Part.Glow>.name` is `Custom<Glow>` |
-| `.outer_class` | the `Class?` of the folder it sits in, `null` at a program's root | `Shop.Tools.Hammer.outer_class` is `Shop.Tools` |
-| `.nested_classes` | a `List<Class>`: the classes of its folder, its own file left out, then its folders' classes; empty for a file's class | `Shop.Tools.nested_classes.count` |
-| `.attributes` | a `Dictionary<String, AttributeDeclaration>` keyed by name, in declaration order | `Monster.attributes["health"]` |
-| `.functions` | a `Dictionary<String, FunctionDeclaration>` keyed by name, in the order above | `Monster.functions["alive"]` |
-| `.enums` | a `Dictionary<String, Enum>` of the enums it declares, keyed by name, in declaration order | `Player.enums["Job"]` |
-| `.unions` | a `Dictionary<String, Union>` of the unions it declares | `Component.unions["Replication"].members` |
-| `.types` | a `Dictionary<String, Type>` of the types it declares | `Player.types["Named"].owner` |
-| `.is_singleton` | the class has a `singleton` line | `Console.is_singleton` is `true` |
-| `.is_stateful` | a function besides the constructor and `drop()` changes the object, or a singleton it binds does | `Counter.is_stateful` |
-| `.is_fixed_size` | its size is known while compiling: only numbers, `Boolean`s, enums and `String`s | `Vector3<Float>.is_fixed_size` is `true` |
-| `.is_list`, `.is_dictionary`, `.is_optional`, `.is_enum` | the kind of a type | `$value_type.is_list` |
-| `.generics` | a `Dictionary<String, Class>`: the class each `generic` line was given, keyed by its name without the `$`, in `generic`-line order; empty for a class that is not generic | `numbers.class.generics["element_type"]` of a `List<Integer>` is `Integer` |
-| `.source_files` | a `List<File>`: every file that declares or reopens the class, in load order | `Monster.source_files.first` |
-| `.source_directories` | a `List<Directory>`: every folder that makes the class, in load order; empty for a file's class | `Shop.source_directories.first` |
-| `.call_declarations` | a `List<Spite.CallDeclaration>`: every construction of the class the source writes, with its arguments as written and its place ([below](#the-calls-written-in-the-source)) | `Framework.Psd.call_declarations.count` |
-| `.fingerprint` | a `Long` that names the class for good, between builds and between programs: worked out from `.name_with_outer_classes` alone, so it stays the same while the name does ([below](#a-fingerprint-names-a-declaration-for-good)) | `Monster.fingerprint` |
-| `shares_same_generic_template(other)` | whether both classes are copies of one generic class, whatever classes each was given; `false` when either is not a copy of a generic class ([below](#whether-two-classes-are-copies-of-one-generic-class)) | `Custom<Glow>.shares_same_generic_template(Custom<Bloom>)` is `true` |
-| `satisfies_type(...)` | whether it can stand in for a type, decided while compiling, or for a named value's class from the classes listed while compiling ([below](#whether-a-class-satisfies-a-type)); a class is never compared with a type, so `$item_type == Named` is written `$item_type.satisfies_type(Named)` | `Integer.satisfies_type(Number)` is `true` |
+Everything a class answers is in [`Class`](../standard_library/documentation/reflection.md#class). `Pet.name` is its own name and `Pet.name_with_outer_classes` the one with the folders around it.
 
 `.generics` holds the same names a codegen value reads while compiling, `$list_type.element_type`; a dictionary's are `"key_type"` and `"value_type"`. A literal name on a
 class known while compiling folds and is proven present, and a name the class has no `generic` line for is a compile
@@ -1022,12 +1000,7 @@ custom 1 2 true true false false
 An enum is a class of its own, and its reflection object is a `Enum`, not a `Class`: `Phase` named as a
 value, `phase.class` on one of its values, or the class that declares it asked for its enums.
 
-| Member | Answers | Example |
-|---|---|---|
-| `.name` | the enum's own name | `Phase.name` is `Phase` |
-| `.name_with_outer_classes` | its name through the class that declares it | `Phase.name_with_outer_classes` is `Game.Phase` |
-| `.owner` | the `Class` that declares it | `Phase.owner` is `Game` |
-| `.values` | a `Dictionary<String, EnumValue>` keyed by name, in declaration order | `phase.class.values["update"].number` |
+What it answers is in [`Enum`](../standard_library/documentation/reflection.md#enum-enumvalue).
 
 `Phase.values` written on the enum itself stays the list of its values as `Phase`s, the list `each` walks. Like
 every `[ ]`, `Phase.values[0]` answers a `Phase?`, even with a number written in the code, so narrow it with
@@ -1061,16 +1034,6 @@ Part EnumDeclarations
 tail 7 1
 wing tail beak
 ```
-
-### `Spite.EnumValue`
-
-The declaration of one value of an enum.
-
-| Member | Answers | Example |
-|---|---|---|
-| `.name` | the value's name | `tail.name` is `tail` |
-| `.number` | its whole number, the one `var number: Integer = value` gives | `tail.number` is `7` |
-| `.index` | its place in declaration order, 0 for the first | `tail.index` is `1` |
 
 ### What a class declares
 
@@ -1126,16 +1089,7 @@ Mirrored 3 1
 
 ### `Spite.Union` and `Spite.Type`
 
-| Member | Answers | Example |
-|---|---|---|
-| `.name` | its own name | `replication.name` is `Replication` |
-| `.name_with_outer_classes` | its name through the class that declares it, from the root | `Game.Component.Replication` |
-| `.owner` | the `Class` that declares it | `replication.owner` is `Component` |
-| `.members` | a union's: a `Dictionary<String, Class>` of its member classes, keyed by their names with outer classes, in declaration order | `replication.members["Network.State"]` |
-| `satisfies_type(...)` | a union's: whether every class it may hold satisfies a type, decided while compiling ([above](#whether-a-union-satisfies-a-type)) | `Pet.satisfies_type(Named)` |
-
-A `Type` answers `.name`, `.name_with_outer_classes`, `.owner` and `.attributes`
-([below](#a-type-is-a-value-of-spitetype)).
+What they answer is in [`Union` and `Type`](../standard_library/documentation/reflection.md#union-type).
 
 ### A type is a value of `Spite.Type`
 
@@ -1183,23 +1137,7 @@ of the program.
 A class's `.functions` is a `Dictionary<String, FunctionDeclaration>`: what each function is, bound to no
 object, so nothing in it can be called by itself.
 
-| Member | Answers | Example |
-|---|---|---|
-| `.name` | the function's name | `alive.name` is `alive` |
-| `.owner_class` | the class that declares it, a generic class with its codegen values (`Shelf<Box>`); a function a reopening declares answers the class it reopens | `Monster.functions["roar"].owner_class` is `Monster` |
-| `.arguments` | a `List<Argument>`, in order | `hurt.arguments[0].name` is `amount` |
-| `.returns` | exactly the answer it declares: a `Class` for a class (`Integer?` too), a `Union` for a union and for `Nothing` (the empty union, also when none is declared), a `Type` for a `type`. `.name` and `.name_with_outer_classes` are read on any of them, and `declared.returns == Integer` or `== Nothing` compares it | `alive.returns` is `Boolean` |
-| `.is_resumable` | it can reach a wait (a sleep, a file or socket read), so it is also compiled as a state machine that can pause there and be resumed ([concurrency.md](concurrency.md)) | `load_each.is_resumable` |
-| `.returned_literal` | the text literal it returns | `greeting.returned_literal` is `grr` |
-| `.reads` | a `List<AttributeDeclaration>`: every attribute its code reads, of its own class and of the others it reaches through calls ([below](#what-a-function-reads-and-writes)) | `update_each.reads.map_names()` |
-| `.writes` | a `List<AttributeDeclaration>`: every attribute its code writes, the same way | `update_each.writes.count` |
-| `.calls` | a `List<FunctionDeclaration>`: the program's functions its own code calls directly ([below](#who-calls-whom)) | `update_each.calls.map_names()` |
-| `.called_by` | a `List<FunctionDeclaration>`: the program's functions whose own code calls it directly | `remember.called_by.count` |
-| `.wrappers` | a `List<Function>`: the wrapper functions a package added to it while compiling, each bound to its singleton, the first to run first, empty when none; only a declaration has wrappers, a function value has none ([metaprogramming.md](metaprogramming.md#function-wrappers)); kept in the executable only when read while running | `open.wrappers.map_names()` |
-| `.source_file` | the `File` it is written in: the reopening's file for a function a reopening declares | `alive.source_file.path` |
-| `.source_line` | the line of its `func`, 1 for the first, in that file: the version the program runs, so a reopened function names the reopening's line; a function the compiler writes itself, as a class's constructor when none is written, answers 1 | `alive.source_line` |
-| `.fingerprint` | a `Long` that names the function for good: worked out from its class's `.name_with_outer_classes`, a `.` and its name ([below](#a-fingerprint-names-a-declaration-for-good)) | `Monster.functions["alive"].fingerprint` |
-| `.hole`, `.index` | in a template over functions: the text that stands in the function's name for the template's word, and its place | `phase.hole` is `update` |
+What it answers is in [`FunctionDeclaration`](../standard_library/documentation/reflection.md#function-functiondeclaration-argument-call).
 
 A declaration runs on an object through a `Call` ([above](#a-call-built-before-it-runs)), and a function value
 given where a `FunctionDeclaration` is wanted is its declaration (`describe(troll.alive)`).
@@ -1208,12 +1146,7 @@ given where a `FunctionDeclaration` is wanted is its declaration (`describe(trol
 
 An object's `.functions` is a `Dictionary<String, Function>`: each function bound to that object.
 
-| Member | Answers | Example |
-|---|---|---|
-| `.declaration` | its `FunctionDeclaration`, which answers `.arguments`, `.returns`, `.is_resumable`, `.returned_literal`, `.reads`, `.writes`, `.source_file` and `.source_line` | `troll.functions["alive"].declaration.returns` |
-| `.name` | its name | `troll.functions["hurt"].name` is `hurt` |
-| `.instance` | on a function value: the object it runs on, of its class when the function is named in the code, otherwise a `Console.Shown?` compared with `===` (read from an attribute or a list) | `shout.instance`, `bell.on_ring.instance === hearer` |
-| `call_function()` | calls it on its instance when it takes no arguments, dropping what it answers; on one that takes arguments it halts | `troll.functions["roar"].call_function()` |
+What it answers is in [`Function`](../standard_library/documentation/reflection.md#function-functiondeclaration-argument-call).
 
 A function named without calling it (`troll.alive`) given where a `Function` is wanted is the same bound function.
 What the function is (`.arguments`, `.returns` and the rest) is asked of its `.declaration`: `function.returns` is
@@ -1239,39 +1172,13 @@ the object whose `.functions` was read is it. `.instance` is the instance a func
 `Class.instances` holds the classes' instances; the `.owner` of an `Enum`, a `Union` or a `Type` stays `.owner`, since it is a class. A function's name is its
 declaration's, so `.name` is never empty. A `null` there stays `null`.
 
-### `Spite.Call`
-
-| Member | Answers | Example |
-|---|---|---|
-| `Call(declaration, instance)` | a call of a `FunctionDeclaration` named in the code on an instance of its class, nothing run yet; a declaration known only while running is refused | `Call(MoveSystem.functions["run_each"], system)` |
-| `.arguments` | its arguments by name, each a typed field of the class the compiler makes for the declaration, written once before the call runs; `null` fills a nullable parameter | `call.arguments["position"] = position` |
-| `call()` | runs it, answering what the function answers, typed from the declaration | `var shown = call.call()` |
-
-### `Spite.Argument`
-
-| Member | Answers | Example |
-|---|---|---|
-| `.name` | the argument's name | `hurt.arguments[0].name` is `amount` |
-| `.class` | its declared class | `hurt.arguments[0].class` is `Integer` |
-| `.index` | its place, 0 for the first | `hurt.arguments[1].index` is `1` |
-| `.is_mutated` | the function changes the object passed there, or anything reached through it | `save_each.arguments[0].is_mutated` |
-
 ### `Spite.Attribute`
 
-| Member | Answers | Example |
-|---|---|---|
-| `.name` | the attribute's name | `attribute.name` is `health` |
-| `.class` | its declared class; for an attribute typed by a union or a `type`, a `Class` named after it | `attribute.class` is `Integer`, and `Readout` for a `var readout: Readout` |
-| `.owner_class` | on a declaration: the class that declares it, a generic class with its codegen values (`Shelf<Box>`); a bound attribute's is `.declaration.owner_class` | `Monster.attributes["health"].owner_class` is `Monster` |
-| `.index` | its place in declaration order, 0 for the first | `Monster.attributes["health"].index` is `1` |
-| `.declaration` | on a bound attribute: its `AttributeDeclaration`, so `attribute.declaration.name` and `attribute.name` agree | `troll.attributes["health"].declaration` |
-| `.instance` | inside a walk over an instance: the walked object, the instance it belongs to | `attribute.instance` |
-| `.source_file` | on a declaration: the `File` it is written in | `Monster.attributes["health"].source_file` |
-| `.value` | on an instance's attribute only: that instance's value, typed by `Attribute<Value>`, read and written (`set_value(value)`, through the attribute's own class) | `troll.attributes["health"].value` |
+What they answer is in [`Attribute` and `AttributeDeclaration`](../standard_library/documentation/reflection.md#attribute-attributedeclaration).
 
 `.name` is the name as it is written. Another spelling of it is the `String`'s own:
 `attribute.name.camel_case` is `buyPrice` and `attribute.name.pascal_case` is `BuyPrice`
-([standard_library.md](standard_library.md#snake-camel-and-pascal-case)), and in a walk, where the name is known,
+([text.md](../standard_library/documentation/text.md#names-in-another-form)), and in a walk, where the name is known,
 the call is worked out while compiling.
 
 A class's `.attributes` holds `AttributeDeclaration`s: `.name`, `.class`, `.owner_class`, `.index` and `.source_file`, never
@@ -1470,20 +1377,7 @@ assets ahead of time needs: every path a program names for a `Psd`, before the p
 call as written, apart from a `Spite.Call`, which is a call about to run, the way a `FunctionDeclaration` is apart from
 a `Function`.
 
-| Member | Answers | Example |
-|---|---|---|
-| `.name` | the function the call names: a construction names its class's constructor, and a class that writes none by its simple name, the same as `.function_declaration.name` | `Psd`, `Box` |
-| `.arguments` | a `List<Spite.CallDeclaration.Argument>`, one for each argument written, in order | `call.arguments.first` |
-| `.source_file` | the `File` the call is written in | `call.source_file.file_name` is `level.spite` |
-| `.source_line` | the line it is written on, 1 for the first | `call.source_line` |
-| `.function_declaration` | the `Spite.FunctionDeclaration` the call calls: for a construction, the class's constructor, the one the program runs, so a reopened constructor answers the reopening's `.source_file` and `.source_line` | `call.function_declaration.source_line` |
-
-| `Argument` member | Answers | Example |
-|---|---|---|
-| `.is_computed` | the argument is worked out while running: anything but a literal | `"levels/{number}.psd"` is computed |
-| `.value` | the literal as text: a text's content, a number as written (`-3` too), `true`, `false`, `null` or an enum value's name; reading it of a computed argument halts | `"ui/close.psd"` answers `ui/close.psd` |
-| `.class` | the class of the value passed, after it fits the parameter | `String` |
-| `.name`, `.index` | the parameter it fills, and its place, 0 for the first | `starting_path`, `0` |
+What it answers is in [`CallDeclaration`](../standard_library/documentation/reflection.md#calldeclaration-calldeclarationargument).
 
 ```gdscript title=written_calls/framework/psd.spite
 var path: String

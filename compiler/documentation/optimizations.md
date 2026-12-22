@@ -4506,7 +4506,7 @@ build. What a user can observe: the time.
 ## An observer nothing subscribes to is never told
 
 An `Observer<Value>` whose `subscribe` no reached function calls never holds a function, so telling it anything does
-nothing ([collections.md](../../documentation/collections.md#observer-tells-who-subscribed)). The first high pass,
+nothing ([observer.md](../../standard_library/documentation/observer.md)). The first high pass,
 `unsubscribed_observers`, finds each `Observer` class whose `subscribe` was not built and leaves out every `notify`
 and `unsubscribe` on one of them, with the values only that call read: the change a `List` or a `Dictionary` made to
 tell (`ListChange`, `DictionaryChange`) and the item it read for it, when making and reading them do nothing else.

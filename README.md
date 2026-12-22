@@ -119,27 +119,24 @@ with a link to the next.
 
 **The standard library**
 
-16. [standard_library.md](documentation/standard_library.md): every class at a glance; `String`, files, folders, processes,
-    the console, the program, sockets, and the floor the library is built on.
-17. [collections.md](documentation/collections.md): `List` and `Dictionary` as library code, member templates, chains that
+16. [standard_library.md](documentation/standard_library.md): the index of its classes. Each has a page in the
+    [library's own documentation](standard_library/documentation/README.md), from text and files to web servers and matrices.
+17. [collections.md](documentation/collections.md): lists and dictionaries written out, member templates, chains that
     run as one loop, templates of your own.
-18. [json.md](documentation/json.md): `Json` and `Buffer`: any value converts to JSON or compact bytes and back.
-19. [time.md](documentation/time.md): instants, durations, the calendar, time zones as presentation, and ISO 8601 text.
-20. [game_maths.md](documentation/game_maths.md): vectors, matrices and quaternions for games: `Vector3`, `Matrix4`,
-    `Quaternion`, boxes, frustums and rays, column-major, Vulkan clip space, and what each operation costs.
-21. [foreign_libraries.md](documentation/foreign_libraries.md): `DynamicLibrary`, libraries written in C, C++, Rust, Zig and Go,
+18. [json.md](documentation/json.md): what your classes become as JSON or as compact bytes, and how they come back.
+19. [foreign_libraries.md](documentation/foreign_libraries.md): `DynamicLibrary`, libraries written in C, C++, Rust, Zig and Go,
     bindings that speak Spite, and how each operating system's folder reopens the classes it changes.
 
 **Tooling**
 
-22. [compiler.md](documentation/compiler.md): every command and flag, the outputs and where they go, `--final-classes`,
+20. [compiler.md](documentation/compiler.md): every command and flag, the outputs and where they go, `--final-classes`,
     `--development`, and which build to measure.
-23. [repl.md](documentation/repl.md): the REPL, a console of Spite lines run in the running program, the same lines over a
+21. [repl.md](documentation/repl.md): the REPL, a console of Spite lines run in the running program, the same lines over a
     socket with `spite --connect`, and live reload.
-24. [testing.md](documentation/testing.md): a test is a function that crashes; `Test(Folder).run()` finds and runs them, each on its own, and why crashing tests suit an AI.
-25. [optimizations.md](documentation/optimizations.md): everything the compiler optimises without being asked, and what (if
+22. [testing.md](documentation/testing.md): a test is a function that crashes; `Test(Folder).run()` finds and runs them, each on its own, and why crashing tests suit an AI.
+23. [optimizations.md](documentation/optimizations.md): everything the compiler optimises without being asked, and what (if
     anything) you could notice.
-26. [proofs.md](documentation/proofs.md): every fact the compiler proves while compiling, what each one buys, and when it does
+24. [proofs.md](documentation/proofs.md): every fact the compiler proves while compiling, what each one buys, and when it does
     not apply, so you know when to write the check yourself.
 
 ## About these pages
@@ -163,7 +160,7 @@ If you change a page:
 | --- | --- |
 | [documentation](documentation) | this tutorial, and [WHY.md](documentation/WHY.md) |
 | [compiler](compiler/documentation/README.md) | the compiler, written in Spite and built by itself; its own pages say how it works inside |
-| [standard_library](standard_library/README.md) | the classes every Spite program has |
+| [standard_library](standard_library/README.md) | the classes every Spite program has, and [a page for each](standard_library/documentation/README.md) |
 | [specification](specification/README.md) | the rules of the language, as programs every compiler must pass |
 | [decisions](decisions/DECISIONS.md) | every decision and why |
 | [skills](skills/spite/SKILL.md) | what a language model reads to write Spite |

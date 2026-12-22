@@ -230,7 +230,7 @@ A bound says nothing about an index below zero. So the read still has a test whe
 
 ### A proven count or bound proves a read of a width
 
-The same holds for a number that you read out of a [`Buffer`](standard_library.md). An `Integer` has four bytes, so `while position + 3 < bytes.filled_bytes`
+The same holds for a number that you read out of a [`Buffer`](../standard_library/documentation/bytes.md). An `Integer` has four bytes, so `while position + 3 < bytes.filled_bytes`
 proves `bytes.read_integer_little_endian_at(position)`. One check of the whole length covers a header with many numbers.
 
 ### A counted loop reads its items unchecked

@@ -1,0 +1,56 @@
+var spans = List<String>()
+var listed = List<String>()
+var page: String
+var names: List<String>
+
+func Section(starting_page: String, starting_names: List<String>) {
+    page = starting_page
+    names = starting_names
+}
+
+func names_in(line: String): List<String> {
+    fallback line.starts_with("#") and line.contains("# `")
+    return spans_of(line).map(without_generics)
+}
+
+func without_generics(span: String): String {
+    var name = span.split("<").first
+    crash name.class == String
+    return name
+}
+
+func spans_of(line: String): List<String> {
+    var found = List<String>()
+    var parts = line.split("`")
+    var index = 1
+    while index < parts.count {
+        var span = parts[index]
+        var filled = span.replace("<member>", "member").replace("<members>", "members")
+        found.append(filled)
+        index = index + 2
+    }
+    return found
+}
+
+func read(line: String) {
+    spans_of(line).each(spans.append)
+    fallback line.starts_with("| `")
+    var cells = line.split("|")
+    crash cells[1].class == String
+    spans_of(cells[1]).each(keep_what_is_called)
+}
+
+func keep_what_is_called(span: String) {
+    var called = span.split("(").first
+    crash called.class == String
+    var parts = called.split(".")
+    var member = parts.last
+    crash member.class == String
+    var is_called = span.contains("(") or parts.count > 1
+    var is_a_word = not member.contains(" ") and not member.contains("[") and not member.contains("<")
+    var is_a_class = member != member.lower_case
+    var number: Integer? = member
+    if is_called and is_a_word and not is_a_class and number.class == Null {
+        listed.append(member)
+    }
+}
