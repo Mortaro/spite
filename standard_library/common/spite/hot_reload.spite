@@ -215,7 +215,11 @@ func asked_the_server(executable: String, address: Long): Boolean {
     crash asked.write_string(address_text)
     var socket = Tcp.Client()
     fallback socket.connect_locally(port)
-    var sent = socket.write_line("program {address} id={id}")
+    var question = "program {address} id={id}"
+    if quiet {
+        question = "{question} line"
+    }
+    var sent = socket.write_line(question)
     var line = socket.read_line()
     if not sent or line.class != String {
         socket.close()
