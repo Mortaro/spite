@@ -11,64 +11,13 @@ var _keymap: Long = 0
 var _state: Long = 0
 var _compose: Long = 0
 var _keys = Dictionary<Integer, Window.Key>()
+var _alphabet = "abcdefghijklmnopqrstuvwxyz"
 var _held_code = -1
 var _next_repeat: Long = 0
 var _repeat_every: Long = 0
 var _repeat_delay: Long = 0
 var _clock_room = Buffer(0)
-var _letters: List<Window.Key> = [
-    'letter_a'
-    'letter_b'
-    'letter_c'
-    'letter_d'
-    'letter_e'
-    'letter_f'
-    'letter_g'
-    'letter_h'
-    'letter_i'
-    'letter_j'
-    'letter_k'
-    'letter_l'
-    'letter_m'
-    'letter_n'
-    'letter_o'
-    'letter_p'
-    'letter_q'
-    'letter_r'
-    'letter_s'
-    'letter_t'
-    'letter_u'
-    'letter_v'
-    'letter_w'
-    'letter_x'
-    'letter_y'
-    'letter_z'
-]
 var _letter_codes = [30, 48, 46, 32, 18, 33, 34, 35, 23, 36, 37, 38, 50, 49, 24, 25, 16, 19, 31, 20, 22, 47, 17, 45, 21, 44]
-var _digits: List<Window.Key> = [
-    'digit_1'
-    'digit_2'
-    'digit_3'
-    'digit_4'
-    'digit_5'
-    'digit_6'
-    'digit_7'
-    'digit_8'
-    'digit_9'
-    'digit_0'
-]
-var _function_keys: List<Window.Key> = [
-    'f1'
-    'f2'
-    'f3'
-    'f4'
-    'f5'
-    'f6'
-    'f7'
-    'f8'
-    'f9'
-    'f10'
-]
 var _text_keymap = 1
 var _keycode_offset = 8
 var _first_digit_code = 2
@@ -314,25 +263,22 @@ func _zeroed(size: Integer): Buffer {
 
 func _note_the_keys() {
     var index = 0
-    while index < _letters.count {
-        var letter = _letters[index]
+    while index < _alphabet.length {
+        var letter = _alphabet.slice(index, index + 1)
         var code = _letter_codes[index]
-        crash letter and code
-        _keys[code] = letter
+        crash letter.class == String and code.class == Integer
+        _keys[code] = _key_named("letter_{letter}")
         index = index + 1
     }
     index = 0
-    while index < _digits.count {
-        var digit = _digits[index]
-        crash digit
-        _keys[_first_digit_code + index] = digit
+    while index < 10 {
+        var digit = (index + 1) % 10
+        _keys[_first_digit_code + index] = _key_named("digit_{digit}")
         index = index + 1
     }
     index = 0
-    while index < _function_keys.count {
-        var function_key = _function_keys[index]
-        crash function_key
-        _keys[_first_function_code + index] = function_key
+    while index < 10 {
+        _keys[_first_function_code + index] = _key_named("f{index + 1}")
         index = index + 1
     }
     _keys[_f11_code] = 'f11'
@@ -362,4 +308,10 @@ func _note_the_keys() {
     _keys[_delete_code] = 'delete'
     _keys[_left_super_code] = 'super'
     _keys[_right_super_code] = 'super'
+}
+
+func _key_named(name: String): Window.Key {
+    var key: Window.Key? = name
+    crash key.class == Window.Key
+    return key
 }

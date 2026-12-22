@@ -7,63 +7,10 @@ var queues = Dictionary<Long, List<Window.Event>>()
 var locked = Dictionary<Long, Boolean>()
 var _procedure: ForeignCallback? = null
 var _keys = Dictionary<Integer, Window.Key>()
+var _alphabet = "abcdefghijklmnopqrstuvwxyz"
 var _high_surrogate = 0
 var _message = Buffer(0)
 var _class_name = "SpiteWindow"
-var _letters: List<Window.Key> = [
-    'letter_a'
-    'letter_b'
-    'letter_c'
-    'letter_d'
-    'letter_e'
-    'letter_f'
-    'letter_g'
-    'letter_h'
-    'letter_i'
-    'letter_j'
-    'letter_k'
-    'letter_l'
-    'letter_m'
-    'letter_n'
-    'letter_o'
-    'letter_p'
-    'letter_q'
-    'letter_r'
-    'letter_s'
-    'letter_t'
-    'letter_u'
-    'letter_v'
-    'letter_w'
-    'letter_x'
-    'letter_y'
-    'letter_z'
-]
-var _digits: List<Window.Key> = [
-    'digit_0'
-    'digit_1'
-    'digit_2'
-    'digit_3'
-    'digit_4'
-    'digit_5'
-    'digit_6'
-    'digit_7'
-    'digit_8'
-    'digit_9'
-]
-var _function_keys: List<Window.Key> = [
-    'f1'
-    'f2'
-    'f3'
-    'f4'
-    'f5'
-    'f6'
-    'f7'
-    'f8'
-    'f9'
-    'f10'
-    'f11'
-    'f12'
-]
 var _message_size = 48
 var _top_at = 4
 var _right_at = 8
@@ -601,24 +548,20 @@ func _zeroed(size: Integer): Buffer {
 
 func _note_the_keys() {
     var index = 0
-    while index < _letters.count {
-        var letter = _letters[index]
-        crash letter
-        _keys[_first_letter_code + index] = letter
+    while index < _alphabet.length {
+        var letter = _alphabet.slice(index, index + 1)
+        crash letter.class == String
+        _keys[_first_letter_code + index] = _key_named("letter_{letter}")
         index = index + 1
     }
     index = 0
-    while index < _digits.count {
-        var digit = _digits[index]
-        crash digit
-        _keys[_first_digit_code + index] = digit
+    while index < 10 {
+        _keys[_first_digit_code + index] = _key_named("digit_{index}")
         index = index + 1
     }
     index = 0
-    while index < _function_keys.count {
-        var function_key = _function_keys[index]
-        crash function_key
-        _keys[_first_function_code + index] = function_key
+    while index < 12 {
+        _keys[_first_function_code + index] = _key_named("f{index + 1}")
         index = index + 1
     }
     _keys[_backspace_code] = 'backspace'
@@ -642,4 +585,10 @@ func _note_the_keys() {
     _keys[_delete_code] = 'delete'
     _keys[_left_super_code] = 'super'
     _keys[_right_super_code] = 'super'
+}
+
+func _key_named(name: String): Window.Key {
+    var key: Window.Key? = name
+    crash key.class == Window.Key
+    return key
 }
