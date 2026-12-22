@@ -1,0 +1,28 @@
+singleton
+
+var program = Program()
+var asked = 0
+
+func Guard() {
+    if Guard.function_waits("pause") {
+        pause()
+    }
+    Seat.attributes.each(wrap_getter)
+}
+
+func pause() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    program.sleep(one_millisecond)
+}
+
+func wrap_getter(attribute: AttributeDeclaration) {
+    fallback attribute.name == "gold"
+    var getter = Seat.functions["get_{attribute.name}"]
+    crash getter
+    getter.wrappers.append(counted)
+}
+
+func counted(wrapped: Function, call: Call<Seat>): wrapped.returns {
+    asked = asked + 1
+    return call.call()
+}

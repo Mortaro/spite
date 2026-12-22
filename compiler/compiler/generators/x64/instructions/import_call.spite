@@ -15,25 +15,7 @@ func ImportCall(starting_state: Generators.X64.EmitterState, starting_system: Ge
 
 # ../../../../documentation/architecture.md#the-targets
 func emit(calling: LowIntermediaryRepresentation.Instructions.ImportCall) {
-    var stacked = 4
-    while stacked < calling.arguments.count {
-        var passed = calling.arguments[stacked]
-        frames.read_into(encoder.rax, passed)
-        encoder.store_outgoing(stacked)
-        stacked = stacked + 1
-    }
-    var index = 0
-    while index < calling.arguments.count and index < 4 {
-        var argument = calling.arguments[index]
-        var register = routine_registers[index]
-        crash register.class == Integer
-        frames.read_into(register, argument)
-        var size = decimal_size_at(calling.decimal_sizes, index)
-        if size > 0 {
-            encoder.decimal_register_from(index, register, size == 8)
-        }
-        index = index + 1
-    }
+    place_the_arguments(calling.arguments, calling.decimal_sizes)
     if calling.family.is_empty {
         fixups.call_import(calling.name)
     } else {
@@ -45,6 +27,38 @@ func emit(calling: LowIntermediaryRepresentation.Instructions.ImportCall) {
     }
     if calling.target >= 0 {
         frames.write_from(calling.target, encoder.rax)
+    }
+}
+
+# ../../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func emit_a_primitive(calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive) {
+    var no_decimals = List<Integer>()
+    place_the_arguments(calling.arguments, no_decimals)
+    system.call_a_primitive(calling.primitive)
+    if calling.target >= 0 {
+        frames.write_from(calling.target, encoder.rax)
+    }
+}
+
+func place_the_arguments(arguments: List<Integer>, decimal_sizes: List<Integer>) {
+    var stacked = 4
+    while stacked < arguments.count {
+        var passed = arguments[stacked]
+        frames.read_into(encoder.rax, passed)
+        encoder.store_outgoing(stacked)
+        stacked = stacked + 1
+    }
+    var index = 0
+    while index < arguments.count and index < 4 {
+        var argument = arguments[index]
+        var register = routine_registers[index]
+        crash register.class == Integer
+        frames.read_into(register, argument)
+        var size = decimal_size_at(decimal_sizes, index)
+        if size > 0 {
+            encoder.decimal_register_from(index, register, size == 8)
+        }
+        index = index + 1
     }
 }
 
