@@ -80,6 +80,7 @@ There is one rule, and every form below follows it.
 | Written | When it is null |
 |---|---|
 | `if value { } else { }` | runs the `else`; inside the `{ }`, `value` is a `T` |
+| `if not value { } else { }` | runs the block; inside the `else`, `value` is a `T` |
 | `fallback value` | the function answers "nothing" (below); after it, `value` is a `T` for the rest of the block |
 | `if not value { return ... }` | the block runs and leaves; after it, `value` is a `T` for the rest of the block |
 | `crash value` | the program halts; after it, `value` is a `T` |
@@ -92,6 +93,10 @@ so `if count` on an `Integer?` holding `0` skips its block, and `crash keys[inde
 `0.0`. Either way, a condition that passes narrows. To ask only whether a value is there, whatever it holds, write
 `value.class == T`: `crash keys[index].class == Double` passes on `0.0`, `if count.class == Integer` runs on `0`, and both narrow
 the same way. `fallback flag` and `crash flag` on a `Boolean?` pass only when the flag is there and `true`.
+
+After an `if`, with or without its `else`, a value is what every way that reaches the next line proved it to be, a
+way that returns or halts left out: `if name.class == Null { name = "none" }` leaves `name` a `String`, and so does
+an assignment proven again inside the block ([proofs.md](proofs.md#a-proof-made-on-every-way-holds-after-the-if)).
 
 `fallback value and other_condition` narrows too, and `other_condition` already sees the narrowed type. Each side of
 an `and` narrows on its own, for `fallback`, `crash` and `if` alike, since each is known true when the whole is:
@@ -250,7 +255,14 @@ a write to the narrowed path itself included, and in a loop no next pass reads i
 still undoes the proof. A call in a condition counts too: `if rack.item and clear(rack)` proves nothing about
 `rack.item` when `clear` may write it, while `if clear(rack) and rack.item` does. So does a call earlier in the
 same statement: `var sum = clear_count(rack) + rack.item.number` reads `rack.item` after the call, and is refused.
-A write or a call in a `then` never reaches its `else`, so the `else` keeps what was proven before the `if`.
+A write or a call in a `then` never reaches its `else`, so the `else` keeps what was proven before the `if`, and it
+starts with the opposite of the condition: past `if not one or not one.animal { } else {`, both `one` and `one.animal`
+are there. The `else` of an `and` starts with nothing new, since either side may be the false one.
+
+A check of a path checks every link before it, so `if is_open and node.next.next {` proves `node.next` as well, and
+`if not node.next.next { } else {` does in its `else`. `node.next.next.class == Node` says the same. Where the path is not there,
+any link may be the missing one, so nothing is proven: not in the `else` of `if node.next.next`, not inside
+`if not node.next.next {`, and on neither side of an `or`.
 
 Proving it again is a check like any other: `fallback`, `crash` or `if` on the same path after that line tests the value at run time and narrows it again. With nothing that undoes the proof between, the same check is a repeat, and the compiler removes it.
 
@@ -1280,6 +1292,21 @@ says so: it names the line of the brace it was written for, says it is an error 
 program, and keeps the rule's own words in parentheses, since no line the program could add would prove what the
 compiler's code reads.
 
+### A report leaves out what only a development build calls
+
+A development build may differ from a release build in speed, never in what it says, so a report never lists a
+function that only `--hot-reload` or `--repl` adds: the ones that pass a written attribute on to the pieces that read
+it, keep a tag's object for the next reload, or answer a reload. The part of a constructor that such a build keeps
+apart, to run it again when the tags change, is named as the constructor it was written in, at its own line. Both
+builds write this for a tag whose constructor crashes:
+
+```
+spite: the program stopped at a_crash_making_a_tag_in_a_development_build_names_its_place/box.spite:5 in ACrashMakingATagInADevelopmentBuildNamesItsPlace.Box.Box, site da737e48 (size=0)
+spite.frame	a_crash_making_a_tag_in_a_development_build_names_its_place/box.spite:5	ACrashMakingATagInADevelopmentBuildNamesItsPlace.Box	Box
+spite.frame	a_crash_making_a_tag_in_a_development_build_names_its_place/slot.spite:5	ACrashMakingATagInADevelopmentBuildNamesItsPlace.Slot	Slot
+spite.frame	a_crash_making_a_tag_in_a_development_build_names_its_place/a_crash_making_a_tag_in_a_development_build_names_its_place.spite:4	ACrashMakingATagInADevelopmentBuildNamesItsPlace	ACrashMakingATagInADevelopmentBuildNamesItsPlace
+```
+
 ### A crash names the same file on every machine
 
 The `<path>` of a crash line, of a `spite.fallback` and `spite.frame` line, of a native fault and of the `.crashes` map
@@ -1357,6 +1384,17 @@ is damaged, a machine that is out of memory and a stack that is full all give th
 the report itself faults, because what it reads is damaged too, what it has written so far is printed and the program
 ends.
 
+### Every thread keeps room for the report
+
+A recursion that never ends uses up its thread's stack, and the report is written on what is left of it. So each thread
+sets 64 KB aside for it before it runs any of the program's code: the first thread at the start, a thread the program
+makes for its own work when it starts, and a thread a foreign library made each time it calls the program back. An
+overflow is reported on any of them, in every build.
+
+A thread has 64 MiB of stack, and 1 GiB in a development build, whose frames are bigger because every value has a
+place of its own there: a recursion that a release build finishes finishes in a development build too. Only the part a
+thread has used takes memory.
+
 ### A fault a foreign library catches itself
 
 Some C libraries fault on purpose and catch it: a graphics driver probes memory inside a `__try`/`__except`, or
@@ -1365,8 +1403,8 @@ call and outside the program's own code, goes to the library's handlers first; t
 none of them takes it, with the same `spite.fault` line. A fault in the program's own code, a fault on a
 thread that is in no foreign call, and a corrupted heap are reported at once, as before, whatever a library has registered.
 An exception that would unwind the stack through Spite functions (a C++ `throw` or a `longjmp` crossing a callback)
-is reported too, since unwinding would skip what those functions still owe. A
-`--hot-reload` build reports every fault at once.
+is reported too, since unwinding would skip what those functions still owe. A development build does the same, also
+when the foreign call is made by code a reload swapped in.
 
 ### A C++ exception through a Spite frame
 

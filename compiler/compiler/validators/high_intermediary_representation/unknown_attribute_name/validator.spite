@@ -2,10 +2,17 @@ func check(
     context: HighIntermediaryRepresentation.Building.Context,
     model: Model.ClassModel,
     name: String,
+    holds_its_values_itself: Boolean,
 ): Validators.Answer {
-    fallback not model.attribute_named(name)
     var shown = model.shown
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    if holds_its_values_itself {
+        return rules.mistake(
+            context,
+            "'{shown}' describes no attributes, since the compiler stores its values itself, so '{shown}.attributes[\"{name}\"]' names nothing: use its functions",
+        )
+    }
+    fallback not model.attribute_named(name)
     return rules.mistake(
         context,
         "'{shown}' declares no attribute '{name}', so '{shown}.attributes[\"{name}\"]' names nothing: name one of the attributes it declares",

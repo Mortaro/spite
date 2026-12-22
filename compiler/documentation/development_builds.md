@@ -221,8 +221,13 @@ with `--writes-the-start`, its error stream into `<name>.development_start_said`
    refused it. A fix that never settles ends after the same restarts as any compile's
    (`tests/a_start_runs_the_fixed_file`).
 2. It writes the executable with every other function's body left to its first call and the functions and crash
-   maps, writes the port file (it already listens) and writes `<name>.development_start`, so the program starts at
-   once (D4662).
+   maps, and what the run's settings ask a compile to write, as a `--build` writes it (`--high-ir`, `--low-ir`,
+   `--optimization-report`, `--final-classes` with `--desugar`). The run hands the start every setting it was given
+   by one walk over `Environment`'s settings, leaving out only the few the start is told otherwise (`--build`,
+   `--executable-path`, `--reload-at`, `--compile-server`, `--writes-the-start`), so a setting added later reaches
+   it too; the reloads after it leave the outputs out. It writes the port file (it already listens) and writes
+   `<name>.development_start` holding its port, so the program starts at once (D4662;
+   `tests/a_run_writes_what_its_flags_ask`).
 3. The run prints what the server said and runs the executable attached, as before. Meanwhile the server digests
    every lowered function, on every thread (each digest is the function's own), and writes `<name>.reload_host`
    and the kept build, with each source's digest taken from the bytes the build read (`SymbolTable.read_digests`),
@@ -404,7 +409,7 @@ The cases that are genuinely hard:
 - **The compile server** stops holding a whole program in memory. It holds summaries and the session's index
   (function key to entry). It loads bodies from the cache when it needs them. So a rested server and a fresh one
   answer the same, and #855 (a rested server forgot the typed functions) cannot happen.
-- The quick path's checks (`QuickReload.skeleton_of`, `keeps_the_program_facts`, `changed_once_built`) become the
+- The quick path's checks (`ClassSkeletons.skeleton_of`, `QuickReload.keeps_the_program_facts`, `changed_once_built`) become the
   cache's own comparisons: interface digests, recorded answers, typed-body digests. The quick and full paths can
   no longer disagree (#827: a reordered enum changes the interface digest, so it is never quick).
 
@@ -634,9 +639,10 @@ two named a crash report's hidden locals from a count the whole program shared, 
 another identity when built a second time. The hidden locals are now numbered by each function from 1
 (architecture.md, "A refusal names what the program wrote"). The four sites were the body's own tree: a `crash`,
 `if` or `fallback` on a path through a `T?` is built with each link tested first (`crash found.statement` as
-`crash found and found.statement`, `operators.spite`: `with_its_links`), and that linked condition was left in the
-tree, so a second build hashed the linked text. The linked condition is marked (`joins_the_links`), and each build
-of such a statement starts from what was written (`written_form`), as the first did (D4892). The same holds for a
+`crash found and found.statement`, `condition_links.spite`: `with_its_links`), and that linked condition was left in the
+tree, so a second build hashed the linked text. A linked condition keeps what was written (`written`), and each build
+of such a statement starts from what was written (`written_form`), as the first did (D4892), and a fix saves it
+(`Fixes.text_to_save`). The same holds for a
 late asker, which a normal build already builds twice. So what a typed-body entry still needs is mostly the
 record of what its body read (its needs and the answers, the second and third groups), not a new order of work.
 

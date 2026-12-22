@@ -6,6 +6,8 @@ var waits: HighIntermediaryRepresentation.Waits? = null
 var assignments: HighIntermediaryRepresentation.Assignments? = null
 var trimmed_keys = List<String>()
 var counts_like_the_running = false
+var kept_foreign_sites = List<String>()
+var kept_foreign_site_numbers = List<Long>()
 var counts_in_states_like_the_running = false
 var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var fresh_by_constructor = Dictionary<String, List<String>>()
@@ -70,6 +72,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     taken = high.taken_parameters
     fresh_by_constructor = high.fresh_by_constructor
     program.thread_counted_classes = high.thread_counted_classes
+    forget_a_counted_class()
     program.lone_atomic_attributes = high.lone_atomic_attributes
     program.steady_singleton_attributes = high.steady_singleton_attributes
     program.split_parameter_keys = high.split_parameter_keys
@@ -109,7 +112,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     }
     if counts_each_allocation() {
         program.counts_memory = true
-        program.header = LowIntermediaryRepresentation.CountedHeader()
+        program.header = LowIntermediaryRepresentation.CountedHeader(program.settings.watches_the_counts)
         program.allocation_count_label = zeroed_count()
         program.name_state(program.allocation_count_label, "memory.allocations")
         program.free_count_label = zeroed_count()
@@ -174,6 +177,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     var freeing = Freeing(high, layout, program, singleton_slots)
     freeing.lower_the_release()
     if program.reports_faults {
+        keep_the_running_sites()
         lower_the_fault_handler()
         lower_the_site_texts()
     }
@@ -191,6 +195,13 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     }
     var alone_counts = AloneCounts(program)
     alone_counts.settle()
+    if program.settings.watches_the_counts {
+        var watcher_state = FunctionLoweringState()
+        watcher_state.start_from(layout, program, singleton_slots)
+        var watcher = FunctionLowering(watcher_state)
+        var watching = CountWatching(watcher)
+        watching.watch_every_count()
+    }
     var brackets = WaitBrackets(program)
     brackets.bracket_every_wait()
     return program
@@ -305,11 +316,12 @@ func write_the_work() {
 
 # ../../../../documentation/repl.md#the-wire-protocol
 func reads_the_live_memory(): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
         var key = built.function.key()
-        if key == "Program.live_allocations" or key == "Program.live_bytes" {
+        if key == "Program.{library_members.program_live_allocations}" or key == "Program.{library_members.program_live_bytes}" {
             return true
         }
         index = index + 1
@@ -317,9 +329,25 @@ func reads_the_live_memory(): Boolean {
     return false
 }
 
+# ../../../documentation/architecture.md#a-test-build-watches-every-count
+func forget_a_counted_class() {
+    var forgotten = program.settings.forgotten_class
+    fallback not forgotten.is_empty
+    var kept = List<String>()
+    var index = 0
+    while index < high.thread_counted_classes.count {
+        var key = high.thread_counted_classes[index]
+        if key != forgotten {
+            kept.append(key)
+        }
+        index = index + 1
+    }
+    program.thread_counted_classes = kept
+}
+
 # ../../../documentation/optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
 func counts_each_allocation(): Boolean {
-    if program.settings.checks_the_memory or counts_like_the_running {
+    if program.settings.checks_the_memory or counts_like_the_running or program.settings.watches_the_counts {
         return true
     }
     return additions.counts_each_allocation(this)
@@ -735,7 +763,7 @@ func lower_the_start() {
         check_the_settings(lowering, high.settings_check)
     }
     var entry_key = high.model.entry
-    var object = lowering_values.make_object(entry_key)
+    var object = made_entry(lowering_values, entry_key)
     additions.start_the_reload_point(this, lowering, object)
     var code = lowering.constant(0)
     if high.entry {
@@ -929,29 +957,8 @@ func listen_for_faults(lowering: FunctionLowering) {
         0,
     )
     lowering.emit(filtered)
-    var room = Buffer()
-    room.append(0)
-    room.append(0)
-    room.append(1)
-    room.append(0)
-    room.append(0)
-    room.append(0)
-    room.append(0)
-    room.append(0)
-    var label = lowering.state.data_label(room)
-    var guarantee = lowering.new_register()
-    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(guarantee, label)
-    lowering.emit(addressed)
-    var guaranteeing = List<Integer>()
-    guaranteeing.append(guarantee)
-    var guaranteed = LowIntermediaryRepresentation.Instructions.ImportCall(
-        -1,
-        "SetThreadStackGuarantee",
-        guaranteeing,
-        "",
-        0,
-    )
-    lowering.emit(guaranteed)
+    var guarding = MachineWriting(lowering)
+    guarding.keep_room_for_a_report()
 }
 
 # ../../../../documentation/failure.md#a-fault-a-foreign-library-catches-itself
@@ -1056,7 +1063,7 @@ func lower_the_vectored_handler() {
     handling.switch_to(passing)
     answer(handling, _continue_searching)
     handling.switch_to(watching)
-    if not program.settings.passes_foreign_faults or program.foreign_sites.is_empty {
+    if program.foreign_sites.is_empty and not program.settings.runs_swapped_code {
         handling.jump_to(reporting)
     } else {
         pass_what_a_foreign_call_raised(handling, record, code, reporting, passing)
@@ -1097,11 +1104,15 @@ func pass_what_a_foreign_call_raised(
     var own_start = handling.new_register()
     var asked = LowIntermediaryRepresentation.Instructions.ImportCall(own_start, "GetModuleHandleA", asking, "", 0)
     handling.emit(asked)
+    var elsewhere = passing
+    if program.settings.runs_swapped_code {
+        elsewhere = handling.new_block()
+    }
     var below = handling.new_register()
     var compared_start = LowIntermediaryRepresentation.Instructions.Compare(below, 'less', address, own_start, false)
     handling.emit(compared_start)
     var checking_the_end = handling.new_block()
-    var tested_start = LowIntermediaryRepresentation.Instructions.Branch(below, passing, checking_the_end)
+    var tested_start = LowIntermediaryRepresentation.Instructions.Branch(below, elsewhere, checking_the_end)
     handling.emit(tested_start)
     handling.switch_to(checking_the_end)
     var own_end = handling.new_register()
@@ -1110,8 +1121,14 @@ func pass_what_a_foreign_call_raised(
     var inside = handling.new_register()
     var compared_end = LowIntermediaryRepresentation.Instructions.Compare(inside, 'less', address, own_end, false)
     handling.emit(compared_end)
-    var tested_end = LowIntermediaryRepresentation.Instructions.Branch(inside, reporting, passing)
+    var tested_end = LowIntermediaryRepresentation.Instructions.Branch(inside, reporting, elsewhere)
     handling.emit(tested_end)
+    fallback program.settings.runs_swapped_code
+    handling.switch_to(elsewhere)
+    var walking = FaultReportWriting(handling)
+    var swapped = walking.is_swapped_in(address)
+    var tested_swap = LowIntermediaryRepresentation.Instructions.Branch(swapped, reporting, passing)
+    handling.emit(tested_swap)
 }
 
 # ../../../../documentation/failure.md#a-fault-a-foreign-library-catches-itself
@@ -1180,6 +1197,21 @@ func lower_the_unhandled_fault() {
     var context = loaded_at(handling, pointers, 8)
     report_the_fault(handling, record, context)
     program.lowered_functions.append(handling.state.function)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func keep_the_running_sites() {
+    var index = 0
+    while index < kept_foreign_sites.count {
+        var kept = kept_foreign_sites[index]
+        var number = kept_foreign_site_numbers[index]
+        crash number.class == Long
+        if not program.foreign_site_numbers.contains(number) {
+            program.foreign_sites.append(kept)
+            program.foreign_site_numbers.append(number)
+        }
+        index = index + 1
+    }
 }
 
 func lower_the_site_texts() {
@@ -1258,6 +1290,14 @@ func check_the_settings(lowering: FunctionLowering, check: Model.FunctionModel) 
     lowering.emit(called)
 }
 
+# ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
+func made_entry(lowering_values: Values, entry_key: String): Integer {
+    if high.entry {
+        return lowering_values.make_object_with(entry_key, "")
+    }
+    return lowering_values.make_object(entry_key)
+}
+
 func call_the_entry(lowering: FunctionLowering, object: Integer, entry: Model.FunctionModel): Integer {
     var arguments = List<Integer>()
     arguments.append(object)
@@ -1302,6 +1342,7 @@ func note_the_program_thread(lowering: FunctionLowering) {
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func frees_cycles_at_the_end(): Boolean {
+    var language_names = Model.LanguageNames()
     if program.header.frees_every_cycle_at_the_end() or program.settings.frees_every_cycle_at_the_end {
         return true
     }
@@ -1311,7 +1352,7 @@ func frees_cycles_at_the_end(): Boolean {
         var key = keys[index]
         var class_model = layout.program.class_named(key)
         if class_model {
-            var dropping = class_model.function_named("drop")
+            var dropping = class_model.function_named(language_names.drop_name)
             if dropping {
                 return true
             }

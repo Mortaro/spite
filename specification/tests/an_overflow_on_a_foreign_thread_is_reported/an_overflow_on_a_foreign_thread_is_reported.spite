@@ -1,0 +1,51 @@
+var console = Console()
+var walker = Walker()
+
+var kernel = DynamicLibrary()
+var walking = ForeignCallback(walker.run, 'no_context')
+
+var _for_ever = -1
+
+func AnOverflowOnAForeignThreadIsReported() {
+    var kernel_opened = kernel.load_file("kernel32.dll")
+    crash kernel_opened
+    kernel.declarations["CreateThread"] = DynamicLibrary.FunctionDeclaration(
+        "CreateThread",
+        [
+            DynamicLibrary.Argument("attributes", Long)
+            DynamicLibrary.Argument("stack_size", Long)
+            DynamicLibrary.Argument("start", Long)
+            DynamicLibrary.Argument("parameter", Long)
+            DynamicLibrary.Argument("flags", Integer)
+            DynamicLibrary.Argument("identity", Long)
+        ],
+        Long,
+    )
+    kernel.declarations["WaitForSingleObject"] = DynamicLibrary.FunctionDeclaration(
+        "WaitForSingleObject",
+        [DynamicLibrary.Argument("thread", Long), DynamicLibrary.Argument("milliseconds", Integer)],
+        Integer,
+    )
+    var thread = started(walking.address)
+    crash thread != 0
+    var waited = wait_for(thread)
+    console.print(waited, walker.total)
+}
+
+func started(callback: Long): Long {
+    var call = DynamicLibrary.Call(kernel.declarations["CreateThread"])
+    call.arguments["attributes"] = 0
+    call.arguments["stack_size"] = 0
+    call.arguments["start"] = callback
+    call.arguments["parameter"] = 0
+    call.arguments["flags"] = 0
+    call.arguments["identity"] = 0
+    return call.call()
+}
+
+func wait_for(thread: Long): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["WaitForSingleObject"])
+    call.arguments["thread"] = thread
+    call.arguments["milliseconds"] = _for_ever
+    return call.call()
+}

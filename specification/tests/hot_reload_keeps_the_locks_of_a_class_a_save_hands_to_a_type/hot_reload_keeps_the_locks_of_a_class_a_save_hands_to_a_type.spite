@@ -1,0 +1,65 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var choir = Choir()
+var horses = List<Horse>()
+var drops = 0
+
+var _most_waits = 1200
+var _songs = 400000
+var _rounds = 3
+
+# ../../../compiler/documentation/hot_reload.md#a-build-that-swaps-code-counts-with-a-lock
+func HotReloadKeepsTheLocksOfAClassASaveHandsToAType() {
+    var cat = Cat()
+    choir.speakers.append(cat)
+    var horse = Horse()
+    horses.append(horse)
+    var ten_milliseconds = Duration(10, 'milliseconds')
+    write_over("choir.spite", "choir_changed.txt")
+    var waited = 0
+    while not choir.take(horse) and waited < _most_waits {
+        program.sleep(ten_milliseconds)
+        waited = waited + 1
+    }
+    var held = choir.speakers.count
+    console.print("speakers:", held)
+    var round = 0
+    while round < _rounds {
+        choir.sing()
+        var legs = count_the_legs()
+        while choir.busy {
+            program.sleep(ten_milliseconds)
+        }
+        round = round + 1
+        console.print("round", round, legs, choir.sum)
+    }
+    console.print("name:", horse.name)
+}
+
+func count_the_legs(): Integer {
+    var legs = 0
+    var index = 0
+    while index < _songs {
+        var again = horses[0]
+        crash again
+        horses.append(again)
+        crash horses.remove_last()
+        legs = legs + again.speak()
+        index = index + 1
+    }
+    return legs
+}
+
+func write_over(target: String, source: String) {
+    var changed_path: Path? = "{build.program}/{source}"
+    crash changed_path
+    var changed = File(changed_path)
+    var text = changed.read_as_string()
+    crash text
+    var file_path: Path? = "{build.program}/{target}"
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

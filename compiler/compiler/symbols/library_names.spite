@@ -1,54 +1,102 @@
-var waits = [
-    "Tcp.Server._accept_handle"
-    "Tcp.Server._first_readable"
-    "Tcp.Connection._connect_address"
-    "Tcp.Connection._receive_into"
-    "Udp.Server._receive_from"
-    "Console.read_line"
-    "File.lock"
-    "Cryptography.Argon2.hash"
-    "Cryptography.Argon2.verify"
-    "Cryptography.Argon2.derive"
-]
-var file_reads = ["File.read_as_string", "File.read_as_buffer", "File.read_buffer_at"]
-var file_writes = ["File.write_string", "File.append_string", "File.write_buffer", "File.append_buffer"]
-var sleep = "Program.sleep"
-var relied_on = {
-    "Program.sleep": "high_intermediary_representation/waits.spite, assignments.spite, building/facts.spite, building/frame/mentions.spite, building/frame/starts.spite, building/frame/accesses.spite and low_intermediary_representation/lowering/function_lowering.spite"
-    "List._buffer": "low_intermediary_representation/lowering/column_lists.spite and function_lowering.spite"
-    "List._length": "low_intermediary_representation/lowering/column_lists.spite, function_lowering.spite and intrinsics.spite"
-    "List._capacity": "low_intermediary_representation/lowering/column_lists.spite and high_intermediary_representation/building/room_forms.spite"
-    "List._each_range_member": "high_intermediary_representation/waits.spite"
-    "List.append": "high_optimization_passes/inline_items/pass.spite"
-    "List.get_count": "high_optimization_passes/inline_items/pass.spite and proofs/ranges/proof.spite"
-    "List.get_is_empty": "high_optimization_passes/inline_items/pass.spite"
-    "List.get_at": "high_optimization_passes/inline_items/pass.spite"
-    "List.sum_member": "high_optimization_passes/inline_items/pass.spite"
-    "List.count_member": "high_optimization_passes/inline_items/pass.spite"
-    "List.any_member": "high_optimization_passes/inline_items/pass.spite"
-    "List.all_member": "high_optimization_passes/inline_items/pass.spite"
-    "Dictionary.get_count": "proofs/ranges/proof.spite"
-    "String.get_length": "proofs/ranges/proof.spite"
-    "Integer.get_absolute": "proofs/ranges/proof.spite"
-    "Integer.minimum": "proofs/ranges/proof.spite"
-    "Integer.maximum": "proofs/ranges/proof.spite"
-    "Integer.clamp": "proofs/ranges/proof.spite"
-    "Integer.bits_and": "proofs/ranges/proof.spite"
-    "Integer.shifted_right": "proofs/ranges/proof.spite"
-    "Integer._shifted_right": "proofs/ranges/proof.spite"
-    "String._buffer": "high_intermediary_representation/layout.spite, low_intermediary_representation/lowering/text_joins.spite and function_lowering.spite"
-    "String._length": "high_intermediary_representation/layout.spite, low_intermediary_representation/lowering/text_joins.spite and function_lowering.spite"
-    "Buffer.reserved_bytes": "low_intermediary_representation/lowering/intrinsics.spite, text_joins.spite and high_intermediary_representation/building/room_forms.spite"
-    "Buffer.filled_bytes": "high_intermediary_representation/layout.spite, low_intermediary_representation/lowering/text_joins.spite and function_lowering.spite"
-    "TreeNode._tell_the_move": "high_intermediary_representation/untold_observers.spite and building/equality.spite"
-    "TreeNode._place_watchers": "high_intermediary_representation/untold_observers.spite"
-    "TreeNode._parent": "symbols/live_reach.spite and live_nodes.spite"
-    "TreeNode._children": "symbols/live_reach.spite"
-    "TreeNode._watch_changes": "symbols/live_watches.spite and live_holds.spite"
-    "TreeNode._unwatch_changes": "symbols/live_watches.spite and live_holds.spite"
-    "TreeNode._watched_count": "high_intermediary_representation/building/equality.spite"
+var waits = List<String>()
+var file_reads = List<String>()
+var file_writes = List<String>()
+var sleep = ""
+var relied_on = Dictionary<String, String>()
+
+func LibraryNames() {
+    var members = LibraryMembers()
+    waits = [
+        "Tcp.Server.{members.tcp_server_accept_handle}"
+        "Tcp.Server.{members.tcp_server_first_readable}"
+        "Tcp.Connection.{members.tcp_connection_connect_address}"
+        "Tcp.Connection.{members.tcp_connection_receive_into}"
+        "Udp.Server.{members.udp_server_receive_from}"
+        "Console.{members.console_read_line}"
+        "File.{members.file_lock}"
+        "Cryptography.Argon2.{members.argon2_hash}"
+        "Cryptography.Argon2.{members.argon2_verify}"
+        "Cryptography.Argon2.{members.argon2_derive}"
+    ]
+    file_reads = [
+        "File.{members.file_read_as_string}"
+        "File.{members.file_read_as_buffer}"
+        "File.{members.file_read_buffer_at}"
+    ]
+    file_writes = [
+        "File.{members.file_write_string}"
+        "File.{members.file_append_string}"
+        "File.{members.file_write_buffer}"
+        "File.{members.file_append_buffer}"
+    ]
+    sleep = "Program.{members.program_sleep}"
+    relied_on_by_name(members)
 }
-var waiting_lists = "high_intermediary_representation/waits.spite, assignments.spite and building/facts.spite"
+
+# ../../documentation/architecture.md#the-librarys-members-are-named-by-reflection
+func relied_on_by_name(members: LibraryMembers) {
+    var lowered_lists = "low_intermediary_representation/lowering/column_lists.spite and function_lowering.spite"
+    var lowered_texts = "high_intermediary_representation/layout.spite, low_intermediary_representation/lowering/text_joins.spite and function_lowering.spite"
+    var inlined = "high_optimization_passes/inline_items/pass.spite"
+    relied_on["List.{members.buffer}"] = lowered_lists
+    relied_on["List.{members.length}"] = "low_intermediary_representation/lowering/column_lists.spite, function_lowering.spite and intrinsics.spite"
+    relied_on["List.{members.list_capacity}"] = "low_intermediary_representation/lowering/column_lists.spite and high_intermediary_representation/building/room_forms.spite"
+    relied_on["List._each_range_member"] = "high_intermediary_representation/waits.spite"
+    relied_on["List.sum_member"] = inlined
+    relied_on["List.count_member"] = inlined
+    relied_on["List.any_member"] = inlined
+    relied_on["List.all_member"] = inlined
+    relied_on["String.{members.buffer}"] = lowered_texts
+    relied_on["String.{members.length}"] = lowered_texts
+    var held = "the compiler's copies and frees of a Dictionary"
+    relied_on["Dictionary.{members.dictionary_keys}"] = held
+    relied_on["Dictionary.{members.dictionary_held_values}"] = held
+    relied_on["Dictionary.{members.dictionary_slots}"] = held
+    relied_on["Dictionary.{members.dictionary_slot_count}"] = held
+    relied_on["Spite.Function.{members.function_called}"] = "high_intermediary_representation/building/wrappers.spite"
+    relied_on["Spite.Function.{members.function_not_made}"] = "high_optimization_passes/replaced_defaults/pass.spite"
+    relied_on["Spite.Fault.{members.fault_report}"] = "high_intermediary_representation/builder.spite"
+    relied_on["Spite.Fault.{members.fault_frames}"] = "high_intermediary_representation/builder.spite and building/values.spite"
+    relied_on["Spite.Asserts.{members.asserts_report}"] = "high_intermediary_representation/building/reports.spite"
+    relied_on["Spite.Asserts.{members.asserts_failed}"] = "high_optimization_passes/fixpoint_worklists/pass.spite"
+    relied_on["Spite.Settings.{members.settings_check}"] = "high_intermediary_representation/builder.spite"
+    var lowered = "low_intermediary_representation/lowering/intrinsics.spite"
+    relied_on["Spite.Fault.{members.fault_report_room}"] = lowered
+    relied_on["Spite.Fault.{members.fault_image_start}"] = lowered
+    relied_on["Spite.Fault.{members.fault_write_byte}"] = lowered
+    relied_on["Spite.Fault.{members.fault_write_long}"] = lowered
+    relied_on["Spite.Fault.{members.fault_write_the_errors}"] = lowered
+    relied_on["Spite.Fault.{members.fault_find_the_module}"] = lowered
+    relied_on["Spite.Fault.{members.fault_mapped_file}"] = lowered
+    relied_on["Spite.Fault.{members.fault_module_path}"] = lowered
+    relied_on["Spite.Fault.{members.fault_foreign_site}"] = lowered
+    relied_on["Spite.Fault.{members.fault_foreign_library}"] = lowered
+    relied_on["Spite.Fault.{members.fault_foreign_site_text}"] = lowered
+    relied_on["Spite.Fault.{members.fault_place_table}"] = lowered
+    relied_on["Spite.Fault.{members.fault_call_table}"] = lowered
+    relied_on["Spite.Fault.{members.fault_callers}"] = lowered
+    relied_on["Spite.Fault.{members.fault_read_long}"] = lowered
+    relied_on["Spite.Fault.{members.fault_read_byte}"] = lowered
+    relied_on["Spite.Fault.{members.fault_crash_gate}"] = lowered
+    relied_on["Spite.Settings.{members.settings_command_line_address}"] = lowered
+    var conversions = "high_intermediary_representation/building/default_conversions.spite"
+    relied_on["BinaryWriter.{members.binary_writer_write}"] = conversions
+    relied_on["BinaryReader.{members.binary_reader_read}"] = conversions
+    var copies = "high_intermediary_representation/building/copying.spite"
+    relied_on["Spite.CopyTable.{members.copy_table_copy_at}"] = copies
+    relied_on["Spite.CopyTable.{members.copy_table_remember}"] = copies
+    relied_on["Spite.CopyTable.{members.copy_table_later}"] = copies
+    relied_on["Spite.CopyTable.{members.copy_table_settle}"] = copies
+    var unheard = "high_intermediary_representation/untold_observers.spite"
+    relied_on["TreeNode._tell_the_move"] = "{unheard} and building/equality.spite"
+    relied_on["TreeNode._place_watchers"] = unheard
+    relied_on["TreeNode._watched_count"] = "high_intermediary_representation/building/equality.spite"
+    relied_on["TreeNode._parent"] = "symbols/live_reach.spite and live_nodes.spite"
+    relied_on["TreeNode._children"] = "symbols/live_reach.spite"
+    var listening = "symbols/live_watches.spite and live_holds.spite"
+    relied_on["TreeNode._watch_changes"] = listening
+    relied_on["TreeNode._unwatch_changes"] = listening
+}
 
 func all_waits(): List<String> {
     var every = waits.copy()

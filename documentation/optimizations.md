@@ -442,8 +442,8 @@ compiler runs work on another thread, or that makes a `ForeignCallback`, which C
 even then only for the classes another thread can count. The compiler finds every class whose objects code on another
 thread can name, hold or reach ([no other thread counts a class](proofs.md#no-other-thread-counts-a-class)), and every
 count of any other class stays plain, in the whole program. A count whose class is not known while compiling (a union, a shape, a
-function value) stays atomic in a program with threads, and a program that makes a `ForeignCallback` counts every
-class atomically.
+function value) stays atomic in a program with threads, and so does every class the function of a
+`ForeignCallback` can count, a window's own callback included; the program's other classes stay plain.
 
 A loop over a list's positions that runs in bands counts plainly the classes only its passes make: a `Worker` and
 the scratch lists each pass makes and drops are seen by no other band, so they never need a locked count, while
@@ -649,18 +649,19 @@ declared attribute, because it lists the declaration, not the slots.
 ### `String`'s words cost a text nothing
 
 `String`'s irregular and uncountable words are attributes a program changes by reopening `String`. Every text is a
-`String`, so the compiler never stores them in a text: one that is read is rebuilt wherever it is read. A text is 32
+`String`, so the compiler never stores them in a text: one that is read is rebuilt wherever it is read. A text is 24
 bytes whether the program inflects words or not. A program that writes one of them, or whose reopened default is more
 than literals, is refused, because every text would then carry the tables and making the tables makes texts.
 
 ### Short text lives inside the `String`
 
 A text is a `String`, a `Buffer` and the bytes. Every text is one allocation: the three sit together in one block. A
-written text, a join and a first append get room for 47 bytes or for the whole text if that is longer, so a short
-text never needs a block of its own for its bytes. When the bytes outgrow the room they move to storage of their own,
-and the room inside is not used again. Freeing the `String` frees the block.
+text whose length is known where it is made (a written text, a join, a slice, a text read out of a `Buffer`) gets the
+room its bytes need, rounded up to 8 bytes; a text built piece by piece starts with room for 47 bytes. When the bytes
+outgrow the room they move to storage of their own, and the room inside is not used again. Freeing the `String` frees
+the block.
 
-A text whose bytes fit that room (47 bytes) and that never leaves the function making it (it is read, compared,
+A text of at most 47 bytes that never leaves the function making it (it is read, compared,
 looked up or handed to calls that keep nothing of it, never stored, answered or handed out) is not allocated at all:
 its block is room in the function's frame, so `"id{digit}"` made in a loop and only measured costs nothing. A join
 whose length is known only when it runs takes the frame's room when it fits and the heap when it does not.
@@ -887,7 +888,8 @@ anywhere (`each`, `join`, `list[index] =`, `insert`, `remove_last`, handing it t
 another list, a thread reaching it) keeps it a plain list, which answers the same, only slower.
 
 What you can notice is time: a million `remove_first` calls take what ten queues of a hundred thousand take, where
-the plain list took minutes.
+the plain list took minutes. A development build proves nothing about the whole program, so there every list takes from
+its front this way, whatever else is done with it.
 
 ### A list used as a priority queue is kept as a heap
 
@@ -1714,7 +1716,9 @@ positions](#a-loop-over-a-lists-positions-runs-in-bands): each call of the funct
 writes the walk out as that loop (the list and the function's owner read once, then a direct call per element);
 a `map` makes its answer list first, filled to the walk's count with the first element's answer, and each later
 call writes its answer into its own slot, so the list comes out in the elements' order. When the proof fails, or the
-function is a value kept in a `var`, the walk runs in order as written.
+function is a value kept in a `var`, the walk runs in order as written. The compiler knows a map by its loop, not
+its name: a function a reopening of `List` writes as the same loop (a new list, a walk over the positions that
+appends the given function's answer, the list returned) runs in bands the same way.
 
 **What a program can observe:** the time, and the same output and the same list. As in any band, a crash reports
 its band's frames, and of two calls that would crash either may be the one reported. Not in `--hot-reload`, `--repl`
@@ -1850,9 +1854,11 @@ func keep_the_chosen(): Integer {
 ```
 
 When a singleton takes its lock, `keep_the_chosen` holds it for its whole call, and its loop still runs in bands:
-the bands work for the call that holds the lock, so they read `names` and `chooser` without taking it again, and
+the bands work for the call that holds the lock, so they read `names` and `chooser` (numbers, texts, lists and
+objects alike, themselves or in the functions they call on them) without taking it again, and
 every other thread waits for the call as before. When a band would take a lock that may be held while the loop
-runs, such as by calling another function of the same singleton, or when a pass changes the singleton, the loop runs
+runs, such as by calling another function of the same singleton or, in another class, by reading an attribute that
+changes, or when a pass changes the singleton, the loop runs
 in order on the thread that started it: a band on another thread could wait for a lock that thread holds. A lock may
 be held while the loop runs when some function that takes it reaches the loop, through any calls, other locks'
 functions and callbacks included. A lock none of whose functions reaches the loop, such as the one a failing

@@ -7,9 +7,7 @@ var library = Mapping.LibraryFile()
 var told_classes = ["List<", "Dictionary<", "Observer<"]
 var handed_names = List<String>()
 var stored_held: List<String>? = null
-var is_listing_known = false
-var lists_no_attributes = false
-var bare_listers = List<String>()
+var listings = ListedClasses()
 var templates = AttributeTemplates()
 var is_indexed = false
 var named_expressions = Dictionary<String, List<Integer>>()
@@ -53,7 +51,6 @@ func learn(program: ProgramModel) {
     }
     fallback not candidates.is_empty
     var walk = walked(program)
-    fallback lists_no_attributes_at_run_time(walk)
     index = 0
     while index < candidates.count {
         var attribute = candidates[index]
@@ -90,9 +87,6 @@ func learned_stored(program: ProgramModel): List<String> {
         return held
     }
     var walk = walked(program)
-    if not lists_no_attributes_at_run_time(walk) {
-        return held
-    }
     index = 0
     while index < stored.count {
         var attribute = stored[index]
@@ -110,7 +104,7 @@ func is_set_only_while_made(program: ProgramModel, attribute: AttributeModel): B
     var owner = program.class_named(attribute.owner)
     fallback owner and not library.holds(owner.file.path)
     var walk = walked(program)
-    fallback lists_no_attributes_at_run_time(walk) and not is_read_without_its_name(walk, attribute, false)
+    fallback not is_read_without_its_name(walk, attribute, false)
     var places = statements_naming(walk, attribute.name)
     var place = 0
     while place < places.count {
@@ -134,11 +128,12 @@ func walked(program: ProgramModel): AbstractSyntaxTree.Walk {
     while index < program.order.count {
         var model = program.order[index]
         var first = walk.expressions.count
+        var first_statement = walk.statements.count
         var is_the_librarys = library.holds(model.file.path)
         templates.note_the_templates_of(model, is_the_librarys)
         if not is_the_librarys {
             walk_the_class(walk, model)
-            note_a_bare_listing(model, walk, first)
+            listings.note_the_listings(program, model, walk, first, first_statement)
             note_the_handed_names(program, model, walk, first)
         }
         index = index + 1
@@ -214,7 +209,7 @@ func add_the_candidates_of(
 
 # ../../documentation/proofs.md#a-function-value-its-owner-stores-in-itself-holds-it-back
 func walk_the_class(walk: AbstractSyntaxTree.Walk, model: ClassModel) {
-    var written = Symbols.WrittenMembers()
+    var written = Symbols.Written.Members()
     var index = 0
     while index < model.declared_functions.count {
         var function = model.declared_functions[index]
@@ -262,89 +257,15 @@ func add_an_owner(owner: String) {
     owners.append(owner)
 }
 
-# ../../documentation/proofs.md#a-function-value-bound-to-its-own-owner-holds-it-back
-func lists_no_attributes_at_run_time(walk: AbstractSyntaxTree.Walk): Boolean {
-    if not is_listing_known {
-        lists_no_attributes = counts_no_listing(walk)
-        is_listing_known = true
-    }
-    return lists_no_attributes
-}
-
-func counts_no_listing(walk: AbstractSyntaxTree.Walk): Boolean {
-    var listed = 0
-    var indexed = 0
-    var index = 0
-    while index < walk.expressions.count {
-        var found = walk.expressions[index]
-        crash found.expression
-        var expression = found.expression
-        if is_a_listing(expression) {
-            listed = listed + 1
-        }
-        if is_indexed_by_a_declaration(expression) {
-            indexed = indexed + 1
-        }
-        index = index + 1
-    }
-    return listed == indexed
-}
-
-func is_a_listing(expression: Compiler.Expression): Boolean {
-    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    return expression.name == "attributes"
-}
-
-func is_indexed_by_a_declaration(expression: Compiler.Expression): Boolean {
-    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
-    fallback expression.target and expression.index
-    fallback expression.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    fallback expression.target.name == "attributes"
-    return expression.index.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-}
-
-# ../../documentation/proofs.md#an-attribute-read-without-its-name
-func note_a_bare_listing(model: ClassModel, walk: AbstractSyntaxTree.Walk, first: Integer) {
-    var listed = 0
-    var index = first
-    while index < walk.expressions.count {
-        var found = walk.expressions[index]
-        crash found.expression
-        var expression = found.expression
-        if names_the_own_attributes(expression) {
-            listed = listed + 1
-        }
-        if expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-            var is_by_a_name = expression.index.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-            if is_by_a_name and names_the_own_attributes(expression.target) {
-                listed = listed - 1
-            }
-        }
-        index = index + 1
-    }
-    if listed > 0 {
-        bare_listers.append(model.key)
-    }
-}
-
-func names_the_own_attributes(expression: Compiler.Expression?): Boolean {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return expression.name == "attributes"
-    }
-    return false
-}
-
-# ../../documentation/proofs.md#an-attribute-read-without-its-name
+# ../../documentation/proofs.md#a-listing-of-attributes-reads-only-the-class-it-lists
 func is_read_without_its_name(
     walk: AbstractSyntaxTree.Walk,
     attribute: AttributeModel,
     counts_reads: Boolean,
 ): Boolean {
-    if bare_listers.contains(attribute.owner) {
-        return true
-    }
     index_the_walk(walk)
-    if templates.names_a_spread(named_expressions) {
+    var is_spread = templates.names_a_spread(named_expressions)
+    if listings.may_read(attribute.owner, is_spread) {
         return true
     }
     return templates.may_stand_for(attribute.name, named_expressions, counts_reads)
@@ -370,10 +291,11 @@ func is_told(
     expression: Compiler.Expression,
     function_name: String,
 ): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     fallback expression.callee
     fallback expression.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    fallback expression.callee.name == "subscribe" or expression.callee.name == "unsubscribe"
+    fallback expression.callee.name == library_members.subscribe or expression.callee.name == library_members.unsubscribe
     var receiver_type = type_of_a_held_name(model, expression.callee.target, function_name)
     fallback receiver_type and receiver_type.kind == 'object' and not receiver_type.is_nullable
     var receiver_class = program.class_named(receiver_type.name)
@@ -543,10 +465,12 @@ func only_listed(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
 }
 
 func is_a_listing_member(expression: Compiler.Expression, name: String): Boolean {
+    var language_names = LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var member = expression.name
-    var is_kept = member == "append" or member == "insert" or member == "count"
-    fallback is_kept or member == "is_empty" or member == "clear"
+    var is_kept = member == library_members.list_append or member == library_members.list_insert or member == library_members.written(library_members.list_count)
+    fallback is_kept or member == "is_empty" or member == language_names.clear_name
     return is_the_name(expression.target, name)
 }
 

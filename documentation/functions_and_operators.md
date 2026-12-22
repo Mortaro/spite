@@ -1018,6 +1018,23 @@ one back is [a function that always calls itself](#a-function-that-always-calls-
 a fresh `String` or `List` as safely as it returns a field. An intercepted access is a direct call, which the compiler
 inlines like any small function.
 
+### A setter takes what its attribute holds
+
+A function with one parameter, named `set_age` in a class with an attribute `age` (`_set_age` for `_age`), is that
+attribute's setter. It takes the attribute's type and answers nothing. Its parameter may be written with another type
+where a value of one goes into the other, as a `Float` for an `Integer`, a `type` the attribute's class fits, or
+the type without its `?`. A function of that name with one parameter and any other shape is one error at its line, and
+its calls and the attribute's writes say nothing more:
+
+```
+machine.spite:10: error: '_set_tier' is the name of the setter of '_tier', and this function takes 'Gear?' and answers 'Integer': give it another name, or make it 'func _set_tier(leaving: Integer)'
+```
+
+With no parameter or with several, it is an ordinary function that shares the name: `lamp.tint = "red"` beside
+`func set_tint(value: String, reason: String)` stores the value and never calls it, and only `lamp.set_tint("red",
+"at dusk")` does. The same holds for `get_age` with a parameter: `person.age` reads the storage. In a class with tags
+the write still runs what reads the attribute.
+
 ### A setter as a function value
 
 A setter is a function like any other, the one the compiler writes included, so its name is a value where a

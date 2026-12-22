@@ -482,6 +482,8 @@ is left as it is. In `_live_0()` this is a local holding the value, declared wit
 parameter of the setter the tag's file writes for that prop when it has one, else the attribute's own type. Nothing is read
 from the tag to learn it, so a prop with only a setter works and a getter never runs for it, and a number or a list in
 the brace is read as the prop wants it, as it is when the tag is first made.
+An attribute whose default leaves out a class's codegen value (`var position = Vector3(0.0, 1.0, 0.0)`) names no whole
+type, so there the local is declared without one and takes the class of the value.
 
 ### A read the compiler cannot follow
 

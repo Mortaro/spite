@@ -145,7 +145,7 @@ library's `Vector3` is fine, and hides it inside `Geometry`). A loaded root's fo
 anywhere is that hiding error, naming both folders and suggesting nothing: give the folder a name no root has. Three or more classes in one folder whose names start with the
 same whole word (`HighBlock`, `HighFunction`, `HighValue`) are moved by the compiler into the folder `high/` and named
 `Block`, `Function`, `Value` (only the program's own classes written in files count, so `spite/function.spite` reopening
-`Function` is fine, and folders never count: `network_client/`, `network_server/`, `network_shared/` side by side are
+`Function` is fine, a move or rename rewrites the comment links and `load`s it changes, and folders never count: `network_client/`, `network_server/`, `network_shared/` side by side are
 fine, D5002). `load "folder"` inside a function loads another package (it takes literal text: a
 folder path relative to the file, never absolute, or `repository@commit/folder` for a pinned repository; only its last
 folder, the root and its class, must be snake_case); a file at the same dotted path
@@ -488,7 +488,7 @@ its read is the error everywhere.
 - Everything that is not a number, a `Boolean` or an enum value is a reference: passing, assigning and storing share
   the same object. `copy()` copies one level, `deep_copy()` all the way down (through unions and `type` shapes by
   the class each value holds; a union value has `deep_copy()` too; all new objects in the original's shape: an object reached twice (two attributes, a list and an attribute, a union, a cycle) is one new object in the copy, back references included, and so is a list or dictionary two objects share; on a `String` both answer a new text; a class that declares its own `deep_copy()` is copied through it wherever a
-  deep copy reaches it); inside a class, a bare `copy()` or `deep_copy()` copies the object itself. `drop()` runs when the last reference goes, and can't keep `this` (a store of it, of a function bound to it or of a list holding it, or a call that keeps it, is an error naming `copy()`: `var kept = copy()` then keep `kept`; reading it or passing it to a call that only reads it is fine): the object's own first, then what it holds (list items in order, then attributes in declared order), each with all it alone holds; freeing takes no stack per level however deep a structure is and wherever its depth is (first child, `left`, last link), so depth never decides how to build one (only a structure deep through function values still takes stack per level). Two objects that refer to each other (`parent.adopt(child)` where `Child(name, this)` stores the parent, and the parent keeps the child) are plain references: the compiler picks the back reference from how the program links them (an object a function makes, like `leaf = Leaf(this)` in a constructor, is the one pointing back, so `leaf` keeps its count), reads it as `null` once its object is freed, and frees the cycle (the owner's list may hold a union or `type` the child is in; a function two classes name is followed when the receiver's class is known); two objects made side by side and linked directly to each other are freed when neither leaves the function that made them (the later one points back; linked both ways through one attribute, `first.partner = second` beside `second.partner = first`, the compiler clears the slot that closed the cycle right before the names go, so that object's `drop()` reads `null`; a pair where one is reached through an attribute of an object the function made, `last.first`, and the other is held by an outer-block `var` is freed the same way, even when another function links them, while nothing the function made leaves it and that function is called nowhere else: the one reached through the attribute points back); an attribute whose default names its own class's function (`var act: Function<Nothing> = rest`) holds its object without a count when the program only calls it, narrows it, sets it to `null` or hands it to `subscribe`/`unsubscribe` of a `List`, `Dictionary` or `Observer` the class holds (a call through it holds the object for the call, and `copy()`/`deep_copy()` bind the copy's value to the copy); a cycle it cannot read this way is freed by a count that knows it (a store into an object nothing else holds yet, like a node a function fills before handing it on, never counts as closing one), at a drop point (the one that lets it go while such objects are few, later as they grow, at the latest once they have grown fourfold; every `drop()` of the cycle before any of its memory; in a program running work on threads too, at a drop point where no other thread runs the program's code), for example: such a pair where one of them leaves its function or that another function links (`first.join(second)`) other than as above, a pair a function that calls itself links the other way one attribute deeper (a function calling itself one attribute deeper each call, `pair_down(link.next, second)`, otherwise links a pair like any other), a back attribute that is not `T?` unless no child outlives its parent (each child made by its parent with `Child(name, this)` and kept only in its list, used only while that parent is held by `this`, a parameter or an outer-block local never assigned again, never returned, stored elsewhere, copied or handed to a function value, and no `drop()` of either class reading the list or the back attribute; then the parent's `drop()` runs and then its children's in list order), or a union or `type` one with a class that does not keep the child (a back attribute holding a union or a `type` is freed the same way when every class it may hold keeps the child; for a `type` that is every class declaring all its members). A back reference holds no count, so after a call that may free its object (`child.parent.leave()`), prove it again (`crash child.parent`) before reading it; an old proof halts at run time naming the attribute.
+  deep copy reaches it); inside a class, a bare `copy()` or `deep_copy()` copies the object itself. `drop()` runs when the last reference goes (a singleton's at the end of the program: the program's own newest first, each before the singletons it uses), and can't keep `this` (a store of it, of a function bound to it or of a list holding it, or a call that keeps it, is an error naming `copy()`: `var kept = copy()` then keep `kept`; reading it or passing it to a call that only reads it is fine): the object's own first, then what it holds (list items in order, then attributes in declared order), each with all it alone holds; freeing takes no stack per level however deep a structure is and wherever its depth is (first child, `left`, last link), so depth never decides how to build one (only a structure deep through function values still takes stack per level). Two objects that refer to each other (`parent.adopt(child)` where `Child(name, this)` stores the parent, and the parent keeps the child) are plain references: the compiler picks the back reference from how the program links them (an object a function makes, like `leaf = Leaf(this)` in a constructor, is the one pointing back, so `leaf` keeps its count), reads it as `null` once its object is freed, and frees the cycle (the owner's list may hold a union or `type` the child is in; a function two classes name is followed when the receiver's class is known); two objects made side by side and linked directly to each other are freed when neither leaves the function that made them (the later one points back; linked both ways through one attribute, `first.partner = second` beside `second.partner = first`, the compiler clears the slot that closed the cycle right before the names go, so that object's `drop()` reads `null`; a pair where one is reached through an attribute of an object the function made, `last.first`, and the other is held by an outer-block `var` is freed the same way, even when another function links them, while nothing the function made leaves it and that function is called nowhere else: the one reached through the attribute points back); an attribute whose default names its own class's function (`var act: Function<Nothing> = rest`) holds its object without a count when the program only calls it, narrows it, sets it to `null` or hands it to `subscribe`/`unsubscribe` of a `List`, `Dictionary` or `Observer` the class holds (a call through it holds the object for the call, and `copy()`/`deep_copy()` bind the copy's value to the copy); a cycle it cannot read this way is freed by a count that knows it (a store into an object nothing else holds yet, like a node a function fills before handing it on, never counts as closing one), at a drop point (the one that lets it go while such objects are few, later as they grow, at the latest once they have grown fourfold; every `drop()` of the cycle before any of its memory; in a program running work on threads too, at a drop point where no other thread runs the program's code), for example: such a pair where one of them leaves its function or that another function links (`first.join(second)`) other than as above, a pair a function that calls itself links the other way one attribute deeper (a function calling itself one attribute deeper each call, `pair_down(link.next, second)`, otherwise links a pair like any other), a back attribute that is not `T?` unless no child outlives its parent (each child made by its parent with `Child(name, this)` and kept only in its list, used only while that parent is held by `this`, a parameter or an outer-block local never assigned again, never returned, stored elsewhere, copied or handed to a function value, and no `drop()` of either class reading the list or the back attribute; then the parent's `drop()` runs and then its children's in list order), or a union or `type` one with a class that does not keep the child (a back attribute holding a union or a `type` is freed the same way when every class it may hold keeps the child; for a `type` that is every class declaring all its members). A back reference holds no count, so after a call that may free its object (`child.parent.leave()`), prove it again (`crash child.parent`) before reading it; an old proof halts at run time naming the attribute.
 - `var item = list[index]` names the stored item: `item.x = 1` writes it, but `item = made` only renames the local,
   and an assignment nothing reads after is an error, also for a local a function answered with the item through any
   number of calls (`var found = top.of_level_5(0)`); replace an item with `list[index] = made`. Writing back
@@ -721,7 +721,9 @@ its read is the error everywhere.
 - A `type` or a `union` makes no object: `Tag("favourite")` is an error (`'Tag' is a type, so it makes no object: ...`). Make an object of a class that fits it.
 - `union Enemy { Player Monster }`, written one member per line: `switch enemy { Player: ... Monster: { ... } }`
   must cover every member and narrows `enemy` inside each case; a function or attribute every member has can be
-  used on the union directly. Any class is a member, `String`, a number and `Boolean` included: the
+  used on the union directly: a class's own getter runs, and enums of the classes' own are read by name (`animal.mood == 'calm'`
+  whichever number each gives it; one enum must list all the values, and the types must fit one of them, else it is
+  refused: use a `switch`). A `type`'s enum attribute is met by a class's enum whose values it all lists. Any class is a member, `String`, a number and `Boolean` included: the
   compiler keeps the class with the value, so `switch`, class comparisons and narrowing work on them as on objects. A class written with its
   codegen values (`Bunda<Cu>`, `List<Integer>`) is a class of its own and a member like any other: `switch` cases name
   it with its values (`Bunda<Cu>: ...`), tell `Bunda<Cu>` from `Bunda<Glow>`, narrow to that copy and need a case
@@ -839,7 +841,12 @@ its read is the error everywhere.
   with 'var held = thing.reading' and narrow 'held'`). A member of a `type` (`fighter.life`) narrows as on a class,
   asking every class given to the `type`; where one answers it with a getter, `var life = fighter.life` is never a copy
   made to narrow and stays. Comparing needs no narrowing: `target.name == "rat"` needs `target` narrowed, but
-  `maybe_name == "rat"` is simply false when it is null.
+  `maybe_name == "rat"` is simply false when it is null. After an `if` (with or without `else`, or a chain) a path is
+  what every way reaching the next line proved, the same type on each, a way that returns or halts left out:
+  `if name.class == Null { name = "none" }` leaves `name` a `String`, and so does an assignment proven again in the
+  block; a loop's body hands nothing on. A branch's end lets go of its locals: a proof made in it after its
+  local's older holder let go (`var kept = holder.items`, then `swap_items()`, then `crash keeper.current`) is
+  refused after the `if` when a `drop()` that may run there could undo it; a local of numbers or texts changes nothing.
 - A write or a call that may assign an earlier attribute of a proven path undoes the proof whatever it writes
   (`alias.shelf = empty` after `fallback rack.shelf.item`). A write through another object to the last attribute
   undoes it only when the value could break it (`alias.item = null` does, `alias.item = other` does not). A new
@@ -981,7 +988,7 @@ its read is the error everywhere.
   Spite: `at=` names the library and offset, `foreign=` the C function the faulting thread is in (each thread its own; in a callback, the call that called back), and `from=` the
   Spite line that called it (start there). A C++ exception thrown out of a foreign call into a callback and caught further out is
   reported as `code=0xe06d7363` with that `foreign=` call: Spite has no exceptions, so catch it on the library's side. `stack-overflow` with `repeated=` on a frame is a recursion that never
-  stops (a frame holds only as many slots as values are live at once, however many values its function made). The line in `path:line` is where the function starts, not the faulting line
+  stops (a frame holds only as many slots as values are live at once, however many values its function made; a development build's frames are bigger, so it reserves 1 GiB of stack instead of 64 MiB). The line in `path:line` is where the function starts, not the faulting line
   ([failure.md](https://github.com/mortaro/spite/blob/master/documentation/failure.md#what-a-native-fault-reports)).
   A fault a foreign library catches itself (`__try`/`__except`, or its own handler, as graphics drivers do) is left
   to it and the call returns normally; only a fault no library takes is reported
@@ -1033,7 +1040,7 @@ its read is the error everywhere.
   `return` (`if is_sized(part)` with `return part.satisfies_type(Sized)`), read with the arguments in place of its
   parameters, so such a helper decides which `Reader<part>` copies a walk makes, as the inline
   test does.
-  [reflection.md](https://github.com/mortaro/spite/blob/master/documentation/reflection.md#a-function-that-answers-a-question-while-compiling) A number's, `Boolean`'s or `String`'s `.attributes` is empty.
+  [reflection.md](https://github.com/mortaro/spite/blob/master/documentation/reflection.md#a-function-that-answers-a-question-while-compiling) A number's, `Boolean`'s, `String`'s, `List`'s or `Dictionary`'s `.attributes` is empty, and naming one of their attributes (`List<Integer>.attributes["_length"]`) is an error while compiling.
   The walked attribute is an object of its declared class, not text: its members fold, and used whole it is that
   class's object (`Monster.attributes["health"]`, or the instance's `Attribute`), so a hole or a `String`
   parameter shows its name, a copy or a list keeps it, `.attributes`/`.functions` list its own, `"health" == attribute`
@@ -1094,6 +1101,7 @@ its read is the error everywhere.
   branch and `Call(setter, kept)` is the direct `kept.set_label(...)`. Every attribute has a `set_` (the
   compiler's own where the class writes none), so such an `if` always holds and its `else` is never compiled; a
   compiler-written one has a declaration like a written one, so its `var` is read like any other (`setter.name`).
+- A member named in the code of a class the compiler knows is known while compiling: `Shelf.attributes["count"].name` and `.index`, and `List<Integer>.functions["append"].name` after `crash List<Integer>.functions["append"]` (or through a `var` given it once) are constants in the generated code, with no lookup at run time; in hot-reload and REPL builds an attribute's `.index` stays a lookup.
 - A private attribute is named by text only inside its own class, from any of its functions (`attributes["_shown"]`, `other.attributes["_shown"]`); outside, `tag.attributes["_shown"]` is refused as private to `Tag`.
 - `Whisper.attributes["to"]` names an attribute as a value: a class's `.attributes` is a `Dictionary<String,
   AttributeDeclaration>`, an object's answer `Attribute<Value>` (`.value`, `.declaration`) by a name written in the code, a declaration
@@ -1153,7 +1161,8 @@ its read is the error everywhere.
   `get_age()`, `other.age` too. Every attribute has both: where the class writes no `set_age`/`get_age` (and no
   template `set_attribute`/`get_attribute`, which answers inside the class too), the compiler writes
   `set_age(value) { attributes["age"].value = value }` and `get_age() { return attributes["age"].value }`, which
-  `has_function("set_age")` and `argument_count` see like written ones (`.functions` lists only the written ones and
+  `has_function("set_age")` and `argument_count` see like written ones (`.functions` lists the written ones, each
+  attribute's `get_` and `set_`, a template's `set_attribute` standing in included, and
   the given `equals`). A setter
   that only stores its parameter and a getter that only answers the storage, the compiler's or the class's, compile to
   the plain write and read. `attributes["age"].value` (`other.attributes["age"].value`) is the storage: the one write
@@ -1305,7 +1314,8 @@ its read is the error everywhere.
 - A package adds a wrapper while compiling, in a function of its `singleton` class:
   `function.wrappers.append(logged)`, with `function` a function declaration known while compiling (a walk's parameter
   over `Class.functions` or `Door.functions["open"]`; a function value has no wrappers) and `logged` a function of that singleton named bare. The append writes nothing into the
-  program; one in code nothing reaches adds nothing, and the same wrapper twice is added once.
+  program; one in code nothing reaches adds nothing, and the same wrapper twice is added once. A list of your own
+  named `wrappers` (`box.wrappers.append(3)` on a `Box`) is an ordinary list.
 - `func logged(wrapped: Function, call: Call<T>): wrapped.returns`, with `T` any class or `type` the wrapped class
   fits. It is compiled once per wrapped function: `wrapped` is the wrapped function bound to the call's object
   (`wrapped.instance`, `wrapped.name`, `wrapped.declaration`; calling it, `wrapped(amount * 2)`, runs the next wrapper or
@@ -1589,7 +1599,8 @@ touches only its own element and what it made, and a `while index < list.count` 
 first and steps `index` last in bands when each pass writes only its item, what the item alone reaches, what it
 made and its own slot (checked held once when it runs); `list.each(f)`, `list.map(f)`, their `_with_index` forms and
 the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when `f` is named at the call (not a `var`
-holding a function), and `map` still answers in order; a pass may take `fallback`s and call a singleton's
+holding a function), and `map` still answers in order (a map is known by its loop, so a `List` reopening that writes
+the same loop bands too); a pass may take `fallback`s and call a singleton's
 function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
 calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
 order); a `while` pass may also write attributes of the
@@ -1603,7 +1614,7 @@ passes balance across the threads; what it runs at once prints what running in o
 the program; threads that wait for each other forever (a singleton's lock held while its holder waits for work whose
 thread wants that lock) stop it too, with a report naming the lock. A loop in a singleton's function that holds its lock runs its bands under that lock when its passes
 only read the singleton; it runs in order when a pass would take a lock that may be held while the loop runs (a
-function holding it reaches the loop), or changes that singleton, so it never hangs; a lock no holder of which
+function holding it reaches the loop; reading a singleton's changing attribute from another class takes it), or changes that singleton, so it never hangs; a lock no holder of which
 reaches the loop, such as the one a failing `fallback` reports under, keeps the bands.
 Counts are atomic only in code a band or other work runs; the code around the bands counts plainly.
 There is no lock, atomic or thread-local class to name: keep per-thread data in locals and shared data
@@ -1640,7 +1651,7 @@ converts to one and back: `var json: Json = order` (the compiler writes `Json(fr
 declaration order, a list as an array, an enum as its name, every number as a `Double`, a union as the member it
 holds) and `var read: Order? = json` (made without arguments, each public attribute filled from the key with its name
 or its camelCase or PascalCase spelling, `buyPrice` into `buy_price`, so never rename attributes to match foreign
-JSON; unknown keys skipped, missing ones keep their defaults, one that does not convert makes the whole read `null`, as
+JSON; an attribute is filled past its setter, so check after the read what a setter would check; unknown keys skipped, missing ones keep their defaults, one that does not convert makes the whole read `null`, as
 does a `Json` holding no object; a class made with arguments, or whose first conversion takes a number, `Boolean`, text, list or
 dictionary, converts through its first conversion instead: `func Version(from: String)` reads a JSON text). `json.text` writes JSON text (`json.pretty_text` spread over lines) and `var json: Json? = text` reads it (`Json(from: String)`, D5280; `Json()` is empty and a text is held by writing `json.value = text`),
 `null` on text that is not one whole value (`{} x`, a missing brace, `1e999`, nesting deeper than 1,000): `crash` it when bad text is a bug, `fallback` for text from outside. Lookups chain

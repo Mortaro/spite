@@ -19,9 +19,24 @@ var made_locals = Dictionary<String, String>()
 var item_locals = List<String>()
 var this_reads = 0
 var allowed_this_reads = 0
-var kept_functions = ["List", "_attribute_defaults", "get_count", "get_is_empty", "append", "get_at", "_reserve"]
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var kept_functions = [
+    "List"
+    "_attribute_defaults"
+    library_members.list_count
+    library_members.list_is_empty
+    library_members.list_append
+    language_names.get_at_name
+    "_reserve"
+]
 var kept_templates = ["sum_member", "count_member", "any_member", "all_member"]
-var called_from_outside = ["get_count", "get_is_empty", "append", "get_at"]
+var called_from_outside = [
+    library_members.list_count
+    library_members.list_is_empty
+    library_members.list_append
+    language_names.get_at_name
+]
 var live = List<String>()
 var uses = HighIntermediaryRepresentation.Ownership.Uses()
 var item_names = List<String>()
@@ -127,7 +142,7 @@ func is_the_library_list(model: Model.ClassModel): Boolean {
 func is_a_plain_class(model: Model.ClassModel): Boolean {
     var written = model.file.path.replace("\\", "/")
     fallback not library.holds(written) and not model.is_singleton
-    fallback not model.function_named("drop") and not layout.is_back_held(model.key)
+    fallback not model.function_named(language_names.drop_name) and not layout.is_back_held(model.key)
     fallback not model.declared_attributes.is_empty
     return model.declared_attributes.all(is_a_plain_attribute)
 }
@@ -289,7 +304,7 @@ func note_an_item_name(declare: HighIntermediaryRepresentation.Statements.Declar
 
 func note_a_read_item(name: String, read: HighIntermediaryRepresentation.Values.Call) {
     var on_this = read.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
-    if read.function.name == "_read_value" and on_this {
+    if read.function.name == library_members.list_read_value and on_this {
         item_names.append(name)
     }
 }
@@ -361,8 +376,6 @@ func count_parts(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return
         HighIntermediaryRepresentation.Values.NumberRoom: return
         HighIntermediaryRepresentation.Values.ShapeCall: return
-        HighIntermediaryRepresentation.Values.EnumText: return
-        HighIntermediaryRepresentation.Values.EnumFromText: return
         HighIntermediaryRepresentation.Values.Class.Object: return
         HighIntermediaryRepresentation.Values.Class.OfValue: return
         HighIntermediaryRepresentation.Values.Function.Fact: return
@@ -539,8 +552,6 @@ func count_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.AttributeRead: count_a_value(value.object)
         HighIntermediaryRepresentation.Values.Class.OfValue: count_a_value(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: count_a_value(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: count_a_value(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: count_a_value(value.number)
         HighIntermediaryRepresentation.Values.ForeignCall: count_a_foreign_call(value)
         HighIntermediaryRepresentation.Values.Function.Value: count_a_value(value.receiver)
         HighIntermediaryRepresentation.Values.Function.ValueCall: count_a_function_value_call(value)
@@ -689,7 +700,7 @@ func proven_read_list(value: Compiler.Value?): String {
 func got_list(value: Compiler.Value?): String {
     if value.class == HighIntermediaryRepresentation.Values.Call {
         var list_key = list_key_of(value.receiver)
-        var is_a_get = value.function.name == "get_at" and value.function.owner == list_key
+        var is_a_get = value.function.name == language_names.get_at_name and value.function.owner == list_key
         if not list_key.is_empty and is_a_get {
             return list_key
         }
@@ -792,8 +803,6 @@ func walk_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.AttributeRead: walk_an_object(value.object)
         HighIntermediaryRepresentation.Values.Class.OfValue: walk_a_value(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: walk_a_value(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: walk_a_value(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: walk_a_value(value.number)
         HighIntermediaryRepresentation.Values.ForeignCall: walk_a_foreign_call(value)
         HighIntermediaryRepresentation.Values.Function.Value: walk_a_function_value(value)
         HighIntermediaryRepresentation.Values.Function.ValueCall: walk_a_function_value_call(value)
@@ -909,10 +918,10 @@ func walk_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list_key
     if not called_from_outside.contains(name) and not is_a_template and not is_fused {
         rule_out(list_key)
     }
-    if name == "get_at" {
+    if name == language_names.get_at_name {
         rule_out(list_key)
     }
-    if name == "append" {
+    if name == library_members.list_append {
         walk_an_appended(call, list_key)
         return
     }

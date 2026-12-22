@@ -218,6 +218,7 @@ func note_a_writer(attribute_key: String, index: Integer) {
 }
 
 func read_a_function(function: HighFunction) {
+    var language_names = Model.LanguageNames()
     current_function_key = function.function.key()
     current_calls = List<String>()
     current_writes = List<String>()
@@ -253,7 +254,7 @@ func read_a_function(function: HighFunction) {
         reads_of[key] = current_reads
     }
     var runs_its_drop = not local_drops.is_kept_for_the_run(function.function.owner)
-    if function.function.name == "drop" and runs_its_drop {
+    if function.function.name == language_names.drop_name and runs_its_drop {
         drops.append(key)
     }
     var made_here = local_drops.drops_made_by(function_key)
@@ -1015,8 +1016,6 @@ func read_a_value(value: Compiler.Value?) {
         Values.AttributeRead: read_an_attribute(value)
         Values.Class.OfValue: read_a_value(value.described)
         Values.Class.Membership: read_a_value(value.tested)
-        Values.EnumFromText: read_a_value(value.text)
-        Values.EnumText: read_a_value(value.number)
         Values.ForeignCall: read_a_foreign_call(value)
         Values.Function.Value: read_a_taken_function(value)
         Values.Function.ValueCall: read_a_function_value_call(value)
@@ -1069,18 +1068,21 @@ func read_both(first: Compiler.Value?, second: Compiler.Value?) {
 }
 
 func read_a_call(call: Values.Call) {
+    var library_members = Symbols.LibraryMembers()
     var key = call.function.key()
     if waits_write and waiting.contains(key) {
         note_a_wait()
     }
     var name = call.function.name
-    if name == "_write_value" and writes_past_the_end(call) {
-        current_writes.append("[+]{call.function.owner}")
-    } else if name == "_write_value" or name == "_forget_value" {
-        current_writes.append("[]{call.function.owner}")
-        note_the_items_written(call.function.owner)
+    if shrunk_lists.holds_items(call.function.owner) {
+        if name == library_members.list_write_value and writes_past_the_end(call) {
+            current_writes.append("[+]{call.function.owner}")
+        } else if name == library_members.list_write_value or name == library_members.list_forget_value {
+            current_writes.append("[]{call.function.owner}")
+            note_the_items_written(call.function.owner)
+        }
     }
-    if name == "_read_value" {
+    if name == library_members.list_read_value {
         note_the_items_read(call)
     }
     if writes_bytes(call.function) {
@@ -1441,9 +1443,10 @@ func call_shown(key: String): String {
 
 # ../../documentation/optimizations.md#a-deep-copy-nothing-changes-is-the-original
 func writes_bytes(function: Model.FunctionModel): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback function.owner == "Buffer"
     var name = function.name
-    return name.starts_with("_write_") or name == "_copy_bytes" or name == "_resize_room" or name == "_use_foreign_storage"
+    return name.starts_with("_write_") or name == "_copy_bytes" or name == "_resize_room" or name == library_members.buffer_move_the_start or name == library_members.buffer_use_foreign_storage
 }
 
 func writes_nothing_from(statements: List<Compiler.Statement>, from: Integer): Boolean {
@@ -1482,12 +1485,13 @@ func reaches_no_writer(key: String): Boolean {
 
 # ../../documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted
 func writes_past_the_end(call: Values.Call): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var on_this = call.receiver.class == Values.ThisRead
     var at = call.arguments[0]
     fallback on_this and at
     if at.class == Values.AttributeRead {
         var of_this = at.object.class == Values.ThisRead
-        return of_this and at.attribute.name == "_length" and at.attribute.owner == call.function.owner
+        return of_this and at.attribute.name == library_members.length and at.attribute.owner == call.function.owner
     }
     return false
 }

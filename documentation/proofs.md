@@ -65,9 +65,10 @@ accepted or refused whatever the optimisation settings.
 
 - **Proves**: a `T?` name or path holds a value, so inside the block it is a plain `T` under the same name.
 - **Rule**: the condition must be exactly a name or a path: names, `.member` and `[index]` links with no call in
-  them. `if value { }` narrows its block and its `else` nothing; `fallback value` and `crash value` narrow the rest of
+  them. `if value { }` narrows its block and its `else` nothing (an `else` starts with the opposite of the condition, and `value` being false says nothing about it); `fallback value` and `crash value` narrow the rest of
   the block; `while value { }` narrows the body; a `switch` case `T:` narrows its case. One check narrows every link
-  of a path, never a sibling path. A condition narrows when it passes, and it tests the value's cast (a `0`, `false` or `""` is
+  of a path, never a sibling path, also as one side of an `and`, under a `not` whose `else` you are in, or as
+  `value.class == T`. A condition narrows when it passes, and it tests the value's cast (a `0`, `false` or `""` is
   false); `value.class == T` narrows on presence alone.
 - **Buys**: member reads, calls and stores through the value are accepted, with no further test.
 - **Falls back**: reading through an unproven `T?` is refused: `this value may be null (it is a Monster?), so
@@ -130,6 +131,20 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
   `assigning to '...' inside this loop undoes a narrowing made before the loop, and the next pass would read it
   unproven: narrow it inside the loop instead`.
 
+### A proof made on every way holds after the `if`
+
+- **Proves**: after an `if`, an `if`/`else` or an `else if` chain, a path is what every way that reaches the next line
+  proved it to be. A way that returns or halts does not count, and the way that skips an `if` with no `else` starts
+  with the opposite of its condition.
+- **Rule**: a branch that reaches its end hands what it proved of names declared outside it to the block around it,
+  and the ways are joined: a proof stays when each way proves the same type, so a union narrowed to two different
+  classes is not narrowed after. `if name.class == Null { name = "none" }` leaves `name` a `String`, and so does
+  `register = numbers[i - 1]` followed by `crash register.class == Integer` inside the block when `register` was
+  proven before it. A loop's body hands nothing on: a path it assigns follows [Assigning undoes a
+  proof](#assigning-undoes-a-proof).
+- **Buys**: the plain code reads plainly, with no second local to hold a value proven again.
+- **Falls back**: a way that ends with the path unproven leaves it a `T?` after the `if`, and a read of it is refused.
+
 ### A call keeps a proof it cannot change
 
 - **Proves**: a narrowed attribute read is still valid after a call.
@@ -154,7 +169,9 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
   texts and singletons, its drop not reaching those functions and none of them run from started work or a
   `ForeignCallback`): such a drop counts only in the functions that make its objects. An assignment over a value
   that may hold an object (`x = null`, `holder.x = other`) lets go of what it overwrites and counts like a call
-  that runs only those drops; a block's end needs no such count, since a proof made inside a block ends with it.
+  that runs only those drops. A block's end lets go of its locals that may hold an object and counts the same way
+  for a proof made inside the block that a branch hands on past its `if`: a local of numbers, enums or texts lets
+  go of nothing.
   Inside a loop, a call anywhere in the body undoes a narrowing made before the loop for the next pass.
   A call in a condition counts: a side of an `and` is proven before a call on a later side, and after one on an
   earlier side. A call in a `fallback` or a `crash` counts for what was proven before it.
@@ -673,8 +690,9 @@ The rules are on [Concurrency](concurrency.md) and in
   in a row, a band of a banded loop), every function those call, the constructors and attribute defaults of what they make, and, where they call a function
   value, every function the program takes as a value. A class is counted by another thread when that code names a
   value of it or of anything that holds it (an attribute, a list's or a dictionary's items, a union's member, a
-  shape's filler). A union or shape whose members are not known counts every class. A program that makes a
-  `ForeignCallback` counts every class atomically.
+  shape's filler). A union or shape whose members are not known counts every class. The function of a
+  `ForeignCallback` is code on another thread too, with the `drop()` of what it counts and the constructor of a
+  singleton it may be the first to ask for.
 - **Buys**: plain counts for every other class whose objects' class is known where they are counted.
 - **Falls back**: an atomic count wherever the class is not known while compiling, or another thread may count it.
 
@@ -725,7 +743,8 @@ The rules are on [Concurrency](concurrency.md) and in
 - **Rule**: the bands of a loop in a function that holds its singleton's lock run under that lock: the functions
   the loop was cut into take it no more, when none of them assigns the singleton's attributes. Any other function a
   band reaches that takes a lock held as the loop starts (by its own function, or by any function the calls to it
-  come through) makes the loop run in order on the thread that started it, which holds the lock already. So does a
+  come through) makes the loop run in order on the thread that started it, which holds the lock already. Reading an
+  attribute of such a singleton from another class takes its lock too, so it does the same. So does a
   band that assigns its singleton's attributes. A singleton's lock still keeps every other thread out while the
   loop runs, as the function that started it holds it until the bands are done.
 - **Falls back**: the loop runs in order, and `--optimization-report` names it under "Loops run in order".

@@ -77,7 +77,7 @@ func assign_a_name(
     }
     var attribute = state.context.current_class.attribute_named(target.name)
     var setter = own_setter_of(target.name, attribute)
-    var through_the_setter = not attribute and setter and setter.parameters.count == 1
+    var through_the_setter = not attribute and setter
     if attribute and setter {
         var accessors = Accessors()
         through_the_setter = not accessors.writes_its_storage(setter, attribute)
@@ -115,7 +115,7 @@ func own_setter_of(name: String, attribute: Model.AttributeModel?): Model.Functi
     var templates = Templates(state.values.context, state.values)
     var names = Model.AccessorNames()
     var setter_name = names.setter_of(name)
-    var setter = state.context.current_class.function_named(setter_name)
+    var setter = state.context.current_class.setter_of(name)
     if not attribute {
         return setter
     }
@@ -123,10 +123,11 @@ func own_setter_of(name: String, attribute: Model.AttributeModel?): Model.Functi
     var own_storage_answer = own_storage.check(state.context, name)
     state.context.tell(own_storage_answer)
     fallback not own_storage_answer.is_a_mistake
-    if not setter {
+    if not setter and not state.context.current_class.function_named(setter_name) {
         setter = templates.member_template_of(state.context.current_class, setter_name)
     }
-    return setter
+    var accessors = Accessors()
+    return accessors.setter_to_run(state.context, state.context.current_class, setter, attribute)
 }
 
 func assign_a_member(
@@ -158,16 +159,17 @@ func assign_a_member(
     state.context.tell(build_write_answer)
     var names = Model.AccessorNames()
     var setter_name = names.setter_of(target.name)
-    var setter = owner.function_named(setter_name)
-    if not setter and attribute or not setter and is_outside {
+    var setter = owner.setter_of(target.name)
+    var declared = owner.function_named(setter_name)
+    var may_be_a_template = not setter and not declared
+    if may_be_a_template and attribute or may_be_a_template and is_outside {
         setter = templates.member_template_of(owner, setter_name)
     }
+    var accessors = Accessors()
+    setter = accessors.setter_to_run(state.context, owner, setter, attribute)
     var writes_through_a_setter = is_outside or not attribute
-    if setter and attribute {
-        var accessors = Accessors()
-        if not writes_through_a_setter or not setter.is_synthetic {
-            writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
-        }
+    if setter and attribute and (not writes_through_a_setter or not setter.is_synthetic) {
+        writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
     }
     fallback not attribute or not setter or not store_and_tell_in(statement, object, attribute, setter)
     if writes_through_a_setter and setter {
@@ -177,8 +179,8 @@ func assign_a_member(
         set_through(statement, object, setter)
         return
     }
-    var getter_name = names.getter_of(target.name)
-    var getter = owner.function_named(getter_name)
+    var templates = Templates(state.context, state.values)
+    var getter = templates.getter_answering(owner, target.name)
     var read_only = Validators.HighIntermediaryRepresentation.ReadOnly.Validator()
     var read_only_answer = read_only.check_a_getter(state.context, attribute, getter, owner.shown, target.name)
     state.context.tell(read_only_answer)
@@ -661,6 +663,8 @@ func assign_a_shape_member(
     var shape = state.context.program.shape_keyed(binding.shape)
     crash shape
     crash binding.member_type
+    var members = UnitedMembers(state.context, state.values)
+    members.judge_a_write(shape, binding.member, binding.member_type)
     var value = fitting.fitted_value_of(statement.value, binding.member_type)
     if needs_the_value_first(statement, object) {
         value = held_value(statement, value)
@@ -708,6 +712,7 @@ func assign_an_index(
     statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
     target: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
 ) {
+    var language_names = Model.LanguageNames()
     var fitting = Fitting(state.values.context, state.values)
     var statements = Statements(state)
     var object = state.values.value_of(target.target, null)
@@ -720,7 +725,7 @@ func assign_an_index(
     var attribute_replaced = Validators.HighIntermediaryRepresentation.AttributeReplaced.Validator()
     var attribute_replaced_answer = attribute_replaced.check(state.context, target, owner)
     state.context.tell(attribute_replaced_answer)
-    var function = owner.function_named("set_at")
+    var function = owner.function_named(language_names.set_at_name)
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check_a_write(state.context, function, object.value_type, target)
     state.context.tell(not_indexed_answer)
@@ -742,7 +747,6 @@ func assign_an_index(
         object = state.values.value_of(target.target, null)
         position = fitting.fitted_value_of(target.index, index_parameter.parameter_type)
     }
-    statements.stop_a_refilled_argument(target, object, position, statement.line)
     var arguments = List<Compiler.Value>()
     arguments.append(position)
     arguments.append(assigned)
@@ -757,6 +761,7 @@ func assign_an_item_through_a_type(
     target: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
     object: Compiler.Value,
 ) {
+    var language_names = Model.LanguageNames()
     var fitting = Fitting(state.values.context, state.values)
     var statements = Statements(state)
     var collections = Collections(state.values.context, state.values)
@@ -764,7 +769,7 @@ func assign_an_item_through_a_type(
     crash typed
     var shape = state.context.program.shape_keyed(typed.value_type.name)
     crash shape
-    var member = shape.member_named("set_at")
+    var member = shape.member_named(language_names.set_at_name)
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check_a_write_through_a_type(state.context, member, object.value_type)
     state.context.tell(not_indexed_answer)
@@ -789,7 +794,9 @@ func assign_an_item_through_a_type(
         position = fitting.fitted_value_of(target.index, index_parameter.parameter_type)
     }
     var arguments = [position, value]
-    var call = HighIntermediaryRepresentation.Values.ShapeCall(shape, member, written_into, arguments)
+    var held_reads = HeldReads(state.context, state.values)
+    var answering = held_reads.answering(shape, member)
+    var call = HighIntermediaryRepresentation.Values.ShapeCall(shape, answering, written_into, arguments)
     var made = HighIntermediaryRepresentation.Statements.Evaluate(call, statement.line)
     statements.add(made)
 }

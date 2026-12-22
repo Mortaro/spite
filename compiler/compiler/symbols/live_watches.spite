@@ -124,7 +124,7 @@ func type_a_given_value(reader: AbstractSyntaxTree.Shapes.SourceFile, statements
     var tagged = class_tree_of(tag, reader)
     fallback tagged
     var written = type_a_write_takes(tagged, statements.last.target.name)
-    fallback not written.is_empty
+    fallback not written.is_empty and not leaves_out_a_codegen_value(written, tagged)
     var qualified = qualified_type_of(written, tagged)
     var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
     var made = generated.parsed_declarations("var live_value: {qualified}", given.line)
@@ -142,7 +142,7 @@ func is_the_standing_site(statement: Compiler.WrittenStatement): Boolean {
 
 # ../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
 func type_a_write_takes(tagged: AbstractSyntaxTree.Shapes.SourceFile, name: String): String {
-    var members = WrittenMembers()
+    var members = Written.Members()
     var index = 0
     while index < tagged.declarations.count {
         var declaration = tagged.declarations[index]
@@ -157,6 +157,47 @@ func type_a_write_takes(tagged: AbstractSyntaxTree.Shapes.SourceFile, name: Stri
         index = index + 1
     }
     return attribute_type(tagged, name)
+}
+
+# ../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
+func leaves_out_a_codegen_value(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    var parted = written.replace(">", ",").replace("?", ",").replace(" ", ",")
+    var opened = parted.split("<")
+    var index = 0
+    while index < opened.count {
+        var piece = opened[index]
+        var names = piece.split(",")
+        var bare_count = names.count
+        if index < opened.count - 1 {
+            bare_count = bare_count - 1
+        }
+        var place = 0
+        while place < bare_count {
+            var name = names[place]
+            crash name.class == String
+            if may_take_a_codegen_value(name, where) {
+                return true
+            }
+            place = place + 1
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func may_take_a_codegen_value(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    fallback not name.is_empty
+    var class_file = class_file_of(name, where)
+    fallback class_file
+    var tree = symbols.file_for(class_file.path)
+    if not tree {
+        return true
+    }
+    return tree.declarations.any(is_a_codegen_value)
+}
+
+func is_a_codegen_value(declaration: Compiler.Declaration): Boolean {
+    return declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration
 }
 
 # ../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
@@ -579,7 +620,7 @@ func function_answering(
 }
 
 func is_from_the_file(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
-    var members = WrittenMembers()
+    var members = Written.Members()
     return function.source != members.source
 }
 

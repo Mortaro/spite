@@ -650,6 +650,10 @@ kept 1
 not refused: a call through a function value or a `type`, a C function, and a path back to the object through what
 it already holds (`partner.partner`).
 
+A singleton's `drop()` runs when the program ends: the program's singletons first, newest first, and each before every
+singleton it uses on its way out, so a `drop()` may use any of them. The order is the same in every build
+([classes_and_files.md](classes_and_files.md#singletons)).
+
 ## Self-referential classes and unions just work
 
 A tree, a linked list, or any other recursive structure needs nothing beyond an ordinary field, since a field of
@@ -1206,8 +1210,9 @@ func _read_value(index: Integer): $element_type
 func _write_value(index: Integer, value: $element_type)
 ```
 
-The list keeps the count of the items it holds and the room they are in. What it answers is in
-[collections.md](collections.md).
+The list keeps the count of the items it holds and the room they are in. In a development build `remove_first` moves the
+start of that room on by one item instead of moving the items, and the room in front is used again before the list
+grows. What it answers is in [collections.md](collections.md).
 
 ### The dictionary
 

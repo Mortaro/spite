@@ -166,10 +166,11 @@ func new_list(list_type: Model.Type): Compiler.Value {
 }
 
 func append_to(list: Compiler.Value, value: Compiler.Value) {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(context, values)
     var arguments = List<Compiler.Value>()
     arguments.append(value)
-    var appended = calls.method_call(list, "append", arguments)
+    var appended = calls.method_call(list, library_members.list_append, arguments)
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(appended, context.line)
     context.pending.append(evaluated)
 }
@@ -236,10 +237,11 @@ func dictionary_value(
 }
 
 func is_filled_by_entries(wanted: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     fallback wanted.kind == 'object' and context.has_a_class(wanted)
     var model = context.class_of(wanted)
     fallback model.bound_types["$key_type"] and model.bound_types["$value_type"]
-    if model.function_named("set_at") {
+    if model.function_named(language_names.set_at_name) {
         return true
     }
     return false
@@ -339,6 +341,7 @@ func store_an_entry(
     key_type: Model.Type,
     value_type: Model.Type,
 ) {
+    var language_names = Model.LanguageNames()
     var fitting = Fitting(context, values)
     var calls = Calls(context, values)
     var key = fitting.fitted_value_of(pair.key, key_type)
@@ -346,7 +349,7 @@ func store_an_entry(
     var arguments = List<Compiler.Value>()
     arguments.append(key)
     arguments.append(value)
-    var stored = calls.method_call(temporary, "set_at", arguments)
+    var stored = calls.method_call(temporary, language_names.set_at_name, arguments)
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(stored, context.line)
     context.pending.append(evaluated)
 }
@@ -416,12 +419,13 @@ func set_a_field(
         return
     }
     var value = fitting.fitted_value_of(pair.value, attribute.attribute_type)
-    var names = Model.AccessorNames()
-    var setter_name = names.setter_of(name)
-    if model.function_named(setter_name) {
+    var accessors = Accessors()
+    var declared_setter = model.setter_of(name)
+    var setter = accessors.setter_to_run(context, model, declared_setter, attribute)
+    if setter {
         var arguments = List<Compiler.Value>()
         arguments.append(value)
-        var set = calls.method_call(made, setter_name, arguments)
+        var set = calls.method_call(made, setter.name, arguments)
         var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(set, context.line)
         context.pending.append(evaluated)
         return
@@ -544,10 +548,11 @@ func field_of(
 
 # ../../../../documentation/collections.md#a-literal-converts-like-any-value
 func is_filled_by_items(wanted: Model.Type): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback wanted.kind == 'object' and context.has_a_class(wanted)
     var model = context.class_of(wanted)
     fallback model.bound_types["$element_type"]
-    if model.function_named("append") {
+    if model.function_named(library_members.list_append) {
         return true
     }
     return false
@@ -843,6 +848,7 @@ func check_a_library_holder(library: Compiler.Value) {
 }
 
 func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Compiler.Value {
+    var language_names = Model.LanguageNames()
     var fitting = Fitting(context, values)
     var listed = index.target
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
@@ -902,7 +908,7 @@ func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
         var found = HighIntermediaryRepresentation.Values.Call(finder, target, finder_arguments, "", "")
         return proven_by_its_path(found, index)
     }
-    var function = owner.function_named("get_at")
+    var function = owner.function_named(language_names.get_at_name)
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check(context, function, target.value_type, index)
     context.tell(not_indexed_answer)
@@ -951,11 +957,12 @@ func item_through_a_type(
     index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
     target: Compiler.Value,
 ): Compiler.Value? {
+    var language_names = Model.LanguageNames()
     var typed = value_of_a_type(target, "get_at")
     fallback typed
     var shape = context.program.shape_keyed(typed.value_type.name)
     crash shape
-    var member = shape.member_named("get_at")
+    var member = shape.member_named(language_names.get_at_name)
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check_a_type(context, member, target.value_type)
     context.tell(not_indexed_answer)
@@ -967,7 +974,9 @@ func item_through_a_type(
     var fitting = Fitting(context, values)
     var position = fitting.fitted_value_of(index.index, parameter.parameter_type)
     var arguments = [position]
-    var read = HighIntermediaryRepresentation.Values.ShapeCall(shape, member, typed, arguments)
+    var held_reads = HeldReads(context, values)
+    var answering = held_reads.answering(shape, member)
+    var read = HighIntermediaryRepresentation.Values.ShapeCall(shape, answering, typed, arguments)
     return proven_by_its_path(read, index)
 }
 
@@ -1104,8 +1113,10 @@ func checked_in_the_listing(listed: AbstractSyntaxTree.Shapes.Expressions.Member
     fallback described.class == String
     var model = context.program.class_named(described)
     fallback model
+    var reflection = Reflection(context, values)
+    var holds_its_values_itself = reflection.declarations.holds_its_values_itself(model)
     var unknown_attribute_name = Validators.HighIntermediaryRepresentation.UnknownAttributeName.Validator()
-    var unknown_attribute_name_answer = unknown_attribute_name.check(context, model, name)
+    var unknown_attribute_name_answer = unknown_attribute_name.check(context, model, name, holds_its_values_itself)
     context.tell(unknown_attribute_name_answer)
     return name
 }
@@ -1211,7 +1222,7 @@ func note_a_called_item_read(
     narrowed_type: Model.Type,
 ) {
     var shrunk = ShrunkLists()
-    var getters = HighIntermediaryRepresentation.PathGetters(context.program)
+    var getters = HighIntermediaryRepresentation.Path.Getters(context.program)
     if getters.is_an_item_reader(call.function) {
         var own_read = item_read_since_its_check(call, path, narrowed_type)
         context.narrowed_reads.append(own_read)

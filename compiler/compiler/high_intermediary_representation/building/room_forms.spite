@@ -13,9 +13,10 @@ func RoomForms(starting_context: Context, starting_values: Values) {
 }
 
 func is_a_buffer(model: Model.ClassModel): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback model.key == "Buffer"
-    fallback model.attribute_named("filled_bytes")
-    fallback model.attribute_named("reserved_bytes")
+    fallback model.attribute_named(library_members.buffer_filled_bytes)
+    fallback model.attribute_named(library_members.buffer_reserved_bytes)
     return true
 }
 
@@ -28,29 +29,32 @@ func room_name_of(owner: Model.ClassModel): String {
 }
 
 func is_a_list(model: Model.ClassModel): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var forms = HeldOnceForms(context, values)
     fallback forms.is_a_list(model)
-    fallback model.attribute_named("_capacity")
-    fallback model.attribute_named("_buffer")
+    fallback model.attribute_named(library_members.list_capacity)
+    fallback model.attribute_named(library_members.buffer)
     return true
 }
 
 func holds_room(attribute: Model.AttributeModel): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var owner = context.program.class_named(attribute.owner)
     fallback owner
-    fallback attribute.name == "filled_bytes" or attribute.name == "reserved_bytes"
+    fallback attribute.name == library_members.buffer_filled_bytes or attribute.name == library_members.buffer_reserved_bytes
     return is_a_buffer(owner)
 }
 
 func room_before_a_write(value: Compiler.Value): HighIntermediaryRepresentation.Statements.Evaluate? {
-    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == "_write_value"
+    var library_members = Symbols.LibraryMembers()
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == library_members.list_write_value
     fallback value.receiver and value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
     var owner = context.program.class_named(value.function.owner)
     fallback owner and is_a_list(owner)
     var at = value.arguments[0]
     fallback at and at.class == HighIntermediaryRepresentation.Values.AttributeRead
     fallback at.object and at.object.class == HighIntermediaryRepresentation.Values.ThisRead
-    fallback at.attribute.name == "_length" and at.attribute.owner == owner.key
+    fallback at.attribute.name == library_members.length and at.attribute.owner == owner.key
     var integer = context.scalar_type("Integer")
     var own = HighIntermediaryRepresentation.Values.ThisRead(value.receiver.value_type)
     var own_again = HighIntermediaryRepresentation.Values.ThisRead(value.receiver.value_type)
@@ -95,11 +99,12 @@ func room_for(
     attribute: Model.AttributeModel,
     count: Compiler.Value,
 ): HighIntermediaryRepresentation.Statements.Evaluate {
+    var library_members = Symbols.LibraryMembers()
     var owner = context.program.class_named(attribute.owner)
     crash owner
     var arguments = List<Compiler.Value>()
     arguments.append(count)
-    if attribute.name == "reserved_bytes" {
+    if attribute.name == library_members.buffer_reserved_bytes {
         var resizing = resize_room_of(owner)
         var resized = HighIntermediaryRepresentation.Values.Call(resizing, object, arguments, "", "")
         return HighIntermediaryRepresentation.Statements.Evaluate(resized, 0)
@@ -166,6 +171,13 @@ func reserve_of(owner: Model.ClassModel): Model.FunctionModel {
     leaving.statements.append(left)
     var keeping = HighIntermediaryRepresentation.Statements.If(fits, leaving, null, 0, "")
     body.statements.append(keeping)
+    if is_a_list(owner) {
+        var fronts = FrontForms(context, values)
+        var starting_over = fronts.room_again(owner)
+        if starting_over {
+            body.statements.append(starting_over)
+        }
+    }
     body.statements.append(growing)
     place_the_lines(body, made.placed_at_line)
     var function = HighIntermediaryRepresentation.HighFunction(made, body)
@@ -230,10 +242,11 @@ func buffer_room(block: HighIntermediaryRepresentation.Statements.Block, buffer:
 }
 
 func list_room(block: HighIntermediaryRepresentation.Statements.Block, listing: Model.ClassModel) {
+    var library_members = Symbols.LibraryMembers()
     var integer = context.scalar_type("Integer")
     var own_type = listing.type_of_an_instance()
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
-    var room = listing.attribute_named("_buffer")
+    var room = listing.attribute_named(library_members.buffer)
     crash room
     var room_model = context.class_of(room.attribute_type)
     own_room_first(block, listing, room_model)
@@ -272,6 +285,7 @@ func own_room_first(
 }
 
 func make_room_for_of(text: Model.ClassModel): Model.FunctionModel {
+    var library_members = Symbols.LibraryMembers()
     var name = "_make_room_for"
     var known = text.function_named(name)
     if known {
@@ -298,10 +312,10 @@ func make_room_for_of(text: Model.ClassModel): Model.FunctionModel {
     var added_parameter = Model.ParameterModel("added", wide, false)
     made.parameters.append(added_parameter)
     text.declared_functions.append(made)
-    var room = text.attribute_named("_buffer")
+    var room = text.attribute_named(library_members.buffer)
     crash room
     place_at(made, room)
-    var length = text.attribute_named("_length")
+    var length = text.attribute_named(library_members.length)
     crash length
     var room_model = context.class_of(room.attribute_type)
     var reserving = reserve_of(room_model)

@@ -3,7 +3,8 @@
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var quiet = HighIntermediaryRepresentation.QuietValues(program)
-var told_functions = ["notify", "unsubscribe"]
+var library_members = Symbols.LibraryMembers()
+var told_functions = [library_members.observer_notify, library_members.observer_unsubscribe]
 var copying_functions = ["copy", "deep_copy"]
 var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kind> = [
     'present'
@@ -191,8 +192,6 @@ func is_effect_free(value: Compiler.Value): Boolean {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return false
         HighIntermediaryRepresentation.Values.NumberRoom: return false
         HighIntermediaryRepresentation.Values.ShapeCall: return false
-        HighIntermediaryRepresentation.Values.EnumText: return false
-        HighIntermediaryRepresentation.Values.EnumFromText: return false
         HighIntermediaryRepresentation.Values.Class.Object: return false
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Function.Fact: return false
@@ -214,7 +213,7 @@ func is_a_quiet_making(made: HighIntermediaryRepresentation.Values.MakeObject): 
 }
 
 func is_an_item_read(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.function.name == "_read_value" and not call.function.has_a_body()
+    fallback call.function.name == library_members.list_read_value and not call.function.has_a_body()
     fallback is_none_or_effect_free(call.receiver)
     return are_effect_free(call.arguments)
 }

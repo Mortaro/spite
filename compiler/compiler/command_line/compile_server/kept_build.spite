@@ -1,9 +1,11 @@
 # ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
 
 var program = Program()
+var environment = Environment()
 
 var command_line = CommandLine()
 var library = Mapping.LibraryFile()
+var waited_milliseconds: Long = 0
 
 var _generated = ["session", "typed_lines"]
 
@@ -171,17 +173,40 @@ func run_if_kept() {
     command_line.remove_the_last_build()
 }
 
+# ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func written_by_a_compile(): String {
+    var settings = environment.start_settings()
+    var index = 0
+    while index < settings.count {
+        var setting = settings[index]
+        var parts = setting.split("=")
+        var name = parts[0]
+        if environment.is_output(name) {
+            return name.replace("_", "-")
+        }
+        index = index + 1
+    }
+    return ""
+}
+
 func starts_the_kept_build(): Boolean {
+    var waiting = Launch(command_line)
+    waited_milliseconds = waiting.waited_for_the_last_start()
     var executable_path: Path? = command_line.executable_path()
     crash executable_path
     var executable = File(executable_path)
     if not executable.exists() {
-        write_beside("build_kept", "built again: there is no kept build (no executable)")
+        tell_the_start("built again: there is no kept build (no executable)")
+        return false
+    }
+    var asked = written_by_a_compile()
+    if not asked.is_empty {
+        tell_the_start("built again: --{asked} asks for what a compile writes")
         return false
     }
     var kept_key = text_beside("build_key")
     if kept_key.is_empty {
-        write_beside("build_kept", "built again: the kept build has no key (built by a compiler that keeps none)")
+        tell_the_start("built again: the kept build has no key (built by a compiler that keeps none)")
         return false
     }
     var now_key = key()
@@ -192,37 +217,46 @@ func starts_the_kept_build(): Boolean {
         if kept_lines[0] != now_lines[0] {
             reason = "the compiler changed since the kept build"
         }
-        write_beside("build_kept", "built again: {reason}")
+        tell_the_start("built again: {reason}")
         return false
     }
     var manifest = text_beside("build_host")
     if manifest.is_empty {
-        write_beside("build_kept", "built again: the kept build has no manifest")
+        tell_the_start("built again: the kept build has no manifest")
         return false
     }
     var reader = CommandLine.ReloadHostReader()
     var host = reader.read(manifest)
     var changed = changed_file(host)
     if not changed.is_empty {
-        write_beside("build_kept", "built again: {changed} changed since the kept build")
+        tell_the_start("built again: {changed} changed since the kept build")
         return false
     }
     var changed_library = changed_library_file()
     if not changed_library.is_empty {
-        write_beside("build_kept", "built again: {changed_library} changed since the kept build")
+        tell_the_start("built again: {changed_library} changed since the kept build")
         return false
     }
     if not holds_the_kept_folders() {
-        write_beside("build_kept", "built again: a folder or a .spite file was added or removed since the kept build")
+        tell_the_start("built again: a folder or a .spite file was added or removed since the kept build")
         return false
     }
-    write_beside("build_kept", "started the kept build")
+    tell_the_start("started the kept build")
     write_beside("reload_host", manifest)
     var launch = Launch(command_line)
     var session_path = command_line.beside_the_executable("reload_session")
     launch.remove_a_file(session_path)
     _generated.each(put_back_the_generated)
     return true
+}
+
+# ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func tell_the_start(reason: String) {
+    if waited_milliseconds == 0 {
+        write_beside("build_kept", reason)
+        return
+    }
+    write_beside("build_kept", "{reason} (after waiting {waited_milliseconds} ms for the last start to write it)")
 }
 
 # ../../../documentation/development_builds.md#keys
