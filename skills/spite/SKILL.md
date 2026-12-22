@@ -499,7 +499,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   argument type a call hands it, and each copy is checked as if written for that type: `shown(healths)` with a
   `List<Health>` compiles while the body only does what a `List<Health>` can, and `items.append(sword)` in it is
   `a Sword cannot be used where a Health is needed: ..., in its copy for (List<Health>) that the call at line 3 in
-  Armory.Armory makes`. A list is never cast: a value whose class is known only while running reaches the function as written. Constructors are copied too, and a variadic parameter whose values are all of one class.
+  Armory.Armory makes`. A list is never cast: a value whose class is known only while running reaches the function as written. Constructors are copied too, and a variadic parameter whose values are all of one class. A copy never reads a line another way: in `func kind_of(value: Console.Printable)`, `value.class` is the value's own class even when an `Attribute` (whose `attribute.class` is its declared class) is handed in.
 - `list.sum` adds the members with their own `+` (numbers, text, any class with `sum(other)`) and answers a `T?`,
   `null` when empty; `list.sum_by(measure)` adds what a function answers for each, in the number class it answers (`Float`, `Long`, `Integer`, ...).
 - Bytes are a `Buffer` (`Buffer()`, `append(byte)`, its size `filled_bytes`, no reading position: `read_<number>_at(at)`, `slice(at)`), never a list: `List<Byte>` is an error, written or made (a literal
