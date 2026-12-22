@@ -1309,7 +1309,10 @@ the same frames (mortaro/spite#874). A stop's
 256 the library reads still says `more`. That room is taken from the system before the first line of the program runs
 (`set_the_report_room_aside`): `Spite.Fault` writes a report into it byte by byte and hands it to the error stream, and
 maps the `.functions` file to read it in place, so no report allocates
-([failure.md](../../documentation/failure.md#a-report-needs-no-memory)). What it asks of the system are intrinsics of
+([failure.md](../../documentation/failure.md#a-report-needs-no-memory)). The texts of the foreign calls are read in place
+too: `_foreign_sites` answers one table in the program's data (each call's number, the length of its text and the
+text), which `Spite.Fault` searches, so the report uses the same stack in a program of ten foreign calls and of
+thousands. What it asks of the system are intrinsics of
 `fault_report_writing.spite`, one for every target. An
 unwinding by Microsoft's C++ runtime carries the thrown exception's record inside its own, and the report names
 that one.
