@@ -338,12 +338,84 @@ After `slot.count = 2` the title is `"cup x2"`. This works for lines at the top 
 ### Another object's attribute
 
 With `var item = Item()`, `label={item.name}` runs again when `item.name` is written, and when `item` becomes another object. Longer paths such as
-`item.owner.name` and `items[0].name` work too. Classes that no brace reads pay nothing for it.
+`item.owner.name` and `items[0].name` work too. Classes that no brace reads pay nothing for it. Who watches an object belongs to that object: a copy starts
+with nobody, and `==` doesn't compare it.
+
+### What another object's function reads
+
+`{hero.total}` runs again when anything is written that `get_total` reads, and at no other write:
+
+```gdscript
+var node = TreeNode(this)
+
+func get_total(): Integer {
+    var total = 0
+    var pods = node.find_all_children(Pod)
+    var index = 0
+    while index < pods.count {
+        var pod = pods[index]
+        total = total + pod.size
+        index = index + 1
+    }
+    return total
+}
+```
+
+So `<Label shown={hero.total} />` runs again when a `Pod` is placed under the hero, moved or taken out, and when the `size` of one of them is written.
+
+The function has to do nothing but read. If it also writes something, uses a singleton or makes tags, the piece runs again at every write of a public attribute
+of the hero, and the compiler [tells you](#a-read-the-compiler-cannot-follow).
+
+### A chain that may be missing
+
+Objects on the way may be `null`. While `hero` is `null`, a piece that reads `hero.life.points` waits for a hero. When there is one, it follows it, and when it
+goes, it lets go of it.
+
+### An object held as a type
+
+The same works when `hero` is held as a `type`. The compiler knows every class of the program that is given to it, and follows the ones that are. A class of the
+standard library can't tell when it is written, so the compiler notes it:
+
+```
+shelf.spite: note: a brace reads through a 'Named', and the compiler cannot hear a write to a 'File' given to it: it does not run again when that object is written
+```
 
 ### A list a brace reads
 
 `items.count`, `items[0]` and `prices["tea"]` follow the list or dictionary, whoever changes it. A list that is stored where the compiler can't follow it,
 such as inside another list, may make the piece run more often than needed, and never too seldom.
+
+### A list read item by item
+
+A piece follows the items that it reads, and no others:
+
+```gdscript
+var pods = List<Pod>()
+
+func Board() {
+    <Label shown={size_at(1)} />
+    <Label shown={pods.sum_size()} />
+}
+
+func size_at(index: Integer): Integer {
+    fallback index >= 0 and index < pods.count
+    return pods[index].size
+}
+```
+
+The first label follows the second pod, the other one all of them. A long list costs only what changed: after an `append` to ten thousand pods, the piece starts to
+follow one more.
+
+### What a list is asked
+
+`pods.sum_size()`, `pods.any_ready()` and the other [member templates](collections.md#member-templates-loops-you-do-not-write) read that attribute of every item, so
+the piece runs again when one of them is written. It is the same with a function that you hand over, as in `pods.filter(is_big)`.
+
+### An object shown as text
+
+`"{pod}"` runs again when something is written that the [`String(from: Pod)`](values_and_types.md#a-hole-shows-a-value-through-stringfrom) reads, and `"{pods}"`
+when the list changes or something in it that is shown. If the object comes out of another object's function, put it into a local first:
+`var best = hero.best()`, then `"{best}"`.
 
 ### A call reads what its function reads
 
@@ -370,6 +442,8 @@ func name_at(index: Integer): String {
 }
 ```
 
+A local that names a path, such as `var pods = hero.pods`, counts as that path. One that is given a value several times is followed by each of them.
+
 `board.chosen = 1` runs the piece. While `chosen` is 1, so does a new name for that item. New names for other items don't.
 
 ### A live piece only reads
@@ -387,6 +461,21 @@ Its own locals, such as the counter of a loop, are fine.
 There is no frame to wait for. After `slot.count = 2`, the next line already sees the panel's new title. Ten writes run the piece ten times, except in a
 loop where nobody could tell the difference. There it runs once, after the loop.
 
+### One change runs a piece once
+
+If a piece hears of the same change in two ways, for example through two names of one list, it still runs once. It never runs because of something that it did
+itself, such as placing its own tags in a tree that it reads.
+
+### A piece gives its value to the tag that stands
+
+Working out a brace may replace the very tag that it is for, when the call in it writes something that the parent's tags depend on. So the value is worked out
+first and then given to the tag that is there at that moment. If the tag is gone, nothing happens.
+
+### A type the compiler writes is whole
+
+You don't have to write types for the compiler's sake. `[Vector3(1.5, 2.0, 3.0)]` in a live loop works, though nothing says `Vector3<Float>`. Only where the
+arguments don't show the type, as in `Vector3(width, 2.0, 3.0)`, does a local that is kept for passed children need it written.
+
 ### A read the compiler cannot follow
 
 Some reads can't be followed, such as an attribute of what a call returns, `pick().name`. The piece then runs again whenever any attribute of the component
@@ -396,7 +485,12 @@ is written, and the compiler tells you:
 slot.spite:6: note: '{pick().name}' reads 'pick().name', which the compiler cannot follow while compiling, so it runs again whenever an attribute of 'Slot' is written
 ```
 
-It is the same for an object held as a `type` or a union, and for a function kept in an attribute.
+It is the same for a function kept in an attribute. For an object held as a union, or one of a class of the standard library that is no list or dictionary, the note
+says that its writes are not heard. When a function of another object does more than read, the note names it:
+
+```
+board.spite: note: a brace of 'Board' reads 'counter.asked', and the compiler cannot follow everything its function reads: it may not run again when something only that function reads is written
+```
 
 ### An error in a live piece names its line
 
@@ -788,6 +882,19 @@ lamps 1
 lamps 2
 ```
 
+What it found is followed too. If the piece reads the `size` of each pod it found, a new `size` runs it as well.
+
+#### A brace hears a move that can change what it reads
+
+| The piece asks for | It runs again when |
+|---|---|
+| `parent`, `find_first_parent` | the node, or one above it, is moved |
+| `children`, `find_direct_children` | one of its own children is placed or taken out |
+| `find_all_children`, `find_first_child`, `find_child_by_key`, `has_child` | anything below it is placed, moved or taken out |
+| `index`, `siblings`, `next`, `previous` | the node or one above it is moved, or something beside it changes |
+
+One move runs a piece once. Moving a branch that no piece looks at costs the same however large it is.
+
 ### Placement is proven while compiling
 
 The compiler sees where each tag stands. In the first example, every `Gun` is written inside a `Camera`, so `node.find_first_parent(Camera)` is a
@@ -845,8 +952,21 @@ Children that were passed to another component keep their objects too, when eith
 The compiler [formats](style.md#what-the-formatter-rewrites) tags as well: on one line if they fit, otherwise with one prop on each line. A tag without
 children is `<Ui.Image />`.
 
-Other fixes are made in a file with tags as in any other. Where a fix would change a line that holds a tag, you may get an error in its place and change
-it yourself.
+Other fixes are made in a file with tags as in any other, also inside a tag. Where a fix would have to change a statement around a tag, you may get an error in its
+place and change it yourself.
+
+### A fix of one value reaches a tag
+
+A fix of a single value changes only that value. `<Label count={_count.sum(1)} text={'calm'} size={2} />` becomes `<Label count={_count + 1} text="calm" size={2.0} />`.
+
+### A fix of a statement reaches a tag
+
+A statement inside a block, such as an `if` or a `while` among the tags, is fixed as well. One that stands directly among the tags stays an error. Three `if`s that
+each return a tag don't become a `switch`.
+
+### A local that only returns its tag
+
+`var badge = <Badge text="kept" />` followed by `return badge` becomes `return <Badge text="kept" />`.
 
 ### A loop a member template replaces is rewritten in a file that holds tags
 
