@@ -19,7 +19,7 @@ func Constants(starting_context: Context, starting_values: Values) {
 func folded(expression: Compiler.Expression): Compiler.Value? {
     switch expression {
         AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return read_of_a_known_name(expression)
-        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return folded_answer(expression)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return folded_member(expression)
         AbstractSyntaxTree.Shapes.Expressions.CallExpression: return folded_call(expression)
         AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return folded_answer(expression)
         AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return folded_answer(expression)
@@ -38,6 +38,27 @@ func read_of_a_known_name(identifier: AbstractSyntaxTree.Shapes.Expressions.Iden
     var known = known_local_named(identifier.name)
     fallback known
     return value_of_any(known)
+}
+
+func folded_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
+    var class_of_an_attribute = class_of_a_named_attribute(member)
+    if class_of_an_attribute {
+        return class_of_an_attribute
+    }
+    return folded_answer(member)
+}
+
+# ../../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
+func class_of_a_named_attribute(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
+    fallback member.name == "class" and not context.plan.reloads and not context.plan.calls_quickly
+    var named = named_member_of(member.target)
+    fallback named and named.kind == 'attribute'
+    var model = context.program.class_named(named.items[0].text)
+    fallback model
+    var attribute = model.attribute_named(named.text)
+    fallback attribute
+    var reflection = Reflection(context, values)
+    return reflection.class_objects.described_class_of(attribute.attribute_type)
 }
 
 func folded_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Compiler.Value? {
@@ -398,6 +419,10 @@ func known_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     if listed_name {
         return listed_name
     }
+    var asked_of_a_member = known_asked_of_a_named_member(member)
+    if asked_of_a_member {
+        return asked_of_a_member
+    }
     var no_arguments = List<Compiler.Expression>()
     var reads_a_count = name == "count" or name == "is_empty" or name == "length"
     if reads_a_count {
@@ -451,6 +476,99 @@ func known_listed_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpre
     fallback parts.count == 2
     var function_name = parts[1]
     return reflected('text', function_name)
+}
+
+# ../../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
+func known_asked_of_a_named_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
+    fallback member.name == "name" or member.name == "index"
+    var named = named_member_of(member.target)
+    fallback named
+    if member.name == "name" {
+        return reflected('text', named.text)
+    }
+    fallback named.kind == 'attribute' and not context.plan.reloads and not context.plan.calls_quickly
+    var model = context.program.class_named(named.items[0].text)
+    fallback model
+    var position = 0
+    while position < model.declared_attributes.count {
+        var attribute = model.declared_attributes[position]
+        if attribute.name == named.text {
+            var at = reflected('number', "")
+            at.number = position
+            return at
+        }
+        position = position + 1
+    }
+    return null
+}
+
+# ../../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
+func named_member_of(written: Compiler.Expression?): Model.KnownValue? {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        return named_member_looked_up(written)
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback is_proven_present(written)
+    var declared = context.known_declarations[written.name]
+    if declared {
+        return named_member(declared.name, 'function', declared.owner)
+    }
+    var attribute_name = context.known_attribute_names[written.name]
+    fallback attribute_name.class == String
+    var owner = context.known_attribute_owners[written.name]
+    fallback owner.class == String
+    var model = context.program.class_named(owner)
+    fallback model and model.attribute_named(attribute_name)
+    return named_member(attribute_name, 'attribute', owner)
+}
+
+func named_member_looked_up(looked_up: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Model.KnownValue? {
+    var listing = looked_up.target
+    fallback listing.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var lists_attributes = listing.name == "attributes"
+    fallback lists_attributes or listing.name == "functions"
+    var name = values.key_name_of(looked_up.index)
+    fallback name.class == String
+    var questions = Questions(values.context, values)
+    var class_key = questions.constant_class_of(listing.target)
+    fallback class_key.class == String
+    var listed = member_of_a_class(class_key, listing.name)
+    fallback listed and lists_the_member(listed, name)
+    if lists_attributes {
+        return named_member(name, 'attribute', class_key)
+    }
+    fallback is_proven_present(looked_up)
+    return named_member(name, 'function', class_key)
+}
+
+func named_member(name: String, kind: Model.KnownValue.Kind, owner: String): Model.KnownValue {
+    var named = reflected(kind, name)
+    var owning = reflected('class', owner)
+    named.items.append(owning)
+    return named
+}
+
+func lists_the_member(listed: Model.KnownValue, name: String): Boolean {
+    var index = 0
+    while index < listed.items.count {
+        var item = listed.items[index]
+        if name_of_an_item(item) == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
+func is_proven_present(looked_up: Compiler.Expression): Boolean {
+    var printer = Printers.Spite.ExpressionPrinter(looked_up)
+    var path = printer.text()
+    var narrowed_type = context.scope.narrowed_type_of(path)
+    if narrowed_type {
+        return true
+    }
+    return false
 }
 
 # ../../../../../documentation/reflection.md#known-while-compiling

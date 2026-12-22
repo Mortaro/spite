@@ -1695,6 +1695,21 @@ with `system/mover.spite` and `extra/system/painter.spite`, `System.nested_class
 `Probe.System.Mover` and `Probe.Extra.System.Painter`, so systems spread over several folders named `system` are
 walked as one.
 
+### A member named while compiling is known
+
+A member looked up by a name written in the code, in a class the compiler can identify, is that member:
+`Shelf.attributes["count"].name` is the text `"count"`, its `.index` is its place among `Shelf`'s attributes and its
+`.class` the class it holds, all written into the generated code with no lookup while the program runs. A
+function's lookup answers a `FunctionDeclaration?`, so its `.name` folds once a `crash` (or a `fallback` or an `if`)
+proved the lookup present: after `crash List<Integer>.functions["append"]`, `List<Integer>.functions["append"].name`
+is `"append"`. The same holds through a `var` given such a lookup and never given anything else. Any copy of a
+generic class lists the same members, so `List<Integer>` answers for every list. A class the program asks nothing
+else of carries no reflection data for it.
+
+What stays a lookup: the object itself (handed on, kept, or compared with `==`, which asks which object it is), a
+function's `.index`, and an attribute's `.index` and `.class` in a build that swaps code or answers typed lines,
+where a save can add attributes before it or change what it holds.
+
 ### A name looked up in each copy of a walk
 
 In a copy of a walk, a lookup by name over the walked class's `.functions` or `.attributes` is decided for that class,
