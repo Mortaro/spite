@@ -15,7 +15,6 @@ var values = [
     "Rune"
 ]
 var found_type = ""
-var may_be_missing = false
 var found_in: AbstractSyntaxTree.Shapes.SourceFile? = null
 var grown = List<AbstractSyntaxTree.Shapes.SourceFile>()
 var grown_before = List<List<Compiler.Declaration>>()
@@ -333,10 +332,9 @@ func watch_a_root(
     heard: List<String>,
 ) {
     var value = generated.parsed_expression(root, generated.next_line)
-    found_type = ""
-    found_in = null
-    type_of(value, reader)
-    may_be_missing = found_type.ends_with("?")
+    var place = watching.count
+    var path = LivePath(this, reader, place)
+    path.follow(value, root)
     var written = bare(found_type)
     var where = found_in
     if written.is_empty or not where {
@@ -344,12 +342,11 @@ func watch_a_root(
         return
     }
     fallback not values.contains(written)
-    var place = watching.count
     var seen = "_live_seen_{piece}_{place}"
     var item = item_of(written, "List<")
     if not item.is_empty {
         var qualified = qualified_type_of(item, where)
-        watch_a_collection(lines, watching, piece, root, place, "List<{qualified}>", "ListChange<{qualified}>")
+        watch_a_collection(lines, watching, piece, path, "List<{qualified}>", "ListChange<{qualified}>")
         return
     }
     var pair = item_of(written, "Dictionary<")
@@ -359,8 +356,7 @@ func watch_a_root(
             lines,
             watching,
             piece,
-            root,
-            place,
+            path,
             "Dictionary<{qualified}>",
             "DictionaryChange<{qualified}>",
         )
@@ -368,7 +364,7 @@ func watch_a_root(
     }
     if is_a_node(written, where) {
         var node_type = node_written(written, where)
-        watch_a_node(lines, watching, piece, root, place, node_type)
+        watch_a_node(lines, watching, piece, path, node_type)
         return
     }
     var watched = class_tree_of(written, where)
@@ -382,14 +378,14 @@ func watch_a_root(
     names.each(heard.append)
     var qualified = qualified_type_of(written, where)
     lines.append("var {seen}: {qualified}? = null")
-    watching.append("    var watched_{place} = {root}")
+    path.declare(watching, qualified)
     watching.append("    var earlier_{place} = {seen}")
     watching.append("    if earlier_{place} !== watched_{place} \{")
     watching.append("        if earlier_{place}.class == {qualified} \{")
     watching.append("            earlier_{place}.jsx_unwatch_writes(_live_heard_{piece})")
     watching.append("        }")
-    if may_be_missing {
-        var narrowed = narrowed_name(root, place)
+    if path.may_be_missing {
+        var narrowed = path.narrowed()
         watching.append("        if {narrowed} \{")
         watching.append("            {narrowed}.jsx_watch_writes(_live_heard_{piece})")
         watching.append("        }")
@@ -556,10 +552,10 @@ func watch_a_node(
     lines: List<String>,
     watching: List<String>,
     piece: String,
-    root: String,
-    place: Integer,
+    path: LivePath,
     node_type: String,
 ) {
+    var place = path.place
     var seen = "_live_seen_{piece}_{place}"
     var told_function = "_live_heard_{piece}_{place}"
     lines.append("var {seen}: {node_type}? = null")
@@ -567,14 +563,14 @@ func watch_a_node(
     lines.append("func {told_function}(_changed: {node_type}) \{")
     lines.append("    _live_{piece}()")
     lines.append("}")
-    watching.append("    var watched_{place} = {root}")
+    path.declare(watching, node_type)
     watching.append("    var earlier_{place} = {seen}")
     watching.append("    if earlier_{place} !== watched_{place} \{")
     watching.append("        if earlier_{place}.class == {node_type} \{")
     watching.append("            earlier_{place}._unwatch_changes({told_function})")
     watching.append("        }")
-    if may_be_missing {
-        var narrowed = narrowed_name(root, place)
+    if path.may_be_missing {
+        var narrowed = path.narrowed()
         watching.append("        if {narrowed} \{")
         watching.append("            {narrowed}._watch_changes({told_function})")
         watching.append("        }")
@@ -585,24 +581,16 @@ func watch_a_node(
     watching.append("    }")
 }
 
-# ../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
-func narrowed_name(root: String, place: Integer): String {
-    if root.contains("[") or root.contains("(") {
-        return "watched_{place}"
-    }
-    return root
-}
-
 # ../../../documentation/markup.md#a-list-a-brace-reads
 func watch_a_collection(
     lines: List<String>,
     watching: List<String>,
     piece: String,
-    root: String,
-    place: Integer,
+    path: LivePath,
     written: String,
     change: String,
 ) {
+    var place = path.place
     var seen = "_live_seen_{piece}_{place}"
     var told_function = "_live_heard_{piece}_{place}"
     lines.append("var {seen}: {written}? = null")
@@ -610,14 +598,14 @@ func watch_a_collection(
     lines.append("func {told_function}(_change: {change}) \{")
     lines.append("    _live_{piece}()")
     lines.append("}")
-    watching.append("    var watched_{place} = {root}")
+    path.declare(watching, written)
     watching.append("    var earlier_{place} = {seen}")
     watching.append("    if earlier_{place} !== watched_{place} \{")
     watching.append("        if earlier_{place}.class == {written} \{")
     watching.append("            earlier_{place}.unsubscribe({told_function})")
     watching.append("        }")
-    if may_be_missing {
-        var narrowed = narrowed_name(root, place)
+    if path.may_be_missing {
+        var narrowed = path.narrowed()
         watching.append("        if {narrowed}.class == {written} \{")
         watching.append("            {narrowed}.subscribe({told_function})")
         watching.append("        }")
@@ -630,6 +618,8 @@ func watch_a_collection(
 
 # ../../../documentation/markup.md#another-objects-attribute
 func type_of(value: Compiler.Expression?, reader: AbstractSyntaxTree.Shapes.SourceFile) {
+    found_type = ""
+    found_in = null
     fallback value
     if value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         found_type = attribute_type(reader, value.name)
@@ -654,7 +644,7 @@ func type_of(value: Compiler.Expression?, reader: AbstractSyntaxTree.Shapes.Sour
     found_type = ""
     var item = item_of(outer, "List<")
     if not item.is_empty {
-        found_type = "{item}?"
+        found_type = maybe(item)
         return
     }
     var pair = item_of(outer, "Dictionary<")
@@ -662,7 +652,14 @@ func type_of(value: Compiler.Expression?, reader: AbstractSyntaxTree.Shapes.Sour
     var parts = pair.split(", ")
     var last = parts.last
     crash last.class == String
-    found_type = "{last}?"
+    found_type = maybe(last)
+}
+
+func maybe(written: String): String {
+    if written.ends_with("?") {
+        return written
+    }
+    return "{written}?"
 }
 
 func attribute_type(tree: AbstractSyntaxTree.Shapes.SourceFile, name: String): String {

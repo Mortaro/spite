@@ -256,6 +256,14 @@ reading every attribute of its class.
 This holds wherever the component's file is read: when it is read late (a class only a test class makes) and the
 object's class was already resolved, the compiler resolves that class again with its new members.
 
+### A chain that may be missing
+
+A chain may pass a value that can be missing: with `var hero: Body? = null`, a function that narrows `hero` and answers
+`hero.life.points` reads through it. The piece listens as far as the chain goes: while `hero` is null it listens to
+nothing below it, once `hero` is given a body it listens to that body and to its life, and when `hero` is set back to
+null it leaves both. The same holds for a null in the middle (`hero.weapon.owner.name`) and for an entry of a list or a
+dictionary (`party[0].life.points`).
+
 ### A list a brace reads
 
 A `List` or `Dictionary` the brace reads (`items.count`, `items[0]`, `prices["tea"]`) is followed through its own
