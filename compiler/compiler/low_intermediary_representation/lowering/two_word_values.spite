@@ -377,3 +377,51 @@ func note_the_old_class_word(object: Integer, attribute: Model.AttributeModel, o
     fallback class_word >= 0
     state.class_words[old] = class_word
 }
+
+# ../../../documentation/low_representation.md#a-list-item-of-two-words
+func write_an_item(address: Integer, value: Lowered, is_past_the_end: Boolean) {
+    var lowering = FunctionLowering(state)
+    var counting = Counting(state)
+    var old = lowering.new_register()
+    if not is_past_the_end {
+        var loaded_old = LowIntermediaryRepresentation.Instructions.Load(old, address, 0, 'bits_64', true, "", false)
+        lowering.emit(loaded_old)
+        var old_class = lowering.new_register()
+        var loaded_class = LowIntermediaryRepresentation.Instructions.Load(old_class, address, 8, 'bits_64', false, "", false)
+        lowering.emit(loaded_class)
+        state.class_words[old] = old_class
+    }
+    if not value.owned {
+        counting.retain(value.value)
+    }
+    var class_word = value.presence
+    if class_word < 0 {
+        class_word = lowering.constant(0)
+    }
+    var stored = LowIntermediaryRepresentation.Instructions.Store(address, 0, value.value, 'bits_64', "", false)
+    lowering.emit(stored)
+    var stored_class = LowIntermediaryRepresentation.Instructions.Store(address, 8, class_word, 'bits_64', "", false)
+    lowering.emit(stored_class)
+    if not is_past_the_end {
+        counting.release(old)
+    }
+}
+
+# ../../../documentation/low_representation.md#a-list-item-of-two-words
+func note_the_old_class_word_of_an_item(address: Integer, old: Integer, element: Model.Type) {
+    var lowering = FunctionLowering(state)
+    fallback lowering.carries_its_class(element)
+    var class_word = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(class_word, address, 8, 'bits_64', false, "", false)
+    lowering.emit(loaded)
+    state.class_words[old] = class_word
+}
+
+# ../../../documentation/low_representation.md#a-list-item-of-two-words
+func clear_the_class_word_of_an_item(address: Integer, element: Model.Type) {
+    var lowering = FunctionLowering(state)
+    fallback lowering.carries_its_class(element)
+    var zero = lowering.constant(0)
+    var cleared = LowIntermediaryRepresentation.Instructions.Store(address, 8, zero, 'bits_64', "", false)
+    lowering.emit(cleared)
+}

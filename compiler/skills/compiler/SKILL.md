@@ -58,6 +58,8 @@ where to look in the code.
   store `TwoWordValues.for_a_place`. An attribute of such a union has a class word place
   (`Layout.class_word_offset_of` >= 0): code that loads, stores, clears or lets go of an attribute by its offset must
   load or write that word too ([an attribute of two words](../../documentation/low_representation.md#an-attribute-of-two-words)).
+  A list of such a union keeps 16-byte items: take the size from `Meanings.item_size_in`, never a fixed 8
+  ([a list item of two words](../../documentation/low_representation.md#a-list-item-of-two-words)).
 
 ## Changing what the cache keeps
 

@@ -1011,7 +1011,7 @@ func release_the_items(model: Model.ClassModel, element: Model.Type, object: Int
     var test = LowIntermediaryRepresentation.Instructions.Branch(more, body, after)
     lowering.emit(test)
     lowering.switch_to(body)
-    var item = load_an_item(storage, position)
+    var item = load_an_item(storage, position, element)
     releasing_site = LowIntermediaryRepresentation.DropSite("an item of the freed list", "its list is freed")
     release_known(item, element)
     releasing_site = no_site
@@ -1071,14 +1071,15 @@ func count_of_the_items(model: Model.ClassModel, object: Integer): Integer {
     return length
 }
 
-func load_an_item(storage: Integer, position: Integer): Integer {
-    var eight = lowering.constant(8)
+func load_an_item(storage: Integer, position: Integer, element: Model.Type): Integer {
+    var meanings = Meanings()
+    var size = lowering.constant(meanings.item_size_in(element, layout.program))
     var scaled = lowering.new_register()
     var multiplied = LowIntermediaryRepresentation.Instructions.Arithmetic(
         scaled,
         'multiply',
         position,
-        eight,
+        size,
         'bits_64',
         true,
         false,
@@ -1088,11 +1089,17 @@ func load_an_item(storage: Integer, position: Integer): Integer {
     var item = lowering.new_register()
     var loaded_item = LowIntermediaryRepresentation.Instructions.Load(item, address, 0, 'bits_64', true, "", false)
     lowering.emit(loaded_item)
+    var two_words = TwoWordValues(lowering.state)
+    two_words.note_the_old_class_word_of_an_item(address, item, element)
     return item
 }
 
 func hold_the_last_item(storage: Integer, position: Integer, length: Integer, element: Model.Type) {
     last_link = lowering.constant(0)
+    var last_class = lowering.constant(0)
+    if lowering.carries_its_class(element) {
+        lowering.state.class_words[last_link] = last_class
+    }
     last_link_type = element
     last_link_site = LowIntermediaryRepresentation.DropSite(
         "the last item of the freed list",
@@ -1106,9 +1113,14 @@ func hold_the_last_item(storage: Integer, position: Integer, length: Integer, el
     var test = LowIntermediaryRepresentation.Instructions.Branch(any, holding, after)
     lowering.emit(test)
     lowering.switch_to(holding)
-    var item = load_an_item(storage, position)
+    var item = load_an_item(storage, position, element)
     var copied = LowIntermediaryRepresentation.Instructions.Copy(last_link, item)
     lowering.emit(copied)
+    var item_class = lowering.state.class_words[item]
+    if item_class.class == Integer {
+        var copied_class = LowIntermediaryRepresentation.Instructions.Copy(last_class, item_class)
+        lowering.emit(copied_class)
+    }
     lowering.jump_to(after)
     lowering.switch_to(after)
 }
@@ -1355,8 +1367,11 @@ func leave_the_items_pending(model: Model.ClassModel, element: Model.Type, objec
         false,
     )
     lowering.emit(stepped_back)
-    var item = load_an_item(storage, position)
+    var item = load_an_item(storage, position, element)
+    var counting = Counting(lowering.state)
+    var skipped = counting.skip_unless_it_points(item)
     leave_pending(item)
+    counting.close_the_skip(skipped)
     lowering.jump_to(header)
     lowering.switch_to(after)
 }

@@ -231,12 +231,21 @@ func visit_the_items(class_model: Model.ClassModel) {
     var top = machine.loop_top()
     var more = machine.compared('less', position, length)
     var done = machine.loop_while(more)
-    var word = machine.constant_of(8)
+    var element = class_model.bound_types["$element_type"]
+    crash element
+    var meanings = Meanings()
+    var word = machine.constant_of(meanings.item_size_in(element, layout.program))
     var scaled = machine.product_of(position, word)
     var address = machine.sum_of(storage, scaled)
-    var child = machine.loaded(address, 0)
-    var passed = machine.three_listed(child, 1, address)
-    machine.called_for_nothing("_cycle_visit", passed)
+    if lowering.carries_its_class(element) {
+        var class_word = machine.loaded(address, 8)
+        var points = machine.compared_to('equal', class_word, 0)
+        var inside = machine.opened_when(points)
+        visit_at(address, 0)
+        machine.closed(inside)
+    } else {
+        visit_at(address, 0)
+    }
     machine.step_by(position, 1)
     machine.loop_back(top, done)
 }

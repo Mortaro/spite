@@ -71,9 +71,10 @@ among its members, and a `type`, stay one word.
 - `TwoWordValues.class_of` answers word 1, or the class word of the object when word 1 is 0; `.class`, a class test, a
   `switch` and a call through the union read it there.
 - `FunctionLowering.is_a_pointer` stops the compiler on such a type, so a place that would use word 0 as a pointer
-  cannot be missed. A place in memory asks `may_point` instead. An attribute holds both words (below); list items and
-  dictionary values still hold one word, so `TwoWordValues.for_a_place` makes the number its small object where it is
-  stored, and a read from there is a pointer.
+  cannot be missed. A place in memory asks `may_point` instead. An attribute and a list item hold both words (below),
+  and so does a dictionary value, which the library keeps in a list. Any other place, such as a value handed to a
+  `type`, holds one word, so `TwoWordValues.for_a_place` makes the number its small object there, and a read from
+  there is a pointer.
 - A development build stops a release whose object holds no count, which is what a number taken for a pointer would
   be ([development builds](development_builds.md#a-number-is-never-counted)).
 
@@ -93,6 +94,17 @@ and a singleton a `ForeignCallback` reaches takes its lock for such an attribute
 atomic form accepts a union attribute (`SingletonForms.stays_the_same`, `is_a_plain_slot`). Nothing about it is
 decided per program. A default made at its first read (`store_the_first`) claims its place with one compare-exchange,
 so it is only ever an object, never such a union, and the lowering stops if that changes.
+
+## A list item of two words
+
+A list of such a union keeps 16 bytes an item, the class word at +8: `Meanings.item_size_in` answers it from
+`UnionModel.carries_its_class`, for the library's `_item_size`, the lowering's item address, the free of the items,
+the cycle walk and the compile-time run alike. A list of a union of objects only stays at 8. `read_value` and a
+steady read load both words, `TwoWordValues.write_an_item` loads the old pair, retains the new value, writes both
+words and lets go of the old one, and `forget_value` clears both. Freeing the items, leaving them on the pending list
+and holding the last one load each class word first, so a number is never let go. Items are written by one thread at
+a time for the same reason attributes are: a band that changes an item changes only its own, and a list another
+thread reads is not changed meanwhile.
 
 ## The passes after it
 

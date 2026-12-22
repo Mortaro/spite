@@ -1258,7 +1258,7 @@ func slot_size_of(list_key: String, element: Model.Type): Integer {
         return stride
     }
     var meanings = Meanings()
-    return meanings.item_size_of(element)
+    return meanings.item_size_in(element, lowering.state.layout.program)
 }
 
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
@@ -1392,6 +1392,20 @@ func read_value(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var read_region = lowering.items_region_of(call.function.owner, element)
     var loaded = LowIntermediaryRepresentation.Instructions.Load(value, address, 0, width, signed, read_region, false)
     lowering.emit(loaded)
+    if lowering.carries_its_class(element) {
+        var class_word = lowering.new_register()
+        var loaded_class = LowIntermediaryRepresentation.Instructions.Load(
+            class_word,
+            address,
+            8,
+            'bits_64',
+            false,
+            "{loaded.region}?",
+            false,
+        )
+        lowering.emit(loaded_class)
+        return Lowered(value, class_word)
+    }
     if not lowering.is_a_nullable_scalar(element) {
         return lowering.single(value)
     }
@@ -1421,7 +1435,15 @@ func write_value(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var written = call.arguments[1]
     var two_words = TwoWordValues(lowering.state)
     crash written
-    var value = two_words.for_a_place(lowering_counting.lower_a_kept_value(written), written.value_type)
+    var kept = lowering_counting.lower_a_kept_value(written)
+    if lowering.carries_its_class(element) {
+        var address_of_two = item_address(call, element)
+        var conversions = Conversions(lowering.state)
+        var both = conversions.into_a_union_of_two_words(kept, written.value_type)
+        two_words.write_an_item(address_of_two, both, writes_past_the_end(call))
+        return lowering.single(-1)
+    }
+    var value = two_words.for_a_place(kept, written.value_type)
     var address = item_address(call, element)
     var width = lowering.width_of(element)
     var stride = lowering.state.layout.inline_stride_of(call.function.owner)
@@ -1531,9 +1553,12 @@ func forget_value(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var old = lowering.new_register()
     var loaded_old = LowIntermediaryRepresentation.Instructions.Load(old, address, 0, 'bits_64', true, "", false)
     lowering.emit(loaded_old)
+    var two_words = TwoWordValues(lowering.state)
+    two_words.note_the_old_class_word_of_an_item(address, old, element)
     var zero = lowering.constant(0)
     var cleared = LowIntermediaryRepresentation.Instructions.Store(address, 0, zero, 'bits_64', "", false)
     lowering.emit(cleared)
+    two_words.clear_the_class_word_of_an_item(address, element)
     lowering_counting.release(old)
     return lowering.single(-1)
 }
