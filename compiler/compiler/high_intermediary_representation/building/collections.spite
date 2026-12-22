@@ -565,10 +565,10 @@ func list_type_for(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, e
     }
     var inference = NameResolution.Inference()
     var written = inference.list_type_of(literal)
-    if written {
+    var first = literal.entries.first
+    if written and not leaves_out_its_codegen_values(first) {
         return context.resolver.types.type_in(written, context.current_class, context.line)
     }
-    var first = literal.entries.first
     var list_without_a_type = Validators.HighIntermediaryRepresentation.ListWithoutAType.Validator()
     var taken: Model.Type? = null
     if expected and not first {
@@ -584,6 +584,22 @@ func list_type_for(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, e
     var rewriting = Rewriting(context)
     rewriting.rewrite_a_byte_list(literal, list_of_bytes_answer)
     return context.resolver.monomorphiser.list_type_of(element)
+}
+
+# ../../../../documentation/collections.md#a-literal-converts-like-any-value
+func leaves_out_its_codegen_values(made: Compiler.Expression?): Boolean {
+    fallback made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback made.generic_arguments.is_empty and not made.arguments.is_empty
+    var inference = NameResolution.Inference()
+    var path = inference.class_path_of(made.callee)
+    fallback not path.is_empty
+    var written = path.join(".")
+    var resolver = context.resolver
+    var found = resolver.state.symbols.find(written, context.current_class.file.namespace)
+    fallback found
+    var file = resolver.state.symbols.file_for(found.path)
+    fallback file
+    return resolver.monomorphiser.is_a_template(file)
 }
 
 # ../../../../documentation/collections.md#a-literal-converts-like-any-value
