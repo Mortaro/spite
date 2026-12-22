@@ -73,20 +73,19 @@ func add_the_successors(function: LowIntermediaryRepresentation.LowFunction, blo
         }
         position = position + 1
     }
-    var last = block.instructions.last
-    if last {
-        if last.class == LowIntermediaryRepresentation.Instructions.Jump {
-            add_an_edge(block_index, last.block)
+    if block.instructions.last {
+        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
+            add_an_edge(block_index, block.instructions.last.block)
             return
         }
-        if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-            add_an_edge(block_index, last.when_true)
-            if last.when_false != last.when_true {
-                add_an_edge(block_index, last.when_false)
+        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+            add_an_edge(block_index, block.instructions.last.when_true)
+            if block.instructions.last.when_false != block.instructions.last.when_true {
+                add_an_edge(block_index, block.instructions.last.when_false)
             }
             return
         }
-        fallback not ends_the_block(last)
+        fallback not ends_the_block(block.instructions.last)
     }
     if block_index + 1 < function.blocks.count {
         add_an_edge(block_index, block_index + 1)
