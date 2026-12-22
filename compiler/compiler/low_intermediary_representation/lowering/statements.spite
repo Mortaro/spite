@@ -61,6 +61,9 @@ func lower_statement(statement: Compiler.Statement) {
     var counting = Counting(state)
     var outer = state.pending_releases
     state.pending_releases = List<Integer>()
+    if not state.own_parts.is_empty and statement.class != HighIntermediaryRepresentation.Statements.Assign.Attribute {
+        state.own_parts = Dictionary<String, Integer>()
+    }
     lowering.lower_a_statement(statement)
     if not state.terminated {
         counting.release_the_pending()
@@ -575,6 +578,13 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
         return
     }
     var kept_value = lowered_or_shared(assign)
+    var part = state.layout.part_of(assign.attribute)
+    if part {
+        var parts = AttributeParts(state)
+        parts.store(object.value, assign, part, kept_value, region)
+        counting.discard(object, assign.object.value_type)
+        return
+    }
     if state.layout.is_embedded(assign.attribute) {
         if assign.value.class != HighIntermediaryRepresentation.Values.NullConstant {
             values.store_the_part_inside(object.value, assign.attribute, kept_value)

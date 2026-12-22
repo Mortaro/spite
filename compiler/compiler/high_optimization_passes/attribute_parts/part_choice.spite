@@ -1,0 +1,297 @@
+# ../../../documentation/optimizations.md#which-attributes-share-a-part
+
+var kinds = Dictionary<String, Integer>()
+var weights = List<Integer>()
+var numbers = Dictionary<String, Integer>()
+var moment_kinds = List<Integer>()
+var moment_shares = List<Integer>()
+var moment_settings = List<List<Boolean>>()
+var is_reached = List<Boolean>()
+var rare = List<Integer>()
+var widths = List<Integer>()
+var together = 0
+var layout: HighIntermediaryRepresentation.Layout
+var choices: List<Model.AttributeModel>
+var sites: List<MakingSite>
+
+var _whole_share = 64
+var _weight_in_a_loop = 64
+var _fewest_makings = 64
+var _slot = 8
+var _tag = 8
+var _step = 16
+var _widest_part = 64
+var _fewest_saved = 32
+
+func PartChoice(
+    starting_layout: HighIntermediaryRepresentation.Layout,
+    starting_attributes: List<Model.AttributeModel>,
+    starting_sites: List<MakingSite>,
+) {
+    layout = starting_layout
+    choices = starting_attributes
+    sites = starting_sites
+}
+
+func groups(): List<List<Model.AttributeModel>> {
+    var none = List<List<Model.AttributeModel>>()
+    number_the_attributes()
+    sites.each(note_a_site)
+    if together < _fewest_makings {
+        return none
+    }
+    var index = 0
+    while index < choices.count {
+        var attribute = choices[index]
+        var width = layout.width_in_bytes(attribute.attribute_type)
+        widths.append(width)
+        index = index + 1
+    }
+    note_the_rare()
+    var best = List<List<Integer>>()
+    var most_saved = 0
+    var capacity = _step
+    while capacity <= _widest_part {
+        var grouped = grouped_within(capacity)
+        var saved = saved_by(grouped)
+        if saved > most_saved {
+            most_saved = saved
+            best = grouped
+        }
+        capacity = capacity + _slot
+    }
+    var each_object = most_saved / together
+    var every = List<Integer>()
+    index = 0
+    while index < widths.count {
+        every.append(index)
+        index = index + 1
+    }
+    var bytes = bytes_of(every)
+    if each_object < _fewest_saved or each_object * 4 < bytes {
+        return none
+    }
+    return best.map(attributes_of)
+}
+
+func attributes_of(group: List<Integer>): List<Model.AttributeModel> {
+    return group.map(attribute_at)
+}
+
+func attribute_at(index: Integer): Model.AttributeModel {
+    var attribute = choices[index]
+    crash attribute
+    return attribute
+}
+
+func number_the_attributes() {
+    var index = 0
+    while index < choices.count {
+        var attribute = choices[index]
+        numbers["{attribute.owner}.{attribute.name}"] = index
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#which-attributes-share-a-part
+func note_a_site(site: MakingSite) {
+    var weight = 1
+    if site.is_in_a_loop {
+        weight = _weight_in_a_loop
+    }
+    together = together + weight
+    var moments = site.moments.values
+    var settings = moments.map(settings_of)
+    var shown = shown_moments(moments, settings)
+    var known = kinds[shown]
+    if known.class == Integer {
+        weights[known] = number_in(weights, known) + weight
+        return
+    }
+    var kind = weights.count
+    kinds[shown] = kind
+    weights.append(weight)
+    var index = 0
+    while index < moments.count {
+        var moment = moments[index]
+        moment_kinds.append(kind)
+        moment_shares.append(moment.share)
+        is_reached.append(false)
+        index = index + 1
+    }
+    settings.each(moment_settings.append)
+}
+
+func settings_of(moment: Moment): List<Boolean> {
+    var found = List<Boolean>()
+    var index = 0
+    while index < choices.count {
+        found.append(false)
+        index = index + 1
+    }
+    var set = 0
+    while set < moment.set_attributes.count {
+        var key = moment.set_attributes[set]
+        var number = numbers[key]
+        if number.class == Integer {
+            found[number] = true
+        }
+        set = set + 1
+    }
+    return found
+}
+
+func shown_moments(moments: List<Moment>, settings: List<List<Boolean>>): String {
+    var shown = List<String>()
+    var index = 0
+    while index < moments.count {
+        var moment = moments[index]
+        var own = settings[index]
+        crash own
+        var written = own.join(",")
+        shown.append("{moment.share}: {written}")
+        index = index + 1
+    }
+    return shown.join("; ")
+}
+
+func note_the_rare() {
+    var index = 0
+    while index < choices.count {
+        if expected_with(index) * 4 <= together * _whole_share {
+            rare.append(index)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#which-attributes-share-a-part
+func expected_with(attribute: Integer): Integer {
+    var total = 0
+    var chance = 0
+    var kind = -1
+    var index = 0
+    while index < moment_kinds.count {
+        var own_kind = moment_kinds[index]
+        if own_kind != kind {
+            total = total + weighed(chance, kind)
+            chance = 0
+            kind = own_kind
+        }
+        var settings = moment_settings[index]
+        crash settings
+        var is_set = is_reached[index] == true
+        if not is_set and attribute >= 0 {
+            is_set = settings[attribute] == true
+        }
+        if is_set {
+            chance = chance + number_in(moment_shares, index)
+        }
+        index = index + 1
+    }
+    return total + weighed(chance, kind)
+}
+
+func weighed(chance: Integer, kind: Integer): Integer {
+    fallback not kind < 0
+    return chance.minimum(_whole_share) * number_in(weights, kind)
+}
+
+func reach_with(attribute: Integer) {
+    var index = 0
+    while index < moment_settings.count {
+        var settings = moment_settings[index]
+        if settings[attribute] == true {
+            is_reached[index] = true
+        }
+        index = index + 1
+    }
+}
+
+func reach_nothing() {
+    var index = 0
+    while index < is_reached.count {
+        is_reached[index] = false
+        index = index + 1
+    }
+}
+
+func expected(group: List<Integer>): Integer {
+    reach_nothing()
+    group.each(reach_with)
+    var total = expected_with(-1)
+    reach_nothing()
+    return total
+}
+
+func grouped_within(capacity: Integer): List<List<Integer>> {
+    var found = List<List<Integer>>()
+    var left = List<Integer>()
+    rare.each(left.append)
+    while not left.is_empty {
+        var group = List<Integer>()
+        var bytes = 0
+        reach_nothing()
+        var next = best_beside(left, capacity)
+        while next >= 0 {
+            var attribute = number_in(left, next)
+            group.append(attribute)
+            reach_with(attribute)
+            bytes = bytes + number_in(widths, attribute)
+            left.remove_at(next)
+            next = best_beside(left, capacity - bytes)
+        }
+        found.append(group)
+    }
+    return found
+}
+
+# ../../../documentation/optimizations.md#which-attributes-share-a-part
+func best_beside(left: List<Integer>, room: Integer): Integer {
+    var best = -1
+    var fewest = 0
+    var index = 0
+    while index < left.count {
+        var attribute = left[index]
+        if number_in(widths, attribute) <= room {
+            var added = expected_with(attribute)
+            if best < 0 or added < fewest {
+                best = index
+                fewest = added
+            }
+        }
+        index = index + 1
+    }
+    return best
+}
+
+func saved_by(grouped: List<List<Integer>>): Integer {
+    var saved = 0
+    var index = 0
+    while index < grouped.count {
+        var group = grouped[index]
+        var bytes = bytes_of(group)
+        var block = (bytes + _tag + _step - 1) / _step * _step
+        var made = expected(group) / _whole_share
+        saved = saved + (bytes - _slot) * together - made * block
+        index = index + 1
+    }
+    return saved
+}
+
+func bytes_of(group: List<Integer>): Integer {
+    var bytes = 0
+    var index = 0
+    while index < group.count {
+        var attribute = group[index]
+        bytes = bytes + number_in(widths, attribute)
+        index = index + 1
+    }
+    return bytes
+}
+
+func number_in(held: List<Integer>, index: Integer): Integer {
+    var number = held[index]
+    crash number.class == Integer
+    return number
+}

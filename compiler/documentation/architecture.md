@@ -301,6 +301,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
 13. `embedded_attributes`: an object only its holder holds lives inside it (into `HighProgram.layout`).
 14. `inline_items`: a list's objects sit inside its storage, or in one array per attribute (into the layout).
 15. `lent_attributes`: an attribute that only holds an item of its holder's list is not counted (into the layout).
+   After it, `attribute_parts` takes the numbers few objects of a class set out of each object (into the layout, with
+   their defaults out of the constructors), since only then is every other place of the object settled.
    Right after it, in a reload compile, the proof `reload_reaches_moved_objects`, registered through
    `HighOptimizationPasses.Proving` since it reads the final layout, refuses a reload whose layout of a class the
    running program holds, or whose numbers of an enum's values, differ from the manifest's.

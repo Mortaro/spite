@@ -747,9 +747,16 @@ func free_the_parts(model: Model.ClassModel, object: Integer) {
         }
         index = index + 1
     }
+    let_go_of_its_parts(model.key, object)
     if model.key == "Buffer" {
         free_the_storage(object)
     }
+}
+
+# ../../../documentation/optimizations.md#attributes-few-objects-set-are-kept-in-parts
+func let_go_of_its_parts(class_key: String, object: Integer) {
+    var parts = AttributeParts(lowering.state)
+    parts.let_go(object, class_key)
 }
 
 func drop_the_object(model: Model.ClassModel, object: Integer) {
@@ -1219,6 +1226,7 @@ func lower_a_free_onto(key: String) {
         leave_the_items_pending(model, element, object)
     }
     model.declared_attributes.each(let_go_at_once)
+    let_go_of_its_parts(key, object)
     give_the_memory_back(key, object)
     var answered = LowIntermediaryRepresentation.Instructions.Return(pending, -1, false)
     lowering.emit(answered)

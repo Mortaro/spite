@@ -1,0 +1,57 @@
+var console = Console()
+var program = Program()
+
+var _count = 100
+
+# ../../../compiler/documentation/optimizations.md#how-often-an-attribute-is-set-is-read-from-where-objects-are-made
+func AClassWhoseObjectsSetItsNumbersStaysWhole() {
+    var filled = List<Filled>()
+    var changing = List<Changed>()
+    var index = 0
+    while index < _count {
+        var full = Filled(index)
+        filled.append(full)
+        var changed = Changed()
+        changing.append(changed)
+        index = index + 1
+    }
+    change(changing)
+    var single = <Single north={3} />
+    var other = <Single south={4} />
+    console.print(
+        "filled {filled.sum_total()}, changed {changing.sum_total()}, single {single.total()} {other.total()}",
+    )
+    read_the_low_form()
+}
+
+func change(changing: List<Changed>) {
+    var index = 0
+    while index < changing.count {
+        var changed = changing[index]
+        changed.north = changed.north + 1
+        changed.south = changed.south + 2
+        changed.east = changed.east + 3
+        changed.west = changed.west + 4
+        changed.height = changed.height + 5
+        changed.depth = changed.depth + 6
+        changed.width = changed.width + 7
+        changed.length = changed.length + 8
+        changed.above = changed.above + 9
+        changed.below = changed.below + 10
+        changed.inside = changed.inside + 11
+        changed.outside = changed.outside + 12
+        index = index + 7
+    }
+}
+
+func read_the_low_form() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text.class == String
+    var is_in_parts = text.contains("_own_part_")
+    console.print("in parts {is_in_parts}")
+}

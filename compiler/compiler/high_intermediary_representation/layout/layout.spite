@@ -35,6 +35,9 @@ var rebuilt = Dictionary<String, Model.FunctionModel>()
 var folded = Dictionary<String, Compiler.Value>()
 var embedded = Dictionary<String, String>()
 var lent = List<String>()
+var parts = Dictionary<String, List<Part>>()
+var parts_by_attribute = Dictionary<String, Part>()
+var shared_attributes = List<String>()
 var wordless = Dictionary<String, Boolean>()
 var tags_classes = false
 var placing: ClassPlacing = Packed()
@@ -470,7 +473,7 @@ func place_the_width(model: Model.ClassModel, bytes: List<Boolean>, width: Integ
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var key = "{model.key}.{attribute.name}"
-        var is_waiting = not absent.contains(key) and not offsets.contains(key)
+        var is_waiting = not absent.contains(key) and not offsets.contains(key) and not parts_by_attribute.contains(key)
         var attribute_width = width_in_bytes(attribute.attribute_type)
         if is_waiting and attribute_width == width {
             var offset = first_free(bytes, width)
@@ -577,6 +580,7 @@ func share_a_member(shared: String) {
             var bytes = bytes_of(attribute.owner)
             take(bytes, offset, width)
             offsets[key] = offset
+            shared_attributes.append(key)
         }
         index = index + 1
     }
@@ -1023,6 +1027,91 @@ func take_the_numbers(bytes: List<Boolean>, numbers: List<Boolean>, start: Integ
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/optimizations.md#attributes-few-objects-set-are-kept-in-parts
+func keep_in_parts(class_key: String, found: List<Part>) {
+    crash packs
+    var model = program.class_named(class_key)
+    crash model
+    parts[class_key] = found
+    found.each(note_the_attributes_of)
+    model.declared_attributes.each(forget_its_place)
+    used_bytes.remove_at(class_key)
+    var bytes = bytes_of(class_key)
+    model.declared_attributes.each(take_its_shared_place)
+    if shared_back_held.contains(class_key) {
+        take(bytes, shared_back_offset, slot_size)
+    }
+    var index = 0
+    while index < found.count {
+        var part = found[index]
+        place_the_attributes_of(part)
+        part.slot = first_free(bytes, slot_size)
+        take(bytes, part.slot, slot_size)
+        index = index + 1
+    }
+    pack(model)
+    if shared_back_held.contains(class_key) {
+        place_a_shared_back_word(class_key)
+    }
+}
+
+func note_the_attributes_of(part: Part) {
+    var index = 0
+    while index < part.held_attributes.count {
+        var attribute = part.held_attributes[index]
+        parts_by_attribute["{attribute.owner}.{attribute.name}"] = part
+        index = index + 1
+    }
+}
+
+func forget_its_place(attribute: Model.AttributeModel) {
+    var key = "{attribute.owner}.{attribute.name}"
+    presence_offsets.remove_at(key)
+    if not shared_attributes.contains(key) {
+        offsets.remove_at(key)
+    }
+}
+
+func take_its_shared_place(attribute: Model.AttributeModel) {
+    var offset = offsets["{attribute.owner}.{attribute.name}"]
+    fallback offset.class == Integer
+    var bytes = bytes_of(attribute.owner)
+    var width = width_in_bytes(attribute.attribute_type)
+    take(bytes, offset, width)
+}
+
+func place_the_attributes_of(part: Part) {
+    var bytes = List<Boolean>()
+    var width = slot_size
+    while width >= 1 {
+        var index = 0
+        while index < part.held_attributes.count {
+            var attribute = part.held_attributes[index]
+            if width_in_bytes(attribute.attribute_type) == width {
+                var place = first_free(bytes, width)
+                take(bytes, place, width)
+                part.places[attribute.name] = place
+            }
+            index = index + 1
+        }
+        width = width / 2
+    }
+    part.size = (bytes.count + slot_size - 1) / slot_size * slot_size
+}
+
+func part_of(attribute: Model.AttributeModel): Part? {
+    fallback not parts_by_attribute.is_empty
+    return parts_by_attribute["{attribute.owner}.{attribute.name}"]
+}
+
+func parts_of(class_key: String): List<Part> {
+    var found = parts[class_key]
+    if found {
+        return found
+    }
+    return List<Part>()
 }
 
 func is_lent(attribute: Model.AttributeModel): Boolean {

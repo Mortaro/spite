@@ -1,0 +1,24 @@
+var console = Console()
+var program = Program()
+
+var early = Sorter()
+var late = Sorter()
+
+var _rounds = 12
+
+# ../../../compiler/documentation/optimizations.md#a-write-makes-the-part
+func NumbersInPartsAreWrittenByTwoThreads() {
+    var pause = Duration(1, 'milliseconds')
+    var round = 0
+    while round < _rounds {
+        early.sort(round)
+        late.sort(round + 1)
+        program.sleep(pause)
+        round = round + 1
+    }
+    while early.sums.count < _rounds or late.sums.count < _rounds {
+        program.sleep(pause)
+    }
+    console.print("early {early.sums}")
+    console.print("late {late.sums}")
+}
