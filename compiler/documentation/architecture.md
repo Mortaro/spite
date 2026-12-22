@@ -376,9 +376,9 @@ later stage reads is put back here; one that is not would let an uncalled functi
 ### A read through a union or a type asks each class
 
 A read or a call through a union or a `type` is a `ShapeCall` on a member of the shape. Whether a class answers it from
-its storage is asked in one place, `building/held_reads.spite` (`HeldReads.answering`), never by a pass. While every class
-that fills the shape answers from its storage, the member is an attribute and the lowering loads it at each class's own
-offset. The first class with a getter of its own, an enum whose numbers differ or a `T?` where the others hold a
+its storage is asked in one place, `building/reads_by_class.spite` (`ReadsByClass.answering`), never by a pass. While
+every class that fills the shape answers from its storage, the member is an attribute and the lowering loads it at each
+class's own offset. The first class with a getter of its own, an enum whose numbers differ or a `T?` where the others hold a
 `T` turns the shape's shared reading (`ShapeModel.readings`) into a function, `_<member>_held_as_<shape>`, and every
 class gets one of that name that calls its getter or reads its attribute and then answers the common type, an `If` per enum
 value whose number differs. The reading is one `FunctionModel` every `ShapeCall` of the member shares, so a class

@@ -951,8 +951,8 @@ func getter_run_by(
     fallback template.declaration and library.holds(template.declaration.path)
     var attribute = element_class.attribute_named(member)
     fallback attribute
-    var held_reads = HeldReads(context, values)
-    return held_reads.own_getter_of(element_class, member)
+    var reads_by_class = ReadsByClass(context, values)
+    return reads_by_class.own_getter_of(element_class, member)
 }
 
 func enum_members_listing(
@@ -1412,7 +1412,7 @@ func union_enum_value(
 
 # ../../../../documentation/collections.md#member-templates-over-an-enum-value
 func any_member_lists(united: Model.UnionModel, name: String, written: String): Boolean {
-    var held_reads = HeldReads(context, values)
+    var reads_by_class = ReadsByClass(context, values)
     var names = Model.AccessorNames()
     var read_name = names.name_as_read(name)
     var index = 0
@@ -1420,7 +1420,7 @@ func any_member_lists(united: Model.UnionModel, name: String, written: String): 
         var held = united.members[index]
         fallback context.has_a_class(held)
         var model = context.class_of(held)
-        var answered = held_reads.type_answered_by(model, name, read_name)
+        var answered = reads_by_class.type_answered_by(model, name, read_name)
         if answered and answered.kind == 'enumeration' {
             var enumeration = values.enum_model_of(answered)
             if enumeration.values.contains(written) {

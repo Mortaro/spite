@@ -154,8 +154,8 @@ func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
             return fitted(reflected, wanted)
         }
     }
-    var held_reads = HeldReads(context, values)
-    var as_declared = held_reads.read_as_declared(value, wanted)
+    var reads_by_class = ReadsByClass(context, values)
+    var as_declared = reads_by_class.read_as_declared(value, wanted)
     if as_declared {
         return as_declared
     }
@@ -630,8 +630,8 @@ func filled_shape(given: Model.Type, wanted: Model.Type) {
     }
     if not known {
         var present = given.present()
-        var held_reads = HeldReads(context, values)
-        held_reads.meet(shape, present)
+        var reads_by_class = ReadsByClass(context, values)
+        reads_by_class.meet(shape, present)
         fillers.append(present)
         context.fillers_added = context.fillers_added + 1
     }
@@ -719,8 +719,8 @@ func getter_meeting(
     attribute: Model.AttributeModel?,
 ): Model.FunctionModel? {
     if attribute {
-        var held_reads = HeldReads(context, values)
-        return held_reads.own_getter_of(filler, member.name)
+        var reads_by_class = ReadsByClass(context, values)
+        return reads_by_class.own_getter_of(filler, member.name)
     }
     var templates = Templates(context, values)
     var getter = templates.getter_answering(filler, member.name)

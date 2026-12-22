@@ -57,8 +57,8 @@ func member_of_all(
     }
     var made = function_of_all(name, shape.key, answer, parameters, first.is_an_attribute)
     if not first.is_an_attribute {
-        var held = HeldReads(context, values)
-        var reading_name = held.answer_name(shape, name)
+        var reads_by_class = ReadsByClass(context, values)
+        var reading_name = reads_by_class.answer_name(shape, name)
         var reading = function_of_all(reading_name, shape.key, answer, parameters, false)
         reading.answers_for = name
         shape.readings[name] = reading
@@ -68,19 +68,19 @@ func member_of_all(
 
 # ../../../documentation/architecture.md#a-read-through-a-union-or-a-type-asks-each-class
 func answer_through_every_class(shape: Model.ShapeModel) {
-    var held = HeldReads(context, values)
+    var reads_by_class = ReadsByClass(context, values)
     var fillers = context.program.fillers_of(shape.key)
     var index = 0
     while index < fillers.count {
         var filler = fillers[index]
-        held.meet(shape, filler)
+        reads_by_class.meet(shape, filler)
         index = index + 1
     }
 }
 
 # ../../../../documentation/values_and_types.md#a-member-is-read-as-each-class-answers-it
 func judge_a_write(shape: Model.ShapeModel, name: String, written: Model.Type) {
-    var held_reads = HeldReads(context, values)
+    var reads_by_class = ReadsByClass(context, values)
     var rule = Validators.HighIntermediaryRepresentation.UnionMemberType.Validator()
     var fillers = context.program.fillers_of(shape.key)
     var index = 0
@@ -89,7 +89,7 @@ func judge_a_write(shape: Model.ShapeModel, name: String, written: Model.Type) {
         fallback context.has_a_class(filler)
         var model = context.class_of(filler)
         var attribute = model.attribute_named(name)
-        if attribute and not held_reads.is_held_alike(attribute.attribute_type, written) {
+        if attribute and not reads_by_class.is_held_alike(attribute.attribute_type, written) {
             var rule_answer = rule.check_a_write(context, shape.name, model.shown, attribute, written)
             context.tell(rule_answer)
             return
