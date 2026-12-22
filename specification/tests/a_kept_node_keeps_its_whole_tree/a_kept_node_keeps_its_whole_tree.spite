@@ -1,0 +1,104 @@
+var console = Console()
+var scene = Added("empty")
+
+func AKeptNodeKeepsItsWholeTree() {
+    var added = an_added_leaf()
+    var added_path = added.path()
+    print_a_path("added", added_path)
+    var picked = List<Added>()
+    pick_from_a_tree(picked)
+    var kept = picked[0]
+    crash kept
+    var kept_path = kept.path()
+    print_a_path("kept in a list", kept_path)
+    fill_the_scene()
+    var replaced = the_leaf_of_the_scene()
+    scene = Added("other")
+    var replaced_path = replaced.path()
+    print_a_path("root replaced", replaced_path)
+    var constructed = a_constructed_leaf()
+    var constructed_path = constructed.path()
+    print_a_path("constructed", constructed_path)
+    var piece = a_piece()
+    var piece_path = piece.path()
+    print_a_path("in a TreeNode", piece_path)
+    var root = mount("root", null, ["branch", "leaf"])
+    var mounted = the_first_leaf(root)
+    root = Mounted("other")
+    var mounted_path = mounted.path()
+    print_a_path("mounted", mounted_path)
+}
+
+func print_a_path(way: String, path: String) {
+    console.print("{way}: {path}")
+}
+
+func an_added_leaf(): Added {
+    var root = Added("root")
+    var branch = Added("branch")
+    var leaf = Added("leaf")
+    root.add(branch)
+    branch.add(leaf)
+    return leaf
+}
+
+func pick_from_a_tree(picked: List<Added>) {
+    var leaf = an_added_leaf()
+    picked.append(leaf)
+}
+
+func fill_the_scene() {
+    scene = Added("root")
+    var branch = Added("branch")
+    var leaf = Added("leaf")
+    scene.add(branch)
+    branch.add(leaf)
+}
+
+func the_leaf_of_the_scene(): Added {
+    var branch = scene.children[0]
+    crash branch
+    var leaf = branch.children[0]
+    crash leaf
+    return leaf
+}
+
+func a_constructed_leaf(): Constructed {
+    var root = Constructed("root", null)
+    var branch = Constructed("branch", root)
+    return Constructed("leaf", branch)
+}
+
+func a_piece(): Piece {
+    var root = Piece("root")
+    var branch = Piece("branch")
+    var leaf = Piece("leaf")
+    root.node.append_child(branch)
+    branch.node.append_child(leaf)
+    return leaf
+}
+
+func mount(name: String, parent: Mounted?, below: List<String>): Mounted {
+    var node = Mounted(name)
+    node.parent = parent
+    var kept = List<Mounted>()
+    var next = below[0]
+    if next {
+        var rest = below.copy()
+        rest.remove_at(0)
+        var made = mount(next, node, rest)
+        kept.append(made)
+    }
+    node.children = kept
+    return node
+}
+
+func the_first_leaf(node: Mounted): Mounted {
+    var current = node
+    while not current.children.is_empty {
+        var next = current.children[0]
+        crash next
+        current = next
+    }
+    return current
+}

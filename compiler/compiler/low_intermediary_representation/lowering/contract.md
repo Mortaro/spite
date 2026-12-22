@@ -34,6 +34,7 @@ needs over the same state, as a local.
 - `conversions.spite`: converting a value, boxing into a shape or a maybe, calling a shape, the texts of an enum, and
   the range checks and decimal conversions.
 
+- `family_writing.spite`: the functions `_family_*`, which keep a parent nobody holds while a child of it is held.
 - `two_word_values.spite`: a value of two words in memory: its two loads, its two stores, and the 16 bytes of the
   frame that hold one where an address is wanted (below).
 

@@ -37,6 +37,8 @@ func study_the_cycles() {
     var cycle_lowering = FunctionLowering(cycle_state)
     var cycles = ClosingStores(layout, cycle_lowering)
     program.cycle_capable = cycles.study(high)
+    layout.kept_children.each(program.cycle_capable.remove_at)
+    layout.kept_owners.each(program.cycle_capable.remove_at)
     fallback not program.cycle_capable.is_empty
     var holders = UnreachedHolders(cycles, program.cycle_capable)
     holders.mark(high, program.settings.follows_parameters)

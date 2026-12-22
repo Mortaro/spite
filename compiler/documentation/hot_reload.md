@@ -99,7 +99,9 @@ The program keeps all of its code, and the answer says why:
 - the shared routines are compiled differently (the program starts using threads, say);
 - changed code reaches state that has no name;
 - the room kept for new code is full or cannot be reserved;
-- a function writes more or fewer object literals of one layout than the running program's.
+- a function writes more or fewer object literals of one layout than the running program's;
+- a held child would no longer keep its parent
+  ([proofs.md](proofs.md#a-held-child-keeps-its-parent)), since the running program may hold one that does.
 
 Class ids are seeded from the manifest, so a class keeps the id its objects carry, and a new class takes the next
 one after the largest. The compiler's own classes are seeded too: before, a reload that added a class gave it the

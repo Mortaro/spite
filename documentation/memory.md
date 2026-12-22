@@ -779,8 +779,9 @@ ada is freed
 the family is gone
 ```
 
-A back reference reads `null` once its object is freed, so no read is ever dangling, and the narrowing above is the
-usual one. A back reference holds no count, so a proof that it is present lasts only until a call that may let its
+A child held from elsewhere keeps its parent ([below](#a-held-child-keeps-its-parent)). Where the compiler cannot
+do that, a back reference reads `null` once its object is freed, so no read is ever dangling, and the narrowing above
+is the usual one. A back reference holds no count, so a proof that it is present lasts only until a call that may let its
 object go: after `child.parent.leave()` drops the last other holder of the parent, a later `child.parent.name`
 that leans on the earlier `crash child.parent` stops the program with `'Child.parent' was proven present, but its
 object was freed since, and a back reference holds no count: prove it again after the call that lets it go`. A call
@@ -826,6 +827,84 @@ store or a hand-off to `subscribe`/`unsubscribe`, and every mention of the list 
 `is_empty`, `clear`, an item called directly or an item kept in a local that is only narrowed and handed to `subscribe`; and the compiler makes no
 `copy()` of the class. Any other such value keeps its count (one stored in another object, one read for anything
 else), and its cycle is freed by the count that knows it.
+
+### A held child keeps its parent
+
+Whoever holds a child can reach its parent, even when nothing else holds the parent any more:
+
+```gdscript title=held_child_doc/team.spite
+var console = Console()
+
+var players = List<Player>()
+var name: String
+
+func Team(starting_name: String) {
+    name = starting_name
+}
+
+func sign(player_name: String): Player {
+    var player = Player(player_name)
+    player.team = this
+    players.append(player)
+    return player
+}
+
+func drop() {
+    console.print(name, "is freed")
+}
+```
+```gdscript title=held_child_doc/player.spite
+var team: Team? = null
+var name: String
+
+func Player(starting_name: String) {
+    name = starting_name
+}
+```
+```gdscript title=held_child_doc/held_child_doc.spite entry
+var console = Console()
+
+func HeldChildDoc() {
+    play()
+    console.print("nobody is left")
+}
+
+func play() {
+    var player = signed("ada")
+    crash player.team
+    console.print(player.name, "plays for", player.team.name)
+}
+
+func signed(name: String): Player {
+    var team = Team("reds")
+    return team.sign(name)
+}
+```
+```output
+ada plays for reds
+reds is freed
+nobody is left
+```
+
+The parent stays whole: its attributes and all its other children stay too, and so do the parents above it. So one
+small child kept in a list can keep a large family in memory. To keep the child alone, cut the link:
+`player.team = null`. The parent's `drop()` runs once, when the last held child is let go. Holding, letting go and
+storing a child cost nothing extra; the work is done when nobody holds the parent any more, one walk over the
+children it holds itself, and again when a child then reads its parent.
+
+The compiler does this when it knows every place where the parent holds the child: attributes, `List`s and
+`Dictionary`s of the parent itself, as many as you like. In these cases a back reference still reads `null` once its
+parent is freed, so hold the parent as well where you need it:
+
+- parent and child are one class, unless the count that knows the cycle frees them;
+- the child, or anything else the parent holds, may hold a child or the parent too: `player.partner`, or
+  `team.formation.keeper`;
+- the child has a second attribute that points back without a count;
+- the back attribute holds a union or a `type`;
+- somebody holds the parent's list itself (`var kept = team.players`) at the moment the parent goes.
+
+`--optimization-report` says for each pair, under "Links to a parent", whether the link is kept, and if not, which
+attribute prevents it.
 
 ### Two objects linked both ways through one attribute
 

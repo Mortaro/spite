@@ -21,6 +21,9 @@ var _nothing_pending = -1
 var _items_are_last = -2
 var _count_mask: Long = 2305843009213693951
 var _collected_mark: Long = 288230376151711744
+var _rootless: Long = 1125899906842624
+var _unmarked: Long = 4294967295
+var _pointed_from_nowhere: Long = 1
 
 func Freeing(
     starting_high: HighIntermediaryRepresentation.HighProgram,
@@ -115,6 +118,8 @@ func lower_the_release() {
         kept_to_the_end.write()
     }
     write_the_cycle_collector(was_collecting)
+    var families = FamilyWriting(lowering)
+    families.write()
     fallback layout.holds_anything_back
     lower_the_back_counted()
     lower_the_back_count("_point_back", 1)
@@ -166,6 +171,7 @@ func lower_the_back_counted() {
     var count = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(count, object, 8, 'bits_64', true, "", false)
     lowering.emit(loaded)
+    ask_a_rootless_parent(object, count)
     var freed = lowering.new_register()
     var compared_count = LowIntermediaryRepresentation.Instructions.Compare(freed, 'equal', count, zero, true)
     lowering.emit(compared_count)
@@ -207,6 +213,80 @@ func lower_the_back_counted() {
     program.lowered_functions.append(lowering.state.function)
 }
 
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func ask_a_rootless_parent(object: Integer, count: Integer) {
+    fallback not layout.kept_owners.is_empty
+    var least = lowering.constant(_rootless)
+    var is_plain = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_plain, 'less', count, least, true)
+    lowering.emit(compared)
+    var asking = lowering.new_block()
+    var plain = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_plain, plain, asking)
+    lowering.emit(test)
+    if program.uses_threads {
+        lowering.switch_to(plain)
+        plain = lowering.new_block()
+        var zero = lowering.constant(0)
+        var is_held = lowering.new_register()
+        var compared_held = LowIntermediaryRepresentation.Instructions.Compare(is_held, 'not_equal', count, zero, true)
+        lowering.emit(compared_held)
+        var held_test = LowIntermediaryRepresentation.Instructions.Branch(is_held, plain, asking)
+        lowering.emit(held_test)
+    }
+    lowering.switch_to(asking)
+    var arguments = List<Integer>()
+    arguments.append(object)
+    var rooted = lowering.new_register()
+    var called = LowIntermediaryRepresentation.Instructions.Call(rooted, "_family_root", arguments, -1, false)
+    lowering.emit(called)
+    var answered = LowIntermediaryRepresentation.Instructions.Return(rooted, -1, false)
+    lowering.emit(answered)
+    lowering.switch_to(plain)
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func stay_for_a_held_child(key: String, object: Integer) {
+    fallback layout.is_in_a_family(key)
+    var back = layout.back_offset_of(key)
+    var word = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(word, object, back, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var most = _pointed_from_nowhere
+    if not layout.kept_owners.contains(key) {
+        most = _unmarked
+    }
+    var bound = lowering.constant(most)
+    var is_free = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_free, 'less_or_equal', word, bound, true)
+    lowering.emit(compared)
+    var settling = lowering.new_block()
+    var staying = lowering.new_block()
+    var freeing = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_free, freeing, settling)
+    lowering.emit(test)
+    lowering.switch_to(settling)
+    var arguments = List<Integer>()
+    arguments.append(object)
+    var answer = lowering.new_register()
+    var settled = LowIntermediaryRepresentation.Instructions.Call(answer, "_family_settle_{key}", arguments, -1, false)
+    lowering.emit(settled)
+    var zero = lowering.constant(0)
+    var is_kept = lowering.new_register()
+    var compared_answer = LowIntermediaryRepresentation.Instructions.Compare(is_kept, 'equal', answer, zero, true)
+    lowering.emit(compared_answer)
+    var kept_test = LowIntermediaryRepresentation.Instructions.Branch(is_kept, staying, freeing)
+    lowering.emit(kept_test)
+    lowering.switch_to(staying)
+    var kept_pending = -1
+    if pending != _nothing_pending {
+        kept_pending = pending
+    }
+    var stayed = LowIntermediaryRepresentation.Instructions.Return(kept_pending, -1, false)
+    lowering.emit(stayed)
+    lowering.switch_to(freeing)
+}
+
 func lower_the_back_count(key: String, amount: Long) {
     lowering.start(key)
     var object = lowering.new_register()
@@ -245,13 +325,34 @@ func lower_the_back_count(key: String, amount: Long) {
         lowering.emit(stored)
     }
     if amount < 0 {
-        free_when_none_is_left(object, left, zero, done)
+        var pointing = links_counted_in(left)
+        free_when_none_is_left(object, pointing, zero, done)
     }
     lowering.jump_to(done)
     lowering.switch_to(done)
     var nothing = LowIntermediaryRepresentation.Instructions.Return(-1, -1, false)
     lowering.emit(nothing)
     program.lowered_functions.append(lowering.state.function)
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func links_counted_in(word: Integer): Integer {
+    if layout.kept_children.is_empty {
+        return word
+    }
+    var mask = lowering.constant(_unmarked)
+    var masked = lowering.new_register()
+    var pointing = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        masked,
+        'bits_and',
+        word,
+        mask,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(pointing)
+    return masked
 }
 
 func free_when_none_is_left(object: Integer, left: Integer, zero: Integer, done: Integer) {
@@ -499,6 +600,7 @@ func lower_a_free(key: String) {
         free_a_whole_text(object)
     } else if not is_a_box {
         crash model
+        stay_for_a_held_child(key, object)
         free_the_parts(model, object)
     }
     if is_whole and key == "Buffer" {
@@ -1166,6 +1268,7 @@ func lower_a_free_onto(key: String) {
     onto_object = object
     pending = lowering.new_register()
     lowering.state.function.parameter_count = 2
+    stay_for_a_held_child(key, object)
     drop_the_object(model, object)
     var index = model.declared_attributes.count - 1
     while index >= 0 {

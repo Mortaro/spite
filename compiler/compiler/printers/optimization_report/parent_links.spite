@@ -107,8 +107,15 @@ func described(link: ParentLink): String {
 }
 
 func how_it_is_counted(link: ParentLink): String {
+    if model.keeps_its_parent(link.attribute) {
+        return "the link is kept: it holds no count, and a `{link.holder.shown}` held from elsewhere keeps its `{link.parent.shown}`"
+    }
     if model.holds_no_count(link.attribute) {
-        return "the link can be lost: it holds no count, so it reads `null` once nothing else holds the `{link.parent.shown}`"
+        var refusal = model.kept_parents.refusal_of(link.attribute)
+        if not refusal.is_empty {
+            refusal = "; a `{link.holder.shown}` cannot keep it, since {refusal}"
+        }
+        return "the link can be lost: it holds no count, so it reads `null` once nothing else holds the `{link.parent.shown}`{refusal}"
     }
     if not capable {
         return "the link is kept: it is counted, and only a build says whether the count for cycles frees the two"

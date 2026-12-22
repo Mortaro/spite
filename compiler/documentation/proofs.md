@@ -2224,6 +2224,41 @@ are walked, and only the program's own functions are told of. It runs in every b
   found late can make one round deepen through it before the cycles are worked out again, and the program has
   finitely many edges. So the keys a summary can hold are a finite set, and a summary that only grows reaches it.
 
+### A held child keeps its parent
+
+- **Status**: built for a parent and a child of two classes.
+- **Rule**: a back reference `c.a: P?` keeps its `P` while something outside the family holds `c`, when every hold the
+  family itself can have on a `C` is in a place of `P`: an attribute of class `C`, a library `List<C>` or a library
+  `Dictionary<K, C>` with a scalar or `String` key. Nothing else `P` or `C` holds, followed through its attributes,
+  its bound types, the classes of a union or a `type` and the receivers of the functions the program takes as values,
+  may lead to a `C` or a `P`; `C` has no second attribute without a count; the two are not one class. The first
+  attribute that breaks this is the reason the optimization report gives.
+- **Why it is right**: a child is held from outside exactly when its count is above the holds of its parent, which
+  the places add up to. The holds are counted only when nobody holds the parent any more, and the children are marked
+  only from then until the parent is read again, so no place can change while a child is marked. A list or dictionary
+  that somebody else holds too could change, so a parent with such a one goes as before.
+- **How**: the count of `P` reaching zero asks `_family_settle_P` before anything of it is freed, its `drop()`
+  included. One walk adds up the holds of each child in the child's back word, a second takes them off the count of
+  each child held from outside, so its count is then only its outside holds; the parent's own count becomes a large
+  number plus how many such children there are, and it stays. The count of a marked child reaching zero gives its
+  parent's holds back, takes one off the parent, and the last one lets the parent go. Reading `c.a` then finds the
+  large number, gives every child its holds back and counts the parent once; storing `c.a` takes the mark off first.
+  A child that is a parent too is asked the same way before it is judged. Both classes leave the count that knows a
+  cycle. A walk that finds no child held changes nothing.
+- **Costs**: no test where a child is held, let go or stored in a list. A parent that goes walks its own children
+  once more, and a program with such a pair compares the count once more where a back reference is read.
+- **Threads**: where the program counts with several threads, one lock covers the walks and the changes of a mark, no
+  code of the program runs under it, and a child whose last hold goes while its parent's holds are given back waits
+  for that let-go in a mark of its own.
+- **Reload**: a reload that would stop keeping a pair is refused, since the running program may hold such a parent.
+- **Falls back**: the link reads `null` once the parent is freed, as every back reference does.
+- **Lives in**: `model/kept_parents.spite` (which pairs), `Layout.kept_children`, and
+  `low_intermediary_representation/lowering/family_writing.spite` (the functions `_family_*`).
+- **Checked by**: tests/a_held_child_keeps_its_parent, tests/a_child_held_in_two_places_of_its_parent_keeps_it,
+  tests/a_held_child_keeps_a_chain_of_parents, tests/a_kept_child_leaves_its_parent,
+  tests/a_child_held_beside_its_parents_list_stays_as_it_was, tests/hot_reload_refuses_to_let_a_kept_parent_go,
+  tests/links_to_a_parent_are_reported.
+
 ### Children that never outlive their owner point back without a count
 
 - **Status**: built (#26, Mortaro 2026-11-18, D2598; reach D2601 to D2604 to confirm).
