@@ -304,6 +304,43 @@ Lisbon 21.5
 kettle 100
 ```
 
+### A value from outside goes through the setters
+
+JSON and bytes come from outside the program, so a value read from them is written like the program's own assignment: if the class has a
+[setter](functions_and_operators.md#settergetter-interception) for the attribute, it runs. A setter that keeps a value in bounds keeps every value in
+bounds. The same holds for a class held by an attribute, in a list or in a dictionary:
+
+```gdscript title=json_setters/member.spite
+var limit = 100
+var age = 0
+
+func set_age(value: Integer) {
+    attributes["age"].value = value.clamp(0, limit)
+}
+```
+```gdscript title=json_setters/json_setters.spite entry
+var console = Console()
+
+func JsonSetters() {
+    var json: Json? = "\{\"age\": 500, \"limit\": 120}"
+    crash json
+    var member: Member? = json
+    crash member
+    console.print(member.age)
+}
+```
+```output
+120
+```
+
+- **The attributes are written in the order they are declared**, whatever the order in the text. `set_age` reads `limit`, which is declared above `age`, so it
+  sees the 120 that was read. Were `limit` declared below, `set_age` would see its default, 100, as it would if the program wrote `age` first.
+- **An attribute the JSON leaves out** keeps its default, and its setter doesn't run.
+- **The first value that doesn't fit ends the read** with `null`. No setter runs for it or for what comes after, but those before it have run.
+- **A `crash` in a setter stops the program**, for a value from outside too. Let a setter that reads such values correct them instead.
+
+An attribute without a setter of yours is stored directly.
+
 ### A class made with arguments converts through its first conversion
 
 A class whose constructor takes arguments cannot be made empty and filled, so the conversion the compiler writes
@@ -365,9 +402,8 @@ attributes that hold no singleton, in the order the class declares them; a list 
 its keys as text; an enum value its name; every number a `Double`; an empty `T?` a `null`; and a union value what the
 member it holds becomes. A text inside the value, an attribute, an item, a dictionary's value or a union's member,
 is held as text, never read as JSON text: a name `"123"`, `"true"` or `"{}"` comes back as the same text.
-An attribute is read from its storage and written to it, past a getter or a setter the class writes for it, here and in a
-[`Buffer`](#write-and-read-bytes): what comes back is what the object held, and a setter that checks or clamps has not
-seen a value that came from outside, so check it after the read.
+What is written is what the attribute's storage holds, past a getter the class writes for it, here and in a
+[`Buffer`](#write-and-read-bytes). What is read goes [through the setters](#a-value-from-outside-goes-through-the-setters).
 A class with special needs writes `func Json(from: Circle): Json?` in a reopen of `Json`,
 the `spite/json/json.spite` beside the program (`Json` is the library's folder `json/`, and a folder's own class is
 the file inside it named like it), loaded with `load "../spite"`, and it is used wherever a `Circle` is written:
