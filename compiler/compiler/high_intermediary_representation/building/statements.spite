@@ -568,8 +568,8 @@ func last_line_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDe
 
 func note_a_maybe_boolean(condition: Compiler.Expression?) {
     fallback is_a_bare_path(condition)
-    var operators = Operators(state.values.context, state.values)
-    operators.enter_the_links_of(condition)
+    var condition_links = ConditionLinks(state.values.context, state.values)
+    condition_links.enter_the_links_of(condition)
     var written_value = state.values.value_of(condition, null)
     state.context.scope.leave()
     var value = state.values.result_of_handle(written_value)
@@ -1110,9 +1110,10 @@ func built_up_to_its_else_if(
     links: List<ElseIfLink>,
 ): AbstractSyntaxTree.Shapes.Statements.IfStatement? {
     var operators = Operators(state.values.context, state.values)
+    var condition_links = ConditionLinks(state.values.context, state.values)
     var ifs = Ifs(state)
     var fixing = Fixes.AfterBuilding.EveryFix()
-    statement.condition = operators.written_form(statement.condition)
+    statement.condition = condition_links.written_form(statement.condition)
     statement.condition = fixing.fixed_a_type_test(state.values.context, state.values, statement.condition)
     var written = statement.condition
     crash statement.condition
@@ -1126,7 +1127,7 @@ func built_up_to_its_else_if(
     note_a_proven_condition(written)
     note_a_tested_item(written)
     var rechecked_path = state.context.rechecked_path
-    statement.condition = operators.with_its_links(statement.condition)
+    statement.condition = condition_links.with_its_links(statement.condition)
     note_a_maybe_boolean(written)
     var build_reads_before = state.context.folded_build_reads
     state.context.builds_an_if_condition = true
@@ -1309,9 +1310,9 @@ func read_what_is_denied(condition: Compiler.Expression?) {
 
 # ../../../documentation/proofs.md#every-side-of-an-and-narrows
 func narrow_by_the_left(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
-    var operators = Operators(state.values.context, state.values)
+    var condition_links = ConditionLinks(state.values.context, state.values)
     crash binary.left and binary.right
-    var left = operators.with_its_links(binary.left)
+    var left = condition_links.with_its_links(binary.left)
     crash left
     var linked = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, binary.operator, binary.right)
     narrow_by_a_linked_left(linked)
@@ -1439,10 +1440,11 @@ func build_fallback(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStat
 
 func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement, is_whole: Boolean): Boolean {
     var operators = Operators(state.values.context, state.values)
+    var condition_links = ConditionLinks(state.values.context, state.values)
     var crashes = Crashes(state)
-    statement.condition = operators.written_form(statement.condition)
+    statement.condition = condition_links.written_form(statement.condition)
     var written_condition = statement.condition
-    statement.condition = operators.with_its_links(statement.condition)
+    statement.condition = condition_links.with_its_links(statement.condition)
     var build_reads_before = state.context.folded_build_reads
     var notes_the_orders = crashes.started_noting_the_orders(statement, is_whole)
     var condition = operators.condition_of(statement.condition)

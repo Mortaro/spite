@@ -88,7 +88,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   A path through a getter narrows like an attribute while the getter only reads ([A getter narrows while it only reads](#a-getter-narrows-while-it-only-reads)).
 - **Lives in**: the narrowing itself is building, since it decides the type of every read:
   `high_intermediary_representation/building/statements.spite` (`read_facts`, `read_a_fact`, `narrowed_block_of`),
-  `scope.spite` (`narrow`), `reads.spite` (`narrowed`), `operators.spite` (`with_its_links`). The refusal of a value that may be null
+  `scope.spite` (`narrow`), `reads.spite` (`narrowed`), `condition_links.spite` (`with_its_links`). The refusal of a value that may be null
   where a value is needed is the proof `proofs/present_values`, which judges every `PresenceSite` the builder
   recorded (`values.spite`: `note_a_maybe_null`), a `Boolean?` condition among them: it proves what is present and
   hands the site to `validators/high_intermediary_representation/present_value`, which decides by its kind.
@@ -122,7 +122,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   their own for each link.
 - **Falls back**: a read that needs a link nothing proves is refused. So `if not shelf.items.is_empty { shelf.items[0] }` is
   refused while `shelf` may be null: the condition holds when `shelf` is missing. A path with a call in it gets no links.
-- **Lives in**: `operators.spite`: `with_its_links` is the one place that writes links out, `proves_its_links` the one that says
+- **Lives in**: `condition_links.spite`: `with_its_links` is the one place that writes links out, `proves_its_links` the one that says
   which class tests have them. Each build of a statement starts again from what was written (`written_form`). A `crash`'s
   report shows a part behind a link as the first link that is missing (`reports.spite`, `show_a_part`).
 - **Checked by**: tests/a_condition_proves_its_links_in_every_place, tests/a_class_test_proves_its_links,
