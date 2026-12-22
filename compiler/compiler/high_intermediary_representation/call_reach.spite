@@ -2,6 +2,7 @@
 
 var model = Model.ProgramModel()
 var holders_of = Dictionary<String, List<String>>()
+var through_singletons_of = Dictionary<String, List<String>>()
 var met = List<Model.Type>()
 var is_open = false
 
@@ -115,24 +116,36 @@ func holds_there(assignments: Assignments, index: Integer, holders: List<String>
     }
     var held = assignments.held_drops.held_by[key]
     fallback held.class == List<Compiler.Model.Type>
-    return any_singleton_holds(held, holders)
+    var through = holders_through_singletons(holders)
+    return any_type_holds(held, through)
 }
 
-func any_singleton_holds(held: List<Model.Type>, holders: List<String>): Boolean {
+# ../../documentation/proofs.md#a-call-changes-only-what-it-can-reach
+func holders_through_singletons(holders: List<String>): List<String> {
+    var owner = holders[0]
+    crash owner.class == String
+    var known = through_singletons_of[owner]
+    if known.class == List<String> {
+        return known
+    }
+    var through = List<String>()
     var index = 0
-    while index < held.count {
-        var one = held[index]
-        if is_a_singleton(one) and is_a_holder(one, holders) {
-            return true
+    while index < holders.count {
+        var holder = holders[index]
+        if holder.class == String and is_a_singleton_key(holder) {
+            through.append(holder)
         }
         index = index + 1
     }
-    return false
+    if not through.is_empty {
+        grow(through)
+    }
+    through_singletons_of[owner] = through
+    return through
 }
 
-func is_a_singleton(held: Model.Type): Boolean {
-    fallback held.kind == 'object'
-    var known = model.class_named(held.name)
+func is_a_singleton_key(key: String): Boolean {
+    var known = model.class_named(key)
     fallback known
     return known.is_singleton
 }
@@ -144,6 +157,12 @@ func holders_of_class(class_key: String): List<String> {
         return known
     }
     var holders = [class_key]
+    grow(holders)
+    holders_of[class_key] = holders
+    return holders
+}
+
+func grow(holders: List<String>) {
     var changed = true
     while changed {
         changed = false
@@ -157,8 +176,6 @@ func holders_of_class(class_key: String): List<String> {
             index = index + 1
         }
     }
-    holders_of[class_key] = holders
-    return holders
 }
 
 func holds_one_of(candidate: Model.ClassModel, holders: List<String>): Boolean {
