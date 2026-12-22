@@ -150,9 +150,8 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
         }
         return reflection.class_objects.class_object(bound.name)
     }
-    var getter_names = Model.AccessorNames()
-    var getter_name = getter_names.getter_of(identifier.name)
-    var getter = context.current_class.function_named(getter_name)
+    var templates = Templates(context, values)
+    var getter = templates.getter_answering(context.current_class, identifier.name)
     if getter and getter.parameters.is_empty and getter.answer {
         return getter_read(getter, literals.this_value(), "this.{identifier.name}")
     }
@@ -204,13 +203,7 @@ func own_getter_of(name: String): Model.FunctionModel? {
     var own_storage_answer = own_storage.check(context, name)
     context.tell(own_storage_answer)
     fallback not own_storage_answer.is_a_mistake
-    var names = Model.AccessorNames()
-    var getter_name = names.getter_of(name)
-    var getter = context.current_class.function_named(getter_name)
-    if getter {
-        return getter
-    }
-    return templates.member_template_of(context.current_class, getter_name)
+    return templates.getter_answering(context.current_class, name)
 }
 
 # ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
@@ -702,17 +695,12 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var owner = values.present_class_of(target)
     values.judge_a_private_name(owner, member.name)
     var attribute = owner.attribute_named(member.name)
-    var names = Model.AccessorNames()
-    var getter_name = names.getter_of(member.name)
-    var getter = owner.function_named(getter_name)
+    var getter = templates.getter_answering(owner, member.name)
     var preset = owner.preset_named(member.name)
     var constant_on_value = Validators.HighIntermediaryRepresentation.ConstantOnValue.Validator()
     var constant_on_value_answer = constant_on_value.check(context, preset, owner.shown, member.name)
     Rewriting(context).rewrite_a_preset_read(member, owner.shown, member.name, constant_on_value_answer)
     var is_outside = owner.key != context.current_class.key
-    if not getter and attribute or not getter and is_outside {
-        getter = templates.member_template_of(owner, getter_name)
-    }
     var reads_through_a_getter = is_outside or not attribute
     if getter and attribute {
         var accessors = Accessors()

@@ -415,7 +415,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   and `switch` agree, since all narrow the same path. Every getter on the path is asked, wherever it stands
   (`hero.best.life`, where `get_best()` may answer another friend the second time), once: a step the path narrowed by
   itself (`hero.best` answering a `T?`) is judged at its own read. A copy of such a path asks the same getters, so the
-  fixer leaves it alone where the build would refuse the path read twice (mortaro/spite#1202, D5360).
+  fixer leaves it alone where the build would refuse the path read twice (mortaro/spite#1202, D5360). A name a getter
+  template answers counts as a call wherever its copy is not made yet, since the template's body may write.
 - **Buys**: a getter that only reads needs no copy to be read twice; one with an effect is never trusted on its
   second answer.
 - **Falls back**: refused, "'thing.reading' calls 'get_reading' again here, and 'get_reading' may change what it

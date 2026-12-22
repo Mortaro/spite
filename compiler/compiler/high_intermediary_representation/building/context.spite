@@ -214,10 +214,23 @@ var built_comparisons = Dictionary<String, Boolean>()
 var undecided_guards = List<String>()
 var undecided_fallback = ""
 var undecided_guard_starts = List<Integer>()
+var getter_templates: Templates? = null
 
 func Context(starting_program: Model.ProgramModel, starting_resolver: NameResolution.Resolver) {
     program = starting_program
     resolver = starting_resolver
+}
+
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func templates_for_getters(): Templates {
+    var held = getter_templates
+    if held {
+        return held
+    }
+    var values = Values(this)
+    var made = Templates(this, values)
+    getter_templates = made
+    return made
 }
 
 # ../desugaring/contract.md#an-argument-cast-is-its-plain-call
