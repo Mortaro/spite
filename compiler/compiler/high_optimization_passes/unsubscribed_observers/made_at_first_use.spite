@@ -10,6 +10,7 @@ var needed_keys = List<String>()
 # ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized()
+    high.makes_observers_at_first_use = true
     make_at_first_use_in(high, high.built_functions)
 }
 
@@ -40,7 +41,20 @@ func is_made_at_first_use(attribute: Model.AttributeModel): Boolean {
     var held = program.model.class_named(of_type.name)
     fallback held and held.shown.starts_with("Observer<") and library.holds(held.file.path)
     fallback held.attribute_named(library_members.observer_count)
-    return not held.declared_functions.any(is_a_constructor)
+    fallback not held.declared_functions.any(is_a_constructor)
+    return has_a_slot_to_leave_empty(attribute)
+}
+
+# ../../../documentation/optimizations.md#a-default-nobody-reads-is-not-made-until-it-is-read
+func has_a_slot_to_leave_empty(attribute: Model.AttributeModel): Boolean {
+    var key = key_of(attribute)
+    fallback not program.attributes_through_shapes.contains(key) and not program.absent_attributes.contains(key)
+    fallback not program.rebuilt_attributes.contains(key) and not program.folded_attributes.contains(key)
+    var layout = program.layout
+    if layout {
+        fallback not layout.is_back(attribute) and not layout.is_embedded(attribute)
+    }
+    return true
 }
 
 func is_a_constructor(function: Model.FunctionModel): Boolean {
@@ -241,6 +255,7 @@ func made_first(read: HighIntermediaryRepresentation.Values.AttributeRead, line:
     var made = HighIntermediaryRepresentation.Values.MakeObject(attribute.attribute_type, null, no_arguments, "", false)
     var holder = copied(read.object)
     var filling = HighIntermediaryRepresentation.Statements.Assign.Attribute(holder, attribute, made, line)
+    filling.keeps_the_first = true
     var making = HighIntermediaryRepresentation.Statements.Block(line)
     making.statements.append(filling)
     return HighIntermediaryRepresentation.Statements.If(is_made, nothing_to_do, making, line, "")

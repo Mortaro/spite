@@ -94,6 +94,12 @@ func HighPassList(plan: BuildPlan) {
         passes.register(split_classes)
         var static_singletons = HighOptimizationPasses.StaticSingletons.Pass()
         passes.register(static_singletons)
+    }
+    if not whole {
+        var made_at_first_use = HighOptimizationPasses.UnsubscribedObservers.MadeAtFirstUse()
+        passes.register(made_at_first_use)
+    }
+    if whole {
         var late_defaults = HighOptimizationPasses.LateDefaults.Pass()
         passes.register(late_defaults)
     }
@@ -145,7 +151,6 @@ func HighPassList(plan: BuildPlan) {
 
 # ../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 # ../../documentation/optimizations.md#a-change-is-made-only-for-an-observer-someone-subscribed-to
-# ../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
 func register_the_observers() {
     if whole {
         var unsubscribed_observers = HighOptimizationPasses.UnsubscribedObservers.Pass()
@@ -156,8 +161,6 @@ func register_the_observers() {
     passes.register(held_subscribers)
     var told_when_subscribed = HighOptimizationPasses.UnsubscribedObservers.ToldWhenSubscribed()
     passes.register(told_when_subscribed)
-    var made_at_first_use = HighOptimizationPasses.UnsubscribedObservers.MadeAtFirstUse()
-    passes.register(made_at_first_use)
 }
 
 func register_what_needs_the_whole_program() {

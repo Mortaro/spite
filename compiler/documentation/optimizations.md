@@ -4601,6 +4601,13 @@ read such a private attribute. Then, one function at a time:
 - any other read (`subscribe`) is preceded by `if not made { this._observer = Observer<...>() }`, once per block,
   and not inside a test that already found it made.
 
+Two threads may make the observer at the same time: the write keeps the first one (`keeps_the_first`, one compare and
+exchange, as for a [late default](#a-default-nobody-reads-is-not-made-until-it-is-read)) and the other thread lets go
+of its own, so both subscribe to the same observer. A `notify` that finds no observer yet comes before every
+subscription, so it had nobody to tell. The pass runs where late defaults run, after the passes that decide the
+layout, and leaves alone an attribute that is read through a `type`, absent, rebuilt, folded, a back reference or
+inside its holder. Once it ran, `FunctionBuilding` gives every function a later pass builds the same rewrite.
+
 A reload builds the functions of a save with the same rewrite (`QuickReload.rebuilt_functions`), so a function a save
 calls for the first time, like `subscribe` on a list that was made before, finds its observer the same way. Making the
 observer later changes nothing a program can see: making it does nothing else, and an empty observer tells nobody.
