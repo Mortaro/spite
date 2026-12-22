@@ -225,7 +225,7 @@ other way is left alone. The function in such a loop may be one of your class (`
 named `names.each(say_hello)`), a function of an attribute or a local (`evaluator.process_line(item)`, named
 `lines.each(evaluator.process_line)`), or a local or attribute holding a function value; the loop over a list of
 numbers or text is caught the same way. A call whose parameter casts the element, `show(index)` with
-`show(text: String)` and whole numbers, hands over the text of `index` rather than the number, so that loop is left
+`show(text: String)` and whole numbers, hands over `String(from: index)` rather than the number, so that loop is left
 alone too: `(0..count - 1).each(show)` would hand `show` the number itself. To call one of your own functions with each element, pass it:
 `items.each(restock)`
 ([Passing a function for each element](collections.md#passing-a-function-for-each-element)).
