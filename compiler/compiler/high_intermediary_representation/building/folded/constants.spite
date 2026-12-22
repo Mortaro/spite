@@ -19,7 +19,7 @@ func Constants(starting_context: Context, starting_values: Values) {
 func folded(expression: Compiler.Expression): Compiler.Value? {
     switch expression {
         AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return read_of_a_known_name(expression)
-        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return folded_member(expression)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return folded_answer(expression)
         AbstractSyntaxTree.Shapes.Expressions.CallExpression: return folded_call(expression)
         AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return folded_answer(expression)
         AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return folded_answer(expression)
@@ -38,27 +38,6 @@ func read_of_a_known_name(identifier: AbstractSyntaxTree.Shapes.Expressions.Iden
     var known = known_local_named(identifier.name)
     fallback known
     return value_of_any(known)
-}
-
-func folded_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
-    var class_of_an_attribute = class_of_a_named_attribute(member)
-    if class_of_an_attribute {
-        return class_of_an_attribute
-    }
-    return folded_answer(member)
-}
-
-# ../../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
-func class_of_a_named_attribute(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
-    fallback member.name == "class" and not context.plan.reloads and not context.plan.calls_quickly
-    var named = named_member_of(member.target)
-    fallback named and named.kind == 'attribute'
-    var model = context.program.class_named(named.items[0].text)
-    fallback model
-    var attribute = model.attribute_named(named.text)
-    fallback attribute
-    var reflection = Reflection(context, values)
-    return reflection.class_objects.described_class_of(attribute.attribute_type)
 }
 
 func folded_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Compiler.Value? {
