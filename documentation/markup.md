@@ -1309,6 +1309,15 @@ A number a preset spells digit for digit (`size={3.1415927}` is written `size={F
 arguments decide (`position={Vector3(1.0, 2.0, 3.0)}`) are written the same way. The value is found by its line and
 column in the file as it is written; one the compiler wrote itself has no such place and stays the error.
 
+### A fix of a statement reaches a tag
+
+A fix that removes a statement or replaces one with what it runs is made in the file as it is written too, when the
+statement stands in a block: a `crash name` that proves nothing inside a `while` among the tags is removed, an `if`
+decided while compiling gives way to the tags it holds, and a `_:` after cases that name every value goes from a
+`switch` whose cases return tags. A statement standing directly among the tags has no block around it, so such a fix
+of it stays the error. Three or more `if`s returning a tag each are not gathered into a `switch`: a tag is built in
+several steps, so they are not a chain of plain returns.
+
 ### A local that only returns its tag
 
 A local that holds a tag and is returned on the next line, `var badge = <Badge text="kept" />` before `return badge`,

@@ -134,6 +134,34 @@ func returns_a_plain_local(block: List<Compiler.WrittenStatement>, line: Integer
     return true
 }
 
+# ../../../../documentation/markup.md#a-fix-of-a-statement-reaches-a-tag
+func tree_of_a_statement(context: Context, line: Integer): AbstractSyntaxTree.Shapes.SourceFile? {
+    var known = tree_of(context)
+    if known {
+        return known
+    }
+    var built = tree_holding_markup(context)
+    fallback built
+    fallback writer.written_statement_at(built, line)
+    return built
+}
+
+# ../../../../documentation/markup.md#a-fix-of-a-statement-reaches-a-tag
+func statement_as_written(context: Context, statement: Compiler.WrittenStatement): Compiler.WrittenStatement {
+    if tree_of(context) {
+        return statement
+    }
+    var built = tree_holding_markup(context)
+    if not built {
+        return statement
+    }
+    var written = writer.written_statement_at(built, statement.line)
+    if written and written.class == statement.class {
+        return written
+    }
+    return statement
+}
+
 # ../../../../documentation/markup.md#a-local-that-only-returns-its-tag
 func returns_a_held_tag(block: List<Compiler.WrittenStatement>, line: Integer): Boolean {
     var index = position_as_written(block, line)
