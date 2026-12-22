@@ -2763,55 +2763,6 @@ refuses nothing (D1781).
   band makes keeps its index, read from the high representation), tests/set_shared_between_bands (a set made
   before the loop and searched by every band keeps its plain `contains`).
 
-### A question asked again reads only its own state
-
-- **Status**: built (mortaro/spite#963, D5321).
-- **Rule**: a question is a call `f(key, made)` on `this`, written as a `return` or a named value, where `f` is a
-  function of the same class answering a `Boolean`, a whole number or a `String`, `key` is one `String`, `Integer`
-  or `Long`, and every other argument is a list or a dictionary made empty on the line before and read nowhere
-  else. Its answer can be kept for its key when the walk of `f` and everything it calls on `this`, along every path
-  before its first write, (1) reads only attributes of `this` and what it made itself (the made arguments, and lists
-  and dictionaries it makes empty), (2) calls only functions of its class on `this`, functions of `String`, lists'
-  and dictionaries' own functions and `Spite.Asserts.failed` (a taken `fallback`), never a foreign function, a
-  function value or a call through a `type`, (3) makes nothing but empty lists and dictionaries, and (4) writes
-  first, if it writes at all, an attribute of `this` or a list or dictionary it reached through one; the path ends
-  there, since a question that writes is never kept. `f` must loop or call itself (a short question costs less than
-  its lookup).
-  The class must keep that state to itself: every list and dictionary attribute the walk reads or writes, with the
-  lists and dictionaries held in it (its family), is read only on `this` in the class's own functions, is given only
-  a list made empty there or one of the family, hands out no list it holds (`values()`, `copy()` of a dictionary of
-  lists), and goes nowhere else (not to another function, not as an answer, not into another collection). The
-  class must keep an `_attribute_defaults`, and the program may not copy it, compare it or show it (`copy`,
-  `deep_copy`, `equals`, `to_debug`, `to_json`).
-  Threads: neither the function asking nor `f` may run at once with other code
-  ([what runs at once](#a-list-used-only-as-a-set)), since two threads would fill the kept answers together; and
-  no function that runs at once may change the state the question reads. Other functions of the class may run at
-  once when they only read (a band of `study_everything` reading a list of the facts into a local holds back no
-  question asked outside it).
-  Then every write that can change what the question reads is seen: each write of an attribute the question reads
-  or writes first (wherever it is, on `this` or a named object) and each write of the family (always in the
-  class's own functions, on `this`) counts one more change of that object. Any function of a list or a dictionary that
-  is not known to only read it (`truncate`, `reverse`, `remove_where`) counts as a write. The rest of the class is not
-  counted.
-  The count moves right after the write when the write is the last thing its statement does
-  (`waiting.append(name_of(key))`: whatever `name_of` asks is asked before the write), and before the statement
-  otherwise; then nothing else in that statement may be a call that could ask, or the class is refused, since an
-  answer found between the count and the write would be kept as if it came after. A making's attribute defaults
-  count nothing when they hand `this` to nobody: no question can be asked of the object yet.
-  An answer kept while the object's count of changes is the same is the answer the walk would give again: it would
-  read the same state, take the same path and write nothing. An answer is kept only when the count did not move
-  during the walk, so a walk that wrote (a first `study_everything()`) is not kept, and is walked again next time.
-- **Buys**: [a question asked again is answered once](optimizations.md#a-question-asked-again-is-answered-once).
-- **Falls back**: the question walks as written each time; nothing is refused. A question asked from code that runs
-  at once is walked each time until the kept answers can be filled under a lock or per thread (D184).
-- **Lives in**: `high_optimization_passes/asked_again` (`CleanPaths` walks the question, `Confinement` proves the
-  family and counts the changes), registered among the whole-program high passes right before
-  [a list used only as a set](#a-list-used-only-as-a-set).
-- **Checked by**: tests/a_question_asked_again_is_answered_once, tests/a_question_asked_again_beside_bands,
-  tests/a_question_asked_after_its_list_is_cut, tests/a_question_asked_beside_other_work (the asker keeps a work list in the same object, and the crash report
-  shows the answers that came from memory), tests/a_question_asked_while_its_state_changes (questions asked inside
-  the statement that writes, and from an attribute default).
-
 ### A list used only as a queue
 
 - **Status**: built (mortaro/spite#828).
