@@ -745,13 +745,6 @@ ana has 0
 cy has no points
 ```
 
-Code written before conditions became casts (D5010) asked presence with a plain `if count`, so moving it keeps its
-meaning by writing `count.class == Integer` there. The compiler finds those conditions when it checks with the setting
-`SPITE_MIGRATE_PRESENCE` set: it builds each one as the presence test it was and prints
-`path:line: migrate presence: [count] is [Integer] (plain Class)`, and the compiler's
-[scripts/migrate_presence.py](https://github.com/mortaro/spite/blob/master/compiler/scripts/migrate_presence.py)
-rewrites each into `count.class == Integer` on its line. It runs once, on request: in new code `if count` is the cast.
-
 ## A value narrowed by a type it may fit
 
 A class is not a type, so a class is never compared with one: whether a value's class can be used where a `type` is
