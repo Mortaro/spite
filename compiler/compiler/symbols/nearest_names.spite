@@ -1,0 +1,35 @@
+var library = Mapping.LibraryFile()
+var standard_library = Mapping.StandardLibrary()
+var questions: FileQuestions
+
+# ../../../documentation/packages.md#the-spite-class-holds-the-library
+func NearestNames(starting_questions: FileQuestions) {
+    questions = starting_questions
+}
+
+# ../../../documentation/packages.md#the-spite-class-holds-the-library
+func shorten(written: Compiler.Type, namespace: String) {
+    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType
+    var name = written.path.last
+    crash name.class == String
+    var names_the_library = written.path.count == 2 and written.path.first == standard_library.implied_namespace
+    if names_the_library and reaches_the_library(name, namespace) {
+        written.path = [name]
+    }
+    var index = 0
+    while index < written.arguments.count {
+        var argument = written.arguments[index]
+        if argument.type_reference {
+            shorten(argument.type_reference, namespace)
+        }
+        index = index + 1
+    }
+}
+
+func reaches_the_library(name: String, namespace: String): Boolean {
+    var found = questions.find(name, namespace)
+    if found {
+        return library.holds_the_class(found)
+    }
+    return true
+}
