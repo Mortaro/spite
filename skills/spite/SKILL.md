@@ -470,7 +470,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   attributes (`var a = b.next()` beside `var b = a.next()`) is an error naming the circle, and one answering nothing or
   only `null` needs `var base: Thing = ...`.
 - JSON is the class `Json` (`value`: a union of `Double`, `String`, `Boolean`, `List<Json>`, `Dictionary<String, Json>`):
-  `var json: Json = order` (`Json?` when it holds a `Float` or `Double`: null for infinity or not-a-number; `[]` is an empty list), `var read: Order? = json`, `json.text`, `var json: Json? = text` reads JSON text (a text
+  `var json: Json = order` (`Json?` when it holds a `Float` or `Double`: null for infinity or not-a-number; `[]` is an empty list, `{}` an empty object), `var read: Order? = json`, `json.text`, `var json: Json? = text` reads JSON text (a text
   is held by `json.value = text`, D5280), and chained lookups
   `json["player"]["name"]` that answer a `Json` with a null value when missing. No `JsonWriter`, `JsonReader` or
   `to_json()`; a class with special needs writes `Json(from: X)` in the program's reopen of `Json`.

@@ -217,6 +217,9 @@ func dictionary_value(
         if is_filled_by_entries(present) {
             return gathered_dictionary(literal, present)
         }
+        if literal.pairs.is_empty and is_a_json(present) {
+            return gathered_dictionary(literal, json_members_type(present))
+        }
     }
     if is_written_with_keys(literal) {
         var own_type = dictionary_type_by_its_keys(literal)
@@ -233,6 +236,18 @@ func dictionary_value(
         return class_literal(literal, class_type)
     }
     return object_literal(literal, null)
+}
+
+# ../../../../documentation/json.md#a-json-value
+func is_a_json(wanted: Model.Type): Boolean {
+    return wanted.kind == 'object' and wanted.name == "Json"
+}
+
+func json_members_type(json: Model.Type): Model.Type {
+    var given = List<Model.Type>()
+    given.append(context.text())
+    given.append(json)
+    return context.resolver.monomorphiser.generic_instance_of("Spite.Dictionary", given)
 }
 
 func is_filled_by_entries(wanted: Model.Type): Boolean {
@@ -559,7 +574,7 @@ func list_type_for(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, e
         if is_filled_by_items(present) {
             return present
         }
-        if literal.entries.is_empty and present.kind == 'object' and present.name == "Json" {
+        if literal.entries.is_empty and is_a_json(present) {
             return context.resolver.monomorphiser.list_type_of(present)
         }
     }
