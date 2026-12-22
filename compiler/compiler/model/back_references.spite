@@ -72,8 +72,13 @@ var reading_class = ""
 var classes_of_locals = Dictionary<String, String>()
 var classes_of_the_made = Dictionary<String, String>()
 var constructed_classes = Dictionary<String, String>()
+var owners_of_constructors = Dictionary<String, String>()
+var owners_of_the_made = Dictionary<String, String>()
+var owners_of_locals = Dictionary<String, String>()
 var known_classes = Dictionary<String, ClassModel>()
 var held_back_without_null = List<String>()
+
+var _any_class = "*"
 
 func holds_no_count(program: ProgramModel, attribute: AttributeModel): Boolean {
     var key = "{attribute.owner}.{attribute.name}"
@@ -291,6 +296,7 @@ func note_the_class_of_a_parameter(parameter: ParameterModel) {
     var class_key = class_of_a_type(parameter.parameter_type)
     fallback not class_key.is_empty
     classes_of_locals[parameter.name] = class_key
+    owners_of_locals[parameter.name] = class_key
 }
 
 func keep_the_summarized(
@@ -337,6 +343,7 @@ func keep_in_a_summary(
     fallback is_new_in(same_ends, holder, store, value)
     var kept = BackReferenceStore(holder, store.attribute, value)
     kept.is_left_out = store.is_left_out
+    kept.slot = store.slot
     summary.append(kept)
     same_ends.append(kept)
 }
@@ -420,21 +427,24 @@ func expand_a_call(name: String, receiver_key: String, arguments: List<Compiler.
 func follow_a_store(store: BackReferenceStore, holder: String, value: String, summary_key: String) {
     fallback not holder.is_empty and not store.attribute.is_empty and not value.is_empty
     if store.is_left_out or deepens_around_a_cycle(store, holder, value, summary_key) {
-        fold_a_store(holder, store.attribute, value)
+        fold_a_store(store, holder, value)
         return
     }
     var followed = BackReferenceStore(holder, store.attribute, value)
     followed.is_followed = true
+    followed.slot = slot_of_a_followed(store, holder)
     stores.append(followed)
 }
 
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
-func fold_a_store(holder: String, attribute: String, value: String) {
+func fold_a_store(store: BackReferenceStore, holder: String, value: String) {
+    var attribute = store.attribute
     var holder_head = head_of(holder)
     var value_head = head_of(value)
     var folded = BackReferenceStore(holder_head, attribute, value_head)
     folded.is_followed = true
     folded.is_left_out = true
+    folded.slot = slot_of_a_followed(store, holder)
     var same_ends = stores_with_the_ends(folded_by_ends, "{holder_head}|{attribute}|{value_head}")
     fallback is_new_in(same_ends, folded.holder, folded, folded.value)
     folded_stores.append(folded)
@@ -503,6 +513,7 @@ func note_the_constructors(model: ClassModel) {
 }
 
 func note_a_constructor(function: FunctionModel) {
+    note_the_owner_of_a_constructor(function)
     fallback function.is_a_constructor() and not forwarded.contains(function.name)
     fallback function.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
@@ -517,6 +528,17 @@ func note_a_constructor(function: FunctionModel) {
     }
     forwarded[function.name] = kept
     constructed_classes[function.name] = function.owner
+}
+
+# ../../documentation/proofs.md#a-link-is-known-by-its-class-and-its-attribute
+func note_the_owner_of_a_constructor(function: FunctionModel) {
+    fallback function.is_a_constructor()
+    var known = owners_of_constructors[function.name]
+    if known.class == String and known != function.owner {
+        owners_of_constructors[function.name] = ""
+        return
+    }
+    owners_of_constructors[function.name] = function.owner
 }
 
 func attribute_given(parameter_name: String): String {
@@ -565,6 +587,7 @@ func start_reading(function: FunctionModel, declaration: AbstractSyntaxTree.Shap
     locals = List<String>()
     aliases = Dictionary<String, String>()
     classes_of_locals = Dictionary<String, String>()
+    owners_of_locals = Dictionary<String, String>()
     declaration.parameters.each(note_a_parameter)
     function.parameters.each(note_the_class_of_a_parameter)
     read_block(declaration.body)
@@ -575,10 +598,10 @@ func note_a_store_left_out(store: BackReferenceStore) {
     var is_holder_made = store.holder.starts_with("#")
     var is_value_made = store.value.starts_with("#")
     if is_holder_made and not is_value_made {
-        add_once(left_out_holders, store.attribute)
+        add_once(left_out_holders, store.slot)
     }
     if is_value_made and not is_holder_made {
-        add_once(left_out_values, store.attribute)
+        add_once(left_out_values, store.slot)
     }
 }
 
@@ -607,7 +630,7 @@ func link_back(store: BackReferenceStore) {
 }
 
 func note_a_link(store: BackReferenceStore, other: BackReferenceStore) {
-    var link = "{store.attribute}|{other.attribute}"
+    var link = "{store.slot}|{other.slot}"
     if not linked.contains(link) {
         linked.append(link)
     }
@@ -664,6 +687,7 @@ func read_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableState
     locals.append(statement.name)
     fallback statement.value
     var key = key_of(statement.value)
+    owners_of_locals[statement.name] = owner_of_a_value(statement.value, key)
     alias_a_local(statement.name, key)
 }
 
@@ -741,6 +765,7 @@ func store_into(collection: Compiler.Expression, key: String) {
 func add_a_store(holder: String, attribute: String, value: String) {
     fallback not holder.is_empty and not attribute.is_empty and not value.is_empty
     var store = BackReferenceStore(holder, attribute, value)
+    store.slot = slot_of(holder, attribute)
     stores.append(store)
 }
 
@@ -858,6 +883,10 @@ func made_by(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String
 }
 
 func note_the_class_made(made: String, name: String) {
+    var owner = owners_of_constructors[name]
+    if owner.class == String {
+        owners_of_the_made[made] = owner
+    }
     fallback named_counts[name] == 1
     var made_class = constructed_classes[name]
     fallback made_class.class == String
@@ -999,21 +1028,124 @@ func is_owned_across(
     holder: ClassModel,
     owning: AttributeModel,
 ): Boolean {
-    var link = "{attribute.name}|{owning.name}"
     var is_itself = owning.owner == attribute.owner and owning.name == attribute.name
-    fallback not is_itself and linked.contains(link)
+    fallback not is_itself and is_a_link_of(linked, attribute, owning)
     fallback holds_the_class(program, owning.attribute_type, holder.key)
-    fallback not left_out_holders.contains(owning.name) and not left_out_values.contains(attribute.name)
-    var other_way = "{owning.name}|{attribute.name}"
-    if linked_by_the_made.contains(link) or linked_by_the_made.contains(other_way) {
-        return linked_by_the_made.contains(link) and not linked_by_the_made.contains(other_way)
+    fallback not is_a_slot_of(left_out_holders, owning) and not is_a_slot_of(left_out_values, attribute)
+    var points_to_the_made = is_a_link_of(linked_by_the_made, attribute, owning)
+    var points_the_other_way = is_a_link_of(linked_by_the_made, owning, attribute)
+    if points_to_the_made or points_the_other_way {
+        return points_to_the_made and not points_the_other_way
     }
     var owning_type = owning.attribute_type
     var may_point_back = owning_type.kind == 'object' and owning_type.is_nullable and owning_type.name == holder.key
     if not may_point_back {
         return true
     }
-    return is_linked_side_by_side(link, other_way, attribute)
+    return is_linked_side_by_side(attribute, owning)
+}
+
+# ../../documentation/proofs.md#a-link-is-known-by-its-class-and-its-attribute
+func slot_of(holder: String, attribute: String): String {
+    if holder == "this" {
+        return "{reading_class}.{attribute}"
+    }
+    var owner = owner_of_a_key(holder)
+    var model = known_classes[owner]
+    if model and model.attribute_named(attribute) {
+        return "{owner}.{attribute}"
+    }
+    return "{_any_class}.{attribute}"
+}
+
+func slot_of_a_followed(store: BackReferenceStore, holder: String): String {
+    if store.slot != "{_any_class}.{store.attribute}" {
+        return store.slot
+    }
+    return slot_of(holder, store.attribute)
+}
+
+func owner_of_a_key(key: String): String {
+    var parts = key.split(".")
+    var head = parts[0]
+    crash head.class == String
+    var found = owner_of_a_head(head)
+    var index = 1
+    while index < parts.count and not found.is_empty {
+        var part = parts[index]
+        found = owner_of_a_part(found, part)
+        index = index + 1
+    }
+    return found
+}
+
+func owner_of_a_head(head: String): String {
+    if head == "this" {
+        return reading_class
+    }
+    var owner = owners_of_locals[head]
+    if head.starts_with("#") {
+        owner = owners_of_the_made[head]
+    }
+    fallback owner.class == String
+    return owner
+}
+
+func owner_of_a_part(class_key: String, name: String): String {
+    var item = ""
+    if name == "first" or name == "last" {
+        item = owner_of_an_item(class_key)
+    }
+    if not item.is_empty {
+        return item
+    }
+    return class_of_an_attribute(class_key, name)
+}
+
+func owner_of_an_item(class_key: String): String {
+    var model = known_classes[class_key]
+    fallback model
+    var element = model.bound_types["$element_type"]
+    fallback element
+    return class_of_a_type(element)
+}
+
+# ../../documentation/proofs.md#a-link-is-known-by-its-class-and-its-attribute
+func owner_of_a_value(value: Compiler.Expression, key: String): String {
+    if not key.is_empty {
+        return owner_of_a_key(key)
+    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression and value.target
+    var list_key = key_of_a_plain_path(value.target)
+    fallback not list_key.is_empty
+    var list_class = owner_of_a_key(list_key)
+    return owner_of_an_item(list_class)
+}
+
+func key_of_a_plain_path(expression: Compiler.Expression): String {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return key_of_a_name(expression.name)
+    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and expression.target
+    var target_key = key_of_a_plain_path(expression.target)
+    fallback not target_key.is_empty
+    return "{target_key}.{expression.name}"
+}
+
+# ../../documentation/proofs.md#a-link-is-known-by-its-class-and-its-attribute
+func is_a_link_of(found: List<String>, attribute: AttributeModel, other: AttributeModel): Boolean {
+    var own = "{attribute.owner}.{attribute.name}"
+    var any = "{_any_class}.{attribute.name}"
+    var other_own = "{other.owner}.{other.name}"
+    var other_any = "{_any_class}.{other.name}"
+    if found.contains("{own}|{other_own}") or found.contains("{any}|{other_any}") {
+        return true
+    }
+    return found.contains("{own}|{other_any}") or found.contains("{any}|{other_own}")
+}
+
+func is_a_slot_of(found: List<String>, attribute: AttributeModel): Boolean {
+    return found.contains("{attribute.owner}.{attribute.name}") or found.contains("{_any_class}.{attribute.name}")
 }
 
 func holds_the_class(program: ProgramModel, held: Type, key: String): Boolean {
@@ -1184,10 +1316,10 @@ func note_a_store_apart(store: BackReferenceStore) {
     fallback not store.is_followed
     var is_side_by_side = is_made_plainly_here(store.holder) and is_made_plainly_here(store.value)
     fallback not is_side_by_side or not closes_a_pair(store)
-    var functions = stored_apart[store.attribute]
+    var functions = stored_apart[store.slot]
     if functions.class != List<String> {
         var made = List<String>()
-        stored_apart[store.attribute] = made
+        stored_apart[store.slot] = made
         functions = made
     }
     crash functions.class == List<String>
@@ -1208,17 +1340,26 @@ func closes_a_pair(store: BackReferenceStore): Boolean {
 }
 
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
-func is_linked_side_by_side(link: String, other_way: String, attribute: AttributeModel): Boolean {
-    fallback linked_side_by_side.contains(link) and not linked_side_by_side.contains(other_way)
-    fallback not leaving_side_by_side.contains(link) and not leaving_side_by_side.contains(other_way)
+func is_linked_side_by_side(attribute: AttributeModel, owning: AttributeModel): Boolean {
+    fallback is_a_link_of(linked_side_by_side, attribute, owning)
+    fallback not is_a_link_of(linked_side_by_side, owning, attribute)
+    fallback not is_a_link_of(leaving_side_by_side, attribute, owning)
+    fallback not is_a_link_of(leaving_side_by_side, owning, attribute)
     return not is_stored_apart(attribute)
 }
 
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func is_stored_apart(attribute: AttributeModel): Boolean {
-    var functions = stored_apart[attribute.name]
-    fallback functions.class == List<String>
     var attribute_key = "{attribute.owner}.{attribute.name}"
+    if is_stored_apart_in(attribute_key, attribute_key) {
+        return true
+    }
+    return is_stored_apart_in("{_any_class}.{attribute.name}", attribute_key)
+}
+
+func is_stored_apart_in(slot: String, attribute_key: String): Boolean {
+    var functions = stored_apart[slot]
+    fallback functions.class == List<String>
     var excused = excused_functions(attribute_key)
     var index = 0
     while index < functions.count {
