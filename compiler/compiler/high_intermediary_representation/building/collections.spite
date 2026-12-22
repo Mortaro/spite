@@ -217,7 +217,8 @@ func dictionary_value(
             return gathered_dictionary(literal, present)
         }
         if is_a_json(present) {
-            return gathered_dictionary(literal, json_members_type(present))
+            var members = json_members_type(present)
+            return gathered_dictionary(literal, members)
         }
     }
     if is_written_with_keys(literal) {
@@ -280,7 +281,8 @@ func json_holding_the_text(text: Compiler.Value, json: Model.Type): Compiler.Val
 
 func json_members_type(json: Model.Type): Model.Type {
     var given = List<Model.Type>()
-    given.append(context.text())
+    var text = context.text()
+    given.append(text)
     given.append(json)
     return context.resolver.monomorphiser.generic_instance_of("Spite.Dictionary", given)
 }

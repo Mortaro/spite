@@ -63,7 +63,7 @@ func converts_on_a_write(
         var statement_index = 0
         while statement_index < walk.statements.count {
             var found = walk.statements[statement_index]
-            if converts_into(found.statement, declaration.name) {
+            if found.statement and converts_into(found.statement, declaration.name) {
                 return true
             }
             statement_index = statement_index + 1
@@ -75,14 +75,13 @@ func converts_on_a_write(
 
 func converts_into(statement: Compiler.WrittenStatement, name: String): Boolean {
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement and statement.value
-    var target = statement.target
-    fallback target
+    fallback statement.target
     var names_it = false
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        names_it = target.name == name
+    if statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        names_it = statement.target.name == name
     }
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        names_it = target.name == name
+    if statement.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        names_it = statement.target.name == name
     }
     return names_it and reading.may_convert(statement.value, written_type)
 }
