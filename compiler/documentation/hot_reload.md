@@ -780,8 +780,10 @@ A build that swaps code keeps, beside the manifest, `<program>.build_host` (the 
 `<program>.build_key` (the compiler's source digest, which its `.functions` names as the cache's tree does, or the
 digest of the executable for a compiler without it, and the build's flags; D4886). A `spite --hot-reload` or REPL
 run first looks at them (`CommandLine.CompileServer.KeptBuild`): when the executable is there, the compiler and the
-flags are the same, and every program file the kept manifest lists has the digest it lists (the session's files and
-anything else the build wrote under `.spite/` aside), the run
+flags are the same, every program file the kept manifest lists has the digest it lists (the session's files and
+anything else the build wrote under `.spite/` aside), and no folder or `.spite` file was added or removed under the
+folders the build mapped (`<program>.build_folders` lists them with a digest of what they held: a folder is a class,
+so a new empty folder changes the build too), the run
 puts the kept manifest back as the running one and starts the executable at once, without mapping or building
 anything, and starts a new compile server beside it as after a build (D5239). That server reads, builds and proves
 the program while it already runs, exactly as the server of any start does after the program's first call, and only
@@ -802,7 +804,7 @@ run and that the program starts again, so the program never runs code of two dif
 
 Any other run builds as before. `<program>.build_kept` says which it did, on every such run: `started the kept
 build`, or `built again:` and why (there is no kept build, the kept build has no key or no manifest, the compiler
-changed, the flags differ, or the first file that changed; `tests/hot_reload_says_why_it_built_again`,
+changed, the flags differ, the first file that changed, or a folder or file added or removed; `tests/hot_reload_says_why_it_built_again`,
 `tests/hot_reload_waiting_kept_build_starts_at_once`). The standard library is installed with the compiler, so a new
 compiler is the only way it changes.
 
