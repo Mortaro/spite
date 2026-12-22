@@ -81,17 +81,19 @@ folder's name: `x_a_c_y/x_a_c_y.spite` is a program as it is, and its class is `
 
 ### What a moved file names follows it
 
-A fix that moves or renames a file or folder also rewrites what the move changes, in every file of the program, those
-it had not read yet too: a comment's link to a markdown page, wherever it stands in the file, and a `load` or
-`preload`. That is a moved file's own paths, since each starts from the file's folder, and a path in any other file to
-something that moved. After `shop/walls/brick_one.spite` moved to `shop/walls/brick/one.spite`, its
-`# ../../walls.md#walls` is `# ../../../walls.md#walls`. A path that still names the same place stays as it was
-written. A link changes without a line of its own, and a `load`, which is code, says so:
+A fix that moves or renames a file or folder also rewrites the paths the move changes: a comment's link to a markdown
+page, wherever it stands in the file, a `load` or `preload`, and a link in a markdown page. That is a moved file's own
+paths, since each starts from the file's folder, and a path in any other file to something that moved. After
+`shop/walls/brick_one.spite` moved to `shop/walls/brick/one.spite`, its `# ../../walls.md#walls` is
+`# ../../../walls.md#walls`, and a page's `[brick](shop/walls/brick_one.spite)` is `[brick](shop/walls/brick/one.spite)`.
+A path that still names the same place stays as it was written. The move's own line says how many followed:
 
-    game/spite/integer.spite:5: fixed: 'load "../../kit"' no longer holds after the move; changed it to 'load "../kit"' (in Integer.multiplied)
+    game/BadFolder: fixed: the folder 'BadFolder' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'bad_folder'; 3 links and 1 load follow it
 
-A file the compiler does not write (one holding tags, a generated one, one outside the program's repository) keeps what
-it says, and so do the links inside a markdown page.
+Only the path on that line changes, the rest of the file keeps its bytes, so a file holding tags and a moved file
+outside a repository follow too. The pages are those in the program's folder and those of its repository that git does
+not ignore; in one, a link is followed when it names something that is there, and a fenced block is left alone. A
+package loaded from elsewhere, a pinned copy and a generated file are never changed.
 
 ## Capitals in a row are one word
 
