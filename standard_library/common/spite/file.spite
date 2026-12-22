@@ -206,6 +206,35 @@ func _put(text: String, mode: String): Boolean {
     return written == length and closed == 0
 }
 
+func exists(): Boolean {
+    var on_a_volume = _found_on_a_volume()
+    if on_a_volume.class == Boolean {
+        return on_a_volume
+    }
+    return _exists_on_the_disk()
+}
+
+func remove(): Boolean {
+    fallback not _is_on_a_volume()
+    return _removed_on_the_disk()
+}
+
+func lock(): LockedFile? {
+    fallback not _is_on_a_volume()
+    var handle = _handle_to_lock()
+    fallback handle
+    var locked = LockedFile(handle)
+    var held = locked._is_held()
+    fallback held
+    return locked
+}
+
+func _exists_on_the_disk(): Boolean
+
+func _removed_on_the_disk(): Boolean
+
+func _handle_to_lock(): Long?
+
 # https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files
 func _has_volumes(): Boolean
 
