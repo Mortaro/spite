@@ -85,6 +85,7 @@ There is one rule, and every form below follows it.
 | `if not value { return ... }` | the block runs and leaves; after it, `value` is a `T` for the rest of the block |
 | `crash value` | the program halts; after it, `value` is a `T` |
 | `while value { }` | the loop ends; inside the body, `value` is a `T` |
+| `while not value { ... }` | the body runs again; after the loop, `value` is a `T` for the rest of the block |
 | `switch value { Monster: ... Null: ... }` | runs the `Null` case |
 
 **A condition tests the value; its class tests presence alone** (D4940, D5010, D5074). A condition on a `T?` is false for

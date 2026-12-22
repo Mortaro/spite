@@ -62,12 +62,17 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
     if state.context.loop_bases.is_empty {
         state.context.loop_reads = List<String>()
     }
+    var last_test = state.context.logged_calls.count
+    condition_work.each(statements.log_the_calls_of)
+    statements.log_a_condition_that_calls(written_condition, condition, statement.line)
     if condition_work.is_empty {
         var made = HighIntermediaryRepresentation.Statements.While(condition, body, statement.line)
         statements.add(made)
     } else {
         add_a_loop_whose_condition_works(condition_work, condition, body, statement.line)
     }
+    state.condition_start = last_test
+    statements.go_on_with_the_opposite(statement.condition, "the end of {check}")
 }
 
 # ../../../documentation/architecture.md#work-a-condition-needs-runs-where-the-condition-reaches-it

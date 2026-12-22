@@ -1183,14 +1183,22 @@ func built_up_to_its_else_if(
     )
     add(made)
     if not statement.else_branch and state.endings.always_leaves(then_branch) {
-        read_what_is_denied(statement.condition)
-        narrow_all(state.facts_paths, state.facts_types)
-        stamp_the_facts_before_a_call()
-        note_the_leaving_if(written_condition, statement.line)
-        var windows = Windows(state.context, state.values)
-        windows.note_a_leaving_guard(statement.condition)
+        go_on_with_the_opposite(
+            statement.condition,
+            "the 'if {written_condition}' on line {statement.line}, which leaves",
+        )
     }
     return null
+}
+
+# ../../../documentation/proofs.md#an-if-that-leaves-proves-the-rest
+func go_on_with_the_opposite(condition: Compiler.Expression?, check: String) {
+    read_what_is_denied(condition)
+    narrow_all(state.facts_paths, state.facts_types)
+    stamp_the_facts_before_a_call()
+    note_what_proves_the_rest(check)
+    var windows = Windows(state.context, state.values)
+    windows.note_a_leaving_guard(condition)
 }
 
 # ../../../documentation/proofs.md#a-value-proven-present-is-a-t
@@ -1354,11 +1362,11 @@ func read_what_the_left_proves(binary: AbstractSyntaxTree.Shapes.Expressions.Bin
     remember_a_negated_reading(binary.left)
 }
 
-func note_the_leaving_if(written_condition: String, line: Integer) {
+func note_what_proves_the_rest(check: String) {
     var index = 0
     while index < state.facts_paths.count {
         var path = state.facts_paths[index]
-        state.context.scope.note_the_check(path, "the 'if {written_condition}' on line {line}, which leaves")
+        state.context.scope.note_the_check(path, check)
         index = index + 1
     }
 }

@@ -117,6 +117,17 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
 - **Buys**: guards read as answers: after `if not monster { return }` the rest reads `monster`.
 - **Falls back**: the rest stays unproven and a read of it is refused. Narrow it again.
 
+### What follows a `while` starts with the opposite of its condition
+
+- **Proves**: after a `while`, the opposite of its condition holds, since nothing else ends a loop.
+- **Rule**: after `while not value { value = next_value() }`, `value` is a `T`; after `while word.class != String { }`,
+  `word` is a `String`; after `while found.is_empty { }`, `found[0]` is there. Both sides of an `or` are denied
+  (`while not first or not second { }` proves both), while an `and` proves nothing, since either side may have ended the
+  loop. The condition is tested after the body, so nothing the body does undoes it.
+- **Buys**: a loop that waits for a value needs no check after it.
+- **Falls back**: a write or a call after the loop undoes it like any proof. A check of what ended the loop is a repeat,
+  and the compiler removes it.
+
 ### Assigning undoes a proof
 
 - **Proves**: nothing stale is read.
