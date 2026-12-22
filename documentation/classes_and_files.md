@@ -73,7 +73,11 @@ or `the folder 'BadFolder' is not named in snake_case: ...`, when the compiler c
   through the folder (`load "BadFolder/inner"`, `load "BadFolder/.."`), since a `load` names one folder by its last
   segment.
 
-The program's own folder, the one being compiled, is never renamed.
+The program's own folder, the one being compiled, is never renamed, and neither is its entry file when it carries the
+folder's name: `x_a_c_y/x_a_c_y.spite` is a program as it is, and its class is `Xacy`. Where `x_y.spite` stands beside
+`xy.spite`, both name the class `Xy`, and the compiler says so instead of choosing one:
+
+    x_y.spite: error: 'x_y.spite' and 'xy.spite' both name the class 'Xy', since capitals in a row are one word: give one of them another name
 
 ## Capitals in a row are one word
 
