@@ -106,20 +106,19 @@ func read_one_class(class_file: Mapping.ClassFile) {
     }
     var tree = parsed_once(parsing, class_file, is_generated)
     fallback not gathering.has_failed(reading_check)
-    var first_parsing = parsing
     if may_rewrite(class_file.path, is_generated) {
         var doubled = Fixes.AbstractSyntaxTree.DoubledPath.Fix(this, tree, class_file.simple_name)
         var undoubled = doubled.shortened(parsing.tokens, text)
         if not doubled.found_problems.is_empty {
             parsing = parsing.again(undoubled)
-            tree = file_reading.tree_of(parsing, false)
+            tree = file_reading.tree_of(parsing)
             doubled.found_problems.each(parsing.token_fixes.append)
         }
         var own_namespace = Fixes.AbstractSyntaxTree.OwnNamespace.Fix(this, tree, class_file.simple_name)
         var plain = own_namespace.shortened(parsing.tokens, undoubled)
         if not own_namespace.found_problems.is_empty {
             parsing = parsing.again(plain)
-            tree = file_reading.tree_of(parsing, false)
+            tree = file_reading.tree_of(parsing)
             doubled.found_problems.each(parsing.token_fixes.append)
             own_namespace.found_problems.each(parsing.token_fixes.append)
         }
@@ -137,8 +136,7 @@ func read_one_class(class_file: Mapping.ClassFile) {
     }
     fallback not gathering.has_failed(reading_check)
     var tokens = parsing.tokens
-    var is_read_from_disk = parsing === first_parsing and not is_generated and not typed_texts.contains(class_file.path)
-    tree = file_reading.desugared(parsing, tree, is_read_from_disk, this)
+    tree = file_reading.desugared(parsing, tree, this)
     var desugared_key = file_reading.desugared_key
     if tree.held_markup {
         var forward = class_file.path.replace("\\", "/")
@@ -192,8 +190,7 @@ func parsed_once(
         parsing.check_the_budget_of(asked)
         return asked
     }
-    var is_on_disk = not is_generated and not typed_texts.contains(class_file.path)
-    return file_reading.tree_of(parsing, is_on_disk)
+    return file_reading.tree_of(parsing)
 }
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -389,7 +386,7 @@ func tree_to_ask_about(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes
     if may_rewrite(class_file.path, is_generated) {
         parsing.fixes_as_class = class_file.simple_name
     }
-    var tree = file_reading.tree_of(parsing, true)
+    var tree = file_reading.tree_of(parsing)
     fallback not gathering.has_failed(reading_check)
     parsing.fix_the_asked(tree)
     trees_asked_about[class_file.path] = tree

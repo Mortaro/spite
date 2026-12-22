@@ -163,8 +163,13 @@ Inside a compiler's tree:
     temporary/<session>-<n>         files being written (a random name per session)
     last_used                       touched once per session; the sweep reads it
 
-The program's own folder keeps only small session state in `.spite/`: a list of `path, size, modified time, digest`
-so an unchanged file is not hashed again, and the last session's start profile (section 3).
+The program's own folder keeps only small session state in `.spite/`: a list of `digest, length, fast hash, path`, and
+the last session's start profile (section 3). A file's digest comes from the bytes just read, on every read: when
+their length and a 64-bit hash over every byte match the kept ones, the kept SHA-256 is taken (about 13 ms for the
+compiler's 11 MB of source in a release build), else it is made anew. A size and a modified time never stand for the
+bytes, since a copy, a restored backup, `git checkout` or an unpacked archive gives other bytes the same size and
+time; a kept list that does not read whole is dropped
+(`tests/a_file_swapped_with_the_same_size_and_time_is_read_again`).
 
 ### Many sessions at once
 
@@ -191,7 +196,7 @@ scope for now.
 
 ### Before the entry runs
 
-1. Map the folders. Find each file's digest (size and modified time first, then hashing only what changed).
+1. Map the folders. Find each file's digest from the bytes read (a fast hash over every byte first, the SHA-256 only for what changed).
 2. For each reached file: take its tree from the cache, or read it.
 3. Resolve names: take each class's interface from the cache, or resolve it.
 4. Build and check the typed body of **every function the release build would build** (every program function, and
