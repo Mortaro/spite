@@ -1,0 +1,89 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var fit = LiteralFit(context, values)
+
+func UnionLiterals(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+    fit = LiteralFit(context, values)
+}
+
+# ../../../../documentation/values_and_types.md#a-literal-becomes-the-member-it-fits
+func list_member(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, place: Model.Type): Model.Type? {
+    var collections = Collections(context, values)
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(place)
+    var lists = united.members.filter(collections.is_filled_by_items)
+    return the_one_it_fits(literal, place, lists)
+}
+
+# ../../../../documentation/values_and_types.md#a-literal-becomes-the-member-it-fits
+func braces_member(literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral, place: Model.Type): Model.Type? {
+    var collections = Collections(context, values)
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(place)
+    var likely = List<Model.Type>()
+    if literal.pairs.is_empty or collections.is_written_with_keys(literal) {
+        likely = united.members.filter(collections.is_filled_by_entries)
+    }
+    if not collections.is_written_with_keys(literal) {
+        add_the_classes(likely, literal, united)
+    }
+    return the_one_it_fits(literal, place, likely)
+}
+
+func add_the_classes(
+    likely: List<Model.Type>,
+    literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
+    united: Model.UnionModel,
+) {
+    var index = 0
+    while index < united.members.count {
+        var member = united.members[index]
+        if fit.is_made_by_the_fields(literal, member) {
+            likely.append(member)
+        }
+        index = index + 1
+    }
+}
+
+func the_one_it_fits(literal: Compiler.Expression, place: Model.Type, likely: List<Model.Type>): Model.Type? {
+    if likely.count == 1 {
+        return likely.first
+    }
+    var taking = those_it_fits(literal, likely)
+    if taking.count > 1 {
+        fit.asks_exactly = true
+        var exact = those_it_fits(literal, taking)
+        fit.asks_exactly = false
+        if exact.count == 1 {
+            return exact.first
+        }
+    }
+    if taking.count == 1 {
+        return taking.first
+    }
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(place)
+    var rule = Validators.HighIntermediaryRepresentation.UnionFit.Validator()
+    var answer = rule.check_a_literal(context, place, united.members, likely, taking)
+    context.tell(answer)
+    return null
+}
+
+func those_it_fits(literal: Compiler.Expression, likely: List<Model.Type>): List<Model.Type> {
+    var found = List<Model.Type>()
+    var index = 0
+    while index < likely.count {
+        var member = likely[index]
+        if fit.fits(literal, member) {
+            found.append(member)
+        }
+        index = index + 1
+    }
+    return found
+}

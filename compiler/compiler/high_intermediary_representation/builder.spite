@@ -47,7 +47,6 @@ func build(): HighProgram {
         build_the_waiting_functions()
         build_the_waiting_defaults()
         follow_the_shape_links()
-        settle_the_key_maps()
         settle_the_late_answers()
         var is_built = context.waiting.is_empty and defaults_built >= context.made_classes.count
         var is_quiet = is_built and context.late_askers.is_empty
@@ -138,7 +137,6 @@ func check_the_unreached() {
         build_the_waiting_functions()
         build_the_waiting_defaults()
         follow_the_shape_links()
-        settle_the_key_maps()
         settle_the_late_answers()
         var has_more = not context.waiting.is_empty or defaults_built < context.made_classes.count
         var has_askers = not context.late_askers.is_empty
@@ -319,6 +317,7 @@ func fill_the_reflection() {
     if context.made_anew and reflection.making.described_class_count != context.made_anew_classes {
         reflection.making.remake_the_making()
     }
+    var repeated = Building.RepeatedFills(context)
     var features = reflection.feature_flags.features()
     var reaches_changed = reflection.wrappers.settle_the_reaches(program.built_functions)
     var calls_changed = reflection.wrappers.settle_the_calls(program.built_functions)
@@ -327,14 +326,17 @@ func fill_the_reflection() {
     context.wrappings_described = context.wrapping_count
     if features != context.fill_features or reaches_changed or calls_changed or written_calls_changed or wrappers_changed {
         context.fill_features = features
-        describe_again(reflection)
+        repeated.reaches_changed = reaches_changed
+        repeated.calls_changed = calls_changed
+        repeated.wrappers_changed = wrappers_changed
+        describe_again(reflection, repeated)
     }
     var index = 0
     while index < context.filled.count {
         var known = context.filled[index]
         var counted = context.filled_counts[index]
         crash counted.class == Integer
-        var now = functions_counted(known)
+        var now = repeated.functions_counted(known)
         if now != counted {
             refill(known)
         }
@@ -348,7 +350,10 @@ func fill_the_reflection() {
     var reaches_settled_again = reflection.wrappers.settle_the_reaches(program.built_functions)
     var calls_settled_again = reflection.wrappers.settle_the_calls(program.built_functions)
     if reaches_settled_again or calls_settled_again {
-        describe_again(reflection)
+        repeated.reaches_changed = reaches_settled_again
+        repeated.calls_changed = calls_settled_again
+        repeated.wrappers_changed = false
+        describe_again(reflection, repeated)
     }
 }
 
@@ -360,8 +365,16 @@ func written_calls_grew(features: String): Boolean {
     return true
 }
 
-func describe_again(reflection: Building.Reflection) {
-    context.filled.each(refill)
+# ../../documentation/architecture.md#a-fill-is-made-again-only-when-what-it-read-changed
+func describe_again(reflection: Building.Reflection, repeated: Building.RepeatedFills) {
+    var index = 0
+    while index < context.filled.count {
+        var known = context.filled[index]
+        if repeated.is_out_of_date(index) {
+            refill(known)
+        }
+        index = index + 1
+    }
     var described = 0
     while described < context.describers.count {
         reflection.wrappers.redescribe(described)
@@ -373,24 +386,6 @@ func refill(known: String) {
     if not context.unfilled.contains(known) {
         context.unfilled.append(known)
     }
-}
-
-func functions_counted(known: String): Integer {
-    var parts = known.split(":")
-    var described = parts.last
-    crash described.class == String
-    var base = described
-    if base.ends_with("?") {
-        var base_length = base.length
-        var sliced_base = base.slice(0, base_length - 1)
-        crash sliced_base.class == String
-        base = sliced_base
-    }
-    var model = context.program.class_named(base)
-    if not model {
-        return -1
-    }
-    return model.declared_functions.count
 }
 
 func fill_one(known: String) {
@@ -413,20 +408,30 @@ func fill_one(known: String) {
     start(reflecting, filling)
     var values = Building.Values(context)
     var reflection = Building.Reflection(context, values)
+    var repeated = Building.RepeatedFills(context)
+    var read = Building.FillReads()
+    read.attributes_answered = repeated.attributes_answered(known)
+    context.fill_reads = read
     var made = reflection.fills.fill(known)
-    var counted = functions_counted(known)
+    context.fill_reads = Building.FillReads()
+    var counted = repeated.functions_counted(known)
     var index = 0
     while index < context.filled.count {
         var filled = context.filled[index]
         if filled == known {
+            var read_before = context.fills_read[index]
+            crash read_before
+            read.times_made = read_before.times_made + 1
             context.fills[index] = made
             context.filled_counts[index] = counted
+            context.fills_read[index] = read
             return
         }
         index = index + 1
     }
     context.filled.append(known)
     context.filled_counts.append(counted)
+    context.fills_read.append(read)
     context.fills.append(made)
 }
 
@@ -560,9 +565,7 @@ func build_a_waiting_function(function: Model.FunctionModel) {
     var waiting_before = context.waiting.count
     var values = Building.Values(context)
     var late = Building.LateAnswers(context, values)
-    if waits_for_the_key_maps(function) {
-        context.unsettled_key_readers.append(function)
-    } else if late.waits_for_the_late_answers(function) {
+    if late.waits_for_the_late_answers(function) {
         context.late_askers.append(function)
     } else if not function.is_synthetic and function.has_a_body() {
         build_unless_filtered_out(function)
@@ -636,27 +639,6 @@ func is_false(value: Compiler.Value?): Boolean {
         return value.number == 0 and value.value_type.name == "Boolean"
     }
     return false
-}
-
-# ../../../documentation/json.md#how-it-is-written
-func waits_for_the_key_maps(function: Model.FunctionModel): Boolean {
-    fallback not context.key_maps_settled
-    var values = Building.Values(context)
-    var folded_keys = Building.Folded.Keys(context, values)
-    return folded_keys.reads_a_key_map(function)
-}
-
-func settle_the_key_maps() {
-    fallback context.waiting.is_empty and defaults_built >= context.made_classes.count
-    fallback not context.unsettled_key_readers.is_empty
-    context.key_maps_settled = true
-    var index = 0
-    while index < context.unsettled_key_readers.count {
-        var reader = context.unsettled_key_readers[index]
-        context.waiting.append(reader)
-        index = index + 1
-    }
-    context.unsettled_key_readers = List<Model.FunctionModel>()
 }
 
 # ../../documentation/proofs.md#an-if-on-a-late-answer-builds-only-the-branch-it-keeps
@@ -785,9 +767,6 @@ func build_function(function: Model.FunctionModel) {
     context.resolver.reading.unbind_member()
     var undecided = Building.UndecidedTests(context)
     undecided.close_the_guards()
-    if function.name == "_read_settings" and owner.key == "Environment" {
-        read_the_settings(owner, body)
-    }
     var end_line = 0
     if declaration.body {
         end_line = declaration.body.end_line
@@ -796,93 +775,6 @@ func build_function(function: Model.FunctionModel) {
     var missing_return_answer = missing_return.check(context, body, end_line)
     context.tell(missing_return_answer)
     finish(function, body)
-}
-
-func read_the_settings(owner: Model.ClassModel, body: Statements.Block) {
-    var values = Building.Values(context)
-    var literals = Building.Literals(values.context, values)
-    var calls = Building.Calls(values.context, values)
-    var reads = List<Compiler.Statement>()
-    var index = 0
-    while index < owner.declared_attributes.count {
-        var attribute = owner.declared_attributes[index]
-        if not attribute.name.starts_with("_") {
-            var read = setting_read(attribute, values)
-            reads.append(read)
-        }
-        index = index + 1
-    }
-    var handed = owner.attribute_named("_flags")
-    if handed {
-        var own = literals.this_value()
-        var no_arguments = List<Compiler.Value>()
-        var flags = calls.method_call(own, "_given_flags", no_arguments)
-        var handing = Statements.Assign.Attribute(own, handed, flags, 0)
-        reads.append(handing)
-    }
-    var statement_index = 0
-    while statement_index < body.statements.count {
-        var statement = body.statements[statement_index]
-        reads.append(statement)
-        statement_index = statement_index + 1
-    }
-    body.statements = reads
-}
-
-func setting_read(attribute: Model.AttributeModel, values: Building.Values): Compiler.Statement {
-    var literals = Building.Literals(values.context, values)
-    var calls = Building.Calls(values.context, values)
-    if attribute.attribute_type.kind == 'enumeration' {
-        return enum_setting_read(attribute, values)
-    }
-    var reader = "text_setting"
-    if attribute.attribute_type.name == "Boolean" {
-        reader = "boolean_setting"
-    }
-    if attribute.attribute_type.name == "Integer" {
-        reader = "integer_setting"
-    }
-    var own = literals.this_value()
-    literals.need_text_constants()
-    var value_type = context.text()
-    var name = Values.TextConstant(attribute.name, value_type, false)
-    var declared = declared_default(own, attribute, values)
-    var arguments = List<Compiler.Value>()
-    arguments.append(name)
-    arguments.append(declared)
-    var read = calls.method_call(own, reader, arguments)
-    return Statements.Assign.Attribute(own, attribute, read, 0)
-}
-
-# ../../../documentation/programs.md#run-time-settings-environment
-func enum_setting_read(attribute: Model.AttributeModel, values: Building.Values): Compiler.Statement {
-    var literals = Building.Literals(values.context, values)
-    var calls = Building.Calls(values.context, values)
-    var fitting = Building.Fitting(values.context, values)
-    var own = literals.this_value()
-    var declared = declared_default(own, attribute, values)
-    var declared_text = values.enum_text(declared)
-    var enumeration = values.enum_model_of(attribute.attribute_type)
-    var joined = enumeration.values.join(", ")
-    var value_type = context.text()
-    var name = Values.TextConstant(attribute.name, value_type, false)
-    var names_value_type = context.text()
-    var names = Values.TextConstant(joined, names_value_type, false)
-    var arguments = List<Compiler.Value>()
-    arguments.append(name)
-    arguments.append(declared_text)
-    arguments.append(names)
-    var text = calls.method_call(own, "enum_setting", arguments)
-    var read = fitting.text_read_into_an_enum(text, attribute.attribute_type)
-    return Statements.Assign.Attribute(own, attribute, read, 0)
-}
-
-# ../../../documentation/repl.md#what-a-reload-can-change
-func declared_default(own: Compiler.Value, attribute: Model.AttributeModel, values: Building.Values): Compiler.Value {
-    if context.plan.reads_defaults_again and attribute.declaration and attribute.declaration.value {
-        return values.value_of(attribute.declaration.value, attribute.attribute_type)
-    }
-    return Values.AttributeRead(own, attribute)
 }
 
 # ../../documentation/development_builds.md#where-a-stage-is-not-a-pure-function-of-its-inputs-today
@@ -991,8 +883,6 @@ func build_defaults(class_key: String) {
     }
     start(owner, function)
     var values = Building.Values(context)
-    var folded_keys = Building.Folded.Keys(context, values)
-    folded_keys.make_every_table(owner)
     var body = Statements.Block(0)
     var groups = List<Statements.Block>()
     var index = 0

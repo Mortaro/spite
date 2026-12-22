@@ -399,7 +399,7 @@ func present_class_of(value: Compiler.Value): Model.ClassModel {
         note_a_maybe_null_type(value_type)
     }
     var no_members = Validators.HighIntermediaryRepresentation.NoMembers.Validator()
-    var no_members_answer = no_members.check(context, value_type)
+    var no_members_answer = no_members.check(context, value)
     context.tell(no_members_answer)
     return context.class_of(value_type)
 }
@@ -446,7 +446,14 @@ func class_key_of(expression: Compiler.Expression?): String {
     return context.resolver.state.symbols.map.key_reached(reached, written)
 }
 
+# ../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
 func class_path_of(expression: Compiler.Expression?): List<String> {
+    var path = written_class_path_of(expression)
+    fallback not context.resolver.types.names_a_preset_in(path, context.current_class)
+    return path
+}
+
+func written_class_path_of(expression: Compiler.Expression?): List<String> {
     var inference = NameResolution.Inference()
     return inference.class_path_of(expression)
 }
@@ -485,12 +492,38 @@ func class_test_path_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     var left = binary.left
     var right = binary.right
     var asks_a_class = left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and left.name == "class"
-    if asks_a_class and names_the_walked_class(right) {
+    var walked = walked_class_type_of(right)
+    if asks_a_class and names_the_walked_class(right) or asks_a_class and walked {
         var printer = Printers.Spite.ExpressionPrinter(right)
         var named = printer.text()
         path.append(named)
     }
     return path
+}
+
+# ../../../../documentation/reflection.md#known-while-compiling
+func class_test_type_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Model.Type {
+    var walked = walked_class_type_of(binary.right)
+    if walked {
+        return walked
+    }
+    var path = class_test_path_of(binary)
+    var type_arguments = type_arguments_of(binary.right)
+    return context.resolver.types.class_type_in(path, type_arguments, context.current_class, context.line)
+}
+
+# ../../../../documentation/reflection.md#known-while-compiling
+func walked_class_type_of(target: Compiler.Expression?): Model.Type? {
+    var function = context.current_function
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var binding = function.binding_or_empty
+    var bound_pattern = binding.pattern_or_empty
+    fallback target.name == "class" and not function.bound_parameter().is_empty
+    fallback not bound_pattern.binds_a_function_declaration and binding.member_type
+    var walked = target.target
+    fallback walked.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback walked.name == function.bound_parameter()
+    return binding.member_type
 }
 
 func names_the_walked_class(written: Compiler.Expression?): Boolean {

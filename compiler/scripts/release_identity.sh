@@ -11,7 +11,7 @@
 #   --build and that copy of ../standard_library (unless the flags name their own library).
 # - Both compilers run from the same path, a hard link compilers/<name>/spite.exe (with its .functions), because a
 #   --hot-reload or --repl build writes the path of the compiler that built it into the program, to call it again.
-# - A test whose flags say --check builds nothing and is left out. One that neither compiler builds is counted apart.
+# - A test whose flags say --validate-unreached builds nothing and is left out. One that neither compiler builds is counted apart.
 # - --tests=<prefix>,... keeps the tests whose folder name starts with one of the prefixes; --no-compiler leaves the
 #   compiler's own build out (a quick run). --jobs=N builds N programs at once (default 2).
 # - Work happens in $RELEASE_IDENTITY_FOLDER, default .spite/release_identity (removed and made again each run).
@@ -134,7 +134,7 @@ one_test() {
         flags=$(tr -d '\r' < "$source/flags.txt")
     fi
     case " $flags " in
-        *" --check"*) echo "left out: --check" > "$folder/results/$name"; return ;;
+        *" --validate-unreached"*) echo "left out: --validate-unreached" > "$folder/results/$name"; return ;;
     esac
     local library_flag="--standard-library-path=$repositories/standard_library"
     case " $flags " in
@@ -224,7 +224,7 @@ for result in "$folder"/results/*; do
             ;;
     esac
 done
-echo "identical $identical, different $different, built by neither $neither, left out (--check) $left_out"
+echo "identical $identical, different $different, built by neither $neither, left out (--validate-unreached) $left_out"
 if [ -n "$first" ]; then
     echo "first that differs: $first"
     echo "builds and logs kept in $folder/built"

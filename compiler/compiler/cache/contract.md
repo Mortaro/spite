@@ -161,7 +161,8 @@ the file sits in a folder marked `.final-classes`) and `scalar <class>` (whether
 left a file as written, so a build that reads it again does not run them (D4890). They ask through the same
 `Symbols.FileQuestions` as the rules, which adds: `singleton <class>` (the mark of an attribute holding a singleton,
 looked up in the folders the file's own loads name too), `conversion <class> <namespace>` (whether a constructor
-passed as the only argument may be a conversion) and `load rewrites <folder> <keyword>` (whether an absolute `load`
+passed as the only argument may be a conversion), `indexed <class> <namespace>` (whether a class may declare the
+`get_at` or `set_at` its `[ ]` calls) and `load rewrites <folder> <keyword>` (whether an absolute `load`
 is rewritten relative to the file; its answer depends on the working folder, which no key names).
 
 - Its early key is the stage `fixed`, its format's version, the file's text, the class name it is fixed as, and the

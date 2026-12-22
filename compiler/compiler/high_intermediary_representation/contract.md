@@ -19,7 +19,7 @@ like "is this call ever reached" or "may this value be null" has no answer on th
 - `high_intermediary_representation.spite`: the entry, `HighIntermediaryRepresentation(model, resolver, flags)`; its
   `run` makes the `builder.spite` and builds.
 - `builder.spite`: builds every reached function, one at a time, as names ask for them, through `building/`; then,
-  when the plan's `UnreachedChecking` (declared in `high_intermediary_representation.spite`) is `every_function_checked.spite` (`--check`),
+  when the plan's `UnreachedChecking` (declared in `high_intermediary_representation.spite`) is `every_function_checked.spite` (`--validate-unreached`),
   builds the functions nobody calls for their errors and puts back what they made (`building/checkpoint.spite`,
   `building/model_checkpoint.spite`, [architecture.md](../../documentation/architecture.md#checking-the-functions-nobody-calls));
   `reached_functions_checked.spite`, every other build's, leaves them unbuilt.
@@ -52,6 +52,9 @@ like "is this call ever reached" or "may this value be null" has no answer on th
 - `building/folded/constants.spite` and `building/folded/known_copies.spite`: what a question on a class known while
   compiling answers, and the copy of a function that knows it; `building/folded/walked_lookups.spite` whether a name
   looked up over the walked class's `.functions` or `.attributes` is there, in each copy of a walk.
+- `building/fill_reads.spite` and `building/repeated_fills.spite`: what one reflection fill read, and which fills
+  would read something else by now, so only those are made again
+  ([architecture.md](../../documentation/architecture.md#a-fill-is-made-again-only-when-what-it-read-changed)).
 - `building/writers.spite`: the writer a `Spite.Attribute<Value>` carries when `Value` is the attribute's own type, a
   function of the owner's class that writes the field; `Spite.Attribute.set_value` calls it. A write through a union or
   a `type` is refused (`validators/high_intermediary_representation/attribute_kind_written`).

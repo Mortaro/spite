@@ -33,7 +33,7 @@ Of the 92 proofs the old compiler made, 41 are built, 31 are partly built and 20
 
 ## Every build proves before the program starts
 
-Every build runs every proof, in their order (`Proofs.run`), before anything is lowered: `--check`, a release build,
+Every build runs every proof, in their order (`Proofs.run`), before anything is lowered: `--validate-unreached`, a release build,
 a `--hot-reload`, `--repl` or `--repl-port` start (in the run or in the compile server that writes the start) and
 every compile a reload runs. The proofs that only judge (`rules_after_building`, `switch_cover`,
 `every_attribute_is_read`, `every_preload_is_read`, `narrowings_fit`) once ran after a development program had
@@ -205,7 +205,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   or one of another class than the narrowed one (not one to the same path, which the builder already follows, nor one to an object made in the same function and not handed on yet).
   A call or a write that may assign an earlier attribute of the path counts whatever it writes, since it changes which object is read.
   One in a block that always leaves does not reach a read after that block, nor a read before it in that block when the block sits inside the read's own loop (`NarrowedRead.is_left_behind`); a block that falls through, and a loop that goes around after it, still count.
-  A call in a condition counts: `fallback` and `crash` log theirs, and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
+  A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
   A write of a value of the narrowed type leaves the proof true, whichever object it reached. What a call may assign is decided by the attribute's
   class and name: a constructor's writes to its own object and writes to an object made in the same function, before
   it is stored, copied, passed, called on, taken with a function or returned (for a local made before a loop, before
@@ -438,7 +438,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   function, and a call that tells a node's watchers (a tag's `append`, whose watcher unsubscribes one function to
   subscribe another) was taken to write any attribute a tag sets, so a second tag inside `if label` was refused past
   the first one's `append`.
-- **Falls back**: a call with no built body, an argument past the parameters or into a variadic one, a construction
+- **Falls back**: a call with no built body, an argument past the parameters, a construction
   without a constructor and a call through a function value count what they are handed as called, as before.
 - **Lives in**: `high_intermediary_representation/function_value_reach.spite` (`hand_the_parameters`,
   `call_a_parameter`, `spread_the_called_parameters`, `may_call_what_it_is_handed`), asked by `assignments.spite`
@@ -562,7 +562,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built (D1447).
 - **Rule**: a `var` holding a bare name or path of a `T?`, never assigned again and whose source is not assigned in
   the function, then narrowed (by `fallback`, `crash`, `if`, `while`, `switch`, `not` of it or an `and` side), is
-  refused: narrow the source itself. `if not copy { }` tests it whether or not its block leaves. A snapshot taken
+  refused: narrow the source itself. `if not copy { }` tests it whether or not its block leaves. A `var` with its
+  type written in a generic class or in a walk's copy (`var read: attribute.class? = given`) is a cast in the other
+  copies, so it is never a copy. A snapshot taken
   before its source changes is allowed
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
   A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`kept_copies.spite`: `getter_may_change_under`), and one through a getter that only reads is a copy like any other.
@@ -608,7 +610,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Lives in**: `proofs/literal_conversions` (run first of all by `proven_present`, so its facts feed the rest;
   its refusals are judged in `recorded_sites` in the order built, in `validators/high_intermediary_representation/literal_conversion`),
   and the builder's `note_a_literal_conversion`, `text_literal_read_into_an_enum` and `number_literal_read_into_an_enum`.
-  It runs in every build, `--check`, `--development`, `--hot-reload` and `--repl` too.
+  It runs in every build, `--validate-unreached`, `--development`, `--hot-reload` and `--repl` too.
 - **Checked by**: tests/literal_conversion_*; conformance/literal_conversion_*.
 
 ### A value proven present is a `T`
@@ -1254,7 +1256,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   is read again only when the facts of a function it calls grew, and one last pass over every studied body confirms
   nothing grows (the old pass-until-nothing-changes loop stays as that check). Frame starts gather each body's writes
   and calls once. Before, one `program.sleep` loop in a function reaching the whole program (the compiler's own
-  compile server) made every pass read every body again as waiting spread one call level a pass: `--check` of the
+  compile server) made every pass read every body again as waiting spread one call level a pass: `--validate-unreached` of the
   compiler took 628 s instead of about 60 s.
 - **Falls back**: refused when the answer would decide itself, "whether '...' can wait was answered ... before the
   functions that ask 'function_waits' were compiled ...".
@@ -1459,8 +1461,22 @@ are walked, and only the program's own functions are told of. It runs in every b
   library's list code only scales its byte counts by that size (its capacity grows to the larger of twice itself and
   what is wanted, both counted in that size), so every positive size takes the same path. A taken `fallback`'s record
   (`Spite.Asserts.failed` with no stream) is no output, so it is passed over, and the trail a crash report prints loses
-  that making's lines. It gives up at a condition it does not know, a write or call on anything it did not make, a
-  write into a text constant, a `crash` or stop reached, a conversion that may halt, arithmetic outside the `Integer`
+  that making's lines. **A condition it does not know** (`closed/places.spite`): the run follows each branch, one after the other, over the
+  same state. A write inside a branch to a local or an object from outside it keeps the value only when both agree, and
+  leaves it unknown otherwise, so the state afterwards holds for whichever branch the program takes; an object made in
+  the branch is written as usual, since nothing outside it exists on the other ways. After a branch that may have
+  returned, the same holds for every object until the function ends (its own locals are read only by the way that goes
+  on), and the function answers a value only when every `return` gives the same. The right side of an `and` or an `or`
+  whose left side is unknown is a branch as well. **A loop with a condition it does not know** must end by itself
+  (`closed/counted_loops.spite`): one side of the condition is a whole-number local, or it plus a constant, every
+  assignment to that local in the loop adds a constant towards the bound, one of them in the body's own block so each
+  turn makes it, and the bound reads no local the loop assigns and nothing on an object, or in a buffer, that the
+  loop writes. A counter past its type's room halts the program, and gives the run up unless its sum is proven to
+  fit. Its body is followed again until no value changes, which ends since a value only ever goes from known to
+  unknown. **A function called on what the run did not make** is followed with an unknown `this`: a read answers
+  unknown and changes nothing, a write gives up. The run gives up at a write on anything it did not make, a
+  write into a text constant, a `crash` or stop it may reach, any other loop with an unknown condition, a singleton
+  first used in only some branches, a conversion that may halt, arithmetic outside the `Integer`
   and `Long` room it works in (a division only of known non-negative numbers), an intrinsic `Meanings` does not state
   (foreign calls, waits, the system, a function value's bits), a function value called, a class with a `drop()`, a
   singleton made with arguments, 100000 steps or 48 calls deep. A run that reaches its end wrote only objects it made,
@@ -1474,7 +1490,8 @@ are walked, and only the program's own functions are told of. It runs in every b
   and `low_intermediary_representation/numbers.spite`; asked by `quiet_values.spite` for the defaults `replaced_defaults` drops, when a making is not
   quiet by [the rules above](#a-quiet-value-changes-nothing-handed-in-and-never-halts).
 - **Checked by**: tests/default_replaced_runs_on_what_it_makes, tests/default_replaced_runs_through_a_shape_call, tests/default_replaced_runs_through_its_own_buffer,
-  tests/default_kept_runs_into_a_crash.
+  tests/default_kept_runs_into_a_crash, tests/a_default_reading_settings_is_never_made,
+  tests/a_default_reading_settings_is_never_made_development, tests/default_kept_decides_by_a_setting.
 
 ### The one class a `type` admits
 
@@ -1759,8 +1776,8 @@ are walked, and only the program's own functions are told of. It runs in every b
   a parameter or a local) writes a text one local of one function holds: the local starts from a text nothing else
   holds (made there, a join, a literal, or the answer of a function that answers only such texts), and until the
   statement of its last write nothing hands it on (stores, answers or passes it to a call that keeps or writes it).
-  A text appended to in place after `_ready_to_grow$made` counts as held once, since that call copies it otherwise. What
-  a function does with its `this` and its parameters (keeps them, writes them) is summarised per function and
+  A text a later pass [appends to in place](optimizations.md#text-appended-to-itself-grows-in-place) is still a plain
+  join here. What a function does with its `this` and its parameters (keeps them, writes them) is summarised per function and
   followed through every call until nothing changes. A text's `Buffer` is never kept: it is only read where it is,
   handed to a call that keeps nothing of it, or named by a local that does the same. A function that writes a text
   it is handed is never taken as a value or called through a shape. When anything breaks the rule the whole program
@@ -2076,7 +2093,7 @@ are walked, and only the program's own functions are told of. It runs in every b
 - **Falls back**: counted; the cycle leaks until the program clears the `T?` field that closes it.
 - **Lives in**: `model/back_references.spite`, `model/made_pair_walk.spite` and `model/made_group_walk.spite`, asked by `ProgramModel.holds_no_count`, which reads the program's links only for an attribute that can be null and
   holds an object, a union or a `type` (the only ones the rule above picks): any other is answered from
-  [the proof below](#children-that-never-outlive-their-owner-point-back-without-a-count) alone, so a `--check` whose
+  [the proof below](#children-that-never-outlive-their-owner-point-back-without-a-count) alone, so a `--validate-unreached` whose
   deep copies ask only about lists and numbers never reads them; the shared back word in
   `high_intermediary_representation/layout/layout.spite` (`place_the_shared_back_words`).
 - **Checked by**: tests/parent_back_reference, tests/back_reference_two_functions, tests/back_reference_calls,
@@ -2099,7 +2116,7 @@ are walked, and only the program's own functions are told of. It runs in every b
   beside `y.f = x`, `link_back`), the earlier stores that close a pair through one attribute
   (`note_the_closing_slots`), and whether a summary or a reading's folded stores already hold a store
   (`is_new_in`). Each was a pass over every store of the function for every store, so a function whose calls
-  expand into many stores paid their square: the compiler's own source spent about 35 s there, which a `--check`
+  expand into many stores paid their square: the compiler's own source spent about 35 s there, which a `--validate-unreached`
   pays once anything asks whether an attribute holds no count while building (a deep copy through a table does,
   mortaro/spite#653's `--desugar`), and every `--build` pays at layout. Each question now looks its stores up by
   their ends: a function's stores by holder and value, the earlier stores by holder, attribute and value, a
@@ -2119,7 +2136,7 @@ are walked, and only the program's own functions are told of. It runs in every b
   noted as an edge whenever it is followed, in any round, not only in the first one, and the cycles are worked out
   again after a round that found a new edge. Before, a call found only in a later round (on an object made in
   another function, whose class is known only once that function's summary is placed) was followed without being
-  in any cycle, so a recursion through it deepened its keys every round without end, and `--check` of the
+  in any cycle, so a recursion through it deepened its keys every round without end, and `--validate-unreached` of the
   compiler's own source ran out of memory in `keep_in_a_summary`. Second, a function's summary is kept with what
   its earlier rounds found, so it never shrinks and the count it is compared by only grows.
 - **Why it ends**: a key grows only when a call places it under an argument, and an argument's key is a path
@@ -2370,8 +2387,8 @@ they depend on every built body (D673). An `if` whose condition asks one builds 
 for a class need not compile for it. `$kind.is_stateful` is folded where it is read, to the same answer the class
 object's fill gives.
 
-- A function whose `if` asks a late answer waits until the rest of the program is built (`Building.LateAnswers`, as a
-  reader of a key map waits for the key maps). Each monomorphised copy waits on its own: only copies that ask wait.
+- A function whose `if` asks a late answer waits until the rest of the program is built (`Building.LateAnswers`).
+  Each monomorphised copy waits on its own: only copies that ask wait.
 - When the building is quiet, the waiting functions are built once on a checkpoint, with every mistake held, only to
   find what they ask about (`find_the_late_questions`); everything is put back and the asked functions are built.
 - At the next quiet point the answers come from the bodies built so far (`decide_the_late_answers`, the same study the
@@ -2875,18 +2892,6 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 
 - **Status**: missing. **Falls back**: a plain loop. **Checked by**: tests/row_of_classes (output only).
 
-### Passes that write only their own item
-
-- **Status**: partly built.
-- **Rule**: every pass of `list.each_f()` writes only its own element and reads nothing another pass writes, so the
-  passes run in bands.
-- **Missing**: writes other than the element's number and enum attributes; calls other than its own
-  number functions; a kept thread pool.
-- **Falls back**: the loop in order.
-- **Lives in**: embedded, the high pass `high_optimization_passes/banded_loops` (`pass_weights.spite`).
-- **Checked by**: tests/band_passes, tests/banded_pass_halts (a pass that halts prints what came before the loop
-  and nothing after it, as running in order does, mortaro/spite#222).
-
 ### A pass whose inputs did not change is skipped in a fixed-point loop
 
 - **Status**: built (mortaro/spite#421): the five obligations below are proved, the optimisation report names the
@@ -2918,7 +2923,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   before, which a later batch proves from `Exact.joined`.
   Measured by hand on one self-build round (batch w421b, the loop rewritten in a probe copy only): 2 Facts
   objects, 6,669 calls, 28,017 passes instead of 22,442,574, `pending` never grew in the loop, and the built
-  compiler was byte-identical. `--check` of the compiler took 30.0 s instead of 45.4 s.
+  compiler was byte-identical. `--validate-unreached` of the compiler took 30.0 s instead of 45.4 s.
 - **Falls back**: every pass runs every round. The optimisation report lists each such loop under "Fixed-point
   loops that run every pass", with the first refusal of each obligation that fails.
 - **Lives in**: `proofs/fixpoint_loops` (`LoopShape` finds the loop, `PassGroup` the passes, `Scratch` proves (3),
@@ -3028,7 +3033,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 ### Passes that write only what they alone reach
 
 - **Status**: partly built (mortaro/spite#411).
-- **Rule**: a pass of `list.each_f()` that the number rule above refuses still runs in bands when every value it
+- **Rule**: a pass of `list.each_f()` runs in bands when every value it
   handles, through every function it calls (the library's included) and every constructor and attribute defaults
   of what it makes, has a known origin, and it writes only through values that are its own. A value is made in the
   pass (an object or a list it makes), the element itself, or shared (anything else: a text written in the
@@ -3067,19 +3072,23 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   answer list the compiler made just before the loop (`set_at` at the counter): no other code holds that list yet.
 - **Buys**: [bands](optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) for a pass that
   makes objects, lists and texts per element and writes any attribute of its element.
-- **Missing** (mortaro/spite#411): writes through objects the element alone reaches (a run-time walk that every
+- **Missing** (mortaro/spite#411): a `Vector`; writes through objects the element alone reaches (a run-time walk that every
   one is held once), function values, the compiler's
   own form of a loop over a list's positions that hands each item to a fresh worker and writes its answer back
   to the item's slot, and appends to shared lists joined in item order.
 - **Falls back**: the loop in order, as written. A loop over a list's positions heavy enough for bands that the
   proof refuses is listed by `--optimization-report` under "Loops run in order", with the first thing that refused
   it and the function it was in (and the program's own function that reached it, when that one is the library's).
-- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite`, tried by the high pass `banded_loops` (and by `position_loops.spite` for a loop over positions)
-  when `pass_weights.spite` refuses; the pass is weighed as [calls in a row](optimizations.md#independent-calls-in-a-row-run-at-once)
-  weigh theirs (`overlapped_work/work_weights.spite`), every function it reaches included.
-- **Checked by**: tests/band_passes_that_make_objects, tests/loops_run_in_order_reported (the report names a
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite`, asked by the proof `banded_walks` for each
+  `each_f()` (it runs right before the high pass `banded_loops`, which reads the walks and counts it noted) and by
+  `position_loops.spite` for a loop over positions. A pass is weighed as [calls in a
+  row](optimizations.md#independent-calls-in-a-row-run-at-once) are (`proofs/work_weights.spite`), every function it
+  reaches included.
+- **Checked by**: tests/band_passes, tests/banded_pass_halts (a pass that halts prints what came before the loop
+  and nothing after it, as running in order does, mortaro/spite#222), tests/band_passes_that_make_objects,
+  tests/a_pass_is_weighed_through_what_it_assigns, tests/loops_run_in_order_reported (the report names a
   pass's fallback and a write into a list the pass does not own), tests/band_passes_read_each_others_texts,
-  tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--check` report).
+  tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--validate-unreached` report).
 
 ### An object made for its owner is told apart
 
@@ -3091,8 +3100,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Rule**: code that can run on another thread is every function a `Parallel` or a `Concurrent` starts (a band of
   a banded loop among them: the compiler starts it with the same IR node), every function those call, every constructor and attribute defaults of what they make, and, where they call a function
   value, every function that can flow into it ([A call through a function value reaches what flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it), the one `Waits.reach`). A class is counted by another thread when that code names a
-  value, a local, a parameter, an answer or an attribute of it, or of anything that holds it (an attribute, a list's
-  or a dictionary's items, a union's member, a shape's filler); a function value there counts every class whose
+  value, a local, a parameter, an answer or an attribute of it, or of anything that holds it (an attribute that has
+  a slot, a list's or a dictionary's items, a union's member, a shape's filler). An attribute the whole program
+  leaves out (`HighProgram.absent_attributes`) has no slot, so no object holds anything there and its class is not
+  followed. A function value there counts every class whose
   function is taken as a value, and a union or shape whose members are not known counts every class. A program that
   makes a `ForeignCallback` counts every class atomically.
   A band of a loop over a list's positions is walked on its own, and leaves out the classes its proof
@@ -3106,7 +3117,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `proofs/no_thread_counts`, registered among the high passes right after `singleton_locks`, whose
   walk it reads; it records `HighProgram.thread_counted_classes`.
 - **Checked by**: tests/plain_counts, tests/thread_counted_classes (output only), tests/plain_counts_in_bands
-  (a class only a band's passes make takes no locked count, read from the low representation).
+  (a class only a band's passes make takes no locked count, and one the bands share keeps them, read from the low
+  representation).
 
 ### A function only one thread runs counts plainly
 
@@ -3365,9 +3377,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   singleton), refuses the band (D4906): the singletons a call may change are its own and every one its function and what
   it calls name, and all of them when it calls through a shape or a function value. So nothing a band runs reads what
   such a call changes, and the arguments need no count. A band chunk's calls are replayed in the order of the list's
-  positions after the join, so the singleton sees the calls in the order running in order makes them. A pass the number
-  rule bands (`pass_weights.spite`) calls no singleton but the fallback ring, through its `fallback`s, whose site texts
-  are written in the source. The band calls copies of the functions it reaches (`<key>$logged`), and only the copies
+  positions after the join, so the singleton sees the calls in the order running in order makes them. A `fallback` is such a call as
+  well, on the fallback ring. The band calls copies of the functions it reaches (`<key>$logged`), and only the copies
   write the call down; every function a band can reach the call from is copied, reading the lowered calls, with a call
   through a function value taken to reach every function made a value, whose value made in a copy names the copy. Code
   outside bands is lowered as written.
@@ -3380,7 +3391,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: the band refuses the pass, which runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`,
   `give_up_on_a_singleton_a_call_changes`), `owned/deferred_confinement.spite`,
-  `banded_loops/pass.spite` (`keep_the_fallback_ring`), `high_intermediary_representation/waits.spite`
+  `high_intermediary_representation/waits.spite`
   (`reach_from_a_band`), the lowering (`band_copies.spite`, `deferred_writing.spite`).
 - **Checked by**: tests/band_fallbacks_replayed, tests/band_fallbacks_traced, tests/band_singleton_calls_replayed,
   tests/band_deferred_singleton_read_back_runs_in_order.
@@ -3573,7 +3584,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   it: the program's code, a template's walk, a conversion to Json or Buffer, `equals`, `copy`, `to_debug`), so another class's attribute
   of the same name never hides it. A function no call reaches counts the same way, from the functions
   `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`) in a build that
-  checks every function (`--check`); in any other build it is not built, so it counts from the syntax tree as below. Code the
+  checks every function (`--validate-unreached`); in any other build it is not built, so it counts from the syntax tree as below. Code the
   builder does not build still counts from the syntax tree: a bare name as its own class's attribute, and `x.name`
   by name for every class, while a call `x.name()` counts only for an attribute holding a function, so an
   uncalled `list.count()` cannot hide a program's unread `count`; that is a function the unreached check skips (a generic class's, one taking a
@@ -3588,7 +3599,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   parameters and answers name. An `x.name` on `.attributes[...]` is a
   `Spite.Attribute`'s own value and counts for no attribute. A member of a shape a class fills is read. In a folder the
   program loads only singleton bindings are checked, counting reads from inside that folder.
-- **Falls back**: an unread attribute is refused (`the attribute 'label' is never read: remove it`).
+- **Falls back**: an unread attribute is refused (`the attribute 'label' is never read: remove it`); an unread
+  singleton binding's words add the other way out, since its making may do more than set its own attributes
+  (D5400): `the attribute 'watcher' is never read: remove it, or read something of it if what making it does must stay`.
 - **Lives in**: `validators/abstract_syntax_tree/unused_names`, and the proof `proofs/every_attribute_is_read`
   for attributes, which hands what it found, and whether its fix removed it, to
   `validators/high_intermediary_representation/read_attribute`.
@@ -3596,7 +3609,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   loaded_singleton_unread, template_unused_attribute, template_unused_function,
   attribute_hidden_by_an_uncalled_read, attribute_hidden_by_an_uncalled_library_read,
   attribute_hidden_by_an_uncalled_call, attribute_hidden_by_a_library_template,
-  attribute_hidden_by_a_program_template, unread_attribute_in_development;
+  attribute_hidden_by_a_program_template, unread_attribute_in_development, unread_singleton_made_for_what_it_does;
   tests/attribute_read_by_an_uncalled_function, attribute_read_by_an_uncalled_template,
   attributes_read_only_by_written_code_are_kept.
 
@@ -3681,7 +3694,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `validators/command_line/known_flag`, `validators/name_resolution/settings`,
   `validators/abstract_syntax_tree/load_statement`.
 - **Checked by**: conformance/flag_value, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
-  flag_given_twice, setting_named_like_flag, program_flag, check_and_build_flags, underscore_flag.
+  flag_given_twice, setting_named_like_flag, program_flag, underscore_flag.
 
 ### A value fits a `type`
 

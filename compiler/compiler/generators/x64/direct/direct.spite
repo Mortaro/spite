@@ -1,10 +1,22 @@
 # ../../../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 
 var function_alignment = 16
-var has_read_only_data = true
+var shares_equal_constants = true
 var slot_labels = Dictionary<String, Integer>()
 var body_offsets = Dictionary<String, Integer>()
 
 func start_a_function(_key: String, _encoder: Encoder, _program: LowIntermediaryRepresentation.LoweredProgram, _data_fixups: List<Fixup>) { }
 
 func note_a_routine_call(_at: Integer, _routine: Integer, _fixups: List<Fixup>) { }
+
+# ../../../../documentation/optimizations.md#data-nothing-writes-costs-no-memory-until-read
+func read_only_labels(program: LowIntermediaryRepresentation.LoweredProgram): List<Integer> {
+    var labels = program.constant_labels.keys
+    if program.place_table >= 0 {
+        labels.append(program.place_table)
+    }
+    if program.call_table >= 0 {
+        labels.append(program.call_table)
+    }
+    return labels
+}

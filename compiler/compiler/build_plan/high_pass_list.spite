@@ -17,6 +17,8 @@ func HighPassList(plan: BuildPlan) {
     passes.register(fixpoint_worklists)
     register_the_observers()
     if whole {
+        var renewed_lists = HighOptimizationPasses.RenewedLists.Pass()
+        passes.register(renewed_lists)
         var folded_runs = HighOptimizationPasses.FoldedRuns.Pass()
         passes.register(folded_runs)
         var children_stay_with_their_owner = Proofs.ChildrenStayWithTheirOwner.Proof()
@@ -46,7 +48,14 @@ func HighPassList(plan: BuildPlan) {
     if not alone {
         var fused_chains = HighOptimizationPasses.FusedChains.Pass()
         passes.register(fused_chains)
-        var banded_loops = HighOptimizationPasses.BandedLoops.Pass(whole)
+    }
+    if whole {
+        var banded_walks = Proofs.BandedWalks.Proof()
+        var proving_banded_walks = HighOptimizationPasses.Proving(banded_walks)
+        passes.register(proving_banded_walks)
+    }
+    if not alone {
+        var banded_loops = HighOptimizationPasses.BandedLoops.Pass()
         passes.register(banded_loops)
     }
     if whole {
@@ -58,6 +67,8 @@ func HighPassList(plan: BuildPlan) {
         register_what_leaves_out_the_unread()
     }
     register_the_constant_texts()
+    var appended_texts = HighOptimizationPasses.AppendedTexts.Pass()
+    passes.register(appended_texts)
     if whole {
         var set_lists = Proofs.SetLists.Proof()
         var proving_set_lists = HighOptimizationPasses.Proving(set_lists)

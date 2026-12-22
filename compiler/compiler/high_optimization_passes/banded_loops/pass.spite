@@ -12,13 +12,6 @@ var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
 var building = HighOptimizationPasses.FunctionBuilding(no_high)
 var library = Mapping.LibraryFile()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
-var built_by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
-var follows_element_passes: Boolean
-
-# ../../../documentation/optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands
-func Pass(starting_follows_element_passes: Boolean) {
-    follows_element_passes = starting_follows_element_passes
-}
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized() and high.collections_are_the_librarys()
@@ -95,64 +88,12 @@ func banded(
 }
 
 func least_count_of(call: HighIntermediaryRepresentation.Values.Call): Integer {
-    var name = call.function.name
-    var binding = call.function.binding_or_empty
-    if not name.starts_with("each_") or binding.member.is_empty {
-        return -1
-    }
-    var owner = context.program.class_named(call.function.owner)
-    if not owner {
-        return -1
-    }
-    var weights = PassWeights()
-    weights.numbers_nothing_writes = program.numbers_nothing_writes
-    weights.follows_element_passes = follows_element_passes
-    var least = weights.least_count_for(context, owner, name)
-    if least > 0 {
-        keep_the_fallback_ring()
+    var walk_key = call.function.key()
+    var least = program.banded_walks[walk_key]
+    if least.class == Integer {
         return least
     }
-    return owned_least_count_of(owner, name)
-}
-
-# ../../../documentation/proofs.md#passes-that-write-only-what-they-alone-reach
-func owned_least_count_of(owner: Model.ClassModel, name: String): Integer {
-    var weights = PassWeights()
-    weights.follows_element_passes = follows_element_passes
-    var pass = weights.element_pass_of(context, owner, name)
-    fallback pass
-    fallback pass.parameters.is_empty
-    if built_by_key.is_empty {
-        note_the_built()
-    }
-    var proof = Owned.Writes(program, built_by_key)
-    var element_key = weights.work_class.key
-    fallback proof.proves(element_key, pass)
-    var work = HighOptimizationPasses.OverlappedWork.WorkWeights(program)
-    var pass_key = pass.key()
-    var weight = work.weight_of_function(pass_key)
-    fallback weight >= weights.lightest_banded
-    proof.keep_the_deferred()
-    return weights.least_count_of_weight(weight)
-}
-
-# ../../../documentation/proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join
-func keep_the_fallback_ring() {
-    var ring = context.program.class_named("Spite.Asserts")
-    fallback ring
-    var failed = ring.function_named("failed")
-    fallback failed
-    program.keep_a_deferred(failed)
-}
-
-func note_the_built() {
-    var index = 0
-    while index < program.built_functions.count {
-        var built = program.built_functions[index]
-        var key = built.function.key()
-        built_by_key[key] = built
-        index = index + 1
-    }
+    return -1
 }
 
 func bands_of(call: HighIntermediaryRepresentation.Values.Call): Model.FunctionModel? {

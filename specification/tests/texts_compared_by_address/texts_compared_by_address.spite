@@ -134,7 +134,7 @@ func compared_byte_by_byte(): String {
         if line.starts_with("function ") {
             function = line
         } else if compares_bytes(line) {
-            var name = named(function)
+            var name = named(function, line)
             if not name.is_empty and not compared.contains(name) {
                 compared = "{compared} {name}"
             }
@@ -149,7 +149,7 @@ func compares_bytes(line: String): Boolean {
     return compares_texts or line.contains("._text_hash(") or line.contains("._same_text(")
 }
 
-func named(heading: String): String {
+func named(heading: String, line: String): String {
     if heading.starts_with("function Dictionary_of_String_and_TextsComparedByAddress_Tally.") {
         return "tallies"
     }
@@ -163,7 +163,7 @@ func named(heading: String): String {
     var index = 0
     while index < names.count {
         var name = names[index]
-        if heading.starts_with("function TextsComparedByAddress.{name}:") {
+        if line.contains("\tTextsComparedByAddress\t{name}]") {
             return name
         }
         index = index + 1

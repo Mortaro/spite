@@ -83,21 +83,15 @@ func may_take(function: Model.FunctionModel): Boolean {
     var key = function.key()
     fallback not excluded.contains(key) and not shape_members.contains(function.name) and not key.starts_with("Spite.")
     var owner = model.class_named(function.owner)
-    fallback owner and not owner.is_singleton
-    var index = 0
-    while index < function.parameters.count {
-        var parameter = function.parameters[index]
-        fallback not parameter.is_variadic
-        index = index + 1
-    }
-    return true
+    fallback owner
+    return not owner.is_singleton
 }
 
 func keeps_the_parameter(
     function: HighIntermediaryRepresentation.HighFunction,
     parameter: Model.ParameterModel,
 ): Boolean {
-    fallback not parameter.is_variadic and is_a_quiet_object(parameter.parameter_type)
+    fallback is_a_quiet_object(parameter.parameter_type)
     var name = parameter.name
     fallback uses.in_block(function.body, name) < uses.many
     var statements = function.body.statements

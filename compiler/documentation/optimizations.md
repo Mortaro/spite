@@ -194,7 +194,8 @@ singleton, calls it, or uses it only on one side of an `if`.
   ([classes_and_files.md](../../documentation/classes_and_files.md#defaults-are-given-in-the-order-their-reads-need)), so none
   reads an attribute before its default is written;
 - a singleton is written, called or passed on anywhere in the making, which is a change the rest of the program can
-  see; output, a foreign call, a wait, a loop, arithmetic and a check the constants do not decide are not quiet either;
+  see; output, a foreign call, a wait, a loop, arithmetic and a check the constants do not decide are not quiet either
+  (the [run below](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet) follows more of these);
 - the constructor returns first or names `this` before it assigns the attribute.
 
 **What a program can observe:** fewer allocations. A default left out is not made, so nothing it would have made
@@ -283,9 +284,32 @@ intrinsic that code meets by what the lowering makes of it, written once in
 the bit operations and wrapping arithmetic of whole numbers (unsigned ones compared unsigned), and a narrowing by the
 bounds the lowering checks. No class is named: `List.append` and `Dictionary.set_at` run their own code.
 
-**When it does not apply:** the run gives up, and the default is made as written, at anything it cannot follow: a
-condition it does not know, a write or a call on an object it did not make, a write into a text constant, a `crash` or
-a stop it reaches, a conversion or arithmetic that could stop the program, an intrinsic with no meaning written (a
+**A default that reads settings:** what a singleton holds while the program runs is not known, but reading it changes
+nothing, so a making may decide by it:
+
+```spite
+var settings = Settings()
+
+var is_quick = false
+var steps = 0
+
+func Plan() {
+    is_quick = settings.asks_again and settings.system != "linux"
+    if settings.port > 10 {
+        steps = 2
+    }
+}
+```
+
+At a condition the run does not know it follows every way the program could take, so `Plan()` is quiet whichever way
+that is, and a helper whose defaults make a `Context` that holds a `Plan` makes neither. A function called on a
+singleton, or on anything else the run did not make, is followed too: reading is quiet, and its first write gives the
+run up. A loop with a condition the run does not know is followed when it counts to its end: its condition compares a
+whole number with something the loop leaves alone, and every turn adds a constant to that number.
+
+**When it does not apply:** the run gives up, and the default is made as written, at anything it cannot follow: a loop
+that does not count to its end, a write on an object it did not make, a write into a text constant, a `crash` or
+a stop it may reach, a singleton first used on only some of the ways, a conversion or arithmetic that could stop the program, an intrinsic with no meaning written (a
 foreign call, the system, a wait, a function value's bits), a function value called, a class with a `drop()`, a
 singleton called or made with arguments, more than 100000 steps or 48 calls deep. A singleton the making
 uses first keeps that first use, as above. A `fallback` the run takes is followed (its quiet record of the
@@ -685,8 +709,8 @@ appended to it where it is, with the [one-piece join](#text-joined-in-one-piece)
 the room is grown once if they do not fit (at least doubled, so a loop of appends copies each byte a constant
 number of times), and the bytes are copied in. When something else holds the text too, it is copied first, with
 twice its length as room, and the name is given the copy, so what the other holder sees never changes. The test and
-the copy are `String._ready_to_grow$made`, which the compiler writes itself (`high_intermediary_representation/building/held_once_forms.spite`,
-D1735).
+the copy are `String._ready_to_grow$made`, which the high pass `high_optimization_passes/appended_texts` writes itself (D1735). The
+pass runs in every build, after the constant texts are settled, so every proof before it reads the plain assignment.
 
 ```
 func words(count: Integer): String {
@@ -701,7 +725,7 @@ func words(count: Integer): String {
 ```
 
 When it does not apply: a piece that names the text itself (`text = "{text}{text}"`), which is an ordinary join, a
-`String?` or a symbol, and an assignment to an attribute or a list slot. What a user can observe: the time, and
+`String?` or a symbol, an assignment to an attribute or a list slot, and a program that replaces `String.sum`. What a user can observe: the time, and
 the text's room, which can be up to twice its length.
 
 ## Short text lives inside its `String`
@@ -853,7 +877,7 @@ lists each literal of the program still made, under "Text literals made on each 
 starts that is written (or the function that answers it); when the proof breaks or the build is inspected, it lists
 one line instead, at the place that breaks it or at the entry
 (`tests/text_literals_made_on_each_evaluation`, `tests/text_literals_all_made_when_a_text_is_shared`). An
-`--optimization-report` asked with `--check` runs the proof too, so the report says what a build would do.
+`--optimization-report` asked with `--validate-unreached` runs the proof too, so the report says what a build would do.
 
 ## A text that only ever holds constant texts is compared by its address
 
@@ -888,7 +912,7 @@ func failed(site: String) {
 When every call of `failed` hands it a literal, `_sites` only ever holds literals, and `newest == site` is one
 compare instead of a walk over two texts that usually share their first fifty bytes. This is the fallback ring of
 `Spite.Asserts.failed`, unchanged in the library: the compiler passes each `fallback`'s site as a literal, so in the
-compiler's own `--check` the ring's comparisons are gone: `Spite.Asserts.failed` went from 8.3% of the samples to
+compiler's own `--validate-unreached` the ring's comparisons are gone: `Spite.Asserts.failed` went from 8.3% of the samples to
 3.1% and `String._matches_at` under it from 4.5% to none. With the dictionaries below as well, the run went from
 109.4 s to 100.3 s (median of five, alternating, on a busy machine) and a self-build from 1185 s to 1101 s.
 
@@ -1347,7 +1371,7 @@ be null, a held-back function value) is freed by a count that knows it, written 
   the events, while the growth of the suspects (every cycle holds one) keeps the cyclic garbage that waits at most
   three times what lives, the way a tracing collector sizes its heap. With only `kept / 4 + 1` the compiler's own
   trees, whose recursive classes make every list append a closing store, were walked about once per four drop points:
-  `--check` of the compiler took 1176 s instead of 105 s. The end of the program collects before the singletons go and again after, until a walk frees nothing (a singleton such a cycle still holds outlives its turn, [A singleton still held at exit outlives its turn](#a-singleton-still-held-at-exit-outlives-its-turn)), when that can be seen: a
+  `--validate-unreached` of the compiler took 1176 s instead of 105 s. The end of the program collects before the singletons go and again after, until a walk frees nothing (a singleton such a cycle still holds outlives its turn, [A singleton still held at exit outlives its turn](#a-singleton-still-held-at-exit-outlives-its-turn)), when that can be seen: a
   cycle-capable class declares `drop()`, or the build counts memory (`--debug-memory`, a prompt or a release program that reads
   its live allocations) or reloads; otherwise the process ending frees it all the same, and the walk is left out.
 - The colors live in bits 61 and 62 only while the walk runs, when no code of the program does. Immortal objects
@@ -1498,8 +1522,8 @@ it records each class some value of which was made in the pass (`Writes.fresh_cl
 value that was not, and of everything a pass writes through its item (`Writes.held_types`), since a write there
 may let go of what the slot held. [No other thread counts a class](proofs.md#no-other-thread-counts-a-class) then
 walks each band on its own, and leaves out of its classes those made in the pass that nothing held can reach
-(the held types followed through their attributes, list items, union members and shape fillers). Code that only
-ends the program counts every class it names, since the proof does not follow it.
+(the held types followed through the attributes that have a slot, list items, union members and shape fillers).
+Code that only ends the program counts every class it names, since the proof does not follow it.
 
 **What a program can observe:** the time. Only a loop over positions that bands is covered; an `each_<member>()`
 walk in bands, a `Parallel` and overlapped calls count every class they name, as before. A class reached through
@@ -2459,17 +2483,19 @@ Windows charges every page of a writable section to the program's committed memo
 while a read-only page is the file's own page, shared by every process running the executable and read in only
 when touched. A program that never crashes never reads its crash words, so they cost it nothing.
 
-**When it applies:** every executable, unless it is built for hot reload, where a reload writes the place table's
-chain and the reloaded parts point into the data (`hot_reload.md`): it keeps one writable section, as before.
+**When it applies:** every executable. One built for hot reload keeps writable what a reload writes, the place table
+among it, and its constants and call table are read only
+([hot_reload.md](hot_reload.md#what-a-reload-never-writes-is-read-only)).
 
 **What a user can observe:** the executable has three sections instead of two, and the memory. The compiler's own
 image committed 265 MB of `.data` at load before; it is now (see `work/batch_mm2_extras/MEASURE.md` while it lands)
 the writable part alone. A write into a read-only label would stop the program with an access violation instead of
 changing a constant, so a mistake here is never silent.
 
-The layout is `generators/windows_x64/portable_executable.spite`; the labels nothing writes are the ones the lowering
-and the generator already mark constant (`LoweredProgram.constant_labels`, the labels the compile-time evaluation
-reads as read-only), with the two tables.
+The layout is `generators/windows_x64/portable_executable.spite` (and the Linux writer beside it); the call shape the
+plan chose names the labels nothing writes (`CallShape.read_only_labels`): the ones the lowering and the generator
+already mark constant (`LoweredProgram.constant_labels`, the labels the compile-time evaluation reads as read-only),
+with the two tables.
 
 ## Each text a crash report reads is written once
 
@@ -2489,9 +2515,9 @@ The crash report reads the same texts, so the report, the frames and their order
 (`spite_standard_library/common/spite/fault.spite`, `place_in` and `call_text`). Before, the compiler's own `.rdata`
 held 307 MB, of which 258 MB was text with only 11 MB distinct (mortaro/spite#758).
 
-**When it applies:** every executable that keeps a read-only section, that is every one not built for hot reload;
+**When it applies:** every executable not built for hot reload;
 the place and call tables are laid out this way in every build, a hot-reload one and its reload libraries included.
-A hot-reload build keeps every label at its own offset in its one writable section: sharing would be safe there too
+A hot-reload build keeps every label at its own offset: sharing would be safe there too
 (a reload copies the constants it reads into its own library), but a debug build stays a plain translation and spends
 no time comparing labels (`hot_reload.md`, mortaro/spite#727).
 
@@ -2522,6 +2548,13 @@ func check(seed: Integer) {
 lets go of the `Probe` that `probe(seed)` answers (its `drop()` runs) before `after the check` is printed. When it
 applies: every `crash` whose report holds a call's answer. What a user can observe: a `drop()` runs right after the
 check, and the memory is free for the rest of the function (`tests/reported_answer_freed`).
+
+## A failed class test shows nothing present
+
+`crash called.class == List<String>` on a `List<String>?` fails only when `called` is missing, so its report names what is
+missing and writes no code that would show a present value. A condition asking anything else beside presence still
+shows its values. Without it every such crash built the text of its list, and a fixed-point loop holding one was no
+longer proven (`tests/fixpoint_loops_reported`). What a user can observe: a smaller executable.
 
 ## A crash's condition lives beside the executable
 
@@ -2918,7 +2951,7 @@ twice the bytes held.
 
 A list's items live in a `Buffer` the list holds (`var _buffer = Buffer(0)`), and a `Buffer` is 88 bytes: its header,
 its counts and 48 bytes of room for short contents. Most lists a program makes are never given an item (an empty
-list of parameters, of joins, of notes kept in case): in the compiler's own `--check` 6.9 of its 7.7 million live
+list of parameters, of joins, of notes kept in case): in the compiler's own `--validate-unreached` 6.9 of its 7.7 million live
 lists were empty at the peak, and their buffers were 0.66 of its 2.3 GB of objects. Every list made with `List()`
 (a local, an attribute's default, an item appended, an argument, an answer) starts with one shared empty `Buffer` in
 the program's data instead of a block of its own, and the first time it grows (`List._reserve`, which [the compiler
@@ -4065,7 +4098,7 @@ the loops inside it, so a build gathered loops times reachable bodies. Now:
   which never noted a loop, is gone. If it sleeps, the outer loop is the one noted, as before.
 
 Measured (#668): the compiler builds itself to the same bytes as the installed compiler builds it, and the spec
-programs' frame tests build to the same bytes. Its own `--check` takes a median 104.6 s against the installed
+programs' frame tests build to the same bytes. Its own `--validate-unreached` takes a median 104.6 s against the installed
 compiler's 107.2 s (five runs each, alternating, on a loaded machine); its build takes as long (1 328 s against
 1 312 s side by side, with 1% fewer CPU samples).
 
@@ -4076,7 +4109,7 @@ Deciding whether a piece of frame work is started needs what every function of t
 reach, with no study: it notes every call that could be a piece, every wait written in a function, and which
 functions wait in place once the pieces are started (`may_start_any`). The program is studied only when one piece
 would start. A sleep loop that only waits for a file or polls, the compile server's loop of mortaro/spite#737 at
-e56aab12, starts nothing and so costs nothing: `--check` of that source went from 112 s to 53 s with the batch hr5
+e56aab12, starts nothing and so costs nothing: `--validate-unreached` of that source went from 112 s to 53 s with the batch hr5
 compiler (54 s without the loop).
 
 ## Any call the frame reaches that waits is started
@@ -5589,26 +5622,6 @@ kept. When it does not apply: a key or a value that is not a literal (`-5` inclu
 `--repl-port`, `--development`, `--hot-reload`), which keep the dictionary a reader can inspect. What a user can
 observe: no dictionary, no allocation and no hashing for the folded ones, and nothing else.
 
-## A serializer's keys are folded into its code
-
-A `JsonWriter` or `JsonReader` given a `keys` map written out where it is set
-(`writer.keys = {MeshRecord.attributes['minimum_level_of_detail']: "min_lod"}`) holds no lookup at run time: each
-attribute's copy of `write_attribute` and `read_attribute` reads `keys[attribute]` as the text the map gives it, or
-as `null` for an attribute the map leaves out, and the copy of an attribute without a key never names the map. The
-map itself is still made, and the serializer checks only that it is not empty, so a serializer of the same class
-made without a map writes and reads the attributes' own names. Every map set on the same serializer class must be the
-same, set before the serializer is compiled, and never changed through an index; otherwise the program does not
-compile. What a user can observe: nothing but the keys.
-
-A map made at run time (filled in a loop, answered by a function, or a literal with a computed key or text) cannot
-be folded, so the compiler gives the serializer class a key table of its own: one hidden `String?` slot per public
-attribute of the serialized class that holds a value, named `keys.<attribute>`, which no program can write, set
-to `null` by the class's defaults. Where such a map is set, the compiler copies it, then fills each slot from the
-copy once and halts when the map holds a key the table has no slot for; each attribute's copy of `write_attribute`
-and `read_attribute` reads its slot instead of a constant, so a record costs what the folded case costs. A
-serializer class whose maps are all written out has slots nothing reads, which `untouched_attributes` removes.
-What a user can observe: nothing but the keys, and that the copy keeps the keys the map held when it was set.
-
 ## A type crosses into C as its struct, in the frame
 
 A `type` passed to a foreign function is laid out as the C struct of its attributes, in a room of the calling
@@ -6049,9 +6062,8 @@ written under its lock by every band (a third of a banded self-build's processor
 **Which calls.** A call whose receiver is a singleton (made with no arguments), whose function answers nothing and
 is not a constructor, and whose arguments, at most two, are each a text written in the source, a whole number, a
 `Boolean` or an enum. The band proof ([a call that only changes a singleton waits for the join](proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join))
-accepts such a call where it refuses any other use of a singleton, so no band can read what the call changes; a
-pass the number rule bands calls no singleton but the fallback ring, through its `fallback`s. The functions are
-listed in `HighProgram.deferred_functions`.
+accepts such a call where it refuses any other use of a singleton, so no band can read what the call changes.
+A `fallback` is such a call as well, on the fallback ring. The functions are listed in `HighProgram.deferred_functions`.
 
 **What the compiler writes.** Each band chunk opens a log (`_log_room$made` and `_log_open$made`: a 24-byte room in the band's
 frame that the thread's slot points at while the chunk runs) and closes it into the chunk's place of a table kept
@@ -6082,11 +6094,9 @@ already lets a banded crash report a later position first).
 ## A loop whose passes write only their own item runs in bands
 
 `orbits.each_advance()` on a `List` of a class of the program runs on several threads at once, one band of the
-list for each processor, when every pass writes only its own element: the compiler reads `advance` (and every
-function of the class it calls) and finds that it writes only number attributes of the element and its own locals,
-reads only number attributes of the element, its locals and literals, and calls only functions of the class that
-take and answer numbers. Nothing else may appear in it: no member call, no index, no text, no object made, no
-`crash`, no `switch`. There is no parallel form to write: the program
+list for each processor, when every pass [writes only what it alone
+reaches](proofs.md#passes-that-write-only-what-they-alone-reach): the attributes of its element, its own locals and
+whatever it makes. There is no parallel form to write: the program
 writes `each_advance()`, and when the compiler cannot prove the pass, the loop is the loop as written (the high pass
 `high_optimization_passes/banded_loops`).
 
@@ -6116,8 +6126,7 @@ func advance() {
 first band and waits for the others, so whatever comes after the loop (`orbits.sum_turns()`) runs after every pass,
 as written.
 
-A pass may also make what it works with. When the number rule refuses a pass, the compiler tries a wider one
-([passes that write only what they alone reach](proofs.md#passes-that-write-only-what-they-alone-reach)): every
+A pass may also make what it works with: every
 object and list the pass makes is its own, so it may write them, call any function on them (the library's
 `List` functions among them) and keep them in any attribute of its element; it may read anything nothing in the
 pass writes (a shared table, its element's other objects), and it writes nothing else. `shapes.each_settle()`,
@@ -6137,13 +6146,13 @@ given one band runs `_each_range_advance(start, end)` `times` times. Otherwise i
 the upper half on the pool with the IR's own work node (the `into_handle` conversion, as `Parallel`'s lowering
 does), runs the lower half itself, and joins (the `join` conversion); each band then takes chunks of the list until
 none is left ([a band that finishes early takes the next chunk](#a-band-that-finishes-early-takes-the-next-chunk)).
-Which loops may band is proven in `pass_weights.spite`.
+Which walks may band, and from which count, is proven before the pass runs, in `proofs/banded_walks`.
 
 **When it pays.** A band costs handing it to a thread of the [pool](#a-parallel-runs-on-a-thread-the-program-keeps)
-(the start of one the first time), so the compiler weighs the pass while compiling: each statement 1,
+(the start of one the first time), so the compiler weighs the pass while compiling, on the high representation (`proofs/work_weights.spite`): each statement 1,
 a loop's body times its bound (the literal it is counted to, or the number a named constant nothing writes holds,
-`while round < _rounds`, or else 8), a call what its function weighs (a pass the wider rule proves is weighed through
-every function it reaches, the library's included). A pass that
+`while round < _rounds`, or else 8), a call what its function weighs, through
+every function the pass reaches, the library's included. A pass that
 weighs less than 256 never runs in bands (it is bound by memory, not by the processor). For a heavier pass the
 compiler writes the smallest count at which the bands pay, the count times the weight reaching a million; the loop
 compares the list's count with it when it starts and runs in order below it.
@@ -6394,7 +6403,7 @@ func blend(seed: Integer): Double {
 `var left = mixer.blend(3)` then `var right = mixer.blend(5)` start `left` on a pool thread and run `right` on the
 calling thread.
 
-**When it pays.** Each call is weighed as the bands weigh a pass, on the high representation (`work_weights.spite`:
+**When it pays.** Each call is weighed as the bands weigh a pass, on the high representation (`proofs/work_weights.spite`:
 each statement 1, a loop's body times its bound, the literal it is counted to, the number a named constant nothing
 writes holds, or 8, a call what its function weighs), and the run is overlapped only when every call weighs at least a million, the work the bands ask of each
 band they start. Otherwise the run stays in order, as written.
@@ -6576,7 +6585,7 @@ reaches it: a call, `==`, a lookup by the name `equals` (`Point.functions["equal
 pattern selection `equals` fits, and the tables a class keeps while running. A lookup by another name makes nothing.
 
 **What a program can observe:** nothing but time and size. The compiler's own folder check counts the functions of
-every class of the compiler; making their 580 given `equals` made the compiler's `--check` 6 times slower
+every class of the compiler; making their 580 given `equals` made the compiler's `--validate-unreached` 6 times slower
 (mortaro/spite#674), mostly through [the set proof](#a-list-used-as-a-set-keeps-a-hash-index), which read their
 list comparisons as writes.
 
@@ -6611,10 +6620,10 @@ func group() {
 }
 ```
 
-A `clear()` of a list of lists followed by a counted loop (the counter a whole number, or declared just before the
-loop from a literal, counted by one up to a literal) whose body only makes a new empty list of the item class and
-appends it is one call, `List._renew_lists$made(wanted)` (`high_intermediary_representation/building/loops.spite`;
-the compiler writes the function itself in `building/held_once_forms.spite`, never the library, D1735): every item only this list holds is emptied in place and kept, its storage with
+A `clear()` of a list of lists followed by a counted loop (the counter an `Integer` counted by one up to a literal, a
+local or an attribute) whose body only makes a new empty list of the item class and
+appends it is one call, `List._renew_lists$made(wanted)` (the high pass `high_optimization_passes/renewed_lists`, which
+writes the function itself, never the library, D1735): every item only this list holds is emptied in place and kept, its storage with
 it, in the slot the loop would have filled with a new list; an item held anywhere else is replaced by a new list,
 and the items past `wanted` are let go. The loop then appends nothing more than it would have, and its counter
 ends at the bound. The next fill appends into lists that already have the room they grew to, so no list is made,
@@ -6623,10 +6632,13 @@ run leaves the list cleared, as written.
 
 **When it does not apply:** anything else between the `clear()` and the loop (but a `var` of a literal), a loop
 that does more than make and append, a list made with arguments or of another class than the items, a list of a
-union or a shape. **What a program can observe:** the time, and fewer allocations under `--debug-memory`. An item
+union or a shape, and a list or items whose class something [subscribes
+to](#an-observer-nothing-subscribes-to-is-never-told), since every change is told, and, when the list, the counter or the
+bound is an attribute, items that may run a `drop()`, which could write it. Not in `--hot-reload`, `--repl` or
+`--development` builds. **What a program can observe:** the time, and fewer allocations under `--debug-memory`. An item
 is let go at the same moment as before (the items of each emptied list in order, then the items past `wanted`), so
 every `drop()` runs in the same order; nothing else holds an item that is kept, so nothing can tell it from a new
-one. Measured on `a_list_of_lists_filled_again_keeps_each_lists_room`.
+one. Tested by `a_list_of_lists_filled_again_keeps_each_lists_room` and `a_list_of_lists_filled_again_tells_its_subscriber`.
 
 ## An object let go before anything reads it is never made
 
@@ -6697,7 +6709,9 @@ instead of counting every place that names it. It is one analysis over the high 
   nothing changes). Its class must free quietly: no `drop()` in it or in anything it holds (no union, shape,
   function value or handle among its attributes and type arguments), so that letting it go at another moment than
   before can never be seen. A function that waits, blocks, is taken as a value, is a shape's member, is answered for
-  each kind of number, belongs to a singleton, the entry class or `Spite`, or has a variadic parameter takes nothing.
+  each kind of number, or belongs to a singleton, the entry class or `Spite` takes nothing. A
+  [variadic parameter](../compiler/high_intermediary_representation/desugaring/contract.md#a-variadic-call-hands-a-list)
+  is the list the call hands, taken like any other.
 - **The lowering** then decides each count: see [an object handed to the place that keeps it is not
   counted](#an-object-handed-to-the-place-that-keeps-it-is-not-counted) and [an item written back to the slot it
   came from is not written](#an-item-written-back-to-the-slot-it-came-from-is-not-written).
@@ -7100,6 +7114,49 @@ func Serve() {
     }
 }
 ```
+
+## A function nothing reaches any more is not written
+
+A small function is written into the code that calls it, and once every call of it is gone the function itself is
+left over. So once every other low pass has run, the compiler starts at the program's entry, follows every name the
+written code still holds, and leaves out each function it never came to (mortaro/spite#1164). It follows the calls, the
+functions whose address the code takes (a function value, a class's row in a table of calls, a callback handed to a
+foreign library, work handed to a thread) and the start of every thread. It starts from the entry and from what the
+runtime itself names: the handler of a native fault, the gate a crash goes through and the reload's own functions
+(`LoweredProgram.keys_the_runtime_names`).
+
+A function that [counts plainly in code one thread runs](proofs.md#a-function-only-one-thread-runs-counts-plainly) is
+written twice, once for that code and once for the rest. When only code one thread runs still calls it, the copy that
+counts atomically has no caller, and only the plain one is written, under the function's own name.
+
+**When it applies:** to every function of an ordinary or a release build, the standard library's included.
+
+**When it does not:** a function whose address is taken anywhere in code that is reached is kept, called or not, since
+the compiler does not guess what a holder of the address does with it. A `--hot-reload` build, the REPL and a
+development build keep every function they build, since a later line may call any of them.
+
+**What a program can observe:** nothing it prints. A crash inside code written into its caller still names the function
+it was written in, with its file and line
+([failure.md](../../documentation/failure.md#what-a-crash-reports)). The
+function is not in the `.functions` map either, nor in `--low-ir`; `--optimization-report` still lists its drops. The
+executable is smaller: what nothing reaches is half the code of a program that prints one line, a third of the test
+runner's and an eighth of the compiler's.
+
+```spite
+var console = Console()
+
+func Doubling() {
+    var twice = doubled(21)
+    console.print(twice)
+}
+
+func doubled(number: Integer): Integer {
+    return number * 2
+}
+```
+
+`doubled` is written into `Doubling`, and the executable holds no function of its own for it
+(`tests/a_function_inlined_everywhere_is_not_written`).
 
 ## Identical functions are folded into one
 

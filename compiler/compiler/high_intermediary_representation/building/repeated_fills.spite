@@ -1,0 +1,103 @@
+# ../../../documentation/architecture.md#a-fill-is-made-again-only-when-what-it-read-changed
+
+var reaches_changed = false
+var calls_changed = false
+var wrappers_changed = false
+var context: Context
+
+func RepeatedFills(starting_context: Context) {
+    context = starting_context
+}
+
+# ../../../documentation/architecture.md#a-fill-is-made-again-only-when-what-it-read-changed
+func is_out_of_date(index: Integer): Boolean {
+    var known = context.filled[index]
+    var read = context.fills_read[index]
+    crash known.class == String
+    crash read
+    if read.reads_other_features(context.fill_features) or reads_a_changed_answer(read) {
+        return true
+    }
+    if calls_written_of(read.calls_read_of) != read.calls_read or reads_other_classes(read) {
+        return true
+    }
+    return attributes_answered(known) != read.attributes_answered
+}
+
+func reads_a_changed_answer(read: FillReads): Boolean {
+    var is_reached = reaches_changed and read.features_held.contains("a")
+    var is_called = calls_changed and read.features_held.contains("k")
+    var is_wrapped = wrappers_changed and read.features_held.contains("r")
+    return is_reached or is_called or is_wrapped
+}
+
+func reads_other_classes(read: FillReads): Boolean {
+    fallback read.classes_read >= 0
+    return context.program_classes_listed or context.program.order.count != read.classes_read
+}
+
+func calls_written_of(described: String): Integer {
+    var written = context.written_calls[described]
+    fallback written.class == List<CallDeclarations.Site>
+    return written.count
+}
+
+func described_model(known: String): Model.ClassModel? {
+    var parts = known.split(":")
+    var described = parts.last
+    crash described.class == String
+    var base = described
+    if base.ends_with("?") {
+        var base_length = base.length
+        var sliced_base = base.slice(0, base_length - 1)
+        crash sliced_base.class == String
+        base = sliced_base
+    }
+    return context.program.class_named(base)
+}
+
+func functions_counted(known: String): Integer {
+    var model = described_model(known)
+    if not model {
+        return -1
+    }
+    return model.declared_functions.count
+}
+
+# ../../../documentation/architecture.md#a-fill-is-made-again-only-when-what-it-read-changed
+func attributes_answered(known: String): Integer {
+    var model = described_model(known)
+    if not model {
+        return -1
+    }
+    var answered = model.declared_attributes.count
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var held = attribute.attribute_type
+        if held.kind == 'object' and context.has_a_class(held) {
+            var bound = context.class_of(held)
+            answered = answered + 1
+            if not bound.declared_attributes.is_empty {
+                answered = answered + 1
+            }
+        }
+        index = index + 1
+    }
+    return answered
+}
+
+# ../../../documentation/architecture.md#a-fill-is-made-again-only-when-what-it-read-changed
+func text(): String {
+    var lines = List<String>()
+    var index = 0
+    while index < context.filled.count {
+        var known = context.filled[index]
+        var read = context.fills_read[index]
+        crash read
+        lines.append("filled {known}: {read.times_made}")
+        index = index + 1
+    }
+    var joined = lines.join("\n")
+    return "{joined}\n"
+}

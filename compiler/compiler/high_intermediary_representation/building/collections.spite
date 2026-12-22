@@ -175,7 +175,15 @@ func append_to(list: Compiler.Value, value: Compiler.Value) {
 }
 
 func list_value(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, expected: Model.Type?): Compiler.Value {
-    var list_type = list_type_for(literal, expected)
+    var wanted = expected
+    if expected {
+        var place = expected.present()
+        if place.kind == 'union' {
+            var union_literals = UnionLiterals(context, values)
+            wanted = union_literals.list_member(literal, place)
+        }
+    }
+    var list_type = list_type_for(literal, wanted)
     if not literal.text_of_the_tag.is_empty {
         judge_a_text_body(literal, list_type)
     }
@@ -194,27 +202,57 @@ func judge_a_text_body(literal: AbstractSyntaxTree.Shapes.Expressions.ListLitera
     context.tell(answer)
 }
 
+# ../../../../documentation/collections.md#a-literal-converts-like-any-value
 func dictionary_value(
     literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
     expected: Model.Type?,
 ): Compiler.Value {
-    if not expected {
-        var inferred = dictionary_type_by_its_keys(literal)
-        if inferred {
-            return dictionary_value(literal, inferred)
+    if expected {
+        var present = expected.present()
+        if present.kind == 'union' {
+            var union_literals = UnionLiterals(context, values)
+            var member = union_literals.braces_member(literal, present)
+            return dictionary_value(literal, member)
         }
+        if is_filled_by_entries(present) {
+            return gathered_dictionary(literal, present)
+        }
+    }
+    if is_written_with_keys(literal) {
+        var own_type = dictionary_type_by_its_keys(literal)
+        return gathered_dictionary(literal, own_type)
+    }
+    if not expected {
         return object_literal(literal, null)
     }
     if expected.kind == 'shape' {
         return object_literal(literal, expected)
     }
-    var dictionary_type = expected.present()
-    var dictionary_model = context.class_of(dictionary_type)
-    if not dictionary_model.bound_types["$key_type"] {
-        return class_literal(literal, dictionary_type)
+    var class_type = expected.present()
+    if class_type.kind == 'object' and context.has_a_class(class_type) {
+        return class_literal(literal, class_type)
     }
+    return object_literal(literal, null)
+}
+
+func is_filled_by_entries(wanted: Model.Type): Boolean {
+    fallback wanted.kind == 'object' and context.has_a_class(wanted)
+    var model = context.class_of(wanted)
+    fallback model.bound_types["$key_type"] and model.bound_types["$value_type"]
+    if model.function_named("set_at") {
+        return true
+    }
+    return false
+}
+
+func gathered_dictionary(
+    literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
+    dictionary_type: Model.Type,
+): Compiler.Value {
+    var dictionary_model = context.class_of(dictionary_type)
     var key_type = dictionary_model.bound_types["$key_type"]
     var value_type = dictionary_model.bound_types["$value_type"]
+    crash key_type
     crash value_type
     judge_the_keys(literal)
     var temporary = new_list(dictionary_type)
@@ -258,17 +296,41 @@ func written_key_text(key: Compiler.Expression?): String {
     return printer.text()
 }
 
-func dictionary_type_by_its_keys(literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral): Model.Type? {
-    fallback literal.pairs.first
-    var names_fields = true
-    if literal.pairs.first.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral {
-        names_fields = literal.pairs.first.key.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    }
-    fallback not names_fields
+func is_written_with_keys(literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral): Boolean {
+    var first = literal.pairs.first
+    fallback first.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral
+    var names_a_field = first.key.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return not names_a_field
+}
+
+func dictionary_type_by_its_keys(literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral): Model.Type {
     var inference = NameResolution.Inference()
     var written = inference.dictionary_type_of(literal)
-    fallback written
-    return context.resolver.types.type_in(written, context.current_class, context.line)
+    if written {
+        return context.resolver.types.type_in(written, context.current_class, context.line)
+    }
+    var first = literal.pairs.first
+    crash first.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral
+    var key_type = type_told_by(first.key)
+    var value_type = type_told_by(first.value)
+    var list_without_a_type = Validators.HighIntermediaryRepresentation.ListWithoutAType.Validator()
+    var entry_answer = list_without_a_type.check_the_entry(context, value_type)
+    context.tell(entry_answer)
+    var given = List<Model.Type>()
+    given.append(key_type)
+    given.append(value_type)
+    return context.resolver.monomorphiser.generic_instance_of("Spite.Dictionary", given)
+}
+
+# ../../../../documentation/collections.md#a-literal-converts-like-any-value
+func type_told_by(expression: Compiler.Expression?): Model.Type {
+    var kept = context.pending
+    context.pending = List<Compiler.Statement>()
+    context.scope.enter()
+    var value = values.value_of(expression, null)
+    context.scope.leave()
+    context.pending = kept
+    return value.value_type
 }
 
 func store_an_entry(
@@ -279,12 +341,7 @@ func store_an_entry(
 ) {
     var fitting = Fitting(context, values)
     var calls = Calls(context, values)
-    var folded_keys = Folded.Keys(context, values)
-    var key = folded_keys.attribute_key(pair.key, key_type)
-    if not key {
-        key = fitting.fitted_value_of(pair.key, key_type)
-    }
-    crash key
+    var key = fitting.fitted_value_of(pair.key, key_type)
     var value = fitting.fitted_value_of(pair.value, value_type)
     var arguments = List<Compiler.Value>()
     arguments.append(key)
@@ -301,17 +358,8 @@ func class_literal(
 ): Compiler.Value {
     var model = context.class_of(class_type)
     var constructor = values.constructor_of(model)
-    if constructor {
-        var argument_count = Validators.HighIntermediaryRepresentation.ArgumentCount.Validator()
-        var wanted_count = constructor.parameters.count
-        var argument_count_answer = argument_count.check_a_method(
-            context,
-            model.shown,
-            constructor.name,
-            wanted_count,
-            0,
-        )
-        context.tell(argument_count_answer)
+    if constructor and not constructor.parameters.is_empty {
+        return converted_object(literal, class_type, constructor)
     }
     var made = new_list(class_type)
     var index = 0
@@ -322,6 +370,24 @@ func class_literal(
         }
         index = index + 1
     }
+    return made
+}
+
+# ../../../../documentation/values_and_types.md#an-object-literal-takes-the-class-its-place-wants
+func converted_object(
+    literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
+    class_type: Model.Type,
+    constructor: Model.FunctionModel,
+): Compiler.Value {
+    var fitting = Fitting(context, values)
+    var made = object_literal(literal, null)
+    if fitting.declares_a_generic_conversion(made.value_type, class_type) {
+        return made
+    }
+    var argument_count = Validators.HighIntermediaryRepresentation.ArgumentCount.Validator()
+    var shown = context.shown(class_type)
+    var argument_count_answer = argument_count.check_an_object_literal(context, shown, constructor)
+    context.tell(argument_count_answer)
     return made
 }
 
@@ -476,10 +542,21 @@ func field_of(
     return value
 }
 
+# ../../../../documentation/collections.md#a-literal-converts-like-any-value
+func is_filled_by_items(wanted: Model.Type): Boolean {
+    fallback wanted.kind == 'object' and context.has_a_class(wanted)
+    var model = context.class_of(wanted)
+    fallback model.bound_types["$element_type"]
+    if model.function_named("append") {
+        return true
+    }
+    return false
+}
+
 func list_type_for(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, expected: Model.Type?): Model.Type {
     if expected {
         var present = expected.present()
-        if present.kind == 'object' {
+        if is_filled_by_items(present) {
             return present
         }
     }
@@ -490,10 +567,13 @@ func list_type_for(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, e
     }
     var first = literal.entries.first
     var list_without_a_type = Validators.HighIntermediaryRepresentation.ListWithoutAType.Validator()
-    var list_without_a_type_answer = list_without_a_type.check_the_first(context, first)
+    var taken: Model.Type? = null
+    if expected and not first {
+        taken = list_a_place_takes(expected)
+    }
+    var list_without_a_type_answer = list_without_a_type.check_the_first(context, first, expected, taken)
     context.tell(list_without_a_type_answer)
-    var first_value = values.value_of(first, null)
-    var element = first_value.value_type
+    var element = type_told_by(first)
     list_without_a_type_answer = list_without_a_type.check_the_element(context, element)
     context.tell(list_without_a_type_answer)
     var list_of_bytes = Validators.HighIntermediaryRepresentation.ListOfBytes.Validator()
@@ -501,6 +581,48 @@ func list_type_for(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, e
     var rewriting = Rewriting(context)
     rewriting.rewrite_a_byte_list(literal, list_of_bytes_answer)
     return context.resolver.monomorphiser.list_type_of(element)
+}
+
+# ../../../../documentation/collections.md#a-literal-converts-like-any-value
+func list_a_place_takes(wanted: Model.Type): Model.Type? {
+    var place = wanted.present()
+    var candidates = lists_named_by(place)
+    var index = 0
+    while index < candidates.count {
+        var candidate = candidates[index]
+        if takes_the_list(candidate, place) {
+            return candidate
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func lists_named_by(place: Model.Type): List<Model.Type> {
+    var text = context.text()
+    var list_of_texts = context.resolver.monomorphiser.list_type_of(text)
+    var named = [list_of_texts]
+    if place.kind == 'object' and context.has_a_class(place) {
+        var model = context.class_of(place)
+        var index = 0
+        while index < model.declared_functions.count {
+            var function = model.declared_functions[index]
+            var only = function.parameters.first
+            if function.declared and function.declared.is_a_conversion and only {
+                named.append(only.parameter_type)
+            }
+            index = index + 1
+        }
+    }
+    return named.filter(is_filled_by_items)
+}
+
+func takes_the_list(list: Model.Type, place: Model.Type): Boolean {
+    var fitting = Fitting(context, values)
+    if place.kind == 'shape' {
+        return fitting.satisfies(list, place)
+    }
+    return fitting.declares_a_generic_conversion(list, place)
 }
 
 # ../../../../documentation/foreign_libraries.md#declaring-a-foreign-function
@@ -727,11 +849,6 @@ func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
     }
     var reads = Reads(context, values)
     var templates = Templates(context, values)
-    var folded_keys = Folded.Keys(context, values)
-    var folded_key = folded_keys.folded_read(index)
-    if folded_key {
-        return folded_key
-    }
     if not context.known_call_replaces.is_empty {
         var wrappings = Wrappings(context, values)
         var wrapped_argument = wrappings.argument_read(index)
@@ -785,7 +902,7 @@ func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
     }
     var function = owner.function_named("get_at")
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
-    var not_indexed_answer = not_indexed.check(context, function, target.value_type)
+    var not_indexed_answer = not_indexed.check(context, function, target.value_type, index)
     context.tell(not_indexed_answer)
     if not function {
         return values.unbuilt()

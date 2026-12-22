@@ -1,3 +1,5 @@
+var settings = Environment()
+
 var model = Model.ProgramModel()
 var built_functions = List<HighFunction>()
 var checked_functions = List<HighFunction>()
@@ -37,6 +39,7 @@ var setter_loop_texts = List<String>()
 var fixpoint_worklists = List<FixpointWorklist>()
 var band_fresh_classes = Dictionary<String, List<String>>()
 var band_count_names = Dictionary<String, String>()
+var banded_walks = Dictionary<String, Integer>()
 var band_held_types = Dictionary<String, List<Model.Type>>()
 var band_ending_blocks = List<Statements.Block>()
 var deferred_functions = List<Model.FunctionModel>()
@@ -107,11 +110,10 @@ func collections_are_the_librarys(): Boolean {
 # ../../../documentation/compiler.md#read-what-was-not-optimised
 func is_optimized(): Boolean {
     crash context
-    if context.build_flags["check"] != "true" {
+    if not settings.validate_unreached or settings.build {
         return true
     }
-    var report_path = context.build_flags["optimization_report"]
-    return report_path.class == String and not report_path.is_empty
+    return not settings.optimization_report.is_empty
 }
 
 func is_an_ordinary_class(class_key: String): Boolean {

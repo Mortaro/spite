@@ -67,7 +67,7 @@ executable, nor are those of a class only such functions use. Nobody who takes t
 A function that did something before the setting is asked keeps its name, and so does a class your program finds by
 walking `Class.instances`.
 
-A function nobody calls, outside a generic class, is compiled and checked by `--check`, so a mistake in it is
+A function nobody calls, outside a generic class, is compiled and checked by `--validate-unreached`, so a mistake in it is
 reported there; another build leaves it out, and nothing it would make (a class, a copy function, a shape filler)
 reaches the executable either ([compiler.md](compiler.md#every-function-is-checked)). A `--hot-reload`, `--repl` or
 `--repl-port` build compiles one when a reload or a REPL line first calls it
@@ -210,7 +210,15 @@ calls `greet("loud")` runs `shout`. What you can observe: a smaller executable a
 When the compiler replaces a call (a [fused chain](#a-chain-of-filter_-steps-runs-as-one-loop), a loop
 [in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands), a folded dictionary), the function that call
 reached is not compiled if nothing else reaches it, and neither is what only it called. The executable carries only
-code the program can run. A constructor and `drop` are always kept.
+code the program can run. A constructor and `drop` are always compiled.
+
+### A function written into every one of its callers is not in the executable
+
+A small function is written into the code that calls it. When no call of it is left, and nothing holds it as a value,
+a callback or the start of a thread, the function itself is left out of the executable. A build that holds the program
+for a reload (`--hot-reload`, `--development`, the REPL) keeps it, since a save or a line may call it. What you can
+observe: a smaller executable, by half for a program that prints one line. A crash in such code still names the
+function you wrote, with its file and line; the `.functions` file beside the executable has no line for it.
 
 ### Functions whose machine code is the same are one
 
@@ -689,7 +697,7 @@ The executable keeps what the running program never writes (the place and call t
 words of every crash and stop, decimal constants, the unwind tables) in a read-only section. Windows charges a
 writable section to the program's memory in full when it starts; a read-only one is read from the file only when
 touched and shared by every copy of the program running, so a program that never crashes never pays for its crash
-words. A hot-reload build keeps one writable section, since a reload writes into it.
+words. A hot-reload build does the same, and keeps writable only what a reload may write.
 
 ### Each text a crash report reads is written once
 

@@ -1,0 +1,101 @@
+# ../../../documentation/proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing
+
+var making = 0
+var local = 0
+var has_widened = false
+var writes = 0
+var read_names = List<String>()
+
+var _opened = 0
+var _noting = 0
+var _written_at = Dictionary<String, Integer>()
+
+func open() {
+    _opened = _opened + 1
+    making = _opened
+    local = _opened
+}
+
+func open_what_follows_an_answer() {
+    _opened = _opened + 1
+    making = _opened
+}
+
+func is_certain(): Boolean {
+    return making == 0
+}
+
+func joined(held: Value, given: Value): Value {
+    if held.kind == 'unknown' {
+        return held
+    }
+    var is_the_same = held.kind == given.kind and held.kind != 'object' and held.number == given.number
+    if is_the_same {
+        return held
+    }
+    has_widened = true
+    return Value('unknown')
+}
+
+func write(object: Object, name: String, given: Value) {
+    if object.made_in == making {
+        object.held_values[name] = given
+        return
+    }
+    note_a_write(name)
+    var held = object.held_values[name]
+    fallback held
+    object.held_values[name] = joined(held, given)
+}
+
+func write_a_cell(object: Object, storage: Bytes, at: Integer, cell: Cell) {
+    if object.made_in == making {
+        storage.write(at, cell)
+        return
+    }
+    note_a_write("$storage")
+    fallback not storage.holds_the_same(at, cell)
+    if storage.clear(at, cell.size) {
+        has_widened = true
+    }
+}
+
+func resize(object: Object, storage: Bytes, room: Integer) {
+    if object.made_in != making {
+        note_a_write("$storage")
+    }
+    if storage.resized(room) {
+        has_widened = true
+    }
+}
+
+func note_a_write(name: String) {
+    writes = writes + 1
+    _written_at[name] = writes
+}
+
+func start_noting_the_reads() {
+    _noting = _noting + 1
+}
+
+func stop_noting_the_reads() {
+    _noting = _noting - 1
+}
+
+func note_a_read(name: String) {
+    fallback _noting > 0
+    read_names.append(name)
+}
+
+func has_written_what_was_read(reads_before: Integer, writes_before: Integer): Boolean {
+    var index = reads_before
+    while index < read_names.count {
+        var name = read_names[index]
+        var at = _written_at[name]
+        if at.class == Integer and at > writes_before {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

@@ -10,6 +10,7 @@ var console = Console()
 var gathering = Diagnostics.Gathering()
 var replacements = Printers.Spite.Replacements()
 var program = Program()
+var replacements = Printers.Spite.Replacements()
 
 var most_restarts = 8
 var most_fix_passes = 8
@@ -165,6 +166,35 @@ func tree_as_written(built: AbstractSyntaxTree.Shapes.SourceFile): AbstractSynta
     return tree
 }
 
+# ../../../documentation/markup.md#a-fix-of-one-value-reaches-a-tag
+func twin_of(built: AbstractSyntaxTree.Shapes.SourceFile, expression: Compiler.Expression): Compiler.Expression? {
+    var written = tree_as_written(built)
+    fallback written
+    return twin_in(written, expression)
+}
+
+# ../../../documentation/markup.md#a-fix-of-one-value-reaches-a-tag
+func twin_in(written: AbstractSyntaxTree.Shapes.SourceFile, expression: Compiler.Expression): Compiler.Expression? {
+    fallback expression.column > 0
+    var printer = Printers.Spite.ExpressionPrinter(expression)
+    var shown = printer.text()
+    var walk = AbstractSyntaxTree.Walk(written)
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        crash found.expression
+        var is_the_place = found.expression.line == expression.line and found.expression.column == expression.column
+        if is_the_place and not replacements.is_a_twin(found.expression) {
+            var candidate_printer = Printers.Spite.ExpressionPrinter(found.expression)
+            if candidate_printer.text() == shown {
+                return found.expression
+            }
+        }
+        index = index + 1
+    }
+    return null
+}
+
 # ../../../documentation/markup.md#how-it-is-written
 func reads_the_line_as_written(built: AbstractSyntaxTree.Shapes.SourceFile, line: Integer): Boolean {
     var written = tree_as_written(built)
@@ -310,7 +340,50 @@ func written_block_of(
         }
         index = index + 1
     }
+    var held = written_holder_at(walk, line)
+    if held and held.class == target.class {
+        var holder = holder_at(walk, line)
+        crash holder
+        return holder.statements
+    }
     return block
+}
+
+# ../../../documentation/markup.md#a-fix-of-a-statement-reaches-a-tag
+func written_statement_at(built: AbstractSyntaxTree.Shapes.SourceFile, line: Integer): Compiler.WrittenStatement? {
+    var written = tree_as_written(built)
+    fallback written
+    var walk = AbstractSyntaxTree.Walk(written)
+    return written_holder_at(walk, line)
+}
+
+# ../../../documentation/markup.md#a-fix-of-a-statement-reaches-a-tag
+func written_holder_at(walk: AbstractSyntaxTree.Walk, line: Integer): Compiler.WrittenStatement? {
+    var held: Compiler.WrittenStatement? = null
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        crash found.statement
+        if found.statement.line == line and found.holder {
+            fallback not held
+            held = found.statement
+        }
+        index = index + 1
+    }
+    return held
+}
+
+func holder_at(walk: AbstractSyntaxTree.Walk, line: Integer): AbstractSyntaxTree.Shapes.Statements.Block? {
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        crash found.statement
+        if found.statement.line == line and found.holder {
+            return found.holder
+        }
+        index = index + 1
+    }
+    return null
 }
 
 func statement_at(block: List<Compiler.WrittenStatement>, line: Integer): Compiler.WrittenStatement? {

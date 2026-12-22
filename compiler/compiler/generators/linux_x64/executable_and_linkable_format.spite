@@ -21,6 +21,8 @@ var _file_header_size = 64
 var _magic_first_byte = 127
 var _program_header_size = 56
 var _section_header_size = 64
+var _segment_count = 4
+var _section_count = 5
 var _executable_type = 2
 var _x86_64_machine = 62
 var _loadable_segment = 1
@@ -85,20 +87,6 @@ func patch_the_code() {
     layout.patch_the_library_calls_as_imports()
 }
 
-func get_segment_count(): Integer {
-    if layout.read_only_start > 0 {
-        return 4
-    }
-    return 3
-}
-
-func get_section_count(): Integer {
-    if layout.read_only_start > 0 {
-        return 5
-    }
-    return 4
-}
-
 func lay_out_the_section_names() {
     section_names.append(0)
     var names = [".text", ".data", ".rodata", ".shstrtab"]
@@ -140,24 +128,17 @@ func write_the_headers() {
     layout.dword(0)
     layout.word(_file_header_size)
     layout.word(_program_header_size)
-    var segments = segment_count
-    layout.word(segments)
+    layout.word(_segment_count)
     layout.word(_section_header_size)
-    var sections = section_count
-    layout.word(sections)
-    layout.word(sections - 1)
+    layout.word(_section_count)
+    layout.word(_section_count - 1)
     var code_end = layout.text_address + code.filled_bytes
     write_a_segment(_loadable_segment, _readable + _runnable, 0, code_end, code_end)
-    var writable_size = layout.data.filled_bytes
-    if layout.read_only_start > 0 {
-        writable_size = layout.read_only_start
-    }
+    var writable_size = layout.read_only_start
     write_a_segment(_loadable_segment, _readable + _writable, layout.data_address, writable_size, writable_size)
-    if layout.read_only_start > 0 {
-        var read_only_size = layout.data.filled_bytes - layout.read_only_start
-        var read_only_at = layout.data_address + layout.read_only_start
-        write_a_segment(_loadable_segment, _readable, read_only_at, read_only_size, read_only_size)
-    }
+    var read_only_size = layout.data.filled_bytes - layout.read_only_start
+    var read_only_at = layout.data_address + layout.read_only_start
+    write_a_segment(_loadable_segment, _readable, read_only_at, read_only_size, read_only_size)
     write_a_segment(_stack_segment, _readable + _writable, 0, 0, 0)
     while layout.file.filled_bytes < header_size {
         layout.file.append(0)
@@ -201,26 +182,20 @@ func write_the_section_headers() {
     var text_name = section_name_offsets[0]
     crash text_name.class == Integer
     write_a_section(text_name, _program_bits, _allocated_and_runnable, layout.text_address, code_count, 16)
-    var writable_size = layout.data.filled_bytes
-    if layout.read_only_start > 0 {
-        writable_size = layout.read_only_start
-    }
     var data_name = section_name_offsets[1]
     crash data_name.class == Integer
-    write_a_section(data_name, _program_bits, _allocated_and_writable, layout.data_address, writable_size, 8)
-    if layout.read_only_start > 0 {
-        var read_only_name = section_name_offsets[2]
-        crash read_only_name.class == Integer
-        var read_only_size = layout.data.filled_bytes - layout.read_only_start
-        write_a_section(
-            read_only_name,
-            _program_bits,
-            _allocated,
-            layout.data_address + layout.read_only_start,
-            read_only_size,
-            8,
-        )
-    }
+    write_a_section(data_name, _program_bits, _allocated_and_writable, layout.data_address, layout.read_only_start, 8)
+    var read_only_name = section_name_offsets[2]
+    crash read_only_name.class == Integer
+    var read_only_size = layout.data.filled_bytes - layout.read_only_start
+    write_a_section(
+        read_only_name,
+        _program_bits,
+        _allocated,
+        layout.data_address + layout.read_only_start,
+        read_only_size,
+        8,
+    )
     var names_name = section_name_offsets[3]
     crash names_name.class == Integer
     layout.dword(names_name)

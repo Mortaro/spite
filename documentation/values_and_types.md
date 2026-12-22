@@ -478,7 +478,7 @@ no one value ([classes_and_files.md](classes_and_files.md#constructors-conversio
 `EulerNumber()`, `Infinity()`, `NotANumber()`, `Largest()` and `Smallest()` on `Float` and `Double`, and
 `Largest()` and `Smallest()` on every whole number. `Integer.Largest()` is 2147483647 and `Float.Smallest()` the
 most negative `Float` there is. A preset builds its value on each call, and the compiler folds it. It is always
-called on the class: `angle.Pi` is rewritten to `Float.Pi()`
+called on the class, with its brackets: `angle.Pi` and `Float.Pi` are each rewritten to `Float.Pi()`
 (`fixed: a special value of a class is a preset, called on the class, so 'angle.Pi' is
 'Float.Pi()'; wrote it`), while a function of a value called on the class, `Float.square_root()`, is an error.
 Another language's short name called on a number is renamed to the Spite one: `angle.sqrt()` becomes
@@ -1401,7 +1401,7 @@ numbers 1
 
 Every mistake in a member, a name that is no class included, is reported at the member's own line, and every union
 is checked where it is written, inside a generic class that nothing makes too, once something names that class (a
-build does not read a file nothing names, `--check` reads them all, [compiler.md](compiler.md#every-function-is-checked)). A member is named once: listing `Box`
+build does not read a file nothing names, `--validate-unreached` reads them all, [compiler.md](compiler.md#every-function-is-checked)). A member is named once: listing `Box`
 twice in `union Placed` is `'Placed' lists 'Box' twice: a union names each member once`, at the second line.
 
 A union lists classes directly, never a `type` and never another union. A `type` is a shape many
@@ -1433,6 +1433,54 @@ its header already names against the members.
 A function taking a union is compiled once per class a call hands it, so inside the copy for a `Monster` the value is
 a `Monster` and nothing is compared while running; a value whose class is known only while running reaches the
 function as written ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
+
+### A literal becomes the member it fits
+
+A literal in brackets or braces becomes the only member it fits; where more than one fits, the one of exactly its
+own type; else it is an error naming the members and the line to write. So it is in every place a value is given: a
+`var`, an argument, an answer, an attribute's default, an item of a list. A list literal fits a list that holds its
+items and a dictionary literal a dictionary that holds its entries. An object literal fits a class made without
+arguments that has each attribute it names, each holding the value written: of a `Rock` and a `Label` whose `weight`
+is an `Integer` and a `String`, `{weight: "heavy"}` is a `Label`. An empty `[]` fits every list, and `{}` every
+dictionary and every class made without arguments, so each is refused where the union has more than one.
+
+```gdscript title=union_literals/rock.spite
+var weight = 3
+```
+```gdscript title=union_literals/union_literals.spite entry
+union Content {
+    Rock
+    List<Integer>
+}
+
+var console = Console()
+
+func UnionLiterals() {
+    show([1, 2])
+    show({weight: 4})
+    show([])
+}
+
+func show(content: Content) {
+    switch content {
+        Rock: console.print("a rock of", content.weight)
+        List<Integer>: console.print("a list of", content.count)
+    }
+}
+```
+```output
+a list of 2
+a rock of 4
+a list of 0
+```
+
+`[1, 2]` where a union holds a `List<Long>` and a `List<Double>` fits both, and its own type, `List<Integer>`, is
+neither:
+
+```diagnostic
+this literal fits more than one member of UnionLiterals.Numbers (List<Long>, List<Double>): write the one you mean
+first, 'var value: List<Long> = ...', and give 'value' here
+```
 
 ## Inline types and duck typing
 
@@ -1491,8 +1539,9 @@ fit and the error names the attribute.
 Where the place an object literal goes wants a class, the literal is an object of that class: `var point: Point =
 { x: 1, y: 2 }` makes a `Point` with its constructor, which takes no arguments, then sets each field as
 `point.x = 1` would, through its setter when the class has one. The same holds for an argument and an answer. A
-field the class does not have is the ordinary error, `... Point has no attribute or function 'z'`, and so is a class
-whose constructor takes arguments.
+field the class does not have is the ordinary error, `... Point has no attribute or function 'z'`. A class whose
+constructor takes arguments is not filled this way: the literal is an object of its own and is converted when the class
+has a conversion, as `Buffer` does, and otherwise the error names the call to write.
 
 ```gdscript title=object_literal_takes_the_class/point.spite
 var x = 0

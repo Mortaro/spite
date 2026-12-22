@@ -1307,9 +1307,36 @@ one that nothing reads is renamed `_damage`. These two wait for the next read of
 fix, such as a loop rewritten as a member template, so neither is lost to the other. Inside a function that holds tags, a fix found after building is
 written for every statement that holds no tag: the statement at the fix's line reads the same as written, so it
 takes the fix in the file as it is written, and the tags around it stay tags (`fallback item` before
-`return <Badge text={item.name} />` is removed, `item.price < _beyond_an_integer` is turned around). A fix on a
-statement that holds a tag, and an `if` that only guards the statements after it, which would move them, are told
-as errors instead, except the ones below.
+`return <Badge text={item.name} />` is removed, `item.price < _beyond_an_integer` is turned around), and an `if`
+that only returns before the code after it becomes a `fallback` there too (`if not _ready { return null }` before
+`return <Label text="ready" />` is written `fallback _ready`). A fix on a statement that holds a tag is told as an
+error instead, except the ones below.
+
+### A fix of one value reaches a tag
+
+A fix found after building that only rewrites one value, a call, a member, a comparison or a literal, is written into
+that value's own place in the file even on a line that holds a tag: in a prop, a brace or a statement among the tags.
+Only that value's text changes, and the tag around it stays as its author wrote it, so
+`<Label count={_count.sum(1)} text={'calm'} size={2} />` becomes `<Label count={_count + 1} text="calm" size={2.0} />`.
+A number a preset spells digit for digit (`size={3.1415927}` is written `size={Float.Pi()}`) and a `<>` the
+arguments decide (`position={Vector3(1.0, 2.0, 3.0)}`) are written the same way. The value is found by its line and
+column in the file as it is written; one the compiler wrote itself has no such place and stays the error.
+
+### A fix of a statement reaches a tag
+
+A fix that removes a statement or replaces one with what it runs is made in the file as it is written too, when the
+statement stands in a block: a `crash name` that proves nothing inside a `while` among the tags is removed, an `if`
+decided while compiling gives way to the tags it holds, and a `_:` after cases that name every value goes from a
+`switch` whose cases return tags. A statement standing directly among the tags has no block around it, so such a fix
+of it stays the error. Three or more `if`s returning a tag each are not gathered into a `switch`: a tag is built in
+several steps, so they are not a chain of plain returns.
+
+### A local that only returns its tag
+
+A local that holds a tag and is returned on the next line, `var badge = <Badge text="kept" />` before `return badge`,
+is written as `return <Badge text="kept" />` in the file as it is written, as a local holding any other value is
+(`fixed: 'badge' was declared only to be returned on the next line; wrote its tag after 'return'`). One with a
+written type is left as it is.
 
 ### A loop a member template replaces is rewritten in a file that holds tags
 

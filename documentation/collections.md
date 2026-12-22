@@ -77,6 +77,25 @@ A list has the same members whatever it holds. Bytes from a file or a socket, an
 them, are a `Buffer`, which still reads like a list of bytes and adds what bytes need, and `List<Byte>` is an error,
 written or made ([standard_library.md](standard_library.md#bytes-are-a-buffer)).
 
+### A literal converts like any value
+
+Where a `List<T>` is wanted, the literal's items are that `T`. Where another type is wanted, the literal is first the
+list its first item makes it, and is then converted as a named list is: `var json: Json = ["a", "b"]`,
+`var bytes: Buffer = ["a"]`, `show(["a"])` for a `Json` parameter, or a class of yours with
+`func Bag(from: List<Integer>): Bag?`. With no such conversion the error is the one a named list gets:
+`a List<Integer> cannot be used where an Integer is needed`.
+
+A [dictionary literal](#dictionarykey-value) follows the same rule: `var json: Json = {"a": 1}` is a
+`Dictionary<String, Integer>` first, and `var number: Integer = {"a": 1}` is the error a named one gets. A brace that
+opens on a name is an object, which takes the class its place wants
+([values_and_types.md](values_and_types.md#an-object-literal-takes-the-class-its-place-wants)).
+
+An empty list literal has no first item to read. Where a list converts, its list is made first,
+`var items = List<String>()`, and `items` is given; where none does, `a list cannot be used where an Integer is needed`.
+
+Where a union is wanted, a list or dictionary literal is the member it fits
+([values_and_types.md](values_and_types.md#a-literal-becomes-the-member-it-fits)).
+
 ## `Dictionary<Key, Value>`
 
 A dictionary names two types: what it is keyed by, then what it holds. `Dictionary<String, Integer>` finds a count

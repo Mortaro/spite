@@ -1,0 +1,277 @@
+# ../../../documentation/optimizations.md#a-list-of-lists-cleared-and-filled-with-new-lists-keeps-their-room
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var values = HighIntermediaryRepresentation.Building.Values(context)
+var building = HighOptimizationPasses.FunctionBuilding(program)
+var places = HighOptimizationPasses.BandedLoops.Places()
+
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.is_optimized()
+    crash high.context
+    program = high
+    context = high.context
+    values = HighIntermediaryRepresentation.Building.Values(context)
+    building = HighOptimizationPasses.FunctionBuilding(high)
+    var built = high.built_functions.copy()
+    var index = 0
+    while index < built.count {
+        var function = built[index]
+        renew_in_a_block(function.body)
+        index = index + 1
+    }
+    building.build_the_needed()
+}
+
+func renew_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var place = 0
+    while place < block.statements.count {
+        renew_at(block, place)
+        var statement = block.statements[place]
+        renew_inside(statement)
+        place = place + 1
+    }
+}
+
+func renew_inside(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        renew_in_a_block(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        renew_in_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        renew_in_an_if(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func renew_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        renew_in_a_block(current.then_branch)
+        link = current.else_if()
+        if not link {
+            renew_in_a_block(current.else_branch)
+        }
+    }
+}
+
+func renew_at(block: HighIntermediaryRepresentation.Statements.Block, place: Integer) {
+    var clearing = block.statements[place]
+    var cleared = called_alone(clearing, "clear", 0)
+    fallback cleared
+    var loop_place = place + 1
+    if declares_a_number(block.statements[loop_place]) {
+        loop_place = loop_place + 1
+    }
+    var loop = block.statements[loop_place]
+    fallback loop and loop.class == HighIntermediaryRepresentation.Statements.While
+    var condition = loop.condition
+    fallback condition and condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback condition.operator == 'less' and is_a_whole_number(condition.left)
+    fallback is_named(condition.left) and is_steady(condition.right, condition.left, cleared.receiver)
+    fallback nothing_moves_the_places(cleared, condition)
+    fallback refills_with_new_lists(loop.body, cleared, condition.left)
+    crash condition.left and condition.right and clearing
+    block.statements[loop_place] = renewal(loop, condition, condition.left, condition.right, clearing, cleared)
+    block.statements.remove_at(place)
+}
+
+func called_alone(
+    statement: Compiler.Statement?,
+    name: String,
+    argument_count: Integer,
+): HighIntermediaryRepresentation.Values.Call? {
+    fallback statement and statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    fallback not statement.waited
+    var call = statement.value
+    fallback call and call.class == HighIntermediaryRepresentation.Values.Call
+    fallback call.function.name == name and call.arguments.count == argument_count
+    fallback is_named(call.receiver)
+    var listing = program.model.class_named(call.function.owner)
+    fallback listing and holds_quiet_lists(listing)
+    return call
+}
+
+func holds_quiet_lists(listing: Model.ClassModel): Boolean {
+    fallback is_a_quiet_list(listing)
+    var item_type = listing.bound_types["$element_type"]
+    fallback item_type
+    fallback item_type.kind == 'object' and not item_type.is_nullable
+    var item_class = program.model.class_named(item_type.name)
+    fallback item_class
+    return is_a_quiet_list(item_class)
+}
+
+# ../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
+func is_a_quiet_list(model: Model.ClassModel): Boolean {
+    var forms = HighIntermediaryRepresentation.Building.HeldOnceForms(context, values)
+    fallback forms.is_a_list(model)
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        fallback not may_tell_a_subscriber(attribute.attribute_type)
+        index = index + 1
+    }
+    return true
+}
+
+func may_tell_a_subscriber(of_type: Model.Type): Boolean {
+    fallback of_type.kind == 'object'
+    var held = program.model.class_named(of_type.name)
+    fallback held and held.function_named("notify")
+    return not program.unsubscribed_observers.contains(held.key)
+}
+
+func nothing_moves_the_places(
+    cleared: HighIntermediaryRepresentation.Values.Call,
+    condition: HighIntermediaryRepresentation.Values.MachineOperation,
+): Boolean {
+    var asked = [cleared.receiver, condition.left, condition.right]
+    if not asked.any(is_an_attribute) {
+        return true
+    }
+    var listing = program.model.class_named(cleared.function.owner)
+    crash listing
+    var item_type = listing.bound_types["$element_type"]
+    crash item_type
+    var item_class = program.model.class_named(item_type.name)
+    crash item_class
+    var held_type = item_class.bound_types["$element_type"]
+    fallback held_type
+    var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+    var writes = HighOptimizationPasses.BandedLoops.Owned.Writes(program, bodies)
+    var seen = List<String>()
+    return not writes.drops_at_exit(held_type, seen)
+}
+
+func is_an_attribute(place: Compiler.Value?): Boolean {
+    fallback place
+    return place.class == HighIntermediaryRepresentation.Values.AttributeRead
+}
+
+func declares_a_number(statement: Compiler.Statement?): Boolean {
+    fallback statement and statement.class == HighIntermediaryRepresentation.Statements.Declare
+    return statement.value.class == HighIntermediaryRepresentation.Values.WholeNumber
+}
+
+func is_named(place: Compiler.Value?): Boolean {
+    fallback place and places.is_stable(place)
+    var rooms = HighIntermediaryRepresentation.Building.RoomForms(context, values)
+    fallback rooms.again(place)
+    return true
+}
+
+func is_a_whole_number(value: Compiler.Value?): Boolean {
+    fallback value
+    var of_type = value.value_type
+    return of_type.kind == 'scalar' and of_type.name == "Integer" and not of_type.is_nullable
+}
+
+func is_steady(bound: Compiler.Value?, counter: Compiler.Value?, list: Compiler.Value?): Boolean {
+    fallback bound and is_a_whole_number(bound)
+    if bound.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return true
+    }
+    fallback is_named(bound)
+    if bound.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback not places.is_the_same(bound.object, list)
+    }
+    return not places.is_the_same(bound, counter)
+}
+
+func refills_with_new_lists(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    cleared: HighIntermediaryRepresentation.Values.Call,
+    counter: Compiler.Value?,
+): Boolean {
+    fallback body.statements.count == 3
+    var making = body.statements[0]
+    fallback making and making.class == HighIntermediaryRepresentation.Statements.Declare
+    var made = making.value
+    fallback made and made.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback made.arguments.is_empty and not made.constructor and made.foreign_place.is_empty
+    var appended = called_alone(body.statements[1], "append", 1)
+    fallback appended and appended.function.owner == cleared.function.owner
+    fallback places.is_the_same(appended.receiver, cleared.receiver)
+    var given = appended.arguments[0]
+    fallback given and given.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback given.name == making.name and given.value_type.name == made.value_type.name
+    return steps_by_one(body.statements[2], counter)
+}
+
+func steps_by_one(statement: Compiler.Statement?, counter: Compiler.Value?): Boolean {
+    fallback statement and counter
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        fallback counter.class == HighIntermediaryRepresentation.Values.LocalRead
+        return counter.name == statement.name and adds_one_to(statement.value, counter)
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback counter.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback places.is_the_same(statement.object, counter.object)
+    var is_its_attribute = statement.attribute.owner == counter.attribute.owner and statement.attribute.name == counter.attribute.name
+    return is_its_attribute and adds_one_to(statement.value, counter)
+}
+
+func adds_one_to(value: Compiler.Value?, counter: Compiler.Value): Boolean {
+    fallback value and value.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback value.operator == 'add' and places.is_the_same(value.left, counter)
+    var step = value.right
+    fallback step and step.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return step.number == 1
+}
+
+func renewal(
+    loop: HighIntermediaryRepresentation.Statements.While,
+    condition: HighIntermediaryRepresentation.Values.MachineOperation,
+    counter: Compiler.Value,
+    bound: Compiler.Value,
+    clearing: Compiler.Statement,
+    cleared: HighIntermediaryRepresentation.Values.Call,
+): Compiler.Statement {
+    var listing = program.model.class_named(cleared.function.owner)
+    crash listing
+    building.need(cleared.function)
+    var renewing = Renewing(context, values)
+    var renewer = renewing.renew_lists_of(listing)
+    var rooms = HighIntermediaryRepresentation.Building.RoomForms(context, values)
+    var bound_again = rooms.again(bound)
+    var counted = rooms.again(counter)
+    var renewed = rooms.again(cleared.receiver)
+    var finished = rooms.again(bound)
+    crash bound_again and counted and renewed and finished
+    var integer = context.scalar_type("Integer")
+    var missing = HighIntermediaryRepresentation.Values.MachineOperation(
+        integer,
+        'subtract',
+        bound_again,
+        counted,
+        null,
+    )
+    var wanted = List<Compiler.Value>()
+    wanted.append(missing)
+    var renewal_call = HighIntermediaryRepresentation.Values.Call(renewer, renewed, wanted, "", "")
+    var running = HighIntermediaryRepresentation.Statements.Evaluate(renewal_call, loop.line)
+    var stepping = loop.body.statements[2]
+    crash stepping
+    finish_at(stepping, finished)
+    var then_block = HighIntermediaryRepresentation.Statements.Block(loop.line)
+    then_block.statements.append(running)
+    then_block.statements.append(stepping)
+    var else_block = HighIntermediaryRepresentation.Statements.Block(loop.line)
+    else_block.statements.append(clearing)
+    return HighIntermediaryRepresentation.Statements.If(condition, then_block, else_block, loop.line, "")
+}
+
+func finish_at(stepping: Compiler.Statement, finished: Compiler.Value) {
+    if stepping.class == HighIntermediaryRepresentation.Statements.Assign {
+        stepping.value = finished
+    } else if stepping.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+        stepping.value = finished
+    }
+}

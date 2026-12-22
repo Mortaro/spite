@@ -49,6 +49,27 @@ func check_a_method(
     return refuse(context, "{owner}.{name}", wanted, given)
 }
 
+# ../../../../../documentation/values_and_types.md#an-object-literal-takes-the-class-its-place-wants
+func check_an_object_literal(
+    context: HighIntermediaryRepresentation.Building.Context,
+    shown: String,
+    constructor: Model.FunctionModel,
+): Validators.Answer {
+    fallback not constructor.parameters.is_empty
+    var names = List<String>()
+    var index = 0
+    while index < constructor.parameters.count {
+        var parameter = constructor.parameters[index]
+        names.append(parameter.name)
+        index = index + 1
+    }
+    var joined = names.join(", ")
+    return mistake(
+        context,
+        "a literal in braces fills a class made without arguments, and {shown} is made with some: write '{shown}({joined})'",
+    )
+}
+
 func is_wrong(wanted: Integer, given: Integer, is_variadic: Boolean): Boolean {
     if is_variadic {
         return given < wanted - 1
