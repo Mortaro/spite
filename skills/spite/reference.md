@@ -1558,7 +1558,10 @@ the loop starts), call a singleton that remembers answers by key in a list or di
 lock), read files, and append to a list its function made and never hands on, or a list parameter it only appends to (each chunk gathers
 its own, joined in order after the loop); bands take small chunks of the list in turn, so uneven
 passes balance across the threads; what it runs at once prints what running in order prints, and the first crash stops
-the program. Counts are atomic only in code a band or other work runs; the code around the bands counts plainly.
+the program. A loop in a singleton's function that holds its lock runs its bands under that lock when its passes
+only read the singleton; it runs in order when a pass would call any other function that takes a lock, or changes
+that singleton, so it never hangs.
+Counts are atomic only in code a band or other work runs; the code around the bands counts plainly.
 There is no lock, atomic or thread-local class to name: keep per-thread data in locals and shared data
 in singletons, written plainly: the compiler gives each singleton the cheapest safe form for how threads use it
 (no lock, atomics, calls made in order after a loop, a lock), and `--optimization-report` names it. There is no

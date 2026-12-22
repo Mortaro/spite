@@ -1,0 +1,68 @@
+var console = Console()
+var program = Program()
+
+var queue = Queue()
+
+var _name_count = 6000
+var _rounds = 3
+
+func SetFilteredInBandsKeepsItsIndex() {
+    var round = 0
+    while round < _rounds {
+        need_every_name()
+        round = round + 1
+    }
+    var needed = queue.queued.count()
+    console.print("needed:", needed)
+    var left_names = ["name7", "name70"]
+    queue.leave_out(left_names)
+    var left = queue.queued.count()
+    console.print("left:", left)
+    queue.need("name7")
+    queue.need("name8")
+    var needed_again = queue.queued.count()
+    console.print("needed again:", needed_again)
+    var place = queue.queued.index_of("name5999")
+    var last = queue.queued.last()
+    crash last
+    console.print("name5999 at:", place, "last:", last)
+    var plain = lines_with("SetFilteredInBandsKeepsItsIndex.Queue.need(", "List_of_String.contains(")
+    console.print("plain searches in Queue.need:", plain)
+    var appended = lines_with("SetFilteredInBandsKeepsItsIndex.Queue.leave_out$band1(", "List_of_String.append$set(")
+    console.print("indexed appends in the band of Queue.leave_out:", appended)
+}
+
+func need_every_name() {
+    var index = 0
+    while index < _name_count {
+        queue.need("name{index}")
+        index = index + 1
+    }
+}
+
+func lines_with(function_key: String, wanted: String): Integer {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.high_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written
+    var lines = written.split("\n")
+    var in_the_function = false
+    var was_found = false
+    var counted = 0
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            in_the_function = line.starts_with("function {function_key}")
+            was_found = was_found or in_the_function
+        } else if in_the_function and line.contains(wanted) {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    crash was_found
+    return counted
+}

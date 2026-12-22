@@ -56,6 +56,7 @@ var foreign_callers = List<String>()
 var callback_roots = List<String>()
 var callbacks_are_followed = false
 var classes_callbacks_count = List<String>()
+var locks_over_bands: LocksOverBands? = null
 
 func Waits(high: HighProgram) {
     var library_names = Symbols.LibraryNames()
@@ -101,6 +102,13 @@ func Waits(high: HighProgram) {
     find_the_shared_classes()
     lock_the_atomics_a_loop_holds(high)
     find_what_reads_first()
+    locks_over_bands = LocksOverBands(this)
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func runs_under_its_starters_lock(key: String): Boolean {
+    fallback locks_over_bands
+    return locks_over_bands.runs_under_its_starters_lock(key)
 }
 
 # ../../documentation/optimizations.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
@@ -296,7 +304,8 @@ func is_a_band(key: String): Boolean {
     var parts = key.split(".")
     var last = parts.last()
     crash last
-    return last.starts_with("_each_range_") or last.ends_with("$band_split")
+    var is_a_walk = key.starts_with("List_of_") and last.starts_with("_each_range_")
+    return is_a_walk or last.ends_with("$band_split")
 }
 
 func shared_owners(): List<String> {

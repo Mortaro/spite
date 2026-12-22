@@ -1702,7 +1702,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   a parameter or a local) writes a text one local of one function holds: the local starts from a text nothing else
   holds (made there, a join, a literal, or the answer of a function that answers only such texts), and until the
   statement of its last write nothing hands it on (stores, answers or passes it to a call that keeps or writes it).
-  A text appended to in place after `_ready_to_grow` counts as held once, since that call copies it otherwise. What
+  A text appended to in place after `_ready_to_grow$made` counts as held once, since that call copies it otherwise. What
   a function does with its `this` and its parameters (keeps them, writes them) is summarised per function and
   followed through every call until nothing changes. A text's `Buffer` is never kept: it is only read where it is,
   handed to a call that keeps nothing of it, or named by a local that does the same. A function that writes a text
@@ -1780,7 +1780,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   left out there. Such an object
   is never freed and nothing writes it in place: a literal lives in the data only where [a text is written only while
   nothing else holds it](#a-text-is-written-only-while-nothing-else-holds-it), a write into one takes its copy as
-  before, and a test for being held once (`_ready_to_grow`) sees a count far from one. Which functions answer only
+  before, and a test for being held once (`_ready_to_grow$made`) sees a count far from one. Which functions answer only
   constants is worked out over the whole program until nothing changes; none is under `--hot-reload`, where a
   function can be replaced.
 - **Buys**: [a data constant is never counted](optimizations.md#a-data-constant-is-never-counted): no retain and no
@@ -2599,6 +2599,25 @@ refuses nothing (D1781).
 - **Lives in**: the pass `low_optimization_passes/compile_time_evaluation`.
 - **Checked by**: tests/configured_tables.
 
+### A program that replaces a function of a list keeps its own
+
+- **Status**: built (mortaro/spite#788).
+- **Rule**: many proofs know what a function of a collection does by its name: `append` adds one item at the end,
+  `contains` answers whether an equal item is held, `get_at` reads and writes nothing. That holds for the library's own
+  functions only. A loaded `spite/` folder may [reopen the class](../../documentation/classes_and_files.md#reopening-a-class)
+  and replace one of them, so the symbol table, which notes every replaced function, tells the program which classes of
+  the library had one replaced. When `List`, `Dictionary`, `Observer` or `Buffer` is among them, every pass that goes by
+  such names leaves the program as it is: set, queue and smallest lists, worklists, filled tables and literal
+  dictionaries, texts held in constants, walked lists, items kept inside their list, and bands. Reading a file inside a
+  band is trusted only when no class of the library had a function replaced. A function a program adds under a name of
+  its own changes nothing here: its body is read as any other.
+- **Example**: a `contains` that skips the first item answers the same in a release as in development, and an `append`
+  that puts the newest item first keeps its order.
+- **Falls back**: the program runs as written, in order.
+- **Lives in**: `symbols/replaced_library_classes.spite`, `high_program.spite`
+  (`collections_are_the_librarys`).
+- **Checked by**: tests/release_calls_a_replaced_contains, tests/release_calls_a_replaced_append.
+
 ### A list used only as a set
 
 - **Status**: built.
@@ -2637,7 +2656,13 @@ refuses nothing (D1781).
   every study of it, only as a list the pass made (made in the pass, or read from an attribute of something the pass
   made into which the pass stored only lists it made), and the function holding it runs at once only in such bands,
   outside a starter's region: no other band, and no other thread, reaches a list a pass made, so the count and the
-  index its searches write are the band's own (D2290). Everything else that runs at once still counts: overlapped
+  index its searches write are the band's own (D2290). The `append` of a loop that
+  [gathers into a list by chunks](#a-list-the-function-made-is-appended-to-by-chunks) is one of them: each chunk
+  appends to a list its band made, handing that list to the chunks' table only keeps it until the join, and the
+  appends after the join stand in the function around the loop, which counts them when it runs at once itself. So a
+  loop that gathers in bands takes the index from no list of its family (such a family is never a
+  [priority queue](#a-list-used-only-as-a-priority-queue), whose lists keep their items in another order). Everything
+  else that runs at once still counts: overlapped
   work, a frame loop, a band of `list.each_f()`, a starter until its join, a `drop`, a function value, and what a
   band reaches only through a block that ends the program, which its proof does not study.
 - **Buys**: [a list used as a set keeps a hash index](optimizations.md#a-list-used-as-a-set-keeps-a-hash-index): it
@@ -2658,7 +2683,8 @@ refuses nothing (D1781).
   through a `type` two classes fill is searched as fast as one handed straight to a class),
   tests/a_shortened_list_keeps_its_index (a set that is truncated is searched as fast as a small one, and answers
   the same after the truncate), tests/set_searched_in_bands (a set every band searches
-  keeps its plain `contains` and answers the same every run), tests/set_private_to_a_band (a set each pass of a
+  keeps its plain `contains` and answers the same every run), tests/set_filtered_in_bands_keeps_its_index (a set
+  another function filters in bands keeps its index), tests/set_private_to_a_band (a set each pass of a
   band makes keeps its index, read from the high representation), tests/set_shared_between_bands (a set made
   before the loop and searched by every band keeps its plain `contains`).
 
@@ -2966,6 +2992,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   Refused: a write into a singleton, a foreign call, a function value, a shape filled by a function the compiler
   supplies, a wait or a handle, recursion, and a function the compiler supplies outside that list. A block
   that only ends the program (a `crash` and its report) is not studied: the pass may halt (D1747).
+  A function handed to a function the pass calls is followed to the one given at the call, and refuses the pass when
+  the function it is handed to assigns that parameter again. What the compiler adds to a class for its bands, and
+  every function it supplies there, has a `$` in its name (`_claim_room$made`), so it is never a function of the
+  program's own of the same name.
   A `contains` of a shared list stays a read: [a list used only as a set](#a-list-used-only-as-a-set) keeps no
   index for a list that code run at once searches, unless the pass made that list itself. In a loop over a list's
   positions the pass may also write its own slot of the walked list, and, for a [walk given a named
@@ -2997,8 +3027,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Rule**: code that can run on another thread is every function a `Parallel` or a `Concurrent` starts (a band of
   a banded loop among them: the compiler starts it with the same IR node), every function those call, every constructor and attribute defaults of what they make, and, where they call a function
   value, every function that can flow into it ([A call through a function value reaches what flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it), the one `Waits.reach`). A class is counted by another thread when that code names a
-  value, a local, a parameter, an answer or an attribute of it, or of anything that holds it (an attribute, a list's
-  or a dictionary's items, a union's member, a shape's filler); a function value there counts every class whose
+  value, a local, a parameter, an answer or an attribute of it, or of anything that holds it (an attribute that has
+  a slot, a list's or a dictionary's items, a union's member, a shape's filler). An attribute the whole program
+  leaves out (`HighProgram.absent_attributes`) has no slot, so no object holds anything there and its class is not
+  followed. A function value there counts every class whose
   function is taken as a value, and a union or shape whose members are not known counts every class. The function a
   `ForeignCallback` hands to C is such code too, with what
   [a callback counts](#a-callback-counts-only-the-classes-it-reaches).
@@ -3013,7 +3045,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `proofs/no_thread_counts`, registered among the high passes right after `singleton_locks`, whose
   walk it reads; it records `HighProgram.thread_counted_classes`.
 - **Checked by**: tests/plain_counts, tests/thread_counted_classes (output only), tests/plain_counts_in_bands
-  (a class only a band's passes make takes no locked count, read from the low representation).
+  (a class only a band's passes make takes no locked count, and one the bands share keeps them, read from the low
+  representation).
 
 ### A callback counts only the classes it reaches
 
@@ -3246,10 +3279,11 @@ everywhere, each for a reason:
 ### A singleton that remembers answers is read under its lock
 
 - **Status**: built for the band proof (mortaro/spite#788, D4909), the lock form.
-- **Rule**: a pass may call a function of a singleton that remembers answers: one with a cache, a list or dictionary
+- **Rule**: a pass may call a function of a singleton that remembers answers: one with a cache, a dictionary
   attribute that only the singleton's own functions make and use, and only by key (`get_at`, `set_at`, `contains`,
-  `append`, each given a parameter of the function it is in). The function, through what it calls, is studied as a
-  pass on a fresh object whose caches are fresh and whose other attributes are shared: it may write the singleton's
+  each given a parameter of the function it is in), whose answers
+  [depend on their key alone](#a-remembered-answer-depends-on-its-key-alone). The function, through what it calls, is
+  studied as a pass on a fresh object whose caches are fresh and whose other attributes are shared: it may write the singleton's
   attributes, its caches and what it makes, and read files; it may not write what a cache already held or anything
   else. Every other attribute it writes is written before it is read by whatever calls the singleton from outside, so
   no call sees what another left. The pass hands it nothing of its own that can change: each argument is a number,
@@ -3267,15 +3301,37 @@ everywhere, each for a reason:
   (`is_a_memo_call`).
 - **Checked by**: tests/band_passes_ask_a_memo_and_read_files.
 
+### A remembered answer depends on its key alone
+
+- **Status**: built for the band proof (mortaro/spite#788).
+- **Rule**: bands ask a cache in an order that changes from run to run, so a cache is one only when no answer tells who
+  asked first. One function answers from it: it takes one parameter, which is the key of every use, and only it may
+  call the other functions that use the cache, handing the key on unchanged; none of them assigns the key again, is
+  taken as a value or is called through a shape, and nothing makes the cache again once its class has its defaults. So
+  everything that function works out follows from the key. The first thing it does with the cache is to look the key up
+  and answer what it finds, storing nothing on that path. After that check, an answer given once something may have
+  been stored is what the cache holds, or the local just stored in it, so the first asker hears what every later one
+  does.
+- **Example that must not run in bands**: `first_of(name, number)`, which stores `number` under a new `name`: with one
+  thread the first item of each name decides, in bands whichever came first. The same for `is_new(name)`, which answers
+  true the first time only, and for a second function that looks into the cache without filling it.
+- **Missing**: a function of several parameters whose others follow from the key; a list used as a cache; two caches
+  one function fills.
+- **Falls back**: the attribute is shared as any other, so the write into it refuses the band.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/steady_answers.spite`.
+- **Checked by**: tests/band_asking_who_came_first_runs_in_order, tests/band_passes_ask_a_memo_and_read_files.
+
 ### A list the function made is appended to by chunks
 
 - **Status**: built for loops over a list's positions (mortaro/spite#788, D4911).
 - **Rule**: a pass may append to a list held by a local of the function around the loop when that local is declared
   once, made there with no arguments and never assigned again, every read of it in the function is the receiver of
   one of the list's own functions other than `subscribe` (so it is never handed anywhere), and every read of it in
-  the loop is the receiver of `append`. Nothing but the loop can reach the list, and the loop only appends. Each
-  chunk a band takes appends to a list of its own, kept by the chunk's place in a table; after the join the chunks'
-  lists are appended in place order, which is the order running in order appends in. A loop run in order (one band,
+  the loop is the receiver of `append`. Nothing but the loop can reach the list, and the loop only appends. An
+  append excused this way stands in the loop's own body: a function a pass calls may have a name of its own spelled
+  the same, and its append is studied like any other write. Each chunk a band takes appends to a list of its own,
+  kept by the chunk's place in a table; after the join the chunks' lists are appended in place order, which is the
+  order running in order appends in. A loop run in order (one band,
   chunks of no size) is handed the list itself. A list given as a parameter, or held by a local the function did not
   make, may be appended to the same way when the loop only appends to it and the function never assigns the local;
   then any list of its type the passes read could be it, so every such read must be of a list a pass made, or of a
@@ -3287,7 +3343,9 @@ everywhere, each for a reason:
 - **Falls back**: the append is studied as any write into a list the pass does not own, and refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/parted_lists.spite`, `chunked_appends.spite`,
   `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
-- **Checked by**: tests/band_passes_append_to_a_list_their_function_made.
+- **Checked by**: tests/band_passes_append_to_a_list_their_function_made,
+  tests/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
+  the list's name, and it holds a list every pass shares).
 
 ### A call that only changes a singleton waits for the join
 
@@ -3358,6 +3416,27 @@ everywhere, each for a reason:
 - **Falls back**: a lock per call.
 - **Lives in**: `high_intermediary_representation/coarse_loops.spite` and `waits.spite`.
 - **Checked by**: tests/coarse_locks.
+
+### A band never waits for a lock held while it runs
+
+- **Status**: built (#1121).
+- **Proves**: no band spins on a lock whose owner waits at the join for that band.
+- **Rule**: a band root's starters are the first functions outside the functions the loop was cut into (its pieces,
+  the band's driver among them) on every call path up to it. When every starter is a function of the band's
+  singleton that takes its lock for the whole call (not a constructor, not one that reads first and lets the lock
+  go), and every piece that takes that lock only reads the singleton (it reads first) and assigns none of its
+  attributes, the pieces skip the lock: the starter holds it until the join, so every other thread still waits.
+  Any other band that reaches a function taking a lock of any form runs in order, whether or not a caller is known
+  to hold it (the conservative rule while #1121 is open: a call path the compiler does not see, such as work settled
+  through the scheduler, may hold it): the singleton-locks pass makes the root's first statement `bands = 1`, so one
+  band claims every chunk on the starter's thread, however the root is called.
+- **Falls back**: the loop runs in order, listed under "Loops run in order".
+- **Lives in**: `high_intermediary_representation/locks_over_bands.spite`, read by `waits.spite`
+  (`runs_under_its_starters_lock`) and `low_intermediary_representation/lowering/function_lowering.spite`;
+  `high_optimization_passes/singleton_locks/bands_in_order.spite`.
+- **Checked by**: tests/band_runs_under_the_lock_its_function_holds, band_calling_its_locked_singleton_runs_in_order,
+  band_under_a_lock_held_further_up_runs_in_order, band_writing_its_locked_singleton_runs_in_order,
+  band_asking_a_remembering_singleton_under_a_held_lock.
 
 ### A loop that starts no task tests for tasks once
 
@@ -3508,7 +3587,8 @@ everywhere, each for a reason:
   constructor that keeps one. Whether a function keeps a parameter (or its receiver) is settled over every function
   the drop reaches, with no round limit: a store into an attribute or through a `type`, `List._write_value`, or a
   call that keeps it keeps it; a store into its own receiver keeps it there, which keeps it for good unless that
-  receiver is an object the drop made. The words name what keeps it and `copy()`: "'drop' can't keep 'this':
+  receiver is an object the drop made: a local that is given only objects made there, never one from elsewhere
+  too. The words name what keeps it and `copy()`: "'drop' can't keep 'this':
   'keep' keeps it, but the object is freed when 'drop' returns; keep a copy instead, 'copy()', ...".
 - **Falls back**: what the proof cannot see is not refused: a call through a function value or a `type` member, a
   C function, and a path that reaches `this` through what the object already holds (`partner.partner`, a list it
@@ -3517,7 +3597,8 @@ everywhere, each for a reason:
   `validators/high_intermediary_representation/kept_this_in_drop`.
 - **Checked by**: conformance/drop_keeps_this_in_a_list, conformance/drop_keeps_this_in_an_attribute,
   conformance/drop_keeps_this_through_a_call, conformance/drop_keeps_a_function_value_bound_to_this,
-  conformance/drop_keeps_a_list_holding_this; tests/drop_keeps_a_copy_of_this.
+  conformance/drop_keeps_a_list_holding_this,
+  conformance/drop_keeps_this_in_a_name_made_first; tests/drop_keeps_a_copy_of_this.
 
 ### Singletons that make each other in a circle are an error
 

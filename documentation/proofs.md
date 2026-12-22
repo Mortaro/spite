@@ -672,6 +672,18 @@ The rules are on [Concurrency](concurrency.md) and in
   of the singleton's state, the lock is shared with other such readers.
 - **Falls back**: a lock per call.
 
+### A band never waits for a lock held while it runs
+
+- **Proves**: a loop run in bands never waits for a lock the thread that started it holds while it waits for the
+  bands, so no program hangs there.
+- **Rule**: the bands of a loop in a function that holds its singleton's lock run under that lock: the functions
+  the loop was cut into take it no more, when none of them assigns the singleton's attributes. Any other function a
+  band reaches that takes a lock held as the loop starts (by its own function, or by any function the calls to it
+  come through) makes the loop run in order on the thread that started it, which holds the lock already. So does a
+  band that assigns its singleton's attributes. A singleton's lock still keeps every other thread out while the
+  loop runs, as the function that started it holds it until the bands are done.
+- **Falls back**: the loop runs in order, and `--optimization-report` names it under "Loops run in order".
+
 ### No attribute is read past the lock
 
 - **Proves**: a locked singleton's state is never touched without its lock.

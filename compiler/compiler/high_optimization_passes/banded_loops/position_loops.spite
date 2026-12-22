@@ -322,7 +322,7 @@ func item_read_by(statement: Compiler.Statement, place: Compiler.Value?, index_n
     }
     fallback taken and taken.class == HighIntermediaryRepresentation.Values.Call
     var name = taken.function.name
-    fallback name == "get_at" or name == "_read_value" or name == "_value_at"
+    fallback name == "get_at" or name == "_read_value" or name == "_value_at$made"
     fallback taken.arguments.count() == 1 and places.is_the_same(taken.receiver, place)
     var position = taken.arguments.first()
     fallback position and position.class == HighIntermediaryRepresentation.Values.LocalRead
@@ -511,7 +511,7 @@ func claim_the_chunks(block: HighIntermediaryRepresentation.Statements.Block, ba
     }
     var first = claimed_start()
     declare(block, "band$chunk", first)
-    var made_log = intrinsic_call("_log_room")
+    var made_log = intrinsic_call("_log_room$made")
     declare(block, "band$log", made_log)
     var taking = HighIntermediaryRepresentation.Statements.Block(0)
     var chunk_start = read("band$chunk", integer)
@@ -523,7 +523,7 @@ func claim_the_chunks(block: HighIntermediaryRepresentation.Statements.Block, ba
     var from = read("band$chunk", integer)
     var to = read("band$chunk_end", integer)
     var opened_log = read("band$log", integer)
-    var opened = intrinsic_call("_log_open")
+    var opened = intrinsic_call("_log_open$made")
     opened.arguments.append(opened_log)
     var opening = HighIntermediaryRepresentation.Statements.Evaluate(opened, 0)
     taking.statements.append(opening)
@@ -585,7 +585,7 @@ func close_the_log(block: HighIntermediaryRepresentation.Statements.Block) {
     var count = operation('divide', rounded, divided_by, integer)
     var log = read("band$log", integer)
     var claims = read("band$claims", integer)
-    var closed = intrinsic_call("_log_close")
+    var closed = intrinsic_call("_log_close$made")
     closed.arguments.append(log)
     closed.arguments.append(claims)
     closed.arguments.append(place)
@@ -602,7 +602,7 @@ func intrinsic_call(name: String): HighIntermediaryRepresentation.Values.Call {
 }
 
 func claimed_start(): Compiler.Value {
-    var claiming = intrinsic("_claim_next")
+    var claiming = intrinsic("_claim_next$made")
     var asked = List<Compiler.Value>()
     var claims = read("band$claims", integer)
     asked.append(claims)
@@ -674,7 +674,7 @@ func made_held_alone(
     var start = read("band$start", integer)
     declare(body, "band$index", start)
     var passing = HighIntermediaryRepresentation.Statements.Block(0)
-    var asking = walks.intrinsic(list_class, "_item_held_once", boolean)
+    var asking = walks.intrinsic(list_class, "_item_held_once$made", boolean)
     var asked = List<Compiler.Value>()
     var position = read("band$index", integer)
     asked.append(position)
@@ -728,7 +728,7 @@ func driver(
     var listed = rebuilt(place)
     var counted = HighIntermediaryRepresentation.Values.Call(counting, listed, no_values, "", "")
     declare(block, length_name, counted)
-    var processors = walks.intrinsic(owner, "_processor_count", integer)
+    var processors = walks.intrinsic(owner, "_processor_count$made", integer)
     var own = this_value()
     var no_arguments = List<Compiler.Value>()
     var processor_count = HighIntermediaryRepresentation.Values.Call(processors, own, no_arguments, "", "")
@@ -771,7 +771,7 @@ func driver(
     if appends {
         appends.make_the_tables(block, per_name, span_name)
     }
-    var room = intrinsic("_claim_room")
+    var room = intrinsic("_claim_room$made")
     var no_room_values = List<Compiler.Value>()
     var room_owner = this_value()
     var claimed_room = HighIntermediaryRepresentation.Values.Call(room, room_owner, no_room_values, "", "")
@@ -791,7 +791,7 @@ func driver(
     var running = HighIntermediaryRepresentation.Statements.Evaluate(splitting, 0)
     block.statements.append(running)
     var replayed_claims = read(claims_name, integer)
-    var replayed = intrinsic_call("_log_replay")
+    var replayed = intrinsic_call("_log_replay$made")
     replayed.arguments.append(replayed_claims)
     var replaying = HighIntermediaryRepresentation.Statements.Evaluate(replayed, 0)
     block.statements.append(replaying)
@@ -988,7 +988,7 @@ func lower_to(block: HighIntermediaryRepresentation.Statements.Block, name: Stri
 
 # ../../../documentation/proofs.md#passes-that-write-only-what-they-alone-reach
 func one_band_unless_made(block: HighIntermediaryRepresentation.Statements.Block, name: String, class_key: String) {
-    var asking = intrinsic("_singleton_is_made")
+    var asking = intrinsic("_singleton_is_made$made")
     var text = Model.Type('object', "String")
     var named = HighIntermediaryRepresentation.Values.TextConstant(class_key, text, false)
     var asked = List<Compiler.Value>()
@@ -1030,7 +1030,7 @@ func guard_the_loose_lists(
         while other_index < others.count() {
             var guarded_place = others[other_index]
             if guarded_place.value_type.name == list_type.name {
-                var asking = intrinsic_returning("_same_object", boolean)
+                var asking = intrinsic_returning("_same_object$made", boolean)
                 var loose = read(name, list_type)
                 asking.arguments.append(loose)
                 var compared = rebuilt(guarded_place)

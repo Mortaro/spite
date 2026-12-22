@@ -660,7 +660,7 @@ appended to it where it is, with the [one-piece join](#text-joined-in-one-piece)
 the room is grown once if they do not fit (at least doubled, so a loop of appends copies each byte a constant
 number of times), and the bytes are copied in. When something else holds the text too, it is copied first, with
 twice its length as room, and the name is given the copy, so what the other holder sees never changes. The test and
-the copy are `String._ready_to_grow`, which the compiler writes itself (`high_intermediary_representation/building/held_once_forms.spite`,
+the copy are `String._ready_to_grow$made`, which the compiler writes itself (`high_intermediary_representation/building/held_once_forms.spite`,
 D1735).
 
 ```
@@ -1473,8 +1473,8 @@ it records each class some value of which was made in the pass (`Writes.fresh_cl
 value that was not, and of everything a pass writes through its item (`Writes.held_types`), since a write there
 may let go of what the slot held. [No other thread counts a class](proofs.md#no-other-thread-counts-a-class) then
 walks each band on its own, and leaves out of its classes those made in the pass that nothing held can reach
-(the held types followed through their attributes, list items, union members and shape fillers). Code that only
-ends the program counts every class it names, since the proof does not follow it.
+(the held types followed through the attributes that have a slot, list items, union members and shape fillers).
+Code that only ends the program counts every class it names, since the proof does not follow it.
 
 **What a program can observe:** the time. Only a loop over positions that bands is covered; an `each_<member>()`
 walk in bands, a `Parallel` and overlapped calls count every class they name, as before. A class reached through
@@ -3073,8 +3073,8 @@ are one family, and a family is indexed when it is searched (`contains`, `index_
   overlapped work, a frame loop's started call, what their starter does until the join, and everything those
   reach. An indexed search writes the list (its count of items read, and the index it builds), so bands searching
   one shared list would build it at the same time; such a family keeps its `contains` as written, a read. A search
-  or an `append` in a band of a loop over a list's positions, on a list the band's pass made itself, does not
-  count: no other thread reaches that list, so its index is the band's own. A function called through a parameter is reached from such code only when a call run at once hands it, so
+  or an `append` in a band of a loop over a list's positions, on a list the band's pass made itself or on the list
+  such a loop gathers into, does not count: no other thread reaches that list, so its index is the band's own. A function called through a parameter is reached from such code only when a call run at once hands it, so
   `list.each(f)` in a band does not bring in every function handed to `each` elsewhere;
 - the build is not inspectable.
 
@@ -6019,9 +6019,9 @@ accepts such a call where it refuses any other use of a singleton, so no band ca
 pass the number rule bands calls no singleton but the fallback ring, through its `fallback`s. The functions are
 listed in `HighProgram.deferred_functions`.
 
-**What the compiler writes.** Each band chunk opens a log (`_log_room` and `_log_open`: a 24-byte room in the band's
+**What the compiler writes.** Each band chunk opens a log (`_log_room$made` and `_log_open$made`: a 24-byte room in the band's
 frame that the thread's slot points at while the chunk runs) and closes it into the chunk's place of a table kept
-with the band's claims (`_log_close`); a band that runs its pass several times (a counted loop of one banded pass)
+with the band's claims (`_log_close$made`); a band that runs its pass several times (a counted loop of one banded pass)
 keeps a log per round, so the replay goes round by round as the loop as written does. The call inside the open
 log goes to a band copy of the pass (`<key>$logged`): every function a band reaches that can reach such a call, read
 from the lowered calls (a call through a function value counts as reaching every function taken as a value), is
@@ -6029,7 +6029,7 @@ lowered a second time with its calls to those functions renamed to their copies,
 `<key>$logged`, which appends the call (its number, the singleton and two words) to the thread's log; a call equal
 to the last one only adds one to its count. Code outside bands calls the functions as written, with no test added,
 and band code records with no test (`lowering/band_copies.spite`). After the split returns, the driver replays the
-table in chunk order (`_log_replay`), calling the real function, which takes the singleton's lock if anything else
+table in chunk order (`_log_replay$made`), calling the real function, which takes the singleton's lock if anything else
 needs it, and frees the logs. A chunk that makes no such call allocates nothing. Logs are blocks of 4096 bytes; the
 routines are written by `lowering/deferred_writing.spite`.
 
@@ -6199,7 +6199,7 @@ that again and runs its passes on its copy, and the band whose chunk ends at the
 runs. The proof records which classes and attributes the passes write through the item; when there are any, the
 driver first calls `<function>$band<n>$held_alone(start, end, ...)`, which walks every item, and everything
 reachable from it along attributes and list items that can lead to what is written, and asks that each object is
-held exactly once (`_item_held_once`, `_is_held_once`, one load each). Any object held twice runs the whole loop in
+held exactly once (`_item_held_once$made`, `_is_held_once$made`, one load each). Any object held twice runs the whole loop in
 order. Only what can lead to a write is walked: a pass that writes only its blocks never walks the instructions.
 Every class that walk would visit is read before any walk is built, so a loop whose walk would have to follow an
 attribute it cannot walk (a union or a function value) runs in order instead.
@@ -6235,7 +6235,7 @@ the walk writes, takes no `fallback`, and weighs enough for bands.
 **What the compiler writes** (`high_optimization_passes/banded_loops/passed_walks.spite`). The walk is written out
 as that loop, in the high representation only: the list and the function's receiver are read once into names of
 their own (`walk$list1`, `walk$receiver1`), as the call read them once, and each position reads its element
-(`_read_value`, or for a range `_value_at`, `from + position * step`, a function the compiler writes on `Range`)
+(`_read_value`, or for a range `_value_at$made`, `from + position * step`, a function the compiler writes on `Range`)
 and calls the function directly. A `map` makes its answer list first and fills it to the walk's count with the
 first element's answer, computed in order; each later position then writes its answer into its own slot
 (`set_at`), the only write outside the pass the proof allows besides the walked list's own slot. That loop is
@@ -6306,9 +6306,9 @@ rest.
 
 **What the compiler writes.** The driver (the `$bands` function of a walk, or the block that replaces a loop over
 positions) reserves eight bytes of its own frame, sets them to 0 and hands their address to the split (the
-intrinsic `_claim_room`, a `FrameRoom` and a `Store` in the lowering), with the chunk size: the positions left
+intrinsic `_claim_room$made`, a `FrameRoom` and a `Store` in the lowering), with the chunk size: the positions left
 divided by eight times the bands, and at least one. The split halves the bands as before, but each band, instead of
-running a slice, adds one to the claim count (`_claim_next`, a locked `xadd`, the `AtomicAdd` the counts use) and
+running a slice, adds one to the claim count (`_claim_next$made`, a locked `xadd`, the `AtomicAdd` the counts use) and
 runs the chunk it names, from the first position plus the chunk size times the count before the add, up to the next
 chunk or the end of the list, then claims again, and stops at the first claim past the end. Every position is run by
 exactly one band, since each claim answers a different count. The driver's frame lives until every band is joined,
@@ -6578,7 +6578,7 @@ func group() {
 
 A `clear()` of a list of lists followed by a counted loop (the counter a whole number, or declared just before the
 loop from a literal, counted by one up to a literal) whose body only makes a new empty list of the item class and
-appends it is one call, `List._renew_lists(wanted)` (`high_intermediary_representation/building/loops.spite`;
+appends it is one call, `List._renew_lists$made(wanted)` (`high_intermediary_representation/building/loops.spite`;
 the compiler writes the function itself in `building/held_once_forms.spite`, never the library, D1735): every item only this list holds is emptied in place and kept, its storage with
 it, in the slot the loop would have filled with a new list; an item held anywhere else is replaced by a new list,
 and the items past `wanted` are let go. The loop then appends nothing more than it would have, and its counter
@@ -6798,6 +6798,15 @@ product, quotient or square root of decimals, a sum, difference, product, `and`,
 whole numbers that cannot overflow, a comparison, or a conversion of a whole number or a decimal to a decimal; it reads
 and writes memory only at `counter * size` past a place the loop does not change, `size` being the width of what is
 read; and no value it computes is read after the loop, except the counter and the sums of the next section.
+
+A comparison or a picked value runs eight at a time only where both of its numbers fit in 32 bits. A `Long` that comes
+from outside the loop, or a constant past an `Integer`, takes 64 bits, so that loop runs four at a time. An outside
+number declared `Integer` (or anything narrower) always counts as 32 bits, a parameter and the answer of a call too: the
+low representation keeps what was declared, and a sum handed to an `Integer` parameter counts as an `Integer` there,
+since the check before the call stops one that passes it. A comparison written between two `Integer`s, and a pick that
+the loop only stores in 32 bits or less or compares as an `Integer`, need only the low 32 bits of an outside number. A
+`Long` counts as 32 bits where every value the program can give it is known to fit. A total declared `Long` is added in
+64 bits, so a loop that keeps one runs four at a time, whatever it adds.
 
 **What runs at run time, and why:** a few tests each time the loop is entered, before any vector instruction. The
 first takes the smallest of the bounds and halt tests, so the vector loop runs only passes that cannot halt, and goes
