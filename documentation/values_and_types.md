@@ -1659,8 +1659,8 @@ an attribute; a function member needs a function with as many parameters, each o
 type asked, or an attribute holding such a function that cannot be `null`, or a function one of the class's member
 templates makes. An attribute member is also met by a getter with no parameters answering the member's type
 (`func get_part(): Part` beside a private `_part` meets `part: Part`), the way a read of `part` on the class calls
-that getter, as long as nothing in the program writes the member through the `type`: a write through it is refused,
-naming the setter the class lacks. A function held in an attribute member, `on_ring: Function<Integer, Nothing>?`, is
+that getter. Where the program writes the member through the `type`, such a class needs a setter too
+(`func set_part(value: Part)`): without one the write is refused, naming the setter the class lacks. A function held in an attribute member, `on_ring: Function<Integer, Nothing>?`, is
 called through the `type` as through the class, `listener.on_ring(3)` after `fallback listener.on_ring`. A parameter is matched exactly because a caller through the `type` may hand it anything the member
 takes: a `greet(friend: Cat)` does not meet `greet: Function<Named, String>` though `Cat` fits `Named`, since
 a `Dog` may be handed to it, and a `scaled(factor: Integer?)` does not meet `Function<Integer, Integer>`

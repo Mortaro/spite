@@ -4,6 +4,7 @@ var program = Model.ProgramModel()
 var shape_member_counts = List<Integer>()
 var assigned_member_counts = List<Integer>()
 var shape_readings = List<Dictionary<String, Model.FunctionModel>>()
+var shape_writings = List<Dictionary<String, Model.FunctionModel>>()
 var filled_shape_keys = List<String>()
 var filler_counts = List<Integer>()
 var function_counts = List<Integer>()
@@ -38,6 +39,8 @@ func remember_the_members_of(key: String) {
     assigned_member_counts.append(assigned)
     var readings = shape.readings.deep_copy()
     shape_readings.append(readings)
+    var writings = shape.writings.deep_copy()
+    shape_writings.append(writings)
 }
 
 func remember_the_fillers_of(key: String) {
@@ -82,32 +85,38 @@ func put_back_the_members() {
         var kept = shape_member_counts[index]
         var assigned = assigned_member_counts[index]
         var readings = shape_readings[index]
+        var writings = shape_writings[index]
         crash shape
         crash readings.class == Dictionary<String, Model.FunctionModel>
+        crash writings.class == Dictionary<String, Model.FunctionModel>
         crash kept.class == Integer
         crash assigned.class == Integer
         shape.members.truncate(kept)
         shape.assigned_members.truncate(assigned)
-        put_back_the_readings(shape, readings)
+        put_back_the_shared(shape.readings, readings)
+        put_back_the_shared(shape.writings, writings)
         index = index + 1
     }
 }
 
 # ../../../documentation/architecture.md#a-read-through-a-union-or-a-type-asks-each-class
-func put_back_the_readings(shape: Model.ShapeModel, readings: Dictionary<String, Model.FunctionModel>) {
-    var names = shape.readings.keys
+func put_back_the_shared(
+    shared: Dictionary<String, Model.FunctionModel>,
+    remembered: Dictionary<String, Model.FunctionModel>,
+) {
+    var names = shared.keys
     var index = 0
     while index < names.count {
         var name = names[index]
-        var reading = shape.readings[name]
-        var kept = readings[name]
-        crash reading
+        var member = shared[name]
+        var kept = remembered[name]
+        crash member
         if kept {
-            reading.name = kept.name
-            reading.answers_for = kept.answers_for
-            reading.is_an_attribute = kept.is_an_attribute
+            member.name = kept.name
+            member.answers_for = kept.answers_for
+            member.is_an_attribute = kept.is_an_attribute
         } else {
-            shape.readings.remove_at(name)
+            shared.remove_at(name)
         }
         index = index + 1
     }

@@ -388,7 +388,20 @@ own name, for a pass or a message that names the attribute.
 
 The type a union's member is read as is chosen in `building/united_members.spite` and refused by the validator
 `union_member_type`. In a typed copy the value is the class's own (`read_as_declared` translates it where the declared
-member's enum is wanted). A write through a shape still stores directly.
+member's enum is wanted).
+
+### A write through a union or a type asks each class
+
+`one.lives = 2` through a union or a `type` is built as an `Assign.ThroughShape`, a store at each class's own offset.
+`building/writes_by_class.spite` (`WritesByClass.writing_of`) keeps one shared writing per member of the shape
+(`ShapeModel.writings`). The first class with a setter of its own, or one that stores the value in another form (an
+enum whose numbers differ, a number of another type, a `T?`), turns the writing into a function,
+`_set_<member>_held_as_<shape>(value)`, and every class gets one that calls its setter or assigns its attribute.
+Before the frame calls are started, and again when the building ends, `call_the_writes` replaces each such store
+with a call through the shape, so every pass meets an ordinary call. While every class stores the value plainly nothing
+is replaced and no function is made. The builder logs the call beside the store at once, so a proof after the write is
+judged by what the setters may change, even when the class with the setter fills the shape later. A write of
+`one.attributes[declaration].value` is the storage itself (`ThroughShape.asks_each_class` is false) and always stores.
 
 ### A call copies a function taking a union or a type
 

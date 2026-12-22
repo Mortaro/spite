@@ -4182,12 +4182,14 @@ everywhere, each for a reason:
   own type in that attribute (the member's type fits the attribute's, and an attribute that may hold nothing meets
   a member written with `?`), checked for the classes that already fit when the assignment is built and for each
   class that fits later. Reading alone keeps the wider rule of [a value fits a `type`](#a-value-fits-a-type): a `Cat`
-  attribute meets a `pet: Named` member until the program writes `pet` through the `type`.
+  attribute meets a `pet: Named` member until the program writes `pet` through the `type`. A class with a setter and no
+  such attribute is judged by what its setter takes.
 - **Missing**: nothing known.
 - **Falls back**: refused, "'CatKeeper' does not fit type 'Keeper': this program assigns 'pet' through the type,
   which can store a Zoo.Named there, but attribute 'pet' is a Cat".
 - **Lives in**: `fitting.spite` (`judge_the_assigned_members`), `validators/high_intermediary_representation/shape_fit`.
-- **Checked by**: conformance/type_member_written_wider, tests/type_member_written_where_the_attribute_holds_the_type.
+- **Checked by**: conformance/type_member_written_wider, tests/type_member_written_where_the_attribute_holds_the_type,
+  tests/a_write_through_a_type_runs_each_classs_setter.
 
 ### A function taking a union or a `type` is copied per argument type
 

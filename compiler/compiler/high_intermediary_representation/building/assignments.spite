@@ -113,19 +113,14 @@ func assign_a_name(
 # ../../../../documentation/functions_and_operators.md#settergetter-interception
 func own_setter_of(name: String, attribute: Model.AttributeModel?): Model.FunctionModel? {
     var templates = Templates(state.values.context, state.values)
-    var names = Model.AccessorNames()
-    var setter_name = names.setter_of(name)
-    var setter = state.context.current_class.setter_of(name)
     if not attribute {
-        return setter
+        return state.context.current_class.setter_of(name)
     }
     var own_storage = Validators.HighIntermediaryRepresentation.OwnStorage.Validator()
     var own_storage_answer = own_storage.check(state.context, name)
     state.context.tell(own_storage_answer)
     fallback not own_storage_answer.is_a_mistake
-    if not setter and not state.context.current_class.function_named(setter_name) {
-        setter = templates.member_template_of(state.context.current_class, setter_name)
-    }
+    var setter = templates.setter_answering(state.context.current_class, name)
     var accessors = Accessors()
     return accessors.setter_to_run(state.context, state.context.current_class, setter, attribute)
 }
@@ -148,6 +143,10 @@ func assign_a_member(
         assign_through_a_shape(statement, object, target.name)
         return
     }
+    if object.value_type.kind == 'union' {
+        assign_through_a_union(statement, object, target.name)
+        return
+    }
     var owner = state.values.present_class_of(object)
     state.values.judge_a_private_name(owner, target.name)
     var attribute = owner.attribute_named(target.name)
@@ -157,13 +156,9 @@ func assign_a_member(
     var build_write = Validators.HighIntermediaryRepresentation.BuildWrite.Validator()
     var build_write_answer = build_write.check(state.context, owner, attribute, target.name)
     state.context.tell(build_write_answer)
-    var names = Model.AccessorNames()
-    var setter_name = names.setter_of(target.name)
     var setter = owner.setter_of(target.name)
-    var declared = owner.function_named(setter_name)
-    var may_be_a_template = not setter and not declared
-    if may_be_a_template and attribute or may_be_a_template and is_outside {
-        setter = templates.member_template_of(owner, setter_name)
+    if attribute or is_outside {
+        setter = templates.setter_answering(owner, target.name)
     }
     var accessors = Accessors()
     setter = accessors.setter_to_run(state.context, owner, setter, attribute)
@@ -226,11 +221,48 @@ func assign_through_a_shape(
     fitting.note_a_member_assigned(shape, member)
     var wanted = fitting.type_the_member_holds(member)
     crash wanted
+    write_to_each_class(statement, object, shape, name, wanted)
+}
+
+# ../../../../documentation/functions_and_operators.md#settergetter-interception
+func assign_through_a_union(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    object: Compiler.Value,
+    name: String,
+) {
+    var members = UnitedMembers(state.context, state.values)
+    var wanted = members.type_written_through(object.value_type, name)
+    if not wanted {
+        state.values.go_on_past_a_mistake()
+        return
+    }
+    var shape = state.values.union_shape_of(object.value_type, name)
+    var shape_type = Model.Type('shape', shape.key)
+    state.values.judge_a_private_member_of_a_type(shape_type, name)
+    write_to_each_class(statement, object, shape, name, wanted)
+}
+
+# ../../../documentation/architecture.md#a-write-through-a-union-or-a-type-asks-each-class
+func write_to_each_class(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    object: Compiler.Value,
+    shape: Model.ShapeModel,
+    name: String,
+    wanted: Model.Type,
+) {
+    var fitting = Fitting(state.values.context, state.values)
+    var statements = Statements(state)
+    var writes_by_class = WritesByClass(state.context, state.values)
+    var writing = writes_by_class.writing_of(shape, name, wanted)
     var value = fitting.fitted_value_of(statement.value, wanted)
     var target = object
     if needs_the_value_first(statement, object) {
         value = held_value(statement, value)
         target = object_after_the_value(statement, object)
+    }
+    if target.value_type.kind == 'union' {
+        var as_shape = Model.Type('shape', shape.key)
+        target = HighIntermediaryRepresentation.Values.Conversion(as_shape, 'proven', target, "")
     }
     crash statement.target
     var printer = Printers.Spite.ExpressionPrinter(statement.target)
@@ -243,9 +275,14 @@ func assign_through_a_shape(
     state.context.scope.forget("this.{path}")
     forget_the_printed_path(path)
     var made = HighIntermediaryRepresentation.Statements.Assign.ThroughShape(target, shape, name, value, statement.line)
+    made.asks_each_class = true
     statements.add(made)
-    fallback was_narrowed
-    narrow_a_present_assignment(value, wanted, path)
+    if was_narrowed {
+        narrow_a_present_assignment(value, wanted, path)
+    }
+    var arguments = [value]
+    var asked = HighIntermediaryRepresentation.Values.ShapeCall(shape, writing, target, arguments)
+    state.context.log_a_call_as_it_is_built(asked)
 }
 
 # ../../../../documentation/functions_and_operators.md#the-storage-behind-the-accessors

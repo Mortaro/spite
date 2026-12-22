@@ -59,6 +59,7 @@ func build(): HighProgram {
             fill_the_reflection()
             add_the_reloader()
             if context.waiting.is_empty and context.unfilled.is_empty {
+                call_the_writes()
                 start_the_frame_calls()
             }
         }
@@ -70,6 +71,7 @@ func build(): HighProgram {
         }
     }
     context.follows_the_comparisons = false
+    call_the_writes()
     check_the_fingerprints()
     default_order.judge(program)
     var placeholders = Building.PlaceholderDefaults(context)
@@ -286,6 +288,7 @@ func build_the_needed(): List<HighFunction> {
         var has_more = not context.waiting.is_empty or defaults_built < context.made_classes.count
         keeps_going = has_more or not context.late_askers.is_empty
     }
+    call_the_writes()
     default_order.judge(program)
     add_the_synthetics()
     program.makes_work = context.makes_work
@@ -310,6 +313,15 @@ func add_the_reloader() {
     reloader_added = true
     var reloading = context.plan.reloading
     reloading.add_the_reloader(this)
+}
+
+# ../../documentation/architecture.md#a-write-through-a-union-or-a-type-asks-each-class
+func call_the_writes() {
+    var values = Building.Values(context)
+    var writes_by_class = Building.WritesByClass(context, values)
+    writes_by_class.call_the_writes(program.built_functions)
+    writes_by_class.call_the_writes(context.synthetic_functions)
+    writes_by_class.call_the_writes(context.fills)
 }
 
 func start_the_frame_calls() {
