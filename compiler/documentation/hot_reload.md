@@ -309,6 +309,15 @@ These builds [don't optimise](#a-development-build-runs-no-optimisation-pass), s
 the manifest keeps. A reload, a full one as well, leaves out every function with the same digest. What a function that still waits does is on
 [its own page](development_builds.md#waiting-functions-and-reloads).
 
+### A class a library made counts as made
+
+A line that a library answered may have made a class that the server's build doesn't know as made. After `var x = 5`, for example, the running program holds `x` in an
+object of its own class, made by that line. The next line that reads `x` makes it for the first time in the server's build. That would be a class that the program
+never made, and a full compile. So such a class counts as made when both are true (`QuickReload.makes_only_what_the_program_makes`):
+
+- the manifest of the running program lists the function that makes it, `_make_<class>`;
+- the server's build didn't leave out its functions as never made (`never_made_classes`), so no code of that build rests on it.
+
 ### The studies read only the rebuilt functions again
 
 What each call may write, and which functions wait, is kept from answer to answer. The server reads only the rebuilt functions into it again. For waiting,
@@ -330,6 +339,13 @@ present one.
 
 A function whose name starts with `_` can only be called from its own class. So a new one is read into the kept class, and the functions that call it are built. A
 removed or retyped one goes `full`.
+
+### A typed function is swapped in
+
+Only the lines of the session can call a function that you typed at the REPL. So a new one is taken like a private function, whatever its name: it is read into the
+kept session class and built when a line reaches it (`QuickReload.only_adds_functions`). Typing it again with another body is a changed body. The answer is `full` if you
+type it again with another signature, if a declaration disappears, or if the program asks for a list of functions that it
+[would have to be in](#a-reload-refreshes-what-reflection-answers).
 
 ### A drop kept local is asked again after a save
 
@@ -418,8 +434,8 @@ one is missing, the line is tried again at each check point.
 
 ### A compile server answers a typed line
 
-If the session is the one that the server knows, and the line keeps no `var`, adds no function and loads no file, only `typed_lines.spite` is read, and
-`run_line` is translated like a changed function. All other lines go `full`.
+If the session is the one that the server knows, and the line keeps no `var` and loads no file, only `typed_lines.spite` is read, and
+`run_line` is translated like a changed function, together with [a function you typed](#a-typed-function-is-swapped-in). All other lines go `full`.
 
 ### A typed line is checked on what it built
 

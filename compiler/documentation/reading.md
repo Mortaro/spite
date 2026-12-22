@@ -89,6 +89,7 @@ out instead of stopping the compile (`files_on_disk.spite`).
 | the library | `mapping/standard_library.spite` |
 | one file, all steps | `abstract_syntax_tree/abstract_syntax_tree.spite`, `symbols/symbol_table.spite` (`read_class`) |
 | the lexer and parser | `abstract_syntax_tree/lexer/`, `abstract_syntax_tree/parser/` |
+| the words of a text, counted to compare a fixed file with the file it was | `abstract_syntax_tree/words.spite` |
 | the shapes of the tree | `abstract_syntax_tree/shapes/` |
 | walking a tree | `abstract_syntax_tree/walk/` |
 | tags | `abstract_syntax_tree/markup/`, `symbols/desugaring.spite`, `symbols/live/` |

@@ -721,7 +721,8 @@ A function is asked with a `crash` first, since its lookup answers a `FunctionDe
 What reflection cannot reach stays a plain text in the same file, each with the reason beside it: the fields of a
 class that stores its values itself (`List`, `String`, `Dictionary` describe no attributes, mortaro/spite#1224), the
 members of a class internal to the library (`Spite.Fault`, `Spite.Asserts`, `Spite.Settings`, `Spite.CopyTable`, which
-no code outside the library may name), `Spite.Function`'s fields, and walk members, which a class does not list. A
+no code outside the library may name), a private member (`List`'s `_read_value`, `Buffer`'s `_is_foreign`), which
+reflection names only inside its own class, `Spite.Function`'s fields, and walk members, which a class does not list. A
 name every class may answer (`drop`, `equals`, `get_at`, `set_at`, `deep_copy`, `contains`) belongs to the language,
 not to one class, and is a constant of `Model.LanguageNames`. A member the compiler writes itself
 (`_deep_copy_in`, `_function_list`) is named where it is written. Each text of the table, an internal intrinsic of
@@ -1492,6 +1493,27 @@ Before the text is written, `check_it_keeps_the_code` compares it with what the 
 kind (equality, order, other), and as many different functions called. A condition and its opposite count as one kind, so
 turning a test around passes. A fix that removes code on purpose says so (`Diagnostics.Problem.removes_code`). This catches a lost test, but
 not one whose values were exchanged, so each new fix still needs its own tests.
+
+### Every fix says which words it changes
+
+A fix must not lose a word of the program by mistake. So before a fixed file is saved, `check_the_words` (in `fixes.spite`) counts how often each word stands in the
+text that was read and in the text about to be written. A word is a name, a number, a symbol or a piece of text between holes. The closing name of a tag isn't counted.
+Every fix says which code it replaced and which code it wrote (`Diagnostics.Rewriting`), and of these only the words that differ count. The rule `KeptWords` refuses every
+other difference.
+
+**A fix that says nothing may change no word.** So a new fix that forgets to say what it does is refused the first time it runs. How it says it depends on how it changes the code:
+
+| The fix | Says it |
+|---|---|
+| replaces an expression with `Replacements.add` | by itself |
+| changes a statement with `replaced_later`, `removed_later`, `cut_later` or `removed_with_the_last_fix` | by itself (`LaterChange`) |
+| renames with `Renaming` | by itself |
+| changes a node or a token in place | on its problem, before `found_later` takes it: `problem.rewrites(before, after)`, `problem.removes(before)` or `problem.adds(after)`, with the code as it is written (`Printers.Spite.WrittenCode` prints a node) |
+| changes files that its problem isn't told in | adds to `later_rewritings` |
+
+Two settings are for tests. `SPITE_BREAK_THE_WORDS` names a file whose text takes the place of the printed one, like a fix that loses a word. `SPITE_REPORT_THE_WORDS` names a
+file to which each such mistake is added while the compile goes on, to try the check on many programs. What the author of a program sees is in
+[style.md](../../documentation/style.md#a-fix-changes-only-the-words-it-says).
 
 ### One compiler runs the restarts
 

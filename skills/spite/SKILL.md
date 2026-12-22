@@ -9,7 +9,8 @@ Spite is a small language with one way to do each thing. The compiler is also it
 never warns, and every error names the fix. So the fastest way to write correct Spite is to write the plain
 version, compile, and do exactly what the compiler says. Where a mistake has exactly one fix, the compiler makes it
 in your file and prints a `fixed:` line. Fixes never undo each other: one that meets a piece another fix rewrote
-waits, and the file is fixed again in the same compile, so a fixed file means what you wrote.
+waits, and the file is fixed again in the same compile, so a fixed file means what you wrote. A fix that would change more words
+than it says is not written at all, and told as `compiler fault: this fix would also ...`: change that line yourself.
 
 The whole language, every rule the compiler enforces and the habits from other languages it rejects, is in
 [reference.md](reference.md) beside this file. Read it before writing more than a few lines of Spite: each habit

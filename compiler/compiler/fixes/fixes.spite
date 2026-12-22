@@ -15,6 +15,8 @@ var replacements = Printers.Spite.Replacements()
 var most_restarts = 8
 var most_fix_passes = 8
 var edit_name = "SPITE_EDIT_BEFORE_WRITING"
+var break_words_name = "SPITE_BREAK_THE_WORDS"
+var report_words_name = "SPITE_REPORT_THE_WORDS"
 var read_texts = Dictionary<String, String>()
 var left_paths = List<String>()
 var reads_a_left_file_again = true
@@ -23,6 +25,8 @@ var trees_as_written = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>(
 var built_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var kept_as_written = List<Compiler.Declaration>()
 var later_problems = List<Diagnostics.Problem>()
+var later_rewritings = List<Diagnostics.Rewriting>()
+var later_path = ""
 var later_changes = List<LaterChange>()
 var later_renamings = List<Renaming>()
 var later_moves = List<Move>()
@@ -32,6 +36,7 @@ var resting_changes = List<Integer>()
 var resting_problems = List<Integer>()
 var resting_renamings = List<Integer>()
 var resting_replacements = List<Integer>()
+var resting_rewritings = List<Integer>()
 var unmade_problems = Dictionary<Diagnostics.Problem, Boolean>()
 var goes_on = false
 var restart_cause = ""
@@ -94,11 +99,21 @@ func rewritten(
     if not holds_every_comment(tree) {
         return written
     }
-    var text = text_to_save(tree)
-    if text == written {
+    replacements.start_a_file()
+    var printed = text_to_save(tree)
+    var rewritings = replacements.met_in_the_file(path)
+    replacements.end_the_files()
+    if printed == written {
         return written
     }
-    var is_written = write(path, tree, text, reading, problems)
+    var text = changed_by_the_test(printed, problems)
+    var index = 0
+    while index < problems.count {
+        var problem = problems[index]
+        problem.rewritings.each(rewritings.append)
+        index = index + 1
+    }
+    var is_written = write(path, written, tree, text, reading, problems, rewritings)
     if not is_written {
         return written
     }
@@ -443,8 +458,15 @@ func waits_to_write(path: String): Boolean {
 func found_later(tree: AbstractSyntaxTree.Shapes.SourceFile, problem: Diagnostics.Problem) {
     problem.function_name = generated.named_at(problem.file_path, problem.function_name)
     later_trees[tree.path] = tree
+    later_path = tree.path
+    says_its_rewritings(problem)
     fallback not holds_the_same(problem)
     later_problems.append(problem)
+}
+
+# ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func says_its_rewritings(problem: Diagnostics.Problem) {
+    problem.rewritings.each(later_rewritings.append)
 }
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -484,6 +506,7 @@ func replaced_later(
     var changed = written_block_of(tree, block, line)
     var change = LaterChange(changed, line, written, moved, false)
     change.problem = problem
+    change.path = tree.path
     later_changes.append(change)
     found_later(tree, problem)
 }
@@ -500,6 +523,7 @@ func cut_later(
     var changed = written_block_of(tree, block, line)
     var change = LaterChange(changed, line, written, none_moved, true)
     change.problem = problem
+    change.path = tree.path
     later_changes.append(change)
     found_later(tree, problem)
 }
@@ -509,6 +533,7 @@ func removed_with_the_last_fix(block: List<Compiler.WrittenStatement>, line: Int
     var nothing = List<Compiler.WrittenStatement>()
     var none_moved = List<Compiler.WrittenStatement>()
     var change = LaterChange(block, line, nothing, none_moved, false)
+    change.path = later_path
     later_changes.append(change)
 }
 
@@ -558,6 +583,7 @@ func rests_on_a_narrowing(
     problems_before: Integer,
     renamings_before: Integer,
     replacements_before: Integer,
+    rewritings_before: Integer,
 ) {
     var change_index = changes_before
     while change_index < later_changes.count {
@@ -578,6 +604,11 @@ func rests_on_a_narrowing(
     while replacement_index < replacements.written.count {
         resting_replacements.append(replacement_index)
         replacement_index = replacement_index + 1
+    }
+    var rewriting_index = rewritings_before
+    while rewriting_index < later_rewritings.count {
+        resting_rewritings.append(rewriting_index)
+        rewriting_index = rewriting_index + 1
     }
 }
 
@@ -603,6 +634,11 @@ func a_narrowing_was_taken_back() {
         crash replacement_index.class == Integer
         replacements.remove_at(replacement_index)
     }
+    while not resting_rewritings.is_empty {
+        var rewriting_index = resting_rewritings.remove_last()
+        crash rewriting_index.class == Integer
+        later_rewritings.remove_at(rewriting_index)
+    }
 }
 
 # ../../../documentation/repl.md#what-a-reload-can-change
@@ -627,6 +663,8 @@ func wrote_what_was_found(): Boolean {
     var problems = made_problems(found)
     fallback not problems.is_empty
     remove_what_only_they_read(problems)
+    var said = later_rewritings
+    later_rewritings = List<Diagnostics.Rewriting>()
     var trees = later_trees.values
     var texts = List<String>()
     var paths = List<String>()
@@ -635,16 +673,28 @@ func wrote_what_was_found(): Boolean {
     while index < trees.count {
         var tree = trees[index]
         var printed = printed_tree(tree)
-        var text = text_to_save(printed)
+        replacements.start_a_file()
+        var written = text_to_save(printed)
+        var text = changed_by_the_test(written, problems)
+        var rewritings = replacements.met_in_the_file(tree.path)
+        said.each(rewritings.append)
         var reading = Compiler.AbstractSyntaxTree(tree.path, tree.namespace, text)
         var reread = reading.run()
         if not reads_back(tree.path, printed, text, reread) {
+            every_one_reads_back = false
+        }
+        var before = words_as_read(tree.path)
+        var after = words_read_by(reading, text)
+        var words_answer = check_the_words(tree.path, before, after, problems, rewritings)
+        words_answer.tell()
+        if words_answer.is_a_mistake {
             every_one_reads_back = false
         }
         texts.append(text)
         paths.append(tree.path)
         index = index + 1
     }
+    replacements.end_the_files()
     fallback every_one_reads_back
     if later_moves.is_empty {
         var unchanging = Validators.CommandLine.FixThatChangesNothing.Validator()
@@ -685,6 +735,7 @@ func remove_what_only_they_read(problems: List<Diagnostics.Problem>) {
             var printed = printed_tree(tree)
             var removed = locals.fixed_after_a_fix(printed, fixed_there.class_name)
             removed.each(problems.append)
+            removed.each(says_its_rewritings)
         }
         index = index + 1
     }
@@ -779,6 +830,7 @@ func leave_out_the_running_files() {
     fallback later_problems.is_empty
     later_changes = List<LaterChange>()
     later_renamings = List<Renaming>()
+    later_rewritings = List<Diagnostics.Rewriting>()
     later_moves = List<Move>()
     later_followers = Dictionary<String, Boolean>()
 }
@@ -821,6 +873,10 @@ func remove_the_statements() {
         var change = later_changes[index]
         crash change
         change.run()
+        if change.was_made {
+            var rewriting = Diagnostics.Rewriting(change.path, change.removed_text, change.placed_text)
+            later_rewritings.append(rewriting)
+        }
         if change.problem and not change.was_made {
             unmade_problems[change.problem] = true
         }
@@ -849,6 +905,9 @@ func rename_every_use() {
     while index < later_renamings.count {
         var renaming = later_renamings[index]
         renaming.run()
+        crash renaming.function
+        var rewriting = renaming.rewriting(renaming.function.path)
+        later_rewritings.append(rewriting)
         var later_index = index + 1
         while later_index < later_renamings.count {
             var later = later_renamings[later_index]
@@ -877,19 +936,79 @@ func holds_every_comment(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
 # ../../documentation/cache.md#the-file-entry
 func write(
     path: String,
+    written: String,
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     text: String,
     reading: Compiler.AbstractSyntaxTree,
     problems: List<Diagnostics.Problem>,
+    rewritings: List<Diagnostics.Rewriting>,
 ): Boolean {
     var again = reading.again(text)
     var raised = gathering.raised
     var reread = again.run()
     var is_clean = gathering.raised == raised and again.token_fixes.is_empty
     fallback reads_back(path, tree, text, reread)
+    var before = words_read_by(reading, written)
+    var after = words_read_by(again, text)
+    var words_answer = check_the_words(path, before, after, problems, rewritings)
+    words_answer.tell()
+    fallback not words_answer.is_a_mistake
     fallback keeps_the_code(path, tree, reread, problems)
     read_backs[path] = ReadBack(again, reread, is_clean)
     save(path, text)
+    return true
+}
+
+# ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func check_the_words(
+    path: String,
+    before: AbstractSyntaxTree.Words,
+    after: AbstractSyntaxTree.Words,
+    problems: List<Diagnostics.Problem>,
+    rewritings: List<Diagnostics.Rewriting>,
+): Validators.Answer {
+    var keeping = Validators.AbstractSyntaxTree.KeptWords.Validator()
+    var answer = keeping.check(path, before, after, problems, rewritings)
+    if answer.is_a_mistake and is_only_reported(answer) {
+        return Validators.Answer()
+    }
+    return answer
+}
+
+# ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func words_read_by(reading: Compiler.AbstractSyntaxTree, text: String): AbstractSyntaxTree.Words {
+    var words = AbstractSyntaxTree.Words()
+    var are_the_texts_tokens = reading.token_fixes.is_empty and reading.text == text
+    if are_the_texts_tokens and not reading.tokens.is_empty {
+        words.read_the_tokens(reading.tokens)
+    } else {
+        words.read_a_file(text)
+    }
+    return words
+}
+
+# ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func words_as_read(path: String): AbstractSyntaxTree.Words {
+    var words = AbstractSyntaxTree.Words()
+    var text = read_texts[path]
+    if text.class == String {
+        words.read_a_file(text)
+    }
+    return words
+}
+
+func is_only_reported(answer: Validators.Answer): Boolean {
+    var report_path = program.environment(report_words_name)
+    fallback report_path.class == String
+    var file_path: Path? = report_path
+    crash file_path
+    var report = File(file_path)
+    var index = 0
+    while index < answer.mistakes.count {
+        var fault = answer.mistakes[index]
+        crash report.append_string("{fault.file_path}:{fault.line}: {fault.text}\n")
+        index = index + 1
+    }
     return true
 }
 
@@ -1007,6 +1126,23 @@ func unchanged_file_answer(path: String, current: String?): Validators.Answer {
         return unchanged.check(path, read_texts[path], current)
     }
     return unchanged.check_before_the_next_reload(path, read_texts[path], current)
+}
+
+# ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func changed_by_the_test(text: String, problems: List<Diagnostics.Problem>): String {
+    if problems.is_empty {
+        return text
+    }
+    var broken_path = program.environment(break_words_name)
+    if broken_path.class != String {
+        return text
+    }
+    var source_path: Path? = broken_path
+    crash source_path
+    var source = File(source_path)
+    var broken = source.read_as_string()
+    crash broken.class == String
+    return broken
 }
 
 # ../../../documentation/compiler.md#formatting

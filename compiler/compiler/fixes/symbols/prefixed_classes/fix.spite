@@ -33,6 +33,8 @@ func fix_a_word(index: Integer) {
         var walk = table.walks[walk_index]
         if paths.rewrite(walk) {
             writer.later_trees[walk.file.path] = walk.file
+            var rewriting = paths.rewriting(walk.file.path)
+            writer.later_rewritings.append(rewriting)
         }
         walk_index = walk_index + 1
     }
@@ -76,7 +78,7 @@ func rename_the_moved(file: Mapping.ClassFile) {
     while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and not rest.is_empty {
-            rename_a_constructor(declaration, file.simple_name, rest)
+            rename_a_constructor(tree.path, declaration, file.simple_name, rest)
         }
         index = index + 1
     }
@@ -84,11 +86,14 @@ func rename_the_moved(file: Mapping.ClassFile) {
 }
 
 func rename_a_constructor(
+    path: String,
     function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     old: String,
     rest: String,
 ) {
     if function.name == old {
         function.name = rest
+        var rewriting = Diagnostics.Rewriting(path, old, rest)
+        writer.later_rewritings.append(rewriting)
     }
 }

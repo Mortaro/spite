@@ -159,6 +159,18 @@ fixes.
 Some mistakes look as if they had one fix and don't. An unused local whose value comes from a call stays an error, since removing the line would also
 remove the call. Renaming to a name that is already taken stays an error as well.
 
+### A fix changes only the words it says
+
+Before a corrected file is saved, the compiler counts its words, before and after. A fix says which words it takes away and which it writes, and if anything else is
+different, the compiler made a mistake. Then your file stays as it was, and you get an error at that line:
+
+```
+shelf.spite:12: error: compiler fault: this fix would also remove 'String', 'Integer' and add 'StringInteger', so it was not written; change the line yourself: Spite has no '+='; wrote 'count = count + 1'
+```
+
+Correct the line yourself, and the compile goes on. If several fixes changed the file, the error says how many and shows the one nearest to the word. Words that only changed
+their order, and a changed operator, aren't noticed.
+
 ### A saved file holds what its author wrote
 
 A fix changes the lines that its `fixed:` line names and nothing else. The compiler learns more about your program while it builds, such as the full type of
