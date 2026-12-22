@@ -194,7 +194,8 @@ singleton, calls it, or uses it only on one side of an `if`.
   ([classes_and_files.md](../../documentation/classes_and_files.md#defaults-are-given-in-the-order-their-reads-need)), so none
   reads an attribute before its default is written;
 - a singleton is written, called or passed on anywhere in the making, which is a change the rest of the program can
-  see; output, a foreign call, a wait, a loop, arithmetic and a check the constants do not decide are not quiet either;
+  see; output, a foreign call, a wait, a loop, arithmetic and a check the constants do not decide are not quiet either
+  (the [run below](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet) follows more of these);
 - the constructor returns first or names `this` before it assigns the attribute.
 
 **What a program can observe:** fewer allocations. A default left out is not made, so nothing it would have made
@@ -283,9 +284,32 @@ intrinsic that code meets by what the lowering makes of it, written once in
 the bit operations and wrapping arithmetic of whole numbers (unsigned ones compared unsigned), and a narrowing by the
 bounds the lowering checks. No class is named: `List.append` and `Dictionary.set_at` run their own code.
 
-**When it does not apply:** the run gives up, and the default is made as written, at anything it cannot follow: a
-condition it does not know, a write or a call on an object it did not make, a write into a text constant, a `crash` or
-a stop it reaches, a conversion or arithmetic that could stop the program, an intrinsic with no meaning written (a
+**A default that reads settings:** what a singleton holds while the program runs is not known, but reading it changes
+nothing, so a making may decide by it:
+
+```spite
+var settings = Settings()
+
+var is_quick = false
+var steps = 0
+
+func Plan() {
+    is_quick = settings.asks_again and settings.system != "linux"
+    if settings.port > 10 {
+        steps = 2
+    }
+}
+```
+
+At a condition the run does not know it follows every way the program could take, so `Plan()` is quiet whichever way
+that is, and a helper whose defaults make a `Context` that holds a `Plan` makes neither. A function called on a
+singleton, or on anything else the run did not make, is followed too: reading is quiet, and its first write gives the
+run up. A loop with a condition the run does not know is followed when it counts to its end: its condition compares a
+whole number with something the loop leaves alone, and every turn adds a constant to that number.
+
+**When it does not apply:** the run gives up, and the default is made as written, at anything it cannot follow: a loop
+that does not count to its end, a write on an object it did not make, a write into a text constant, a `crash` or
+a stop it may reach, a singleton first used on only some of the ways, a conversion or arithmetic that could stop the program, an intrinsic with no meaning written (a
 foreign call, the system, a wait, a function value's bits), a function value called, a class with a `drop()`, a
 singleton called or made with arguments, more than 100000 steps or 48 calls deep. A singleton the making
 uses first keeps that first use, as above. A `fallback` the run takes is followed (its quiet record of the
@@ -2459,17 +2483,19 @@ Windows charges every page of a writable section to the program's committed memo
 while a read-only page is the file's own page, shared by every process running the executable and read in only
 when touched. A program that never crashes never reads its crash words, so they cost it nothing.
 
-**When it applies:** every executable, unless it is built for hot reload, where a reload writes the place table's
-chain and the reloaded parts point into the data (`hot_reload.md`): it keeps one writable section, as before.
+**When it applies:** every executable. One built for hot reload keeps writable what a reload writes, the place table
+among it, and its constants and call table are read only
+([hot_reload.md](hot_reload.md#what-a-reload-never-writes-is-read-only)).
 
 **What a user can observe:** the executable has three sections instead of two, and the memory. The compiler's own
 image committed 265 MB of `.data` at load before; it is now (see `work/batch_mm2_extras/MEASURE.md` while it lands)
 the writable part alone. A write into a read-only label would stop the program with an access violation instead of
 changing a constant, so a mistake here is never silent.
 
-The layout is `generators/windows_x64/portable_executable.spite`; the labels nothing writes are the ones the lowering
-and the generator already mark constant (`LoweredProgram.constant_labels`, the labels the compile-time evaluation
-reads as read-only), with the two tables.
+The layout is `generators/windows_x64/portable_executable.spite` (and the Linux writer beside it); the call shape the
+plan chose names the labels nothing writes (`CallShape.read_only_labels`): the ones the lowering and the generator
+already mark constant (`LoweredProgram.constant_labels`, the labels the compile-time evaluation reads as read-only),
+with the two tables.
 
 ## Each text a crash report reads is written once
 
@@ -2489,9 +2515,9 @@ The crash report reads the same texts, so the report, the frames and their order
 (`spite_standard_library/common/spite/fault.spite`, `place_in` and `call_text`). Before, the compiler's own `.rdata`
 held 307 MB, of which 258 MB was text with only 11 MB distinct (mortaro/spite#758).
 
-**When it applies:** every executable that keeps a read-only section, that is every one not built for hot reload;
+**When it applies:** every executable not built for hot reload;
 the place and call tables are laid out this way in every build, a hot-reload one and its reload libraries included.
-A hot-reload build keeps every label at its own offset in its one writable section: sharing would be safe there too
+A hot-reload build keeps every label at its own offset: sharing would be safe there too
 (a reload copies the constants it reads into its own library), but a debug build stays a plain translation and spends
 no time comparing labels (`hot_reload.md`, mortaro/spite#727).
 
@@ -3066,6 +3092,41 @@ func sum_points(): Long {
 `point` is the position, and `point.down` and `point.across` are reads of two arrays.
 
 It is decided by the high pass `high_optimization_passes/inline_items`, which records each such list in the layout.
+
+## A question asked again is answered once
+
+A question that walks what its object holds from scratch, asked again and again with nothing changed in between,
+is walked once per key: the object remembers each answer beside its own state and answers from memory until the
+state changes.
+
+```spite
+func waits(key: String): Boolean {
+    var seen = List<String>()
+    return waits_through(key, seen)
+}
+```
+
+`waits_through` follows `callees` from `key` to any key in `waiting`; each new key of a build used to walk the
+graph again (mortaro/spite#963: a third of a check of the spec runner was the frame-start walk asking this per
+key).
+
+**When it applies:** to every question the proof
+[a question asked again reads only its own state](proofs.md#a-question-asked-again-reads-only-its-own-state) finds.
+
+**What runs instead:** the class holds a count of changes for each set of attributes a question reads
+(`_version1$asked`, a `Long`; questions reading the same attributes share it), and for each question a dictionary
+of answers by key with the count it was made at. Every write of one of those attributes, and every write of a list
+or dictionary held in one, adds one to the object's count; a write of anything else the object holds does not, so
+a function that keeps its work list in the same object still finds the answers it was given. The call becomes
+`waits_through$asked1(key, seen)`: when the count moved since the answers were made, they start empty again; a key
+already answered gives its answer; otherwise the walk runs, and its answer is kept only when the count did not move
+while it ran. A question that takes a `fallback` writes one ring line (`spite.answered` and the question) when it
+answers from memory, as a [skipped pass](#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed) does,
+so a later crash report says a walk was left out.
+
+**What a program can observe:** the time, its memory (each object keeps its answers until its state changes), and a
+crash report's ring of fallbacks, which shows `spite.answered` where the walk's own fallbacks were. Development
+builds walk every time; their answers are the same (D4530).
 
 ## A list used as a set keeps a hash index
 

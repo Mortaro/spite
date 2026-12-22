@@ -3,6 +3,7 @@
 
 var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
 var numbers = LowIntermediaryRepresentation.Numbers()
+var places = Places()
 
 var _largest_position: Long = 1073741823
 
@@ -43,6 +44,7 @@ func answer(
         return number_of(size)
     }
     if name == "_resize_the_shared_room" {
+        fallback receiver.object
         return number_of(0)
     }
     if name == "_read_value" {
@@ -123,9 +125,12 @@ func read_at(
     receiver: Value,
     arguments: List<Value>,
 ): Value? {
+    places.note_a_read("$storage")
     var storage = storage_of(receiver)
     var at = position_of(arguments)
-    fallback storage and at.class == Integer
+    if not storage or at.class != Integer {
+        return nothing()
+    }
     var size = numbers.size_of_width(loaded.width)
     var little = storage.little_bytes(at, size)
     if little.class != Long {
@@ -156,8 +161,9 @@ func written_at(
         var little = numbers.stored(stored.width, stored.is_swapped, value.number)
         held = number_of(little)
     }
+    crash receiver.object
     var cell = Cell(held, size, size)
-    storage.write(at, cell)
+    places.write_a_cell(receiver.object, storage, at, cell)
     return nothing()
 }
 
@@ -165,7 +171,8 @@ func resized(receiver: Value, arguments: List<Value>): Value? {
     var storage = storage_of(receiver)
     var room = position_of(arguments)
     fallback storage and room.class == Integer and is_writable(receiver)
-    storage.resized(room)
+    crash receiver.object
+    places.resize(receiver.object, storage, room)
     return nothing()
 }
 
@@ -177,9 +184,12 @@ func items_of(receiver: Value): Value? {
 }
 
 func item_read(element: Model.Type, receiver: Value, arguments: List<Value>): Value? {
+    places.note_a_read("$storage")
     var buffer = items_of(receiver)
     var index = position_of(arguments)
-    fallback buffer and index.class == Integer
+    if not buffer or index.class != Integer {
+        return nothing()
+    }
     var storage = storage_of(buffer)
     fallback storage
     var size = meanings.item_size_of(element)
@@ -202,8 +212,9 @@ func item_written(element: Model.Type, receiver: Value, arguments: List<Value>):
     if element.kind == 'scalar' and not element.is_nullable {
         number_size = size
     }
+    crash buffer.object
     var cell = Cell(value, size, number_size)
-    storage.write(index * size, cell)
+    places.write_a_cell(buffer.object, storage, index * size, cell)
     return nothing()
 }
 
@@ -218,7 +229,8 @@ func item_forgotten(element: Model.Type, receiver: Value, arguments: List<Value>
     fallback storage
     var size = meanings.item_size_of(element)
     var gone = Value('null')
+    crash buffer.object
     var cell = Cell(gone, size, 0)
-    storage.write(index * size, cell)
+    places.write_a_cell(buffer.object, storage, index * size, cell)
     return nothing()
 }

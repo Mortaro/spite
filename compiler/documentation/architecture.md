@@ -234,7 +234,10 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([optimizations.md](optimizations.md#a-text-literal-is-made-once-in-the-programs-data)); an interpolation only
    compared becomes a call of a comparison it writes on `String` that matches the pieces in place
    ([optimizations.md](optimizations.md#an-interpolation-only-compared-is-compared-in-place)).
-   After it, the proof `set_lists`, registered through `HighOptimizationPasses.Proving`, marks each `contains`,
+   Then `asked_again` keeps the answers of a question that walks only its object's own state, by key, until that state
+   changes ([optimizations.md](optimizations.md#a-question-asked-again-is-answered-once)); it goes before the lists
+   are read for their shape, so the walk it leaves for a new key still gets its set.
+   Then the proof `set_lists`, registered through `HighOptimizationPasses.Proving`, marks each `contains`,
    `index_of` and `append` of a list used only as a set, and each loop searching one (`Call.is_on_a_set`,
    `While.searches_a_set`), and the pass `indexed_lists` calls the functions it writes for them (`contains$set`,
    `index_of$set`, `append$set`), which keep a hash index in the list.
@@ -884,11 +887,11 @@ Two things a build that swaps code writes differently are implementations of one
 `value_allocation()`, D4531, mortaro/spite#863); no emitter, executable writer or allocator asks the mode:
 
 - **`CallShape`**: how a function starts and how a call of a shared routine is noted. `x64/direct/` starts a function
-  aligned to 16 bytes, notes nothing and keeps the constants in a read-only section. `x64/slotted/` aligns each
+  aligned to 16 bytes, notes nothing and keeps the constants and both tables read only. `x64/slotted/` aligns each
   function to 32 bytes and starts it with `jmp [slot]`, a slot of eight bytes of data it names `slot.<key>`, and
   keeps the slots and body offsets the executable fills and a reload library writes
   ([hot_reload.md](hot_reload.md#the-parts)); it notes each call of a routine so a reload can find it, and keeps
-  every label writable. A target writes a reload host when the shape wrote slots.
+  writable [what a reload may write](hot_reload.md#what-a-reload-never-writes-is-read-only). A target writes a reload host when the shape wrote slots.
 - **`ValueAllocation`**: `x64/allocation/registers.spite` allocates registers (`Allocation.allocate`);
   `x64/allocation/own_slots.spite` gives each value its own frame slot and stops there
   (`Allocation.give_each_value_its_slot`, [hot_reload.md](hot_reload.md#a-development-build-keeps-each-value-in-its-own-frame-slot)),

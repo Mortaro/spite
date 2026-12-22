@@ -689,7 +689,7 @@ The executable keeps what the running program never writes (the place and call t
 words of every crash and stop, decimal constants, the unwind tables) in a read-only section. Windows charges a
 writable section to the program's memory in full when it starts; a read-only one is read from the file only when
 touched and shared by every copy of the program running, so a program that never crashes never pays for its crash
-words. A hot-reload build keeps one writable section, since a reload writes into it.
+words. A hot-reload build does the same, and keeps writable only what a reload may write.
 
 ### Each text a crash report reads is written once
 

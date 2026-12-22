@@ -1,0 +1,51 @@
+var callees = Dictionary<String, List<String>>()
+var waiting = List<String>()
+var pending = List<String>()
+var studied_count = 0
+
+func connect(from: String, to: String) {
+    var listed = callees[from]
+    if listed.class != List<String> {
+        listed = List<String>()
+        callees[from] = listed
+    }
+    crash listed.class == List<String>
+    listed.append(to)
+}
+
+func mark_waiting(key: String) {
+    waiting.append(key)
+}
+
+func waits(key: String): Boolean {
+    study(key)
+    var seen = List<String>()
+    return reaches(key, seen)
+}
+
+func study(key: String) {
+    pending.append(key)
+    while not pending.is_empty {
+        crash pending.remove_last().class == String
+        studied_count = studied_count + 1
+    }
+}
+
+func reaches(key: String, seen: List<String>): Boolean {
+    if waiting.contains(key) {
+        return true
+    }
+    fallback not seen.contains(key)
+    seen.append(key)
+    var called = callees[key]
+    fallback called.class == List<String>
+    var index = 0
+    while index < called.count {
+        var callee = called[index]
+        if reaches(callee, seen) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

@@ -1,0 +1,64 @@
+var callees = Dictionary<String, List<String>>()
+var waiting = ["sleep"]
+var first_answer = waits("sleep")
+
+func connect(from: String, to: String) {
+    var listed = callees[from]
+    if listed.class != List<String> {
+        listed = List<String>()
+        callees[from] = listed
+    }
+    crash listed.class == List<String>
+    listed.append(to)
+}
+
+func wait_on(key: String) {
+    waiting.append(key)
+}
+
+func wait_on_what_is_asked(key: String) {
+    waiting.append("{key}{ending_of(key)}")
+}
+
+func ending_of(key: String): String {
+    var answer = waits(key)
+    if answer {
+        return " again"
+    }
+    return ""
+}
+
+func described(key: String): String {
+    var answer = waits(key)
+    return "{answer}"
+}
+
+func last_waiting_beside(key: String): String {
+    var last = waiting.remove_last()
+    crash last.class == String
+    return "{last} beside {described(key)}"
+}
+
+func waits(key: String): Boolean {
+    var seen = List<String>()
+    return reaches(key, seen)
+}
+
+func reaches(key: String, seen: List<String>): Boolean {
+    if waiting.contains(key) {
+        return true
+    }
+    fallback not seen.contains(key)
+    seen.append(key)
+    var called = callees[key]
+    fallback called.class == List<String>
+    var index = 0
+    while index < called.count {
+        var callee = called[index]
+        if reaches(callee, seen) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

@@ -1,0 +1,44 @@
+var console = Console()
+var program = Program()
+
+var graph = Graph()
+
+var _name_count = 3000
+var _names_added_later = 10
+
+func AQuestionAskedAgainBesideBands() {
+    graph.add_names(_name_count)
+    var shared = graph.shared_starts()
+    console.print("shared starts:", shared)
+    graph.mark_waiting("sleep")
+    graph.connect("a", "b")
+    graph.connect("b", "sleep")
+    graph.connect("c", "d")
+    ask("a")
+    ask("a")
+    ask("c")
+    ask("c")
+    graph.connect("d", "a")
+    ask("c")
+    graph.add_names(_names_added_later)
+    var shared_again = graph.shared_starts()
+    console.print("shared starts:", shared_again)
+    ask("c")
+    ask("e")
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var functions_path: Path? = "{stem}.functions"
+    crash functions_path.class == Path
+    var text = File(functions_path).read_as_string()
+    crash text.class == String
+    var in_bands = text.contains("shared_starts$band")
+    var remembers = text.contains("$asked")
+    console.print("runs in bands", in_bands)
+    console.print("answers from memory", remembers)
+}
+
+func ask(key: String) {
+    var answer = graph.waits(key)
+    console.print(key, answer)
+}
