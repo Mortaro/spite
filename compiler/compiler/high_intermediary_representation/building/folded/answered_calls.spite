@@ -32,8 +32,7 @@ func inlined_answer(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression):
     fallback context.scope.internal_name_of(callee.name).class != String
     var function = context.current_class.function_named(callee.name)
     fallback function and function.declaration
-    var body = function.declaration.body
-    fallback body
+    fallback function.declaration.body
     var parameters = function.declaration.parameters
     fallback parameters.count == call.arguments.count
     fallback every_parameter_is_plain(parameters)
@@ -51,7 +50,7 @@ func inlined_answer(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression):
         var answer: Model.Type = function.answer
         answers_a_truth = context.is_a_truth_value(answer) and not answer.is_nullable
     }
-    return answered_from(body.statements, 0, passed, answers_a_truth)
+    return answered_from(function.declaration.body.statements, 0, passed, answers_a_truth)
 }
 
 # ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
@@ -62,8 +61,15 @@ func undecided_inside(written: Compiler.Expression?): String {
         AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return undecided_on_a_side(written)
         AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return undecided_inside(written.operand)
         AbstractSyntaxTree.Shapes.Expressions.CallExpression: return undecided_in_a_helper(written)
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return ""
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return ""
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return ""
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return ""
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return ""
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return ""
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return ""
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return ""
     }
-    return ""
 }
 
 func undecided_on_a_side(written: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): String {
@@ -134,8 +140,14 @@ func answered_from(
         AbstractSyntaxTree.Shapes.Statements.VariableStatement: return answered_past_a_local(statement, statements, next, passed, answers_a_truth)
         AbstractSyntaxTree.Shapes.Statements.FallbackStatement: return answered_past_a_fallback(statement, statements, next, passed, answers_a_truth)
         AbstractSyntaxTree.Shapes.Statements.IfStatement: return answered_past_an_if(statement, statements, next, passed, answers_a_truth)
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: return null
+        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: return null
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: return null
+        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: return null
+        AbstractSyntaxTree.Shapes.Statements.CrashStatement: return null
+        AbstractSyntaxTree.Shapes.Statements.LoadStatement: return null
+        AbstractSyntaxTree.Shapes.Statements.Block: return null
     }
-    return null
 }
 
 func answered_by_a_return(
@@ -186,9 +198,8 @@ func answered_past_an_if(
     answers_a_truth: Boolean,
 ): Compiler.Expression? {
     fallback answers_a_truth and not statement.else_branch
-    var then_branch = statement.then_branch
-    fallback then_branch and then_branch.statements.count == 1
-    var only = then_branch.statements[0]
+    fallback statement.then_branch and statement.then_branch.statements.count == 1
+    var only = statement.then_branch.statements[0]
     fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and not only.markup
     var answered = only.value
     fallback answered.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
