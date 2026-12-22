@@ -88,11 +88,11 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   A path through a getter narrows like an attribute while the getter only reads ([A getter narrows while it only reads](#a-getter-narrows-while-it-only-reads)).
 - **Lives in**: the narrowing itself is building, since it decides the type of every read:
   `high_intermediary_representation/building/statements.spite` (`read_facts`, `read_a_fact`, `narrowed_block_of`),
-  `scope.spite` (`narrow`), `reads.spite` (`narrowed`), `operators.spite` (`with_its_links`, whose linked condition each build of the statement takes back to what was written, `written_form`). The refusal of a value that may be null
+  `scope.spite` (`narrow`), `reads.spite` (`narrowed`), `operators.spite` (`with_its_links`, for the plain check and the class test alike, whose linked condition each build of the statement takes back to what was written, `written_form`). The refusal of a value that may be null
   where a value is needed is the proof `proofs/present_values`, which judges every `PresenceSite` the builder
   recorded (`values.spite`: `note_a_maybe_null`), a `Boolean?` condition among them: it proves what is present and
   hands the site to `validators/high_intermediary_representation/present_value`, which decides by its kind.
-- **Checked by**: tests/path_narrowing, tests/present_zero, tests/nullable_narrowing, tests/narrowed_path_kept,
+- **Checked by**: tests/path_narrowing, tests/a_class_test_proves_its_links, tests/present_zero, tests/nullable_narrowing, tests/narrowed_path_kept,
   tests/narrowed_read_local, tests/while_narrows, tests/nullable_switch_null_case; conformance/store_through_nullable,
   conformance/path_narrow_else, conformance/sibling_path_unnarrowed, conformance/maybe_boolean_conditions,
   conformance/null_comparison, conformance/call_path_after_if_does_not_narrow,
@@ -130,7 +130,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Falls back**: read again from the source when anything could differ: the facts were read into a state that
   already held some, the scope's innermost narrowings changed, or a path was rechecked since.
 - **Lives in**: `building/negated_reading.spite`, `statements.spite` (`read_the_negated_left`,
-  `remember_a_negated_reading`), `operators.spite` (`right_condition_of`).
+  `remember_a_negated_reading`), `operators.spite` (`right_condition_of`),
+  `fixes/after_building/type_test/fix.spite` (`narrow_by_the_left`, which walks the same chains before they are built).
 - **Checked by**: tests/a_function_of_more_than_32768_blocks_is_built (its time), tests/leaving_or_narrows,
   conformance/while_or_proves_nothing.
 
@@ -335,13 +336,20 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   line writes anything; a reload that goes on after a crash right after the swap goes on with code whose proofs
   never counted the new code at all.
 - **Buys**: a call that may reach a `crash` (on Linux, every `drop()` of a `DynamicLibrary`, through
-  `_close_library`) no longer undoes every proof of every list: `segments.first` holds across it.
+  `_close_library`) no longer undoes every proof of every list: `segments.first` holds across it. A pass of a loop
+  that may `crash` (`name.replace("x", "-")` does, on an empty first text) still only reads the singleton that holds
+  it, so the loop [runs in bands under that lock](#a-band-never-waits-for-a-lock-held-while-it-runs). The locks and
+  waits a report reaches still count there: a band never waits for one its starter holds, not even to report.
 - **Falls back**: the branch counts as any other when it is not the compiler's report: an `if` that holds no
   `crash` text, or one that does not end in a stop.
 - **Lives in**: `high_intermediary_representation/statements/if.spite` (`If.only_reports_a_crash`), asked by
   `assignments.spite` (`read_an_if`) and by `proofs/calls_that_never_end/call_walk.spite` (`walk_an_if`, while it
-  gathers who calls whom, for [A function that always calls itself is an error](#a-function-that-always-calls-itself-is-an-error)).
-- **Checked by**: tests/a_proof_holds_across_a_call_that_may_crash,
+  gathers who calls whom, for [A function that always calls itself is an error](#a-function-that-always-calls-itself-is-an-error)),
+  by `waits.spite` (`read_a_then_branch`, for what may write a singleton),
+  and by `proofs/fixpoint_loops/state_uses.spite` (`walk_branches`): a report that shows the loop's state reads it once,
+  on the way out, and a skipped pass changed none of it.
+- **Checked by**: tests/a_proof_holds_across_a_call_that_may_crash, tests/band_runs_under_the_lock_its_function_holds,
+  tests/fixpoint_worklists (`Checked`),
   conformance/a_crash_condition_that_empties_a_list_undoes_its_proof, conformance/functions_always_call_each_other.
 
 ### A drop whose objects stay where they are made runs only there
@@ -1026,8 +1034,13 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Buys**: an operation the ranges prove carries no overflow check.
 - **Missing**: loop locals other than counters; an 8-byte counter has a ceiling only from its own loop's bound.
   `absolute` bounds its answer by its receiver's range, and a counter only stepped down by constants under `>` or
-  `>=` keeps a floor and counts its passes like one stepped up (D1515).
+  `>=` keeps a floor and counts its passes like one stepped up (D1515). A call of any other function, a getter
+  too, has its type's range: the proof never reads the function's body.
 - **Falls back**: the check stays and is listed by `--optimization-report`.
+- **Names it asks for**: the library functions that bound their answer (`get_absolute`, `minimum`, `maximum`, `clamp`,
+  `bits_and`, `shifted_right`, `get_count`, `get_length`) are known by the name of their function, a getter's with its
+  `get_`. They stand in `Symbols.LibraryNames.relied_on`, and a library that declares no function or attribute of
+  exactly that name is refused, so a rename there never turns the proof off unseen (mortaro/spite#1231).
 - **Lives in**: the proof `proofs/ranges`, a speed proof run after the acceptance proofs, over every function built from
   the source; it records its fact on each operation (`proves_no_ranges`, the unchecked arithmetic) for the lowering.
   An operation is lowered once wherever the tree holds it, so one the proof visits again (a value two places share)
@@ -1037,7 +1050,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   can; the rule stands so that a builder sharing one later cannot fold it wrongly.
 - **Checked by**: tests/proven_ranges, tests/optimization_report, tests/counter_room, tests/down_counter_ranges,
   tests/leaving_or_proves_ranges, tests/named_bounds_prove_ranges, tests/long_comparisons_bound,
-  tests/clamping_if_keeps_its_bound, tests/shifted_right_bounds_a_narrowing, tests/nullable_read_keeps_its_bound;
+  tests/clamping_if_keeps_its_bound, tests/shifted_right_bounds_a_narrowing, tests/nullable_read_keeps_its_bound,
+  tests/library_functions_bound_their_answers;
   conformance/signed_shift_may_not_fit.
 
 ### A range proves a decimal fits
@@ -1589,7 +1603,9 @@ are walked, and only the program's own functions are told of. It runs in every b
   whole number and `["Name"]` of a constant list of classes, which are the item (`first()`, `last()` and a name
   a constant `T?` holding it, proven present, so a `crash` on a local holding one is removed as proven, as after
   `Phase.values.find_by_name('update')`), or run time when there is none; `starts_with`, `ends_with`,
-  `contains`, `split` and `length()` of a constant text; and `==`, `!=`, the orders, `and`, `or` and `not` over them.
+  `contains`, `split` and `length()` of a constant text; `+`, `-` and `*` of a count with another known whole number while
+  the answer fits an `Integer` (`known_arithmetic`; one that does not fit stays at run time, where it halts as any
+  arithmetic that does not fit); and `==`, `!=`, the orders, `and`, `or` and `not` over them.
   Each answers what the object made at run time would answer, from the same names (`DescribedNames`, `FolderMap.nested_classes_of`).
 - **Walks**: `each` over a constant list of classes with a walker of the class is one call per item, of a copy
   of the walker that knows it: the copy binds the class as `Theme.nested_classes.each(...)` does (`walked_class_keys`),
@@ -1607,7 +1623,8 @@ are walked, and only the program's own functions are told of. It runs in every b
   a `crash` under it is not decided.
 - **Lives in**: `building/folded/constants.spite`, `building/folded/known_copies.spite`, asked first by `Values.value_of`.
 - **Checked by**: tests/reflection_names_fold, tests/attribute_list_folds, tests/reflection_list_first_folds, tests/reflection_list_last_folds,
-  tests/reflection_list_index_folds, tests/reflection_list_name_folds, tests/namespace_walk_decided, tests/known_list_walk, tests/class_name_is_short; conformance/reflection_name_crash, conformance/known_list_walk_crash, conformance/walk_name_crash,
+  tests/reflection_list_index_folds, tests/reflection_list_name_folds, tests/namespace_walk_decided, tests/known_list_walk, tests/class_name_is_short; conformance/reflection_name_crash, conformance/known_list_walk_crash, conformance/known_count_sum_crash, tests/known_count_product_that_does_not_fit_halts,
+  conformance/walk_name_crash,
   tests/registry_finds_components, tests/namespace_argument_folds,
   conformance/reflection_count_crash, conformance/reflection_names_contains_crash, conformance/namespace_walk_crash,
   conformance/namespace_walk_helper_crash.
@@ -2417,6 +2434,9 @@ object's fill gives.
   Each monomorphised copy waits on its own: only copies that ask wait.
 - When the building is quiet, the waiting functions are built once on a checkpoint, with every mistake held, only to
   find what they ask about (`find_the_late_questions`); everything is put back and the asked functions are built.
+  A mistake held there (a branch that calls what the class lacks) never judges the recorded sites: that would prove
+  what is present from half a program, and every function built later would be without its proofs
+  (mortaro/spite#1216, tests/what_a_late_branch_builds_is_proven_too).
 - At the next quiet point the answers come from the bodies built so far (`decide_the_late_answers`, the same study the
   compile-time facts proof makes), and the waiting functions are built with each such `if` decided. A function that
   asks about another waiting function waits for it.
@@ -3025,7 +3045,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   stored into the pass's own entry found missing by an `if` of the pass function itself, with no `return` before
   it, is made on the item's first pass, which the drain runs (2): in the loop the entry is always there, and the
   loop's first round runs every pass after the drain. The flag is
-  set only there and never read by a pass, and no pass hands the loop's state to anything else.
+  set only there and never read by a pass, and no pass hands the loop's state to anything else, but for the report of
+  a failed `crash` ([A crash's report changes no proof](#a-crashs-report-changes-no-proof)).
 - **Falls back**: the loop runs every pass. **Lives in**: `proofs/fixpoint_loops/state_uses.spite`,
   `own_entries.spite`.
   **Checked by**: tests/fixpoint_loops_reported.
@@ -3553,12 +3574,14 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   can let the object go. A loop between them is crossed only when the loop names the local just to write it
   (`tally.count = round`, `first = round` for a local read from a list item); any other mention in the loop may be
   its next pass reading the write.
-- **Falls back**: not refused for a library class's answer or a loop that reads the local.
+- **Falls back**: not refused for a library class's answer, a loop that reads the local, a class with a `drop()`, or an
+  attribute whose class writes its own setter (the setter the compiler writes for every attribute does not count).
 - **Lives in**: the proof `proofs/lost_writes`, judging every assignment the builder recorded (a `StatementSite`),
   and `validators/high_intermediary_representation/lost_write`, handed whether anything lets the object go.
 - **Checked by**: conformance/lost_writes, conformance/lost_write_in_a_branch, conformance/lost_write_in_a_loop,
   conformance/lost_item_in_a_loop, conformance/lost_write_answered_elsewhere, conformance/lost_write_after_a_new_object,
-  conformance/lost_write_made_by_a_function, conformance/memory_replaced_depth_5 (an item answered through five calls);
+  conformance/lost_write_made_by_a_function, conformance/lost_writes_copy_kept, conformance/lost_writes_made_object,
+  conformance/attribute_list_in_a_local, conformance/memory_replaced_depth_5 (an item answered through five calls);
   tests/lost_writes_read_later keeps writes that are read.
 
 ### A name read from a list, assigned and never read, is an error
@@ -3612,8 +3635,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`) in a build that
   checks every function (`--validate-unreached`); in any other build it is not built, so it counts from the syntax tree as below. Code the
   builder does not build still counts from the syntax tree: a bare name as its own class's attribute, and `x.name`
-  by name for every class, while a call `x.name()` counts only for an attribute holding a function, so an
-  uncalled `list.count()` cannot hide a program's unread `count`; that is a function the unreached check skips (a generic class's, one taking a
+  by name for every class, unless `x`'s class is written where it is declared (a parameter's or local's type, a
+  local made by a constructor or a list literal, an attribute of the file), when it counts for that class alone,
+  so an uncalled `names.count` of a `names: List<String>` cannot hide a program's unread `count`; a call `x.name()`
+  counts only for an attribute holding a function; that is a function the unreached check skips (a generic class's, one taking a
   function, a shape or a walked member), an attribute default of a class never made, and a
   whole function from which the builder folded a branch away (it records each one, `Context.folded_functions`).
   Standard library code the builder neither built nor folded counts no `x.name`: it never runs, and the library's

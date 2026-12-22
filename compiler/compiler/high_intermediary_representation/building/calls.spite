@@ -497,10 +497,11 @@ func union_member_class(element: Model.Type, written: String): Model.Type? {
     var fitting = Fitting(context, values)
     var candidates = values.singular_candidates(written, true)
     var united = fitting.union_model_of(element)
+    var names = Mapping.Names()
     var index = 0
     while index < candidates.count {
         var candidate = candidates[index]
-        var pascal = candidate.pascal_case
+        var pascal = names.class_name_of(candidate)
         var member_index = 0
         while member_index < united.members.count {
             var held = united.members[member_index]
@@ -712,6 +713,12 @@ func is_a_class_object(value_type: Model.Type): Boolean {
 }
 
 func holds_a_class_object(name: String): Boolean {
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(name)
+    var getter = context.current_class.function_named(getter_name)
+    if getter and getter.parameters.is_empty and getter.answer {
+        return is_a_class_object(getter.answer)
+    }
     var held = context.current_class.attribute_named(name)
     fallback held
     return is_a_class_object(held.attribute_type)
@@ -1226,6 +1233,7 @@ func copy_member_of(shape: Model.ShapeModel, answer: Model.Type, name: String): 
 }
 
 func union_method_call(receiver: Compiler.Value, name: String, arguments: List<Compiler.Value>): Compiler.Value {
+    values.judge_a_copied_union(receiver.value_type, name)
     var through = values.union_shape_of(receiver.value_type, name)
     var as_shape = Model.Type('shape', through.key)
     var shaped = HighIntermediaryRepresentation.Values.Conversion(as_shape, 'proven', receiver, "")
@@ -1275,6 +1283,7 @@ func called(
     receiver: Compiler.Value,
     written: List<Compiler.Expression>,
 ): Compiler.Value {
+    values.judge_a_called_copy(function)
     var passing_arguments = Arguments(context, values)
     var schema = schema_of(function)
     if schema {

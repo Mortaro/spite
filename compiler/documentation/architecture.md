@@ -1299,7 +1299,7 @@ validator only ever sees what stays an error:
 
 A fix rule changes the tree it is given (a statement replaced in or removed from the block that holds it, a
 declaration moved between files) and answers a `Diagnostics.Problem` with `is_fix` for each change. Whether a fix
-can be done is its validator's to decide (D2005): the fixer asks the rule, acts on `is_fixable()`, assumes the
+can be done is its validator's to decide (D2005): the fixer asks the rule, acts on `answer.is_fixable`, assumes the
 problem is there and only rewrites. Every fix works this way: its rule answers each candidate with a `check...` that
 returns a `Validators.Answer` (fine when the line was fixed already), and what the fixer needs to rewrite (the keyword
 meant, the name without its underscore, the statement at a site, the writes to remove) it asks the rule, never decides
@@ -1465,7 +1465,7 @@ step or proof tells through `Context.tell(answer)`, which asks the entry.
   `Process(`, reading or writing a file, the working directory), none rewrites (`is_fix`, a writer's `..._later(`),
   none stops in place (outside the entries and `answer.spite`, no `Diagnostics.Failure(`, `.stop...(` or `.tell(`:
   it answers, and its caller tells), and no rule words a fault of the compiler; and under `fixes/<layer>/` no function answers a `Boolean` and every
-  `fix.spite` acts on a rule's `is_fixable()`. It keeps no waiting list: whatever breaks one of these is
+  `fix.spite` acts on a rule's `answer.is_fixable`. It keeps no waiting list: whatever breaks one of these is
   refused. It judges samples
   written for it (a printer, a validator handed a Boolean that does IO and rewrites, a caller handing words, a
   fixer that decides, a rule that stops in place), to show each is refused.
