@@ -7,13 +7,13 @@ var typed = ""
 var typed_in: AbstractSyntaxTree.Shapes.SourceFile? = null
 var held = AbstractSyntaxTree.Markup.HeldReads()
 var given = AbstractSyntaxTree.Markup.GivenAgain()
-var watches: LiveWatches
+var watches: Watches
 var tree: AbstractSyntaxTree.Shapes.SourceFile
 var current: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
-func LiveReads(
-    starting_watches: LiveWatches,
+# ../../../../documentation/markup.md#what-another-objects-function-reads
+func Reads(
+    starting_watches: Watches,
     starting_tree: AbstractSyntaxTree.Shapes.SourceFile,
     read_function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
 ) {
@@ -23,7 +23,7 @@ func LiveReads(
     read_a_function(read_function)
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
+# ../../../../documentation/markup.md#what-another-objects-function-reads
 func read_a_function(called: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     fallback not walked.contains(called.name)
     walked.append(called.name)
@@ -41,7 +41,7 @@ func give_up() {
     follows = false
 }
 
-# ../../documentation/hot_reload.md#a-brace-that-reads-more-is-compiled-in-full
+# ../../../documentation/hot_reload.md#a-brace-that-reads-more-is-compiled-in-full
 func reads_as_text(): String {
     var parts = ["{follows}"]
     var index = 0
@@ -86,7 +86,7 @@ func read_a_statement(statement: Compiler.WrittenStatement) {
     }
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
+# ../../../../documentation/markup.md#what-another-objects-function-reads
 func read_a_line(statement: AbstractSyntaxTree.Shapes.Statements.ExpressionStatement) {
     fallback not is_a_line_of_the_compiler(statement.value)
     read_a_value_and_tag(statement.value, statement.markup)
@@ -180,11 +180,11 @@ func read_a_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral) {
     }
 }
 
-# ../../../documentation/markup.md#an-object-shown-as-text
+# ../../../../documentation/markup.md#an-object-shown-as-text
 func read_a_shown(value: Compiler.Expression?) {
     fallback value
     type_of(value)
-    fallback LiveTexts(watches).shows_an_object(typed, typed_in)
+    fallback Texts(watches).shows_an_object(typed, typed_in)
     var path = path_of(value)
     if not path.is_empty {
         add(path, watches.conversion)
@@ -193,7 +193,7 @@ func read_a_shown(value: Compiler.Expression?) {
     }
 }
 
-# ../../../documentation/markup.md#an-object-shown-as-text
+# ../../../../documentation/markup.md#an-object-shown-as-text
 func read_where_text_is_wanted(value: Compiler.Expression?, wanted: Compiler.Type?) {
     fallback wanted
     var last_name = wanted.path.last
@@ -216,7 +216,7 @@ func read_a_written_name(written: AbstractSyntaxTree.Shapes.Expressions.Identifi
     read_a_name(written.name)
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
+# ../../../../documentation/markup.md#what-another-objects-function-reads
 func read_a_name(name: String) {
     fallback not names_a_local(name)
     if reads_from_outside() {
@@ -226,9 +226,9 @@ func read_a_name(name: String) {
     read_an_own_member(name)
 }
 
-# ../../../documentation/markup.md#an-object-shown-as-text
+# ../../../../documentation/markup.md#an-object-shown-as-text
 func reads_from_outside(): Boolean {
-    return LiveTexts(watches).takes_an_object(current)
+    return Texts(watches).takes_an_object(current)
 }
 
 func read_an_own_member(name: String) {
@@ -245,7 +245,7 @@ func read_an_own_member(name: String) {
     }
 }
 
-# ../../../documentation/markup.md#a-list-a-brace-reads
+# ../../../../documentation/markup.md#a-list-a-brace-reads
 func read_the_items(name: String, path: String) {
     var written = watches.attribute_type(tree, name)
     if watches.is_a_container(written) {
@@ -253,7 +253,7 @@ func read_the_items(name: String, path: String) {
     }
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
+# ../../../../documentation/markup.md#what-another-objects-function-reads
 func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
     fallback not held.names_a_class_path(member)
     if names_a_singleton(member.target) {
@@ -269,7 +269,7 @@ func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpressio
     read_through(member.target, member.name)
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
+# ../../../../documentation/markup.md#what-another-objects-function-reads
 func read_through(target: Compiler.Expression?, name: String) {
     type_of(target)
     fallback not watches.values.contains(typed)
@@ -285,7 +285,7 @@ func read_through(target: Compiler.Expression?, name: String) {
         }
         return
     }
-    var types = LiveTypes(watches)
+    var types = Types(watches)
     fallback not types.is_an_enum(typed, typed_in)
     var outer = typed
     var where = typed_in
@@ -310,7 +310,7 @@ func read_an_index(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression)
     read_both(index.target, index.index)
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
+# ../../../../documentation/markup.md#what-another-objects-function-reads
 func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     read_the_arguments(call)
     if names_a_singleton(call.callee) {
@@ -340,7 +340,7 @@ func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     read_a_method(callee.target, callee.name)
 }
 
-# ../../../documentation/markup.md#what-a-list-is-asked
+# ../../../../documentation/markup.md#what-a-list-is-asked
 func read_the_arguments(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     var index = 0
     while index < call.arguments.count {
@@ -358,11 +358,11 @@ func read_the_arguments(call: AbstractSyntaxTree.Shapes.Expressions.CallExpressi
 func function_handed(argument: Compiler.Expression): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
     fallback argument.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     fallback not names_a_local(argument.name) and not watches.has_the_attribute(tree, argument.name)
-    var holds = LiveHolds(watches)
+    var holds = Holds(watches)
     return holds.function_named(tree, argument.name)
 }
 
-# ../../../documentation/markup.md#what-a-list-is-asked
+# ../../../../documentation/markup.md#what-a-list-is-asked
 func hand_the_items(handed: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, target: Compiler.Expression?) {
     if walked.contains(handed.name) {
         give_up()
@@ -394,14 +394,14 @@ func read_an_own_function(name: String) {
     }
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
+# ../../../../documentation/markup.md#what-another-objects-function-reads
 func read_a_method(target: Compiler.Expression?, name: String) {
     type_of(target)
     if typed_in and watches.is_a_container(typed) {
         ask_a_list(target, typed, typed_in, name)
         return
     }
-    var nodes = LiveNodes(watches)
+    var nodes = Nodes(watches)
     if typed_in and watches.is_a_node(typed, typed_in) and not nodes.only_reads(name) {
         give_up()
         return
@@ -409,20 +409,20 @@ func read_a_method(target: Compiler.Expression?, name: String) {
     read_through(target, name)
 }
 
-# ../../../documentation/markup.md#what-a-list-is-asked
+# ../../../../documentation/markup.md#what-a-list-is-asked
 func ask_a_list(
     target: Compiler.Expression?,
     written: String,
     where: AbstractSyntaxTree.Shapes.SourceFile,
     name: String,
 ) {
-    if LiveOperations(watches).changes_it(written, where, name) {
+    if Operations(watches).changes_it(written, where, name) {
         if not is_made_here(target) {
             give_up()
         }
         return
     }
-    fallback not LiveOperations(watches).is_declared(written, where, name)
+    fallback not Operations(watches).is_declared(written, where, name)
     var path = path_of(target)
     if path.is_empty {
         give_up()
@@ -431,9 +431,9 @@ func ask_a_list(
     }
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
+# ../../../../documentation/markup.md#what-another-objects-function-reads
 func type_of(value: Compiler.Expression?) {
-    var holds = LiveHolds(watches)
+    var holds = Holds(watches)
     holds.type_a_value(tree, current, value)
     typed = watches.bare(holds.found_type)
     typed_in = holds.found_in
@@ -457,7 +457,7 @@ func is_plain(value: Compiler.Expression?): Boolean {
 }
 
 func holds_a_plain_value(value: Compiler.Expression): Boolean {
-    var holds = LiveHolds(watches)
+    var holds = Holds(watches)
     holds.type_a_value(tree, current, value)
     var written = watches.bare(holds.found_type)
     return watches.values.contains(written)
@@ -471,7 +471,7 @@ func answers_a_plain_value(call: AbstractSyntaxTree.Shapes.Expressions.CallExpre
     return is_plain(call.callee.target)
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
+# ../../../../documentation/markup.md#what-another-objects-function-reads
 func names_a_singleton(value: Compiler.Expression?): Boolean {
     fallback value and held.names_a_class_path(value)
     var printer = Printers.Spite.ExpressionPrinter(value)
@@ -481,11 +481,11 @@ func names_a_singleton(value: Compiler.Expression?): Boolean {
 
 func names_this(value: Compiler.Expression?): Boolean {
     fallback value and value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    return value.name == "this" or LiveTexts(watches).is_the_shown(current, value.name)
+    return value.name == "this" or Texts(watches).is_the_shown(current, value.name)
 }
 
 func names_a_local(name: String): Boolean {
-    var holds = LiveHolds(watches)
+    var holds = Holds(watches)
     if holds.is_a_parameter(current, name) {
         return true
     }
@@ -493,19 +493,19 @@ func names_a_local(name: String): Boolean {
     return true
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func is_made_here(value: Compiler.Expression?): Boolean {
     fallback value
     if value.class != AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return held.is_made_here(value)
     }
-    var holds = LiveHolds(watches)
+    var holds = Holds(watches)
     var declared = holds.declaration_in(current.body, value.name)
     fallback declared and not given.is_given_again(current.body, declared)
     return held.is_made_here(declared.value)
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
+# ../../../../documentation/markup.md#what-another-objects-function-reads
 func path_of(value: Compiler.Expression?): String {
     fallback value
     if value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
@@ -529,7 +529,7 @@ func path_of(value: Compiler.Expression?): String {
 }
 
 func path_of_a_name(name: String): String {
-    var holds = LiveHolds(watches)
+    var holds = Holds(watches)
     if holds.is_a_parameter(current, name) {
         var handed = handed_items["{current.name}:{name}"]
         fallback handed.class == String
@@ -543,7 +543,7 @@ func path_of_a_name(name: String): String {
     return path_of(declared.value)
 }
 
-# ../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
 func path_of_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
     var callee = call.callee
     fallback callee and callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
@@ -551,7 +551,7 @@ func path_of_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression):
     fallback not target.is_empty
     type_of(callee.target)
     fallback typed_in and watches.is_a_node(typed, typed_in)
-    var nodes = LiveNodes(watches)
+    var nodes = Nodes(watches)
     var step = nodes.step_of(call, callee.name, tree)
     fallback not step.is_empty
     return "{target}.{step}"

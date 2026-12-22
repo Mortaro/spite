@@ -133,7 +133,7 @@ children) and `library <name>` (`Taking` or `Spite.Taking`, as the namespace see
 - The entry holds the tree and the lines desugaring held in `Diagnostics.GeneratedLines` for the file (where a
   generated line or name was written, `GeneratedLines.rows_of`), which a hit holds again. An attribute whose value
   desugaring replaced keeps the one its author wrote too (`AttributeDeclaration.written`), which a fix saves. The live lists that point
-  into the tree (`live_keys`, `live_passed`, which `symbols/live_watches.spite` changes in place) are written as the
+  into the tree (`live_keys`, `live_passed`, which `symbols/live/watches.spite` changes in place) are written as the
   place of the node they point at, so they point into the read tree too.
 - Desugaring tells one thing besides the tree: the notes of a brace whose read the compiler cannot follow
   (`LiveRead.Validator.check`, from the tree's `live_unfollowed`). A hit tells them again from the read tree
