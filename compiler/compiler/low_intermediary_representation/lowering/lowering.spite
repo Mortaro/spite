@@ -8,6 +8,7 @@ var trimmed_keys = List<String>()
 var counts_like_the_running = false
 var kept_foreign_sites = List<String>()
 var kept_foreign_site_numbers = List<Long>()
+var threads_like_the_running = false
 var counts_in_states_like_the_running = false
 var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var fresh_by_constructor = Dictionary<String, List<String>>()
@@ -68,6 +69,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     assignments = high.assignments
     crash waits
     crash assignments
+    answer_whether_threads_enter(waits)
     trimmed_keys = high.trimmed_keys
     taken = high.taken_parameters
     fresh_by_constructor = high.fresh_by_constructor
@@ -161,7 +163,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         deferring.write_the_logs()
         copy_for_the_bands(deferring)
     }
-    if program.uses_threads or high.makes_work {
+    if program.uses_threads {
         var gate_writer_state = FunctionLoweringState()
         gate_writer_state.start_from(layout, program, singleton_slots)
         var gate_writer = FunctionLowering(gate_writer_state)
@@ -205,6 +207,12 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     var brackets = WaitBrackets(program)
     brackets.bracket_every_wait()
     return program
+}
+
+# ../../../documentation/optimizations.md#whether-threads-can-enter-is-asked-before-lowering
+func answer_whether_threads_enter(asked: HighIntermediaryRepresentation.Waits) {
+    var can_enter = asked.lets_threads_enter(high.makes_work) or threads_like_the_running
+    program.answer_whether_threads_enter(can_enter)
 }
 
 func check_the_handed_calls() {

@@ -496,6 +496,32 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/function_value_reach_flows_there, conformance/function_value_handed_to_a_function_that_calls_it,
   tests/value_call_reaches_functions_taken_later.
 
+### A call runs only the drops it can let go of
+
+- **Status**: built (mortaro/spite#1212), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: a class's `drop()` runs where one of its objects is let go, so a call counts a `drop()` only when
+  something it reaches can let go of an object of that class. A function can let go only of what it owns: every value it
+  makes or is answered (a made object, a call's answer, a conversion, a function value), what an attribute it
+  overwrites held, and the items its class keeps (its type parameters, which a `List`'s `clear` lets go of). What it
+  only reads (a local, a parameter, `this`, an attribute) is borrowed: such an object goes only when its holder lets
+  go of it, and that is one of the above, wherever it runs. Each of those has a type, and a type may hold an object of the class when it is the class, a
+  class that holds such a type in an attribute or as a type parameter (a `List<Resource>`, a `Bag` with a
+  `Resource` in it), or a type that cannot be followed: a function value (it may hold its receiver), a `type`, a
+  shape, a union of such members, or a class the compiler does not know. Numbers, enums, texts, handles and
+  singletons hold none. The drops a call may run are those of every function it reaches, and of every `drop()` that
+  reaches in turn; at the read's own line, the values worked out there count too. Where nothing can be followed
+  (`$unknown`), every `drop()` counts. An assignment that lets go of what it overwrites still counts every `drop()`
+  that may run anywhere, since what it held is not followed yet.
+- **Buys**: adding a class whose `drop()` appends to a list no longer undoes every proof of every list in the
+  program: `segments.first` holds across `ends_with` beside a `Resource` that lists itself when it goes.
+- **Falls back**: a call that reaches anything holding such a type counts the `drop()` as before, the refusal of
+  [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change) naming the call.
+- **Lives in**: `high_intermediary_representation/held_drops.spite` (`HeldDrops`: the types each function holds, `note`,
+  and which drops they may run, `drops_run_in`), asked by `assignments.spite` (`drops_reached_by`, `may_assign`,
+  `may_write_items`, `note_the_drops_reached`).
+- **Checked by**: tests/a_drop_of_an_unrelated_class_keeps_a_proof,
+  conformance/a_drop_that_empties_a_proven_list_undoes_its_proof.
+
 ### A crash's report changes no proof
 
 - **Status**: built (mortaro/spite#1212), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
@@ -507,11 +533,11 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   The REPL goes on after a crashed line, but it reaches the line through a function value whose `Spite.Session`
   line writes anything; a reload that goes on after a crash right after the swap goes on with code whose proofs
   never counted the new code at all.
-- **Buys**: a call that may reach a `crash` (on Linux, every `drop()` of a `DynamicLibrary`, through
-  `_close_library`) no longer undoes every proof of every list: `segments.first` holds across it. A pass of a loop
-  that may `crash` (`name.replace("x", "-")` does, on an empty first text) still only reads the singleton that holds
-  it, so the loop [runs in bands under that lock](#a-band-never-waits-for-a-lock-held-while-it-runs). The locks and
-  waits a report reaches still count there: a band never waits for one its starter holds, not even to report.
+- **Buys**: a call to a function that holds a `crash` no longer undoes every proof of every list through what its
+  report appends: `segments.first` holds across `check_the_count(segments.count)`. A pass of a loop that may `crash`
+  (`name.replace("x", "-")` does, on an empty first text) still only reads the singleton that holds it, so the loop
+  [runs in bands under that lock](#a-band-never-waits-for-a-lock-held-while-it-runs). The locks and waits a report
+  reaches still count there: a band never waits for one its starter holds, not even to report.
 - **Falls back**: the branch counts as any other when it is not the compiler's report: an `if` that holds no
   `crash` text, or one that does not end in a stop.
 - **Lives in**: `high_intermediary_representation/statements/if.spite` (`If.only_reports_a_crash`), asked by
@@ -544,7 +570,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   that makes such objects counts their drop at every call, as before.
 - **Buys**: a `--repl` build, which builds every function, proves what a plain build proves: a function nobody calls
   that lets go of an object whose drop shrinks a list no longer undoes every proof of that list.
-- **Falls back**: the drop counts as one that may run at every call, the refusal of
+- **Falls back**: the drop counts as one that may run at every call that can let go of one of its objects
+  ([A call runs only the drops it can let go of](#a-call-runs-only-the-drops-it-can-let-go-of)), the refusal of
   [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change) naming "a call here, through
   '<Class>.drop'". After a save, a class that no longer stays local builds the program again
   ([hot_reload.md](hot_reload.md#a-drop-kept-local-is-asked-again-after-a-save)).
@@ -2370,6 +2397,22 @@ every build.
   `model/program_model.spite` (`renew_the_study`).
 - **Checked by**: tests/a_deep_copy_elsewhere_frees_nothing_early.
 
+### A link is known by its class and its attribute
+
+- **Status**: built.
+- **Rule**: a link of the study above names two places, each a class and its attribute: `Entry.parent|Entry.children`.
+  A link says something only about the attributes it names, so a menu whose `Entry.add` links `parent` and `children`
+  changes nothing for a `Node` that has attributes of the same names.
+- **How**: every store the study gathers carries the place it writes (`BackReferenceStore.slot`). The class of its
+  holder is the class being read for `this`, the declared class of a parameter, the class an object is made of, and for
+  a local the class of what it was given: an attribute's, or an item's of a list. A store followed into a caller keeps
+  the place its own function knew. A place whose class isn't known (a union, a `type`, the answer of a call) is written
+  `*.parent` and stands for that attribute in every class, both where a link is found and where one is ruled out.
+- **When it does not apply:** two attributes of one class are told apart by their names alone, as they should be; and a
+  link through a `*` place still reaches every class with an attribute of that name.
+
+**Checked by:** tests/a_tree_keeps_its_parents_beside_a_menu, tests/a_tree_keeps_its_parents_alone.
+
 ### The back-reference study finds a store by its ends
 
 - **Status**: built (D4240 to confirm).
@@ -3015,9 +3058,10 @@ refuses nothing (D1781).
   outside a starter's region: no other band, and no other thread, reaches a list a pass made, so the count and the
   index its searches write are the band's own (D2290). The `append` of a loop that
   [gathers into a list by chunks](#a-list-the-function-made-is-appended-to-by-chunks) is one of them: each chunk
-  appends to a list its band made, handing that list to the chunks' table only keeps it until the join, and the
-  appends after the join stand in the function around the loop, which counts them when it runs at once itself. So a
-  loop that gathers in bands takes the index from no list of its family (such a family is never a
+  appends to a list its band made, handing that list to the chunks' table only keeps it until the join, asking before
+  the loop whether two lists are the same object only reads their addresses, and the appends after the join stand in
+  the function around the loop, which counts them when it runs at once itself. So a loop that gathers in bands takes
+  the index from no list of its family (such a family is never a
   [priority queue](#a-list-used-only-as-a-priority-queue), whose lists keep their items in another order). Everything
   else that runs at once still counts: overlapped
   work, a frame loop, a band of `list.each_f()`, a starter until its join, a `drop`, a function value, and what a
@@ -3977,7 +4021,9 @@ everywhere, each for a reason:
   ([style.md](../../documentation/style.md#nothing-unused)). An attribute is read when a built function
   reads it, counted for the class that owns it (every `AttributeRead` of the high representation, whatever made
   it: the program's code, a template's walk, a conversion to Json or Buffer, `equals`, `copy`), so another class's attribute
-  of the same name never hides it. A function no call reaches counts the same way, from the functions
+  of the same name never hides it. A read the builder folds away, as `leaf.size` in `leaf.size.class == Integer`, still
+  counts (`HighFunction.dropped_reads`): the source names the attribute, so removing it would leave a file that no
+  longer compiles. A function no call reaches counts the same way, from the functions
   `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`) in a build that
   checks every function (`--validate-unreached`); in any other build it is not built, so it counts from the syntax tree as below. Code the
   builder does not build still counts from the syntax tree: a bare name as its own class's attribute, and `x.name`
@@ -4008,7 +4054,7 @@ everywhere, each for a reason:
   attribute_hidden_by_an_uncalled_call, attribute_hidden_by_a_library_template,
   attribute_hidden_by_a_program_template, unread_attribute_in_development, unread_singleton_made_for_what_it_does;
   tests/attribute_read_by_an_uncalled_function, attribute_read_by_an_uncalled_template,
-  attributes_read_only_by_written_code_are_kept.
+  attributes_read_only_by_written_code_are_kept, a_class_test_reads_its_attribute.
 
 ### A constructed object must be kept and used
 

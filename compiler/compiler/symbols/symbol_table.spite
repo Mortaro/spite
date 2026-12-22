@@ -748,6 +748,22 @@ func read_the_standard_library() {
     follow_the_root(folder, true)
 }
 
+# ../../../documentation/compiler.md#checking-the-standard-library
+func read_the_whole_library() {
+    fallback standard_library.is_the_program
+    var library = Mapping.LibraryFile()
+    var every = map.every_class()
+    var index = 0
+    while index < every.count {
+        var class_file = every[index]
+        var is_unread = not files[class_file.path] and not class_file.is_implicit and not is_unchosen(class_file.path)
+        if is_unread and library.holds(class_file.path) {
+            read_class(class_file)
+        }
+        index = index + 1
+    }
+}
+
 # ../../../documentation/programs.md#the-standard-library-needs-no-load
 func loads_the_standard_library(written: String, loading_folder: String, path: String, line: Integer): Boolean {
     fallback not written.contains("@")

@@ -174,8 +174,9 @@ inside the other, become one `if` joined with `and`, and then a `fallback` on bo
 second != 9`, never less than was there. The written file is read back before it is saved: fixes that would leave
 it fewer tests of one kind (equality, order, other) or fewer functions called than it held, when none of them removes code on purpose (statements
 after a `return`, a repeated case, a default replaced on every path, the value an `if` returned that is what
-`fallback` returns), are not saved, and the compiler stops naming
-them. Then it compiles the fixed file. Fixes that leave every file as it was would bring the same mistakes back on the next
+`fallback` returns), are not saved, and that is an error naming them (`shop.spite: error: its fixes would leave 7
+functions called where it called 8, so they are not written: line 13 ...`); the file stays as it was. Otherwise it
+compiles the fixed file. Fixes that leave every file as it was would bring the same mistakes back on the next
 compile, so they are not made: each is the error `this fix leaves the file as it was, so it is not made again and
 the compile stops: <the fix>`, told once, and the compile stops there instead of starting again. A mistake whose fix needs a choice stays an error. Fixes are written only inside the root's
 namespace, the program's own files: a loaded package's file, a repository pinned to a commit and the standard
