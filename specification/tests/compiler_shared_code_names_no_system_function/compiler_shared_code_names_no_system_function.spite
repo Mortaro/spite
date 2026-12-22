@@ -58,6 +58,12 @@ var system_functions = [
     "lstrlenA"
 ]
 
+# calls_that_never_end knows a foreign library's call that ends the program by its name, on every system, since a
+# library function is named as the library names it: these names are what it looks for, not calls it makes.
+var named_on_purpose = [
+    "proofs/calls_that_never_end/call_walk.spite ExitProcess"
+    "proofs/calls_that_never_end/call_walk.spite TerminateProcess"
+]
 var places_waiting_on_issue_969 = [
     "development/reload_additions.spite SetEvent"
     "generators/linux_x64/system_routines.spite AddVectoredExceptionHandler"
@@ -67,12 +73,9 @@ var places_waiting_on_issue_969 = [
     "generators/linux_x64/system_routines.spite CreateFileMappingA"
     "generators/linux_x64/system_routines.spite CreateThread"
     "generators/linux_x64/system_routines.spite CreateWaitableTimerExW"
-    "generators/linux_x64/system_routines.spite ExitProcess"
     "generators/linux_x64/system_routines.spite FreeLibrary"
-    "generators/linux_x64/system_routines.spite GetCommandLineW"
     "generators/linux_x64/system_routines.spite GetCurrentThreadId"
     "generators/linux_x64/system_routines.spite GetFileSize"
-    "generators/linux_x64/system_routines.spite GetLastError"
     "generators/linux_x64/system_routines.spite GetModuleFileNameA"
     "generators/linux_x64/system_routines.spite GetModuleHandleA"
     "generators/linux_x64/system_routines.spite GetModuleHandleExA"
@@ -83,35 +86,13 @@ var places_waiting_on_issue_969 = [
     "generators/linux_x64/system_routines.spite RtlLookupFunctionEntry"
     "generators/linux_x64/system_routines.spite RtlVirtualUnwind"
     "generators/linux_x64/system_routines.spite SetEvent"
-    "generators/linux_x64/system_routines.spite SetLastError"
-    "generators/linux_x64/system_routines.spite SetThreadStackGuarantee"
     "generators/linux_x64/system_routines.spite SetUnhandledExceptionFilter"
     "generators/linux_x64/system_routines.spite SetWaitableTimer"
-    "generators/linux_x64/system_routines.spite TlsAlloc"
-    "generators/linux_x64/system_routines.spite TlsFree"
-    "generators/linux_x64/system_routines.spite TlsGetValue"
-    "generators/linux_x64/system_routines.spite TlsSetValue"
     "generators/linux_x64/system_routines.spite WaitForSingleObject"
     "generators/linux_x64/system_routines.spite lstrlenA"
-    "generators/x64/crash_rescues.spite ExitProcess"
-    "generators/x64/small_blocks.spite TlsAlloc"
-    "generators/x64/stopped_crashes.spite ExitProcess"
-    "generators/x64/instructions/exit.spite ExitProcess"
     "generators/x64/instructions/foreign_address.spite GetProcAddress"
-    "generators/x64/instructions/join_thread.spite CloseHandle"
-    "generators/x64/instructions/join_thread.spite WaitForSingleObject"
     "generators/x64/instructions/open_library.spite LoadLibraryA"
     "generators/x64/instructions/start_thread.spite CreateThread"
-    "low_intermediary_representation/lowering/callbacks.spite TlsAlloc"
-    "low_intermediary_representation/lowering/callbacks.spite TlsFree"
-    "low_intermediary_representation/lowering/callbacks.spite TlsGetValue"
-    "low_intermediary_representation/lowering/callbacks.spite TlsSetValue"
-    "low_intermediary_representation/lowering/calls.spite GetLastError"
-    "low_intermediary_representation/lowering/calls.spite SetLastError"
-    "low_intermediary_representation/lowering/calls.spite TlsGetValue"
-    "low_intermediary_representation/lowering/calls.spite TlsSetValue"
-    "low_intermediary_representation/lowering/deferred_writing.spite TlsGetValue"
-    "low_intermediary_representation/lowering/deferred_writing.spite TlsSetValue"
     "low_intermediary_representation/lowering/fault_report_writing.spite CreateFileA"
     "low_intermediary_representation/lowering/fault_report_writing.spite CreateFileMappingA"
     "low_intermediary_representation/lowering/fault_report_writing.spite GetFileSize"
@@ -123,12 +104,9 @@ var places_waiting_on_issue_969 = [
     "low_intermediary_representation/lowering/fault_report_writing.spite RtlLookupFunctionEntry"
     "low_intermediary_representation/lowering/fault_report_writing.spite RtlVirtualUnwind"
     "low_intermediary_representation/lowering/intrinsics.spite FreeLibrary"
-    "low_intermediary_representation/lowering/intrinsics.spite GetCommandLineW"
     "low_intermediary_representation/lowering/lowering.spite AddVectoredExceptionHandler"
     "low_intermediary_representation/lowering/lowering.spite GetModuleHandleA"
-    "low_intermediary_representation/lowering/lowering.spite SetThreadStackGuarantee"
     "low_intermediary_representation/lowering/lowering.spite SetUnhandledExceptionFilter"
-    "low_intermediary_representation/lowering/lowering.spite TlsAlloc"
     "low_intermediary_representation/lowering/prompt_waits.spite CloseHandle"
     "low_intermediary_representation/lowering/prompt_waits.spite CreateEventA"
     "low_intermediary_representation/lowering/prompt_waits.spite CreateWaitableTimerExW"
@@ -138,8 +116,6 @@ var places_waiting_on_issue_969 = [
     "low_intermediary_representation/lowering/scheduling.spite CreateWaitableTimerExW"
     "low_intermediary_representation/lowering/scheduling.spite SetWaitableTimer"
     "low_intermediary_representation/lowering/scheduling.spite WaitForSingleObject"
-    "proofs/calls_that_never_end/call_walk.spite ExitProcess"
-    "proofs/calls_that_never_end/call_walk.spite TerminateProcess"
 ]
 
 # ../../../compiler/documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
@@ -200,6 +176,7 @@ func judge(path: String, text: String) {
 }
 
 func judge_a_place(place: String) {
+    fallback not named_on_purpose.contains(place)
     var index = 0
     while index < places_waiting_on_issue_969.count {
         if places_waiting_on_issue_969[index] == place {

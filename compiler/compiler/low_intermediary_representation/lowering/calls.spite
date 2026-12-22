@@ -831,7 +831,7 @@ func set_the_foreign_slot(offset: Integer, value: Integer) {
     var setting = List<Integer>()
     setting.append(slot)
     setting.append(value)
-    var set = LowIntermediaryRepresentation.Instructions.ImportCall(-1, "TlsSetValue", setting, "", 0)
+    var set = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "thread_slot_written", setting)
     lowering.emit(set)
 }
 
@@ -841,7 +841,7 @@ func foreign_slot_value(offset: Integer): Integer {
     var asking = List<Integer>()
     asking.append(slot)
     var value = lowering.new_register()
-    var asked = LowIntermediaryRepresentation.Instructions.ImportCall(value, "TlsGetValue", asking, "", 0)
+    var asked = LowIntermediaryRepresentation.Instructions.SystemPrimitive(value, "thread_slot_read", asking)
     lowering.emit(asked)
     return value
 }
@@ -851,7 +851,7 @@ func kept_last_error(): Integer {
     var lowering = FunctionLowering(state)
     var no_arguments = List<Integer>()
     var kept_error = lowering.new_register()
-    var kept = LowIntermediaryRepresentation.Instructions.ImportCall(kept_error, "GetLastError", no_arguments, "", 0)
+    var kept = LowIntermediaryRepresentation.Instructions.SystemPrimitive(kept_error, "last_error", no_arguments)
     lowering.emit(kept)
     return kept_error
 }
@@ -860,7 +860,7 @@ func restore_last_error(kept_error: Integer) {
     var lowering = FunctionLowering(state)
     var restoring = List<Integer>()
     restoring.append(kept_error)
-    var restored = LowIntermediaryRepresentation.Instructions.ImportCall(-1, "SetLastError", restoring, "", 0)
+    var restored = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "last_error_restored", restoring)
     lowering.emit(restored)
 }
 

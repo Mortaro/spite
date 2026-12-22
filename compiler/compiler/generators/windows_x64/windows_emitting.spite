@@ -16,6 +16,7 @@ var _rcx_and_rdx_kept = "51 52 48 83 EC 20"
 var _rcx_and_rdx_back_into_r8_and_r9 = "48 83 C4 20 41 59 41 58"
 var _heap_into_rcx = "48 89 C1"
 var _write_file_words = 6
+var _wait_forever: Long = 4294967295
 
 func WindowsEmitting(starting_state: Generators.X64.EmitterState) {
     emitter_state = starting_state
@@ -81,6 +82,9 @@ func call_a_primitive(name: String) {
     } else if name == "written" {
         routine_code.code("4C 8D 4C 24 28 48 C7 44 24 20 00 00 00 00")
         fixups.call_import("WriteFile")
+    } else if name == "thread_joined" {
+        emitter_state.encoder.move_small_immediate(emitter_state.encoder.rdx, _wait_forever)
+        fixups.call_import("WaitForSingleObject")
     } else {
         fixups.call_import(names.windows_name(name))
     }

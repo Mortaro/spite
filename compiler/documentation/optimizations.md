@@ -5699,6 +5699,13 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `pages_emptied`, `pages_given_back` | `empty the pages at r4, r5 bytes` | `VirtualFree` | `madvise`, `munmap` |
 | `standard_stream` | `r4 = the standard stream r3` | `GetStdHandle` | the file descriptor itself |
 | `written` | `write r5 bytes at r4 to the stream r3` | `WriteFile` | `write` until every byte is written |
+| `thread_slot`, `thread_slot_given_back` | `r4 = a fresh thread slot` | `TlsAlloc`, `TlsFree` | one counter; each thread's slots sit in its own region |
+| `thread_slot_read`, `thread_slot_written` | `r5 = this thread's value in the slot r4` | `TlsGetValue`, `TlsSetValue` | the slot in the thread's region through `gs` |
+| `last_error`, `last_error_restored` | `r4 = the system's last error` | `GetLastError`, `SetLastError` | 0, nothing kept |
+| `command_line` | `r4 = the command line` | `GetCommandLineW` | the starting stack's arguments joined with Windows' quoting, once |
+| `stack_kept_for_faults` | `keep the stack room at r4 for faults` | `SetThreadStackGuarantee` | nothing: the fault handler has its own stack |
+| `program_ended` | (the `Exit` instruction, and a crash's end) | `ExitProcess` | `exit_group` |
+| `thread_joined` | (in `JoinThread`) | `WaitForSingleObject`, waiting for ever | the futex wait of `JoinThread` |
 
 No system's function name appears in the low representation for them, nor in the machine code the shared generator
 writes by hand (the small block allocator, the runtime routines): each names a primitive, and each generator writes
@@ -5707,12 +5714,15 @@ they need around them, the process heap and the flags; Linux answers with its sy
 primitives). A primitive takes its arguments in their natural order in `rcx`, `rdx`, `r8` and `r9` and answers in
 `rax`. `low_intermediary_representation/system_primitives.spite` is the one list of them, and says beside each what
 it answers when it fails, the same on every system: no block (0) when no memory is left, a grown block kept as it was
-when it cannot grow, 0 from `written` when the stream takes no more. The passes treat a primitive as a call of the
+when it cannot grow, 0 from `written` when the stream takes no more, `no_thread_slot_left` from `thread_slot` when the
+system has no slot left. The passes treat a primitive as a call of the
 system: it reads its operands, may write memory and is never moved, folded or removed.
 
 The `spite_spec` test `compiler_shared_code_names_no_system_function` reads every file of the compiler but
 `generators/windows_x64` and fails on one that names a Windows function, so a new one is refused; the places that still
-name one wait on mortaro/spite#969 in its list, which only shrinks.
+name one wait on mortaro/spite#969 in its list, which only shrinks. The proof that a call never ends is the one
+exception: it knows a foreign library's ending functions (`ExitProcess`, `TerminateProcess`) by the names the library
+gives them, on every system, and calls none.
 
 Windows asks `GetProcessHeap` before each heap call, as before, keeping the primitive's arguments on the stack across
 it (the process's environment block holds the heap too, but code reading `gs:[60h]` by hand looks like shellcode to

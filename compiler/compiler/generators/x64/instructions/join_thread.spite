@@ -1,21 +1,16 @@
 var state = Generators.X64.EmitterState()
 var encoder = Generators.X64.Encoder()
-var fixups = Generators.X64.Fixups(state)
 var frames = Generators.X64.Frames(state)
-
-var _wait_forever: Long = 4294967295
 
 func JoinThread(starting_state: Generators.X64.EmitterState) {
     state = starting_state
     encoder = starting_state.encoder
-    fixups = Generators.X64.Fixups(starting_state)
     frames = Generators.X64.Frames(starting_state)
 }
 
 func emit(joining: LowIntermediaryRepresentation.Instructions.JoinThread) {
     frames.read_into(encoder.rcx, joining.thread)
-    encoder.move_small_immediate(encoder.rdx, _wait_forever)
-    fixups.call_import("WaitForSingleObject")
+    state.system.call_a_primitive("thread_joined")
     frames.read_into(encoder.rcx, joining.thread)
-    fixups.call_import("CloseHandle")
+    state.system.call_a_primitive("let_the_thread_go")
 }

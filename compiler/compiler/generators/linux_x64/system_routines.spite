@@ -372,15 +372,16 @@ func written_routines(): List<String> {
         "pages"
         "pages_emptied"
         "pages_given_back"
-        "TlsAlloc"
+        "thread_slot"
         "lstrlenA"
-        "GetCommandLineW"
+        "command_line"
         "RtlLookupFunctionEntry"
         "RtlVirtualUnwind"
         "AddVectoredExceptionHandler"
         "SetUnhandledExceptionFilter"
         "CreateThread"
         "WaitForSingleObject"
+        "thread_joined"
         "CloseHandle"
         "let_the_thread_go"
         "lock"
@@ -425,11 +426,11 @@ func emit_the_body(name: String) {
         emit_the_page_emptying()
     } else if name == "pages_given_back" {
         emit_the_page_giving_back()
-    } else if name == "TlsAlloc" {
+    } else if name == "thread_slot" {
         emit_the_slot_counting()
     } else if name == "lstrlenA" {
         emit_the_text_length()
-    } else if name == "GetCommandLineW" {
+    } else if name == "command_line" {
         emit_the_command_line()
     } else if name == "RtlLookupFunctionEntry" {
         emit_the_function_entry()
@@ -452,7 +453,7 @@ func emit_the_body(name: String) {
 
 # ../../../documentation/architecture.md#the-linux-target
 func emit_the_threads_body(name: String) {
-    if name == "WaitForSingleObject" {
+    if name == "WaitForSingleObject" or name == "thread_joined" {
         code("48 8D B9 00 1F 00 00 8B 17 85 D2 74 0E 31 F6 45 31 D2 B8 CA 00 00 00 0F 05 EB EC 31 C0")
     } else if name == "CloseHandle" or name == "let_the_thread_go" {
         code("48 81 F9 00 00 01 00 72 1D 8B 81 00 1F 00 00 85 C0 75 13")
@@ -494,22 +495,22 @@ func simple_body(name: String): String? {
 
 func simple_bodies(): Dictionary<String, String> {
     var bodies = Dictionary<String, String>()
-    bodies["ExitProcess"] = "89 CF B8 E7 00 00 00 0F 05"
+    bodies["program_ended"] = "89 CF B8 E7 00 00 00 0F 05"
     bodies["standard_stream"] = "48 89 C8"
     bodies["FreeLibrary"] = _answer_one
-    bodies["TlsFree"] = _answer_one
+    bodies["thread_slot_given_back"] = _answer_one
     bodies["SetEvent"] = _answer_one
     bodies["CreateEventA"] = _answer_one
-    bodies["SetThreadStackGuarantee"] = _answer_one
+    bodies["stack_kept_for_faults"] = _answer_one
     bodies["rearm_the_guard"] = _answer_one
-    bodies["GetLastError"] = _answer_zero
-    bodies["SetLastError"] = _answer_zero
+    bodies["last_error"] = _answer_zero
+    bodies["last_error_restored"] = _answer_zero
     bodies["RtlCaptureContext"] = "48 8B 44 24 40 48 89 81 F8 00 00 00 48 8D 44 24 48 48 89 81 98 00 00 00 48 89 A9 A0 00 00 00 {_answer_zero}"
     bodies["CreateWaitableTimerExW"] = _answer_zero
     bodies["SetWaitableTimer"] = _answer_zero
     bodies["GetCurrentThreadId"] = "65 8B 04 25 48 00 00 00"
-    bodies["TlsGetValue"] = "65 48 8B 04 CD 80 14 00 00"
-    bodies["TlsSetValue"] = "65 48 89 14 CD 80 14 00 00 {_answer_one}"
+    bodies["thread_slot_read"] = "65 48 8B 04 CD 80 14 00 00"
+    bodies["thread_slot_written"] = "65 48 89 14 CD 80 14 00 00 {_answer_one}"
     bodies["clock_frequency"] = "48 C7 01 00 CA 9A 3B {_answer_one}"
     bodies["clock_ticks"] = "49 89 C8 48 83 EC 10 BF 01 00 00 00 48 89 E6 B8 E4 00 00 00 0F 05 48 8B 04 24 48 69 C0 00 CA 9A 3B 48 03 44 24 08 48 83 C4 10 49 89 00 {_answer_one}"
     bodies["GetModuleHandleA"] = "48 B8 00 00 40 00 00 00 00 00"
