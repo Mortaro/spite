@@ -496,6 +496,11 @@ two marks in the two lowest bits: another thread counted it, and it was counted 
 object that gets both marks stops the program, naming the class, whether or not the two counts met. A function proven to
 run alone asks, where it starts, whether other work is running, and stops the program if so.
 
+So in this build the class number is the lower half alone, and whatever asks for it (a release that finds the free
+function by class, the walks for cycles, the leak report) reads those 32 bits (`CountedHeader`). Reading the whole word
+would find no class: a watched program would free nothing and run no `drop()`
+(tests/a_watched_program_frees_and_drops).
+
 What is not watched: a constant, whose count decides nothing; a buffer inside its text's own block, which has no header;
 the counts of a function that runs alone, which are covered by the question where it starts, not one by one. The passes
 that place an object inside its holder (`embedded_attributes`, `inline_items`) stay off in this build, so every other
