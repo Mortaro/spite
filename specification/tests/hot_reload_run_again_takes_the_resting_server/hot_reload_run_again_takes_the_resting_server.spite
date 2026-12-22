@@ -34,7 +34,6 @@ func HotReloadRunAgainTakesTheRestingServer() {
     run_once("first run")
     var first = server_id()
     var first_port = server_port()
-    wait_for_the_rest(1)
     var rests = logged("resting 1 after its program ended")
     console.print("the server rests after the first run: {rests}")
     run_once("second run")
@@ -45,7 +44,6 @@ func HotReloadRunAgainTakesTheRestingServer() {
     var waited_for_a_compile = logged("compiled by the server")
     var no_wait = not waited_for_a_compile
     console.print("no line waited for a full compile: {no_wait}")
-    wait_for_the_rest(2)
     var source = read_a_text("{child}/greeter.spite")
     var edited = source.replace("\"greeted\"", "\"greeted again\"")
     write_a_text("{child}/greeter.spite", edited)
@@ -123,15 +121,6 @@ func logged(text: String): Boolean {
     var written = log.read_as_string()
     fallback written
     return written.contains(text)
-}
-
-func wait_for_the_rest(rest: Integer) {
-    var pause = Duration(_pause_milliseconds, 'milliseconds')
-    var waited = 0
-    while waited < _most_pauses and not logged("resting {rest} after its program ended") {
-        program.sleep(pause)
-        waited = waited + 1
-    }
 }
 
 func stops_listening(port: Integer): Boolean {

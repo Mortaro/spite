@@ -36,9 +36,7 @@ func HotReloadWaitingKeptBuildNeedsItsServer() {
     var host_lines = host_text.replace("\r", "").split("\n")
     var leaves_them = host_lines.any(is_a_waiting_line)
     console.print("the kept build leaves functions to their first calls: {leaves_them}")
-    wait_for_the_rest(1)
     run_once("second run")
-    wait_for_the_rest(2)
     var first = server_id()
     var first_port = server_port()
     stop_the_compile_server(first)
@@ -110,25 +108,6 @@ func server_port(): Integer {
     var port: Integer? = port_text
     fallback port
     return port
-}
-
-func wait_for_the_rest(rest: Integer) {
-    var pause = Duration(_pause_milliseconds, 'milliseconds')
-    var waited = 0
-    while waited < _most_pauses and not logged("resting {rest} after its program ended") {
-        program.sleep(pause)
-        waited = waited + 1
-    }
-}
-
-func logged(text: String): Boolean {
-    var log_path: Path? = "{built}/greeter.compile_server.log"
-    crash log_path
-    var log = File(log_path)
-    fallback log.exists()
-    var written = log.read_as_string()
-    fallback written
-    return written.contains(text)
 }
 
 func stops_listening(port: Integer): Boolean {

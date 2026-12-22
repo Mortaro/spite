@@ -5,8 +5,6 @@ var build = Build()
 var compiler = ""
 var library = ""
 var child = ""
-var _pause_milliseconds = 250
-var _most_pauses = 240
 
 # ../../../documentation/repl.md#how-it-works
 func HotReloadSaysWhyItBuiltAgain() {
@@ -28,9 +26,7 @@ func HotReloadSaysWhyItBuiltAgain() {
     remove_a_file("{built}/quick.build_kept")
     remove_a_file("{built}/quick.compile_server.log")
     run_once("first run")
-    wait_for_the_rest(1)
     run_once("second run")
-    wait_for_the_rest(2)
     var source = read_a_text("{child}/quick.spite")
     var edited = source.replace("quick runs", "quick runs again")
     write_a_text("{child}/quick.spite", edited)
@@ -67,25 +63,6 @@ func run_once(step: String) {
     if step == "second run" and not said.starts_with("started") {
         show_the_server_log()
     }
-}
-
-func wait_for_the_rest(rest: Integer) {
-    var pause = Duration(_pause_milliseconds, 'milliseconds')
-    var waited = 0
-    while waited < _most_pauses and not logged("resting {rest} after its program ended") {
-        program.sleep(pause)
-        waited = waited + 1
-    }
-}
-
-func logged(text: String): Boolean {
-    var log_path: Path? = "{child}/.spite/build/quick.compile_server.log"
-    crash log_path
-    var log = File(log_path)
-    fallback log.exists()
-    var written = log.read_as_string()
-    fallback written
-    return written.contains(text)
 }
 
 func show_the_server_log() {
