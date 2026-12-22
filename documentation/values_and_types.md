@@ -1131,6 +1131,8 @@ What else to know:
 - A value of one union goes where another is wanted if all its members are members there. A list of the smaller union isn't a list of the
   bigger one, since something could be put into it that doesn't belong.
 - A union costs nothing. The value is the object itself.
+- A union has at least two different members. `union Only { Dog }` is an error at its line: write `Dog` itself where `Only` was named. A member
+  written twice counts once.
 
 ## Inline types and duck typing
 
