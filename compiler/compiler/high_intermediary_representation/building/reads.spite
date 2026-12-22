@@ -152,6 +152,10 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
     var getter_names = Model.AccessorNames()
     var getter_name = getter_names.getter_of(identifier.name)
     var getter = context.current_class.function_named(getter_name)
+    if not getter {
+        var templates = Templates(context, values)
+        getter = templates.member_template_of(context.current_class, getter_name)
+    }
     if getter and getter.parameters.is_empty and getter.answer {
         return own_getter_read(getter)
     }
@@ -749,7 +753,7 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var constant_on_value_answer = constant_on_value.check(context, preset, owner.shown, member.name)
     Rewriting(context).rewrite_a_preset_read(member, owner.shown, member.name, constant_on_value_answer)
     var is_outside = owner.key != context.current_class.key
-    if not getter and attribute or not getter and is_outside {
+    if not getter {
         getter = templates.member_template_of(owner, getter_name)
     }
     var reads_through_a_getter = is_outside or not attribute

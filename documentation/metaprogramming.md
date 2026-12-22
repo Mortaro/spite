@@ -617,7 +617,9 @@ exact `get_name` exists. Inside the class, `attributes[attribute].value` is that
 on, read or written directly, so the template never calls itself. The templates answer inside the class too, in
 the constructor included, for every attribute without an exact function
 ([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)); a template
-that only stores or only answers `attributes[attribute].value`, like these, costs nothing there.
+that only stores or only answers `attributes[attribute].value`, like these, costs nothing there. A name the class
+does not hold, like `total_strength` read beside `func get_total_attribute(attribute: AttributeDeclaration)`, asks
+the templates too, bare or through an object of the class, wherever it is read first.
 
 A parameter of the bound types, `Attribute<Value>` (an attribute bound to one object holding a `Value`: its
 `declaration` and its `value`) or `Function`, makes no template. It is an ordinary parameter, and the function is an
