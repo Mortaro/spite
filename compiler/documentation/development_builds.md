@@ -556,7 +556,7 @@ The read also found inconsistencies the plan removes by construction: `split_cla
 | `symbols/symbol_table.spite:106-123`, `:143`, `:188` | fixes and validators of one file get the whole symbol table | the file entry is the parse alone; the file rules ask through `Symbols.FileQuestions`, recorded in the checked entry (D4888); the fixes still get the table |
 | `symbols/desugaring.spite:10-18`, `singleton_attributes.spite:51-55` | desugaring asks whether other classes are singletons and which tags take children | recorded answers in the file's entry |
 | `symbols/desugaring.spite:13` | the mode | gone (E above) |
-| `symbols/live_watches.spite:30` | rewrites declarations after every class is read | a stage after interfaces, from summaries |
+| `symbols/live/watches.spite:30` | rewrites declarations after every class is read | a stage after interfaces, from summaries |
 | `symbols/symbol_table.spite:1032-1082` | reopenings merge several files | the class's interface key lists every reopening file's digest |
 | `symbols/build_condition.spite:117-135` | flags, environment, `.env` | settings the plan reads once and hands to reading |
 | `symbols/files_on_disk.spite:18-27` | `SPITE_MOVE_BEFORE_READING` | moved to command_line |

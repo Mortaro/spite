@@ -51,6 +51,11 @@ var local_drops = LocalDrops()
 var wide_drops = List<String>()
 var apart = List<String>()
 var drops_gone_wide = List<String>()
+var no_program_model = Model.ProgramModel()
+var held_drops = HeldDrops(no_program_model)
+var drops_reached_from = Dictionary<String, List<String>>()
+var drop_runners = List<Integer>()
+var drop_runners_are_known = false
 
 func Assignments(high: HighProgram) {
     var library_names = Symbols.LibraryNames()
@@ -61,6 +66,7 @@ func Assignments(high: HighProgram) {
 
 func read_the_program(high: HighProgram) {
     model = high.model
+    held_drops = HeldDrops(model)
     keys = List<String>()
     indices = Dictionary<String, Integer>()
     called = List<List<String>>()
@@ -89,7 +95,6 @@ func read_the_program(high: HighProgram) {
     wide_drops = List<String>()
     drops.each(note_a_wide_drop)
     add_a_node("$drop", wide_drops)
-    add_a_node("$every_drop", drops)
     add_a_node("$foreign", callbacks)
     add_a_node("$work", started_work)
     var no_calls = List<String>()
@@ -173,6 +178,9 @@ func forget_the_reaches() {
         index = index + 1
     }
     reaches = Dictionary<String, List<Boolean>>()
+    held_drops.forget_what_drops_run()
+    drops_reached_from = Dictionary<String, List<String>>()
+    drop_runners_are_known = false
 }
 
 # ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
@@ -182,8 +190,117 @@ func note_the_drops_that_may_run(function_key: String) {
     made_here.each(current_calls.append)
 }
 
-func note_every_drop() {
-    current_calls.append("$every_drop")
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func note_the_drops_a_value_may_run(function_key: String) {
+    var made_here = local_drops.drops_made_by(function_key)
+    made_here.each(current_calls.append)
+    note_the_drops_reached(wide_drops)
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func note_the_drops_reached(among: List<String>) {
+    var found = held_drops.drops_held_now(among)
+    var index = 0
+    while index < current_calls.count {
+        var key = current_calls[index]
+        var reached = drops_reached_by(key)
+        add_the_drops_among(reached, among, found)
+        index = index + 1
+    }
+    found.each(current_calls.append)
+}
+
+func add_the_drops_among(reached: List<String>, among: List<String>, found: List<String>) {
+    var index = 0
+    while index < reached.count {
+        var drop_key = reached[index]
+        if among.contains(drop_key) and not found.contains(drop_key) {
+            found.append(drop_key)
+        }
+        index = index + 1
+    }
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func drops_run_by_the_calls(called_keys: List<String>): List<String> {
+    var found = List<String>()
+    var index = 0
+    while index < called_keys.count {
+        var key = called_keys[index]
+        var reached = drops_reached_by(key)
+        add_the_drops_among(reached, drops, found)
+        index = index + 1
+    }
+    return found
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func drops_reached_by(key: String): List<String> {
+    var known = drops_reached_from[key]
+    if known.class == List<String> {
+        return known
+    }
+    var found = List<String>()
+    var looked = List<String>()
+    var waiting = [key]
+    var index = 0
+    while index < waiting.count {
+        var next = waiting[index]
+        if indices.contains(next) and not looked.contains(next) {
+            looked.append(next)
+            add_the_drops_run_in_the_reach(next, found, waiting)
+        }
+        index = index + 1
+    }
+    drops_reached_from[key] = found
+    return found
+}
+
+func add_the_drops_run_in_the_reach(key: String, found: List<String>, waiting: List<String>) {
+    var reached = reach_of(key)
+    var runners = functions_that_run_drops()
+    var index = 0
+    while index < runners.count {
+        var runner = runners[index]
+        if reached[runner] == true {
+            var reached_key = keys[runner]
+            crash reached_key.class == String
+            var run = held_drops.drops_run_in(reached_key, drops)
+            add_the_new_drops(run, found, waiting)
+        }
+        index = index + 1
+    }
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func functions_that_run_drops(): List<Integer> {
+    if drop_runners_are_known {
+        return drop_runners
+    }
+    drop_runners = List<Integer>()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var run = held_drops.drops_run_in(key, drops)
+        if not run.is_empty {
+            drop_runners.append(index)
+        }
+        index = index + 1
+    }
+    drop_runners_are_known = true
+    return drop_runners
+}
+
+func add_the_new_drops(run: List<String>, found: List<String>, waiting: List<String>) {
+    var index = 0
+    while index < run.count {
+        var drop_key = run[index]
+        if not found.contains(drop_key) {
+            found.append(drop_key)
+            waiting.append(drop_key)
+        }
+        index = index + 1
+    }
 }
 
 func add_a_node(key: String, calls: List<String>) {
@@ -223,6 +340,8 @@ func read_a_function(function: HighFunction) {
     current_calls = List<String>()
     current_writes = List<String>()
     current_reads = List<Model.AttributeModel>()
+    held_drops.hold_nothing_yet()
+    held_drops.note_the_owner(function.function.owner)
     is_in_the_library = is_library_code(function.function)
     is_in_an_untold_observer = untold_observers.contains(function.function.owner)
     var makes_its_object = function.function.is_a_constructor() or function.function.name == "_attribute_defaults"
@@ -254,9 +373,13 @@ func read_a_function(function: HighFunction) {
         reads_of[key] = current_reads
     }
     var runs_its_drop = not local_drops.is_kept_for_the_run(function.function.owner)
+    if function.function.name == language_names.drop_name {
+        held_drops.note_a_drop(key, function.function.owner)
+    }
     if function.function.name == language_names.drop_name and runs_its_drop {
         drops.append(key)
     }
+    held_drops.keep_what_is_held(key)
     var made_here = local_drops.drops_made_by(function_key)
     made_here.each(current_calls.append)
     add_a_function(key, current_calls, current_writes)
@@ -264,6 +387,7 @@ func read_a_function(function: HighFunction) {
 
 # ../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
 func read_again(functions: List<HighFunction>) {
+    held_drops.forget_the_holders()
     drops_gone_wide = local_drops.read_again(functions)
     functions.each(read_a_function_again)
     var index = 0
@@ -343,13 +467,14 @@ func attribute_key_of(attribute: Model.AttributeModel): String {
 func leaves_alone(statements: List<Compiler.Statement>, from: Integer, watched: List<String>): Boolean {
     current_calls = List<String>()
     current_writes = List<String>()
+    held_drops.hold_nothing_yet()
     var index = from
     while index < statements.count {
         var statement = statements[index]
         read_a_statement(statement)
         index = index + 1
     }
-    note_every_drop()
+    note_the_drops_reached(drops)
     var watched_index = 0
     while watched_index < watched.count {
         var attribute_key = watched[watched_index]
@@ -382,9 +507,11 @@ func is_touched(attribute_key: String): Boolean {
 func may_assign(called_keys: List<String>, attribute: Model.AttributeModel): Boolean {
     var attribute_key = attribute_key_of(attribute)
     var by_name = "?.{attribute.name}"
-    if reaches_a_writer("$every_drop", attribute_key, by_name) {
-        return true
-    }
+    var run = drops_run_by_the_calls(called_keys)
+    return any_reaches_a_writer(called_keys, attribute_key, by_name) or any_reaches_a_writer(run, attribute_key, by_name)
+}
+
+func any_reaches_a_writer(called_keys: List<String>, attribute_key: String, by_name: String): Boolean {
     var index = 0
     while index < called_keys.count {
         var key = called_keys[index]
@@ -467,10 +594,11 @@ func add_the_new_attributes(
 func value_may_assign(value: Compiler.Value, attribute: Model.AttributeModel): Boolean {
     current_calls = List<String>()
     current_writes = List<String>()
+    held_drops.hold_nothing_yet()
     read_out_of_any_function()
     read_a_value(value)
     fallback not current_calls.is_empty or not current_writes.is_empty
-    note_the_drops_that_may_run(logged_function_key)
+    note_the_drops_a_value_may_run(logged_function_key)
     var attribute_key = attribute_key_of(attribute)
     return is_touched(attribute_key)
 }
@@ -666,18 +794,8 @@ func first_reached(reached: List<Boolean>, found: List<Integer>): Integer {
 func may_write_items(called_keys: List<String>, list_key: String): Boolean {
     var slots = "[]{list_key}"
     var grown = "[+]{list_key}"
-    if reaches_a_writer("$every_drop", slots, grown) {
-        return true
-    }
-    var index = 0
-    while index < called_keys.count {
-        var key = called_keys[index]
-        if reaches_a_writer(key, slots, grown) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+    var run = drops_run_by_the_calls(called_keys)
+    return any_reaches_a_writer(called_keys, slots, grown) or any_reaches_a_writer(run, slots, grown)
 }
 
 func reaches_a_writer(key: String, attribute_key: String, by_name: String): Boolean {
@@ -890,6 +1008,7 @@ func read_a_stop(stop: Statements.Stop) {
 }
 
 func read_an_attribute_write(written: Statements.Assign.Attribute) {
+    held_drops.note(written.attribute.attribute_type)
     var attribute_key = attribute_key_of(written.attribute)
     var is_fresh = makes_a_fresh_object and written.object.class == Values.ThisRead
     var object = written.object
@@ -947,6 +1066,8 @@ func writes_through_what_it_made(object: Compiler.Value?): Boolean {
 }
 
 func read_a_shape_write(written: Statements.Assign.ThroughShape) {
+    var shaped = Model.Type('shape', written.shape.key)
+    held_drops.note(shaped)
     current_writes.append("?.{written.member}")
     var fillers = model.fillers_of(written.shape.key)
     var index = 0
@@ -1010,6 +1131,9 @@ func read_a_present(value: Compiler.Value) {
 
 func read_a_value(value: Compiler.Value?) {
     fallback value
+    if value.class != Values.LocalRead and value.class != Values.ThisRead and value.class != Values.AttributeRead {
+        held_drops.note(value.value_type)
+    }
     switch value {
         Values.Call: read_a_call(value)
         Values.Conversion: read_a_conversion(value)
@@ -1197,13 +1321,14 @@ func value_may_shrink(value: Compiler.Value, watched: List<String>): Boolean {
     current_calls = List<String>()
     current_writes = List<String>()
     fresh_locals = List<String>()
+    held_drops.hold_nothing_yet()
     read_out_of_any_function()
     is_in_the_library = false
     is_reading_a_logged_value = true
     read_a_value(value)
     is_reading_a_logged_value = false
     fallback not current_calls.is_empty or not current_writes.is_empty
-    note_the_drops_that_may_run(logged_function_key)
+    note_the_drops_a_value_may_run(logged_function_key)
     return shrinks_one_of(watched)
 }
 
@@ -1376,7 +1501,7 @@ func queue_the_targets(node: Integer, queue: List<Integer>, parents: List<Intege
 }
 
 func step_shown_in_a_chain(key: String): String {
-    if key == "$drop" or key == "$every_drop" {
+    if key == "$drop" {
         return "a 'drop()' that may run"
     }
     if key == "$foreign" {
@@ -1452,6 +1577,7 @@ func writes_bytes(function: Model.FunctionModel): Boolean {
 func writes_nothing_from(statements: List<Compiler.Statement>, from: Integer): Boolean {
     current_calls = List<String>()
     current_writes = List<String>()
+    held_drops.hold_nothing_yet()
     var index = from
     while index < statements.count {
         var statement = statements[index]
@@ -1459,7 +1585,7 @@ func writes_nothing_from(statements: List<Compiler.Statement>, from: Integer): B
         index = index + 1
     }
     fallback current_writes.is_empty
-    note_every_drop()
+    note_the_drops_reached(drops)
     var calls = current_calls
     return calls.all(reaches_no_writer)
 }

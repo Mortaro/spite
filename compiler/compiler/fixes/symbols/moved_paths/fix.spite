@@ -1,7 +1,6 @@
 var program = Program()
 var writer = Fixes()
 
-var reader = Mapping.LoadReader()
 var rule: Validators.Mapping.MovedPaths.Validator
 var table: Symbols.SymbolTable
 
@@ -16,92 +15,14 @@ func Fix(starting_table: Symbols.SymbolTable) {
 # ../../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
 func fixed() {
     var every = table.map.every_class()
-    every.each(read_a_class)
-    table.walks.each(follow_in_a_file)
+    every.each(follow_a_class)
+    var reading = Mapping.MarkdownPages(table.map)
+    var pages = reading.paths()
+    pages.each(writer.followed_later)
 }
 
-func read_a_class(class_file: Mapping.ClassFile) {
+func follow_a_class(class_file: Mapping.ClassFile) {
     var answer = rule.check_a_class(class_file, table)
     fallback answer.is_fixable
-    table.read_a_class(class_file)
-}
-
-func follow_in_a_file(walk: AbstractSyntaxTree.Walk) {
-    var tree = walk.file
-    var answer = rule.check_a_file(tree.path, table)
-    fallback answer.is_fixable
-    follow_the_links(tree, tree.heading)
-    var index = 0
-    while index < tree.misplaced_comments.count {
-        var comment = tree.misplaced_comments[index]
-        follow_a_comment(tree, comment)
-        index = index + 1
-    }
-    index = 0
-    while index < tree.declarations.count {
-        var declaration = tree.declarations[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-            follow_the_links(tree, declaration.comments)
-        }
-        index = index + 1
-    }
-    follow_the_loads(walk)
-}
-
-# ../../../../../documentation/style.md#comments-are-links
-func follow_the_links(tree: AbstractSyntaxTree.Shapes.SourceFile, links: List<String>) {
-    var index = 0
-    while index < links.count {
-        var link = links[index]
-        var answer = rule.check_a_link(link, tree.path)
-        if answer.is_fixable {
-            links[index] = answer.fix
-            writer.later_trees[tree.path] = tree
-        }
-        index = index + 1
-    }
-}
-
-func follow_a_comment(tree: AbstractSyntaxTree.Shapes.SourceFile, comment: AbstractSyntaxTree.Shapes.Comment) {
-    var answer = rule.check_a_link(comment.text, tree.path)
-    fallback answer.is_fixable
-    comment.text = answer.fix
-    writer.later_trees[tree.path] = tree
-}
-
-func follow_the_loads(walk: AbstractSyntaxTree.Walk) {
-    var index = 0
-    while index < walk.statements.count {
-        var found = walk.statements[index]
-        if found.statement and found.statement.class == AbstractSyntaxTree.Shapes.Statements.LoadStatement {
-            follow_a_load(walk, found.statement, found.function_name)
-        }
-        index = index + 1
-    }
-}
-
-func follow_a_load(
-    walk: AbstractSyntaxTree.Walk,
-    loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement,
-    function_name: String,
-) {
-    var written = reader.text_of(loaded)
-    fallback written.class == String
-    var answer = rule.check_a_load(written, walk.file.path)
-    fallback answer.is_fixable
-    var expression = loaded.folder
-    crash expression.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
-    var piece = expression.pieces[0]
-    crash piece
-    piece.text = answer.fix
-    var keyword = loaded.keyword
-    var problem = Diagnostics.Problem(
-        walk.file.path,
-        loaded.line,
-        "'{keyword} \"{written}\"' no longer holds after the move; changed it to '{keyword} \"{answer.fix}\"'",
-    )
-    problem.class_name = walk.file.class_name()
-    problem.function_name = function_name
-    problem.is_fix = true
-    writer.found_later(walk.file, problem)
+    writer.followed_later(class_file.path)
 }

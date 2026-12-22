@@ -768,6 +768,37 @@ func get_helps_blocking_calls(): Boolean {
     return not started.is_empty or not resumable.is_empty
 }
 
+# ../../documentation/optimizations.md#whether-threads-can-enter-is-asked-before-lowering
+func lets_threads_enter(makes_work: Boolean): Boolean {
+    if not started_in_parallel.is_empty or has_callbacks {
+        return true
+    }
+    fallback makes_work and helps_blocking_calls
+    var keys = callees.keys
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var called = callees[key]
+        if called.class == List<String> and calls_a_blocking_function(called) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func calls_a_blocking_function(called: List<String>): Boolean {
+    var index = 0
+    while index < called.count {
+        var key = called[index]
+        if blocking.contains(key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func blocks(key: String): Boolean {
     return blocking.contains(key)
 }

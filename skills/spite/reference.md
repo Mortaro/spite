@@ -145,7 +145,7 @@ library's `Vector3` is fine, and hides it inside `Geometry`). A loaded root's fo
 anywhere is that hiding error, naming both folders and suggesting nothing: give the folder a name no root has. Three or more classes in one folder whose names start with the
 same whole word (`HighBlock`, `HighFunction`, `HighValue`) are moved by the compiler into the folder `high/` and named
 `Block`, `Function`, `Value` (only the program's own classes written in files count, so `spite/function.spite` reopening
-`Function` is fine, a move or rename rewrites the comment links and `load`s it changes, and folders never count: `network_client/`, `network_server/`, `network_shared/` side by side are
+`Function` is fine, a move or rename also rewrites the comment links, `load`s and markdown page links it changes and counts them in its line (`...; 3 links and 1 load follow it`), and folders never count: `network_client/`, `network_server/`, `network_shared/` side by side are
 fine, D5002). `load "folder"` inside a function loads another package (it takes literal text: a
 folder path relative to the file, never absolute, or `repository@commit/folder` for a pinned repository; only its last
 folder, the root and its class, must be snake_case); a file at the same dotted path
@@ -1089,7 +1089,8 @@ its read is the error everywhere.
   `describe(attribute, "x")`, makes that function's copy for it. A filter over such a list runs at run time.
   A `Class` known only at run time, called with no arguments (`part()`, an attribute `kind()`, `thing.class()`,
   `argument.class()`), makes an object of it, a `Console.Shown` (the type every class fits); a walk over classes
-  makes the walked class itself.
+  makes the walked class itself. `if part == Rock` leaves `part` a `Class` (`part.name`): `part.weight` is refused, and
+  `var made = part()` with `if made.class == Rock` reads it from an object.
 - A call built before it runs: `var call = Call(MoveSystem.functions["run_each"], system)` (a declaration named
   in the code and an instance of its class, the only way to build one), `call.arguments["position"] = value`, a typed
   field of the class the compiler makes for that declaration, then `call.call()`: the direct call, answering the

@@ -496,6 +496,32 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/function_value_reach_flows_there, conformance/function_value_handed_to_a_function_that_calls_it,
   tests/value_call_reaches_functions_taken_later.
 
+### A call runs only the drops it can let go of
+
+- **Status**: built (mortaro/spite#1212), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: a class's `drop()` runs where one of its objects is let go, so a call counts a `drop()` only when
+  something it reaches can let go of an object of that class. A function can let go only of what it owns: every value it
+  makes or is answered (a made object, a call's answer, a conversion, a function value), what an attribute it
+  overwrites held, and the items its class keeps (its type parameters, which a `List`'s `clear` lets go of). What it
+  only reads (a local, a parameter, `this`, an attribute) is borrowed: such an object goes only when its holder lets
+  go of it, and that is one of the above, wherever it runs. Each of those has a type, and a type may hold an object of the class when it is the class, a
+  class that holds such a type in an attribute or as a type parameter (a `List<Resource>`, a `Bag` with a
+  `Resource` in it), or a type that cannot be followed: a function value (it may hold its receiver), a `type`, a
+  shape, a union of such members, or a class the compiler does not know. Numbers, enums, texts, handles and
+  singletons hold none. The drops a call may run are those of every function it reaches, and of every `drop()` that
+  reaches in turn; at the read's own line, the values worked out there count too. Where nothing can be followed
+  (`$unknown`), every `drop()` counts. An assignment that lets go of what it overwrites still counts every `drop()`
+  that may run anywhere, since what it held is not followed yet.
+- **Buys**: adding a class whose `drop()` appends to a list no longer undoes every proof of every list in the
+  program: `segments.first` holds across `ends_with` beside a `Resource` that lists itself when it goes.
+- **Falls back**: a call that reaches anything holding such a type counts the `drop()` as before, the refusal of
+  [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change) naming the call.
+- **Lives in**: `high_intermediary_representation/held_drops.spite` (`HeldDrops`: the types each function holds, `note`,
+  and which drops they may run, `drops_run_in`), asked by `assignments.spite` (`drops_reached_by`, `may_assign`,
+  `may_write_items`, `note_the_drops_reached`).
+- **Checked by**: tests/a_drop_of_an_unrelated_class_keeps_a_proof,
+  conformance/a_drop_that_empties_a_proven_list_undoes_its_proof.
+
 ### A crash's report changes no proof
 
 - **Status**: built (mortaro/spite#1212), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
@@ -507,11 +533,11 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   The REPL goes on after a crashed line, but it reaches the line through a function value whose `Spite.Session`
   line writes anything; a reload that goes on after a crash right after the swap goes on with code whose proofs
   never counted the new code at all.
-- **Buys**: a call that may reach a `crash` (on Linux, every `drop()` of a `DynamicLibrary`, through
-  `_close_library`) no longer undoes every proof of every list: `segments.first` holds across it. A pass of a loop
-  that may `crash` (`name.replace("x", "-")` does, on an empty first text) still only reads the singleton that holds
-  it, so the loop [runs in bands under that lock](#a-band-never-waits-for-a-lock-held-while-it-runs). The locks and
-  waits a report reaches still count there: a band never waits for one its starter holds, not even to report.
+- **Buys**: a call to a function that holds a `crash` no longer undoes every proof of every list through what its
+  report appends: `segments.first` holds across `check_the_count(segments.count)`. A pass of a loop that may `crash`
+  (`name.replace("x", "-")` does, on an empty first text) still only reads the singleton that holds it, so the loop
+  [runs in bands under that lock](#a-band-never-waits-for-a-lock-held-while-it-runs). The locks and waits a report
+  reaches still count there: a band never waits for one its starter holds, not even to report.
 - **Falls back**: the branch counts as any other when it is not the compiler's report: an `if` that holds no
   `crash` text, or one that does not end in a stop.
 - **Lives in**: `high_intermediary_representation/statements/if.spite` (`If.only_reports_a_crash`), asked by
@@ -544,7 +570,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   that makes such objects counts their drop at every call, as before.
 - **Buys**: a `--repl` build, which builds every function, proves what a plain build proves: a function nobody calls
   that lets go of an object whose drop shrinks a list no longer undoes every proof of that list.
-- **Falls back**: the drop counts as one that may run at every call, the refusal of
+- **Falls back**: the drop counts as one that may run at every call that can let go of one of its objects
+  ([A call runs only the drops it can let go of](#a-call-runs-only-the-drops-it-can-let-go-of)), the refusal of
   [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change) naming "a call here, through
   '<Class>.drop'". After a save, a class that no longer stays local builds the program again
   ([hot_reload.md](hot_reload.md#a-drop-kept-local-is-asked-again-after-a-save)).
@@ -917,11 +944,17 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Rule**: `if value == Monster { }` narrows the block to `Monster`, on a name, a member path, or a side of an
   `and`; a null tests false; in a generic class a test that cannot hold folds to false; `!=`, the `else` and a
   leaving `if` narrow nothing ([values_and_types.md](../../documentation/values_and_types.md#unions)).
+  A value that is itself a class (a `Class`, a declaration's `.class`) or a declared answer (`.returns`) narrows to nothing but
+  present: the test says which class it is, not that it is an object of it
+  ([reflection.md](../../documentation/reflection.md#a-class-held-is-no-object-of-it)). So `attribute.class == X` proves nothing of
+  `attribute.value`, since a fact holds only for the path it names; `attribute.value` is an `X` there because each copy of the
+  walk knows its attribute's type and folds the test.
 - **Buys**: a member's attributes and functions are read inside the block.
 - **Falls back**: a member read without the test is refused; use a `switch`.
-- **Lives in**: embedded, `statements.spite` (`read_a_binary_fact`), `operators.spite` (`class_test_value`, `same_class`).
+- **Lives in**: embedded, `statements.spite` (`read_a_binary_fact`, `is_a_class_itself`), `operators.spite` (`class_test_value`, `same_class`).
 - **Checked by**: tests/class_test, tests/generic_class_test, tests/codegen_class_test, tests/null_class_test_false,
-  tests/tested_classes; conformance/class_test_not_member.
+  tests/tested_classes, tests/a_class_held_is_compared_and_stays_a_class, tests/a_class_tested_in_a_walk_proves_the_value;
+  conformance/class_test_not_member, conformance/a_class_held_has_nothing_of_its_objects.
 
 ### Every path ends in a `return`
 
