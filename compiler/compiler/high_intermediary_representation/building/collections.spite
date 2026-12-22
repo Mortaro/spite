@@ -262,11 +262,19 @@ func item_value_of(written: Compiler.Expression?, wanted: Model.Type): Compiler.
     var is_a_decimal = held.kind == 'scalar' and (held.name == "Double" or held.name == "Float")
     if is_a_text or is_a_decimal {
         var double = context.scalar_type("Double")
+        if value.value_type.is_nullable {
+            double = double.nullable()
+        }
         var given = value
         if held.name == "Float" {
             given = fitting.fitted(value, double)
         }
         return json_holding_the_value(given, wanted)
+    }
+    var json_or_null = JsonOrNull(context, values)
+    var or_null = json_or_null.held_or_null(value, wanted)
+    if or_null {
+        return or_null
     }
     return fitting.fitted(value, wanted)
 }
