@@ -84,7 +84,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   [control_flow.md](../../documentation/control_flow.md)).
 - **Buys**: reads, calls and stores through a `T?` are accepted, and the narrowed read has no test.
 - **Falls back**: refused, "this value may be null (it is a ...), so '...' cannot be read from it yet: narrow it
-  first with 'if value { }', 'fallback value' or 'crash value'". Put a call's result in a `var` and narrow that.
+  first with 'if value.class == T { }', 'fallback value.class == T' or 'crash value.class == T'". Put a call's result in a `var` and narrow that.
   A path through a getter narrows like an attribute while the getter only reads ([A getter narrows while it only reads](#a-getter-narrows-while-it-only-reads)).
 - **Lives in**: the narrowing itself is building, since it decides the type of every read:
   `high_intermediary_representation/building/statements.spite` (`read_facts`, `read_a_fact`, `narrowed_block_of`),
