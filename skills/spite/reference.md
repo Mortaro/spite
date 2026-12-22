@@ -838,7 +838,9 @@ its read is the error everywhere.
   `maybe_name == "rat"` is simply false when it is null. After an `if` (with or without `else`, or a chain) a path is
   what every way reaching the next line proved, the same type on each, a way that returns or halts left out:
   `if name.class == Null { name = "none" }` leaves `name` a `String`, and so does an assignment proven again in the
-  block; a loop's body hands nothing on.
+  block; a loop's body hands nothing on. A branch's end lets go of its locals: a proof made in it after its
+  local's older holder let go (`var kept = holder.items`, then `swap_items()`, then `crash keeper.current`) is
+  refused after the `if` when a `drop()` that may run there could undo it; a local of numbers or texts changes nothing.
 - A write or a call that may assign an earlier attribute of a proven path undoes the proof whatever it writes
   (`alias.shelf = empty` after `fallback rack.shelf.item`). A write through another object to the last attribute
   undoes it only when the value could break it (`alias.item = null` does, `alias.item = other` does not). A new

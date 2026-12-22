@@ -24,6 +24,8 @@ func open_a_block(line: Integer): OpenedBlock {
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func closed_branch(opened: OpenedBlock): HighIntermediaryRepresentation.Statements.Block {
+    var written = LoggedWrites(state)
+    written.log_a_blocks_end(opened.log_start, opened.end_line)
     state.context.scope.lift_the_branch()
     return closed_block(opened)
 }
@@ -159,6 +161,8 @@ func narrowed_body_of(
     var log_start = state.context.logged_calls.count
     build_all(written.statements)
     if lifts_its_proofs {
+        var logged = LoggedWrites(state)
+        logged.log_a_blocks_end(log_start, written.end_line)
         state.context.scope.lift_the_branch()
     }
     state.context.scope.leave()

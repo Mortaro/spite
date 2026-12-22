@@ -137,7 +137,7 @@ func report_a_shrink(read: HighIntermediaryRepresentation.NarrowedRead, index: I
 # ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
 func report_a_let_go_shrink(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer) {
     var shown = assignments.let_go_shown(read.watched_lists)
-    var called = "the assignment, letting go of what it overwrites, runs {shown}, which"
+    var called = "{let_go_named(read, index)} runs {shown}, which"
     var rule_answer = rule.check_a_shrink(read, called, index)
     rule_answer.tell()
 }
@@ -159,8 +159,16 @@ func may_assign_there(
     var attribute_key = assignments.attribute_key_of(attribute)
     var written_keys = [attribute_key, "?.{attribute.name}"]
     var shown = assignments.let_go_shown(written_keys)
-    let_go_text = "the assignment, letting go of what it overwrites, runs {shown}, which"
+    let_go_text = "{let_go_named(read, index)} runs {shown}, which"
     return true
+}
+
+# ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
+func let_go_named(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer): String {
+    if read.ends_a_block_at(index) {
+        return "the block's end, letting go of its locals,"
+    }
+    return "the assignment, letting go of what it overwrites,"
 }
 
 func called_there(value: Compiler.Value): String {

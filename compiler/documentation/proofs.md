@@ -457,7 +457,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### An assignment lets go of what it overwrites
 
-- **Status**: built (mortaro/spite#924), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Status**: built (mortaro/spite#924; a block's end, mortaro/spite#1185), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
 - **Rule**: an assignment over a value that may hold an object (`x = null`, `x = other`, `this.x = ...`,
   `holder.x = ...`, a write through a type) lets go of the object it overwrites, and when that was the last
   reference, its `drop()` runs right there. So the assignment counts like a call that runs nothing but the drops that
@@ -468,23 +468,31 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   overwrites, runs '<Class>.drop', which ...". The assignment is marked on the value it logs
   (`Context.let_go_points`, `NarrowedRead.lets_go_at`), so it counts where the value is assigned, after that value
   is worked out. An assignment of a number, an enum or a text lets go of nothing.
-  A block's end lets go of its locals too, but it needs no mark of its own: a proof made inside a block ends with the
-  block (only what is proven before the block outlives it, and two branches that both prove an index keep nothing
-  past their join), so the proof a read rests on was made before the block opened. Every local of the block then got
-  its object after the proof, either from a call, which counts, or as another reference to an object something
-  older still holds, which goes only by an assignment, which counts, or by a call. So by the block's end the read is
-  already refused, or the block's locals hold nothing whose drop can run there.
+  A block's end lets go of its locals too. A branch of an `if` (its else-if links and class-test copies included)
+  hands its proofs on past the `if` ([A proof made on every way holds after the `if`](../../documentation/proofs.md#a-proof-made-on-every-way-holds-after-the-if)),
+  so before it does, its end is logged like an assignment when one of its locals may hold an object (the same
+  `may_hold_an_object` test), marked with where the block started (`Context.block_end_let_gos`,
+  `NarrowedRead.ends_a_block_at`). The mark counts only for a read whose proof was made inside that block: a proof
+  made before the block opened reaches every local's object being given and every let-go of an older holder inside
+  the block, a call or an assignment, which already count, so the block's end adds nothing for it and the ordinary
+  case keeps its proof. The refusal names "the block's end, letting go of its locals, runs '<Class>.drop', which ...".
+  A loop body hands no proof on, so a pass's end needs no mark.
 - **Buys**: `shrinker = null` between `if registry.names.count() > 0` and `registry.names[0]`, where the
   `Shrinker`'s drop clears the list, is refused at build time instead of halting at run time.
 - **Falls back**: the assignment counts every drop that may run in its function, the same set a call there counts,
   whatever the overwritten value held.
 - **Lives in**: `high_intermediary_representation/building/logged_writes.spite` (`LoggedWrites`: `log_an_assignment`,
-  `log_an_attribute_write`, `log_a_shape_write`), asked by `building/statements.spite` (`log_the_calls_of`); the proofs ask
+  `log_an_attribute_write`, `log_a_shape_write`, `log_a_blocks_end`), asked by `building/statements.spite`
+  (`log_the_calls_of`, `closed_branch`, `narrowed_body_of`); the proofs ask
   `Assignments.let_go_may_shrink` and `let_go_may_assign` in `proofs/narrowings_kept_across_calls/proof.spite` and
   `proofs/proven_checks/kept_copies.spite`.
 - **Checked by**: conformance/an_assignment_lets_go_of_a_drop_that_shrinks_a_proven_list,
   conformance/an_assignment_lets_go_of_a_drop_that_assigns_a_narrowed_attribute,
-  tests/a_block_end_cannot_break_a_proven_read.
+  tests/a_block_end_cannot_break_a_proven_read,
+  conformance/a_blocks_end_lets_go_of_a_borrowed_local,
+  conformance/a_loop_pass_end_lets_go_of_a_borrowed_local,
+  conformance/a_branchs_end_lets_go_before_its_proof_is_handed_on,
+  tests/a_branch_with_plain_locals_hands_its_proof_on.
 
 ### An accessor is called where its attribute is written and read
 
