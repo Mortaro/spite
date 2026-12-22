@@ -1027,7 +1027,7 @@ its read is the error everywhere.
   `return` (`if is_sized(part)` with `return part.satisfies_type(Sized)`), read with the arguments in place of its
   parameters, so such a helper decides which `Reader<part>` copies a walk makes, as the inline
   test does.
-  [reflection.md](https://github.com/mortaro/spite/blob/master/documentation/reflection.md#a-function-that-answers-a-question-while-compiling) A number's, `Boolean`'s or `String`'s `.attributes` is empty.
+  [reflection.md](https://github.com/mortaro/spite/blob/master/documentation/reflection.md#a-function-that-answers-a-question-while-compiling) A number's, `Boolean`'s, `String`'s, `List`'s or `Dictionary`'s `.attributes` is empty, and naming one of their attributes (`List<Integer>.attributes["_length"]`) is an error while compiling.
   The walked attribute is an object of its declared class, not text: its members fold, and used whole it is that
   class's object (`Monster.attributes["health"]`, or the instance's `Attribute`), so a hole or a `String`
   parameter shows its name, a copy or a list keeps it, `.attributes`/`.functions` list its own, `"health" == attribute`
