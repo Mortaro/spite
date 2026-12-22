@@ -292,6 +292,8 @@ func bound_to_a_freed_object(call: HighIntermediaryRepresentation.Values.Call): 
     var is_freed = lowering.new_register()
     var compared_count = LowIntermediaryRepresentation.Instructions.Compare(is_freed, 'equal', count, zero, true)
     lowering.emit(compared_count)
+    var families = FamilyPlaces(lowering.state)
+    is_freed = families.unless_it_is_looked_at(owner, is_freed)
     var freed = LowIntermediaryRepresentation.Instructions.Copy(answer, is_freed)
     lowering.emit(freed)
     lowering.jump_to(known)

@@ -112,3 +112,29 @@ func holds_of(object: Integer, held: Model.Type, count: Integer): Integer {
     lowering.emit(added)
     return total
 }
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func unless_it_is_looked_at(object: Integer, is_freed: Integer): Integer {
+    if not state.program.uses_threads or state.layout.kept_children.is_empty {
+        return is_freed
+    }
+    var lowering = FunctionLowering(state)
+    var asking = lowering.new_block()
+    var after = lowering.new_block()
+    var answer = lowering.new_register()
+    var known = LowIntermediaryRepresentation.Instructions.Copy(answer, is_freed)
+    lowering.emit(known)
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_freed, asking, after)
+    lowering.emit(test)
+    lowering.switch_to(asking)
+    var passed = List<Integer>()
+    passed.append(object)
+    var gone = lowering.new_register()
+    var called = LowIntermediaryRepresentation.Instructions.Call(gone, "_family_gone", passed, -1, false)
+    lowering.emit(called)
+    var told = LowIntermediaryRepresentation.Instructions.Copy(answer, gone)
+    lowering.emit(told)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+    return answer
+}

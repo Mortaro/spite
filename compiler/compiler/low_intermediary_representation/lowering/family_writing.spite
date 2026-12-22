@@ -31,7 +31,7 @@ var _kept: Long = 576460752303423488
 var _no_longer_kept: Long = -576460752303423488
 var _visited: Long = 1152921504606846976
 var _no_longer_visited: Long = -1152921504606846976
-var _most_steps = 1000
+var _most_families = 1000
 var _flag: Long = 4503599627370496
 var _no_flag: Long = -4503599627370496
 var _counts_own = 1
@@ -57,6 +57,7 @@ func write() {
     layout.kept_children.each(write_a_child)
     if shares_with_threads {
         write_the_root()
+        write_the_gone_test()
     }
 }
 
@@ -229,7 +230,7 @@ func write_the_question(owner: String) {
 
 # ../../../documentation/proofs.md#a-held-child-keeps-its-parent
 func write_the_search(owner: String) {
-    machine.begin("_family_leads_{owner}", 3)
+    machine.begin("_family_leads_{owner}", 2)
     var back = layout.back_offset_of(owner)
     var is_found = machine.compared('equal', 0, 1)
     answer_when(is_found, 1)
@@ -238,8 +239,11 @@ func write_the_search(owner: String) {
     answer_when(is_plain, 0)
     var is_visited = has_the_bit(0, back, _visited)
     answer_when(is_visited, 0)
-    var is_too_far = machine.is_zero(2)
+    var place = machine.data_at(searched_label)
+    var searched = machine.loaded(place, 0)
+    var is_too_far = machine.compared_to('greater_or_equal', searched, _most_families)
     answer_when(is_too_far, 1)
+    add_number(place, 0, 1)
     add_number(0, back, _visited)
     walk = 'searches'
     walk_the_places(owner)
@@ -484,10 +488,7 @@ func ask_a_child(register: Integer, child: String) {
     var foreign = machine.opened_when(is_elsewhere)
     var is_cut = machine.is_zero(parent)
     var linked = machine.opened_unless(is_cut)
-    var place = machine.data_at(searched_label)
-    machine.stored_number(place, 0, 1)
-    var steps = machine.constant_of(_most_steps)
-    var passed = machine.three_listed(parent, 0, steps)
+    var passed = machine.two_listed(parent, 0)
     var leads_back = machine.called("_family_leads_{link.attribute_type.name}", passed)
     answer_when(leads_back, 0)
     machine.closed(linked)
@@ -534,9 +535,8 @@ func follow_the_search(register: Integer, child: String, parent: Integer) {
     var own = own_counts_in(word)
     var is_unmarked = machine.is_zero(own)
     var marked = machine.opened_unless(is_unmarked)
-    var left = machine.plus_number(2, -1)
     var link = layout.link_to_the_kept_parent(child)
-    var passed = machine.three_listed(parent, 1, left)
+    var passed = machine.two_listed(parent, 1)
     var leads_back = machine.called("_family_leads_{link.attribute_type.name}", passed)
     answer_when(leads_back, 1)
     machine.closed(marked)
@@ -695,6 +695,47 @@ func write_the_root() {
     }
     answer_number(0)
     machine.finish()
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func write_the_gone_test() {
+    machine.begin("_family_gone", 1)
+    var class_number = machine.class_number_of(0)
+    var family = layout.kept_owners.copy()
+    layout.kept_children.each(family.append)
+    var index = 0
+    while index < family.count {
+        var class_key = family[index]
+        var wanted = layout.class_id_of(class_key)
+        var matches = machine.compared_to('equal', class_number, wanted)
+        var testing = machine.opened_when(matches)
+        answer_whether_gone(class_key)
+        machine.closed(testing)
+        index = index + 1
+    }
+    answer_number(1)
+    machine.finish()
+}
+
+func answer_whether_gone(class_key: String) {
+    var back = layout.back_offset_of(class_key)
+    lock()
+    var count = machine.loaded(0, _count)
+    var is_held = machine.compared_to('not_equal', count, 0)
+    var word = machine.loaded(0, back)
+    var is_owner = layout.kept_owners.contains(class_key)
+    unlock()
+    answer_when(is_held, 0)
+    if is_owner {
+        var mark = machine.constant_of(_gone)
+        var marked = machine.both(word, mark)
+        var is_gone = machine.compared_to('not_equal', marked, 0)
+        machine.answered(is_gone)
+        return
+    }
+    var own = own_counts_in(word)
+    var is_unmarked = machine.is_zero(own)
+    machine.answered(is_unmarked)
 }
 
 func root_an_owner(owner: String) {

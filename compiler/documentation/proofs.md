@@ -2248,7 +2248,8 @@ are walked, and only the program's own functions are told of. It runs in every b
   mark of it off.
 - **Why nothing is left over**: two parents that hold each other's children would each keep the other. A look
   therefore follows each child of another parent it finds, over the marked children of kept parents, and a parent
-  that would be reached again is not kept. A ring closes only when a child is marked, which happens in a look, or
+  that would be reached again is not kept. One look visits each kept parent once and at most 1,000 of them; past that
+  the parent goes as if it had been reached, so a let-go never walks the whole program. A ring closes only when a child is marked, which happens in a look, or
   when a marked child is stored, which takes the mark off, so no ring of marks ever exists. With three classes in a
   chain a ring could pass through a parent that is held plainly by its own parent, where no look sees it, so the
   upper of the two pairs stays without a count.
