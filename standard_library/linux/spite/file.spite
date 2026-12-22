@@ -44,7 +44,10 @@ func lock(): LockedFile? {
     var file = _system.open(path, flags, _new_file_mode)
     fallback file >= 0
     var handle: Long = file + 1
-    return _locked_with(handle)
+    var locked = LockedFile(handle)
+    var held = locked._is_held()
+    fallback held
+    return locked
 }
 
 func _rename_to(new_path: String): Boolean {
