@@ -28,13 +28,14 @@ a program has, is settled before the program starts.
 Two processes share the work. The one you started waits, and the **compile server**, which it starts beside the program,
 does the building and stays there to answer questions.
 
-1. The server reads, builds and proves the program, writes its fixes into your files and tells you about them.
+1. The server reads, builds and proves the program. It is given every setting of the run, so it also writes what a flag such as `--low-ir` asks for.
 2. It writes an executable in which most functions are still missing, and says that it is ready. The program starts now.
 3. While the program runs, the server works out what a later reload needs to know about it. A save made meanwhile waits
    for that and is then a change like any other.
 
 When the server finds a mistake, there is no program to start. The first process then builds the program itself, so that
-errors are told in the same way as by any build.
+errors are told in the same way as by any build. It does the same after a fix: the server ends, and the program is built from the corrected files, so
+what runs is always what is on the disk.
 
 With `--build`, `--release` or for Linux nothing starts this way, and the executable is whole.
 
@@ -96,14 +97,11 @@ at the start when the program reaches them and wait otherwise. When a save hands
 every function that calls through that `type` is compiled again. A line or save that asks reflection for something the
 running program never described is compiled in full.
 
-## The kept build is written whole
+## The kept build is the started executable
 
-When the program ends, the server stays for five minutes. A run within that time takes it over and starts the same
-executable, whose missing functions the server still answers.
-
-Before the server ends, it writes the executable once more with every function in it, so the next start needs nobody to ask.
-It does this then, and not when the program ends, because on a big program it takes many seconds that a quick restart would
-have to wait for. If another build of the same folder was made since, the server leaves it alone.
+[The server ends with its program](hot_reload.md#a-compile-server-ends-with-its-program), and nothing is written then. The next run of the same build
+starts the same executable, with the functions that still wait, and a new server beside it. That server reads the program while it runs and then answers
+its first calls.
 
 [Hot reload](hot_reload.md#a-run-starts-from-the-kept-build) says when a kept build is used and when it is built again.
 
@@ -127,10 +125,10 @@ In `compiler/scripts/`:
 | what a development build adds or leaves out | `development/`, chosen by [the plan](settings_and_plan.md#no-stage-tests-the-mode) |
 | which functions wait | `development/link.spite` |
 | the server | `command_line/compile_server/server.spite` |
-| starting, resting and taking over a server | `command_line/compile_server/launch.spite`, `command_line/compile_server/kept_build.spite` |
+| starting and ending a server | `command_line/compile_server/launch.spite`, `command_line/compile_server/kept_build.spite` |
 | answering a first call | `command_line/compile_server/first_calls.spite`, `command_line/compile_server/put_backs.spite` |
 | compiling only what a save changed | `command_line/compile_server/quick_reload.spite` |
-| the stub | `generators/windows_x64/first_calls.spite` |
+| the stub | `generators/x64/first_calls.spite` |
 
 ---
 

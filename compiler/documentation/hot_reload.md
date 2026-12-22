@@ -17,6 +17,8 @@ change, for the people who use it. [Development builds](development_builds.md) e
 5. It settles the objects: new attributes get their values, and changed defaults reach the objects that still have the old ones.
 6. The server then proves the whole program with the new code. If a proof fails, the program prints the error.
 
+The program never stands still for this. It asks, goes on with the code it has, and takes the answer at a later check point.
+
 Most changes take this quick way. The others are compiled in full, by a compiler that the server starts, and are then swapped in in the same way.
 
 None of this is in a build without hot reload: no slots, no watcher and no reload code.
@@ -56,7 +58,8 @@ One fact on each line, with tabs between the fields:
 | `file <path> <digest>` | each file of the program |
 
 **Digests don't depend on places.** A digest of machine code leaves out each reference to somewhere else and puts in the name of what it refers to, so
-the same code has the same digest wherever it lies.
+the same code has the same digest wherever it lies. The number of a foreign call, which a fault report turns into a name and a line, is worked out from its text for the
+same reason. Each library brings the table of all of them, the program's and its own.
 
 **State is found by name.** Every piece of data that lowering makes for state gets a name there. If changed code reaches data that has neither a name nor a constant
 value, the reload is refused.
@@ -66,6 +69,12 @@ writes it, by its attributes, and by its place among the literals of the same fo
 
 A reload writes the next manifest as `<program>.reload_pending`, and the program renames it when the code is in. So `reload_host` always describes the code
 that runs.
+
+### What a reload never writes is read only
+
+A reload writes the state that the manifest names. It never writes constants without a name, such as the words of a crash or a decimal: a library brings its own copies
+of those it reads. So they lie in the read-only part of the executable (`read_only_labels` in `x64/slotted/`), and the system counts them as memory only when they are read. For
+a large program that is tens of megabytes less at the start. A constant that the manifest names stays writable.
 
 ## A reload is refused when
 
@@ -98,7 +107,7 @@ fault handler looks for the one that holds the address. Such a frame says `at=re
 If you change `var health = 30` to `50`, the objects that still have 30 get 50. After the swap, `_reload_settle` walks through all live objects, which it finds
 [in the allocator's own memory](optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks), and writes the new default where the old one still
 stands. A value that the program wrote is left alone. Texts are compared by content. This works for numbers, `Boolean`s, enum values and texts, and for no other
-defaults.
+defaults. It includes attributes that the program adds to a class of the library, and so its settings in `Environment`.
 
 `_reload_settle` runs once for each reload. The library reaches it through `_settle_the_reload()`, a function without a body that means nothing in other builds.
 
@@ -191,7 +200,28 @@ goes, and gets the lines of the answer up to `end`. A server with another id ans
 another program.
 
 The program never starts a compiler for a save. If no server is listening, because it is still building or starting again, a save waits and the program goes
-on with its old code. A typed line can't go on without its code, so it waits, for ten minutes at most.
+on with its old code. A typed line can't go on without its code, so it waits, for ten minutes at most, and says so.
+
+### A save is compiled while the program goes on
+
+A full compile takes seconds or more, and a game should go on drawing meanwhile. So the check point sends the question (`_asked_and_went_on`), leaves the connection open and
+goes on. Each later check point looks whether the answer is there, without waiting for it. No thread is added for this, since a second thread would make counting
+references slower everywhere.
+
+- **A newer save makes the answer old.** The program lets the old answer come in, drops it, and asks again. So it never swaps in code that is older than the last save. Of
+  ten quick saves, at most one is being answered and one waits, for the newest files.
+- **An answer is made for one address.** If a typed line took that room meanwhile, the program asks again for the next one.
+- **A typed line drops the waiting question** and asks its own. The save is asked again afterwards.
+- **A full compile is announced once.** The server first answers `compiles in full`, and the program prints that it goes on with the code it has.
+- **When the program ends**, the connection closes, and nobody waits for the answer.
+
+A program that was started alone does wait at its check point.
+
+### A program used on another one does not watch
+
+A tool built as a development build, such as the compiler itself, carries the reloader too, and its sources may change while it works on something else. So a program
+watches only when it is the one being worked on (`_is_the_program_worked_on`): when its working directory is the folder it was built from, or one below or above it. A typed line still
+reaches it.
 
 ### A program started alone starts its compile server
 
@@ -211,8 +241,14 @@ what the program runs now.
 
 ### A question that ends the server is answered in full
 
-Before it answers, the server writes down which question it is working on, and removes the note afterwards. If it crashes, the note stays. The program asks the
-next server again, which finds the note and lets the full compile answer.
+Before it answers, the server writes down which question it is working on, and removes the note when the answer and the checks after it are done. If it crashes, the note
+stays. The program asks the next server again, which finds the note and lets the full compile answer.
+
+### What an ended run leaves is not read again
+
+A server that is stopped by force leaves its files. A new run in the same folder asks about the same first address, so it would take the old note for its own. The program
+therefore removes that note, and what the last checks said (`compile_server_says`), before it asks anything. Its other files are either written anew by each start or
+name one server.
 
 ### A failing answer never ends or restarts the server
 
@@ -222,25 +258,43 @@ and answers `full`, so the real compiler tells them. It also never writes a fix 
 ### A hot-reload build says how far it is
 
 A first build of a big program can take minutes. So a development build prints each phase as it enters it, and every 10 seconds how many functions are built, how
-many wait and which was the last. When the output goes to a file, only phases after the first 5 seconds are printed, so that small builds always print the
-same.
+many wait and which was the last. It prints this only on a terminal, so what a file or a pipe gets never depends on how fast the machine is.
+
+### A reload tells which errors still count
+
+The server keeps the errors that it told last (`ToldErrors`), by their place and their words. An answer names the changed files, then the places of told errors that are gone
+(`void:`), then the new errors in full, and last how many are left and where the old ones are. Whoever reads it needs nothing from before
+([what it looks like](../../documentation/repl.md#which-errors-still-count)).
 
 ### A run starts from the kept build
 
-Beside the executable, a build keeps its manifest and `<program>.build_key`: which compiler built it, with which flags. If both are the same at the next run
-and no file has changed, the run starts the executable at once. An executable in which functions still
-[wait](development_builds.md#a-function-waits-for-its-first-call) is only started if its server is still there.
+Beside the executable, a build keeps what it was made from:
 
-`<program>.build_kept` says what happened: `started the kept build`, or `built again:` and why.
+| File | Holds |
+|---|---|
+| `<program>.build_host` | its manifest, with the digest of the bytes read from each file |
+| `<program>.build_key` | which compiler built it, with which flags |
+| `<program>.build_folders` | what each folder held, since a new folder is a new class |
+| `<program>.build_library` | the files of a library given with `--standard-library-path` |
 
-### A program started again reuses its compile server
+If all of it is still the same at the next run, the run starts the executable at once, with a new server beside it. That server reads the program while it already runs, and listens
+once it is done. Until then, a function that still [waits for its first call](development_builds.md#a-function-waits-for-its-first-call) waits for the server, and so does a typed line.
 
-When its program ends, a server that still holds the kept build rests. The next run of the same build sends it a digest of that build, gets the answer
-`taken`, and has a server that can answer at once. A server that holds anything else ends with its program, and a run of another build ends a resting one.
+Building the same files twice gives the same program, so what the new server writes for a waiting function is what the old one would have written. If a file was saved in
+between, the server knows that it doesn't hold the program that runs (`runs_the_files_on_disk`). It then answers saves and lines in full, and a waiting function with the
+advice to start the program again.
 
-A small script, `<program>.compile_server_watch.ps1`, waits for the program's process, so the server also learns of a program that was killed.
-After five minutes without a program the server writes [the whole executable](development_builds.md#the-kept-build-is-written-whole) and ends, since it takes much
-memory.
+`<program>.build_kept` says what happened: `started the kept build`, or `built again:` and why. A run that asks for something only a compile writes, such as
+`--low-ir`, always builds.
+
+### A compile server ends with its program
+
+Nothing stays in memory when the program ends, however it ends. A small script, `<program>.compile_server_watch.ps1`, waits for the program's process. When it is
+gone, the script stops the server, the loop that restarts it, and itself.
+
+A program may end before its server has written the kept build. The script then waits until the server says that the files are complete (`development_start_kept`), for two minutes at
+most after the start's compiler ended. A run that finds such a start still writing waits for it too, and `build_kept` says how long. What a killed server left half written is
+not used.
 
 ## What a quick reload compiles
 
@@ -260,6 +314,17 @@ the manifest keeps. A reload, a full one as well, leaves out every function with
 What each call may write, and which functions wait, is kept from answer to answer. The server reads only the rebuilt functions into it again. For waiting,
 that is only right if the rebuilt function is simple: no started work reaches it, and it neither starts work, takes functions as values, nor writes a
 singleton. Otherwise that study is made again for the whole program.
+
+### A reload asks again which chains are one loop
+
+[A chain of `filter_` steps is one loop](optimizations.md#a-chain-of-filter_-steps-runs-as-one-loop) in every build, since that decides the order in which its members are
+called. The loop calls the members and holds none of their code, so a changed member is swapped alone. Two things depend on what a member does:
+
+- If it now changes the list, the chain has to run step by step, and the answer is `full`.
+- If it no longer does, the functions with such chains, noted as `keys_keeping_a_chain`, are asked again and swapped in as one loop.
+
+A chain that is running when its member changes finishes with the new one. Since that may change the list, the loop takes the count once at its start and never goes past the
+present one.
 
 ### A new private function is swapped in
 
@@ -295,10 +360,36 @@ A constructor doesn't make a default that it
 without it the compiler's own objects would each make a whole resolver for nothing. Which defaults are left out depends on other classes, so the server asks
 again after every save. If the answer changes for a class whose code isn't rebuilt, the save goes `full`.
 
+### A brace that reads more is compiled in full
+
+A setter tells the pieces of [markup](markup.md) that read its attribute, and it is written in the class of the attribute. So when a brace starts to read something new, or a function that it
+reads through does, code outside the changed file changes. `HeardClasses` compares what each class tells and what each followed function reads with the kept ones, and
+answers `full` if they differ. The `String(from:)` of an object that a brace shows is such a function.
+
+### An unread attribute waits for the next start
+
+A start judges [attributes nobody reads](../../documentation/style.md#nothing-unused) like a release build. Between two saves it would be too strict, since the code that reads a new attribute is often in a
+file that isn't saved yet.
+
+### An unread attribute is told while a session runs
+
+So during a session nothing is removed. A public attribute that nobody reads is told as an error, but the save goes in. A private one is an error at once, since only its own file could
+read it.
+
+The judge is the one of a release build, `EveryAttributeIsRead`. The server keeps what each function and each file reads (`SessionReads`) and replaces that for what a save
+built again. It judges after the answer is sent, so an answer takes no longer. A program with `--repl` or `--repl-port` isn't judged, since a typed line may read any
+attribute.
+
+### A reload keeps making what the running program makes
+
+An attribute that the program made and that a save stops reading is still made. The objects hold what the program wrote there, and the next save may read it again. So a reload leaves
+out only a default that the running program left out as well (`ReloadHost.makes_the_default_of`).
+
 ### A reload makes a default it reads again
 
 A default that [nothing ever reads](optimizations.md#a-default-only-left-out-defaults-read-is-never-made) isn't made at all, and its place holds null. When a save or a line
-starts to read it, `_reload_settle` first makes it in every object of the class.
+starts to read it, `_reload_settle` first makes it in every object of the class. For that, a quick answer also lowers `_attribute_defaults` of the class
+(`lower_the_defaults_read_again`), though nothing in it changed.
 
 ## Lines
 
@@ -366,6 +457,11 @@ bands. The program does the same and runs slower.
 What belongs to the meaning of the program is still worked out over all of it: which functions wait, what a call may write, which classes can form a cycle, and what
 reflection answers.
 
+### A build that swaps code counts with a lock
+
+Which objects [another thread counts](proofs.md#no-other-thread-counts-a-class) is a fact about the whole program, and a save can change it. Code that the save left alone would then still count without a
+lock beside a thread that counts too. So these builds count every class in the safe way. A development build with `--hot-reload=false` counts plainly.
+
 ### A development build runs no optimisation pass
 
 No function is optimised, the standard library's neither. It would take time at every start, and the digests of the lowered code would mean less.
@@ -386,7 +482,7 @@ goes on, since the next reload reads the file again.
 |---|---|
 | the program's side | `standard_library/common/spite/hot_reload.spite` and `standard_library/windows/spite/hot_reload.spite` |
 | the prompt | `standard_library/common/spite/read_evaluate_print_loop.spite` |
-| the server, its start and its rest | `compiler/compiler/command_line/compile_server/` |
+| the server, its start and its end | `compiler/compiler/command_line/compile_server/` |
 | what a quick reload does | `compiler/compiler/command_line/compile_server/quick_reload.spite` |
 | what a development build adds | `compiler/compiler/development/` |
 
