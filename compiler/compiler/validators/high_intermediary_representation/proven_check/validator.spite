@@ -455,13 +455,7 @@ func words_of_an_answered_class_test(
 ): String {
     var shown = context.shown(site.checked_type)
     var article = every_rule.article_of(shown)
-    var advice = "remove it"
-    var answered = HighIntermediaryRepresentation.Building.AnsweredTest(site)
-    if answered.can_be_written() {
-        var part = answered.written_part()
-        var answer = answered.written_answer()
-        advice = "write '{answer}' in place of '{part}'"
-    }
+    var advice = advice_for_an_answered_test(site)
     if site.check.class == String {
         return "'{site.written}' is already {article} {shown}, narrowed by {site.check}: {advice}"
     }
@@ -470,6 +464,68 @@ func words_of_an_answered_class_test(
         return "'{site.written}' is {article} {shown} here, so this test is decided while compiling: {advice}"
     }
     return "'{site.written}' is {article} {shown} here, so it is never {site.source} and this test is decided while compiling: {advice}"
+}
+
+# ../../../../../documentation/failure.md#nothing-fails-silently
+func advice_for_an_answered_test(site: HighIntermediaryRepresentation.Building.CheckSite): String {
+    var answered = HighIntermediaryRepresentation.Building.AnsweredTest(site)
+    var part = answered.written_part()
+    var answer = answered.written_answer()
+    if answered.can_be_written() {
+        return "write '{answer}' in place of '{part}'"
+    }
+    var asking = answered.statement_asking()
+    if not answered.is_in_the_tree() {
+        asking = statement_at_the_site(site)
+        if joins_its_condition(answered, asking) {
+            return "it is always {answer}, so take this test out of the condition"
+        }
+    }
+    var known = "it is always {answer}"
+    if not answered.is_the_test_alone() {
+        known = "'{part}' is always {answer}"
+    }
+    if asking {
+        var doing = what_to_do_with(asking, answered.holds)
+        if not doing.is_empty {
+            return "{known}, so {doing}"
+        }
+    }
+    return "write '{answer}' in place of '{part}', and read '{site.written}' on a line before it if that read changes something"
+}
+
+func joins_its_condition(
+    answered: HighIntermediaryRepresentation.Building.AnsweredTest,
+    asking: Compiler.WrittenStatement?,
+): Boolean {
+    var condition = answered.condition_of(asking)
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        return true
+    }
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    return condition.operator == 'and' or condition.operator == 'or'
+}
+
+func what_to_do_with(asking: Compiler.WrittenStatement, holds: Boolean): String {
+    if asking.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement and holds {
+        return "loop 'while' what ends the loop, such as a 'running' local it sets to false"
+    }
+    if asking.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement {
+        if holds {
+            return "remove this 'crash'"
+        }
+        return "the program always stops here: remove this 'crash', or test what can hold"
+    }
+    if asking.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement and holds {
+        return "remove this 'fallback'"
+    }
+    if asking.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+        if holds {
+            return "keep the code it runs without the 'if'"
+        }
+        return "remove the 'if' with the code it runs, and keep its 'else'"
+    }
+    return ""
 }
 
 # ../../../../../documentation/failure.md#nothing-fails-silently

@@ -523,7 +523,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   A class test the type answers that stands anywhere else is replaced by its answer (`Building.AnsweredTest`): the answer goes up through
   every `not`, `and` and `or` it decides, and a join it does not decide leaves its other side. A left side is dropped only
   when `QuietConditions` proves that it runs nothing (`Operators.note_a_quiet_join`), so a call before the test still
-  runs. `value == Class` whose answer is known is written so at once, with no `.class` in between.
+  runs, and a test whose own read may run something (a getter) stays an error that says so. `value == Class` whose answer is known is written so at once, with no `.class` in between.
   A check after a write or a call that undoes the proof is a new proof, not a repeat: the builder reads the attribute itself for it
   (`Values.note_a_rechecked_read`) and narrows again, and only the whole build answers which it is, by what `a call keeps a proof` answers (`KeptCopies.may_change_under`).
   A class test the type answers, after such a write, is left to that rule's refusal, and proving the value first (`fallback holder.figure`) forgets the class.

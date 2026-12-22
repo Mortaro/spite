@@ -1539,7 +1539,18 @@ func site_of_an_answered_class_test(
         site.kept_read = context.narrowed_reads.last
     }
     site.test = binary
+    site.reads_quietly = reads_quietly(tested)
     return site
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func reads_quietly(tested: Compiler.Value): Boolean {
+    var quiet_conditions = QuietConditions()
+    var read = tested
+    while read.class == HighIntermediaryRepresentation.Values.Conversion and read.converted {
+        read = read.converted
+    }
+    return quiet_conditions.is_a_quiet_condition(read)
 }
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error

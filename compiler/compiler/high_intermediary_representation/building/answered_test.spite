@@ -82,23 +82,44 @@ func operation_holding(inner: Compiler.Expression?): Compiler.Expression? {
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
 func can_be_written(): Boolean {
-    fallback part
+    fallback site.reads_quietly and is_in_the_tree()
     if kept {
         return true
     }
+    var asking = statement_asking()
+    if not asking {
+        return true
+    }
+    return not is_the_test_alone() and runs_with_its_answer(asking)
+}
+
+func is_in_the_tree(): Boolean {
     var index = 0
-    while index < walk.statements.count {
-        var found = walk.statements[index]
-        if condition_of(found.statement) === part {
-            return not is_the_test_alone() and runs_with_its_answer(found.statement)
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if found.expression === site.test {
+            return true
         }
         index = index + 1
     }
-    return true
+    return false
 }
 
 func is_the_test_alone(): Boolean {
     return part === site.test
+}
+
+func statement_asking(): Compiler.WrittenStatement? {
+    fallback not kept
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        if condition_of(found.statement) === part {
+            return found.statement
+        }
+        index = index + 1
+    }
+    return null
 }
 
 func condition_of(statement: Compiler.WrittenStatement?): Compiler.Expression? {
