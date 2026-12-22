@@ -282,18 +282,25 @@ func reason_a_file_stays(folder: Mapping.MappedFolder, word: String, file: Mappi
 }
 
 func reason_a_use_stays(word: String, sharing: List<Mapping.ClassFile>): String {
-    var paths = Symbols.Written.ClassPaths(word, sharing)
+    var paths = Symbols.Written.ClassPaths(table, word, sharing)
     var index = 0
     while index < table.walks.count {
         var walk = table.walks[index]
         var path = walk.file.path
         if not table.may_fix_later(path) and paths.names_one(walk) {
             var shown = standard_library.shown(path)
-            return "{shown} names one of them, and the compiler does not write it"
+            return reason_it_is_named(shown, paths.hidden_name)
         }
         index = index + 1
     }
     return ""
+}
+
+func reason_it_is_named(shown: String, hidden_name: String): String {
+    if hidden_name.is_empty {
+        return "{shown} names one of them, and the compiler does not write it"
+    }
+    return "{shown} names the library's '{hidden_name}', which the move would hide, and the compiler does not write it"
 }
 
 func holds_a_load(file: Mapping.ClassFile): Boolean {

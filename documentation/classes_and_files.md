@@ -1011,7 +1011,8 @@ A folder inside a loaded package that has the name of another loaded package reo
 
 `HighBlock`, `HighFunction` and `HighValue` have a folder written into their names. With three such files in one folder, the
 compiler makes the folder: they become `high/block.spite`, `high/function.spite` and `high/value.spite`, and the classes
-`High.Block`, `High.Function` and `High.Value`. It also changes every place that names them.
+`High.Block`, `High.Function` and `High.Value`. It also changes every place that names them. When the new folder
+hides a class of the standard library, as `path/` hides `Path`, the places that meant the library's say `Spite.Path` from then on.
 
 You get an error and move them yourself when that could go wrong, for example when the folder is already there.
 

@@ -450,11 +450,16 @@ func given_for(
     var steps = ""
     var asked = member
     type_of(reached, reader)
-    while found_type.is_empty and reached.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and reached.target {
-        asked = reached.name
-        steps = ".{asked}{steps}"
-        reached = reached.target
-        type_of(reached, reader)
+    var stepping = true
+    while stepping {
+        stepping = false
+        if found_type.is_empty and reached.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and reached.target {
+            asked = reached.name
+            steps = ".{asked}{steps}"
+            reached = reached.target
+            type_of(reached, reader)
+            stepping = true
+        }
     }
     var written = bare(found_type)
     var where = found_in
