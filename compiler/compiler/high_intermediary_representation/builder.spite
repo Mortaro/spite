@@ -13,6 +13,7 @@ var defaults_built = 0
 var late_questions_found = false
 var frames_started = false
 var reloader_added = false
+var most_wrapping_rounds = 8
 var default_order = Building.DefaultOrder()
 var progress = Diagnostics.Progress()
 var unreached_checking: HighIntermediaryRepresentation.UnreachedChecking = ReachedFunctionsChecked()
@@ -32,7 +33,60 @@ func bridge_every_class() {
     bridges.bridge_every_class()
 }
 
+# ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
 func build(): HighProgram {
+    var symbols = context.resolver.state.symbols
+    if symbols.wrapping_classes.is_empty {
+        return built_once()
+    }
+    var model_before = Building.ModelCheckpoint(context.program)
+    var problem_count = gathering.problems.count
+    var place_count = gathering.told_places.count
+    var failed_count = gathering.failed_checks.count
+    var raised = gathering.raised
+    var reading_broke = gathering.reading_broke
+    var rounds = 1
+    context.late_wrappers_start_again = true
+    var built = built_once()
+    while not context.wrapped_late.is_empty {
+        model_before.put_back()
+        context.program.renew_the_study()
+        gathering.problems.truncate(problem_count)
+        gathering.told_places.truncate(place_count)
+        gathering.failed_checks.truncate(failed_count)
+        gathering.raised = raised
+        gathering.reading_broke = reading_broke
+        start_again()
+        rounds = rounds + 1
+        context.late_wrappers_start_again = rounds < most_wrapping_rounds
+        built = built_once()
+    }
+    context.late_wrappers_start_again = false
+    return built
+}
+
+# ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
+func start_again() {
+    var plan = context.plan
+    var constants = context.build_constants
+    var judges = context.site_judges
+    context = Building.Context(context.program, context.resolver)
+    context.plan = plan
+    context.build_constants = constants
+    context.site_judges = judges
+    statements_state = Building.StatementsState()
+    statements_state.start_from(context)
+    statements = Building.Statements(statements_state)
+    program = HighProgram(context.program)
+    context.built_so_far = program.built_functions
+    defaults_built = 0
+    late_questions_found = false
+    frames_started = false
+    reloader_added = false
+    default_order = Building.DefaultOrder()
+}
+
+func built_once(): HighProgram {
     bridge_every_class()
     scalar_answers.settle(context.program)
     find_the_wrapped_functions()
@@ -51,6 +105,9 @@ func build(): HighProgram {
     var keeps_going = true
     while keeps_going {
         build_the_waiting_functions()
+        if not context.wrapped_late.is_empty {
+            return program
+        }
         build_the_waiting_defaults()
         follow_the_shape_links()
         settle_the_late_answers()
@@ -77,6 +134,9 @@ func build(): HighProgram {
         }
     }
     context.follows_the_comparisons = false
+    if not context.wrapped_late.is_empty {
+        return program
+    }
     call_the_writes()
     check_the_fingerprints()
     default_order.judge(program)
@@ -193,8 +253,10 @@ func find_the_wrapped_functions() {
     gathering.raised = raised
     gathering.reading_broke = reading_broke
     before.put_back()
+    context.program.renew_the_study()
     defaults_built = built_defaults
     wrapped.each(mark_a_wrapped_function)
+    context.wrappers_are_found = true
 }
 
 # ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
@@ -647,7 +709,7 @@ func refill_where_it_was_linked(
 # ../../documentation/architecture.md#the-waiting-functions-are-built-in-the-order-they-were-asked-for
 # ../../documentation/optimizations.md#a-list-used-as-a-queue-keeps-where-it-starts
 func build_the_waiting_functions() {
-    while not context.waiting.is_empty {
+    while not context.waiting.is_empty and context.wrapped_late.is_empty {
         var function = context.waiting.remove_first()
         crash function
         build_a_waiting_function(function)
