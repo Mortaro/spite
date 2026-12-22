@@ -2117,7 +2117,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   a class (`Lamp.attributes`, `$type.attributes`, `value.class.attributes`) gives declarations and reads no object. A
   member template (`func take_attribute(attribute: AttributeDeclaration)`, called `lamp.take_act()`, or the library's
   `lamps.map_acts()`) reads the attribute its caller's name spells.
-- **How**: `model/attribute_listings.spite` finds the class of each listed object from what the program wrote: `this`,
+- **How**: `model/listed_classes.spite` finds the class of each listed object from what the program wrote: `this`,
   a parameter, an attribute, a local made by a constructor (every class of that name) or taken from a list or a
   dictionary of a known class. Any other listed value, and every listing in a generic class, may be of any class, so
   every attribute is kept from the proof. An index by a declaration alone reads nothing while the program has no
@@ -2129,7 +2129,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   stores](#a-function-value-its-owner-stores-in-itself-holds-it-back), and the attributes an observer hashes.
 - **Falls back**: the attribute keeps its count.
 - **Missing**: the class of a call's answer, of an attribute of another object and of a generic parameter.
-- **Lives in**: `model/attribute_listings.spite`, `model/attribute_templates.spite`, asked by
+- **Lives in**: `model/listed_classes.spite`, `model/attribute_templates.spite`, asked by
   `model/own_function_values.spite` (`is_read_without_its_name`).
 - **Checked by**: tests/a_walk_over_attributes_costs_only_the_class_it_walks,
   tests/a_walk_keeps_a_function_value_and_its_owner, tests/a_function_value_read_without_its_name_holds_its_owner.
