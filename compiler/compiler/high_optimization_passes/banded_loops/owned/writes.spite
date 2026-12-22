@@ -32,6 +32,9 @@ var own_class = ""
 var own_written = List<String>()
 var element_written = false
 var shared_element_read = ""
+var written_places = List<String>()
+var places_read_elsewhere = List<String>()
+var held_by_no_count = List<String>()
 var read_singletons = List<String>()
 var checking_deferred = List<String>()
 var confined_owner = ""
@@ -156,6 +159,35 @@ func give_up_on_a_read_element_a_pass_writes() {
     if element_written and not shared_element_read.is_empty {
         give_up(shared_element_read)
     }
+}
+
+# ../../../../documentation/proofs.md#a-pass-that-reads-what-another-pass-writes-runs-in-order
+func reads_what_another_writes(reachable: Dictionary<String, Boolean>): Boolean {
+    fallback written_places.any(places_read_elsewhere.contains)
+    if not shared_element_read.is_empty {
+        return true
+    }
+    return held_by_no_count.any(reachable.contains)
+}
+
+func note_a_write(place: String, origin: Integer) {
+    if has(origin, owned) or has(origin, item) {
+        add_once(written_places, place)
+    }
+}
+
+func note_a_read(place: String, origin: Integer) {
+    if has(origin, shared) {
+        add_once(places_read_elsewhere, place)
+    }
+}
+
+# ../../../../documentation/proofs.md#a-pass-that-reads-what-another-pass-writes-runs-in-order
+func note_what_no_count_holds(of_type: Model.Type) {
+    if of_type.kind == 'object' {
+        add_once(held_by_no_count, of_type.name)
+    }
+    of_type.members.each(note_what_no_count_holds)
 }
 
 # ../../../../documentation/proofs.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band
@@ -392,6 +424,7 @@ func supplied(
     var name = function.name
     var items_key = "{function.owner}.$items"
     if name == "_read_value" {
+        note_a_read(items_key, this_origin)
         var held = 0
         if has(this_origin, fresh) {
             held = stored_at(items_key)
@@ -408,12 +441,16 @@ func supplied(
     }
     var asks = name == "_item_size" or name == "_item_held_once$made" or name == "_is_held_once$made" or name == "_key_bits"
     var only_reads = name.starts_with("_read") or asks
-    fallback not only_reads
+    if only_reads {
+        note_a_read(items_key, this_origin)
+        return 0
+    }
     var writes = name.starts_with("_write") or name.starts_with("_forget") or name.starts_with("_reserve") or name.starts_with("_resize") or name == "_copy_bytes"
     if not writes {
         give_up("it calls `{name}`, which the compiler supplies and the proof does not know")
         return shared
     }
+    note_a_write(items_key, this_origin)
     write_through(this_origin, receiver, function.owner)
     if name == "_write_value" {
         crash argument_origins.last.class == Integer
@@ -560,6 +597,7 @@ func read_an_attribute_write(current: Study, written: HighIntermediaryRepresenta
         write_its_own(attribute, value_origin)
         return
     }
+    note_a_write("{attribute.owner}.{attribute.name}", object_origin)
     write_through(object_origin, written.object, attribute.owner)
     if has(object_origin, fresh) or has(object_origin, owned) {
         store("{attribute.owner}.{attribute.name}", value_origin)
@@ -707,8 +745,8 @@ func origin_of_a_value(current: Study, value: Compiler.Value): Integer {
         HighIntermediaryRepresentation.Values.Function.Fact: return 0
         HighIntermediaryRepresentation.Values.TextConstant: return shared
         HighIntermediaryRepresentation.Values.Class.Object: return shared
-        HighIntermediaryRepresentation.Values.LocalRead: return current.origin_of(value.name)
-        HighIntermediaryRepresentation.Values.ThisRead: return current.this_origin
+        HighIntermediaryRepresentation.Values.LocalRead: return origin_of_a_name(current, value)
+        HighIntermediaryRepresentation.Values.ThisRead: return origin_of_this(current, value)
         HighIntermediaryRepresentation.Values.AttributeRead: return origin_of_an_attribute(current, value)
         HighIntermediaryRepresentation.Values.Call: return origin_of_a_call(current, value)
         HighIntermediaryRepresentation.Values.MakeObject: return origin_of_a_making(current, value)
@@ -726,6 +764,21 @@ func origin_of_a_value(current: Study, value: Compiler.Value): Integer {
         HighIntermediaryRepresentation.Values.ShapeCall: return origin_of_a_shape_call(current, value)
         HighIntermediaryRepresentation.Values.NumberRoom: return origin_of_a_room(current, value)
     }
+}
+
+func origin_of_a_name(current: Study, read: HighIntermediaryRepresentation.Values.LocalRead): Integer {
+    var is_from_outside = not current.declared_names.contains(read.name) and not current.locals.contains(read.name)
+    if current.is_a_loop_body and is_from_outside {
+        note_what_no_count_holds(read.value_type)
+    }
+    return current.origin_of(read.name)
+}
+
+func origin_of_this(current: Study, read: HighIntermediaryRepresentation.Values.ThisRead): Integer {
+    if current.is_a_loop_body {
+        note_what_no_count_holds(read.value_type)
+    }
+    return current.this_origin
 }
 
 func origin_of_a_room(current: Study, room: HighIntermediaryRepresentation.Values.NumberRoom): Integer {
@@ -804,7 +857,12 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
         give_up("it reads `{attribute.name}`, which its passes write, from an object that may not be its own copy")
         return shared
     }
-    var held = stored_at("{attribute.owner}.{attribute.name}")
+    var place = "{attribute.owner}.{attribute.name}"
+    note_a_read(place, object_origin)
+    if has(object_origin, shared) and high.model.holds_no_count(attribute) {
+        note_what_no_count_holds(attribute.attribute_type)
+    }
+    var held = stored_at(place)
     if has(object_origin, fresh) {
         origin = joined(origin, held)
     }
