@@ -1,0 +1,216 @@
+var console = Console()
+
+var names = Mapping.Names()
+var library = Mapping.LibraryFile()
+var places = Validators.Mapping.RelativeLoad.Validator()
+var moves: List<Fixes.Move>
+
+# ../../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+func Validator(starting_moves: List<Fixes.Move>, working: String) {
+    moves = starting_moves
+    places.working = working
+}
+
+# ../../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+func check_a_class(class_file: Mapping.ClassFile, table: Symbols.SymbolTable): Validators.Answer {
+    var path = class_file.path
+    fallback not class_file.is_implicit and not library.holds(path) and table.may_move(path)
+    var own_place = absolute_of(path)
+    fallback table.may_write_a_later_fix(path) or after_the_moves(own_place) != own_place
+    var fixable = Validators.Answer()
+    fixable.fix = "write what it names as it is after the moves"
+    return fixable
+}
+
+# ../../../../../documentation/style.md#comments-are-links
+func check_a_link(text: String, path: String): Validators.Answer {
+    fallback not text.contains(" ") and not text.contains("://")
+    var parts = text.split("#")
+    var linked = parts[0]
+    crash linked.class == String
+    fallback linked.ends_with(".md")
+    var followed = followed_from(linked, path)
+    fallback not followed.is_empty
+    var start = linked.length
+    var end = text.length
+    var anchor = text.slice(start, end)
+    crash anchor.class == String
+    var fixable = Validators.Answer()
+    fixable.fix = "{followed}{anchor}"
+    return fixable
+}
+
+# ../../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+func check_a_page_link(linked: String, path: String): Validators.Answer {
+    fallback not linked.is_empty and not linked.starts_with("/") and not linked.contains(":")
+    var fixable = Validators.Answer()
+    fixable.fix = followed_from(linked, path)
+    return fixable
+}
+
+# ../../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+func check_a_load(written: String, path: String): Validators.Answer {
+    fallback not written.is_empty and not written.contains("@") and not written.contains("\{")
+    var forward = written.replace("\\", "/")
+    fallback not places.is_absolute(forward)
+    var fixable = Validators.Answer()
+    fixable.fix = followed_from(written, path)
+    return fixable
+}
+
+# ../../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+func check_the_followed(path: String, before: String, after: String) {
+    var kept = keeps_all_but_paths(path, before, after)
+    fallback not kept
+    console.error("following a move would change more than paths in {path}, so nothing is saved")
+    crash kept
+}
+
+# ../../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+func move_behind(written: String, path: String): Fixes.Move {
+    var target = place_of(written, path)
+    var own_place = absolute_of(path)
+    var move = first_move_of(target)
+    if not move {
+        move = first_move_of(own_place)
+    }
+    crash move
+    if move.first_of_its_fix {
+        return move.first_of_its_fix
+    }
+    return move
+}
+
+# ../../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+func place_of(written: String, path: String): String {
+    var folder = places.absolute_folder_of(path)
+    var forward = written.replace("\\", "/")
+    return places.normalized("{folder}/{forward}")
+}
+
+func first_move_of(place: String): Fixes.Move? {
+    var index = moves.count - 1
+    while index >= 0 {
+        var move = moves[index]
+        crash move
+        if after_a_move(place, move) != place {
+            return move
+        }
+        index = index - 1
+    }
+    return null
+}
+
+func followed_from(written: String, path: String): String {
+    var target = place_of(written, path)
+    var followed_target = after_the_moves(target)
+    var own_place = absolute_of(path)
+    var followed_place = after_the_moves(own_place)
+    fallback place_of(written, followed_place) != followed_target
+    var followed_folder = places.absolute_folder_of(followed_place)
+    var followed = places.relative_path(followed_folder, followed_target)
+    if written.ends_with("/") and not followed.is_empty {
+        return "{followed}/"
+    }
+    return followed
+}
+
+func absolute_of(path: String): String {
+    var folder = places.absolute_folder_of(path)
+    var name = names.last_segment(path)
+    return "{folder}/{name}"
+}
+
+func after_the_moves(starting_place: String): String {
+    var place = starting_place
+    var index = moves.count - 1
+    while index >= 0 {
+        var move = moves[index]
+        crash move
+        place = after_a_move(place, move)
+        index = index - 1
+    }
+    return place
+}
+
+func after_a_move(place: String, move: Fixes.Move): String {
+    var from = absolute_of(move.from)
+    var to = absolute_of(move.to)
+    var lowered_place = place.lower_case
+    var lowered_from = from.lower_case
+    if lowered_place == lowered_from {
+        return to
+    }
+    if not lowered_place.starts_with("{lowered_from}/") {
+        return place
+    }
+    var start = from.length
+    var end = place.length
+    var rest = place.slice(start, end)
+    crash rest.class == String
+    return "{to}{rest}"
+}
+
+func keeps_all_but_paths(path: String, before: String, after: String): Boolean {
+    if path.ends_with(".md") {
+        return keeps_its_page(before, after)
+    }
+    var first_line = 1
+    var lexer_before = AbstractSyntaxTree.Lexer(before, first_line)
+    var lexer_after = AbstractSyntaxTree.Lexer(after, first_line)
+    var tokens_before = lexer_before.tokens_of()
+    var tokens_after = lexer_after.tokens_of()
+    fallback keeps_its_code(tokens_before, tokens_after)
+    return keeps_its_comments(lexer_before.comments, lexer_after.comments)
+}
+
+func keeps_its_code(
+    before: List<AbstractSyntaxTree.Tokens.Token>,
+    after: List<AbstractSyntaxTree.Tokens.Token>,
+): Boolean {
+    fallback before.count == after.count
+    var follows_a_load = false
+    var index = 0
+    while index < before.count {
+        var token_before = before[index]
+        var token_after = after[index]
+        crash token_after
+        fallback token_before.kind == token_after.kind and token_before.line == token_after.line
+        fallback follows_a_load or token_before.text == token_after.text
+        follows_a_load = token_before.kind == 'keyword_load' or token_before.kind == 'keyword_preload'
+        index = index + 1
+    }
+    return true
+}
+
+func keeps_its_comments(
+    before: List<AbstractSyntaxTree.Shapes.Comment>,
+    after: List<AbstractSyntaxTree.Shapes.Comment>,
+): Boolean {
+    fallback before.count == after.count
+    var index = 0
+    while index < before.count {
+        var comment_before = before[index]
+        var comment_after = after[index]
+        crash comment_after
+        fallback comment_before.line == comment_after.line
+        fallback comment_before.text == comment_after.text or not comment_after.text.contains(" ")
+        index = index + 1
+    }
+    return true
+}
+
+func keeps_its_page(before: String, after: String): Boolean {
+    var lines_before = before.split("\n")
+    var lines_after = after.split("\n")
+    fallback lines_before.count == lines_after.count
+    var index = 0
+    while index < lines_before.count {
+        var line_before = lines_before[index]
+        var line_after = lines_after[index]
+        crash line_after.class == String
+        fallback line_before == line_after or line_before.contains("](") or line_before.contains("]: ")
+        index = index + 1
+    }
+    return true
+}

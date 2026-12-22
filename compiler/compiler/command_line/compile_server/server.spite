@@ -15,6 +15,9 @@ var changed_now = List<String>()
 
 var _first_port = 47300
 var _ports_tried = 40
+var _space = 32
+var _tab = 9
+var _request_version = "HTTP/"
 
 func Server(starting_command_line: CommandLine) {
     command_line = starting_command_line
@@ -83,7 +86,7 @@ func serve() {
     launch.forget_the_port(id)
 }
 
-# ../../../documentation/development_builds.md#before-the-entry-runs
+# ../../../documentation/development_builds.md#how-a-start-runs
 func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var started = clock.now()
     var kept = kept_program(outputs, quick)
@@ -114,7 +117,7 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var id = environment.compile_server
     launch.write_the_port(listening_port_now, id)
     var ready_path = command_line.beside_the_executable("development_start")
-    launch.write_a_file(ready_path, "ready")
+    launch.write_a_file(ready_path, "ready {listening_port_now}")
     var written = clock.now()
     var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(low)
     unchanged.note_the_digests()
@@ -210,6 +213,10 @@ func answers(connection: Tcp.Connection, quick: QuickReload): Boolean {
         connection.close()
         return false
     }
+    if comes_from_a_browser(asked) {
+        connection.close()
+        return true
+    }
     var words = asked.split(" ")
     if not asks_this_server(words) {
         var elsewhere = ["elsewhere", "end"]
@@ -217,6 +224,7 @@ func answers(connection: Tcp.Connection, quick: QuickReload): Boolean {
         return true
     }
     var asking = words[0]
+    told_errors.a_line_waits = words.contains("line")
     first_calls.put_backs.notice()
     if asking == "first" {
         return answered_a_first_call(connection, quick, words)
@@ -237,7 +245,7 @@ func answers(connection: Tcp.Connection, quick: QuickReload): Boolean {
     return goes_on
 }
 
-# ../../../documentation/development_builds.md#what-waits-for-the-first-call
+# ../../../documentation/development_builds.md#a-function-waits-for-its-first-call
 func answered_a_first_call(connection: Tcp.Connection, quick: QuickReload, words: List<String>): Boolean {
     var asked_path = command_line.beside_the_executable("compile_server_asks")
     var launch = Launch(command_line)
@@ -387,11 +395,19 @@ func answered_the_question(
 
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
 func answered_in_full(connection: Tcp.Connection, address: String, reason: String): Boolean {
-    first_calls.forget_the_start()
     var launch = Launch(command_line)
+    var log_path = command_line.beside_the_executable("compile_server.log")
+    if not connection.write_line("compiles in full") {
+        connection.close()
+        launch.append_a_line(
+            log_path,
+            "compiled nothing in full at {address}: the program no longer waits for the answer",
+        )
+        return true
+    }
+    first_calls.forget_the_start()
     var id = environment.compile_server
     launch.forget_the_port(id)
-    var log_path = command_line.beside_the_executable("compile_server.log")
     var started = clock.now()
     var compiler = program.executable_path()
     crash compiler.class == String
@@ -435,6 +451,21 @@ func answered_in_full(connection: Tcp.Connection, address: String, reason: Strin
     return true
 }
 
+# ../../../documentation/hot_reload.md#a-web-page-cannot-ask
+func comes_from_a_browser(asked: String): Boolean {
+    var index = 0
+    while index < asked.length {
+        var code = asked.byte_at(index)
+        if code < _space and code != _tab {
+            return true
+        }
+        index = index + 1
+    }
+    var words = asked.trimmed.split(" ")
+    fallback words.last
+    return words.last.starts_with(_request_version)
+}
+
 # ../../../documentation/hot_reload.md#the-program-asks-the-compile-server-itself
 func asks_this_server(words: List<String>): Boolean {
     var id = environment.compile_server
@@ -475,6 +506,7 @@ func tell_the_checks_after_the_swap(quick: QuickReload, launch: Launch, log_path
         )
         return
     }
+    var unread = told_unread_attributes(quick, launch)
     if refusals.is_empty {
         if not quick.refusals_after_the_swap.is_empty {
             quick.refusals_after_the_swap = ""
@@ -482,7 +514,7 @@ func tell_the_checks_after_the_swap(quick: QuickReload, launch: Launch, log_path
         }
         launch.append_a_line(
             log_path,
-            "checked after the swap in {took} ms ({quick.checks.checks_spent}): nothing refused",
+            "checked after the swap in {took} ms ({quick.checks.checks_spent}): nothing refused{unread}",
         )
         return
     }
@@ -490,7 +522,21 @@ func tell_the_checks_after_the_swap(quick: QuickReload, launch: Launch, log_path
     launch.tell_the_console(
         "spite: the checks after the swap refuse the code now running (a reload that fixes it clears this):\n{refusals}",
     )
-    launch.append_a_line(log_path, "checked after the swap in {took} ms: refused\n{refusals}")
+    launch.append_a_line(log_path, "checked after the swap in {took} ms: refused\n{refusals}{unread}")
+}
+
+# ../../../documentation/hot_reload.md#an-unread-attribute-is-told-while-a-session-runs
+func told_unread_attributes(quick: QuickReload, launch: Launch): String {
+    var unread = quick.checks.unread_attributes
+    fallback unread != quick.unread_after_the_swap
+    quick.unread_after_the_swap = unread
+    if unread.is_empty {
+        launch.tell_the_console("spite: every attribute is read again")
+        return "; every attribute is read again"
+    }
+    var told = "an attribute nobody reads yet; the running program keeps it:\n{unread}"
+    launch.tell_the_console("spite: {told}")
+    return "\n{told}"
 }
 
 # ../../../documentation/hot_reload.md#a-reload-tells-which-errors-still-count

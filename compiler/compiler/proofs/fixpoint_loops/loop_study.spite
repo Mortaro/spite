@@ -104,10 +104,11 @@ func find_the_drain(group: PassGroup, facts: HighIntermediaryRepresentation.Buil
 }
 
 func drained_by(loop: HighIntermediaryRepresentation.Statements.While): String {
+    var library_members = Symbols.LibraryMembers()
     fallback loop.condition
     fallback loop.condition.class == HighIntermediaryRepresentation.Values.Negation
     fallback loop.condition.negated
-    fallback loop.condition.negated.class == HighIntermediaryRepresentation.Values.Call and loop.condition.negated.function.name == "get_is_empty"
+    fallback loop.condition.negated.class == HighIntermediaryRepresentation.Values.Call and loop.condition.negated.function.name == library_members.list_is_empty
     var waiting = own_attribute(loop.condition.negated.receiver)
     fallback not waiting.is_empty
     var statements = walk.statements_in(loop.body)
@@ -116,11 +117,12 @@ func drained_by(loop: HighIntermediaryRepresentation.Statements.While): String {
 }
 
 func runs_each_new_item(statement: Compiler.Statement): Boolean {
+    var language_names = Model.LanguageNames()
     fallback statement.class == HighIntermediaryRepresentation.Statements.If
     fallback statement.condition
     fallback statement.condition.class == HighIntermediaryRepresentation.Values.Negation
     fallback statement.condition.negated
-    fallback statement.condition.negated.class == HighIntermediaryRepresentation.Values.Call and statement.condition.negated.function.name == "contains"
+    fallback statement.condition.negated.class == HighIntermediaryRepresentation.Values.Call and statement.condition.negated.function.name == language_names.contains_name
     fallback own_attribute(statement.condition.negated.receiver) == shape.list_name
     var item = statement.condition.negated.arguments[0]
     crash item
@@ -133,9 +135,10 @@ func runs_each_new_item(statement: Compiler.Statement): Boolean {
 }
 
 func appends_to_the_list(statement: Compiler.Statement, item: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback statement.value
-    fallback statement.value.class == HighIntermediaryRepresentation.Values.Call and statement.value.function.name == "append"
+    fallback statement.value.class == HighIntermediaryRepresentation.Values.Call and statement.value.function.name == library_members.list_append
     fallback own_attribute(statement.value.receiver) == shape.list_name
     return passes_only(statement.value.arguments, item)
 }

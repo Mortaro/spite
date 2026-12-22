@@ -1,4 +1,5 @@
 var kernel = Windows.Kernel32()
+var _program = Program()
 var _pipe_size = 1048576
 var _startup_size = 104
 var _information_size = 24
@@ -11,16 +12,83 @@ var _uses_standard_handles = 256
 var _inherits_handle = 1
 var _same_access = 2
 var _standard_input = -10
+var _standard_output = -11
 var _standard_error = -12
 var _finished_waiting = 0
 var _alone_without_a_window = 134218240
+var _creates_a_unicode_environment = 1024
+var _plain_extensions = ".COM;.EXE;.BAT;.CMD"
+var _shell_characters = "()%!^\"<>&|"
+var _shell_commands = [
+    "ASSOC"
+    "BREAK"
+    "CALL"
+    "CD"
+    "CHDIR"
+    "CLS"
+    "COLOR"
+    "COPY"
+    "DATE"
+    "DEL"
+    "DIR"
+    "ECHO"
+    "ENDLOCAL"
+    "ERASE"
+    "EXIT"
+    "FOR"
+    "FTYPE"
+    "GOTO"
+    "IF"
+    "MD"
+    "MKDIR"
+    "MKLINK"
+    "MOVE"
+    "PATH"
+    "PAUSE"
+    "POPD"
+    "PROMPT"
+    "PUSHD"
+    "RD"
+    "REM"
+    "REN"
+    "RENAME"
+    "RMDIR"
+    "SET"
+    "SETLOCAL"
+    "SHIFT"
+    "START"
+    "TIME"
+    "TITLE"
+    "TYPE"
+    "VER"
+    "VERIFY"
+    "VOL"
+]
 
 func run_attached(): Integer? {
     fallback _runs_on_the_disk()
-    var command_text = _command_line()
-    var shell_line = "cmd.exe /c {command_text}"
-    var child = _attached_child(shell_line)
-    fallback child != 0
+    var startup = _startup()
+    var output_writing: Long = 0
+    var errors_writing: Long = 0
+    var input_reading: Long = 0
+    if with_errors {
+        input_reading = _inherited_standard_handle(_standard_input)
+        output_writing = _inherited_standard_handle(_standard_output)
+        errors_writing = _inherited_standard_handle(_standard_output)
+        startup.write_integer_little_endian_at(60, _uses_standard_handles)
+        startup.write_long_little_endian_at(80, input_reading)
+        startup.write_long_little_endian_at(88, output_writing)
+        startup.write_long_little_endian_at(96, errors_writing)
+    }
+    var information = _information()
+    var made = _launched("", 1, 0, startup, information)
+    _close_if_open(input_reading)
+    _close_if_open(output_writing)
+    _close_if_open(errors_writing)
+    fallback made
+    var child = _first_handle(information)
+    var first_thread = _second_handle(information)
+    _close_handle(first_thread)
     _wait_for_object(child, -1)
     var answer = Buffer(4)
     answer._take_zeroed(4)
@@ -33,28 +101,11 @@ func run_attached(): Integer? {
 # https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#run-a-process
 func start(): Boolean {
     fallback _runs_on_the_disk()
-    var command_text = _command_line()
-    var shell_line = "cmd.exe /c {command_text} >nul 2>&1 <nul"
-    var wide_line = shell_line._to_wide()
-    var startup = Buffer(_startup_size)
-    startup._take_zeroed(_startup_size)
-    startup.write_integer_little_endian_at(0, _startup_size)
-    var information = Buffer(_information_size)
-    information._take_zeroed(_information_size)
-    var no_value: Long = 0
-    var made = _create_process(
-        no_value,
-        wide_line,
-        no_value,
-        no_value,
-        0,
-        _alone_without_a_window,
-        no_value,
-        no_value,
-        startup,
-        information,
-    )
-    fallback made != 0
+    var startup = _startup()
+    startup.write_integer_little_endian_at(60, _uses_standard_handles)
+    var information = _information()
+    var made = _launched(" >nul 2>&1 <nul", 0, _alone_without_a_window, startup, information)
+    fallback made
     var child = _first_handle(information)
     var first_thread = _second_handle(information)
     _close_handle(first_thread)
@@ -62,34 +113,20 @@ func start(): Boolean {
     return true
 }
 
-func _attached_child(line: String): Long {
-    var wide_line = line._to_wide()
+func _startup(): Buffer {
     var startup = Buffer(_startup_size)
     startup._take_zeroed(_startup_size)
     startup.write_integer_little_endian_at(0, _startup_size)
-    var information = Buffer(_information_size)
-    information._take_zeroed(_information_size)
-    var no_value: Long = 0
-    var made = _create_process(
-        no_value,
-        wide_line,
-        no_value,
-        no_value,
-        1,
-        0,
-        no_value,
-        no_value,
-        startup,
-        information,
-    )
-    fallback made != 0
-    var child = _first_handle(information)
-    var first_thread = _second_handle(information)
-    _close_handle(first_thread)
-    return child
+    return startup
 }
 
-func _run_child(line: String): Integer? {
+func _information(): Buffer {
+    var information = Buffer(_information_size)
+    information._take_zeroed(_information_size)
+    return information
+}
+
+func _run_child(): Integer? {
     var output_ends = _pipe_ends()
     fallback output_ends.class == Buffer
     var output_reading = _first_handle(output_ends)
@@ -105,42 +142,29 @@ func _run_child(line: String): Integer? {
         }
         errors_reading = _first_handle(errors_ends)
         errors_writing = _second_handle(errors_ends)
-    } else {
+    } else if not with_errors {
         errors_writing = _inherited_standard_handle(_standard_error)
     }
+    var child_errors = errors_writing
+    if with_errors {
+        child_errors = output_writing
+    }
     var input_reading = _inherited_standard_handle(_standard_input)
-    var startup = Buffer(_startup_size)
-    startup._take_zeroed(_startup_size)
-    startup.write_integer_little_endian_at(0, _startup_size)
+    var startup = _startup()
     startup.write_integer_little_endian_at(60, _uses_standard_handles)
     startup.write_long_little_endian_at(80, input_reading)
     startup.write_long_little_endian_at(88, output_writing)
-    startup.write_long_little_endian_at(96, errors_writing)
-    var information = Buffer(_information_size)
-    information._take_zeroed(_information_size)
+    startup.write_long_little_endian_at(96, child_errors)
+    var information = _information()
     var creation = 0
     if time_limit {
         creation = _starts_suspended
     }
-    var shell_line = "cmd.exe /c {line}"
-    var wide_line = shell_line._to_wide()
-    var no_value: Long = 0
-    var made = _create_process(
-        no_value,
-        wide_line,
-        no_value,
-        no_value,
-        1,
-        creation,
-        no_value,
-        no_value,
-        startup,
-        information,
-    )
+    var made = _launched("", 1, creation, startup, information)
     _close_if_open(output_writing)
     _close_if_open(errors_writing)
     _close_if_open(input_reading)
-    if made == 0 {
+    if not made {
         _close_handle(output_reading)
         _close_if_open(errors_reading)
         return null
@@ -323,13 +347,348 @@ func _shell_line(line: String): String {
     return line
 }
 
-func _change_directory(folder: String): String {
-    var windows_folder = folder.replace("/", "\\")
-    return "cd /d \"{windows_folder}\""
+# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#run-a-process
+func _launched(ending: String, inherits_handles: Integer, flags: Integer, startup: Buffer, information: Buffer): Boolean {
+    var line = _child_line(ending)
+    fallback line
+    var directory = _child_directory()
+    fallback directory and not _holds_a_zero(directory)
+    var wide_line = line._to_wide()
+    var wide_directory = directory._to_wide()
+    if environment_variables.is_empty {
+        return _create_process_inheriting(wide_line, inherits_handles, flags, wide_directory, startup, information)
+    }
+    var block = _environment_block()
+    fallback block
+    var unicode_flags = flags + _creates_a_unicode_environment
+    return _create_process_with_a_block(wide_line, inherits_handles, unicode_flags, block, wide_directory, startup, information)
 }
 
-func _set_variable(name: String, value: String): String {
-    return "set \"{name}={value}\""
+func _child_directory(): String? {
+    if working_directory {
+        return _system_spelling(working_directory.written)
+    }
+    return _program.working_directory()
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#run-a-process
+func _child_line(ending: String): String? {
+    var found = _found_command()
+    var kind = ""
+    if found {
+        kind = _extension_of(found)
+    }
+    if found and (kind == ".EXE" or kind == ".COM") {
+        return _direct_line(found)
+    }
+    var is_a_batch = kind == ".BAT" or kind == ".CMD"
+    var line = command
+    if found {
+        var spelled = _system_spelling(found)
+        line = _quoted_text(spelled)
+    }
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        fallback _goes_through_the_shell(argument, is_a_batch)
+        var quoted = _quoted_argument(argument)
+        var escaped = _escaped_for_the_shell(quoted)
+        line = "{line} {escaped}"
+        index = index + 1
+    }
+    var shell_line = _shell_line("{line}{ending}")
+    return "cmd.exe /d /c {shell_line}"
+}
+
+func _direct_line(found: String): String? {
+    var spelled = _system_spelling(found)
+    var program_name = _quoted_text(spelled)
+    return _quoted_arguments(program_name)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#run-a-process
+func _goes_through_the_shell(argument: String, is_a_batch: Boolean): Boolean {
+    fallback not argument.contains("\n") and not argument.contains("\r") and not _holds_a_zero(argument)
+    return not is_a_batch or not argument.contains("\"") and not argument.contains("%")
+}
+
+func _escaped_for_the_shell(text: String): String {
+    var escaped = ""
+    var index = 0
+    while index < text.length {
+        var character_rune = text[index]
+        crash character_rune.class == Rune
+        var character: String = character_rune
+        if _shell_characters.contains(character) {
+            escaped = "{escaped}^"
+        }
+        escaped = "{escaped}{character}"
+        index = index + character.length
+    }
+    return escaped
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#run-a-process
+func _found_command(): String? {
+    if working_directory and not _is_absolute(command) {
+        var inside = "{working_directory.written}/{command}"
+        var inside_path: Path? = inside
+        if inside_path and File(inside_path).exists() {
+            return _absolute(inside)
+        }
+    } else if _command_names_a_file() {
+        return _absolute(command)
+    }
+    fallback _is_a_plain_name(command) and not _shell_commands.contains(command.upper_case)
+    var folders = List<String>()
+    var here = _child_directory()
+    if here {
+        folders.append(here)
+    }
+    var searched = _program.environment("PATH")
+    if searched {
+        var listed = searched.split(";")
+        listed.each(folders.append)
+    }
+    var extensions = List<String>()
+    if command.contains(".") {
+        extensions.append("")
+    } else {
+        var named = _program.environment("PATHEXT")
+        var chosen = _plain_extensions
+        if named {
+            chosen = named
+        }
+        var listed_extensions = chosen.split(";")
+        listed_extensions.each(extensions.append)
+    }
+    var folder_index = 0
+    while folder_index < folders.count {
+        var folder = folders[folder_index]
+        var extension_index = 0
+        while not folder.is_empty and extension_index < extensions.count {
+            var extension = extensions[extension_index]
+            var candidate = "{folder}\\{command}{extension}"
+            var candidate_path: Path? = candidate
+            if candidate_path and File(candidate_path).exists() {
+                return _absolute(candidate)
+            }
+            extension_index = extension_index + 1
+        }
+        folder_index = folder_index + 1
+    }
+    return null
+}
+
+func _is_absolute(path: String): Boolean {
+    var has_a_drive = path.length > 1 and path[1] == ":"
+    return has_a_drive or path.starts_with("/") or path.starts_with("\\")
+}
+
+func _absolute(path: String): String {
+    if _is_absolute(path) {
+        return path
+    }
+    var here = _program.working_directory()
+    crash here.class == String
+    return "{here}/{path}"
+}
+
+func _is_a_plain_name(text: String): Boolean {
+    fallback not text.is_empty
+    var refused = " \t/\\:*?{_shell_characters}"
+    var index = 0
+    while index < text.length {
+        var character_rune = text[index]
+        crash character_rune.class == Rune
+        var character: String = character_rune
+        fallback not refused.contains(character)
+        index = index + character.length
+    }
+    return true
+}
+
+func _extension_of(path: String): String {
+    var spelled = _system_spelling(path)
+    var dot = spelled.last_index_of(".")
+    fallback dot.class == Integer
+    var separator = spelled.last_index_of("\\")
+    fallback separator.class != Integer or separator < dot
+    var spelled_length = spelled.length
+    var extension = spelled.slice(dot, spelled_length)
+    crash extension.class == String
+    return extension.upper_case
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#run-a-process
+func _environment_block(): Buffer? {
+    var entries = _environment_texts()
+    fallback entries
+    var sorted = _sorted_by_name(entries)
+    var block = Buffer(0)
+    var index = 0
+    while index < sorted.count {
+        var entry = sorted[index]
+        var wide = entry._to_wide()
+        block.append_buffer(wide, 0, wide.filled_bytes)
+        index = index + 1
+    }
+    block.append(0)
+    block.append(0)
+    return block
+}
+
+func _spelled_name(name: String): String {
+    return name.upper_case
+}
+
+func _sorted_by_name(entries: List<String>): List<String> {
+    var sorted = List<String>()
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        var name = _name_of(entry)
+        var place = sorted.count
+        var moves = true
+        while moves and place > 0 {
+            var before = sorted[place - 1]
+            crash before
+            moves = name < _name_of(before)
+            if moves {
+                place = place - 1
+            }
+        }
+        sorted.insert(place, entry)
+        index = index + 1
+    }
+    return sorted
+}
+
+func _parent_environment(): List<String> {
+    var entries = List<String>()
+    var library = DynamicLibrary()
+    crash library.load_file("kernel32.dll")
+    library.declarations["environment_strings"] = DynamicLibrary.FunctionDeclaration(
+        "GetEnvironmentStringsW",
+        [],
+        DynamicLibrary.CPointer,
+    )
+    library.declarations["free_environment_strings"] = DynamicLibrary.FunctionDeclaration(
+        "FreeEnvironmentStringsW",
+        [
+            DynamicLibrary.Argument("block", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    var asking = DynamicLibrary.Call(library.declarations["environment_strings"])
+    var first: Long = asking.call()
+    if first == 0 {
+        return entries
+    }
+    var at = first
+    var length = kernel.wide_text_length(at)
+    while length > 0 {
+        var room = Buffer(length * 2 + 2)
+        kernel.copy_wide_text(room, at, length + 1)
+        room._take_written(length * 2)
+        var text = room._read_wide_string_at(0, length)
+        if text.class == String {
+            entries.append(text)
+        }
+        var step: Long = length * 2 + 2
+        at = at + step
+        length = kernel.wide_text_length(at)
+    }
+    var freeing = DynamicLibrary.Call(library.declarations["free_environment_strings"])
+    freeing.arguments["block"] = first
+    var freed: Integer = freeing.call()
+    crash freed != 0
+    return entries
+}
+
+func _create_process_inheriting(
+    line: Buffer,
+    inherits_handles: Integer,
+    flags: Integer,
+    directory: Buffer,
+    startup: Buffer,
+    information: Buffer,
+): Boolean {
+    var library = DynamicLibrary()
+    crash library.load_file("kernel32.dll")
+    library.declarations["create_process"] = DynamicLibrary.FunctionDeclaration(
+        "CreateProcessW",
+        [
+            DynamicLibrary.Argument("application", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("command_line", Buffer),
+            DynamicLibrary.Argument("process_security", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("thread_security", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("inherits_handles", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("environment", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("directory", Buffer),
+            DynamicLibrary.Argument("startup", Buffer),
+            DynamicLibrary.Argument("information", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    var no_value: Long = 0
+    var call = DynamicLibrary.Call(library.declarations["create_process"])
+    call.arguments["application"] = no_value
+    call.arguments["command_line"] = line
+    call.arguments["process_security"] = no_value
+    call.arguments["thread_security"] = no_value
+    call.arguments["inherits_handles"] = inherits_handles
+    call.arguments["flags"] = flags
+    call.arguments["environment"] = no_value
+    call.arguments["directory"] = directory
+    call.arguments["startup"] = startup
+    call.arguments["information"] = information
+    var made: Integer = call.call()
+    return made != 0
+}
+
+func _create_process_with_a_block(
+    line: Buffer,
+    inherits_handles: Integer,
+    flags: Integer,
+    block: Buffer,
+    directory: Buffer,
+    startup: Buffer,
+    information: Buffer,
+): Boolean {
+    var library = DynamicLibrary()
+    crash library.load_file("kernel32.dll")
+    library.declarations["create_process_with_a_block"] = DynamicLibrary.FunctionDeclaration(
+        "CreateProcessW",
+        [
+            DynamicLibrary.Argument("application", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("command_line", Buffer),
+            DynamicLibrary.Argument("process_security", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("thread_security", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("inherits_handles", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("environment", Buffer),
+            DynamicLibrary.Argument("directory", Buffer),
+            DynamicLibrary.Argument("startup", Buffer),
+            DynamicLibrary.Argument("information", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    var no_value: Long = 0
+    var call = DynamicLibrary.Call(library.declarations["create_process_with_a_block"])
+    call.arguments["application"] = no_value
+    call.arguments["command_line"] = line
+    call.arguments["process_security"] = no_value
+    call.arguments["thread_security"] = no_value
+    call.arguments["inherits_handles"] = inherits_handles
+    call.arguments["flags"] = flags
+    call.arguments["environment"] = block
+    call.arguments["directory"] = directory
+    call.arguments["startup"] = startup
+    call.arguments["information"] = information
+    var made: Integer = call.call()
+    return made != 0
 }
 
 func _quoted_argument(argument: String): String {
@@ -397,32 +756,6 @@ func _escaped_backslashes(count: Integer, before_quote: Boolean): String {
 
 func _close_handle(handle: Long) {
     kernel.close_handle(handle)
-}
-
-func _create_process(
-    application: Long,
-    command_line: Buffer,
-    process_security: Long,
-    thread_security: Long,
-    inherits_handles: Integer,
-    flags: Integer,
-    environment: Long,
-    directory: Long,
-    startup: Buffer,
-    information: Buffer,
-): Integer {
-    return kernel.create_process(
-        application,
-        command_line,
-        process_security,
-        thread_security,
-        inherits_handles,
-        flags,
-        environment,
-        directory,
-        startup,
-        information,
-    )
 }
 
 func _terminate_process(process: Long, exit_code: Integer) {

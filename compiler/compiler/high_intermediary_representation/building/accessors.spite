@@ -4,23 +4,67 @@ func writes_its_storage(setter: Model.FunctionModel, attribute: Model.AttributeM
     if setter.parameters.count != 1 or setter.is_synthetic {
         return true
     }
-    fallback not setter.may_be_wrapped
+    fallback not setter.may_be_wrapped or not setter.has_a_wrapper
     return only_stores(setter, attribute)
+}
+
+# ../../../../documentation/markup.md#another-objects-attribute
+func stores_then_tells(setter: Model.FunctionModel, attribute: Model.AttributeModel): Boolean {
+    fallback setter.parameters.count == 1 and not setter.is_synthetic
+    fallback not setter.may_be_wrapped or not setter.has_a_wrapper
+    fallback setter.declaration and setter.declaration.body
+    var statements = setter.declaration.body.statements
+    fallback statements.count > 1
+    fallback stores_the_parameter(setter, attribute, statements.first)
+    var index = 1
+    while index < statements.count {
+        var statement = statements[index]
+        fallback not told_name(statement).is_empty
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../../documentation/markup.md#another-objects-attribute
+func names_told(setter: Model.FunctionModel): List<String> {
+    var told = List<String>()
+    crash setter.declaration and setter.declaration.body
+    var index = 1
+    while index < setter.declaration.body.statements.count {
+        var name = told_name(setter.declaration.body.statements[index])
+        told.append(name)
+        index = index + 1
+    }
+    return told
+}
+
+# ../../../../documentation/markup.md#another-objects-attribute
+func told_name(statement: Compiler.WrittenStatement): String {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
+    var call = statement.value
+    fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and call.arguments.count == 1
+    var watch_names = Model.WatchNames()
+    fallback names_the(call.callee, watch_names.telling)
+    var written = call.arguments[0]
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and written.pieces.count == 1
+    var piece = written.pieces[0]
+    fallback not piece.hole
+    return piece.value()
 }
 
 func reads_its_storage(getter: Model.FunctionModel, attribute: Model.AttributeModel): Boolean {
     if not getter.parameters.is_empty or not getter.answer or getter.is_synthetic {
         return true
     }
+    fallback not getter.may_be_wrapped or not getter.has_a_wrapper
     return only_answers(getter, attribute)
 }
 
 # ../../../../documentation/functions_and_operators.md#settergetter-interception
 func is_its_own_accessor(function: Model.FunctionModel, name: String): Boolean {
     var names = Model.AccessorNames()
-    var setter_name = names.setter_of(name)
     var getter_name = names.getter_of(name)
-    if function.name == setter_name {
+    if names.written_by(function.name) == name {
         return function.parameters.count == 1
     }
     fallback function.name == getter_name
@@ -28,12 +72,41 @@ func is_its_own_accessor(function: Model.FunctionModel, name: String): Boolean {
     return function.parameters.is_empty
 }
 
+# ../../../../documentation/functions_and_operators.md#a-setter-takes-what-its-attribute-holds
+func setter_to_run(
+    context: Context,
+    owner: Model.ClassModel,
+    setter: Model.FunctionModel?,
+    attribute: Model.AttributeModel?,
+): Model.FunctionModel? {
+    fallback setter and setter.parameters.count == 1
+    if not attribute {
+        return setter
+    }
+    var shape = Validators.HighIntermediaryRepresentation.SetterShape.Validator()
+    var shape_answer = shape.check(context, owner, setter)
+    if shape_answer.is_a_mistake {
+        context.need(setter)
+        return null
+    }
+    return setter
+}
+
 func only_stores(setter: Model.FunctionModel, attribute: Model.AttributeModel): Boolean {
+    var only = only_statement_of(setter)
+    return stores_the_parameter(setter, attribute, only)
+}
+
+# ../../../../documentation/functions_and_operators.md#settergetter-interception
+func stores_the_parameter(
+    setter: Model.FunctionModel,
+    attribute: Model.AttributeModel,
+    only: Compiler.WrittenStatement?,
+): Boolean {
     var parameter = setter.parameters[0]
     crash parameter
     fallback parameter.name != attribute.name
     fallback parameter.parameter_type.is_the_same_as(attribute.attribute_type)
-    var only = only_statement_of(setter)
     fallback only
     if only.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
         fallback names_the_storage(only.target, attribute.name, setter)

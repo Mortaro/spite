@@ -1,6 +1,6 @@
 #!/bin/bash
 # scripts/development_start_against.sh <old compiler> <source folder> <program folder> [-- <flags>...]
-# Holds a cold development start of a big program to the old compiler's (documentation/development_builds.md, section 6;
+# Holds a cold development start of a big program to the old compiler's (documentation/development_builds.md;
 # mortaro/spite#881: a cold `--hot-reload` start of Slop's slop_check went from 104 s to 424 s and stopped before
 # its first output, while the small program the step was timed on stayed fast).
 #

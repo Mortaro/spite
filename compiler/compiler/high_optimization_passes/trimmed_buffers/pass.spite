@@ -8,7 +8,17 @@ var reads = Dictionary<String, Integer>()
 var kept_reads = Dictionary<String, Integer>()
 var appended = Dictionary<String, Integer>()
 var loops_around = 0
-var read_only = ["get_is_empty", "get_at", "set_at", "truncate", "clear", "copy", "slice"]
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var read_only: List<String> = [
+    library_members.list_is_empty
+    language_names.get_at_name
+    language_names.set_at_name
+    library_members.buffer_truncate
+    language_names.clear_name
+    language_names.copy_name
+    library_members.slice
+]
 
 # ../../../documentation/optimizations.md#a-buffer-starts-with-the-room-it-is-proven-to-use
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
@@ -153,7 +163,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 # ../../../documentation/optimizations.md#a-buffer-starts-with-the-room-it-is-proven-to-use
 func note_a_filled_count(read: HighIntermediaryRepresentation.Values.AttributeRead) {
     fallback read.object and read.object.class == HighIntermediaryRepresentation.Values.LocalRead
-    fallback read.attribute.owner == "Buffer" and read.attribute.name == "filled_bytes"
+    fallback read.attribute.owner == "Buffer" and read.attribute.name == library_members.buffer_filled_bytes
     add_to(kept_reads, read.object.name, 1)
 }
 

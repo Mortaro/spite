@@ -1,0 +1,82 @@
+var console = Console()
+var keeper = Keeper()
+
+var orders = List<Order>()
+
+func ACopyIsMadeWhenItOrItsOriginalChanges() {
+    while orders.count < 3 {
+        var made = orders.count
+        var order = Order(made)
+        orders.append(order)
+    }
+    var changed_copy = change_the_copy()
+    var changed_original = change_the_original()
+    var changed_item = change_an_item()
+    var grown = grow_the_original()
+    var changed_by_a_call = change_in_a_call()
+    console.print(changed_copy, changed_original, changed_item, grown, changed_by_a_call)
+    keep_a_copy()
+    var answered = answer_a_copy()
+    crash orders[0]
+    orders[0].total = 100
+    var kept_sum = keeper.kept.sum_total()
+    var answered_sum = answered.sum_total()
+    var own_sum = orders.sum_total()
+    console.print("kept", kept_sum, "answered", answered_sum, "own", own_sum)
+}
+
+func change_the_copy(): Integer {
+    var copied = orders.deep_copy()
+    crash copied[0]
+    copied[0].total = 50
+    return orders.sum_total()
+}
+
+func change_the_original(): Integer {
+    var copied = orders.deep_copy()
+    orders.remove_at(0)
+    var sum = copied.sum_total() * 10 + copied.count
+    var first = Order(0)
+    orders.insert(0, first)
+    return sum
+}
+
+func change_an_item(): Integer {
+    var copied = orders.deep_copy()
+    crash orders[1]
+    orders[1].total = 70
+    var sum = copied.sum_total()
+    orders[1].total = 1
+    return sum
+}
+
+func grow_the_original(): Integer {
+    var copied = orders.copy()
+    var extra = Order(9)
+    orders.append(extra)
+    var count = copied.count
+    orders.remove_at(3)
+    return count
+}
+
+func change_in_a_call(): Integer {
+    var copied = orders.deep_copy()
+    raise(40)
+    var sum = copied.sum_total()
+    raise(-40)
+    return sum
+}
+
+func raise(amount: Integer) {
+    crash orders[2]
+    orders[2].total = orders[2].total + amount
+}
+
+func keep_a_copy() {
+    var copied = orders.deep_copy()
+    keeper.kept = copied
+}
+
+func answer_a_copy(): List<Order> {
+    return orders.deep_copy()
+}

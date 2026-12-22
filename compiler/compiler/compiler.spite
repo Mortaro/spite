@@ -73,8 +73,6 @@ union Value {
     HighIntermediaryRepresentation.Values.Function.ValueCall
     HighIntermediaryRepresentation.Values.NumberRoom
     HighIntermediaryRepresentation.Values.ShapeCall
-    HighIntermediaryRepresentation.Values.EnumText
-    HighIntermediaryRepresentation.Values.EnumFromText
     HighIntermediaryRepresentation.Values.Class.Object
     HighIntermediaryRepresentation.Values.Class.OfValue
     HighIntermediaryRepresentation.Values.Function.Fact
@@ -112,7 +110,7 @@ union Instruction {
     LowIntermediaryRepresentation.Instructions.JoinThread
     LowIntermediaryRepresentation.Instructions.AtomicAdd
     LowIntermediaryRepresentation.Instructions.ImportCall
-    LowIntermediaryRepresentation.Instructions.ThreadPrimitive
+    LowIntermediaryRepresentation.Instructions.SystemPrimitive
     LowIntermediaryRepresentation.Instructions.CompareExchange
     LowIntermediaryRepresentation.Instructions.Stop
     LowIntermediaryRepresentation.Instructions.Exit
@@ -186,7 +184,7 @@ func Compiler() {
         return
     }
     if high.reload_is_unchanged {
-        outputs.answer_unchanged()
+        outputs.answer_unchanged(high)
         return
     }
     if command_line.only_checks {
@@ -268,6 +266,7 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     gathering.goes_on = false
     if model.reload_host {
         gathering.tell_what_was_found()
+        gathering.tell_the_waiting()
         fixes.leave_the_running_files(proven.reload_changed_files)
     }
     fallback not gathering.starts_over_after_the_fixes()

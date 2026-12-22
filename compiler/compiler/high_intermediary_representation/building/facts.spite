@@ -7,6 +7,9 @@ var studied_callees = Dictionary<String, List<String>>()
 var waits_callees = Dictionary<String, List<String>>()
 var waiting_keys = List<String>()
 var system_keys = List<String>()
+var known_waits = Dictionary<String, Boolean>()
+var waits_learned = 0
+var known_after = 0
 var written = Dictionary<String, List<String>>()
 var returned = Dictionary<String, List<String>>()
 var stored = Dictionary<String, List<String>>()
@@ -58,15 +61,37 @@ func Facts(
     }
 }
 
+# ../../../documentation/proofs.md#whether-a-function-waits
 func waits(key: String): Boolean {
     var asked = List<String>()
     asked.append(key)
     study(asked)
+    forget_the_old_answers()
+    var learned = waits_learned
     var seen = List<String>()
-    return waits_through(key, seen)
+    var found = waits_through(key, seen)
+    if not found and learned == waits_learned {
+        seen.each(know_it_never_waits)
+    }
+    return found
+}
+
+func forget_the_old_answers() {
+    fallback known_after != waits_learned
+    known_waits.clear()
+    known_after = waits_learned
+}
+
+func know_it_never_waits(key: String) {
+    known_waits[key] = false
 }
 
 func waits_through(key: String, seen: List<String>): Boolean {
+    var known = known_waits[key]
+    if known == true {
+        return true
+    }
+    fallback known != false
     if waiting_keys.contains(key) {
         return true
     }
@@ -74,6 +99,7 @@ func waits_through(key: String, seen: List<String>): Boolean {
     seen.append(key)
     if key.starts_with("$value") {
         study_everything()
+        forget_the_old_answers()
     }
     var called = waits_callees[key]
     fallback called.class == List<String>
@@ -81,6 +107,7 @@ func waits_through(key: String, seen: List<String>): Boolean {
     while index < called.count {
         var callee = called[index]
         if waits_through(callee, seen) {
+            known_waits[key] = true
             return true
         }
         index = index + 1
@@ -663,8 +690,9 @@ func callee_writes(function: Model.FunctionModel, slot: String): Boolean {
 }
 
 func supplied_writes(name: String, slot: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback not name.starts_with("_read") and name != "_item_size"
-    if name.starts_with("_forget") or name.starts_with("_resize") or name == "_write_value" {
+    if name.starts_with("_forget") or name.starts_with("_resize") or name == library_members.list_write_value {
         return slot == "this"
     }
     return true
@@ -672,6 +700,7 @@ func supplied_writes(name: String, slot: String): Boolean {
 
 # ../../../documentation/proofs.md#whether-a-function-writes-a-parameter
 func callee_stores(function: Model.FunctionModel, key: String): List<String> {
+    var library_members = Symbols.LibraryMembers()
     var listed = stored[key]
     if listed.class == List<String> and not excluded.contains(key) {
         return listed
@@ -681,7 +710,7 @@ func callee_stores(function: Model.FunctionModel, key: String): List<String> {
     if is_unread and function.has_a_body() {
         found.append("this")
     }
-    if is_unread and (function.has_a_body() or function.name == "_write_value") {
+    if is_unread and (function.has_a_body() or function.name == library_members.list_write_value) {
         var index = 0
         while index < function.parameters.count {
             var parameter = function.parameters[index]
@@ -706,6 +735,7 @@ func add_callee(key: String) {
     crash waited.class == List<String>
     if not waited.contains(key) {
         waited.append(key)
+        waits_learned = waits_learned + 1
     }
 }
 
@@ -725,6 +755,7 @@ func note_waiting() {
     fallback not starting
     if not waiting_keys.contains(current_key) {
         waiting_keys.append(current_key)
+        waits_learned = waits_learned + 1
     }
 }
 
@@ -975,8 +1006,6 @@ func look(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.LocalRead: note_a_local(value.name)
         HighIntermediaryRepresentation.Values.Class.OfValue: look(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: look(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: look(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: look(value.number)
         HighIntermediaryRepresentation.Values.ForeignCall: look_a_foreign_call(value)
         HighIntermediaryRepresentation.Values.Function.Value: look_a_taken_function(value)
         HighIntermediaryRepresentation.Values.Function.ValueCall: look_a_value_call(value)
@@ -1103,6 +1132,7 @@ func look_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     look(call.receiver)
     call.arguments.each(look_present)
     var key = call.function.key()
+    fallback not untold_observers.contains(key)
     note_a_cleared_holder(call)
     var touches_a_file = library_names.file_reads.contains(key) or library_names.file_writes.contains(key)
     if key == library_names.sleep or library_names.waits.contains(key) or touches_a_file {
@@ -1115,12 +1145,14 @@ func look_a_call(call: HighIntermediaryRepresentation.Values.Call) {
 
 # ../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 func is_left_out(function: Model.FunctionModel): Boolean {
-    var tells = function.name == "notify" or function.name == "unsubscribe"
+    var library_members = Symbols.LibraryMembers()
+    var tells = function.name == library_members.observer_notify or function.name == library_members.unsubscribe
     return tells and untold_observers.contains(function.owner)
 }
 
 func note_a_cleared_holder(call: HighIntermediaryRepresentation.Values.Call) {
-    fallback call.function.name == "clear" and call.receiver
+    var language_names = Model.LanguageNames()
+    fallback call.function.name == language_names.clear_name and call.receiver
     if held_work.holds(call.receiver.value_type) {
         note_waiting()
     }
@@ -1349,6 +1381,7 @@ func look_a_taken_function(taken: HighIntermediaryRepresentation.Values.Function
     crash listed.class == List<String>
     if not listed.contains(key) {
         listed.append(key)
+        waits_learned = waits_learned + 1
     }
     if not studied.contains(key) and bodies[key] and not excluded.contains(key) {
         pending.append(key)
@@ -1370,6 +1403,7 @@ func look_a_value_call(call: HighIntermediaryRepresentation.Values.Function.Valu
     var is_told = not untold_observers.contains(current_owner)
     if not starting and is_told and not waited.contains(through) {
         waited.append(through)
+        waits_learned = waits_learned + 1
     }
     fallback is_told
     var reached = mentions(called)
@@ -1497,7 +1531,7 @@ func dispatch_to(filler: Model.Type, call: HighIntermediaryRepresentation.Values
     fallback model
     var reached = model.function_named(call.member.name)
     if not reached and call.member.is_an_attribute {
-        reached = model.function_named("get_{call.member.name}")
+        reached = model.getter_of(call.member.name)
     }
     if not reached and call.member.is_an_attribute {
         note_a_filler_attribute(attribute_reads, model, call.member.name)
@@ -1506,6 +1540,13 @@ func dispatch_to(filler: Model.Type, call: HighIntermediaryRepresentation.Values
     var key = reached.key()
     add_a_called_key(key, reached.owner)
     map_the_writes(reached, call.receiver, call.arguments)
+    var names = Model.AccessorNames()
+    var name_of_the_answer = names.answered_through(call.member.name, call.shape.key)
+    var through = model.function_named(name_of_the_answer)
+    if through {
+        var called_key = through.key()
+        add_a_called_key(called_key, through.owner)
+    }
     return true
 }
 
@@ -1526,7 +1567,7 @@ func write_through_a_filler(filler: Model.Type, member: String) {
     fallback not filler.is_a_walked_name
     var model = program.class_named(filler.name)
     fallback model
-    var setter = model.function_named("set_{member}")
+    var setter = model.setter_of(member)
     if setter {
         var key = setter.key()
         add_a_reached_key(key)
@@ -1583,8 +1624,6 @@ func roots(value: Compiler.Value?): List<String> {
         HighIntermediaryRepresentation.Values.PresenceTest: return found
         HighIntermediaryRepresentation.Values.Function.Value: return found
         HighIntermediaryRepresentation.Values.NumberRoom: return found
-        HighIntermediaryRepresentation.Values.EnumText: return found
-        HighIntermediaryRepresentation.Values.EnumFromText: return found
         HighIntermediaryRepresentation.Values.Class.Object: return found
         HighIntermediaryRepresentation.Values.Class.OfValue: return found
         HighIntermediaryRepresentation.Values.Function.Fact: return found
@@ -1697,8 +1736,6 @@ func mentions(value: Compiler.Value?): List<String> {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return found
         HighIntermediaryRepresentation.Values.NumberRoom: return found
         HighIntermediaryRepresentation.Values.ShapeCall: return found
-        HighIntermediaryRepresentation.Values.EnumText: return found
-        HighIntermediaryRepresentation.Values.EnumFromText: return found
         HighIntermediaryRepresentation.Values.Class.Object: return found
         HighIntermediaryRepresentation.Values.Class.OfValue: return found
         HighIntermediaryRepresentation.Values.Function.Fact: return found
@@ -1795,8 +1832,6 @@ func holders_in(value: Compiler.Value?): List<String> {
         HighIntermediaryRepresentation.Values.PresenceTest: return found
         HighIntermediaryRepresentation.Values.Function.Value: return found
         HighIntermediaryRepresentation.Values.NumberRoom: return found
-        HighIntermediaryRepresentation.Values.EnumText: return found
-        HighIntermediaryRepresentation.Values.EnumFromText: return found
         HighIntermediaryRepresentation.Values.Class.Object: return found
         HighIntermediaryRepresentation.Values.Class.OfValue: return found
         HighIntermediaryRepresentation.Values.Function.Fact: return found

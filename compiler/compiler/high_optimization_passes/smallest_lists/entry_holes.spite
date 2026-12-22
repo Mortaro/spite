@@ -458,6 +458,7 @@ func put_the_unordered_last(body: HighIntermediaryRepresentation.Statements.Bloc
 
 # ../../../documentation/optimizations.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
 func find_the_removed_slot(body: HighIntermediaryRepresentation.Statements.Block) {
+    var library_members = Symbols.LibraryMembers()
     var buffer_type = heap.buffer_type()
     var own = heap.this_value()
     var slot_of = HighIntermediaryRepresentation.Values.AttributeRead(own, heap.slot_of_attribute)
@@ -468,9 +469,15 @@ func find_the_removed_slot(body: HighIntermediaryRepresentation.Statements.Block
     heap.declare(body, "front_count", heap.integer, length)
     var held = HighIntermediaryRepresentation.Statements.Block(0)
     var front = heap.number(0)
-    var front_key = heap.on_a_held_list(heap.keys_attribute, heap.keys_owner, "_read_value", front, null)
+    var front_key = heap.on_a_held_list(
+        heap.keys_attribute,
+        heap.keys_owner,
+        library_members.list_read_value,
+        front,
+        null,
+    )
     heap.declare(held, "front_key", heap.key_element, front_key)
-    var same = heap.owner.function_named("_same_key")
+    var same = heap.owner.function_named(library_members.dictionary_same_key)
     crash same
     var arguments = List<Compiler.Value>()
     var compared_front = heap.local(heap.key_element, "front_key")
@@ -542,11 +549,12 @@ func probe_for_the_key(body: HighIntermediaryRepresentation.Statements.Block, ta
 }
 
 func start_probing(body: HighIntermediaryRepresentation.Statements.Block, tag_type: Model.Type) {
+    var library_members = Symbols.LibraryMembers()
     var buffer_type = heap.buffer_type()
     var own = heap.this_value()
     var slots = HighIntermediaryRepresentation.Values.AttributeRead(own, heap.slots_attribute)
     heap.declare(body, slots_name, buffer_type, slots)
-    var home = heap.owner.function_named("_home_of")
+    var home = heap.owner.function_named(library_members.dictionary_home_of)
     crash home
     var arguments = List<Compiler.Value>()
     var tag = heap.local(tag_type, "asked_tag")
@@ -558,6 +566,7 @@ func start_probing(body: HighIntermediaryRepresentation.Statements.Block, tag_ty
 
 # ../../../documentation/optimizations.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
 func compare_the_probed_key(body: HighIntermediaryRepresentation.Statements.Block, tag_type: Model.Type) {
+    var library_members = Symbols.LibraryMembers()
     var tag_place_from = place_in("placed_slot", slot_width)
     var tag_offset = heap.number(slot_of_width)
     var tag_place = heap.operation('add', tag_place_from, tag_offset, heap.integer)
@@ -567,9 +576,15 @@ func compare_the_probed_key(body: HighIntermediaryRepresentation.Statements.Bloc
     var numbered = heap.local(heap.integer, "probed")
     var one = heap.number(1)
     var position = heap.operation('subtract', numbered, one, heap.integer)
-    var probed_key = heap.on_a_held_list(heap.keys_attribute, heap.keys_owner, "_read_value", position, null)
+    var probed_key = heap.on_a_held_list(
+        heap.keys_attribute,
+        heap.keys_owner,
+        library_members.list_read_value,
+        position,
+        null,
+    )
     heap.declare(tagged, "probed_key", heap.key_element, probed_key)
-    var same = heap.owner.function_named("_same_key")
+    var same = heap.owner.function_named(library_members.dictionary_same_key)
     crash same
     var arguments = List<Compiler.Value>()
     var compared_probed = heap.local(heap.key_element, "probed_key")
@@ -634,6 +649,7 @@ func write_the_placed_slot(body: HighIntermediaryRepresentation.Statements.Block
 
 # ../../../documentation/optimizations.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
 func made_get(name: String, plain: Model.FunctionModel): Model.FunctionModel {
+    var library_members = Symbols.LibraryMembers()
     crash plain.answer
     var made = heap.function_named(name, plain.answer)
     var given_key = Model.ParameterModel("key", heap.key_element, false)
@@ -643,9 +659,15 @@ func made_get(name: String, plain: Model.FunctionModel): Model.FunctionModel {
     heap.declare(body, "front_count", heap.integer, length)
     var held = HighIntermediaryRepresentation.Statements.Block(0)
     var front = heap.number(0)
-    var front_key = heap.on_a_held_list(heap.keys_attribute, heap.keys_owner, "_read_value", front, null)
+    var front_key = heap.on_a_held_list(
+        heap.keys_attribute,
+        heap.keys_owner,
+        library_members.list_read_value,
+        front,
+        null,
+    )
     heap.declare(held, "front_key", heap.key_element, front_key)
-    var same = heap.owner.function_named("_same_key")
+    var same = heap.owner.function_named(library_members.dictionary_same_key)
     crash same
     var arguments = List<Compiler.Value>()
     var compared_front = heap.local(heap.key_element, "front_key")
@@ -689,6 +711,7 @@ func put_at_the_position(
     value_name: String,
     value_type: Model.Type,
 ) {
+    var library_members = Symbols.LibraryMembers()
     var width = slot_of_width
     var writing_name = "_write_integer_at"
     var appending_name = "append_integer_little_endian"
@@ -697,7 +720,7 @@ func put_at_the_position(
         writing_name = "_write_long_at"
         appending_name = "append_long_little_endian"
     }
-    var counted = heap.buffer_owner.attribute_named("filled_bytes")
+    var counted = heap.buffer_owner.attribute_named(library_members.buffer_filled_bytes)
     crash counted
     var buffer_type = heap.buffer_type()
     var held = heap.local(buffer_type, buffer_name)

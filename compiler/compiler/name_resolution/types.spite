@@ -928,6 +928,7 @@ func check_a_class_member(path: List<String>, named: AbstractSyntaxTree.Shapes.T
         if namespace_name.is_empty {
             named = shortest_name_of(owner)
         }
+        named = state.symbols.map.root_keys.shown(named)
         namings.append("{named}.{last_name}")
         index = index + 1
     }
@@ -1001,7 +1002,7 @@ func namespace_folder_named(written: String): Mapping.MappedFolder? {
         keep_going = not searched.is_empty
         searched = state.symbols.enclosing(searched)
     }
-    return null
+    return state.symbols.map.folder_reached_last(written)
 }
 
 func classes_of_the_folder_declaring(folder: Mapping.MappedFolder, name: String): List<String> {
@@ -1089,6 +1090,9 @@ func class_type_of(
     generic_arguments_answer.tell()
     if parameter_count == 0 {
         return plain_type_of(found.namespace)
+    }
+    if argument_count == 0 {
+        return unresolved()
     }
     var given = types_of_arguments(arguments)
     check_a_list_of_bytes(found.namespace, given, arguments)

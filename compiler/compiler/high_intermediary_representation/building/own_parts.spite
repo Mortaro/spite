@@ -1,0 +1,84 @@
+# ../../../documentation/proofs.md#what-belongs-to-one-object-is-never-copied-from-it
+
+enum Part {
+    'none'
+    'watches'
+    'listeners'
+    'place_above'
+    'place'
+}
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+
+func OwnParts(starting_context: Context) {
+    context = starting_context
+}
+
+# ../../../documentation/proofs.md#what-belongs-to-one-object-is-never-copied-from-it
+func part_of(model: Model.ClassModel, attribute: Model.AttributeModel): Part {
+    if attribute.holds_its_watchers() {
+        return 'watches'
+    }
+    if holds_a_place(attribute) {
+        return part_a_place_fills(model, attribute)
+    }
+    if is_a_place(model) and is_about_its_listeners(attribute) {
+        return 'listeners'
+    }
+    return 'none'
+}
+
+func part_a_place_fills(model: Model.ClassModel, attribute: Model.AttributeModel): Part {
+    var held = attribute.attribute_type.present()
+    if held.name == model.key {
+        return 'place_above'
+    }
+    return 'place'
+}
+
+func holds_a_place(attribute: Model.AttributeModel): Boolean {
+    var held = attribute.attribute_type.present()
+    fallback held.kind == 'object' and context.has_a_class(held)
+    var held_class = context.class_of(held)
+    return is_a_place(held_class)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func is_a_place(model: Model.ClassModel): Boolean {
+    var watch_names = Model.WatchNames()
+    fallback model.function_named(watch_names.telling_a_move)
+    var library = Mapping.LibraryFile()
+    return library.holds(model.file.path)
+}
+
+# ../../../../documentation/markup.md#a-brace-hears-a-move-that-can-change-what-it-reads
+func is_about_its_listeners(attribute: Model.AttributeModel): Boolean {
+    var watch_names = Model.WatchNames()
+    return attribute.name == watch_names.counting_who_hears_a_move or holds_an_observer(attribute)
+}
+
+# ../../../../documentation/functions_and_operators.md#every-class-has-equals
+func is_about_who_listens(model: Model.ClassModel, attribute: Model.AttributeModel): Boolean {
+    if is_an_observer(model) or holds_an_observer(attribute) {
+        return true
+    }
+    var part = part_of(model, attribute)
+    return part == 'watches' or part == 'listeners'
+}
+
+func holds_an_observer(attribute: Model.AttributeModel): Boolean {
+    var held = attribute.attribute_type.present()
+    fallback held.kind == 'object' and context.has_a_class(held)
+    var held_class = context.class_of(held)
+    return is_an_observer(held_class)
+}
+
+func is_an_observer(model: Model.ClassModel): Boolean {
+    fallback model.shown.starts_with("Observer<")
+    var library = Mapping.LibraryFile()
+    return library.holds(model.file.path)
+}

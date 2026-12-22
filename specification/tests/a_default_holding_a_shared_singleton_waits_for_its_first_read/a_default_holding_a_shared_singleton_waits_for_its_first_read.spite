@@ -1,0 +1,36 @@
+var console = Console()
+var program = Program()
+var holders = List<Holder>()
+
+var _holder_count = 1000
+
+func ADefaultHoldingASharedSingletonWaitsForItsFirstRead() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _holder_count {
+        var made = Holder(index)
+        holders.append(made)
+        index = index + 1
+    }
+    var made_count = program.live_allocations() - before
+    console.print("a thousand holders are made without their codecs:", made_count < _holder_count * 3)
+    var before_building = program.live_allocations()
+    index = 0
+    while index < _holder_count {
+        var holder = holders[index]
+        crash holder
+        holder.build()
+        index = index + 1
+    }
+    var built_count = program.live_allocations() - before_building
+    console.print("building made each codec without its packers:", built_count < _holder_count * 3)
+    var first = holders[0]
+    crash first
+    var before_packing = program.live_allocations()
+    var total = first.codec.sum()
+    var packed_count = program.live_allocations() - before_packing
+    console.print("one codec's nine packers are made when they are read:", total, packed_count < 200)
+    console.print("paced:", Pacer().paused)
+    holders = List<Holder>()
+    console.print("done")
+}

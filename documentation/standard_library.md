@@ -96,8 +96,8 @@ Immutable: no function writes into a text, and every member answers a new one. A
 `second = first` names the same text, and building onto `second` (`second = "{second}A"`) gives `second` a new text
 and leaves `first` as it was. How a text is held is the compiler's, and no program can tell: a short text a function makes and keeps
 to itself lives in the function's frame and allocates nothing, and any other text is one reference-counted block
-holding the `String`, its `Buffer` and room for 47 bytes, so short text is one allocation and longer text moves its
-bytes out once they outgrow the room ([optimizations.md](optimizations.md#short-text-lives-inside-the-string)).
+holding the `String`, its `Buffer` and the room its bytes need, so a text is one allocation and one appended to moves
+its bytes out once they outgrow the room ([optimizations.md](optimizations.md#short-text-lives-inside-the-string)).
 Holding text inline changes only the allocation counts and the time, never what a program prints, compares or answers. A value is placed inside written text, `"hello {name}"`, and two values join
 with `+` ([values_and_types.md](values_and_types.md#string)). `==`, `!=`, `<` and `>` compare by content. `copy()` and
 `deep_copy()` both answer a new text with the same bytes.
@@ -433,7 +433,7 @@ long, so a `Process` started there fails to run.
 | `byte_count()` | `Long?` | how many bytes it holds; `null` when it cannot be opened |
 | `last_written()` | `Instant?` | when it was last written ([time.md](time.md)); `null` when it does not exist |
 | `read_as_buffer()` | `Buffer?` | the whole file; `null` when it cannot be read, and an empty buffer for an empty file |
-| `read_buffer_at(position, count)` | `Buffer?` | up to `count` bytes starting `position` bytes in: fewer at the end, none past it; `null` when it cannot be opened; a negative `position` or `count` halts |
+| `read_buffer_at(position, count)` | `Buffer?` | up to `count` bytes starting `position` bytes in: fewer at the end, none past it; `null` when it cannot be opened, and for a negative `position` or `count` |
 | `write_buffer(buffer)` | `Boolean` | replaces the content with the buffer's bytes |
 | `is_executable` | `Boolean` | whether the system runs it as a program; set it to make it one ([below](#run-a-file-as-a-program)) |
 | `append_buffer(buffer)` | `Long?` | adds the buffer's bytes to the end; answers the position they start at, `null` when the file could not be opened or the bytes could not all be written |
@@ -517,6 +517,18 @@ so the choices the umask made stay; setting it `false` takes execute away; it re
 On Windows a file runs by its ending, so it reads `false` and setting it does nothing. The compiler writes each
 executable and hot-reload library with `write_buffer` and then sets `is_executable = true`.
 
+### A write that is refused changes nothing
+
+`write_string(text)` and `write_buffer(buffer)` replace the whole content: a shorter text leaves nothing of the longer
+one behind. The file is not emptied when it is opened, so a write the system refuses answers `false` and leaves the
+old content whole. That holds for a file another program keeps locked ([below](#lock-a-file)), an empty text included,
+and for a disk without room: a longer text reserves its room before the first old byte is written over.
+
+The file stays the same file: its permissions, its links and whoever watches it see one changed file, not a new one.
+So a write that is stopped halfway, by a power cut or a failing disk, can leave part of each content behind, and
+another program that reads during the write can see that too. A disk that compresses files, or copies a block before it
+writes over it (Btrfs, ZFS), can still run out of room while old bytes are written over.
+
 ### Lock a file
 
 `file.lock()` waits until no other process holds a lock on the file, and answers a `LockedFile` you hold until you
@@ -525,6 +537,12 @@ let go by `unlock()`, when the last reference to the `LockedFile` goes (a functi
 without keeping it has let it go), and when the program ends or crashes, so it is never left held. `lock()` creates
 the file empty when it is missing, and answers `null` when the path cannot be opened or the system refuses the lock.
 There is nothing to write for the operating system: the same call works on Windows, Linux and macOS.
+
+What a lock does to a program that does not ask for it differs. Windows keeps everyone else out of a locked file, and
+every other `File` of the program that holds the lock too: until `unlock()`, `read_as_string()` answers `null` and the
+writes answer `false`. On Linux and macOS a lock only makes other calls of `lock()` wait; reads and writes go through.
+So lock a file beside the one you share, such as `scores.lock` for `scores.txt`, and never read or write the locked
+file itself: then a program does the same on every system.
 
 ### Rename or move a file or folder
 
@@ -764,31 +782,46 @@ output build finished
 | `with_errors` | `Boolean` | `false`; `true` reads the child's error stream into the output too, as the shell's `2>&1` |
 | `keeps_errors_apart` | `Boolean` | `false`; `true` reads the child's error stream on its own, for `read_errors_as_string()` |
 | `time_limit` | `Duration?` | `null`, the default, waits as long as the child takes; past the limit the child, and everything it started, is stopped and `run()` answers `null` |
-| `run()` | `Integer?` | runs it through the system's shell, waits for it and answers its exit code (`null` when it could not start or was stopped at its `time_limit`, so no exit code is made up for it; on Linux and macOS, a child a signal ended answers 128 plus the signal's number, as a shell reports it); captures standard output as bytes on Windows, where byte `0x1A` does not end the output |
+| `run()` | `Integer?` | runs it (below), waits for it and answers its exit code (`null` when it could not start, was not startable as written (below) or was stopped at its `time_limit`, so no exit code is made up for it; on Linux and macOS, a child a signal ended answers 128 plus the signal's number, as a shell reports it); captures standard output as bytes on Windows, where byte `0x1A` does not end the output |
 | `read_output_as_string()` | `String?` | what it wrote to its standard output; `null` before `run()`, after a run that could not start, or when those bytes are not UTF-8 |
 | `read_output_as_buffer()` | `Buffer?` | the same output as the bytes it wrote, for a child that writes bytes; `null` before `run()` or after a run that could not start |
 | `read_errors_as_string()` | `String?` | what it wrote to its error stream, when `keeps_errors_apart` is `true`; `null` otherwise, before `run()`, or after a run that could not start |
 | `read_errors_as_buffer()` | `Buffer?` | the same error stream as bytes |
 | `was_stopped` | `Boolean` | `true` after a run its `time_limit` stopped; what it wrote until then can still be read |
-| `start()` | `Boolean` | starts it in the background through the system's shell and does not wait for it: nothing it writes reaches the console and it reads nothing, it is in a process group of its own, so the terminal's Ctrl+C does not stop it, and it goes on after the program ends; answers whether it started |
+| `start()` | `Boolean` | starts it in the background and does not wait for it: nothing it writes reaches the console and it reads nothing, it is in a process group of its own, so the terminal's Ctrl+C does not stop it, and it goes on after the program ends; answers whether it started |
 | `run_attached()` | `Integer?` | runs it with the program's own terminal, so what it writes and reads is the user's, and answers its exit code, read as `run()` reads it; `null` when the system could not start it |
 
-Each argument reaches the child whole, as one argument, whatever it holds. On Linux and macOS each is put in single
-quotes for the shell, so the child's `argv` holds exactly the text given. On Windows a program reads its own
-command line, so an argument is quoted the way Windows splits one back apart (the rules of `CommandLineToArgvW`):
-an argument with no space, tab, quote or `& | < > ^` is written as it is; one with them is put in double quotes,
-with a `"` inside written `\"` and the backslashes before a quote doubled; and one shaped `key=value` quotes only
-its value, so `-script=a b` reaches the child's command line as `-script="a b"` (the form Unreal and other
-programs that read `-key=value` themselves expect) and still splits back into `-script=a b`.
-A `%` is still read by the Windows shell.
+Each argument reaches the child whole, as one argument, whatever it holds, and no text given to a `Process` ever
+starts a second command. The command itself is shell text, so `Process("git --version", [])` and `Process("echo", ["hi"])` run.
+
+On Windows a command that is a program file, named as a path or found by its name in the working folder and then on
+the `PATH` with the `PATHEXT` endings (`git` finds `git.exe`), is started by the system directly, with no shell between:
+a program reads its own command line, so each argument is quoted the way Windows splits one back apart (the rules of
+`CommandLineToArgvW`): an argument with no space, tab, quote or `& | < > ^` is written as it is; one with them is put
+in double quotes, with a `"` inside written `\"` and the backslashes before a quote doubled; and one shaped `key=value`
+quotes only its value, so `-script=a b` reaches the child's command line as `-script="a b"` (the form Unreal and other
+programs that read `-key=value` themselves expect) and still splits back into `-script=a b`. Anything else, `cmd`'s own
+commands (`echo`, `type`, `dir`), a `.bat` or `.cmd` file and a command with a space or a shell character in it, runs
+through `cmd.exe`, and there every argument is quoted the same way and then each `( ) % ! ^ " < > & |` in it is escaped
+with `^`, so the shell reads it as text: `%PATH%` reaches the child as `%PATH%`. A child that cannot be handed an
+argument as written is not started, and `run()` answers `null`: an argument with a line end through `cmd.exe`, an
+argument with a `"` or a `%` to a `.bat` or `.cmd` file, which reads its arguments again, and a NUL anywhere.
+On Linux and macOS each argument is put in single quotes for the shell, so the child's `argv` holds exactly the text
+given; only a NUL is not startable.
 
 A command that names a file is written the way its system spells a path, so `Process("tools/build.exe", [])` runs
-`tools\build.exe` on Windows, whose shell reads a `/` as the start of a switch; a command that names no file (`echo`,
-`git`) is written as given. Arguments are passed as they are.
+`tools\build.exe` on Windows; a command that names no file (`echo`, `git`) is written as given.
 
-`working_directory` and `environment_variables` are set by the shell line itself, before the command: a
-`cd` into the folder and one assignment per variable, so a relative command or path is read from that folder, and
-a folder that does not exist fails the run with the shell's exit code. The output is read as it arrives, up to 64 KiB at a time, and each
+`working_directory` is the folder the child starts in, so a relative command or path is read from that folder, and
+a folder that does not exist is a child that could not start: `run()` answers `null`. `environment_variables` are
+handed to the system with the child, as its environment, never written into a command line: on Windows a name is
+matched without regard to case, as Windows does, so `path` replaces `PATH`. A name that is empty or holds a `=`, and
+a name or value that holds a NUL, cannot be an environment variable, and the child is not started. On Linux and macOS
+the child starts through the shell, which drops a name it cannot hold, so there a name must be letters, digits and
+`_`, not starting with a digit (`MY_SETTING`); any other name, `A&B` or `my-setting`, is not started either, never a
+variable that silently does not arrive.
+
+The output is read as it arrives, up to 64 KiB at a time, and each
 piece appended in place, so reading 50 MB takes as long as the child takes to write it. It is kept as bytes, and
 read as text only when asked, so a child that writes bytes is never forced through a `String`.
 
@@ -850,10 +883,11 @@ each line when it happens rather than when the program ends. A `write` whose `en
 next read of input or the end of the program. There is no `flush()` to call.
 
 A line break is one line feed, `\n`, on every system: nothing is turned into `\r\n`, so a program writes the same
-bytes on Windows and on Linux, to a terminal, a file or a pipe (D4803), and `read_line()` takes a line ended either way.
+bytes on Windows and on Linux, to a terminal, a file or a pipe, and `read_line()` takes a line ended either way.
 
 A printed line is the one write that answers nothing: if the system refuses it (a closed pipe, a terminal that
-went away), the line is lost, since the place a failure would be reported is the output that just failed.
+went away), the line is lost and the program goes on, on every system, since the place a failure would be reported is
+the output that just failed.
 
 `print`, `write` and `error` are ordinary functions of `Console`, taking
 `...values: List<Printable>`, where a value is `Printable` when its class has a text, `String(from:)`. Every number,
@@ -1171,14 +1205,14 @@ the client left: true
 
 | `Tcp.Server` | Does |
 |---|---|
-| `listen_locally(port)`, `listen_everywhere(port)` | listens on `127.0.0.1`, or on every interface of both IPv4 and IPv6; `false` when it cannot |
+| `listen_locally(port)`, `listen_everywhere(port)` | listens on `127.0.0.1`, or on every interface of both IPv4 and IPv6; `false` when it cannot, and for a port outside 0 to 65535 |
 | `listen_at(address: IpAddress, port)` | listens on the one interface an address names (a host name's, through `var read: IpAddress? = "localhost"`, its first address, IPv4 first); `false` when it cannot |
 | `accept(): Tcp.Connection?` | waits for the next client; `null` when the server is not listening |
 | `close()` | stops listening |
 
 | `Tcp.Client` | Does |
 |---|---|
-| `connect(address: IpAddress, port)` | connects to an address (a host name's through `var read: IpAddress? = "example.com"`); `false` when nobody answers |
+| `connect(address: IpAddress, port)` | connects to an address (a host name's through `var read: IpAddress? = "example.com"`); `false` when nobody answers, and for a port outside 0 to 65535 |
 | `connect_locally(port)` | connects to `127.0.0.1` |
 
 | A `Tcp.Client` and a `Tcp.Connection` | Do |
@@ -1208,8 +1242,8 @@ Every read answers a buffer of its own, as a `Udp.Datagram`'s does, and the numb
 
 ## TLS
 
-TLS is TCP with the connection encrypted and the server's identity checked, through the operating system's own TLS
-(D4805): Schannel on Windows, and OpenSSL's `libssl.so.3` on Linux, which a Linux build opens through the system's own
+TLS is TCP with the connection encrypted and the server's identity checked, through the operating system's own TLS:
+Schannel on Windows, and OpenSSL's `libssl.so.3` on Linux, which a Linux build opens through the system's own
 dynamic linker ([foreign_libraries.md](foreign_libraries.md#a-library-that-needs-the-c-library)).
 A `Tls.Server` listens and accepts as a `Tcp.Server` does and presents a `Tls.Certificate`; a `Tls.Client` connects,
 checks the server's certificate against the name it asked for and refuses one that does not hold; after that each
@@ -1372,8 +1406,8 @@ pong
 
 | `Udp.Server` | Does |
 |---|---|
-| `open_locally(port)`, `open_everywhere(port)` | opens on `port` of `127.0.0.1`, or of every interface of both IPv4 and IPv6; port `0` is one the system picks; `false` when the port is taken |
-| `open_at(address: IpAddress, port)` | opens on the one interface an address names; `false` when the port is taken |
+| `open_locally(port)`, `open_everywhere(port)` | opens on `port` of `127.0.0.1`, or of every interface of both IPv4 and IPv6; port `0` is one the system picks; `false` when the port is taken or outside 0 to 65535 |
+| `open_at(address: IpAddress, port)` | opens on the one interface an address names; `false` when the port is taken or outside 0 to 65535 |
 
 | `Udp.Client` | Does |
 |---|---|
@@ -1382,8 +1416,8 @@ pong
 | A `Udp.Server` and a `Udp.Client` | Do |
 |---|---|
 | `port: Integer` | get-only: the port it is open on, the one the system gave it after `open()` (asked of the system with `getsockname`), so a client can tell a server where to answer; reading it when it is not open halts, since it has none, and a program that wants the number after `close()` keeps it in a `var` before closing, which says it means to |
-| `send_to(address: IpAddress, port, buffer): Boolean` | sends one datagram; `false` when the socket cannot reach the address (an IPv6 one from `open_locally`) or the system refuses it |
-| `receive(): Udp.Datagram?` | waits for the next datagram; `null` when it is closed |
+| `send_to(address: IpAddress, port, buffer): Boolean` | sends one datagram; `false` when it is closed, when the socket cannot reach the address (an IPv6 one from `open_locally`), for a port outside 0 to 65535, or when the system refuses it |
+| `receive(): Udp.Datagram?` | waits for the next datagram; `null` when it is closed, and only then: a datagram sent earlier to a port nobody holds (which Windows reports on the next receive) is not an end, and the receive goes on to the next datagram |
 | `close()` | closes it |
 
 | `Udp.Datagram` | Does |
@@ -1425,6 +1459,14 @@ own `largest_body` (16 MiB). A kept connection the server has closed meanwhile i
 gets no answer at all, and that request is sent once more over a new connection. Requests on one connection are
 answered in order, and requests a client sent before reading the answers (pipelining) are read one at a time.
 A response to `HEAD`, and a `204` or `304`, carries no body. A server refuses a request with a chunked body.
+
+**Text from outside can't add lines to a message.** A header is a line, so a value holding a line end would start
+another header, or a whole second message. Such a message is never sent: `Http.Client.send` answers `null` without
+connecting, and `Http.Server.respond` answers `false` and closes the connection. That holds for a `method` or a header
+name with anything but letters, digits and ``!#$%&'*+-.^_`|~``, a `path` that is empty or holds a space, and a `path`
+or header value with a control character (a tab is fine in a value). `set_header` takes any text, since the check is
+where the message is written. The headers that say where a message ends (`content-length`, `transfer-encoding`, a
+response's `connection`) are always the library's own; one the program sets is left out.
 
 Inside a state machine the compiler writes, `next_request` and `send` wait the way a `Tcp.Connection` does, so a server serves while its program
 runs ([concurrency.md](concurrency.md#what-the-compiler-does-at-a-wait)). A server reads one request at a time:
@@ -1519,8 +1561,8 @@ received is a `WebSocket.Message`, one holder with two reads: `is_text`, `read_a
 A message goes out as one frame whose length is written in 7, 16 or 64 bits, whichever is the fewest; a client masks
 every frame with four bytes from `Cryptography.SecureRandom` and a server none. A client sends a fresh random key, the `host`
 (with the port when it is not 80), and the request's headers, and a request that is not a `GET`, has a body or sets
-`host`, `upgrade`, `connection`, `content-length` or a `sec-websocket-` header other than `sec-websocket-protocol`
-halts. Calling `connect` twice halts, and so does `accept` on a request that does not ask to upgrade.
+`host`, `upgrade`, `connection`, `content-length`, `transfer-encoding` or a `sec-websocket-` header other than
+`sec-websocket-protocol` halts. A path or a header [no HTTP message can hold](#http) makes `connect` answer `false` without connecting. Calling `connect` twice halts, and so does `accept` on a request that does not ask to upgrade.
 
 **What arrives is checked, and a broken connection says so.** Pings are answered with a pong of the same bytes while `receive()`
 waits (not once this side has sent its close), a pong is kept in `last_pong`, and a message sent in pieces arrives whole.
@@ -1646,7 +1688,7 @@ numbers laid out in bytes, so a `Buffer` reads and writes those numbers, in the 
 position the format puts them.
 
 A `Buffer` is still a run of bytes, and everything a list of bytes does it does the same way, with its size said in
-bytes (D5051): `filled_bytes` (the bytes it holds), `reserved_bytes` (the room set aside, the filled bytes included,
+bytes: `filled_bytes` (the bytes it holds), `reserved_bytes` (the room set aside, the filled bytes included,
 so never fewer than `filled_bytes`), `is_empty`, `buffer[index]` (a `Byte?`), `buffer[index] = byte`, `append(byte)`, `truncate(count)`, `clear()`,
 `copy()`, with the meanings they have on a list: `truncate(count)` keeps the first `count` bytes and ignores a count
 past the end, `clear()` empties it and keeps the room, and `copy()` is independent of the original. It has not the
@@ -1668,8 +1710,8 @@ generic class of your own bound to `Byte` whose list would hold them (`Box<Byte>
 that binds it. The library's own classes keep what they hold as they like, so a `Dictionary<Byte, String>` is fine
 until its keys are asked for as a list. A list of `Byte?` is not a run of bytes and stays a list.
 
-A literal of bytes that is the whole value of a `var` with no written type has one right form, so it is rewritten
-(D4764): `var bytes = [first_byte, second_byte]` becomes `var bytes = Buffer()` followed by `bytes.append(first_byte)`
+A literal of bytes that is the whole value of a `var` with no written type has one right form, so it is rewritten:
+`var bytes = [first_byte, second_byte]` becomes `var bytes = Buffer()` followed by `bytes.append(first_byte)`
 and `bytes.append(second_byte)`, printed as `fixed: these items are bytes, and there is no List<Byte>: bytes are a
 Buffer; made 'bytes' a 'Buffer()' and appended each byte`. Anywhere else (an argument, a returned value, a walk or a
 library file) it stays the error above.
@@ -1684,7 +1726,7 @@ while compiling. A `byte` and a `tiny` are one byte and have no order. A buffer 
 function, and the compiler sizes it and reads back what was written
 ([foreign_libraries.md](foreign_libraries.md#rooms)).
 
-**Every read says where.** A buffer has no reading or writing position of its own (D5051): each read names its
+**Every read says where.** A buffer has no reading or writing position of its own: each read names its
 position, `read_<number>_at(position)` or `buffer[position]`, each write too, `write_<number>_at`, `buffer[position] =
 byte`, or adds at the end, `append_<number>`, and a program walking a message keeps its own, `var at = 0`, moved past
 what it read. There is one way to read a number. `slice(start)` is the bytes from `start` on, a buffer of their own, so
@@ -1696,12 +1738,12 @@ a value inside a message is read from where it starts: `var item: Item? = bytes.
 | `append_<number>(value)` | | adds the number's bytes at the end |
 | `write_<number>_at(position, value)` | | replaces the bytes at `position`; a position whose bytes are not all in the buffer halts |
 | `slice(start)` | `Buffer` | a new buffer of the bytes from `start` to the end; a `start` below 0 or past `filled_bytes` halts |
-| `read_buffer_at(position, count)` | `Buffer?` | a new buffer of the `count` bytes at `position`; `null` unless every byte is there; a negative `count` halts |
+| `read_buffer_at(position, count)` | `Buffer?` | a new buffer of the `count` bytes at `position`; `null` unless every byte is there, and for a negative `count` |
 | `append_buffer(other, start, count)` | | copies `count` bytes of `other`, from `start`, to the end (`other` may be the buffer itself); a negative `start` or `count`, or a run not inside `other`, halts |
 | `write_buffer_at(position, other, start, count)` | | replaces the `count` bytes at `position` with `count` bytes of `other` from `start` (`other` may be the buffer itself, the runs overlapping); a run not inside either buffer halts |
 | `append_string(text)` | | adds the text's UTF-8 bytes at the end |
 | `a == b` | `Boolean` | the same bytes, in the same order; `!=` is the opposite |
-| `read_string_at(position, count)` | `String?` | the text the `count` bytes at `position` spell, `null` when they are not valid UTF-8 |
+| `read_string_at(position, count)` | `String?` | the text the `count` bytes at `position` spell, `null` unless every byte is there and they are valid UTF-8 |
 | `read_as_string()` | `String?` | the text all the bytes spell, `null` when they are not valid UTF-8 ([below](#bytes-base64-compression-hashes-and-passwords)) |
 
 `<number>` is `tiny`, or one of `short`, `unsigned_short`, `integer`, `unsigned_integer`, `long`, `unsigned_long`,

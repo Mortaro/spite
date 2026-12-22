@@ -1,0 +1,33 @@
+param([string]$compiler, [string]$library, [string]$folder)
+$folder = (Resolve-Path -LiteralPath $folder).Path
+$palette = Join-Path $folder 'palette.spite'
+$time = [DateTime]::new(2026, 1, 2, 3, 4, 5)
+function Here {
+  return @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Replace('/', '\').ToLower().Contains($folder.ToLower()) -and $_.ProcessId -ne $PID })
+}
+function Put([string]$name) {
+  Copy-Item -LiteralPath (Join-Path $folder $name) -Destination $palette -Force
+  (Get-Item -LiteralPath $palette).LastWriteTime = $time
+}
+function Printed([string[]]$arguments) {
+  Push-Location $folder
+  $out = & $compiler @arguments "--standard-library-path=$library" 2>&1 | Out-String
+  if ($arguments -contains '--build') { $out = & (Join-Path $folder '.spite\build\swapped.exe') 2>&1 | Out-String }
+  Pop-Location
+  $line = ($out -split "`r?`n") | Where-Object { $_.StartsWith('number') } | Select-Object -First 1
+  return "$line"
+}
+Put 'palette.txt'
+(Get-Item -LiteralPath (Join-Path $folder 'changed.txt')).LastWriteTime = $time
+'release before the swap: ' + (Printed @('--build'))
+Put 'changed.txt'
+'release after the swap: ' + (Printed @('--build'))
+$kept = Join-Path $folder '.spite\file_digests'
+$whole = [IO.File]::ReadAllText($kept)
+[IO.File]::WriteAllText($kept, $whole.Substring(0, [Math]::Min(40, $whole.Length)))
+Put 'palette.txt'
+'release after a damaged digest list: ' + (Printed @('--build'))
+'development before the swap: ' + (Printed @())
+Put 'changed.txt'
+'development after the swap: ' + (Printed @())
+Here | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

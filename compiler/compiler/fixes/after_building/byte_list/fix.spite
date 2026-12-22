@@ -21,7 +21,14 @@ func fixed(
     var block = sites.block_as_written(context, tree, made.line)
     crash block.class == List<Compiler.WrittenStatement>
     var written = List<Compiler.WrittenStatement>()
-    var declared = buffer_named(made.name, made.line)
+    var questions = Symbols.FileQuestions(context.resolver.state.symbols, tree.path)
+    var nearest = Symbols.NearestNames(questions)
+    var is_near = nearest.reaches_the_library("Buffer", tree.namespace)
+    var declared = buffer_named(made.name, made.line, is_near)
+    var buffer = "Spite.Buffer"
+    if is_near {
+        buffer = "Buffer"
+    }
     written.append(declared)
     var index = 0
     while index < literal.entries.count {
@@ -34,7 +41,7 @@ func fixed(
     var problem = Diagnostics.Problem(
         path,
         made.line,
-        "these items are bytes, and there is no List<Byte>: bytes are a Buffer; made '{made.name}' a 'Buffer()' and appended each byte",
+        "these items are bytes, and there is no List<Byte>: bytes are a Buffer; made '{made.name}' a '{buffer}()' and appended each byte",
     )
     problem.class_name = naming.plain_class_name(context.current_class.shown)
     problem.function_name = naming.shown_function_name(context.current_function)
@@ -51,9 +58,12 @@ func made_by(
     return statement
 }
 
-func buffer_named(name: String, line: Integer): AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-    var made = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("Buffer")
-    made.line = line
+func buffer_named(
+    name: String,
+    line: Integer,
+    is_near: Boolean,
+): AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+    var made = buffer_class(line, is_near)
     var no_generics = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     var no_arguments = List<Compiler.Expression>()
     var making = AbstractSyntaxTree.Shapes.Expressions.CallExpression(made, no_generics, no_arguments)
@@ -61,6 +71,22 @@ func buffer_named(name: String, line: Integer): AbstractSyntaxTree.Shapes.Statem
     var declared = AbstractSyntaxTree.Shapes.Statements.VariableStatement(name, null, making)
     declared.line = line
     return declared
+}
+
+# ../../../../../documentation/packages.md#the-spite-class-holds-the-library
+func buffer_class(line: Integer, is_near: Boolean): Compiler.Expression {
+    if is_near {
+        var plain = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("Buffer")
+        plain.line = line
+        return plain
+    }
+    var spite = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("Spite")
+    spite.is_a_class_name = true
+    spite.line = line
+    var whole = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(spite, "Buffer")
+    whole.is_a_class_name = true
+    whole.line = line
+    return whole
 }
 
 func appending(

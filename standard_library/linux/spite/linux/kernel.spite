@@ -4,8 +4,7 @@ singleton
 var _library = DynamicLibrary()
 
 func Kernel() {
-    var opened = _library.load_file("kernel")
-    crash opened
+    _library._open_the_kernel()
     _library.declarations["accept"] = DynamicLibrary.FunctionDeclaration(
         "accept4",
         [
@@ -55,6 +54,14 @@ func Kernel() {
             DynamicLibrary.Argument("file", DynamicLibrary.CInt),
             DynamicLibrary.Argument("request", DynamicLibrary.CLong),
             DynamicLibrary.Argument("argument", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["cut_file"] = DynamicLibrary.FunctionDeclaration(
+        "ftruncate",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("size", DynamicLibrary.CLong),
         ],
         DynamicLibrary.CInt,
     )
@@ -563,6 +570,13 @@ func control(file: Integer, request: Long, argument: Buffer): Integer {
     call.arguments["file"] = file
     call.arguments["request"] = request
     call.arguments["argument"] = argument
+    return call.call()
+}
+
+func _cut_file(file: Integer, size: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["cut_file"])
+    call.arguments["file"] = file
+    call.arguments["size"] = size
     return call.call()
 }
 

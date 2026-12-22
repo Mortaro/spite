@@ -1,3 +1,5 @@
+var replacements = Printers.Spite.Replacements()
+
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
 var whole_number_names = [
@@ -140,11 +142,17 @@ func check_a_test_used_as_a_value(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ): Validators.Answer {
-    var tree = sites.tree_of(context)
+    var answered = HighIntermediaryRepresentation.Building.AnsweredTest(site)
+    if not answered.part {
+        return mistake_of(context, site)
+    }
+    if replacements.twin_of(answered.part) {
+        return Validators.Answer()
+    }
+    var tree = sites.tree_of_a_value(context, answered.part)
     if tree and sites.is_fixed_already(context, site.line) {
         return Validators.Answer()
     }
-    var answered = HighIntermediaryRepresentation.Building.AnsweredTest(site)
     if tree and answered.can_be_written() {
         var writable = Validators.Answer()
         writable.fix = "write what the test answers"
@@ -368,12 +376,18 @@ func copy_at_the_site(
     var holder = AbstractSyntaxTree.Shapes.SourceFile("", "")
     holder.declarations.append(context.current_function.declaration)
     var walk = AbstractSyntaxTree.Walk(holder)
-    fallback declared_once(walk, site.written)
+    var copy = declaration_at(walk, site.line)
+    fallback copy
+    fallback every_other_one_is_beside_it(walk, copy, site.written)
+    return copy
+}
+
+func declaration_at(walk: AbstractSyntaxTree.Walk, line: Integer): AbstractSyntaxTree.Walk.Found.Statement? {
     var index = 0
     while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
-        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.line == site.line {
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.line == line {
             return found
         }
         index = index + 1
@@ -381,18 +395,38 @@ func copy_at_the_site(
     return null
 }
 
-func declared_once(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
-    var declared = 0
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func every_other_one_is_beside_it(
+    walk: AbstractSyntaxTree.Walk,
+    copy: AbstractSyntaxTree.Walk.Found.Statement,
+    name: String,
+): Boolean {
     var index = 0
     while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
-        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
-            declared = declared + 1
+        var is_another = statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name and found !== copy
+        fallback not is_another or found.holder and found.holder === copy.holder
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func line_of_the_next_one(walk: AbstractSyntaxTree.Walk, copy_line: Integer, name: String): Integer {
+    var next = 0
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        var is_one = statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name
+        var is_a_later_one = is_one and statement.line > copy_line
+        if is_a_later_one and (next == 0 or statement.line < next) {
+            next = statement.line
         }
         index = index + 1
     }
-    return declared == 1
+    return next
 }
 
 func mistake_of(

@@ -232,7 +232,7 @@ func store_the_part_inside(object: Integer, attribute: Model.AttributeModel, val
     if state.layout.has_a_class_word(held) {
         var id_number = state.layout.class_id_of(held)
         var class_id = lowering.constant(id_number)
-        var stored_id = LowIntermediaryRepresentation.Instructions.Store(part.value, 0, class_id, 'bits_64', "", false)
+        var stored_id = state.program.class_word_write(part.value, class_id)
         lowering.emit(stored_id)
     }
     var count = lowering.constant(state.layout.immortal_count)
@@ -298,6 +298,10 @@ func lower_make_object(made: HighIntermediaryRepresentation.Values.MakeObject): 
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var singletons = Singletons(state)
+    if made.is_never_made {
+        var nothing_made = lowering.constant(0)
+        return lowering.single(nothing_made)
+    }
     var class_key = made.value_type.name
     var made_model = state.layout.program.class_named(class_key)
     crash made_model
@@ -348,6 +352,7 @@ func shared_empty_room(): Integer {
 
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
 func starts_with_the_shared_room(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback state.program.settings.shares_the_empty_room and not made.skips_the_defaults and made.trimmed_defaults_key.is_empty
     fallback not made.constructor and made.arguments.is_empty
     fallback not state.layout.columnar.contains(class_key) and not state.layout.is_back_held(class_key)
@@ -355,23 +360,25 @@ func starts_with_the_shared_room(class_key: String, made: HighIntermediaryRepres
     fallback owner and owner.bound_types["$element_type"]
     var written = owner.file.path.replace("\\", "/")
     fallback written.ends_with("/common/spite/list.spite")
-    var buffer = owner.attribute_named("_buffer")
+    var buffer = owner.attribute_named(library_members.buffer)
     fallback buffer and state.layout.has_a_slot(buffer)
     return owner.declared_attributes.all(holds_only_a_number_or_its_room)
 }
 
 func holds_only_a_number_or_its_room(attribute: Model.AttributeModel): Boolean {
-    var is_counted = attribute.name == "_buffer" or attribute.name == "_length" or attribute.name == "_capacity"
+    var library_members = Symbols.LibraryMembers()
+    var is_counted = attribute.name == library_members.buffer or attribute.name == library_members.length or attribute.name == library_members.list_capacity
     return is_counted or not state.layout.has_a_slot(attribute)
 }
 
 func list_with_the_shared_room(class_key: String): Integer {
+    var library_members = Symbols.LibraryMembers()
     var lowering = FunctionLowering(state)
     var object = make_object_with(class_key, "")
     var shared = shared_empty_room()
     var owner = state.layout.program.class_named(class_key)
     crash owner
-    var buffer = owner.attribute_named("_buffer")
+    var buffer = owner.attribute_named(library_members.buffer)
     crash buffer
     var offset = state.layout.offset_of(buffer)
     var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, shared, 'bits_64', "", false)
@@ -419,25 +426,13 @@ func make_object_for(class_key: String, made: HighIntermediaryRepresentation.Val
     if starts_with_the_shared_room(class_key, made) {
         return list_with_the_shared_room(class_key)
     }
-    if made.skips_the_defaults {
+    if made.skips_the_defaults or made.constructor {
         return make_object_with(class_key, "")
     }
     if not made.trimmed_defaults_key.is_empty {
         return make_object_with(class_key, "{made.trimmed_defaults_key}$defaults")
     }
-    if made.constructor {
-        var constructor_key = made.constructor.key()
-        if state.trimmed_keys.contains(constructor_key) {
-            return make_object_with(class_key, "{constructor_key}$defaults")
-        }
-        expect_slots_with_defaults(constructor_key)
-    }
     return make_object(class_key)
-}
-
-func expect_slots_with_defaults(constructor_key: String) {
-    var expects_its_slots_fresh = state.fresh_by_constructor.contains(constructor_key)
-    crash not expects_its_slots_fresh
 }
 
 func make_object(class_key: String): Integer {
@@ -466,7 +461,7 @@ func make_object_with(class_key: String, defaults_key: String): Integer {
     lowering.emit(allocated)
     if state.layout.has_a_class_word(class_key) {
         var id_register = lowering.constant(class_id)
-        var stored_id = LowIntermediaryRepresentation.Instructions.Store(object, 0, id_register, 'bits_64', "", false)
+        var stored_id = state.program.class_word_write(object, id_register)
         lowering.emit(stored_id)
     }
     var one = lowering.constant(1)
@@ -771,7 +766,7 @@ func lower_class_test(test: HighIntermediaryRepresentation.Values.Class.Membersh
     lowering.emit(branched)
     lowering.switch_to(reading)
     var class_id = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(class_id, tested.value, 0, 'bits_64', true, "", false)
+    var loaded = state.program.class_word_read(class_id, tested.value)
     lowering.emit(loaded)
     if test.member.kind == 'shape' {
         var fillers = state.layout.program.fillers_of(test.member.name)
@@ -904,6 +899,7 @@ func lower_presence_test(test: HighIntermediaryRepresentation.Values.PresenceTes
 }
 
 func lower_number_room(room: HighIntermediaryRepresentation.Values.NumberRoom): Lowered {
+    var library_members = Symbols.LibraryMembers()
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var made = lowering.lower_value(room.made)
@@ -915,7 +911,7 @@ func lower_number_room(room: HighIntermediaryRepresentation.Values.NumberRoom): 
     lowering.emit(stored)
     var buffer_model = state.layout.program.class_named("Buffer")
     crash buffer_model
-    var count_attribute = buffer_model.attribute_named("filled_bytes")
+    var count_attribute = buffer_model.attribute_named(library_members.buffer_filled_bytes)
     crash count_attribute
     var count_offset = state.layout.offset_of(count_attribute)
     var counted = lowering.constant(room.width)
@@ -966,7 +962,7 @@ func lower_class_object(object: HighIntermediaryRepresentation.Values.Class.Obje
     singletons.halt_on_state(
         slot,
         3,
-        "spite: a drop() at exit read the {kind} of {object.described} after it was let go: reflection objects are let go at exit, newest first, after the singletons made after them\n",
+        "spite: a drop() at exit read the {kind} of {object.described} after it was let go: at exit the program's singletons go first, then the library's singletons and the reflection objects, newest first\n",
     )
     var thread = lowering.new_register()
     var asked = LowIntermediaryRepresentation.Instructions.ThreadIdentity(thread)
@@ -1041,15 +1037,7 @@ func lower_class_of_value(made: HighIntermediaryRepresentation.Values.Class.OfVa
     var described = lowering.lower_value(made.described)
     var target = lowering.new_register()
     var class_id = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(
-        class_id,
-        described.value,
-        0,
-        'bits_64',
-        true,
-        "",
-        false,
-    )
+    var loaded = state.program.class_word_read(class_id, described.value)
     lowering.emit(loaded)
     var after = lowering.new_block()
     var index = 0

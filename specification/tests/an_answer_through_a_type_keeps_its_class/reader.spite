@@ -1,0 +1,109 @@
+type Shown {
+    class: Class
+}
+
+type Source {
+    item_at: Function<Integer, Shown?>
+}
+
+var console = Console()
+var program = Program()
+
+var finished = false
+var is_let_through = false
+
+func read_all() {
+    var numbers = Numbers()
+    var crates = Crates()
+    var texts = Texts()
+    var moods = Moods()
+    var weights = Weights()
+    var lists = Lists()
+    var actions = Actions()
+    through_a_type(numbers, crates, texts, moods, weights, lists, actions)
+    through_a_function_value(numbers, crates, texts, moods, weights, lists, actions)
+}
+
+func run() {
+    var pause = Duration(1, 'milliseconds')
+    while not is_let_through {
+        program.sleep(pause)
+    }
+    var slow_numbers = SlowNumbers()
+    var crates = Crates()
+    var texts = Texts()
+    var moods = Moods()
+    var weights = Weights()
+    var lists = Lists()
+    var actions = Actions()
+    after_a_wait(slow_numbers, crates, texts, moods, weights, lists, actions)
+    finished = true
+}
+
+func through_a_type(...sources: List<Source>) {
+    var position = 0
+    while position < sources.count {
+        var source = sources[position]
+        var index = 0
+        while index < 2 {
+            var item = source.item_at(index)
+            var shown = described(item)
+            console.print("type", source.class.name, index, shown)
+            index = index + 1
+        }
+        position = position + 1
+    }
+}
+
+func through_a_function_value(...sources: List<Source>) {
+    var position = 0
+    while position < sources.count {
+        var source = sources[position]
+        var item_at = source.item_at
+        var index = 0
+        while index < 2 {
+            var item = item_at(index)
+            var shown = described(item)
+            console.print("function value", source.class.name, index, shown)
+            index = index + 1
+        }
+        position = position + 1
+    }
+}
+
+func after_a_wait(...sources: List<Source>) {
+    var position = 0
+    while position < sources.count {
+        var source = sources[position]
+        var index = 0
+        while index < 2 {
+            var item = source.item_at(index)
+            var shown = described(item)
+            console.print("after a wait", source.class.name, index, shown)
+            index = index + 1
+        }
+        position = position + 1
+    }
+}
+
+func described(item: Shown?): String {
+    if item.class == Integer {
+        return "the number {item}"
+    }
+    if item.class == Double {
+        return "the decimal {item}"
+    }
+    if item.class == String {
+        return "the text {item}"
+    }
+    if item.class == Moods.Mood {
+        return "the mood {item}"
+    }
+    if item.class == List<Integer> {
+        return "a list of {item.count}"
+    }
+    if item.class.satisfies_type(Shown) {
+        return item.class.name
+    }
+    return "nothing"
+}

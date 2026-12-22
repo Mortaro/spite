@@ -24,8 +24,23 @@ var orders_name = "_orders$smallest"
 var next_name = "_next$smallest"
 var unordered_name = "_unordered$smallest"
 var slot_of_name = "_slot_of$smallest"
-var list_names = ["_read_value", "_write_value", "_reserve", "_shrink_to", "remove_at", "clear"]
-var buffer_names = ["_read_long_at", "_write_long_at", "append_long_little_endian", "truncate", "clear"]
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var list_names: List<String> = [
+    library_members.list_read_value
+    library_members.list_write_value
+    "_reserve"
+    library_members.list_shrink_to
+    library_members.remove_at
+    language_names.clear_name
+]
+var buffer_names: List<String> = [
+    library_members.buffer_read_long_at
+    library_members.buffer_write_long_at
+    library_members.buffer_append_long
+    library_members.buffer_truncate
+    language_names.clear_name
+]
 var able_keys = List<String>()
 var is_entries = false
 var entry_ordering = ""
@@ -42,16 +57,30 @@ var values_owner = Model.ClassModel("", "", no_file, false)
 var decimals = ["Float", "Double"]
 var whole_numbers = ["Integer", "Long", "Short", "Byte", "UnsignedInteger", "UnsignedLong", "UnsignedShort"]
 var entry_orderings = ["value", "value latest", "value then key"]
-var entry_names = ["_tag_of", "_find_slot", "_place", "_grow", "_close_slot", "_same_key", "_home_of", "clear"]
-var held_list_names = ["_read_value", "_write_value", "_reserve", "_shrink_to"]
-var slot_buffer_names = [
-    "_read_integer_at"
-    "_write_integer_at"
-    "_read_unsigned_integer_at"
-    "_write_unsigned_integer_at"
+var entry_names: List<String> = [
+    library_members.dictionary_tag_of
+    library_members.dictionary_find_slot
+    library_members.dictionary_place
+    library_members.dictionary_grow
+    library_members.dictionary_close_slot
+    library_members.dictionary_same_key
+    library_members.dictionary_home_of
+    language_names.clear_name
+]
+var held_list_names: List<String> = [
+    library_members.list_read_value
+    library_members.list_write_value
+    "_reserve"
+    library_members.list_shrink_to
+]
+var slot_buffer_names: List<String> = [
+    library_members.buffer_read_integer_at
+    library_members.buffer_write_integer_at
+    library_members.buffer_read_unsigned_integer_at
+    library_members.buffer_write_unsigned_integer_at
 ]
 var unable_keys = List<String>()
-var placing_names = ["append", "clear", "set_at"]
+var placing_names: List<String> = [library_members.list_append, language_names.clear_name, language_names.set_at_name]
 var items_name = "_buffer"
 var held_items = "held_items"
 
@@ -91,7 +120,7 @@ func finds_what_it_needs(list_key: String, smallest_by: String): Boolean {
     var reading = Proofs.SetLists.Smallest.Key(program)
     fallback reading.read_from(smallest_by)
     fallback reading.element == held.name
-    fallback list_owner.attribute_named("_length")
+    fallback list_owner.attribute_named(library_members.length)
     var index = 0
     while index < list_names.count {
         var name = list_names[index]
@@ -154,23 +183,23 @@ func heap_function_of(plain: Model.FunctionModel, smallest_by: String): Model.Fu
     if known {
         return known
     }
-    if is_entries and plain.name == "set_at" {
+    if is_entries and plain.name == language_names.set_at_name {
         return made_entry_set(name)
     }
-    if is_entries and plain.name == "remove_at" {
+    if is_entries and plain.name == library_members.remove_at {
         return made_entry_remove(name)
     }
-    if is_entries and plain.name == "get_at" {
+    if is_entries and plain.name == language_names.get_at_name {
         var holes = EntryHoles(this)
         return holes.made_get(name, plain)
     }
-    if plain.name == "append" {
+    if plain.name == library_members.list_append {
         return made_append(name)
     }
-    if plain.name == "clear" {
+    if plain.name == language_names.clear_name {
         return made_clear(name)
     }
-    crash plain.name == "remove_at"
+    crash plain.name == library_members.remove_at
     return made_remove_at(name, plain)
 }
 
@@ -193,7 +222,7 @@ func prepare(list_key: String, smallest_by: String) {
     element = held
     ordering = Proofs.SetLists.Smallest.Key(program)
     crash ordering.read_from(smallest_by)
-    var length = owner.attribute_named("_length")
+    var length = owner.attribute_named(library_members.length)
     crash length
     length_attribute = length
     var buffer = program.context.program.class_named("Buffer")
@@ -654,7 +683,7 @@ func read_both(body: HighIntermediaryRepresentation.Statements.Block) {
 
 func item_at(position: Compiler.Value): HighIntermediaryRepresentation.Values.Call {
     if is_entries {
-        return on_a_held_list(values_attribute, values_owner, "_read_value", position, null)
+        return on_a_held_list(values_attribute, values_owner, library_members.list_read_value, position, null)
     }
     return on_the_list("_read_value", position, null)
 }
@@ -947,10 +976,10 @@ func tie_broken(): HighIntermediaryRepresentation.Statements.Block {
     var tied = HighIntermediaryRepresentation.Statements.Block(0)
     if is_entries and entry_ordering == "value then key" {
         var first = local(integer, "first")
-        var one_key = on_a_held_list(keys_attribute, keys_owner, "_read_value", first, null)
+        var one_key = on_a_held_list(keys_attribute, keys_owner, library_members.list_read_value, first, null)
         declare(tied, "one_entry_key", key_element, one_key)
         var second = local(integer, "second")
-        var other_key = on_a_held_list(keys_attribute, keys_owner, "_read_value", second, null)
+        var other_key = on_a_held_list(keys_attribute, keys_owner, library_members.list_read_value, second, null)
         declare(tied, "other_entry_key", key_element, other_key)
         var compared_one = local(key_element, "one_entry_key")
         var compared_other = local(key_element, "other_entry_key")
@@ -1085,7 +1114,7 @@ func find_the_oldest_unordered(body: HighIntermediaryRepresentation.Statements.B
 
 func answered(position: Compiler.Value): HighIntermediaryRepresentation.Statements.Return {
     if is_entries {
-        var key = on_a_held_list(keys_attribute, keys_owner, "_read_value", position, null)
+        var key = on_a_held_list(keys_attribute, keys_owner, library_members.list_read_value, position, null)
         return HighIntermediaryRepresentation.Statements.Return(key, 0)
     }
     return HighIntermediaryRepresentation.Statements.Return(position, 0)
@@ -1134,14 +1163,14 @@ func finds_what_entries_need(dictionary_key: String, smallest_by: String): Boole
         fallback whole_numbers.contains(held_key.name)
     }
     fallback has_all_functions(dictionary_owner, entry_names)
-    fallback dictionary_owner.attribute_named("_slots") and dictionary_owner.attribute_named("_slot_count")
-    var keys = dictionary_owner.attribute_named("_keys")
-    var values = dictionary_owner.attribute_named("_values")
+    fallback dictionary_owner.attribute_named(library_members.dictionary_slots) and dictionary_owner.attribute_named(library_members.dictionary_slot_count)
+    var keys = dictionary_owner.attribute_named(library_members.dictionary_keys)
+    var values = dictionary_owner.attribute_named(library_members.dictionary_held_values)
     fallback keys and values
     var keys_class = program.context.program.class_named(keys.attribute_type.name)
     var values_class = program.context.program.class_named(values.attribute_type.name)
     fallback keys_class and values_class
-    fallback keys_class.attribute_named("_length") and values_class.attribute_named("_length")
+    fallback keys_class.attribute_named(library_members.length) and values_class.attribute_named(library_members.length)
     fallback has_all_functions(keys_class, held_list_names) and has_all_functions(values_class, held_list_names)
     var buffer = program.context.program.class_named("Buffer")
     fallback buffer
@@ -1171,10 +1200,10 @@ func prepare_entries(dictionary_key: String, smallest_by: String) {
     crash held_value and held_key
     element = held_value
     key_element = held_key
-    var keys = owner.attribute_named("_keys")
-    var values = owner.attribute_named("_values")
-    var slots = owner.attribute_named("_slots")
-    var slot_count = owner.attribute_named("_slot_count")
+    var keys = owner.attribute_named(library_members.dictionary_keys)
+    var values = owner.attribute_named(library_members.dictionary_held_values)
+    var slots = owner.attribute_named(library_members.dictionary_slots)
+    var slot_count = owner.attribute_named(library_members.dictionary_slot_count)
     crash keys and values and slots and slot_count
     keys_attribute = keys
     values_attribute = values
@@ -1185,8 +1214,8 @@ func prepare_entries(dictionary_key: String, smallest_by: String) {
     crash keys_class and values_class
     keys_owner = keys_class
     values_owner = values_class
-    var keys_counted = keys_class.attribute_named("_length")
-    var values_counted = values_class.attribute_named("_length")
+    var keys_counted = keys_class.attribute_named(library_members.length)
+    var values_counted = values_class.attribute_named(library_members.length)
     crash keys_counted and values_counted
     keys_length = keys_counted
     values_length = values_counted
@@ -1325,7 +1354,7 @@ func add_an_entry(body: HighIntermediaryRepresentation.Statements.Block, holes: 
     var length = length_read()
     declare(body, "position", integer, length)
     var growing = HighIntermediaryRepresentation.Statements.Block(0)
-    var grow = owner.function_named("_grow")
+    var grow = owner.function_named(library_members.dictionary_grow)
     crash grow
     var no_arguments = List<Compiler.Value>()
     var growing_call = call_on_this(grow, no_arguments)
@@ -1444,7 +1473,7 @@ func replaced_function(): Model.FunctionModel {
     }
     var written_at = local(integer, "index")
     var written = local(element, "value")
-    var writing = on_a_held_list(values_attribute, values_owner, "_write_value", written_at, written)
+    var writing = on_a_held_list(values_attribute, values_owner, library_members.list_write_value, written_at, written)
     evaluate(body, writing)
     move_into_place(body)
     add(made, body)
@@ -1515,7 +1544,7 @@ func made_entry_remove(name: String): Model.FunctionModel {
     var last = operation('subtract', length, one, integer)
     declare(body, "kept", integer, last)
     holes.hold_the_last(body)
-    var close = owner.function_named("_close_slot")
+    var close = owner.function_named(library_members.dictionary_close_slot)
     crash close
     var closed_slot = local(integer, "asked_slot")
     var closing_arguments = List<Compiler.Value>()
@@ -1525,10 +1554,16 @@ func made_entry_remove(name: String): Model.FunctionModel {
     entry_slots.note_the_run_from(body, "asked_slot")
     holes.hold_the_slot_of_the_last(body)
     var kept_keys = local(integer, "kept")
-    var shrinking_keys = on_a_held_list(keys_attribute, keys_owner, "_shrink_to", kept_keys, null)
+    var shrinking_keys = on_a_held_list(keys_attribute, keys_owner, library_members.list_shrink_to, kept_keys, null)
     evaluate(body, shrinking_keys)
     var kept_values = local(integer, "kept")
-    var shrinking_values = on_a_held_list(values_attribute, values_owner, "_shrink_to", kept_values, null)
+    var shrinking_values = on_a_held_list(
+        values_attribute,
+        values_owner,
+        library_members.list_shrink_to,
+        kept_values,
+        null,
+    )
     evaluate(body, shrinking_values)
     var length = length_read()
     declare(body, "last", integer, length)

@@ -131,6 +131,20 @@ func generic_instance_of(written: String, given: List<Model.Type>): Model.Type {
     return Model.Type('object', key)
 }
 
+# ../../../documentation/compiler.md#checking-the-standard-library
+func make_one_of(found: Mapping.ClassFile, read: AbstractSyntaxTree.Shapes.SourceFile, arbitrary: Model.Type) {
+    var names = generic_names_of(read)
+    var given = List<Model.Type>()
+    while given.count < names.count {
+        given.append(arbitrary)
+    }
+    var key = instance_key(found.namespace, given)
+    if not state.program.has(key) {
+        mint(key, found, read, names, given)
+    }
+    fill_the_waiting()
+}
+
 func handle_of(written: String, answer: Model.Type): Model.Type {
     var no_parameters = List<Model.Type>()
     var signature = Model.Signature(no_parameters, answer, false)
@@ -253,7 +267,7 @@ func read_later_class(found: Mapping.ClassFile) {
         late.append(path)
         index = index + 1
     }
-    var watches = Symbols.LiveWatches(state.symbols)
+    var watches = Symbols.Live.Watches(state.symbols)
     watches.watch_the_paths(late)
     resolve_the_grown(watches)
     late.each(add_a_plain_class)
@@ -269,7 +283,7 @@ func read_later_class(found: Mapping.ClassFile) {
 }
 
 # ../../../documentation/markup.md#another-objects-attribute
-func resolve_the_grown(watches: Symbols.LiveWatches) {
+func resolve_the_grown(watches: Symbols.Live.Watches) {
     var index = 0
     while index < watches.grown.count {
         var tree = watches.grown[index]
@@ -634,5 +648,5 @@ func shown_present_argument(argument: Model.Type): String {
     if argument.kind == 'object' and instance {
         return instance.shown
     }
-    return argument.name
+    return state.symbols.map.root_keys.shown(argument.name)
 }

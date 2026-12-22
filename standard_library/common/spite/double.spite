@@ -7,6 +7,8 @@ var _special_exponent_field: Long = 2047
 var _exponent_bias_and_significand_bits: Long = 1075
 var _smallest_value: Double = -179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.0
 var _largest_value: Double = 179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.0
+var _largest_exact_whole: Long = 9007199254740992
+var _largest_exact_power_of_ten = 22
 var _double_significand_bits = 53
 var _double_exponent_bits = 11
 var _without_sign_mask: Long = 2147483647
@@ -80,9 +82,11 @@ var _overflow_margin: Double = 0.00000000000000008008566259537294
 
 # https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-converts-from-a-json-value
 func Double(from: Json): Double? {
-    var held = from.value
-    fallback held.class == Double
-    return held
+    if from.value.class == String {
+        return from.value._finite_number()
+    }
+    fallback from.value.class == Double
+    return from.value
 }
 
 func Double(from: Null): Double? {
@@ -531,8 +535,93 @@ func get_negated(): Double {
 
 # https://github.com/mortaro/spite/blob/master/documentation/values_and_types.md#the-casts-between-numbers
 func _decimal_of(text: String, _end: Long): Double {
+    var short_decimal = _short_decimal_of(text)
+    if short_decimal.class == Double {
+        return short_decimal
+    }
     var read_bits = text._decimal_bits(_double_significand_bits, _double_exponent_bits)
     return read_bits.bits_as_double
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/values_and_types.md#a-short-number-is-read-with-one-operation
+func _short_decimal_of(text: String): Double? {
+    var index = 0
+    var negative = false
+    if text.starts_with("-") or text.starts_with("+") {
+        negative = text.starts_with("-")
+        index = 1
+    }
+    var whole: Long = 0
+    var tens = 0
+    var in_fraction = false
+    var reading = true
+    while reading and index < text.length {
+        var code = text.byte_at(index)
+        if code == 46 {
+            in_fraction = true
+        } else if code >= 48 and code <= 57 {
+            whole = whole * 10 + code - 48
+            fallback whole <= _largest_exact_whole
+            if in_fraction {
+                tens = tens - 1
+            }
+        } else {
+            reading = false
+        }
+        if reading {
+            index = index + 1
+        }
+    }
+    if index < text.length {
+        tens = tens + _written_power_of(text, index + 1)
+    }
+    fallback tens >= -_largest_exact_power_of_ten and tens <= _largest_exact_power_of_ten
+    fallback whole > 0 or not negative
+    var read_whole: Double = whole
+    var scale = _exact_power_of_ten(tens)
+    var magnitude = read_whole * scale
+    if tens < 0 {
+        magnitude = read_whole / scale
+    }
+    if negative {
+        return -magnitude
+    }
+    return magnitude
+}
+
+func _written_power_of(text: String, start: Integer): Integer {
+    var index = start
+    var negative = false
+    if text.byte_at(index) == 45 or text.byte_at(index) == 43 {
+        negative = text.byte_at(index) == 45
+        index = index + 1
+    }
+    var tens = 0
+    while index < text.length {
+        if tens < 100000 {
+            tens = tens * 10 + text.byte_at(index) - 48
+        }
+        index = index + 1
+    }
+    if negative {
+        return -tens
+    }
+    return tens
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/values_and_types.md#a-short-number-is-read-with-one-operation
+func _exact_power_of_ten(tens: Integer): Double {
+    var ten: Double = 10.0
+    var made: Double = 1.0
+    var left = tens
+    if left < 0 {
+        left = -left
+    }
+    while left > 0 {
+        made = made * ten
+        left = left - 1
+    }
+    return made
 }
 
 func _bits(): Long

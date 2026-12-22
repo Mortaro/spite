@@ -502,8 +502,8 @@ branch is never compiled: `copy_told` is the plain write `kept.told = fresh.told
 lookup that finds nothing (`functions["reset_{name}"]` for an attribute with no `reset_` function), where it is the
 branch kept.
 
-A setter or getter the compiler writes is a function like a written one, as if the class were reopened with it
-(D4185): a `var` naming one is read like any other (`setter.name` is `set_told`). A walk over `.functions` lists
+A setter or getter the compiler writes is a function like a written one, as if the class were reopened with it:
+a `var` naming one is read like any other (`setter.name` is `set_told`). A walk over `.functions` lists
 the functions a class writes, the `equals`, `copy` and `deep_copy` it is given and the setters and getters the
 compiler writes, as a lookup by a name known only while running does, so a class never has an empty `.functions`.
 
@@ -616,6 +616,40 @@ outer Shop
 One `fallback` proves the whole path it names and every prefix of it, so `described.outer_class` is a plain value
 too after `fallback described.outer_class.outer_class` ([failure.md](failure.md#narrowing-a-path)).
 
+### A class held is no object of it
+
+`held == Rock` and `held.class == Rock` ask the same of a `held: Class`: which class it is. Neither makes a `Rock`,
+so inside the `if` `held` is still a `Class`, with a class's own members (`held.name`), and `held()` makes the object:
+
+```gdscript title=class_held/rock.spite
+var weight = 7
+```
+```gdscript title=class_held/shelf.spite
+var kind: Class = Rock
+```
+```gdscript title=class_held/class_held.spite entry
+var console = Console()
+
+func ClassHeld() {
+    var shelf = Shelf()
+    var held = shelf.kind
+    if held == Rock {
+        var made = held()
+        if made.class == Rock {
+            console.print(held.name, "makes one weighing", made.weight)
+        }
+    }
+}
+```
+```output
+Rock makes one weighing 7
+```
+
+`held.weight` there is an error: `a Spite.Class has no attribute or function 'weight': 'held' holds a class, and what
+its objects have belongs to an object, which 'held()' makes`. A declaration's class and a function's declared answer
+are compared the same way, and stay what they are: `attribute.class.name` inside `if attribute.class == Rock`, and
+`alive.returns.name` inside `if alive.returns == Boolean`.
+
 ## The `Spite` classes
 
 Each class below is ordinary Spite in `common/spite/`. Every member is a get-only attribute named for what it
@@ -670,7 +704,9 @@ way, `Console.functions` included.
 
 A number's, a `Boolean`'s and a `String`'s `.attributes` is empty, because the compiler stores those values itself,
 and a `List`'s or `Dictionary`'s attributes are its entries, named by index or by key, not the fields of the class that
-stores them. A name starting with `_` is private to its class, reflection's own fields (`_name`) included: from outside,
+stores them. So naming one of their attributes, `List<Integer>.attributes["_length"]`, is an error while compiling
+(`'List<Integer>' describes no attributes, since the compiler stores its values itself, ...`), never an empty list the
+running program indexes. A name starting with `_` is private to its class, reflection's own fields (`_name`) included: from outside,
 the error names the getter that reads it. A walk over another class's attributes still sees its private ones, so a
 serializer or a column built from a walk is never silently incomplete; naming `_x` outside its class stays the error.
 Inside its class, any of its functions names a private attribute by text, `attributes["_shown"]` (or
@@ -682,15 +718,14 @@ inside `Tag`'s own functions, and outside it is refused with the same words, `fu
 
 ### The compiler's own attributes are not listed
 
-The state the compiler writes into a class for its tags (`_live_count_0`, `_live_site_box_3`, the `_live_reload` and
-`_live_shape` of a build that swaps code) is not an attribute the program declared, so neither `.attributes` nor a walk
+The state the compiler writes into a class for its tags, and for swapping code in a build that does so, is not an
+attribute the program declared, so neither `.attributes` nor a walk
 over them lists it, in any build: a walk over a component's attributes sees what its file writes, whatever the build
-adds for its tags. A build that swaps code keeps a handle for each tag of an assembly, and a framework that walks the
-attributes of every component made a function per tag per walk for it: a game with 112,000 tags in its map blocks never
-finished its first hot-reload build (mortaro/spite#857).
+adds for its tags.
 
-The same holds for functions: the ones the compiler writes for its tags, copies and checks (`_live_0`,
-`_children_of_box`, `_made_anew`) are not in `.functions`; a private function the class's file writes is.
+The same holds for functions: the ones the compiler writes for its tags, copies and checks are not in `.functions`; a private function the class's file writes is. A class whose
+writes a brace hears ([markup.md](markup.md#another-objects-attribute)) lists neither its hidden `Observer` nor the
+functions that go with it, nor a setter the compiler wrote to tell them.
 
 ### `Spite.Class`
 
@@ -840,7 +875,7 @@ numbers included: with `type Measured { absolute: Integer }`, `Integer.satisfies
 `var shown: Measured = 5` compiles, and an enum satisfies `Console.Printable`, since its text is its name.
 
 The answer is decided while compiling, so it costs nothing at run time: asked of a class named in the code, `$T`
-(also `$T.element_type`, and a `T?` or an enum it is bound to), or a walk's `attribute.class`, it is a `true` or a `false`, and an `if` on it keeps only the branch taken. That is how a
+(also `$T.element_type`, and a `T?` or an enum it is bound to), or a walk's `attribute.class` (a walk over a walked class's attributes too, as `part.attributes.each(look)` in a walk of `Class.instances`), it is a `true` or a `false`, and an `if` on it keeps only the branch taken. That is how a
 walk branches on numbers:
 
 ```gdscript title=walk_numbers/monster.spite
@@ -1184,7 +1219,7 @@ A function named without calling it (`troll.alive`) given where a `Function` is 
 What the function is (`.arguments`, `.returns` and the rest) is asked of its `.declaration`: `function.returns` is
 rewritten for you (`fixed: Spite.Function has no 'returns' of its own, and its declaration has it; wrote
 'function.declaration.returns'`). In the same way, whether an attribute's class is a singleton is
-`attribute.class.is_singleton`, and `attribute.is_singleton` is rewritten to it (D4764). In a walk or a generic class,
+`attribute.class.is_singleton`, and `attribute.is_singleton` is rewritten to it. In a walk or a generic class,
 code written once for each function or attribute it is made for, neither is rewritten and each stays the error naming
 the right read.
 
@@ -1703,6 +1738,21 @@ with `system/mover.spite` and `extra/system/painter.spite`, `System.nested_class
 `Probe.System.Mover` and `Probe.Extra.System.Painter`, so systems spread over several folders named `system` are
 walked as one.
 
+### A member named while compiling is known
+
+A member looked up by a name written in the code, in a class the compiler can identify, is that member:
+`Shelf.attributes["count"].name` is the text `"count"` and its `.index` its place among `Shelf`'s attributes, both
+written into the generated code with no lookup while the program runs. A
+function's lookup answers a `FunctionDeclaration?`, so its `.name` folds once a `crash` (or a `fallback` or an `if`)
+proved the lookup present: after `crash List<Integer>.functions["append"]`, `List<Integer>.functions["append"].name`
+is `"append"`. The same holds through a `var` given such a lookup and never given anything else. Any copy of a
+generic class lists the same members, so `List<Integer>` answers for every list. A class the program asks nothing
+else of carries no reflection data for it.
+
+What stays a lookup: the object itself (handed on, kept, or compared with `==`, which asks which object it is), a
+function's `.index`, and an attribute's `.index` in a build that swaps code or answers typed lines, where a save can
+add attributes before it.
+
 ### A name looked up in each copy of a walk
 
 In a copy of a walk, a lookup by name over the walked class's `.functions` or `.attributes` is decided for that class,
@@ -1763,17 +1813,18 @@ that get past what is asked of it right after it. A name in `[]` is decided from
 `Gear.nested_classes["Wheel"]` and `Class.instances["Wheel"]` read the files named `wheel.spite` and no other;
 `Gear.nested_classes[1]`, `first` and `is_empty` read the folder's classes in their order only up to the one that
 answers. A question that needs every class (`count`, `last`, `map_names()`, `filter(...)`, `each(...)`) reads them
-all, as before. The answers are the same either way: what is skipped is only what the answer never depended on, so a
+all. The answers are the same either way: what is skipped is only what the answer never depended on, so a
 file the walk skips is not checked by a build, and a mistake in it is not reported until something reads it or
 `--validate-unreached` reads every file.
 
 ### A function that answers a question while compiling
 
 A test is decided the same way however it is written: inline, through a function of the class that answers it, in
-`and`, `or` and `not`, or behind a `fallback`. A call of a function of the same class whose
-body is one `return` is read as its answer with the arguments in place of its parameters, so where that answer folds
-for the arguments given, the call folds to it, and a test on it decides which copies are made as the test written
-inline would:
+`and`, `or` and `not`, or behind a `fallback`. A call of a function of the same class is read as its answer with the
+arguments in place of its parameters, so where that answer folds for the arguments given, the call folds to it, and a
+test on it decides which copies are made as the test written inline would. The body is one `return`, or, in a function
+answering a `Boolean`, `var` locals, `fallback`s (the rest answers only where the test holds) and `if`s with no `else`
+whose one statement returns `true` or `false`, ending in a `return`:
 
 ```gdscript
 func read_if_sized(part: Class) {
@@ -1791,8 +1842,28 @@ func is_sized(part: Class): Boolean {
 
 walked with `Class.instances.each(read_if_sized)` makes a `Reader<part>` only for the classes that fit `Sized`,
 as `if part.satisfies_type(Sized)` does. The answer may call another such function, under another parameter name
-(`return is_sized(asked) and not asked.name.starts_with("Test")`). A function whose body does more than one
-`return`, or whose answer reads what only the running program has, is an ordinary call, compiled and run.
+(`return is_sized(asked) and not asked.name.starts_with("Test")`), eight calls deep at most. So a wrapper's guard
+may ask a function:
+
+```gdscript
+func wrap(function: FunctionDeclaration) {
+    fallback crosses(function)
+    function.wrappers.append(cross)
+}
+
+func crosses(function: FunctionDeclaration): Boolean {
+    fallback not function.name.starts_with("_")
+    var owner = function.owner_class
+    if owner.functions["authorize_{function.name}"] {
+        return true
+    }
+    return false
+}
+```
+
+A function whose body does anything else, or whose answer reads what only the running program has, is an ordinary
+call, compiled and run. Behind a wrapper's `fallback` that is refused, and the error names the part of the function
+that only the running program answers, as `'_skipped.contains(name)' at line 12 of 'is_callable_name'`.
 
 ### A class compared is proven
 

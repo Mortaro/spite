@@ -1,0 +1,48 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var _pause_milliseconds = 250
+var _most_pauses = 480
+
+func Asker() {
+    var port = served_port()
+    var client = Tcp.Client()
+    crash client.connect_locally(port)
+    var post = "POST / HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: text/plain\r\nContent-Length: 4\r\n\r\nstop\n"
+    crash client.write_string(post)
+    var answer = client.read_line()
+    client.close()
+    var closed = answer.class != String
+    console.print("the compile server closes a web request: {closed}")
+}
+
+func served_port(): Integer {
+    var pause = Duration(_pause_milliseconds, 'milliseconds')
+    var waited = 0
+    while waited < _most_pauses {
+        var port = told_port()
+        if port > 0 {
+            return port
+        }
+        program.sleep(pause)
+        waited = waited + 1
+    }
+    return 0
+}
+
+func told_port(): Integer {
+    var port_path: Path? = "{build.program}/.spite/build/asker.compile_server"
+    fallback port_path
+    var port_file = File(port_path)
+    fallback port_file.exists()
+    var told = port_file.read_as_string()
+    fallback told.class == String
+    var parts = told.trimmed.split(" ")
+    fallback parts.count == 2
+    var port_text = parts.first
+    fallback port_text.class == String
+    var port: Integer? = port_text
+    fallback port.class == Integer
+    return port
+}

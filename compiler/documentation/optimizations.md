@@ -380,6 +380,62 @@ reading it makes it in every live object first ([hot_reload.md](hot_reload.md#a-
 **What a program can observe:** fewer allocations and time. A default that prints, writes through what it reads, can
 crash or holds a `drop()` is not quiet, so it stays and runs in order; a singleton it uses first is still used there.
 
+## A default nobody reads is not made until it is read
+
+```spite
+var name = ""
+var _packer = Packer()
+
+func identity(): String {
+    return name
+}
+```
+
+`Packer()` makes a table of numbers, buffers and lists. Most objects of this class are only asked their `identity`, so
+the packer is not made with the object: its slot holds null, and the first read of `_packer` makes it. The pass
+`high_optimization_passes/late_defaults` takes the default out of the class's defaults and turns every read of the
+attribute into a call of `_first_read_of__packer`, which is plain high representation:
+
+```spite
+if _packer is null {
+    _packer = Packer()
+}
+return _packer
+```
+
+Inlined, a read costs one test. In a Slop scene of 1,024 walkers, 1,024 geometries each held a codec whose nine
+packers held 328,640 blocks and 31.6 of the scene's 60.0 MB, almost none of it used (#1129). Each packer keeps the
+`Pacer` singleton, so the codecs and their packers wait for their first read only since the pacer is made where the
+default stood; a geometry reads its codec to name its mesh, so its codec is made and its packers still wait.
+
+**When it applies:** to a default that is one making (`Packer()`), in a release build, where
+
+- the making is [quiet](#defaults-the-constructor-replaces-are-never-made), so it makes the same object whenever it
+  runs and nobody can tell when it ran;
+- a singleton the making would make first (a packer's `var _pacer = Pacer()`) is still made where the default stood,
+  one plain making of the singleton each, in the order the making would have made them, so its constructor prints,
+  writes or stops the program at the same moment and before the same later effects. This holds only for a singleton
+  made by a default of the classes the making makes, outside any `if`: one made inside a constructor, on a
+  condition, or by a making that is not quiet by its parts keeps the whole default where it is. A making that reads a
+  value a singleton holds (`size = settings.size`), and not only keeps it, is not quiet, since the value may have
+  changed by the first read, so that default stays too;
+- it names nothing of its holder, holds an object itself (one of plain numbers
+  [lives inside its holder](#an-object-only-its-holder-holds-lives-inside-it)), and makes at least 8 objects counting
+  those its own defaults and constructors make;
+- the attribute is an object that cannot be null, so null in its slot only means "not made yet", and no constructor of
+  its class writes it;
+- it is not read or written through a `type`, and does not point back without a count.
+
+**When it does not apply:** a class there is one of (a singleton, the entry class), where nothing would be saved, and a
+development, hot-reload or `--validate-unreached` build, which makes the default with the object.
+
+Two threads may read the attribute first at the same time: the write keeps the first object
+(`Assign.Attribute.keeps_the_first`, one compare and exchange) and the other thread lets go of its own. The pass runs
+after the passes that cut loops into bands, so a loop that reads such a default is still cut.
+
+**What a program can observe:** less memory and fewer allocations; `live_bytes()` grows at the first read instead of
+at the making. `copy()`, `==`, reflection and a conversion read the attribute, so they make it and see the same value.
+
 ## A default replaced right after its making is never made
 
 ```spite
@@ -424,9 +480,8 @@ foreign call handed a text made a `CString` for the conversion to run on, ran it
 at once. When the function called never names `this` (no read or write of its attributes, no call on it, no `this`
 handed on), nothing reads what the defaults wrote, so the object is made with a copy of its defaults that leaves out
 every one that is quiet, by the [rules of a default the constructor
-replaces](#defaults-the-constructor-replaces-are-never-made). With nothing left to run, the object is only made and let
-go, and the [placement](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) keeps it in registers:
-it is never made at all.
+replaces](#defaults-the-constructor-replaces-are-never-made). Where every default is quiet, nothing is left to run and
+the object is [never made](#a-receiver-nothing-reads-is-never-made).
 
 **When it applies:** to the object a conversion or a preset is called on, when the built function names no `this`,
 in a build that does not swap code; the defaults left out are the quiet ones, a singleton they use first is still used
@@ -434,11 +489,28 @@ there (`high_optimization_passes/replaced_defaults/unread_receivers.spite`).
 
 **When it does not apply:** a conversion that reads an attribute of its class (`console.print(label)` in
 `Meters(from: String)`) reads the defaults, so its object is made with all of them; a default that is not quiet stays;
-a singleton, a class whose layout others rely on (`Buffer`, `String`, `ForeignCallback`, `Spite.*`), and a build that
+a class with a `drop()`, which runs when the object is let go and may read any of them; a singleton, a class whose layout others rely on (`Buffer`, `String`, `ForeignCallback`, `Spite.*`), and a build that
 swaps code (`--hot-reload`, `--repl`), which makes it as written.
 
 **What a program can observe:** fewer allocations under `--debug-memory`: a foreign call handed a text makes no
 `CString` (mortaro/spite#837).
+
+## A receiver nothing reads is never made
+
+Where the function called names no `this` and making its receiver does nothing anybody could see, the call is given no
+object at all: there is nothing to allocate, count or let go. `var text: String = 42` runs `String(from: Integer)` on
+such a receiver, and making it cost an object for every conversion wherever the
+[placement](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) could not put it in the frame.
+
+**When it applies:** to a receiver of the [section above](#a-receiver-nothing-reads-is-made-without-its-defaults) whose
+defaults are all quiet and use no singleton first, when the function has a body, is called at once and finishes without
+waiting (`high_optimization_passes/replaced_defaults/unread_receivers.spite`).
+
+**When it does not apply:** a call that runs as work of its own, a function that may wait, and a function without a
+body keep their receiver, as something other than the call may hold it; so does a class with a `drop()` and every
+other case the section above leaves alone.
+
+**What a program can observe:** fewer allocations under `--debug-memory` (mortaro/spite#1184).
 
 ## A deep copy is written per class, with a table only where a graph needs one
 
@@ -483,8 +555,9 @@ class and everything its attributes, items, keys and values hold) are the progra
 themselves, are not singletons, and nothing in the whole program asks which object one of them is (an
 `===` or `!==`, or an `==` that still compares identity; a test against `null` aside)
 or keys a `Dictionary` with it. An `==` through the `equals` a class is given asks only the attributes, which a shared
-copy answers like the original, so it does not stop the sharing. The program makes no `Concurrent`, starts no thread and
-hands no callback to C, the function does not wait, and the build is not a `--repl`, `--repl-port`,
+copy answers like the original, so it does not stop the sharing. No code on another thread
+(a loop in bands, a callback handed to C) can reach one of the copied classes, so a loop in bands elsewhere changes
+nothing; the program makes no `Concurrent`, the function does not wait, and the build is not a `--repl`, `--repl-port`,
 `--development` or `--hot-reload` one.
 
 **When it does not apply:** a copy that is changed, kept or answered, or of a class compared by identity anywhere,
@@ -694,9 +767,9 @@ func label(index: Integer, round: Integer): String {
 ```
 
 The digits are the ones the library's `String(from: Integer)` writes: a `-` for a number below 0, and `0` for zero.
-A hole is turned into text through a function the compiler writes for every class with a conversion to `String`
-(`text_bridges.spite`); for `Integer` and `Long` that written function is recognised as the library's conversion,
-since a program cannot declare a second `String(from: Integer)`. It applies inside an
+A hole is turned into text by a call of that conversion, `String(from: index)`, and the join reads the number from
+its argument (`lowering/number_texts.spite`, `constant_texts/compared_joins.spite`), since a program cannot declare a
+second `String(from: Integer)`. It applies inside an
 [append in place](#text-appended-to-itself-grows-in-place) too (`log = "{log}{index},"`). When it does not apply: a
 number that is the whole text (`"{index}"`), which calls the conversion, and a number of another type. What a user
 can observe: fewer texts made, and the time.
@@ -730,10 +803,10 @@ the text's room, which can be up to twice its length.
 
 ## Short text lives inside its `String`
 
-A `String` is a 32-byte object that holds its length and a `Buffer` of its bytes, and a `Buffer` holds a pointer
+A `String` is a 24-byte object that holds its length and a `Buffer` of its bytes, and a `Buffer` holds a pointer
 to its storage. Every text is one allocation: the `String`, then its `Buffer`, then the bytes. A written text, a
-join and an append's first text get room for 47 bytes or for the whole text if that is longer; a `String()` (what
-`slice`, `split`, a number's text and the rest of the library start from) gets the room its default
+join and a slice get [the room their bytes need](#a-text-takes-the-room-its-bytes-need); a `String()` whose length is
+not known where it is made (a number's text, a text built piece by piece) gets the room its default
 `Buffer(16)` asks for, at least 47 bytes. Every other `Buffer` (one `Buffer(n)` makes) has room for 47 bytes inside
 itself too, so a short buffer is one allocation and not two. When the bytes outgrow the room, they move to storage
 of their own, and the room inside is not used again.
@@ -750,7 +823,7 @@ func labels(count: Integer): List<String> {
 }
 ```
 
-Each label is one allocation of 32 + 48 + 48 bytes and one free. The `String` and its `Buffer` mark in their own
+Each label is one allocation of 24 + 32 bytes and its characters' room, and one free. The `String` and its `Buffer` mark in their own
 padding (the unused upper bytes of the 32-bit length and count slots) that they were made together. Freeing the
 `String` frees the block; when something still holds the `Buffer` (a program that reopens `String` and hands
 `_buffer` out), the block stays until that holder lets the `Buffer` go, and that release frees it.
@@ -761,11 +834,44 @@ objects, or whose `String` or `Buffer` has a `drop()` or is held back by a cycle
 anything but `_buffer = Buffer(n)` with a number written out and `_length = 0`. What a user can observe: one allocation per text, 48
 more bytes per `Buffer`, and the time.
 
+## A text takes the room its bytes need
+
+A text whose length is known where it is made is made with room for its bytes and their ending zero, rounded up to 8
+bytes, and no more: a name of 7 letters is a block of 72 bytes with its tag, where room for 47 letters made every
+short text one of 112. Programs hold many short texts for long (names, keys, words of a file), so this is most of what a text costs.
+
+```spite
+func initials(names: List<String>): List<String> {
+    var made = List<String>()
+    var index = 0
+    while index < names.count {
+        var first = names[index].slice(0, 1)
+        if first.class == String {
+            made.append("{first}.")
+        }
+        index = index + 1
+    }
+    return made
+}
+```
+
+**When it applies:** to a join, a written text, a text C hands back, and a `String()` whose next line gives it a run
+of bytes with the library's `_append_part` or `_append_bytes` (what `slice`, `split`, `trim`, `substring` and reading
+a text out of a `Buffer` do), where the run's length is a number, a local or one minus the other. A longer slice is
+one allocation for the same reason, where it made the 47 bytes of room first and then storage of its own.
+
+**When it does not apply:** a `String()` filled any other way, and a program that makes a `String` and its `Buffer`
+apart (above). A text that is appended to after it was made moves its bytes to storage of their own, at least twice
+its length, as every text that outgrows its room does. The room inside a `Buffer` that is not a text's stays 48 bytes,
+whatever its starting size: a text's `Buffer` is told apart by its mark (1 inside a text, 2 in the frame).
+
+**What a program can observe:** the memory, and `program.live_bytes()`.
+
 ## A short text that never leaves its function lives in the frame
 
 A text a function makes (a written text, a join, a number's digits, a `slice`) and only reads, compares, looks up
 or hands to calls that keep nothing of it is room in the function's frame instead of a heap block, when its bytes
-fit the room [inside its `String`](#short-text-lives-inside-its-string) (47 bytes): the `String`, its `Buffer`
+fit 47 bytes of room [inside its `String`](#short-text-lives-inside-its-string): the `String`, its `Buffer`
 and the bytes are the same 120 bytes, cleared where the text is made, and nothing is allocated. Whether a join fits
 is known only when it runs, so the compiler writes both: a join whose length fits takes the frame's room, a longer
 one is made on the heap as before. The text marks itself as living in the frame (its flag is 2 where a text made
@@ -1294,7 +1400,7 @@ gets two functions (`low_intermediary_representation/lowering/freeing.spite`):
 `_free_onto_by_class` frees it by its class, onto the same list when its class is freed that way and by its
 `_free_{key}` otherwise (`pending_frees.spite`). The list is one block (how many links wait, how many fit, the links),
 made at the first link that is not `null` and doubled when full; it is given back when it is empty. It comes from the
-process heap directly (`HeapAlloc`, `HeapReAlloc`, `HeapFree`), outside the program's own blocks, so it is no object
+system's heap directly (`heap_block`, `heap_block_grown`, `heap_block_given_back`), outside the program's own blocks, so it is no object
 of the program and `--debug-memory` never counts it.
 
 The first link of an object is on top, so it is counted down, and what it alone holds is freed, before the object's
@@ -1415,7 +1521,7 @@ their drop points and walked.
   [holds its subscribers back](proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back). A library function
   that only calls what it is handed (`each`, `map`) keeps nothing, so it leads nowhere either.
 - **A function that is called through another one**, because [it also takes
-  null](functions_and_operators.md#a-function-that-also-takes-null-fits) where the place never hands one, leads to the
+  null](../../documentation/functions_and_operators.md#a-function-that-also-takes-null-fits) where the place never hands one, leads to the
   function value behind it, and from there to what flowed into that one.
 - **Where the flow is not known** (a value cast from a union, answered by a foreign call), the place leads to every
   class one of whose taken functions has the place's parameters and answer, and to every class with a taken function
@@ -1469,11 +1575,12 @@ latest at the next drop point.
 ## Counts are atomic only in a program with threads
 
 Taking and letting go of a count is a plain addition and subtraction on the object's count, unless the program can
-run code on another thread: one that starts a `Parallel` (a banded loop included) or makes a
-`ForeignCallback`, which C may call from a thread of its own. Only such a program takes a count with a locked
+run code on another thread: one that starts a `Parallel` (a banded loop included), makes work and calls a function
+that waits (a thread of the pool runs it), or makes a `ForeignCallback`, which C may call from a thread of its own. Only such a program takes a count with a locked
 addition (`lock inc`) and lets one go with a locked subtraction; the allocator's own lists take their lock only there
-too. The lowering marks the program as one that uses threads where it writes a thread's start or a callback, and the
-generator and the passes that write counts (`released_in_place`, the free functions) read that mark.
+too. Whether threads can enter is asked once, before anything is lowered
+([Whether threads can enter is asked before lowering](#whether-threads-can-enter-is-asked-before-lowering)), and the
+generator and the passes that write counts (`released_in_place`, the free functions) read that answer.
 
 ```
 func Counts() {
@@ -1485,7 +1592,26 @@ func Counts() {
 
 Nothing here starts a thread, so the text's count is taken and let go with plain arithmetic. What a user can
 observe: the time. A program that makes a `Concurrent` and no `Parallel` runs its tasks on its own thread and counts
-plainly.
+plainly, unless it calls a function that waits, which a thread of the pool may run for it.
+
+## Whether threads can enter is asked before lowering
+
+A program's functions are lowered each alone, in parallel, before they are joined, so a mark one function's lowering
+left (a callback it writes, a thread it starts) would reach the others only after they were written. The answer is
+therefore asked of the built program before any function is lowered (`Waits.lets_threads_enter`): threads can enter
+when it starts a `Parallel` or a banded loop (`Waits.started_in_parallel`), reaches a `ForeignCallback`
+(`Waits.has_callbacks`), or makes work and calls a function that waits, which a thread of the pool may then run for it
+(`helped`); a hot reload keeps the running program's answer (`threads_like_the_running`). A program whose only work
+is a `Concurrent` that calls nothing that waits runs on one thread and counts plainly. `Lowering.answer_whether_threads_enter`
+gives it to `LoweredProgram.answer_whether_threads_enter`, once, and every pass reads the same `uses_threads`; reading
+it before it is answered stops the compiler, and lowering a thread's start or a callback where the answer is no stops
+it too (`FunctionLoweringState.note_it_uses_threads`), so a missed way in is a compiler crash, never a plain count
+on two threads. Every halt the compiler writes and every crash report enter the crash gate by that answer
+([The first crash stops every thread](#the-first-crash-stops-every-thread)), the lock-ring report of a program whose
+threads come only from a callback included.
+
+**What a program can observe:** nothing; a program whose threads came only from a callback reports one crash
+instead of possibly two.
 
 ## Plain counts where no other thread counts a class
 
@@ -1516,8 +1642,8 @@ a plain addition and the list's release lets each go with a plain subtraction.
 A count is plain where its object's class is known while compiling: a name's, a parameter's, an argument's, an
 attribute's or an item's declared class. A count whose class is not known there (a union, a shape, a function
 value, a count the compiler's own machinery writes, `_release` itself when it is called rather than written in
-place) stays atomic in a program with threads. A program that makes a `ForeignCallback` counts every class
-atomically, since C may call it from any thread. What a user can observe: the time
+place) stays atomic in a program with threads. A program that makes a `ForeignCallback` counts atomically only the
+classes [the callback's code can count](proofs.md#a-callback-counts-only-the-classes-it-reaches). What a user can observe: the time
 (`plain_reference_counts_where_no_thread_reaches_a_class`, 25.6 ms with every count atomic, against 22.4 ms with
 no thread at all). `tests/plain_counts` and `tests/thread_counted_classes` (a class counted on both threads, beside
 one only the program's thread counts) show it.
@@ -1611,7 +1737,7 @@ Every object, list storage, text and task frame used to be one `HeapAlloc` and o
 Mortaro's machine). The generator now writes its own allocator into every program that allocates
 (`generators/x64/small_blocks.spite`): a block of up to 1016 bytes takes one of 127 size classes, 8 bytes
 apart from 16 bytes up, and comes from that class's free list; a class whose list is empty carves blocks from a
-64 KiB chunk taken from the system (`VirtualAlloc`), and a freed block goes back on its class's list. Larger blocks
+64 KiB chunk taken from the system (the `pages` primitive), and a freed block goes back on its class's list. Larger blocks
 are the system heap's, as before. Each block carries 8 bytes in front of it, its tag: its size class and whether it is
 live or free, in a program with threads the number of the thread that owns it, and the class number of the object
 made in it ([below](#the-allocators-tag-carries-the-class-number)). With size classes 8 bytes apart an object of 40
@@ -1681,7 +1807,7 @@ the cases in the report (`objects_that_never_leave_their_function_live_in_the_fr
 
 ## A chunk whose blocks are all free goes back to the system
 
-The chunks small blocks are carved from are 64 KiB each, taken with `VirtualAlloc` so each starts at a multiple of
+The chunks small blocks are carved from are 64 KiB each, taken with the `pages` primitive so each starts at a multiple of
 64 KiB, and the first 96 bytes of a chunk are its own: where its carving has reached, the counts a sweep uses (for
 the chunk and for each of its sixteen 4 KiB pages) and the bytes it has cut away. A
 block's chunk is its address with the low 16 bits cleared. A thread sweeps its own lists when it asks for a block of
@@ -1693,7 +1819,7 @@ else), so a program that keeps making and letting go of objects of the same size
 lets go of their lists' storage too, gives their chunks back then, not only when the thread next asks for a large
 block: it adds up the free bytes of each chunk
 and page over every list, takes out of its lists the blocks of every chunk all of whose carved bytes are free (but
-the chunk it is carving from) and gives those chunks back with `VirtualFree`. In a chunk that keeps live blocks, a
+the chunk it is carving from) and gives those chunks back (`pages_given_back`). In a chunk that keeps live blocks, a
 page (but the first, which holds the chunk's own bytes) whose carved bytes all lie in free blocks is given back on its
 own: the blocks on it are taken out of the lists, and their bytes, those on the pages beside it included, count as
 cut away, so the whole chunk still goes once every other block of it is free. Only the owner touches its lists, so the sweep
@@ -1822,6 +1948,32 @@ objects) take it from the allocation instead.
 **When it does not apply:** a build that keeps every layout (`--repl`, `--hot-reload`, `--development`), and a
 program with more than 30000 classes. What a user can observe: the memory, nothing else; reflection lists every
 declared attribute as before.
+
+## A class word takes two bytes
+
+An object whose class word something reads keeps it, and a class number is at most 30000: the word is the object's
+first 2 bytes, and the 6 after it hold attributes. An attribute of 4 bytes goes to offset 4, a `Boolean` or an enum
+to 2 or 3, before any room past the count is taken, so most objects with a word and one small attribute are 8 bytes
+smaller, as if they had none.
+
+```spite
+var name: String
+var line: Integer
+var is_written = false
+```
+
+An object of this class is its class word, `is_written` and `line` in the first 8 bytes, its count and the pointer to
+`name`: 24 bytes, a 32-byte block with its tag, where it was 32 and 40. A `String` and a `Buffer` are laid out the
+same way: a `String` is 24 bytes (its mark at 2, its length at 4), and a `Buffer` 32 (its marks at 2 and 3, its count
+of bytes at 4), so [a text's block](#short-text-lives-inside-its-string) is 16 bytes smaller and a `Buffer`'s 8.
+
+The word is written and read through `LoweredProgram.class_word_write` and `class_word_read`, and `Layout`'s packing
+takes 2 bytes for it instead of 8. The passes that follow a class word (known headers, the frame placement, the
+evaluation while compiling) follow a store of that width.
+
+**When it does not apply:** the same builds as above, which keep every layout and a word of 8 bytes, the `Spite.`
+classes, whose attributes stay where the runtime reads them, and a member several classes keep at one shared offset,
+which is placed past the count. What a user can observe: the memory.
 
 ## A singleton still held at exit outlives its turn
 
@@ -2058,7 +2210,7 @@ func Inventory() {
 ```
 
 `String` holds the inflection tables (`irregulars`, `uncountables`) beside its buffer and length. This program
-never pluralizes, so no text carries them: a text is 32 bytes, its buffer and its length, and making one runs only
+never pluralizes, so no text carries them: a text is 24 bytes, its buffer and its length, and making one runs only
 those two defaults.
 
 ## Attributes nothing writes are rebuilt where read
@@ -2164,7 +2316,7 @@ nothing but the time.
 changes them by reopening `String` and declaring the attribute again. Every text is a `String`, so the compiler
 never stores them, or any other attribute of `String` but its buffer and its length, in a text: one no use reads
 is left out, and one that is read is rebuilt wherever it is read, as the receiver of a call, in a reflection walk,
-through a union or in a loop. A text is 32 bytes whether the program inflects words or not, and `pluralize()`
+through a union or in a loop. A text is 24 bytes whether the program inflects words or not, and `pluralize()`
 builds the table once per word it inflects, as a function answering the table would. Each read answers a table
 of its own, so changing the table a read answered changes only that copy. A program that writes one of them,
 or whose reopened default is more than literals, is refused, because each text would then carry the tables and
@@ -2666,6 +2818,23 @@ func Lists() {
 
 `marks[0] = 1` is `set_at`'s bounds check and store, written in `Lists` with no call.
 
+## Small functions are inlined
+
+A call costs more than the work of a very small function. So the pass `low_optimization_passes/inlining` puts a copy of
+the function where the call was, anywhere in the program:
+
+| The function | Copied up to |
+|---|---|
+| calls nothing, makes nothing and has no loop | 40 instructions |
+| makes an object | 40 |
+| calls something | 24 |
+| was written by the compiler and calls others | 12 |
+| anything else | 24 |
+
+What only stops the program, such as the report of a `crash`, doesn't count. A caller takes no more copies once it holds
+4000 instructions or 64 copies. A crash report still names the function as if it had been called. A build that swaps
+code inlines nothing, since every call has to find [the newest code](hot_reload.md#the-parts).
+
 ## A function called in a loop is inlined into it
 
 A call inside a loop is inlined when the callee is written in the program and holds at most 96 instructions,
@@ -2981,7 +3150,7 @@ twice the bytes held.
 
 ## An empty list holds no room of its own
 
-A list's items live in a `Buffer` the list holds (`var _buffer = Buffer(0)`), and a `Buffer` is 88 bytes: its header,
+A list's items live in a `Buffer` the list holds (`var _buffer = Buffer(0)`), and a `Buffer` is 80 bytes: its header,
 its counts and 48 bytes of room for short contents. Most lists a program makes are never given an item (an empty
 list of parameters, of joins, of notes kept in case): in the compiler's own `--validate-unreached` 6.9 of its 7.7 million live
 lists were empty at the peak, and their buffers were 0.66 of its 2.3 GB of objects. Every list made with `List()`
@@ -3287,6 +3456,28 @@ queued list class; they are in the function map. `tests/a_list_used_as_a_queue_t
 queue of a million numbers in at most three times what ten queues of a hundred thousand take (plus 40 ms), where
 the plain list took 85 seconds for the long one, and checks that a list read by `each` or held in another list
 answers as before.
+
+## A development build's list keeps where its front is
+
+A development build makes no proof over the whole program, so it finds no
+[list used as a queue](#a-list-used-as-a-queue-keeps-where-it-starts). There every list keeps where its front is:
+`remove_first` lets go of the first item and moves the start of the room on by one item, and no item moves.
+
+**How:** a list reads its room's address at every access, so moving that address costs the other reads and writes
+nothing. `remove_at` asks `List._takes_off_the_front` first, which answers yes for the first of two or more items:
+it moves the address (`Buffer._move_the_start`, which the lowering writes), notes the bytes left behind in
+`Buffer._skipped_bytes` and counts one item less in the list and in its room. A list with no room left asks
+`List._has_room_again` before it grows: it puts the address back at the start, moves the items there and goes on
+without growing when they and the new one fill at most half of the room, so a queue moves each item at most once for
+every item it took. Freeing the room gives back the address it started at. The builder writes both questions
+(`high_intermediary_representation/building/front_forms.spite`), each only where the class is built anyway, so no
+walk over the program is added and a reload asks for nothing new.
+
+**What it costs:** one slot more in each `Buffer` of a development build. A release build asks neither question, and
+its `Buffer` has no such slot: it keeps the proven queue above, and any other list moves its items.
+
+**What a program can observe:** only time and memory. `tests/a_list_keeps_its_front_in_every_build` drains a list of a
+hundred thousand items in both builds, and inserts, grows, copies, walks and clears lists taken from before.
 
 ## A list used as a priority queue is kept as a heap
 
@@ -4326,11 +4517,48 @@ before observers existed: the same layout and the same code, only the library's 
 moved. The functions a later pass builds go through the same
 pass (`FunctionBuilding.build_the_needed`). It is decided per `Observer` class, so one subscription to a
 `List<Integer>` keeps the telling in every `List<Integer>`. A build that inspects the running program
-(`--development`, `--hot-reload`, `--repl`) keeps every observer. What runs before the pass reads such an
+(`--development`, `--hot-reload`, `--repl`) keeps every observer, made at its first subscription
+([below](#a-development-build-makes-an-observer-at-its-first-subscription)). What runs before the pass reads such an
 observer the same way: a call through a function value inside it reaches nothing, for what a call may assign
 (`Assignments`) and whether it waits (`Building.Facts`), since nothing was ever stored for it to call
 (`HighIntermediaryRepresentation.UntoldObservers`), so a list that tells nobody does not make its callers wait or
 lose their proofs.
+
+## A class no piece watches tells nobody
+
+A brace reading through a `type` makes every class of the program with that `type`'s members able to tell its writes
+([markup.md](../../documentation/markup.md#an-object-held-as-a-type)), and which of them are given to the `type` is known
+once the program is built. A class whose `jsx_watch_writes` no reached function calls has nobody in its hidden
+`_jsx_writes`, so `HighIntermediaryRepresentation.UntoldObservers` lists its `_jsx_tell` beside the observers nothing
+subscribes to, and `unsubscribed_observers` leaves out each call of it, then the attribute `_jsx_writes` with its default.
+A write to such a class is the plain store again and its objects are as large as before (mortaro/spite#1195). What runs
+before the pass (`Assignments`, `Building.Facts`) reads such a call as reaching nothing, so it undoes no proof and
+makes nobody wait. A build that inspects the running program keeps it, as it keeps every observer.
+
+## A move in a tree nobody hears walks nothing
+
+A piece listens to a node by subscribing to up to three `Observer`s of it: `_place_watchers` when it reads what is above the
+node, `_children_watchers` when it reads its children, `_branch_watchers` when it reads everything below. `Symbols.Live.Reach`
+takes that from the lookup's own body in `TreeNode`: `_parent` is above, `_children` are the children, `_parent._children` the
+`_children_watchers` of the parent (`index`, `siblings`), and the children of any other node the branch (mortaro/spite#1248,
+mortaro/spite#1249). So a brace showing `{node.parent}` is not told of a move below it. Placing an object in a tree, moving it or
+taking it out runs `TreeNode._tell_the_move`, which tells who reads the children of the place, who reads the branch of
+the place and of each node above it, then who reads the place of the moved node and of those below it, the last child's
+branch first. Each node keeps in `_watched_count` how many nodes of its branch, itself included, have `_place_watchers`.
+The first such listener of a node adds one to the node and to each node above it, and a move takes the branch's count from the old place and gives it to the new one, before anyone is told. So a branch with
+a count of 0 is never walked, however many nodes it has, and the walk through another one skips each child whose count is 0
+(mortaro/spite#1210). Moving a branch of 20,000 nodes 400 times with a listener beside it looked at 16,002,400 nodes, and
+looks at 1,600: those above the two places. With a listener inside the moved branch every child beside the way to it is still
+asked for its count, so 20,000 direct children of the moved node are 20,000 looks. An observer a telling finds empty, since who listened was freed, is let go
+and taken from the counts.
+
+When no reached function calls that `Observer`'s `subscribe`, no node can have a listener, so
+`HighIntermediaryRepresentation.UntoldObservers` lists the tree's `_tell_the_move` beside the observer, and
+`unsubscribed_observers` leaves out each call of it. `unreached_functions` then leaves out the functions only it called, and the
+nodes lose the three observers: a move does nothing for a listener, not even a test. It is decided while
+compiling, per tree type (`TreeNode<Spite.Tree.Placed>`, `TreeNode<Slop.Component>`). The calls stay when the program
+replaces a function of `TreeNode`, which may do more than tell, and in a build a later save or a prompt can add a listener
+to (`--development`, `--hot-reload`, `--repl`).
 
 ## A change is made only for an observer someone subscribed to
 
@@ -4352,7 +4580,48 @@ was (each in a local of its own, unless it is a local nothing assigns), so `appe
 the write. With no link, `notify` calls nobody, so the program does the same, minus one object made and freed and one
 call for every list or dictionary change nobody hears. Before, that was about a quarter of a naive compile of
 console_error. It is a plain rewrite of one function at a time, so a naive build stays a translation. A production
-build has no need of it: there an observer class nothing subscribes to is never told at all (above).
+build has no need of it: there an observer class nothing subscribes to is never told at all (above). The
+`if` stands inside one more, which asks whether the observer was made at all
+([below](#a-development-build-makes-an-observer-at-its-first-subscription)).
+
+## A development build makes an observer at its first subscription
+
+```spite
+var _observer = Observer<ListChange<$element_type>>()
+
+func subscribe(function: Spite.Function<ListChange<$element_type>, Nothing>) {
+    _observer.subscribe(function)
+}
+```
+
+A build that inspects the running program keeps every observer, but it does not make one for every list: a
+`List` or `Dictionary` gets its `Observer` (104 bytes) when something first subscribes to it, and most never do. In
+a compiler built for development, those observers were 62 of the 368 MB the spec runner needed (mortaro/spite#985).
+
+`unsubscribed_observers/made_at_first_use.spite` takes the default `Observer<...>()` out of the class's
+`_attribute_defaults`, so the slot holds null until it is needed. It applies to an attribute a library class holds
+whose class is a library `Observer` without a constructor and that cannot be null; nothing outside the library can
+read such a private attribute. Then, one function at a time:
+
+- a `notify` or `unsubscribe` on it, given only locals, is told only when the observer is there:
+  `if this._observer is made { this._observer.notify(change) }`. With no observer there is nobody to tell, and
+  nothing to unsubscribe;
+- `told_when_subscribed` puts its `if observer._count > 0` inside the same test;
+- any other read (`subscribe`) is preceded by `if not made { this._observer = Observer<...>() }`, once per block,
+  and not inside a test that already found it made.
+
+Two threads may make the observer at the same time: the write keeps the first one (`keeps_the_first`, one compare and
+exchange, as for a [late default](#a-default-nobody-reads-is-not-made-until-it-is-read)) and the other thread lets go
+of its own, so both subscribe to the same observer. A `notify` that finds no observer yet comes before every
+subscription, so it had nobody to tell. The pass runs where late defaults run, after the passes that decide the
+layout, and leaves alone an attribute that is read through a `type`, absent, rebuilt, folded, a back reference or
+inside its holder. Once it ran, `FunctionBuilding` gives every function a later pass builds the same rewrite.
+
+A reload builds the functions of a save with the same rewrite (`QuickReload.rebuilt_functions`), so a function a save
+calls for the first time, like `subscribe` on a list that was made before, finds its observer the same way. Making the
+observer later changes nothing a program can see: making it does nothing else, and an empty observer tells nobody.
+A release build has no need of it, since there an observer nothing subscribes to is left out
+([above](#an-observer-nothing-subscribes-to-is-never-told)).
 
 ## An observer finds an equal subscriber by its hash
 
@@ -5706,7 +5975,7 @@ once grew it past 1024 threads).
 waiting, and the start of a thread only when none is; the threads the pool started wait until the program ends.
 A thread that cannot be started stops the program, naming `CreateThread`.
 
-## The thread primitives are instructions of their own
+## The system primitives are instructions of their own
 
 What runs at once, how work is split, the pool, the scheduler and their queues are decided once for every system
 (D4431): the high passes choose what runs in parallel, and the shared lowering writes the pool and the scheduler.
@@ -5717,18 +5986,53 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 |---|---|---|---|
 | `StartThread` | `r5 = a thread running _pool_worker(r3)` | `CreateThread` | `clone` on a stack of its own |
 | `JoinThread` | `join the thread r5` | `WaitForSingleObject` | a futex wait on the thread's identity |
-| `ThreadPrimitive` `lock`, `unlock` | `lock r4`, `unlock r4` | an SRW lock | a futex word |
+| `SystemPrimitive` `lock`, `unlock` | `lock r4`, `unlock r4` | an SRW lock | a futex word |
 | `wait_on_condition` | `wait on the condition r6, giving back the lock r4 while it waits` | `SleepConditionVariableSRW` | a futex sequence |
 | `wake_one_on_condition`, `wake_all_on_condition` | `wake one thread waiting on the condition r6` | `WakeConditionVariable`, `WakeAllConditionVariable` | a futex wake |
 | `let_the_thread_go` | `let the thread r5 go` | `CloseHandle` | the thread's region is given back once it ended |
 | `clock_ticks`, `clock_frequency` | `the clock's ticks into r7` | `QueryPerformanceCounter`, `QueryPerformanceFrequency` | `clock_gettime` |
 | `processor_count` | `r8 = how many processors run threads` | `GetActiveProcessorCount` | `sched_getaffinity` |
 | `pause` | `pause this thread for r9 milliseconds` | `Sleep` | `nanosleep`, or `sched_yield` for 0 |
+| `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the Linux heap's own lists |
+| `heap_block_grown`, `zeroed_heap_block_grown` | `r6 = the heap block r4 grown to r5 bytes` | `HeapReAlloc` | the same lists |
+| `heap_block_given_back` | `give the heap block r4 back` | `HeapFree` | the same lists |
+| `pages` | `r4 = fresh pages of r3 bytes` | `VirtualAlloc` | `mmap`, trimmed to a 64 KiB boundary |
+| `pages_emptied`, `pages_given_back` | `empty the pages at r4, r5 bytes` | `VirtualFree` | `madvise`, `munmap` |
+| `standard_stream` | `r4 = the standard stream r3` | `GetStdHandle` | the file descriptor itself |
+| `written` | `write r5 bytes at r4 to the stream r3` | `WriteFile` | `write` until every byte is written |
+| `thread_slot`, `thread_slot_given_back` | `r4 = a fresh thread slot` | `TlsAlloc`, `TlsFree` | one counter; each thread's slots sit in its own region |
+| `thread_slot_read`, `thread_slot_written` | `r5 = this thread's value in the slot r4` | `TlsGetValue`, `TlsSetValue` | the slot in the thread's region through `gs` |
+| `last_error`, `last_error_restored` | `r4 = the system's last error` | `GetLastError`, `SetLastError` | 0, nothing kept |
+| `command_line` | `r4 = the command line` | `GetCommandLineW` | the starting stack's arguments joined with Windows' quoting, once |
+| `library_opened`, `library_function`, `library_closed` | `r5 = the library r4 closed` (the other two are the `OpenLibrary` and `ForeignAddress` instructions) | `LoadLibraryA`, `GetProcAddress`, `FreeLibrary` | the carried functions, and a shared object mapped by the target's own loader |
+| `last_fault_handler` | `the last fault handler = r4` | `SetUnhandledExceptionFilter` | kept for the signal handler to call |
+| `rest` | `r5 = rest r4 milliseconds` | a high-resolution waitable timer, `Sleep` when there is none | `nanosleep`, again after an interruption |
+| `prompt_event`, `prompt_woken` | `r4 = the prompt event`, `prompt the event r4` | `CreateEventA`, `SetEvent` | a futex word |
+| `rested_or_prompted` | `r6 = rest r5 milliseconds or until the event r4 is prompted` | the timer and the event in `WaitForMultipleObjects` | a futex wait with a timeout |
+| `thread_started` | (in `StartThread`) | `CreateThread` | `clone` on a region of its own |
+| `program_ended` | (the `Exit` instruction, and a crash's end) | `ExitProcess` | `exit_group` |
+| `thread_joined` | (in `JoinThread`) | `WaitForSingleObject`, waiting for ever | the futex wait of `JoinThread` |
 
-No system's function name appears in the low representation for them; each generator writes its own system's form
-(`generators/windows_x64/system_names.spite` names Windows'; Linux answers them with system routines). The passes
-treat a primitive as a call of the system: it reads its operands, may write memory and is never moved, folded or
-removed.
+No system's function name appears in the low representation for them, nor in the machine code the shared generator
+writes by hand (the small block allocator, the runtime routines): each names a primitive, and each generator writes
+its own system's form (`generators/windows_x64/windows_emitting.spite` answers with Windows' imports and the steps
+they need around them, the process heap and the flags; Linux answers with its system routines, named after the
+primitives). A primitive takes its arguments in their natural order in `rcx`, `rdx`, `r8` and `r9` and answers in
+`rax`. `low_intermediary_representation/system_primitives.spite` is the one list of them, and says beside each what
+it answers when it fails, the same on every system: no block (0) when no memory is left, a grown block kept as it was
+when it cannot grow, 0 from `written` when the stream takes no more, `no_thread_slot_left` from `thread_slot` when the
+system has no slot left. The passes treat a primitive as a call of the
+system: it reads its operands, may write memory and is never moved, folded or removed.
+
+The `spite_spec` test `compiler_shared_code_names_no_system_function` reads every file of the compiler but
+`generators/windows_x64` and fails on one that names a Windows function, so a new one is refused; the places that still
+name one wait on mortaro/spite#969 in its list, which only shrinks. The proof that a call never ends is the one
+exception: it knows a foreign library's ending functions (`ExitProcess`, `TerminateProcess`) by the names the library
+gives them, on every system, and calls none.
+
+Windows asks `GetProcessHeap` before each heap call, as before, keeping the primitive's arguments on the stack across
+it (the process's environment block holds the heap too, but code reading `gs:[60h]` by hand looks like shellcode to
+virus scanners).
 
     var total = sum_of_squares()
 
@@ -5737,6 +6041,23 @@ run on a thread shows, in `_pool_submit`, a `lock`, the queue's stores, a `wake 
 
 **What a program can observe:** nothing; the same machine code is written as before (`spite_spec` test
 `thread_primitives_are_named_in_the_low_ir` reads its own `--low-ir`).
+
+## A rest and a prompt are system primitives
+
+The scheduler's rest and the sleep a `--repl` or `--hot-reload` prompt wakes say what they want, and each system
+writes how: `rest(milliseconds)` never returns before the time asked and as little after it as the system's
+high-resolution clock allows, and `rested_or_prompted(event, milliseconds)` also returns when the prompt event is
+prompted, a prompt sent before the wait being kept for it, never lost. Windows writes them in the calling function
+with a high-resolution waitable timer made and closed per rest, as before (one handle, nothing allocated), its
+state in the call's own outgoing room (the timer at `[rsp+40h]`, its due time at `[rsp+38h]`), and with `Sleep` when the
+system makes no timer; Linux answers them with `nanosleep`, started again after a signal interrupts
+it, and a futex word, so a prompt wakes a sleeping Linux program too. The sleep keeps its deadline on the clock
+(`clock_ticks`), so a wait the system ends early or a prompt in the middle never shortens it, and the time left is
+rounded up to the next millisecond.
+
+**What a program can observe:** on Linux a line typed at the prompt runs while the program sleeps, as on Windows,
+instead of after the sleep; a sleep the prompt can wake and the scheduler's rest are never shorter than asked on
+either system.
 
 ## A singleton is made on first use, by a function of its own
 
@@ -5900,8 +6221,9 @@ owned and waits for it as usual, so it never sees the singleton half-way through
 publishes the plain store to it. This replaces the stack of skipped locks the language describes: the lock is
 still taken, only without the atomic instruction, so nothing needs to be taken again when a task starts.
 
-**When it does not apply:** in a program that makes a `ForeignCallback`, since C may call one from a thread of its
-own that is not counted; there every free lock is claimed with a compare-exchange.
+**When it does not apply:** to a singleton the function of a `ForeignCallback` can reach
+([a callback counts only the classes it reaches](proofs.md#a-callback-counts-only-the-classes-it-reaches)), since C may
+call it from a thread of its own that is not counted; there a free lock is claimed with a compare-exchange.
 
 **What a program can observe:** only the time. Counting a task is one atomic addition when the thread starts and
 one when its work ends, made only in a program where some singleton takes a lock.
@@ -6316,7 +6638,10 @@ and calls the function directly. A `map` makes its answer list first and fills i
 first element's answer, computed in order; each later position then writes its answer into its own slot
 (`set_at`), the only write outside the pass the proof allows besides the walked list's own slot. That loop is
 handed to the position-loop banding, and only when it bands does it replace the call; otherwise the call to the
-library's `each` or the compiler's `_map_to_` stays exactly as it was.
+library's `each` or the map member stays exactly as it was. A map is known by the shape of its member's loop, never
+by its name (`map_loops.spite`, mortaro/spite#953): a new list, a walk over the positions (`_read_value`) or a
+range's values (`_reaches`, `step`), the given function's answer appended, the list returned. The member the
+compiler writes for `map` is that loop, and so is one a reopening of `List` writes the same way.
 
 **When it pays.** As for any loop over positions: the function must weigh 256 or more, and the walk runs in bands
 only from the count at which the work per band reaches a million (and never under 64 elements). Below it the driver
@@ -6462,7 +6787,9 @@ is eight bytes of state named `crash.gate` and the compiler-written function `_c
 to the calling thread's identity, returns when it won or already holds it, and otherwise sleeps for good. Every way
 a program halts enters it first: the shared stop routine, a stop with values, a library that cannot be opened, a
 halt the compiler writes (`MachineWriting.halted`), and `Spite.Fault.crashed`, the first line of every crash report,
-before any of the report is written. A program with no thread writes no gate and pays nothing.
+before any of the report is written, in every program threads can enter
+([Whether threads can enter is asked before lowering](#whether-threads-can-enter-is-asked-before-lowering)). A
+program with no thread writes no gate and pays nothing.
 
 ## A singleton the entry class makes is never tested again
 
@@ -6535,6 +6862,12 @@ The fused loop reads the first list in place, so a chain is fused only when no m
 that list ([a fused chain leaves its first list](proofs.md#a-fused-chain-leaves-its-first-list)). A member that may
 append to it, remove from it or write its items keeps the chain step by step, each step on its own copy as written,
 and the optimisation report lists it under "Chains run step by step" (`tests/fused_chain_changes_its_list`).
+
+Every build fuses, a build that swaps code included (mortaro/spite#1177): the order is the language's rule, not a
+speed-up (`tests/fused_order`, `tests/fused_order_hot_reload`, `tests/fused_order_crash`). The loop holds no member's
+body, only a call of it, so a reload swaps a member alone and the loop calls the new one, and in such a build the
+loop never goes past the count the list had when it started
+([hot_reload.md](hot_reload.md#a-reload-asks-again-which-chains-are-one-loop)).
 
 **Not built:** a `filter_` or `find_by_` after a `map_`, a passed function (`filter(f)`), chains on a
 `Dictionary`'s values.
@@ -6635,7 +6968,8 @@ its object could list different functions (mortaro/spite#1208).
 
 **What a program can observe:** every listing of a class names the same functions, called or not.
 
-**Checked by:** tests/every_listing_names_the_setters_of_a_template, tests/function_values.
+**Checked by:** tests/every_listing_names_the_setters_of_a_template,
+tests/every_listing_names_the_getters_of_a_template, tests/function_values.
 
 ## A listed equals is built when something calls it
 
@@ -6758,7 +7092,7 @@ instead of counting every place that names it. It is one analysis over the high 
   function value or handle among its attributes and type arguments), so that letting it go at another moment than
   before can never be seen. A function that waits, blocks, is taken as a value, is a shape's member, is answered for
   each kind of number, or belongs to a singleton, the entry class or `Spite` takes nothing. A
-  [variadic parameter](../compiler/high_intermediary_representation/desugaring/contract.md#a-variadic-call-hands-a-list)
+  [variadic parameter](high_representation.md#a-variadic-call-hands-a-list)
   is the list the call hands, taken like any other.
 - **The lowering** then decides each count: see [an object handed to the place that keeps it is not
   counted](#an-object-handed-to-the-place-that-keeps-it-is-not-counted) and [an item written back to the slot it
@@ -6999,9 +7333,10 @@ class) whose class frees quietly (no `drop()` in it or in what it holds), when e
 default is `attribute = list[index]` in a function of the singleton, proven, all from the same list attribute of
 the singleton; that list attribute is assigned only by its default; no function the program compiles writes or
 forgets an item of a list of that class except `append` and `set_at`; every `set_at` on a list of that class is
-`list[index] = attribute` on those two attributes; no shape writes a member of either name; the program makes no
-work on other threads; and no reflection names either class. **When it does not:** the attribute is counted as
-before.
+`list[index] = attribute` on those two attributes; no shape writes a member of either name; no code on another
+thread can reach the singleton or a list of that class ([no other thread counts a
+class](proofs.md#no-other-thread-counts-a-class)), so a loop in bands or a window elsewhere changes nothing; and no
+reflection names either class. **When it does not:** the attribute is counted as before.
 
 **What a program can observe:** one allocation fewer under `--debug-memory` (the default), and time. Every object
 is freed at the same moment as before: the list held each item the attribute pointed at for as long as it pointed
@@ -7009,6 +7344,11 @@ at it.
 
 It is decided by the high pass `high_optimization_passes/lent_attributes`, which records each such attribute in the
 layout.
+
+A list's growth may take a room of its own first (`_resize_the_shared_room`), which lets no item go. The specs count
+it: `a_lent_attribute_holds_while_its_list_grows` makes one object less, `a_lent_attribute_a_band_reaches_is_counted`
+keeps the count of the singleton a band reads, and `an_attribute_its_list_lets_go_of_is_counted` clears the list,
+removes and replaces the item, or puts another list in its place, and each attribute still holds its object.
 
 ## An object only its holder holds lives inside it
 
@@ -7089,7 +7429,8 @@ the vector loop reached, which is the total it would have reached itself.
 The proof (`low_optimization_passes/vector_loops/exact_sums.spite`) follows every decimal through the whole program:
 a literal is its own multiple and size; a whole number of a known range made a decimal is a multiple of one; a sum,
 difference or product of two exact decimals is exact while it fits, with the multiple and size that follow; a
-parameter holds what every call passes it; and a decimal read from a list holds what every write to a list of that
+parameter holds what every call passes it, and is unknown from the start in a function some call passes another number of
+arguments; and a decimal read from a list holds what every write to a list of that
 type, anywhere in the program, stored (and zero). A list filled from bytes, or written through anything the proof
 cannot follow, proves nothing, and neither does a decimal a call answers.
 
@@ -7254,9 +7595,9 @@ executable holds one `doubled`, and both calls reach it (`tests/identical_functi
 ## A foreign name is never copied
 
 The name of each function a program calls in a foreign library is known while compiling, so the generated code hands
-the system's lookup (`GetProcAddress`) a pointer to that name written into the executable, and keeps the address it
+the system's lookup (the `library_function` primitive, `GetProcAddress` on Windows) a pointer to that name written into the executable, and keeps the address it
 answers in a slot of its own, looked up once. The library's file name is the bytes of the `String` the program passed,
-handed to `LoadLibraryA` as they are. Nothing is copied onto the heap to open a library or find a function in it, and
+handed to `library_opened` (`LoadLibraryA` on Windows) as they are. Nothing is copied onto the heap to open a library or find a function in it, and
 a missing function stops the program naming it from the same constant text.
 
 **When it applies:** every foreign library a program opens, in every build. **What a user can observe:** nothing

@@ -63,8 +63,26 @@ func check_local(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement) 
             "'{local.name}' is read, so it must not start with an underscore: only a parameter the body ignores is named that way",
         )
     }
-    fallback not is_read
+    fallback not is_read and not converts_on_a_write(local)
     refuse(local.line, "'{local.name}' is never read: remove it")
+}
+
+# ../../../../../documentation/style.md#nothing-unused
+func converts_on_a_write(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Boolean {
+    if local.value and reading.may_convert(local.value, local.declared_type) {
+        return true
+    }
+    var writes = writes_of(local.name)
+    var index = 0
+    while index < writes.count {
+        var found = writes[index]
+        var write = found.statement
+        if write.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement and write.value and reading.may_convert(write.value, local.declared_type) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func check_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
@@ -150,12 +168,23 @@ func check_a_removal(found: AbstractSyntaxTree.Walk.Found.Statement): Validators
     return answer
 }
 
+# ../../../../../documentation/style.md#nothing-unused
+func check_a_worked_out_removal(found: AbstractSyntaxTree.Walk.Found.Statement): Validators.Answer {
+    fallback found.function_name == function_name
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.was_worked_out
+    fallback not reading.is_read_while_declared(statement) and not is_written(statement.name)
+    var answer = Validators.Answer()
+    answer.fix = "remove the local"
+    return answer
+}
+
 func may_go(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
     fallback found.function_name == function_name
     var statement = found.statement
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
     fallback not reading.is_read_while_declared(statement)
-    fallback reading.does_nothing(statement.value)
+    fallback reading.does_nothing(statement.value, statement.declared_type)
     return not is_written(statement.name) or every_write_may_go(statement.name)
 }
 
@@ -190,7 +219,23 @@ func write_may_go(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
     var statement = found.statement
     fallback found.holder
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
-    return reading.does_nothing(statement.value) and found.holder.statements.count > 1
+    var written = declared_type_of(statement.target)
+    return reading.does_nothing(statement.value, written) and found.holder.statements.count > 1
+}
+
+# ../../../../../documentation/style.md#nothing-unused
+func declared_type_of(target: Compiler.Expression?): Compiler.Type? {
+    fallback target
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var index = 0
+    while index < reading.declared.count {
+        var local = reading.declared[index]
+        if local.name == target.name {
+            return local.declared_type
+        }
+        index = index + 1
+    }
+    return null
 }
 
 func is_a_write_of(found: AbstractSyntaxTree.Walk.Found.Statement, name: String): Boolean {

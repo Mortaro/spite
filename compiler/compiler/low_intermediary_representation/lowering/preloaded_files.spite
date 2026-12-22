@@ -10,18 +10,20 @@ func PreloadedFiles(starting_lowering: FunctionLowering) {
 
 # ../../../../documentation/programs.md#preloaded-files
 func is_one(key: String): Boolean {
-    return key == "Path._preloaded_count" or key == "Path._preloaded_path_at" or key == "Path._preloaded_bytes_at"
+    var library_members = Symbols.LibraryMembers()
+    return key == "Path.{library_members.path_preloaded_count}" or key == "Path.{library_members.path_preloaded_path_at}" or key == "Path.{library_members.path_preloaded_bytes_at}"
 }
 
 func lowered(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var library_members = Symbols.LibraryMembers()
     var key = call.function.key()
-    if key == "Path._preloaded_count" {
+    if key == "Path.{library_members.path_preloaded_count}" {
         var count = lowering.state.program.preloaded_paths.count
         var counted = lowering.constant(count)
         return lowering.single(counted)
     }
     var offset = 0
-    if key == "Path._preloaded_bytes_at" {
+    if key == "Path.{library_members.path_preloaded_bytes_at}" {
         offset = _word
     }
     return entry_part(call, offset)
@@ -53,7 +55,7 @@ func entry_part(call: HighIntermediaryRepresentation.Values.Call, offset: Intege
     return lowering.single(object)
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func table_label(): Integer {
     var program = lowering.state.program
     if program.volume_table >= 0 {

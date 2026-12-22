@@ -1,0 +1,295 @@
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+
+var writes = Writes()
+var words = CalledWords()
+var lists = Building.ShrunkLists()
+var effect: Change? = null
+var asked_getters = List<AskedGetter>()
+var item_places = List<String>()
+var item_keys = List<List<String>>()
+var list_keys = List<String>()
+var list_attributes = List<Model.AttributeModel>()
+var read_attributes = List<Model.AttributeModel>()
+var is_a_let_go = false
+var let_go_text = ""
+var getters: Getters
+var assignments: Assignments
+var model: Model.ProgramModel
+var read: NarrowedRead
+
+func Changes(starting_read: NarrowedRead, starting_assignments: Assignments, starting_model: Model.ProgramModel) {
+    read = starting_read
+    assignments = starting_assignments
+    model = starting_model
+    words.model = starting_model
+    getters = writes.getters_on_the_path(starting_read, starting_model)
+    assignments.logged_function_key = read.function_key
+    gather_the_items()
+    gather_the_getters()
+    if read.watched_lists.is_empty {
+        read_attributes = writes.attributes_of(read, model)
+    } else {
+        list_keys = read.lists_to_watch()
+        list_attributes = writes.attributes_of_the_list(read, model)
+        read_attributes = writes.attributes_of_the_index(read, model)
+    }
+}
+
+func gather_the_items() {
+    var items = ItemPlaces(read)
+    item_places = items.shown
+    var place = 0
+    while place < item_places.count {
+        var watched = items.keys_watching(place)
+        item_keys.append(watched)
+        place = place + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func gather_the_getters() {
+    var every = getters.every_getter()
+    var index = 0
+    while index < every.count {
+        var getter = every[index]
+        var key = getter.key()
+        var name = getters.shown_name_of(getter)
+        ask_a_getter(key, name)
+        index = index + 1
+    }
+    if not read.getter.is_empty {
+        ask_a_getter(read.getter, read.getter_name)
+    }
+}
+
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func ask_a_getter(key: String, name: String) {
+    if not getters.is_a_library_item_reader(key) and assignments.may_have_an_effect(key) {
+        note_an_effect(name)
+        return
+    }
+    var every = assignments.attributes_read_by(key)
+    var asked = getters.attributes_behind(read, key, every)
+    var getter = AskedGetter(name, key, asked)
+    asked_getters.append(getter)
+}
+
+func note_an_effect(name: String) {
+    fallback not effect
+    var found = Change(-1, 'getter_with_an_effect')
+    found.getter_name = name
+    effect = found
+}
+
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func change_at(index: Integer): Change? {
+    var value = read.calls[index]
+    crash value
+    var change = shrunk_list(index, value)
+    if not change {
+        change = moved_item(index, value)
+    }
+    if not change {
+        change = changed_getter(index, value)
+    }
+    if not change {
+        change = written_step(index)
+    }
+    if not change {
+        change = assigned_step(index, value)
+    }
+    return change
+}
+
+# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func shrunk_list(index: Integer, value: Compiler.Value): Change? {
+    fallback not read.watched_lists.is_empty
+    if assignments.value_may_shrink(value, list_keys) {
+        var called = assignments.shrink_shown(list_keys)
+        return shrunk_by(index, called)
+    }
+    if read.lets_go_at(index) and assignments.let_go_may_shrink(list_keys) {
+        var dropped = assignments.let_go_shown(list_keys)
+        var called = "{let_go_named(index)} runs {dropped}, which"
+        return shrunk_by(index, called)
+    }
+    if writes.undoes_the_list(read, index) {
+        return renewed_list(index)
+    }
+    var place = 0
+    while place < list_attributes.count {
+        var attribute = list_attributes[place]
+        if may_assign_there(index, value, attribute) {
+            var called = called_there(value)
+            return shrunk_by(index, called)
+        }
+        place = place + 1
+    }
+    return null
+}
+
+func shrunk_by(index: Integer, called: String): Change {
+    var change = Change(index, 'shrunk')
+    change.called = called
+    return change
+}
+
+func renewed_list(index: Integer): Change {
+    if writes.is_through_another_name(read, index) {
+        return shrunk_by(index, "a write through another object")
+    }
+    return shrunk_by(index, "this write")
+}
+
+# ../../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func moved_item(index: Integer, value: Compiler.Value): Change? {
+    var place = 0
+    while place < item_keys.count {
+        var watched = item_keys[place]
+        var called = mover_shown(index, value, watched)
+        if not called.is_empty {
+            var change = Change(index, 'moved')
+            var shown = item_places[place]
+            crash shown.class == String
+            change.changed = shown
+            change.called = called
+            return change
+        }
+        place = place + 1
+    }
+    return null
+}
+
+func mover_shown(index: Integer, value: Compiler.Value, watched: List<String>): String {
+    if assignments.value_may_shrink(value, watched) {
+        return assignments.move_shown(watched)
+    }
+    if read.lets_go_at(index) and assignments.let_go_may_shrink(watched) {
+        var dropped = assignments.let_go_shown(watched)
+        return "{let_go_named(index)} runs {dropped}, which"
+    }
+    return ""
+}
+
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func changed_getter(index: Integer, value: Compiler.Value): Change? {
+    fallback not writes.stores_a_present_item(read, value)
+    var place = 0
+    while place < asked_getters.count {
+        var getter = asked_getters[place]
+        var change = change_of_a_getter(index, value, getter)
+        if change {
+            change.getter_name = getter.name
+            return change
+        }
+        place = place + 1
+    }
+    return null
+}
+
+func change_of_a_getter(index: Integer, value: Compiler.Value, getter: AskedGetter): Change? {
+    fallback not words.is_the_call(value, getter.key)
+    var asked = getter.asked_attributes
+    var written = writes.attribute_a_getter_reads(read, index, asked)
+    if written {
+        return getter_changed_by(index, "this write", written.name)
+    }
+    var moved: Change? = null
+    var place = 0
+    while place < asked.count {
+        var attribute = asked[place]
+        if may_assign_there(index, value, attribute) {
+            var called = called_there(value)
+            if attribute.name != lists.items {
+                return getter_changed_by(index, called, attribute.name)
+            }
+            moved = getter_moved_by(index, called)
+        }
+        place = place + 1
+    }
+    return moved
+}
+
+func getter_changed_by(index: Integer, called: String, changed: String): Change {
+    var change = Change(index, 'getter_changed')
+    change.called = called
+    change.changed = changed
+    return change
+}
+
+# ../../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func getter_moved_by(index: Integer, called: String): Change {
+    var change = Change(index, 'getter_moved')
+    change.called = called
+    return change
+}
+
+func written_step(index: Integer): Change? {
+    fallback writes.undoes(read, index, model)
+    var change = Change(index, 'written_again')
+    if writes.is_through_another_name(read, index) {
+        change.kind = 'written_elsewhere'
+    }
+    change.changed = writes.written_name(read, index)
+    return change
+}
+
+# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func assigned_step(index: Integer, value: Compiler.Value): Change? {
+    var place = 0
+    while place < read_attributes.count {
+        var attribute = read_attributes[place]
+        if may_assign_there(index, value, attribute) {
+            var change = Change(index, 'assigned')
+            change.changed = attribute.name
+            change.called = assigner_shown(value, attribute)
+            return change
+        }
+        place = place + 1
+    }
+    return null
+}
+
+func assigner_shown(value: Compiler.Value, attribute: Model.AttributeModel): String {
+    var called = called_there(value)
+    var writer = assignments.writer_reached(attribute)
+    if is_a_let_go or writer.is_empty or words.is_the_call(value, writer) {
+        return called
+    }
+    var chain = assignments.chain_to_the_writer(attribute)
+    if chain.is_empty {
+        return "{called}, which reaches '{writer}',"
+    }
+    return "{called}, through {chain},"
+}
+
+# ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
+func may_assign_there(index: Integer, value: Compiler.Value, attribute: Model.AttributeModel): Boolean {
+    is_a_let_go = false
+    if assignments.value_may_assign(value, attribute) and assignments.call_reach.may_reach(value, attribute.owner, assignments) {
+        return true
+    }
+    fallback read.lets_go_at(index)
+    is_a_let_go = assignments.let_go_may_assign(attribute)
+    fallback is_a_let_go
+    var attribute_key = assignments.attribute_key_of(attribute)
+    var written_keys = [attribute_key, "?.{attribute.name}"]
+    var shown = assignments.let_go_shown(written_keys)
+    let_go_text = "{let_go_named(index)} runs {shown}, which"
+    return true
+}
+
+# ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
+func let_go_named(index: Integer): String {
+    if read.ends_a_block_at(index) {
+        return "the block's end, letting go of its locals,"
+    }
+    return "the assignment, letting go of what it overwrites,"
+}
+
+func called_there(value: Compiler.Value): String {
+    if is_a_let_go {
+        return let_go_text
+    }
+    return words.shown(value)
+}

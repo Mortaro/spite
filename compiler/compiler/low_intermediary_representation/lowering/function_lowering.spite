@@ -1,5 +1,7 @@
 var shown_paths = Mapping.ShownPaths()
+var root_keys = Mapping.RootKeys()
 var generated_lines = Diagnostics.GeneratedLines()
+var made_functions = Diagnostics.MadeFunctions()
 
 var state = FunctionLoweringState()
 
@@ -29,6 +31,7 @@ func lowered(
     state.lowering_owner = high.function.owner
     state.lowering_name = high.function.name
     state.lowering_key = high.function.key()
+    state.lowered_from = high.function
     state.counts_the_answer = true
     if high.function.answer {
         state.counts_the_answer = not is_a_singleton_type(high.function.answer)
@@ -158,14 +161,24 @@ func shown_line(line: Integer): Integer {
     return generated_lines.line_in(state.generated_declaration, state.generated_path, line, state.stand_in_line)
 }
 
+# ../../../../documentation/failure.md#a-report-names-what-is-written
 func note_the_place(model: Model.FunctionModel, declared_line: Integer) {
+    var call_frames = LowIntermediaryRepresentation.CallFrames()
     var owner_model = state.layout.program.class_named(model.owner)
     var owner_shown = model.owner
+    var written_name = model.written_name()
+    var reported = written_name
     if owner_model {
         owner_shown = owner_model.shown
+        reported = made_functions.reported(model, owner_model.file)
     }
-    var written_name = model.written_name()
-    state.function.place = "{state.path}:{declared_line}\t{owner_shown}\t{written_name}"
+    if reported.is_empty {
+        state.function.place = call_frames.no_place
+        return
+    }
+    state.function.place = "{state.path}:{declared_line}\t{owner_shown}\t{reported}"
+    fallback made_functions.stands_beside_what_is_written(model, reported)
+    state.function.place = call_frames.marked_as_made(state.function.place)
 }
 
 func dispatch_the_resumes(dispatch: Integer, body: Integer) {
@@ -480,6 +493,11 @@ func constant(number: Long): Integer {
 }
 
 func text_label(text: String): Integer {
+    var shown = root_keys.shown(text)
+    return written_text_label(shown)
+}
+
+func written_text_label(text: String): Integer {
     var bytes: Buffer = text
     var label = state.data_label(bytes)
     state.mark_a_constant(label)
@@ -532,8 +550,6 @@ func lower_value(value: Compiler.Value?): Lowered {
         HighIntermediaryRepresentation.Values.Conversion: return conversions.lower_conversion(value)
         HighIntermediaryRepresentation.Values.NumberRoom: return values.lower_number_room(value)
         HighIntermediaryRepresentation.Values.ShapeCall: return conversions.lower_shape_call(value)
-        HighIntermediaryRepresentation.Values.EnumText: return conversions.lower_enum_text(value)
-        HighIntermediaryRepresentation.Values.EnumFromText: return conversions.lower_enum_from_text(value)
         HighIntermediaryRepresentation.Values.Class.Object: return values.lower_class_object(value)
         HighIntermediaryRepresentation.Values.Class.OfValue: return values.lower_class_of_value(value)
         HighIntermediaryRepresentation.Values.Function.Value: return calls.lower_function_value(value)

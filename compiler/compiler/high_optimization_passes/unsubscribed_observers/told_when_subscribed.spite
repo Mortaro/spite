@@ -95,10 +95,11 @@ func note_a_telling(evaluated: HighIntermediaryRepresentation.Statements.Evaluat
 
 # ../../../documentation/optimizations.md#a-change-is-made-only-for-an-observer-someone-subscribed-to
 func told_name(statement: Compiler.Statement): String? {
+    var library_members = Symbols.LibraryMembers()
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback not statement.waited
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
-    fallback statement.value.function.name == "notify" and statement.value.arguments.count == 1
+    fallback statement.value.function.name == library_members.observer_notify and statement.value.arguments.count == 1
     fallback is_a_library_observer(statement.value.function.owner)
     fallback statement.value.receiver and copied(statement.value.receiver)
     var told = statement.value.arguments[0]
@@ -107,9 +108,10 @@ func told_name(statement: Compiler.Statement): String? {
 }
 
 func is_a_library_observer(key: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var owner = program.model.class_named(key)
     fallback owner and owner.shown.starts_with("Observer<") and library.holds(owner.file.path)
-    var count = owner.attribute_named("_count")
+    var count = owner.attribute_named(library_members.observer_count)
     fallback count
     return true
 }
@@ -219,11 +221,12 @@ func guard_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 
 # ../../../documentation/optimizations.md#a-change-is-made-only-for-an-observer-someone-subscribed-to
 func guarded(statement: Compiler.Statement, told: String): Compiler.Statement {
+    var library_members = Symbols.LibraryMembers()
     crash statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     crash statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
     var observer = program.model.class_named(statement.value.function.owner)
     crash observer
-    var count = observer.attribute_named("_count")
+    var count = observer.attribute_named(library_members.observer_count)
     crash count
     var receiver = copied(statement.value.receiver)
     crash receiver
@@ -233,7 +236,34 @@ func guarded(statement: Compiler.Statement, told: String): Compiler.Statement {
     statement.value.arguments = [made_again(told)]
     var telling = HighIntermediaryRepresentation.Statements.Block(statement.line)
     telling.statements.append(statement)
-    return HighIntermediaryRepresentation.Statements.If(subscribed, telling, null, statement.line, "")
+    var guarding = HighIntermediaryRepresentation.Statements.If(subscribed, telling, null, statement.line, "")
+    if is_made_at_first_use(receiver) {
+        return made_first(receiver, guarding, statement.line)
+    }
+    return guarding
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func is_made_at_first_use(receiver: Compiler.Value): Boolean {
+    fallback receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback receiver.object and receiver.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    var first_use = MadeAtFirstUse()
+    first_use.program = program
+    return first_use.is_made_at_first_use(receiver.attribute)
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func made_first(
+    receiver: Compiler.Value,
+    guarding: HighIntermediaryRepresentation.Statements.If,
+    line: Integer,
+): Compiler.Statement {
+    crash receiver.class == HighIntermediaryRepresentation.Values.AttributeRead and receiver.object
+    var first_use = MadeAtFirstUse()
+    var is_made = first_use.presence_of(receiver.object, receiver.attribute)
+    var asking = HighIntermediaryRepresentation.Statements.Block(line)
+    asking.statements.append(guarding)
+    return HighIntermediaryRepresentation.Statements.If(is_made, asking, null, line, "")
 }
 
 func made_again(told: String): Compiler.Value {

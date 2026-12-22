@@ -1,0 +1,66 @@
+var symbols: SymbolTable
+var resolver: NameResolution.Resolver
+
+# ../../../documentation/classes_and_files.md#reopening-a-class
+func ReopenedChecks(starting_symbols: SymbolTable, starting_resolver: NameResolution.Resolver) {
+    symbols = starting_symbols
+    resolver = starting_resolver
+}
+
+# ../../../documentation/classes_and_files.md#reopening-a-class
+func check(of_the_library: Boolean) {
+    check_the_reopened_attributes(of_the_library)
+    var library = Mapping.LibraryFile()
+    var parameters = Validators.Mapping.ReopenedParameters.Validator()
+    var answers = Validators.Mapping.ReopenedAnswer.Validator()
+    var index = 0
+    while index < symbols.replaced_functions.count {
+        var replaced = symbols.replaced_functions[index]
+        var replacing = symbols.replacing_functions[index]
+        var reopened_class = symbols.replacing_function_classes[index]
+        crash replaced and replacing and reopened_class.class == String
+        if library.holds(replaced.path) == of_the_library {
+            var parameters_answer = parameters.check(replaced, replacing, reopened_class, resolver)
+            parameters_answer.tell()
+            var answers_answer = answers.check(replaced, replacing, reopened_class, resolver)
+            answers_answer.tell()
+        }
+        index = index + 1
+    }
+    check_the_added_functions(of_the_library)
+}
+
+func check_the_added_functions(of_the_library: Boolean) {
+    var library = Mapping.LibraryFile()
+    var parameters = Validators.Mapping.ReopenedParameters.Validator()
+    var index = 0
+    while index < symbols.added_functions.count {
+        var added = symbols.added_functions[index]
+        var added_class = symbols.added_function_classes[index]
+        var first_path = symbols.added_function_first_paths[index]
+        crash added and added_class.class == String and first_path.class == String
+        if library.holds(first_path) == of_the_library {
+            var added_answer = parameters.check_an_added(added, added_class, first_path)
+            added_answer.tell()
+        }
+        index = index + 1
+    }
+}
+
+func check_the_reopened_attributes(of_the_library: Boolean) {
+    var library = Mapping.LibraryFile()
+    var types = Validators.Mapping.ReopenedType.Validator()
+    var index = 0
+    while index < symbols.replaced_attributes.count {
+        var replaced = symbols.replaced_attributes[index]
+        var replacing = symbols.replacing_attributes[index]
+        var path = symbols.replacing_paths[index]
+        var reopened_class = symbols.replacing_classes[index]
+        crash replaced and replacing and path.class == String and reopened_class.class == String
+        if library.holds(replaced.path) == of_the_library {
+            var types_answer = types.check(replaced, replacing, path, reopened_class, resolver)
+            types_answer.tell()
+        }
+        index = index + 1
+    }
+}

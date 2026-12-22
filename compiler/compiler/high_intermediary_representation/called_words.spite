@@ -1,0 +1,58 @@
+var made_functions = Diagnostics.MadeFunctions()
+
+var model = Model.ProgramModel()
+
+func shown(value: Compiler.Value): String {
+    switch value {
+        Values.Call: return named_call(value)
+        Values.MakeObject: return "making a '{value.value_type.name}'"
+        Values.Function.ValueCall: return "a call through a function value"
+        Values.ShapeCall: return shape_call_in(value)
+        Values.Conversion: return converted_call_in(value)
+        Values.WholeNumber: return "a call here"
+        Values.DecimalNumber: return "a call here"
+        Values.TextConstant: return "a call here"
+        Values.NullConstant: return "a call here"
+        Values.LocalRead: return "a call here"
+        Values.ThisRead: return "a call here"
+        Values.AttributeRead: return "a call here"
+        Values.MachineOperation: return "a call here"
+        Values.Negation: return "a call here"
+        Values.ForeignCall: return "a call here"
+        Values.Class.Membership: return "a call here"
+        Values.PresenceTest: return "a call here"
+        Values.Function.Value: return "a call here"
+        Values.NumberRoom: return "a call here"
+        Values.Class.Object: return "a call here"
+        Values.Class.OfValue: return "a call here"
+        Values.Function.Fact: return "a call here"
+    }
+}
+
+# ../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+func named_call(call: Values.Call): String {
+    var owner_class = model.class_named(call.function.owner)
+    if owner_class {
+        return made_functions.shown_as_a_call(call.function, owner_class.file)
+    }
+    var name = call.function.written_name()
+    return "'{name}(...)'"
+}
+
+func shape_call_in(call: Values.ShapeCall): String {
+    var asked = call.member.name_as_asked()
+    return "'{asked}(...)' through a type"
+}
+
+func converted_call_in(conversion: Values.Conversion): String {
+    crash conversion.converted
+    return shown(conversion.converted)
+}
+
+func is_the_call(value: Compiler.Value, writer: String): Boolean {
+    if value.class == Values.Call {
+        var key = value.function.key()
+        return key == writer
+    }
+    return false
+}

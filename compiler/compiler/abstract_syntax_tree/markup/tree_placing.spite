@@ -106,6 +106,7 @@ func given_tree_types(): List<AbstractSyntaxTree.Shapes.Types.GenericArgument> {
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
+# ../../../../documentation/style.md#a-saved-file-holds-what-its-author-wrote
 func write_the_tree_type(type_name: String) {
     var declared = node_declaration()
     crash declared
@@ -117,6 +118,7 @@ func write_the_tree_type(type_name: String) {
     var parsed = parser.parse_file()
     var first = parsed.declarations[0]
     crash first and first.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+    declared.written = declared.value
     declared.value = first.value
 }
 
@@ -229,6 +231,7 @@ func get_declares_children(): Boolean {
 }
 
 func names_children(declaration: Compiler.Declaration): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var name = ""
     if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
         name = declaration.name
@@ -236,7 +239,7 @@ func names_children(declaration: Compiler.Declaration): Boolean {
     if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
         name = declaration.name
     }
-    return name == "children" or name == "get_children" or name == "set_children"
+    return name == library_members.written(library_members.tree_node_children) or name == library_members.tree_node_children or name == "set_children"
 }
 
 func gather_in_a_block(

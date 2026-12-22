@@ -617,7 +617,8 @@ func called_on_value_of(
     model: Model.ClassModel,
     declaration_model: Model.ClassModel,
 ): Compiler.Value {
-    var called_on_attribute = declaration_model.attribute_named("_called_on")
+    var library_members = Symbols.LibraryMembers()
+    var called_on_attribute = declaration_model.attribute_named(library_members.declaration_called_on)
     crash called_on_attribute
     var wanted = called_on_attribute.attribute_type.present()
     var signature = wanted.signature_or_empty()
@@ -703,9 +704,10 @@ func call_value_of(
     model: Model.ClassModel,
     function_model: Model.ClassModel,
 ): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
     crash state.stand_in
     var receiver: Compiler.Value = state.stand_in
-    var called_attribute = function_model.attribute_named("_called")
+    var called_attribute = function_model.attribute_named(library_members.function_called)
     crash called_attribute
     var wanted = called_attribute.attribute_type.present()
     var wrapper = declared
@@ -1243,6 +1245,7 @@ func arguments_of_a_declaration(
         if has_facts and feature_flags.has_feature("m") {
             made_given["is_mutated"] = writing.fact("writes", declared, "p:{parameter.name}")
         }
+        writing.need_the_making(argument_type)
         var made = writing.made_by_name(argument_type, made_given)
         var local = writing.kept(made, argument_type)
         writing.appended(listed, local)

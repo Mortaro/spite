@@ -1,0 +1,52 @@
+var done = false
+var refused = List<String>()
+
+var _http = Http.Client()
+var _port = 47941
+
+func visit() {
+    var zeros = Buffer()
+    zeros.append(0)
+    var zero_byte = zeros.read_as_string()
+    crash zero_byte.class == String
+    var next_line = "\r\nx-added: 1"
+    send("a path with a second request", "GET", "/a HTTP/1.1\r\nhost: here\r\n\r\nGET /b", "x-name", "ada")
+    send("a path with a space", "GET", "/a b", "x-name", "ada")
+    send("an empty path", "GET", "", "x-name", "ada")
+    send("a method with a line end", "GET / HTTP/1.1{next_line}\r\n\r\nGET", "/a", "x-name", "ada")
+    send("a header value with a line end", "GET", "/a", "x-name", "ada{next_line}")
+    send("a header value with a bare return", "GET", "/a", "x-name", "ada\rx-added: 1")
+    send("a header value with a bare line feed", "GET", "/a", "x-name", "ada\nx-added: 1")
+    send("a header value with a zero byte", "GET", "/a", "x-name", "ada{zero_byte}")
+    send("a header name with a line end", "GET", "/a", "x-name: ada{next_line}\r\nx-more", "1")
+    send("a header name with a colon", "GET", "/a", "x-name: ada", "1")
+    send("an empty header name", "GET", "/a", "", "1")
+    open("a WebSocket path with a second request", "/a HTTP/1.1\r\nhost: here\r\n\r\nGET /b", "ada")
+    open("a WebSocket header with a line end", "/a", "ada{next_line}")
+    send("a whole request", "GET", "/last", "X-Name_1", "ada lovelace\t(née Byron)")
+    done = true
+}
+
+func send(label: String, method: String, path: String, name: String, value: String) {
+    var request = Http.Request()
+    request.method = method
+    request.path = path
+    request.set_header(name, value)
+    var here: IpAddress = "127.0.0.1"
+    var response = _http.send(here, _port, request)
+    tell(label, not response)
+}
+
+func open(label: String, path: String, value: String) {
+    var request = Http.Request()
+    request.path = path
+    request.set_header("x-name", value)
+    var here: IpAddress = "127.0.0.1"
+    var socket = WebSocket.Client()
+    var opened = socket.connect(here, _port, request)
+    tell(label, not opened)
+}
+
+func tell(label: String, is_refused: Boolean) {
+    refused.append("{label}: refused {is_refused}")
+}

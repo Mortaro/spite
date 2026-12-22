@@ -113,8 +113,6 @@ func gather(
         Values.Class.Object: return false
         Values.Class.OfValue: return false
         Values.Class.Membership: return false
-        Values.EnumFromText: return false
-        Values.EnumText: return false
         Values.Function.Fact: return false
     }
 }
@@ -150,8 +148,9 @@ func gather_a_conversion(
 }
 
 func gather_a_call(call: Values.Call, found: List<String>, found_keys: Dictionary<String, Boolean>): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var key = call.function.key()
-    if call.function.name == "_read_value" and not call.function.has_a_body() {
+    if call.function.name == library_members.list_read_value and not call.function.has_a_body() {
         return gather_a_place("items:{call.function.owner}", found, found_keys)
     }
     fallback bodies.contains(key)
@@ -540,8 +539,6 @@ func visit(value: Compiler.Value?) {
         Values.AttributeRead: visit_an_attribute(value)
         Values.Class.OfValue: visit_only(value.described)
         Values.Class.Membership: visit_only(value.tested)
-        Values.EnumFromText: visit_only(value.text)
-        Values.EnumText: visit_only(value.number)
         Values.ForeignCall: visit_a_foreign_call(value)
         Values.Function.Value: visit_a_taken_function(value)
         Values.Function.ValueCall: visit_a_value_call(value)
@@ -694,12 +691,13 @@ func places_of(arguments: List<Compiler.Value>): List<Integer> {
 }
 
 func visit_a_call(call: Values.Call) {
+    var library_members = Symbols.LibraryMembers()
     visit(call.receiver)
     var key = call.function.key()
     called_keys[key] = true
     var arguments = places_of(call.arguments)
     hand_the_parameters(key, call.arguments)
-    if call.function.name == "_write_value" and not call.function.has_a_body() {
+    if call.function.name == library_members.list_write_value and not call.function.has_a_body() {
         var stored = arguments.last
         var items = place("items:{call.function.owner}")
         if stored.class == Integer {
@@ -710,7 +708,7 @@ func visit_a_call(call: Values.Call) {
     }
     visited = -1
     fallback is_a_function(call.value_type)
-    if call.function.name == "_read_value" and not call.function.has_a_body() {
+    if call.function.name == library_members.list_read_value and not call.function.has_a_body() {
         visited = place("items:{call.function.owner}")
         return
     }

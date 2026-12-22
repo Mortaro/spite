@@ -1,47 +1,39 @@
 # Time
 
-Spite stores time in one form: an `Instant`, an exact point on the universal time line. A time zone never
-changes what is stored. It is a presentation layer that turns an `Instant` into the date and clock time someone
-in that zone would read, and turns such a reading back into an `Instant`. The calendar has its own types
-(`Date`, `Time`, `DateTime`) that cannot be mistaken for an instant, and the two kinds of length
-are separate: a `Duration` is an exact amount of time, and a `Period` is an amount of calendar (years, months,
-days), whose real length depends on where it is applied.
+```gdscript
+var clock = Clock()
+var now = clock.now()                       # an exact moment
+var meeting = now + Duration(90, 'minutes')
+var zones = TimeZones()
+var zone = zones.find("America/New_York")
+crash zone
+console.print(meeting.to_string_in(zone))   # what a clock in New York shows then
+```
 
-All of it is library code, written in Spite, with nothing running behind it: a program that never names a time
-class carries none of it, and one that only measures with `Clock()` carries only that.
-Each value is an ordinary small object, and arithmetic makes a new one for its result, which lives wherever the
-compiler places it ([memory.md](memory.md#memory-belongs-to-the-compiler)).
+An exact moment is an `Instant`. It is the same everywhere. What a clock on the wall shows depends on where the wall is, so that needs a time zone. Spite
+keeps the two apart, and you can't mix them up by accident.
 
-| Class | What it is | Stored as |
+| Class | What it is | Example |
 |---|---|---|
-| `Instant` | a point on the universal time line | a `Duration` since 1970-01-01T00:00:00Z |
-| `Duration` | an exact length of time, to the nanosecond | whole seconds and nanoseconds |
-| `Date` | a calendar date with no zone: `2024-03-10` | year, month, day |
-| `Time` | a clock reading with no date and no zone: `02:30:00` | hour, minute, second, nanosecond |
-| `DateTime` | a date and a clock reading, with no zone | a `Date` and a `Time` |
-| `Period` | an amount of calendar: `P1Y2M3D` | years, months, days |
-| `TimeZone` | the rules that map instants to local readings | an IANA identifier and its rules |
-| `TimeZones()` | the time zone database, a singleton | the operating system's |
-| `Clock()` | `now()` for the wall clock, and elapsed time for measuring | |
-| `Benchmark(work)` | one run of a function, timed | what it answered and a `Duration` |
+| `Instant` | an exact moment | `2024-03-10T07:00:00Z` |
+| `Duration` | an exact length, down to nanoseconds | `PT1H30M` |
+| `Date` | a day in the calendar | `2024-03-10` |
+| `Time` | what a clock shows | `02:30:00` |
+| `DateTime` | both together, with no zone | `2024-03-10T02:30:00` |
+| `Period` | years, months and days | `P1Y2M3D` |
+| `TimeZone` | the rules of one place | `America/New_York` |
+| `TimeZones()` | finds a zone by its name | |
+| `Clock()` | the current time, and a stopwatch | |
+| `Benchmark(work)` | runs a function and says how long it took | |
 
-The zone-less types are spelled `Date`, `Time` and `DateTime`. The `Local` spellings other libraries use,
-`LocalDate`, `LocalTime` and `LocalDateTime`, are unknown types here.
-Their parts are attributes: `year`, `month` and `day` of a `Date`; `hour`, `minute`, `second`, `nanosecond` and
-`second_of_day` of a `Time`; `date` and `time` of a `DateTime`. All three compare with `==`, `<` and `>`.
+Three mistakes can't happen:
 
-What cannot happen, by construction:
+- **Taking a clock's reading for a moment.** Going from one to the other always names the zone.
+- **Taking a day for 24 hours.** On the day the clocks change it isn't. A `Duration` has no days. A `Period` has, and it is added to dates and not to
+  moments.
+- **Overlooking that a clock's reading may happen twice, or never.** When the clocks change, you say which moment you mean.
 
-- **A local reading is never an instant.** `DateTime` has no function that answers an `Instant`, and
-  comparing one with an `Instant` is a type error. The only way across is `local.to_instant_in(zone, ...)`, which
-  names the zone.
-- **A day is never 24 hours by accident.** `Duration` has no days; `Period(1, 'days')` is one calendar day and is
-  added to dates, never to instants. Adding "one day" to an instant is written through a zone, where it means
-  what the zone says it means.
-- **A daylight-saving gap or overlap is never resolved silently by a default you did not choose.** Every
-  `to_instant_in` names the rule for the ambiguous case.
-
-The first of them is the type checker's to enforce, so the mistake never runs:
+The first one is an error while compiling:
 
 ```gdscript title=time_reading_is_not_instant/time_reading_is_not_instant.spite entry error
 var console = Console()
@@ -61,17 +53,14 @@ an Instant cannot be used where a DateTime is needed
 
 ## Instants and durations
 
-`Instant(since_1970)` is the instant a `Duration` after 1970-01-01T00:00:00Z (before it, for a negative one).
-`clock.now()` is the current one. `+` adds a `Duration`, `-` between two instants answers the `Duration` between
-them, and to go back you add a negative `Duration`: `moment + -hour`. An `Instant` prints in UTC, with a `Z`.
+`clock.now()` is the current moment. Add a `Duration` to an `Instant`, or subtract two instants to get the `Duration` between them. To go back, add a
+negative one: `moment + -hour`.
 
-`Duration(amount, unit)` takes `'nanoseconds'`, `'microseconds'`, `'milliseconds'`, `'seconds'`, `'minutes'` or
-`'hours'`, and never days: `Duration(1, 'days')` is the error "'days' is not a value of the enum 'Unit', whose values
-are 'nanoseconds', 'microseconds', 'milliseconds', 'seconds', 'minutes', 'hours'", which is how every enum refuses a
-value it does not have. `total(unit)` is the whole length in one unit, and `part(unit)` is one component of it written as
-hours, minutes, seconds and a fraction; both round toward zero and keep the sign. `fraction(unit)` is the whole
-length in one unit as a `Float`, keeping what `total` drops: 1500 milliseconds is `1.5` seconds, the amount an
-animation or a frame step multiplies by.
+A `Duration(amount, unit)` takes `'nanoseconds'`, `'microseconds'`, `'milliseconds'`, `'seconds'`, `'minutes'` or `'hours'`. To read it:
+
+- `total('seconds')`: the whole length in that unit, as a whole number.
+- `fraction('seconds')`: the same as a `Float`, 1.5 for 1500 milliseconds. An animation wants this one.
+- `part('minutes')`: only that part of hours, minutes and seconds.
 
 ```gdscript title=time_instants/time_instants.spite entry
 var console = Console()
@@ -105,20 +94,16 @@ PT1M30.5S 1 30 -PT0.5S PT3M1S
 true true
 ```
 
-`Clock()` keeps its monotonic reading, `elapsed()`, for measuring a frame or a request: the wall clock can jump
-when the machine's time is corrected, and a monotonic clock cannot. A reading is a `Duration` from an arbitrary
-start, so two readings subtract into the time between them (`var taken = clock.elapsed() - started`), and every
-wait the library takes is a `Duration` too: `program.sleep(duration)`, an `Http.Server`'s `idle_limit`, and the
-quiet time a `FileSystemWatcher` waits for after the last change (100 milliseconds).
-`now()` is the wall clock, and each system reads it its own way (`GetSystemTimeAsFileTime` on Windows,
-`clock_gettime` on Linux and macOS).
+`Instant(since_1970)` makes one from a `Duration` since the start of 1970.
+
+To measure, use `clock.elapsed()` and not `now()`. It only ever goes forward, while the clock of the machine may be corrected at any time. Subtract two
+readings: `var taken = clock.elapsed() - started`.
+
+Everything in the library that waits takes a `Duration`, such as `program.sleep(duration)`.
 
 ## Measuring a piece of work
 
-To time one piece of work, hand it to `Benchmark(work)`: it reads the monotonic clock, runs `work` once, reads the
-clock again, and keeps both what `work` answered, in `answer`, and how long it took, in `duration`, a `Duration`.
-`work` is a function of yours that takes nothing, passed by name, so what is measured is that function and nothing
-around it: the setup before the line and the printing after it are not timed.
+`Benchmark(work)` runs a function once. `answer` is what it returned, `duration` how long it took:
 
 ```gdscript title=time_benchmark/time_benchmark.spite entry
 var console = Console()
@@ -145,34 +130,14 @@ sum 499999500000
 measured: true
 ```
 
-What the work answered is kept, so the work is never left out as unused. Work that answers nothing makes a
-`Benchmark<Nothing>`, and what it computes is whatever it stores, read once the line has run. `Benchmark` is
-library code like the rest: a program that never names it carries none of it, and the work is called once, through
-its function value, between the two readings. To print the time, ask the `Duration` for the unit you want:
-`benchmark.duration.total('microseconds')`. The class takes the type of the answer from the function it is given, so
-`Benchmark(sum_to_a_million)` is a `Benchmark<Long>`, and that is why the measuring is a class and not a call on the
-clock: there is no `clock.benchmark(work)`, since only a class carries a type along with it.
-In a program in which the compiler runs work on another thread, the work is treated as code another thread may
-run, so the objects it counts are counted atomically; to measure exactly what counting costs, read the clock twice
-around the code instead.
+Prepare before and print after, so that only the work itself is measured.
 
 ## Dates and periods
 
-`Date(year, month, day)` is a date in the proleptic Gregorian calendar, the one ISO 8601 uses, for any year
-(year 0 is 1 BC). A date that does not exist (`Date(2023, 2, 29)`) halts the program, since a program that
-builds one from its own numbers has a bug; text from outside is read with `var read: Date? = text` instead, which
-answers `null` ([Text](#text)). `Time(hour, minute, second, nanosecond)` is the same for a clock reading, and
-`DateTime(date, time)` joins the two.
+`Date(2024, 2, 29)` is a day, `Time(9, 30, 0, 0)` a time of day, and `DateTime(date, time)` both. A day that doesn't exist, such as
+`Date(2023, 2, 29)`, stops the program. If it comes from outside, [read it from text](#text) and check for `null`.
 
-A `Period(amount, unit)` counts `'days'`, `'weeks'` (seven days), `'months'` or `'years'`, and has no hours:
-`Period(1, 'hours')` is the same error as an unknown unit, listing those four. `years`, `months` and `days` read what
-it holds, and `is_zero` is true when all three are 0, whichever unit made it. A `Period` adds to a date by months
-first and then by days, and a day of the month that the new month does not
-have becomes its last day: January 31 plus one month is February 29 in a leap year. A `Period` that holds both is
-still added in that order, once: January 30 plus one month and one day is March 1, because the month lands on
-February 29 first, while adding the day first and the month after would end on February 29. A `Period` adds to
-`Date` and `DateTime` only; to an `Instant` it is a type error, since an instant has no calendar to count it in. `period_until` answers the
-years, months and days between two dates the same way, so adding it back lands on the later date.
+A `Period(amount, unit)` counts `'days'`, `'weeks'`, `'months'` or `'years'`:
 
 ```gdscript title=time_calendar/time_calendar.spite entry
 var console = Console()
@@ -206,47 +171,41 @@ P33Y9M24D 12353 true 31
 2024-03-10T09:30:00 2024-04-10T09:30:00
 ```
 
-A `Period` is not compared with `<`: whether one month is longer than 30 days depends on the month. Two periods
-are equal when their years, months and days are. Periods add to each other with `+`, and `-period` turns one
-around, so a date goes back with `day + -month`.
-
-What a `Date` answers: `year`, `month`, `day`, `weekday`, `day_of_year`, `days_in_month`, `days_in_year`,
-`is_leap_year` and `days_since_1970` (a `Long`), and `days_until(other)` and `period_until(other)` between two
-dates. A `Time` that does not exist halts like a date does: `Time(24, 0, 0, 0)` is a bug, and the text `24:00`
-reads as `null`.
+- The months are added first, then the days. January 31 and one month is the last day of February.
+- To go back, add a negative one: `day + -month`.
+- `date.period_until(other)` and `date.days_until(other)` are what lies between two dates.
+- Dates and times compare with `==`, `<` and `>`. Periods only with `==`, since a month may be longer than 30 days or not.
+- A `Date` also has `weekday`, `day_of_year`, `days_in_month`, `days_in_year`, `is_leap_year` and `days_since_1970`.
 
 ## Time zones
 
-`TimeZones()` is the database. `find(identifier)` answers the zone with an IANA identifier such as
-`"America/New_York"`, or `null` when the database has none by that identifier; `utc` is UTC;
-`fixed_offset(offset)` is a zone that is
-always the same distance from UTC; `system()` is the zone the machine is set to, for showing times to the person
-at it, or `null` when the system cannot name or open it. Nothing uses it unless it is asked for by name, so a program never depends on the machine's zone by
-accident.
+`TimeZones()` finds a zone:
 
-A zone is one class, `TimeZone`, and all it answers is its own: `offset_at(instant)`, its distance from UTC at
-that instant as a `Duration`, and `identifier`, the IANA identifier it was found by. A conversion is asked of the
-value being converted, naming the zone:
-
-| Call | Answers |
+| Write | You get |
 |---|---|
-| `instant.to_date_time_in(zone)` | the `DateTime` a clock in the zone reads at that instant |
-| `local.to_instant_in(zone, ambiguity)` | the `Instant` at which the zone's clocks read `local` |
-| `instant.to_string_in(zone)` | the local reading with its offset: `2024-03-10T03:00:00-04:00` |
+| `zones.find("America/New_York")` | the zone with that name, or `null` |
+| `zones.system()` | the zone of the machine, or `null` when it can't be told |
+| `zones.utc` | UTC |
+| `zones.fixed_offset(offset)` | one that is always the same distance from UTC |
 
-A local reading is not always one instant. When clocks spring forward, a reading in the gap never happens; when
-they fall back, a reading in the overlap happens twice. `to_instant_in` takes what to do about it, and there is
-no default:
+Then convert:
 
-| Ambiguity | In an overlap | In a gap |
+| Write | You get |
+|---|---|
+| `instant.to_date_time_in(zone)` | what a clock there shows at that moment |
+| `instant.to_string_in(zone)` | the same as text: `2024-03-10T03:00:00-04:00` |
+| `local.to_instant_in(zone, 'compatible')` | the moment at which a clock there shows `local` |
+| `zone.offset_at(instant)` | how far the zone is from UTC then |
+
+When clocks go forward, some readings never happen. When they go back, some happen twice. The last argument says what you want then:
+
+| | It happens twice | It never happens |
 |---|---|---|
-| `'earlier'` | the first of the two instants | the reading taken with the offset after the gap, which lands before it |
-| `'later'` | the second of the two instants | the reading taken with the offset before the gap, which lands after it |
-| `'compatible'` | the first, like `'earlier'` | the one after, like `'later'` |
+| `'earlier'` | the first of the two | the moment before the gap |
+| `'later'` | the second one | the moment after the gap |
+| `'compatible'` | the first one | the moment after the gap |
 
-`'compatible'` is what RFC 5545 calendars, `java.time` and JavaScript do by default: a meeting at 02:30 on the
-night the clocks skip 02:00-03:00 happens at 03:30, and one at 01:30 on the night 01:00-02:00 happens twice is the
-first 01:30. It is still written at every call.
+`'compatible'` is what most calendars do. A meeting at 02:30 on the night when the clock jumps from 02:00 to 03:00 is at 03:30.
 
 ```gdscript title=time_zones_named/time_zones_named.spite entry
 var console = Console()
@@ -290,8 +249,7 @@ func TimeZonesNamed() {
 no such zone
 ```
 
-"The same time tomorrow" is a question for a zone, because tomorrow may be 23 or 25 hours away: read the local
-date and time, add a `Period`, and turn it back into an instant.
+"The same time tomorrow" may be 23 or 25 hours away. Read the date and time, add a `Period`, and go back to a moment:
 
 ```gdscript title=time_tomorrow/time_tomorrow.spite entry
 var console = Console()
@@ -318,12 +276,7 @@ func TimeTomorrow() {
 
 ### Fixed offsets and UTC
 
-A fixed offset has no rules at all: `zones.fixed_offset(india_offset)`, with `india_offset` a
-`Duration(330, 'minutes')`, is identified as `+05:30` and is five
-and a half hours ahead of UTC at every instant. It is the right zone for text that carries its own offset and
-nothing more, and the wrong one for a place, whose offset changes. It is `TimeZone(identifier, offset)` with the
-offset written as its identifier: the constructor makes only fixed offsets (under a day either way, or the
-program halts), and a zone with rules comes from the database.
+A fixed offset, such as `+05:30`, suits a text that holds one. It isn't right for a place, whose distance to UTC changes over the year:
 
 ```gdscript title=time_offsets/time_offsets.spite entry
 var console = Console()
@@ -349,60 +302,27 @@ func TimeOffsets() {
 
 ### Where zones come from
 
-The rules are the operating system's, so a change in a country's daylight-saving law reaches every Spite program
-with the system's own updates, and a program carries no copy of the database:
+From the operating system, so when a country changes its rules, your program knows it with the next update of the system. On Windows this needs Windows 10
+version 1903 or later. On Linux and macOS the rules are the files in `/usr/share/zoneinfo`.
 
-- **Windows** reads them through `icu.dll`, the ICU library Windows 10 (version 1903 and later) and Windows 11
-  ship and update, which holds the IANA database under its IANA identifiers (`windows/spite/time_zone.spite`, through
-  `Windows.Icu`). Windows' own registry zones are not used: they have Windows names, and less history. ICU
-  refusing a zone is an answer, `null` from `find` or `system()`; an offset for an instant outside the years ICU
-  reckons, about 5.8 million either side of 1970, crashes, since only a program's own arithmetic makes one.
-- **Linux and macOS** read the compiled database in `/usr/share/zoneinfo`, one TZif file per zone (RFC 8536),
-  through `File` and parsed in Spite (`TimeZone`'s TZif reading, in `common/spite/time_zone.spite`); `system()` follows `TZ`, then the
-  `/etc/localtime` link.
-
-What a zone costs when it runs: on Windows, `icu.dll` is loaded only by a program that asks for a named zone or
-`system()`, a zone holds an ICU calendar open until it is dropped, and each offset it answers is one call into
-ICU; on Linux and macOS, `find` reads and parses the zone's file once, and each answer looks through the
-transitions it read. UTC and fixed offsets need neither.
-
-`zones.read_tzif(identifier, data)` reads a TZif file you bring, its bytes as `File.read_as_buffer()` gives them,
-which is the answer for a machine with no database (a
-bare container) or a program that must pin one version of the rules. It is the same reader Linux and macOS use,
-so it runs on Windows too. It reads RFC 8536 versions 1 to 4; a version 1 file has only the 32-bit transitions and no
-footer, so it knows nothing after its last one. A file it cannot make sense of is `null`, and so is one whose footer
-names a daylight zone without saying when it starts and ends (`EST5EDT` alone), which would otherwise be read as standard time all year.
-
-A TZif file has the transitions its zone has had, and a POSIX rule for the years after them
-(`EST5EDT,M3.2.0,M11.1.0`), which is how the reader answers for 2100. A time zone's rules are only
-known up to when they were written, on every system: a future law change is not in them yet.
+On a machine that has none, such as a small container, or if your program should always use the same rules, bring a file along:
+`zones.read_tzif(identifier, data)` reads one.
 
 ## Text
 
-Time text is ISO 8601 as RFC 3339 and RFC 9557 profile it. Writing is every type's text, `String(from:)`; reading is
-each type's conversion from text, as `Integer`'s and `Color`'s are, each answering `null` for text that is not
-exactly that type:
+Times are written and read in the form that ISO 8601 describes. To write one, use it as text. To read one, assign the text to a type that may be null:
 
-| Function | Reads | Refuses |
+| Write | Reads | Is `null` for |
 |---|---|---|
-| `var read: Instant? = text` | `2024-03-10T07:00:00Z`, `2024-03-10T03:00:00-04:00[America/New_York]` | a reading with no offset |
-| `var read: DateTime? = text` | `2024-03-10T02:30:00`, `2024-03-10 02:30` | a reading with an offset |
-| `var read: Date? = text` | `2024-02-29`, `+012345-06-07` | `2023-02-29` |
-| `var read: Time? = text` | `09:30`, `23:59:59.5` | `24:00`, the leap second `23:59:60` |
-| `var read: Duration? = text` | `PT1H30M`, `-PT0.5S` | `P1D`: a day is a `Period` |
-| `var read: Period? = text` | `P1Y2M3D`, `P2W` | `PT1H`: an hour is a `Duration` |
+| `var read: Instant? = text` | `2024-03-10T07:00:00Z`, `2024-03-10T03:00:00-04:00[America/New_York]` | one without an offset |
+| `var read: DateTime? = text` | `2024-03-10T02:30:00`, `2024-03-10 02:30` | one with an offset |
+| `var read: Date? = text` | `2024-02-29` | `2023-02-29`, which doesn't exist |
+| `var read: Time? = text` | `09:30`, `23:59:59.5` | `24:00` |
+| `var read: Duration? = text` | `PT1H30M`, `-PT0.5S` | `P1D`, since a day is a `Period` |
+| `var read: Period? = text` | `P1Y2M3D`, `P2W` | `PT1H`, since an hour is a `Duration` |
 
-The refusals are the point: text that carries an offset is an instant, and reading it as a local reading would
-drop the one fact that makes it exact, while text without one is a local reading and needs a zone to become an
-instant. A bracketed zone after the offset must agree with it: `-04:00[America/New_York]` is read, while
-`-05:00[America/New_York]` on a day New York is four hours behind, a zone the database does not have, and a
-second zone are `null`, since one of the two would be wrong and the text does not say which. After `Z`, which
-says the offset is not known, any zone the database has agrees. A zone may be written critical, `[!America/New_York]`, and is checked the same way. A zone comes first and once:
-`[u-ca=iso8601][America/New_York]` is `null`, and so is a second zone. The one other annotation read is the ISO
-calendar, `[u-ca=iso8601]` or `[!u-ca=iso8601]`; any other, critical or not, is `null` (`[u-ca=hebrew]`, `[x=y]`), since
-Spite has no other calendar. A leap second (`23:59:60`)
-is `null` too: no type holds it, and reading it as `23:59:59` would change the value read. `T` may be written
-`t` or a space, and a fraction may follow `,` as well as `.`.
+A text with an offset is a moment, and one without is what a clock shows. Reading one as the other would lose something, so it is `null`. If a text names
+an offset and a zone that don't fit together, it is `null` as well.
 
 ```gdscript title=time_text_reading/time_text_reading.spite entry
 var console = Console()
@@ -444,62 +364,17 @@ New York was not five hours behind
 
 ## What time does not cover
 
-There are no calendars other than the ISO one, no leap seconds (text with one is `null`, never moved to the second
-before it), no formatting patterns or localized month names, and no zone abbreviations (`EST`).
+There are no other calendars (a text that names one, such as `[u-ca=hebrew]`, is `null`), no leap seconds (`23:59:60` is `null`), no patterns for formatting, no names of months, and no short names of zones such as
+`EST`.
 
 ## Why this design
 
-The goal is the best date support there is, so that Spite never repeats JavaScript's `Date` (a type that is
-an instant and a local reading at once, whose months count from zero and whose replacement took most of a decade,
-with a wrapper library in every project meanwhile), with one stored format and zones only for presentation. Five
-modern designs were compared:
+Many languages began with one type that was a moment and a clock's reading at once, and their programs still have the bugs. So here:
 
-- **JavaScript's `Temporal`** (the replacement for `Date`, in browsers from 2025) gets the split right:
-  `Instant` for exact time, `PlainDate`/`PlainTime`/`PlainDateTime` for readings, zones by IANA name, RFC 9557
-  text, and the `'compatible'`/`'earlier'`/`'later'` choice for gaps and overlaps, which Spite copies (leaving out its `'reject'`).
-  It gets two things wrong for Spite: its `Duration` holds years and months beside hours and nanoseconds, so
-  whether a day is 24 hours depends on a `relativeTo` option; and `ZonedDateTime` makes an instant-plus-zone a
-  thing to store, which is the opposite of zones as presentation. Its surface (non-ISO calendars, year-month
-  and month-day types, rounding options) is several ways to do each thing.
-- **Java's `java.time`** (JSR-310, from Joda-Time) has the separation Spite wants between `Duration` (exact
-  seconds and nanoseconds) and `Period` (years, months, days), immutable values, and zone rules that answer
-  transitions, read from the JDK's own copy of the database; its zone-less types are `LocalDate`, `LocalTime`
-  and `LocalDateTime`. It also has `ZonedDateTime`,
-  `OffsetDateTime` and `OffsetTime` besides, and it resolves a gap or an overlap by a default nobody chose at the
-  call (`atZone`), with `ZoneId.systemDefault()` a line away.
-- **Rust's `jiff`** is Temporal in Rust: `Timestamp`, `civil::Date`/`Time`/`DateTime`, `Zoned`, `Span` and
-  `SignedDuration`, and it reads `/usr/share/zoneinfo` rather than shipping a copy, the approach Spite copies
-  for Linux and macOS. It keeps Temporal's two faults (`Span` mixes calendar and exact units; `Zoned` is a stored
-  type). **`chrono`**, its predecessor, has `NaiveDate`/`NaiveDateTime` and a `LocalResult` that makes an
-  ambiguous reading a value, but carries the zone as a type parameter, added month arithmetic late, and left the
-  database to competing crates, the ecosystem split Spite's design avoids.
-- **.NET's NodaTime** (by Jon Skeet, written because `DateTime` has the same fault as JavaScript's `Date`) is the
-  most principled: `Instant`, NodaTime's `LocalDate`/`LocalTime`/`LocalDateTime`, `Duration` apart from `Period`, a clock
-  that is a service rather than a global, and gap and overlap resolution that is always explicit
-  (`AtStrictly`, `AtLeniently`, a resolver). It ships its own copy of the database, and it too has
-  `ZonedDateTime` and `OffsetDateTime`.
-- **Go's `time`** is small and has the right monotonic-clock idea (a `Time` carries a monotonic reading for
-  measuring), but one `Time` is both an instant and a local reading with a location attached, so `==` compares
-  locations too and `Equal` must be remembered; there is no date-only type; a `Duration` is nanoseconds in 64 bits
-  (292 years); formatting is by a magic reference date. `LoadLocation` reads the system database, with an
-  embeddable copy as a fallback.
-
-**Spite copies NodaTime's model with Temporal's vocabulary.** From NodaTime and `java.time`: an `Instant`, the
-three zone-less types, and a `Duration` that can never hold a day beside a `Period` that can never hold an hour.
-From Temporal: the ambiguity words, the ISO 8601 and RFC 9557 text, and printing an `Instant` in UTC with `Z`.
-From jiff: reading the operating system's database. What all of them have and Spite leaves out is a stored
-zoned type (`ZonedDateTime`, `Zoned`, `OffsetDateTime`): Spite makes a zone presentation, so an instant is stored
-and a zone is applied when it is shown, and the one conversion that needs a zone, local reading to instant,
-names it and names its ambiguity rule every time. The zone-less types are plainly `Date`, `Time` and `DateTime`,
-jiff's words, rather than NodaTime's and `java.time`'s `Local*` or Temporal's `Plain*`: a reader takes
-"local" to mean "has a zone", which is the confusion Temporal's `Plain` avoided, and a type that does carry a zone
-for presentation gets a prefix.
-
-**Why not embed a copy of the database**, as NodaTime, Go's fallback and jiff on Windows do: a copy is out of date
-the day a country changes its law, and every program built with it stays wrong until it is rebuilt, while the
-operating system's copy is updated for every program at once. It would also add a few hundred kilobytes to every
-program that names a zone. The costs are a machine with no database, where `find` answers `null` and
-`read_tzif` takes a file you ship, and Windows before 10 version 1903, which has no `icu.dll`.
+- **Only moments are stored.** A zone is used when you show one, or read one in. There is no type that holds a moment together with its zone.
+- **Exact lengths and calendar lengths are two types.** Whether a day has 24 hours is then never a question.
+- **You choose in the difficult case.** A default would be wrong for somebody, and nobody would notice.
+- **Programs carry no copy of the zones.** It would go out of date, and with it every program that was built with it.
 
 ---
 

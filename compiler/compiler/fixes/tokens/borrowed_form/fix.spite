@@ -47,7 +47,9 @@ func drop_this(
     if opening.kind == 'open_parenthesis' and opening.line == member.line {
         text = "a class calls its own functions by name, not through '{written}.'; wrote '{member.lexeme}()'"
     }
-    tell(path, class_name, member.line, text)
+    var told = made_problem(path, class_name, member.line, text)
+    told.removes(written)
+    found_problems.append(told)
     tokens.remove_at(index)
     tokens.remove_at(index)
 }
@@ -59,12 +61,14 @@ func drop_new(
     index: Integer,
     made: AbstractSyntaxTree.Tokens.Token,
 ) {
-    tell(
+    var told = made_problem(
         path,
         class_name,
         made.line,
         "there is no 'new' in Spite, and a class is made by calling its own name; wrote '{made.lexeme}('",
     )
+    told.removes("new")
+    found_problems.append(told)
     tokens.remove_at(index)
 }
 
@@ -88,8 +92,13 @@ func drop_the_parentheses(
 }
 
 func tell(path: String, class_name: String, line: Integer, text: String) {
+    var problem = made_problem(path, class_name, line, text)
+    found_problems.append(problem)
+}
+
+func made_problem(path: String, class_name: String, line: Integer, text: String): Diagnostics.Problem {
     var problem = Diagnostics.Problem(path, line, text)
     problem.class_name = class_name
     problem.is_fix = true
-    found_problems.append(problem)
+    return problem
 }

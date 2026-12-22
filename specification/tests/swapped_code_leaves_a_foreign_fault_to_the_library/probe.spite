@@ -1,0 +1,41 @@
+var handling = DynamicLibrary()
+var faulting = DynamicLibrary()
+
+func Probe() {
+    var handling_opened = handling.load_file("tests/foreign_fault_the_library_handles/fixture.dll")
+    crash handling_opened
+    handling.declarations["read_or_answer"] = DynamicLibrary.FunctionDeclaration(
+        "read_or_answer",
+        [DynamicLibrary.Argument("address", Long)],
+        Integer,
+    )
+    var faulting_opened = faulting.load_file("tests/native_fault_foreign_hot_reload/fixture.dll")
+    crash faulting_opened
+    faulting.declarations["read_integer_at"] = DynamicLibrary.FunctionDeclaration(
+        "read_integer_at",
+        [DynamicLibrary.Argument("address", Long)],
+        Integer,
+    )
+}
+
+func read(turn: Integer): Integer {
+    if turn == 0 {
+        return 1
+    }
+    if turn == 1 {
+        return handled(0)
+    }
+    return unhandled(0)
+}
+
+func handled(address: Long): Integer {
+    var call = DynamicLibrary.Call(handling.declarations["read_or_answer"])
+    call.arguments["address"] = address
+    return call.call()
+}
+
+func unhandled(address: Long): Integer {
+    var call = DynamicLibrary.Call(faulting.declarations["read_integer_at"])
+    call.arguments["address"] = address
+    return call.call()
+}

@@ -195,7 +195,7 @@ func check(
     tell(answer)
     check_the_comments(walk, class_name, links, symbols)
     var signatures = Signatures.Validator()
-    answer = signatures.check(walk, class_name)
+    answer = signatures.check(walk, class_name, questions)
     tell(answer)
     var only_answers = OnlyAnswersAMember.Validator()
     answer = only_answers.check(walk, class_name, questions)
@@ -206,7 +206,7 @@ func check(
     return walk
 }
 
-# ../../cache/contract.md#the-checked-entry
+# ../../../documentation/cache.md#the-checked-entry
 func check_the_comments(
     walk: AbstractSyntaxTree.Walk,
     class_name: String,
@@ -257,12 +257,14 @@ func check_after_building(
     walk: AbstractSyntaxTree.Walk,
     class_name: String,
     replacing: List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>,
+    symbols: Symbols.SymbolTable,
 ) {
     var call_arguments = CallArgument.Validator()
     var answer = call_arguments.check(walk, class_name)
     answer.tell()
+    var questions = Symbols.FileQuestions(symbols, walk.file.path)
     var range_steps = RangeStep.Validator()
-    answer = range_steps.check(walk, class_name)
+    answer = range_steps.check(walk, class_name, questions)
     answer.tell()
     var unused = UnusedNames.Validator()
     answer = unused.check(walk, class_name, replacing)

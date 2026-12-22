@@ -384,7 +384,8 @@ func lower_a_destroy(slot_key: String) {
 
 # ../../../documentation/optimizations.md#a-singleton-still-held-at-exit-outlives-its-turn
 func let_the_singleton_go(model: Model.ClassModel, object: Integer) {
-    var dropping = model.function_named("drop")
+    var language_names = Model.LanguageNames()
+    var dropping = model.function_named(language_names.drop_name)
     if dropping {
         var drop_key = dropping.key()
         if built.contains(drop_key) {
@@ -843,7 +844,8 @@ func free_the_parts(model: Model.ClassModel, object: Integer) {
 }
 
 func drop_the_object(model: Model.ClassModel, object: Integer) {
-    var dropping = model.function_named("drop")
+    var language_names = Model.LanguageNames()
+    var dropping = model.function_named(language_names.drop_name)
     if dropping {
         if program.collects_cycles and program.cycle_capable.contains(model.key) {
             call_the_drop_unless_collected(dropping, object)
@@ -960,6 +962,12 @@ func release_directly(held: Integer, key: String, site: LowIntermediaryRepresent
     var left = lowering.new_register()
     var known_type = Model.Type('object', key)
     var plain = lowering_counting.counts_plainly(known_type)
+    if plain and program.uses_threads and program.settings.watches_the_counts {
+        var watched = List<Integer>()
+        watched.append(held)
+        var watching = LowIntermediaryRepresentation.Instructions.Call(-1, "_watch_a_plain_count", watched, -1, false)
+        lowering.emit(watching)
+    }
     if program.uses_threads and not plain {
         var decremented = LowIntermediaryRepresentation.Instructions.AtomicAdd(left, held, 8, -1)
         decremented.is_a_count = true
@@ -1086,7 +1094,8 @@ func release_the_items(model: Model.ClassModel, element: Model.Type, object: Int
 }
 
 func storage_of_the_items(model: Model.ClassModel, object: Integer): Integer {
-    var buffer_attribute = model.attribute_named("_buffer")
+    var library_members = Symbols.LibraryMembers()
+    var buffer_attribute = model.attribute_named(library_members.buffer)
     crash buffer_attribute
     var buffer_offset = layout.offset_of(buffer_attribute)
     var buffer = lowering.new_register()
@@ -1104,7 +1113,8 @@ func storage_of_the_items(model: Model.ClassModel, object: Integer): Integer {
 }
 
 func count_of_the_items(model: Model.ClassModel, object: Integer): Integer {
-    var length_attribute = model.attribute_named("_length")
+    var library_members = Symbols.LibraryMembers()
+    var length_attribute = model.attribute_named(library_members.length)
     crash length_attribute
     var length_offset = layout.offset_of(length_attribute)
     var length = lowering.new_register()
@@ -1164,7 +1174,7 @@ func hold_the_last_item(storage: Integer, position: Integer, length: Integer, el
 }
 
 func free_the_storage(object: Integer) {
-    var storage = lowering.storage_of(object)
+    var storage = whole_storage_of(object)
     var zero = lowering.constant(0)
     var missing = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(missing, 'equal', storage, zero, true)
@@ -1191,12 +1201,42 @@ func free_the_storage(object: Integer) {
     lowering.switch_to(after)
 }
 
-# ../../../../documentation/foreign_libraries.md#memory-c-hands-out
-func leave_foreign_memory_alone(object: Integer, after: Integer) {
-    fallback lowering.state.layout.has_slot_named("Buffer._is_foreign")
+# ../../../documentation/optimizations.md#a-development-builds-list-keeps-where-its-front-is
+func whole_storage_of(object: Integer): Integer {
+    var library_members = Symbols.LibraryMembers()
+    var storage = lowering.storage_of(object)
+    if not lowering.state.layout.has_slot_named("Buffer.{library_members.buffer_skipped_bytes}") {
+        return storage
+    }
     var owner = lowering.state.layout.program.class_named("Buffer")
     crash owner
-    var attribute = owner.attribute_named("_is_foreign")
+    var attribute = owner.attribute_named(library_members.buffer_skipped_bytes)
+    crash attribute
+    var offset = lowering.state.layout.offset_of(attribute)
+    var skipped = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(skipped, object, offset, 'bits_32', true, "", false)
+    lowering.emit(loaded)
+    var start = lowering.new_register()
+    var moved_back = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        start,
+        'subtract',
+        storage,
+        skipped,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(moved_back)
+    return start
+}
+
+# ../../../../documentation/foreign_libraries.md#memory-c-hands-out
+func leave_foreign_memory_alone(object: Integer, after: Integer) {
+    var library_members = Symbols.LibraryMembers()
+    fallback lowering.state.layout.has_slot_named("Buffer.{library_members.buffer_is_foreign}")
+    var owner = lowering.state.layout.program.class_named("Buffer")
+    crash owner
+    var attribute = owner.attribute_named(library_members.buffer_is_foreign)
     crash attribute
     var offset = lowering.state.layout.offset_of(attribute)
     var width = lowering.width_of(attribute.attribute_type)

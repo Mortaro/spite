@@ -3,6 +3,7 @@ var encoder = Encoder()
 var fixups = Fixups(state)
 var frames = Frames(state)
 var opcodes = Opcodes()
+var primitives = LowIntermediaryRepresentation.SystemPrimitives()
 
 var _subtract_from_rsp_operand = 236
 var _writer_frame_size = 120
@@ -220,38 +221,14 @@ func gate_the_crash() {
     }
 }
 
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
 func emit_the_writing_tail() {
-    encoder.move_small_immediate(encoder.rcx, -12)
-    fixups.call_import("GetStdHandle")
+    encoder.move_small_immediate(encoder.rcx, primitives.errors_stream)
+    state.system.call_a_primitive("standard_stream")
     encoder.move_register(encoder.rcx, encoder.rax)
-    var tail = [
-        72
-        opcodes.move_into_register_opcode
-        84
-        36
-        48
-        76
-        opcodes.move_into_register_opcode
-        68
-        36
-        56
-        76
-        opcodes.load_address_opcode
-        76
-        36
-        40
-        72
-        _move_immediate_opcode
-        68
-        36
-        32
-        0
-        0
-        0
-        0
-    ]
+    var tail = [72, opcodes.move_into_register_opcode, 84, 36, 48, 76, opcodes.move_into_register_opcode, 68, 36, 56]
     tail.each(fixups.emit_a_byte)
-    fixups.call_import("WriteFile")
+    state.system.call_a_primitive("written")
     var leaving = [
         72
         opcodes.arithmetic_with_small_immediate_opcode

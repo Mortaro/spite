@@ -12,6 +12,9 @@ var fresh_names = List<String>()
 var this_is_fresh = false
 var closed = Closed.Makings()
 var earlier_writes = List<Statements.Assign.Attribute>()
+var first_uses_are_certain = true
+var uncertain_questions = List<String>()
+var branch_depth = 0
 
 func QuietValues(high: HighProgram) {
     model = high.model
@@ -24,11 +27,6 @@ func QuietValues(high: HighProgram) {
 func note_a_function(function: HighFunction) {
     var key = function.function.key()
     bodies[key] = function
-}
-
-# ../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
-func note_the_defaults_left(constructor_key: String, left: HighFunction) {
-    bodies["{constructor_key}$defaults"] = left
 }
 
 func mark_as_not_quiet(key: String) {
@@ -66,8 +64,6 @@ func is_quiet(value: Compiler.Value?, bound: Dictionary<String, Long>): Boolean 
         Values.Function.ValueCall: return false
         Values.NumberRoom: return false
         Values.ShapeCall: return false
-        Values.EnumText: return false
-        Values.EnumFromText: return false
         Values.Class.Object: return false
         Values.Class.OfValue: return false
         Values.Function.Fact: return false
@@ -142,6 +138,9 @@ func is_a_quiet_making(made: Values.MakeObject, bound: Dictionary<String, Long>)
         singletons_used = closed.runs_to_its_end_after(earlier_writes, made)
     }
     fallback singletons_used.class == List<Values.MakeObject>
+    if not singletons_used.is_empty {
+        first_uses_are_certain = false
+    }
     note_first_uses(singletons_used)
     return true
 }
@@ -152,15 +151,16 @@ func reads_this(argument: Compiler.Value): Boolean {
 }
 
 func is_quiet_by_its_parts(made: Values.MakeObject, bound: Dictionary<String, Long>): Boolean {
+    var language_names = Model.LanguageNames()
     var class_key = made.value_type.name
     var made_model = model.class_named(class_key)
     fallback made_model
-    fallback not made_model.is_singleton and not made_model.function_named("drop") and class_key != "ForeignCallback"
+    fallback not made_model.is_singleton and not made_model.function_named(language_names.drop_name) and class_key != "ForeignCallback"
     fallback are_quiet(made.arguments, bound)
     var no_arguments = List<Compiler.Value>()
     var no_bound = Dictionary<String, Long>()
     var defaults_key = closed.defaults_of_a_making(made)
-    fallback is_a_quiet_function(defaults_key, no_arguments, no_bound)
+    fallback defaults_key.is_empty or is_a_quiet_function(defaults_key, no_arguments, no_bound)
     if not made.constructor {
         return true
     }
@@ -208,6 +208,9 @@ func is_a_quiet_function(key: String, arguments: List<Compiler.Value>, outer: Di
     }
     var answered = answers[question]
     if answered.class == List<Values.MakeObject> {
+        if uncertain_questions.contains(question) {
+            first_uses_are_certain = false
+        }
         note_first_uses(answered)
         return true
     }
@@ -217,6 +220,10 @@ func is_a_quiet_function(key: String, arguments: List<Compiler.Value>, outer: Di
     earliest_recursion = place
     var outer_uses = first_uses
     first_uses = List<Values.MakeObject>()
+    var outer_certain = first_uses_are_certain
+    first_uses_are_certain = true
+    var outer_depth = branch_depth
+    branch_depth = 0
     visiting.append(key)
     var outer_fresh = fresh_names
     var outer_this_is_fresh = this_is_fresh
@@ -229,6 +236,9 @@ func is_a_quiet_function(key: String, arguments: List<Compiler.Value>, outer: Di
     visiting.remove_at(last)
     var own_uses = first_uses
     first_uses = outer_uses
+    var own_certain = first_uses_are_certain
+    first_uses_are_certain = outer_certain and own_certain
+    branch_depth = outer_depth
     var reached = earliest_recursion
     earliest_recursion = outer_recursion
     note_a_recursion_to(reached)
@@ -237,6 +247,9 @@ func is_a_quiet_function(key: String, arguments: List<Compiler.Value>, outer: Di
         return false
     }
     answers[question] = own_uses
+    if not own_certain {
+        uncertain_questions.append(question)
+    }
     note_first_uses(own_uses)
     return true
 }
@@ -275,14 +288,28 @@ func notes_a_singleton_made(value: Compiler.Value?): Boolean {
         fallback made_model
         fallback made_model.is_singleton and value.arguments.is_empty
         note_a_first_use(value)
+        if not is_made_for_certain() {
+            first_uses_are_certain = false
+        }
         return true
     }
     return false
 }
 
+# ../../documentation/optimizations.md#a-default-nobody-reads-is-not-made-until-it-is-read
+func is_made_for_certain(): Boolean {
+    fallback branch_depth == 0
+    fallback not visiting.is_empty
+    var running = visiting[visiting.count - 1]
+    crash running
+    return running.ends_with("._attribute_defaults")
+}
+
 # ../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
 func first_uses_of_a_write(written: Statements.Assign.Attribute): List<Values.MakeObject>? {
     first_uses = List<Values.MakeObject>()
+    first_uses_are_certain = true
+    branch_depth = 0
     var bound = Dictionary<String, Long>()
     this_is_fresh = true
     var quiet = is_a_quiet_write(written, bound)
@@ -291,6 +318,13 @@ func first_uses_of_a_write(written: Statements.Assign.Attribute): List<Values.Ma
         return first_uses
     }
     return null
+}
+
+# ../../documentation/optimizations.md#a-receiver-nothing-reads-is-never-made
+func makes_nothing_seen(made: Values.MakeObject): Boolean {
+    first_uses = List<Values.MakeObject>()
+    var bound = Dictionary<String, Long>()
+    return is_quiet(made, bound) and first_uses.is_empty
 }
 
 func constant_of(value: Compiler.Value?, bound: Dictionary<String, Long>): Long? {
@@ -366,6 +400,14 @@ func is_a_quiet_evaluation(evaluated: Statements.Evaluate, bound: Dictionary<Str
 
 # ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
 func is_a_quiet_if(branch: Statements.If, bound: Dictionary<String, Long>): Boolean {
+    branch_depth = branch_depth + 1
+    var quiet = is_a_quiet_if_chain(branch, bound)
+    branch_depth = branch_depth - 1
+    return quiet
+}
+
+# ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func is_a_quiet_if_chain(branch: Statements.If, bound: Dictionary<String, Long>): Boolean {
     var uses_before = List<Integer>()
     var quiet = true
     var link: Statements.If? = branch

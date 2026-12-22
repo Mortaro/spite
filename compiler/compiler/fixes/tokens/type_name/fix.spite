@@ -21,11 +21,15 @@ func rename(path: String, class_name: String, tokens: List<AbstractSyntaxTree.To
     var written = name.lexeme
     var spelled = written.pascal_case
     var place = 0
+    var was = List<String>()
+    var now = List<String>()
     while place < tokens.count {
         var token = tokens[place]
         if token.kind == 'name' and token.lexeme == written {
             var renamed = AbstractSyntaxTree.Tokens.Token('class_name', spelled, spelled, token.line, token.column)
             tokens[place] = renamed
+            was.append(written)
+            now.append(spelled)
         }
         place = place + 1
     }
@@ -36,5 +40,8 @@ func rename(path: String, class_name: String, tokens: List<AbstractSyntaxTree.To
     )
     problem.class_name = class_name
     problem.is_fix = true
+    var was_text = was.join(" ")
+    var now_text = now.join(" ")
+    problem.rewrites(was_text, now_text)
     found_problems.append(problem)
 }

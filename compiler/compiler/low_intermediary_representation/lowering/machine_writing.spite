@@ -8,6 +8,9 @@ var writing = FunctionLowering(no_state)
 var layout: HighIntermediaryRepresentation.Layout = no_layout
 var program: LowIntermediaryRepresentation.LoweredProgram = no_low
 var slots: Dictionary<String, Integer> = no_slots
+var primitives = LowIntermediaryRepresentation.SystemPrimitives()
+
+var _room_for_a_report: Long = 65_536
 
 func MachineWriting(starting_lowering: FunctionLowering) {
     writing = starting_lowering
@@ -46,6 +49,28 @@ func variable(value: Long): Integer {
 func loaded(address: Integer, offset: Integer): Integer {
     var target = writing.new_register()
     var made = LowIntermediaryRepresentation.Instructions.Load(target, address, offset, 'bits_64', true, "", false)
+    writing.emit(made)
+    return target
+}
+
+func loaded_half_word(address: Integer, offset: Integer): Integer {
+    var target = writing.new_register()
+    var made = LowIntermediaryRepresentation.Instructions.Load(target, address, offset, 'bits_32', false, "", false)
+    writing.emit(made)
+    return target
+}
+
+func exchanged_half_word(address: Integer, offset: Integer, expected: Integer, desired: Integer): Integer {
+    var target = writing.new_register()
+    var made = LowIntermediaryRepresentation.Instructions.CompareExchange(
+        target,
+        address,
+        offset,
+        expected,
+        desired,
+        'bits_32',
+        false,
+    )
     writing.emit(made)
     return target
 }
@@ -209,16 +234,56 @@ func waited_for(name: String, arguments: List<Integer>): Integer {
     return target
 }
 
-# ../../../documentation/optimizations.md#the-thread-primitives-are-instructions-of-their-own
-func thread_primitive(primitive: String, arguments: List<Integer>) {
-    var made = LowIntermediaryRepresentation.Instructions.ThreadPrimitive(-1, primitive, arguments)
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func system_primitive(primitive: String, arguments: List<Integer>) {
+    var made = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, primitive, arguments)
     writing.emit(made)
+}
+
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func answered_by_the_system(primitive: String, arguments: List<Integer>): Integer {
+    var target = writing.new_register()
+    var made = LowIntermediaryRepresentation.Instructions.SystemPrimitive(target, primitive, arguments)
+    writing.emit(made)
+    return target
+}
+
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func heap_block(size: Integer): Integer {
+    var asked = one_listed(size)
+    return answered_by_the_system("heap_block", asked)
+}
+
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func zeroed_heap_block(size: Integer): Integer {
+    var asked = one_listed(size)
+    return answered_by_the_system("zeroed_heap_block", asked)
+}
+
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func heap_block_grown(block: Integer, size: Integer): Integer {
+    var asked = two_listed(block, size)
+    return answered_by_the_system("heap_block_grown", asked)
+}
+
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func heap_block_given_back(block: Integer) {
+    var asked = one_listed(block)
+    system_primitive("heap_block_given_back", asked)
 }
 
 func call_imported(name: String, arguments: List<Integer>) {
     var target = writing.new_register()
     var made = LowIntermediaryRepresentation.Instructions.ImportCall(target, name, arguments, "", 0)
     writing.emit(made)
+}
+
+# ../../../../documentation/failure.md#every-thread-keeps-room-for-the-report
+func keep_room_for_a_report() {
+    var asked = room(8)
+    stored_number(asked, 0, _room_for_a_report)
+    var guaranteeing = one_listed(asked)
+    call_imported("SetThreadStackGuarantee", guaranteeing)
 }
 
 func answered(value: Integer) {
@@ -349,24 +414,21 @@ func room(size: Integer): Integer {
 }
 
 func written_to_the_errors(text: String) {
-    var which = constant_of(-12)
+    var which = constant_of(primitives.errors_stream)
     var asked = one_listed(which)
-    var errors = imported("GetStdHandle", asked)
-    var bytes: Buffer = text
+    var errors = answered_by_the_system("standard_stream", asked)
+    var shown = writing.root_keys.shown(text)
+    var bytes: Buffer = shown
     var length = bytes.filled_bytes
-    var label = writing.text_label(text)
+    var label = writing.written_text_label(shown)
     var address = data_at(label)
     var length_register = constant_of(length)
-    var counted = room(8)
-    var nothing = constant_of(0)
     var arguments = three_listed(errors, address, length_register)
-    arguments.append(counted)
-    arguments.append(nothing)
-    call_imported("WriteFile", arguments)
+    system_primitive("written", arguments)
 }
 
 func halted(text: String) {
-    if program.uses_threads or writing.state.makes_work {
+    if program.uses_threads {
         var no_arguments = none_listed()
         called_for_nothing("_crash_gate", no_arguments)
     }

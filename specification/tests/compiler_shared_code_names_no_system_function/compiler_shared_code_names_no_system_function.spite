@@ -1,0 +1,169 @@
+var console = Console()
+
+var root = "../compiler/compiler"
+var broken = 0
+var system_folder = "generators/windows_x64/"
+var system_functions = [
+    "AcquireSRWLockExclusive"
+    "AddVectoredExceptionHandler"
+    "CloseHandle"
+    "CreateEventA"
+    "CreateFileA"
+    "CreateFileMappingA"
+    "CreateThread"
+    "CreateWaitableTimerExW"
+    "ExitProcess"
+    "FreeLibrary"
+    "GetActiveProcessorCount"
+    "GetCommandLineW"
+    "GetCurrentThreadId"
+    "GetFileSize"
+    "GetLastError"
+    "GetModuleFileNameA"
+    "GetModuleHandleA"
+    "GetModuleHandleExA"
+    "GetProcAddress"
+    "GetProcessHeap"
+    "GetStdHandle"
+    "HeapAlloc"
+    "HeapFree"
+    "HeapReAlloc"
+    "LoadLibraryA"
+    "MapViewOfFile"
+    "QueryPerformanceCounter"
+    "QueryPerformanceFrequency"
+    "ReleaseSRWLockExclusive"
+    "RtlCaptureContext"
+    "RtlInstallFunctionTableCallback"
+    "RtlLookupFunctionEntry"
+    "RtlVirtualUnwind"
+    "SetEvent"
+    "SetLastError"
+    "SetThreadStackGuarantee"
+    "SetUnhandledExceptionFilter"
+    "SetWaitableTimer"
+    "Sleep"
+    "SleepConditionVariableSRW"
+    "TerminateProcess"
+    "TlsAlloc"
+    "TlsFree"
+    "TlsGetValue"
+    "TlsSetValue"
+    "VirtualAlloc"
+    "VirtualFree"
+    "WaitForMultipleObjects"
+    "WaitForSingleObject"
+    "WakeAllConditionVariable"
+    "WakeConditionVariable"
+    "WriteFile"
+    "lstrlenA"
+]
+
+# ../../../compiler/documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+var named_on_purpose = [
+    "proofs/calls_that_never_end/call_walk.spite ExitProcess"
+    "proofs/calls_that_never_end/call_walk.spite TerminateProcess"
+]
+var places_waiting_on_issue_969 = [
+    "generators/linux_x64/system_routines.spite AddVectoredExceptionHandler"
+    "generators/linux_x64/system_routines.spite CreateFileA"
+    "generators/linux_x64/system_routines.spite CreateFileMappingA"
+    "generators/linux_x64/system_routines.spite GetCurrentThreadId"
+    "generators/linux_x64/system_routines.spite GetFileSize"
+    "generators/linux_x64/system_routines.spite GetModuleFileNameA"
+    "generators/linux_x64/system_routines.spite GetModuleHandleA"
+    "generators/linux_x64/system_routines.spite GetModuleHandleExA"
+    "generators/linux_x64/system_routines.spite MapViewOfFile"
+    "generators/linux_x64/system_routines.spite RtlCaptureContext"
+    "generators/linux_x64/system_routines.spite RtlInstallFunctionTableCallback"
+    "generators/linux_x64/system_routines.spite RtlLookupFunctionEntry"
+    "generators/linux_x64/system_routines.spite RtlVirtualUnwind"
+    "generators/linux_x64/system_routines.spite SetThreadStackGuarantee"
+    "generators/linux_x64/system_routines.spite lstrlenA"
+    "low_intermediary_representation/lowering/fault_report_writing.spite CreateFileA"
+    "low_intermediary_representation/lowering/fault_report_writing.spite CreateFileMappingA"
+    "low_intermediary_representation/lowering/fault_report_writing.spite GetFileSize"
+    "low_intermediary_representation/lowering/fault_report_writing.spite GetModuleFileNameA"
+    "low_intermediary_representation/lowering/fault_report_writing.spite GetModuleHandleA"
+    "low_intermediary_representation/lowering/fault_report_writing.spite GetModuleHandleExA"
+    "low_intermediary_representation/lowering/fault_report_writing.spite MapViewOfFile"
+    "low_intermediary_representation/lowering/fault_report_writing.spite RtlCaptureContext"
+    "low_intermediary_representation/lowering/fault_report_writing.spite RtlLookupFunctionEntry"
+    "low_intermediary_representation/lowering/fault_report_writing.spite RtlVirtualUnwind"
+    "low_intermediary_representation/lowering/lowering.spite AddVectoredExceptionHandler"
+    "low_intermediary_representation/lowering/lowering.spite GetModuleHandleA"
+    "low_intermediary_representation/lowering/machine_writing.spite SetThreadStackGuarantee"
+    "low_intermediary_representation/lowering/swapped_functions_writing.spite GetModuleHandleA"
+    "low_intermediary_representation/lowering/swapped_functions_writing.spite RtlInstallFunctionTableCallback"
+]
+
+# ../../../compiler/documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func CompilerSharedCodeNamesNoSystemFunction() {
+    var top_path: Path? = root
+    crash top_path
+    var top = Directory(top_path)
+    read_a_folder(top, "")
+    if broken == 0 {
+        console.print("no file of the compiler but the Windows target's names a function of the system")
+    }
+    places_waiting_on_issue_969.each(print_a_moved_place)
+}
+
+func print_a_moved_place(place: String) {
+    console.print("{place}: no longer named there, take it off the places waiting on mortaro/spite#969")
+}
+
+func read_a_folder(folder: Directory, relative: String) {
+    var entries = folder.entries()
+    crash entries.class == List<Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: read_a_subfolder(entry, relative)
+            File: read_a_file(entry, relative)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_subfolder(folder: Directory, relative: String) {
+    var name = folder.folder_name
+    fallback not name.starts_with(".")
+    var path = "{relative}{name}/"
+    fallback path != system_folder
+    read_a_folder(folder, path)
+}
+
+func read_a_file(file: File, relative: String) {
+    var name = file.file_name
+    fallback name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text.class == String
+    judge("{relative}{name}", text)
+}
+
+func judge(path: String, text: String) {
+    var index = 0
+    while index < system_functions.count {
+        var function = system_functions[index]
+        if text.contains("\"{function}\"") {
+            judge_a_place("{path} {function}")
+        }
+        index = index + 1
+    }
+}
+
+func judge_a_place(place: String) {
+    fallback not named_on_purpose.contains(place)
+    var index = 0
+    while index < places_waiting_on_issue_969.count {
+        if places_waiting_on_issue_969[index] == place {
+            places_waiting_on_issue_969.remove_at(index)
+            return
+        }
+        index = index + 1
+    }
+    broken = broken + 1
+    console.print("{place}: a function of the system named outside generators/windows_x64; ask a system primitive")
+}

@@ -8,14 +8,23 @@ func Places(starting_state: EmitterState) {
 
 func note_the_place(start: Integer, place: String) {
     fallback not place.is_empty
+    var shown = shown_alone(place)
     var count = state.place_texts.count
     if count > 0 {
         var last = state.place_texts[count - 1]
         crash last.class == String
-        fallback last != place
+        fallback last != shown
     }
     state.place_starts.append(start)
-    state.place_texts.append(place)
+    state.place_texts.append(shown)
+}
+
+# ../../../../documentation/failure.md#a-report-names-what-is-written
+func shown_alone(place: String): String {
+    if place == state.call_frames.no_place {
+        return "-\t-\t-"
+    }
+    return state.call_frames.without_its_mark(place)
 }
 
 func note_a_call_site(line: Integer, frames: List<String>, inlined_place: String) {

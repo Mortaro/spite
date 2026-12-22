@@ -206,7 +206,7 @@ func keep_a_generated_setter(
     var index = 0
     while index < written_file.declarations.count {
         var attribute = written_file.declarations[index]
-        if attribute.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and names.setter_of(attribute.name) == declaration.name {
+        if attribute.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and names.written_by(declaration.name) == attribute.name {
             made.declarations.append(declaration)
             return
         }
@@ -327,11 +327,12 @@ func path_of(key: String): String {
     var root = symbols.map.roots.first
     if root and symbols.map.makes_a_class(root) {
         if key == root.key_prefix {
-            var entry_name = names.snake_case_of(key)
+            var entry_name = names.snake_case_of(root.simple_name)
             return "{folder}/{entry_name}.spite"
         }
         inside = symbols.map.without_prefix(key, "{root.key_prefix}.")
     }
+    inside = symbols.map.root_keys.shown(inside)
     var segments = inside.split(".")
     var written = List<String>()
     var index = 0

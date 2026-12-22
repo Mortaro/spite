@@ -1,3 +1,5 @@
+var no_namesakes = List<String>()
+var library = AbstractSyntaxTree.LibraryTypes(no_namesakes)
 var declared = Dictionary<String, String>()
 var values = Dictionary<String, Compiler.Expression>()
 var results = Dictionary<String, String>()
@@ -7,10 +9,13 @@ var nullable = List<String>()
 var given_in_blocks = List<String>()
 var block_depth = -1
 var local_types = Dictionary<String, String>()
+var local_values = Dictionary<String, String>()
 var typing_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 
 # ../../../../documentation/markup.md#an-expression-as-a-child
 func learn_the_file(file: AbstractSyntaxTree.Shapes.SourceFile) {
+    library = AbstractSyntaxTree.LibraryTypes(file.namesakes)
+    typing_file.namesakes = file.namesakes
     file.declarations.each(learn_a_declaration)
 }
 
@@ -65,6 +70,7 @@ func learn_the_function(function: AbstractSyntaxTree.Shapes.Declarations.Functio
     taken = List<String>()
     given_in_blocks = List<String>()
     local_types = Dictionary<String, String>()
+    local_values = Dictionary<String, String>()
     function.parameters.each(learn_a_parameter)
     learn_a_block(function.body)
 }
@@ -123,12 +129,43 @@ func learn_a_local_type(local: AbstractSyntaxTree.Shapes.Statements.VariableStat
     if local.declared_type {
         var printer = Printers.Spite.TypePrinter(local.declared_type)
         local_types[local.name] = printer.text()
+        local_values[local.name] = ""
         return
     }
     var typing = GeneratedMembers(typing_file)
     var written = typing.type_of_a_value(local.value)
     fallback not written.is_empty
     local_types[local.name] = written
+    local_values[local.name] = value_that_types(local.value, written)
+}
+
+# ../../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func value_that_types(value: Compiler.Expression?, written: String): String {
+    fallback value
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback not value.arguments.is_empty and not written.contains("<") and not library.is_named(written, "Boolean")
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    return printer.text()
+}
+
+# ../../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
+func is_typed_by_its_value(name: String): Boolean {
+    var value = local_values[name]
+    fallback value.class == String
+    return not value.is_empty
+}
+
+# ../../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
+func check_a_kept_local(name: String, lines: List<String>) {
+    if is_typed_by_its_value(name) {
+        lines.append("crash {name}")
+        return
+    }
+    var written = local_types[name]
+    crash written.class == String
+    if not written.ends_with("?") {
+        lines.append("crash {name}.class == {written}")
+    }
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -151,13 +188,13 @@ func learn_a_case(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase) 
 # ../../../../documentation/markup.md#an-expression-as-a-child
 func is_a_list(expression: Compiler.Expression?): Boolean {
     var head = head_of_value(expression)
-    return head == "List"
+    return library.is_named(head, "List")
 }
 
 # ../../../../documentation/markup.md#children-made-where-the-brace-is
 func is_a_maker(expression: Compiler.Expression?): Boolean {
     var head = head_of_value(expression)
-    return head == "Function" or head == "Spite.Function"
+    return library.is_named(head, "Function")
 }
 
 # ../../../../documentation/markup.md#children-made-where-the-brace-is
@@ -169,7 +206,7 @@ func may_be_null(expression: Compiler.Expression?): Boolean {
 
 func is_a_boolean(expression: Compiler.Expression?): Boolean {
     var head = head_of_value(expression)
-    return head == "Boolean"
+    return library.is_named(head, "Boolean")
 }
 
 func head_of_value(expression: Compiler.Expression?): String {
@@ -177,14 +214,14 @@ func head_of_value(expression: Compiler.Expression?): String {
     switch expression {
         AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return head_of_name(expression.name)
         AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return head_of_literal(expression)
-        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return "String"
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return library.string
         AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return ""
         AbstractSyntaxTree.Shapes.Expressions.CallExpression: return head_of_call(expression)
         AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return ""
         AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return head_of_operation(expression)
         AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return head_of_unary(expression)
-        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return "List"
-        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return "Dictionary"
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return library.list
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return library.dictionary
         AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return ""
     }
 }
@@ -205,12 +242,15 @@ func head_of_name(name: String): String {
 func head_of_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String {
     var kind = literal.kind
     if kind == 'keyword_true' or kind == 'keyword_false' {
-        return "Boolean"
+        return library.boolean
     }
     return ""
 }
 
 func head_of_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    if call.is_a_range_literal {
+        return "Range"
+    }
     var callee = call.callee
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return head_of_callee(callee)
@@ -234,14 +274,14 @@ func head_of_operation(operation: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
     var joins = operator == 'and' or operator == 'or'
     var asks_identity = operator == 'equal_equal_equal' or operator == 'not_equal_equal'
     if compares or orders or joins or asks_identity {
-        return "Boolean"
+        return library.boolean
     }
     return ""
 }
 
 func head_of_unary(operation: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression): String {
     if operation.operator == 'not' {
-        return "Boolean"
+        return library.boolean
     }
     return ""
 }
