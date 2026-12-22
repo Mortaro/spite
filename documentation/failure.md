@@ -80,6 +80,7 @@ There is one rule, and every form below follows it.
 | Written | When it is null |
 |---|---|
 | `if value { } else { }` | runs the `else`; inside the `{ }`, `value` is a `T` |
+| `if not value { } else { }` | runs the block; inside the `else`, `value` is a `T` |
 | `fallback value` | the function answers "nothing" (below); after it, `value` is a `T` for the rest of the block |
 | `if not value { return ... }` | the block runs and leaves; after it, `value` is a `T` for the rest of the block |
 | `crash value` | the program halts; after it, `value` is a `T` |
@@ -248,7 +249,9 @@ a write to the narrowed path itself included, and in a loop no next pass reads i
 still undoes the proof. A call in a condition counts too: `if rack.item and clear(rack)` proves nothing about
 `rack.item` when `clear` may write it, while `if clear(rack) and rack.item` does. So does a call earlier in the
 same statement: `var sum = clear_count(rack) + rack.item.number` reads `rack.item` after the call, and is refused.
-A write or a call in a `then` never reaches its `else`, so the `else` keeps what was proven before the `if`.
+A write or a call in a `then` never reaches its `else`, so the `else` keeps what was proven before the `if`, and it
+starts with the opposite of the condition: past `if not one or not one.animal { } else {`, both `one` and `one.animal`
+are there. The `else` of an `and` starts with nothing new, since either side may be the false one.
 
 Proving it again is a check like any other: `fallback`, `crash` or `if` on the same path after that line tests the value at run time and narrows it again. With nothing that undoes the proof between, the same check is a repeat, and the compiler removes it.
 
