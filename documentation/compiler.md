@@ -528,6 +528,21 @@ reload or REPL line that reaches one builds it then, and refuses it then if it i
 a reflection object a walk or a constant argument hands it (a `Class`, a folder's included, or a declaration) is
 checked in the copies made for what it is handed, never on its own.
 
+### Checking the standard library
+
+A standard library is a folder, not a program: it holds `common` and a folder per system, and no entry file. Run
+`spite --validate-unreached` in it and every function of every class of `common` and of this machine's system is
+checked as if it were called, with that folder as the library, so a mistake in a library function no program calls
+yet is reported now. A plain `spite`, `--build` or a run there says so instead of looking for an entry:
+
+```
+'D:/spite/standard_library' is a standard library, which holds no program: 'spite --validate-unreached' in it checks every function of the library as if it were called
+```
+
+The check is a program of its own made for it, `.spite/standard_library_check/standard_library_check.spite`, an empty
+entry beside the library's other build outputs. A library function, like any, is never rewritten by a fix: what
+would be fixed in a program is an error there.
+
 ## Counting memory: `--debug-memory`
 
 `--debug-memory` builds the program with a table of live allocations and prints `allocations: N frees: N` when it ends.
