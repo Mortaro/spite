@@ -3,6 +3,7 @@ var indent = ""
 var breaks_long_lines = false
 var widest = 120
 var step = "    "
+var replacements = Replacements()
 
 # ../../../../documentation/style.md#what-the-formatter-rewrites
 func add_element(prefix: String, element: AbstractSyntaxTree.Shapes.Markup.Element) {
@@ -54,13 +55,23 @@ func attribute_text(attribute: AbstractSyntaxTree.Shapes.Markup.Attribute): Stri
         return attribute.name
     }
     var shown = expression_text(attribute.value)
-    if attribute.value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
+    var value = written_value(attribute.value)
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
         return "{attribute.name}={shown}"
     }
-    if attribute.value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and attribute.value.kind == 'symbol_literal' {
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and value.kind == 'symbol_literal' {
         return "{attribute.name}={shown}"
     }
     return "{attribute.name}=\{{shown}}"
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func written_value(value: Compiler.Expression): Compiler.Expression {
+    var replacement = replacements.replacement_of(value)
+    if replacement {
+        return replacement
+    }
+    return value
 }
 
 # ../../../../documentation/markup.md#how-it-is-written
