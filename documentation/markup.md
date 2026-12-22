@@ -316,8 +316,9 @@ piece's other locals are. A chain through a followed local is followed link by l
 `actor` for `position`, and to the object `position` holds). A link whose class the compiler cannot read is
 reported as for any other object ([below](#a-read-the-compiler-cannot-follow)), and the piece then also runs again
 whenever an attribute of the component is written, as it did before it was followed. The type of what a local holds is the
-one written on it, or the one the compiler reads from its value: an attribute, an entry of a list, what a function of
-the class or of the object's class answers, or the class it makes.
+one written on it, or the one the compiler reads from its value: an attribute, a computed attribute (what its getter
+answers, `var held = pending_item` through `get_pending_item`), an entry of a list, what a function of the class or of
+the object's class answers, or the class it makes.
 
 ### A live piece only reads
 

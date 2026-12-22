@@ -1049,20 +1049,23 @@ func ReadOnlyError() {
 'fahrenheit' is read-only
 ```
 
-### A function that only reads is a computed attribute
+### A value worked out from the object is a getter
 
-A value worked out from an object's state is read like an attribute, so a function with no parameters that answers a
-value and changes nothing is a getter. The compiler rewrites one written as a function: `func full_name()` becomes
-`func get_full_name()`, and every `full_name()` in the program becomes the read `full_name`, with one `fixed:` line
-for the function. A verb is named for its value: `negate` becomes `get_negated()`, read `negated`, and so do `trim`,
-`truncate`, `round`, `pluralize` and `singularize` (`trimmed`, `truncated`, `rounded`, `plural`, `singular`). Until
-it is renamed, a unary `-` on a class with a `negate()` and no `get_negated()` calls `negate()`.
+A value worked out from an object's state is read like an attribute, so it is written as a getter:
+`func get_full_name(): String`, read `hero.full_name`. Name it for its value, never for a verb: `get_negated`,
+`get_trimmed`, `get_truncated`, `get_rounded`, `get_plural`, `get_singular`, read `negated`, `trimmed`, `truncated`,
+`rounded`, `plural` and `singular`. The standard library is written the same way (`list.count`, `text.length`,
+`vector.normalized`).
+
+A value read with parentheses is a call of nothing, so `hero.full_name()` where the class answers `full_name` as a
+getter or an attribute is rewritten to the read, and an old verb is read by its value's name (`text.trim()` becomes
+`text.trimmed`, and `speed.negated` the operator, `-speed`):
 
 ```gdscript title=computed_attribute_doc/hero.spite
 var first_name = "Ada"
 var last_name = "Lovelace"
 
-func full_name(): String {
+func get_full_name(): String {
     return "{first_name} {last_name}"
 }
 ```
@@ -1079,32 +1082,11 @@ func ComputedAttributeDoc() {
 Ada Lovelace
 ```
 ```diagnostic
-fixed: 'full_name()' only reads and answers a value, so it is the computed attribute 'full_name': renamed it 'get_full_name' and wrote its call as a read
+fixed: 'hero.full_name()' calls what Hero answers as an attribute; wrote 'hero.full_name'
 ```
 
-Changing nothing means it does not wait, writes neither its own object, anything it holds nor a singleton, and calls
-nothing of the system (a file, the clock, a foreign library); what it makes and fills for its answer is its own. A
-function stays a function when:
-
-- it changes anything, its own object included: `make_it_blue()` that sets `color` and answers it is a function;
-- it waits, or reads the clock, a file or anything else of the system;
-- it answers a new object of its own class to change (`copy()`, `deep_copy()`);
-- it is a conversion (`to_*`), or already an accessor (`get_*`, `set_*`);
-- it is passed as a value, wrapped ([metaprogramming.md](metaprogramming.md#function-wrappers)), or named by a
-  `type` as a function;
-- its class has an attribute or a getter of that name, or another class keeps a function or a function attribute
-  of that name;
-- its name is a tag, or a local or a parameter in its file.
-
-A value read with parentheses is a call of nothing, so `hero.full_name()` where the class answers `full_name` as a
-getter or an attribute is rewritten to `hero.full_name` (`fixed: 'hero.full_name()' calls what Hero answers as an
-attribute; wrote 'hero.full_name'`), and an old verb is read by its value's name (`text.trim()` becomes
-`text.trimmed`, and `speed.negated` the operator, `-speed`). Where no fix can be written it is the error `a Hero answers 'full_name' as an attribute, not a
-function: write 'hero.full_name', with no parentheses`.
-
-Only the program's own files are rewritten; the standard library's are written as getters already (`list.count`,
-`text.length`, `vector.normalized`). It runs in a release build (`--release`), with the other proofs that read the
-whole program.
+Where no fix can be written it is the error `a Hero answers 'full_name' as an attribute, not a function: write
+'hero.full_name', with no parentheses`.
 
 ## Use the operator, not its function
 

@@ -10,7 +10,7 @@ parentheses: `names.count`, `names.is_empty`, `names.first`, `text.length`, `tex
 `vector.normalized`, `matrix.inverse`, `prices.keys`. A function is a call: it changes something (`names.append(x)`),
 reads the system or the clock (`file.read_as_string()`, `clock.now()`), answers a new object to change (`copy()`,
 `deep_copy()`), converts (`to_*`), or takes arguments
-([functions_and_operators.md](functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute)).
+([functions_and_operators.md](functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter)).
 
 `common` holds what every operating system shares; `windows`, `linux` and `mac`
 reopen the classes each system does differently, and a program loads the one it is compiled for
@@ -900,8 +900,11 @@ reflection (`Console.Description`), with nothing the compiler writes for it. It 
 `type Shown { class: Class }`, which every value meets, and like any function taking a `type` it is compiled once per
 class it is given ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
 Text is quoted, a value with a text (`String(from:)`, [values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom))
-shows that text, so a number, an enum value, a `List` and a `Dictionary` show as they print, and an absent `T?` is
-`null`. Any other object shows its class name and its public attributes, nesting into the ones that are objects;
+shows that text, so a number, an enum value and a `Dictionary` show as they print, and an absent `T?` is
+`null`. A value with a `count` and a `get_at(index)` (a `List`, or a class of the program with both) shows its items
+one by one, `[Parcel { weight: 3 }, null]`, read through the type `Console.Description.Listed`, then its public
+attributes in braces when it has any (`["salt", "rice"] { label: "pantry" }`). Any other object shows its class name
+and its public attributes, nesting into the ones that are objects;
 private attributes (a name starting with `_`) are the class's own business and stay out. An object already being
 shown further up (the same object, not one `==` calls equal) is written `Name {...}`, so a cycle ends. No class has
 a `to_debug()`: declaring one is an error, and so is calling one.

@@ -263,11 +263,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   after reading it, so a wrapper on any of them runs, reflection lists them and `--final-classes` prints them.
 - A value worked out from the object is a computed attribute: `func get_full_name(): String`, read `hero.full_name`.
   Name it for its value, never a verb (`negated`, `trimmed`, `rounded`), and read the library's the same way:
-  `list.count`, `text.length`, `names.is_empty`, `vector.normalized`. In a release build the compiler renames a
-  parameterless function that only reads (`func full_name()`) to its getter and writes its calls as reads, and
-  `hero.full_name()` on a getter is fixed to `hero.full_name`. A function that writes anything (its own object
-  included), waits, touches the system, answers a fresh `copy()`, converts (`to_*`), or is used as a value stays a
-  function.
+  `list.count`, `text.length`, `names.is_empty`, `vector.normalized`. Write the getter yourself: the compiler does
+  not rename a function into one. `hero.full_name()` on a getter is fixed to `hero.full_name`.
 - Metaprogramming is ordinary code on reflection objects, run while compiling: `Monster.attributes.each(describe)` with
   `describe(attribute: AttributeDeclaration)`. A function with a parameter named by a word of its own name is a
   template over that kind of member: `AttributeDeclaration` (read as `monster.attributes[attribute].value`),
@@ -307,7 +304,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `wrapped` is the wrapped function bound to the call's object (`wrapped.instance`, `wrapped.name`, `wrapped.declaration`),
   `call.arguments["amount"]` reads or replaces an argument, `call.call()` (or `wrapped(arguments)`) runs the next wrapper
   or the body, and not calling on skips the call. A branch `if wrapped.returns == Nothing` that runs `call.call()` and returns
-  serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. A setter the compiler writes is wrapped like a written one (`Seat.functions["set_gold"]`), running on every write but a default. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
+  serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. A setter the compiler writes is wrapped like a written one (`Seat.functions["set_gold"]`), running on every write but a default; a getter that only answers its storage is read in place, so a wrapper on it never runs, and the reflection classes' accessors are never wrapped. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
   nothing more. [metaprogramming.md](https://github.com/Spite-Language/spite_documentation/blob/master/metaprogramming.md#function-wrappers)
 - No exceptions and no error values. Absence is a `T?` the caller must narrow (`if`, `fallback`, `crash`, `switch`).
   `null` only goes where a `T?` is wanted: given to any type without `?` (assigned, passed, appended, answered or
@@ -479,7 +476,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   writing it is an error naming the place (`'Anything' is not a type: say what the parameter 'held' holds, ...`); a
   `type` or union with no members is an error too (only `Nothing` is empty). For "any object" write a `type` of what
   you use: every value has its class, so `type Shown { class: Class }` (what `console.debug` takes) takes any object,
-  numbers too, and a component is a `Component`. `Class.instances` lists the program's classes. The language's own
+  numbers too, and a component is a `Component`. `console.debug` shows a value with a `count` and a `get_at(index)`
+  item by item (`[Parcel { weight: 3 }, null]`), so a collection class of your own shows its items by having both. `Class.instances` lists the program's classes. The language's own
   classes name what they hold too (no type only the compiler fills): `Attribute<Value>.value` is a `Value`, and a
   hole or any text of a value of a `type` needs each class reaching it to have its own `String(from:)` (`'Crate' does not fit type
   'Printable': a value shows as text through String(from: Crate), and there is none; ...`); one holding none shows `null`. `troll.attributes[declaration]` is troll's `Attribute<...>`
