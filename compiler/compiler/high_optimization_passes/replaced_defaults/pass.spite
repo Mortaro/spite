@@ -16,6 +16,7 @@ var following = List<String>()
 var replaced = List<String>()
 var observed = List<String>()
 var escaped = false
+var first_uses = Dictionary<String, List<HighIntermediaryRepresentation.Values.MakeObject>>()
 var unread: UnreadAttributes? = null
 var rebuilt: List<HighIntermediaryRepresentation.HighFunction>? = null
 var trims_each_constructor_alone: Boolean
@@ -312,6 +313,9 @@ func reads_of(statement: Compiler.Statement): List<String> {
 
 func attributes_left_out(body: HighIntermediaryRepresentation.Statements.Block): List<String> {
     var skipped = List<String>()
+    first_uses = Dictionary<String, List<HighIntermediaryRepresentation.Values.MakeObject>>()
+    crash quiet
+    quiet.earlier_writes = List<HighIntermediaryRepresentation.Statements.Assign.Attribute>()
     var index = 0
     while index < body.statements.count() {
         var statement = body.statements[index]
@@ -482,6 +486,8 @@ func is_a_write_left_out(statement: Compiler.Statement, skipped: List<String>): 
 
 func note_a_candidate(skipped: List<String>, statement: Compiler.Statement) {
     if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and is_a_skipped_write(statement) {
+        crash quiet
+        quiet.earlier_writes.append(statement)
         skipped.append(statement.attribute.name)
     }
 }
@@ -491,10 +497,9 @@ func is_a_skipped_write(written: HighIntermediaryRepresentation.Statements.Assig
     fallback not reads_a_local(written.value)
     crash quiet
     var uses = quiet.first_uses_of_a_write(written)
-    if uses {
-        return true
-    }
-    return false
+    fallback uses
+    first_uses[written.attribute.name] = uses
+    return true
 }
 
 # ../../../documentation/optimizations.md#a-default-only-left-out-defaults-read-is-never-made
@@ -535,8 +540,7 @@ func keep_the_first_uses(
     left: HighIntermediaryRepresentation.Statements.Block,
     written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
 ) {
-    crash quiet
-    var uses = quiet.first_uses_of_a_write(written)
+    var uses = first_uses[written.attribute.name]
     crash uses
     var index = 0
     while index < uses.count() {
