@@ -514,7 +514,7 @@ func small_object(class_key: String, size: Integer): Integer {
     lowering.emit(allocated)
     if state.layout.has_a_class_word(class_key) {
         var id_register = lowering.constant(class_id)
-        var stored_id = LowIntermediaryRepresentation.Instructions.Store(object, 0, id_register, 'bits_64', "", false)
+        var stored_id = state.program.class_word_write(object, id_register)
         lowering.emit(stored_id)
     }
     var one = lowering.constant(1)
@@ -578,7 +578,7 @@ func call_the_fillers(
 ) {
     var lowering = FunctionLowering(state)
     var class_id = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(class_id, receiver, 0, 'bits_64', true, "", false)
+    var loaded = state.program.class_word_read(class_id, receiver)
     lowering.emit(loaded)
     var after = lowering.new_block()
     var fillers = state.layout.reached_fillers(call.shape.key)
@@ -746,7 +746,7 @@ func compare_a_held_class(
     var wanted = state.layout.class_id_of(filler_key)
     var wanted_register = lowering.constant(wanted)
     var other_class = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(other_class, other, 0, 'bits_64', true, "", false)
+    var loaded = state.program.class_word_read(other_class, other)
     lowering.emit(loaded)
     var same_class = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(
@@ -857,15 +857,7 @@ func check_an_own_class(
 ) {
     var lowering = FunctionLowering(state)
     var argument_class = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(
-        argument_class,
-        argument,
-        0,
-        'bits_64',
-        true,
-        "",
-        false,
-    )
+    var loaded = state.program.class_word_read(argument_class, argument)
     lowering.emit(loaded)
     var fillers = state.layout.program.fillers_of(call.shape.key)
     var index = 0

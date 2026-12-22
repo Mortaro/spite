@@ -212,23 +212,87 @@ func fresh_text(): Integer {
     }
     is_fresh = true
     var length = added_length()
-    var one = lowering.constant(1)
-    var room = lowering.new_register()
-    var with_an_end = unchecked('add', length, one)
-    copy(room, with_an_end)
-    var least = lowering.constant(lowering.state.layout.inline_room)
-    var small = lowering.new_register()
-    var compared = LowIntermediaryRepresentation.Instructions.Compare(small, 'less', room, least, true)
+    return text_of(length)
+}
+
+# ../../../documentation/optimizations.md#a-text-takes-the-room-its-bytes-need
+func text_of(length: Integer): Integer {
+    var word = lowering.constant(8)
+    var words = lowering.constant(-8)
+    var with_an_end = unchecked('add', length, word)
+    var room = unchecked('bits_and', with_an_end, words)
+    return whole_text(room)
+}
+
+# ../../../documentation/optimizations.md#a-text-takes-the-room-its-bytes-need
+func filled_text(count: Compiler.Value): Integer {
+    var length = lowering.new_register()
+    var asked = room_asked(count)
+    copy(length, asked)
+    var zero = lowering.constant(0)
+    var is_short = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_short, 'less', length, zero, true)
     lowering.emit(compared)
-    var widening = lowering.new_block()
+    var raising = lowering.new_block()
     var sized = lowering.new_block()
-    var test = LowIntermediaryRepresentation.Instructions.Branch(small, widening, sized)
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_short, raising, sized)
     lowering.emit(test)
-    lowering.switch_to(widening)
-    copy(room, least)
+    lowering.switch_to(raising)
+    copy(length, zero)
     lowering.jump_to(sized)
     lowering.switch_to(sized)
-    return whole_text(room)
+    return text_of(length)
+}
+
+func room_asked(count: Compiler.Value): Integer {
+    if count.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        crash count.left and count.right
+        var left = lowering.lower_value(count.left)
+        var right = lowering.lower_value(count.right)
+        return unchecked('subtract', left.value, right.value)
+    }
+    var lowered = lowering.lower_value(count)
+    return lowered.value
+}
+
+# ../../../documentation/optimizations.md#a-text-takes-the-room-its-bytes-need
+func first_fill_of(declare: HighIntermediaryRepresentation.Statements.Declare): Compiler.Value? {
+    var layout = lowering.state.layout
+    fallback layout.plain_text_room >= 0 and layout.holds_texts_whole()
+    var made = declare.value
+    fallback made and made.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback made.value_type.name == "String" and not made.constructor and made.arguments.is_empty
+    fallback not made.skips_the_defaults and made.trimmed_defaults_key.is_empty
+    var statements = lowering.state.block_statements
+    var next = lowering.state.statement_index + 1
+    fallback next < statements.count
+    var filling = statements[next]
+    fallback filling.class == HighIntermediaryRepresentation.Statements.Evaluate
+    var call = filling.value
+    fallback call and call.class == HighIntermediaryRepresentation.Values.Call and call.arguments.count == 3
+    fallback is_the_librarys(call, "String._append_part") or is_the_librarys(call, "String._append_bytes")
+    var receiver = call.receiver
+    fallback receiver and receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback receiver.name == declare.name
+    var count = call.arguments[2]
+    fallback count and is_a_plain_count(count)
+    return count
+}
+
+func is_a_plain_count(count: Compiler.Value): Boolean {
+    if count.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        fallback count.operator == 'subtract' and count.left and count.right
+        return is_a_plain_number(count.left) and is_a_plain_number(count.right)
+    }
+    return is_a_plain_number(count)
+}
+
+func is_a_plain_number(value: Compiler.Value): Boolean {
+    fallback value.value_type.name == "Integer"
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return true
+    }
+    return value.class == HighIntermediaryRepresentation.Values.LocalRead
 }
 
 func empty_text(default_room: Integer): Integer {
@@ -321,7 +385,7 @@ func header(object: Integer, class_key: String) {
     if lowering.state.layout.has_a_class_word(class_key) {
         var class_id = lowering.state.layout.class_id_of(class_key)
         var id_register = lowering.constant(class_id)
-        var stored_id = LowIntermediaryRepresentation.Instructions.Store(object, 0, id_register, 'bits_64', "", false)
+        var stored_id = lowering.state.program.class_word_write(object, id_register)
         lowering.emit(stored_id)
     }
     var one = lowering.constant(1)

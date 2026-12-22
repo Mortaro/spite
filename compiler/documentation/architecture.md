@@ -273,6 +273,10 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    only its constructor sets (`Call.known_regions`), which the specialised calls read to split the class.
 8. `static_singletons`: the singletons that hold nothing and make nothing, each one object in the executable's data
    (`HighProgram.static_singletons`).
+   After it, `late_defaults` takes the large defaults of ordinary classes out of `_attribute_defaults` and turns each
+   read of such an attribute into a call of a made function that makes it once
+   ([optimizations.md](optimizations.md#a-default-nobody-reads-is-not-made-until-it-is-read)). It runs after the bands
+   are cut and before every study of what a call assigns, so those studies see that the first read writes.
 9. `call_assignments`: what each call may assign (`HighProgram.assignments`).
 10. `singleton_locks`: which functions wait or can be resumed, which singletons keep a lock and which loops share
    it (`HighProgram.waits`).

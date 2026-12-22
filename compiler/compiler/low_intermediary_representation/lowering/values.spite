@@ -232,7 +232,7 @@ func store_the_part_inside(object: Integer, attribute: Model.AttributeModel, val
     if state.layout.has_a_class_word(held) {
         var id_number = state.layout.class_id_of(held)
         var class_id = lowering.constant(id_number)
-        var stored_id = LowIntermediaryRepresentation.Instructions.Store(part.value, 0, class_id, 'bits_64', "", false)
+        var stored_id = state.program.class_word_write(part.value, class_id)
         lowering.emit(stored_id)
     }
     var count = lowering.constant(state.layout.immortal_count)
@@ -466,7 +466,7 @@ func make_object_with(class_key: String, defaults_key: String): Integer {
     lowering.emit(allocated)
     if state.layout.has_a_class_word(class_key) {
         var id_register = lowering.constant(class_id)
-        var stored_id = LowIntermediaryRepresentation.Instructions.Store(object, 0, id_register, 'bits_64', "", false)
+        var stored_id = state.program.class_word_write(object, id_register)
         lowering.emit(stored_id)
     }
     var one = lowering.constant(1)
@@ -771,7 +771,7 @@ func lower_class_test(test: HighIntermediaryRepresentation.Values.Class.Membersh
     lowering.emit(branched)
     lowering.switch_to(reading)
     var class_id = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(class_id, tested.value, 0, 'bits_64', true, "", false)
+    var loaded = state.program.class_word_read(class_id, tested.value)
     lowering.emit(loaded)
     if test.member.kind == 'shape' {
         var fillers = state.layout.program.fillers_of(test.member.name)
@@ -1041,15 +1041,7 @@ func lower_class_of_value(made: HighIntermediaryRepresentation.Values.Class.OfVa
     var described = lowering.lower_value(made.described)
     var target = lowering.new_register()
     var class_id = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(
-        class_id,
-        described.value,
-        0,
-        'bits_64',
-        true,
-        "",
-        false,
-    )
+    var loaded = state.program.class_word_read(class_id, described.value)
     lowering.emit(loaded)
     var after = lowering.new_block()
     var index = 0

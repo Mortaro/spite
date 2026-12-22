@@ -1,0 +1,191 @@
+# ../../../documentation/optimizations.md#a-default-nobody-reads-is-not-made-until-it-is-read
+
+var program: HighIntermediaryRepresentation.HighProgram? = null
+var quiet: HighIntermediaryRepresentation.QuietValues? = null
+var makings: Makings? = null
+var written_by_constructors = Dictionary<String, Boolean>()
+var first_reads = Dictionary<String, Model.FunctionModel>()
+var made_functions = List<HighIntermediaryRepresentation.HighFunction>()
+
+var _fewest_objects = 8
+
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.is_optimized()
+    program = high
+    var asked = HighIntermediaryRepresentation.QuietValues(high)
+    asked.for_dropped_defaults = true
+    quiet = asked
+    makings = Makings(high)
+    high.built_functions.each(note_what_a_constructor_writes)
+    high.built_functions.each(move_the_defaults_of)
+    fallback not made_functions.is_empty
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        rewriting.rewrite_block(function.body)
+        index = index + 1
+    }
+    made_functions.each(high.built_functions.append)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var key = key_of(value.attribute)
+        var first_read = first_reads[key]
+        if first_read {
+            var no_arguments = List<Compiler.Value>()
+            return HighIntermediaryRepresentation.Values.Call(first_read, value.object, no_arguments, "", "")
+        }
+    }
+    return value
+}
+
+func note_what_a_constructor_writes(function: HighIntermediaryRepresentation.HighFunction) {
+    fallback function.function.is_a_constructor()
+    var owner = function.function.owner
+    note_the_writes_in(function.body, owner)
+}
+
+func note_the_writes_in(block: HighIntermediaryRepresentation.Statements.Block?, owner: String) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+            note_a_write(statement, owner)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+            note_the_writes_in_an_if(statement, owner)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+            note_the_writes_in(statement.body, owner)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+            note_the_writes_in(statement, owner)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func note_the_writes_in_an_if(branch: HighIntermediaryRepresentation.Statements.If, owner: String) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        note_the_writes_in(current.then_branch, owner)
+        link = current.else_if()
+        if not link {
+            note_the_writes_in(current.else_branch, owner)
+        }
+    }
+}
+
+func note_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute, owner: String) {
+    fallback written.attribute.owner == owner
+    var key = key_of(written.attribute)
+    written_by_constructors[key] = true
+}
+
+func move_the_defaults_of(function: HighIntermediaryRepresentation.HighFunction) {
+    fallback function.function.name == "_attribute_defaults"
+    crash program
+    fallback program.is_an_ordinary_class(function.function.owner)
+    var kept = List<Compiler.Statement>()
+    var starts_here = true
+    var index = 0
+    while index < function.body.statements.count {
+        var statement = function.body.statements[index]
+        if not starts_here or not is_moved(statement) {
+            kept.append(statement)
+        }
+        starts_here = statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+        index = index + 1
+    }
+    function.body.statements = kept
+}
+
+func is_moved(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback is_made_late(statement)
+    build_the_first_read(statement)
+    return true
+}
+
+func is_made_late(written: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
+    fallback written.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback has_an_empty_slot_to_tell(written.attribute)
+    var made = written.value
+    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
+    crash makings and quiet
+    fallback makings.stands_alone(made) and makings.are_at_least(made, _fewest_objects)
+    var first_uses = quiet.first_uses_of_a_write(written)
+    fallback first_uses
+    return first_uses.is_empty
+}
+
+func has_an_empty_slot_to_tell(attribute: Model.AttributeModel): Boolean {
+    var of_type = attribute.attribute_type
+    fallback of_type.kind == 'object' and not of_type.is_nullable and holds_an_object(of_type.name)
+    var key = key_of(attribute)
+    fallback not written_by_constructors.contains(key)
+    crash program
+    fallback not program.attributes_through_shapes.contains(key) and not program.absent_attributes.contains(key)
+    fallback not program.rebuilt_attributes.contains(key) and not program.folded_attributes.contains(key)
+    crash program.layout
+    return not program.layout.is_back(attribute)
+}
+
+func holds_an_object(class_key: String): Boolean {
+    crash program
+    var held = program.model.class_named(class_key)
+    fallback held
+    return held.declared_attributes.any(is_an_object)
+}
+
+func is_an_object(attribute: Model.AttributeModel): Boolean {
+    return attribute.attribute_type.kind == 'object'
+}
+
+func build_the_first_read(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    var attribute = written.attribute
+    var is_synthetic = true
+    var first_read = Model.FunctionModel(
+        "_first_read_of_{attribute.name}",
+        attribute.owner,
+        attribute.attribute_type,
+        null,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
+    crash program and written.object
+    var model = program.model.class_named(attribute.owner)
+    crash model
+    model.declared_functions.append(first_read)
+    var tested = HighIntermediaryRepresentation.Values.AttributeRead(written.object, attribute)
+    tested.value_type = attribute.attribute_type.nullable()
+    var is_made = HighIntermediaryRepresentation.Values.PresenceTest(tested)
+    var nothing_to_do = HighIntermediaryRepresentation.Statements.Block(0)
+    var making = HighIntermediaryRepresentation.Statements.Block(0)
+    var filling = written.copy()
+    filling.keeps_the_first = true
+    making.statements.append(filling)
+    var branch = HighIntermediaryRepresentation.Statements.If(is_made, nothing_to_do, making, 0, "")
+    var read = HighIntermediaryRepresentation.Values.AttributeRead(written.object, attribute)
+    var answered = HighIntermediaryRepresentation.Statements.Return(read, 0)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    body.statements.append(branch)
+    body.statements.append(answered)
+    var function = HighIntermediaryRepresentation.HighFunction(first_read, body)
+    made_functions.append(function)
+    var key = key_of(attribute)
+    first_reads[key] = first_read
+    program.late_attributes.append(key)
+}
+
+func key_of(attribute: Model.AttributeModel): String {
+    return "{attribute.owner}.{attribute.name}"
+}

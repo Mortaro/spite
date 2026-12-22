@@ -259,7 +259,7 @@ func bound_to_a_freed_object(call: HighIntermediaryRepresentation.Values.Call): 
     }
     var function = argument(call, 0)
     var class_id = lowering.new_register()
-    var loaded_id = LowIntermediaryRepresentation.Instructions.Load(class_id, function, 0, 'bits_64', true, "", false)
+    var loaded_id = lowering.state.program.class_word_read(class_id, function)
     lowering.emit(loaded_id)
     var held_id = lowering.state.layout.class_id_of("Spite.FunctionValueHoldingItsOwnerBack")
     var held_id_register = lowering.constant(held_id)
@@ -1060,16 +1060,17 @@ func move_out_of_the_buffer(buffer: Integer, size: Integer, with_an_end: Integer
         false,
     )
     lowering.emit(loaded)
+    var asking = lowering.new_block()
+    var leaving = lowering.new_block()
+    var fits = compared_registers('less_or_equal', size, capacity)
+    var test = LowIntermediaryRepresentation.Instructions.Branch(fits, done, asking)
+    lowering.emit(test)
+    lowering.switch_to(asking)
+    leave_the_room_of_a_text(buffer, leaving)
     var room = lowering.constant(lowering.state.layout.inline_room)
     var fits_the_room = compared_registers('less_or_equal', with_an_end, room)
-    var checking = lowering.new_block()
-    var leaving = lowering.new_block()
-    var room_test = LowIntermediaryRepresentation.Instructions.Branch(fits_the_room, done, checking)
+    var room_test = LowIntermediaryRepresentation.Instructions.Branch(fits_the_room, done, leaving)
     lowering.emit(room_test)
-    lowering.switch_to(checking)
-    var fits = compared_registers('less_or_equal', size, capacity)
-    var test = LowIntermediaryRepresentation.Instructions.Branch(fits, done, leaving)
-    lowering.emit(test)
     lowering.switch_to(leaving)
     var zero = lowering.constant(0)
     var fresh = lowering.new_register()
@@ -1081,6 +1082,30 @@ func move_out_of_the_buffer(buffer: Integer, size: Integer, with_an_end: Integer
     lowering.emit(copied)
     store_the_storage(buffer, fresh)
     lowering.jump_to(done)
+}
+
+# ../../../documentation/optimizations.md#a-text-takes-the-room-its-bytes-need
+func leave_the_room_of_a_text(buffer: Integer, leaving: Integer) {
+    var layout = lowering.state.layout
+    fallback layout.holds_texts_whole()
+    var embedded_offset = layout.embedded_flag_offset()
+    var embedded = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(
+        embedded,
+        buffer,
+        embedded_offset,
+        'bits_8',
+        false,
+        "",
+        false,
+    )
+    lowering.emit(loaded)
+    var one = lowering.constant(1)
+    var is_in_a_text = compared_registers('equal', embedded, one)
+    var apart = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_in_a_text, leaving, apart)
+    lowering.emit(test)
+    lowering.switch_to(apart)
 }
 
 func compared_registers(
