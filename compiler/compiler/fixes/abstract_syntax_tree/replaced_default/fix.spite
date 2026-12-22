@@ -1,4 +1,5 @@
 var rule = Validators.AbstractSyntaxTree.ReplacedDefault.Validator()
+var questions: Symbols.FileQuestions? = null
 
 # ../../../../../documentation/classes_and_files.md#a-default-the-constructor-replaces-is-removed
 func fixed(file: AbstractSyntaxTree.Shapes.SourceFile, class_name: String): List<Diagnostics.Problem> {
@@ -26,6 +27,10 @@ func fix_when_fixable(
     fallback answer.is_fixable
     var written_type = rule.type_of(attribute)
     crash written_type
+    if questions and not attribute.declared_type {
+        var nearest = Symbols.NearestNames(questions)
+        nearest.shorten(written_type, file.namespace)
+    }
     attribute.declared_type = written_type
     attribute.value = null
     var shown = Printers.Spite.TypePrinter(written_type)

@@ -1,3 +1,5 @@
+var replacements = Replacements()
+
 var lines = List<String>()
 var lays_out_a_file = false
 var splits_nested_choices = false
@@ -90,7 +92,11 @@ func print_attribute(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribu
     var prefix = "{head} = "
     var breaking = LineBreaking()
     breaking.breaks_long_lines = lays_out_a_file
-    breaking.add_value(prefix, declaration.value, "")
+    var value = declaration.value
+    if replacements.writes_what_was_written and declaration.written {
+        value = declaration.written
+    }
+    breaking.add_value(prefix, value, "")
     breaking.lines.each(add_a_line)
 }
 

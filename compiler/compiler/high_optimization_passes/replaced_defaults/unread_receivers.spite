@@ -5,9 +5,17 @@ var called_keys = List<String>()
 var reads_no_receiver = Dictionary<String, Boolean>()
 var defaults = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var names_this = false
+var dropping = List<String>()
+var unread = List<HighIntermediaryRepresentation.Values.MakeObject>()
+var is_started = false
+var kept_by_work = List<Boolean>()
+var waits: HighIntermediaryRepresentation.Waits? = null
 
+# ../../../documentation/optimizations.md#a-receiver-nothing-reads-is-never-made
 # ../../../documentation/optimizations.md#a-receiver-nothing-reads-is-made-without-its-defaults
 func UnreadReceivers(high: HighIntermediaryRepresentation.HighProgram) {
+    high.model.classes.values.each(note_a_drop)
+    waits = high.waits
     high.built_functions.each(note_a_function)
     var index = 0
     while index < called_keys.count {
@@ -16,8 +24,17 @@ func UnreadReceivers(high: HighIntermediaryRepresentation.HighProgram) {
             var made = found_makings[index]
             crash made
             note_a_making(made)
+            if kept_by_work[index] == false {
+                unread.append(made)
+            }
         }
         index = index + 1
+    }
+}
+
+func note_a_drop(model: Model.ClassModel) {
+    if model.function_named("drop") {
+        dropping.append(model.key)
     }
 }
 
@@ -39,6 +56,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.Call {
         note_a_call(value)
     }
+    is_started = value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'into_handle'
     return value
 }
 
@@ -47,9 +65,17 @@ func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     fallback not call.receiver.constructor and call.receiver.arguments.is_empty
     fallback not call.receiver.skips_the_defaults and call.receiver.trimmed_defaults_key.is_empty
     fallback call.receiver.foreign_place.is_empty
+    fallback not dropping.contains(call.receiver.value_type.name)
     var key = call.function.key()
     called_keys.append(key)
     found_makings.append(call.receiver)
+    var outlives_the_call = is_started or not call.function.has_a_body() or may_wait(key)
+    kept_by_work.append(outlives_the_call)
+}
+
+func may_wait(key: String): Boolean {
+    fallback waits
+    return waits.is_resumable(key) or waits.blocks(key)
 }
 
 func note_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {

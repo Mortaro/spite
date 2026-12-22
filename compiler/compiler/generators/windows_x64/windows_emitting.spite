@@ -7,6 +7,7 @@ var system_imports = List<List<String>>()
 var system_fixups = List<Generators.X64.Fixup>()
 var fault_unblocking = List<Integer>()
 var imports_share_one_table = false
+var unwinds_by_tables = true
 
 var _flags_none = "31 D2"
 var _flags_zeroed = "BA 08 00 00 00"
@@ -64,6 +65,18 @@ func entry_offset(state: Generators.X64.EmitterState): Integer {
     return found
 }
 
+# ../../../documentation/architecture.md#the-unwind-data-of-swapped-code
+func unwind_tables_of(
+    tables: Generators.X64.UnwindTables,
+    text_address: Integer,
+    table_address: Integer,
+    handler_address: Integer,
+): Buffer {
+    var information = UnwindInformation(tables)
+    return information.written(text_address, table_address, handler_address)
+}
+
+# ../../../documentation/optimizations.md#the-thread-primitives-are-instructions-of-their-own
 # ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
 func call_a_primitive(name: String) {
     var routine_code = Generators.X64.RoutineCode(emitter_state.encoder, emitter_state.data_fixups)

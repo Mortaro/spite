@@ -174,8 +174,9 @@ inside the other, become one `if` joined with `and`, and then a `fallback` on bo
 second != 9`, never less than was there. The written file is read back before it is saved: fixes that would leave
 it fewer tests of one kind (equality, order, other) or fewer functions called than it held, when none of them removes code on purpose (statements
 after a `return`, a repeated case, a default replaced on every path, the value an `if` returned that is what
-`fallback` returns), are not saved, and the compiler stops naming
-them. Then it compiles the fixed file. Fixes that leave every file as it was would bring the same mistakes back on the next
+`fallback` returns), are not saved, and that is an error naming them (`shop.spite: error: its fixes would leave 7
+functions called where it called 8, so they are not written: line 13 ...`); the file stays as it was, and so does
+one whose printed text would read differently, or lose or gain a comment. Otherwise it compiles the fixed file. Fixes that leave every file as it was would bring the same mistakes back on the next
 compile, so they are not made: each is the error `this fix leaves the file as it was, so it is not made again and
 the compile stops: <the fix>`, told once, and the compile stops there instead of starting again. A mistake whose fix needs a choice stays an error. Fixes are written only inside the root's
 namespace, the program's own files: a loaded package's file, a repository pinned to a commit and the standard
@@ -247,7 +248,8 @@ What the compiler fixes for you, and what it leaves as an error:
   `count`, `count.set_this(4)` on a line of its own `count = 4`), and so does
   `person.get_attribute('age')` (`person.age`) and `person.set_attribute('age', 2)` on a line of its own. `creature ==
   Fish` becomes `creature.class == Fish`. A conversion by name where the place already wants that class goes
-  (`var age: Integer? = Integer("42")` becomes `= "42"`). `<...>` on a class that is not generic goes, and so does
+  (`var age: Integer? = Integer("42")` becomes `= "42"`). A conversion written without its class's `?` gets it (`func
+  Meters(from: String): Meters` becomes `: Meters?`). `<...>` on a class that is not generic goes, and so does
   `<...>` after a codegen value (`$held<Integer>`), in a generic class too. An empty
   constructor taking no parameters goes, since a class without one is made from its defaults.
 - **Shapes with one plain form.** Text joined to a value with `+` puts the value inside it (`"hello " + name`
@@ -297,6 +299,13 @@ What the compiler fixes for you, and what it leaves as an error:
   `Framework.Component`, since a folder is its own class ([classes_and_files.md](classes_and_files.md#a-folder-is-a-class)),
   and a path that spells the folder a class is in becomes the plain name
   ([packages.md](packages.md#a-class-of-its-own-folder-is-named-plainly)).
+
+### A saved file holds what its author wrote
+
+A fix changes the lines its `fixed:` line names, and nothing else. What the compiler works out for itself while it
+builds stays with the compiler: `var node = TreeNode(this)` stays as written although the node is a
+`TreeNode<Spite.Tree.Placed>`, and `if next.name { }` stays as written although the check asks for `next` first.
+Messages quote the code of the file too.
 
 ## Names
 
@@ -405,7 +414,9 @@ func UnusedError() {
 An unread local whose value does nothing, a literal, a text with no hole or a name, has one fix, so the compiler
 removes it from the file and says so: `fixed: 'forgotten' was never read, and making it does nothing; removed it`. It
 removes one only ever assigned such values the same way, with every write. One made or written by a call stays an error, since
-removing it would drop the call.
+removing it would drop the call. A local that only code another fix took out read goes with that fix when its whole value was
+worked out while compiling, since nothing of it runs: with `var has_sum = listed.contains("sum")` over
+`var listed = Integer.functions`, a decided `if not has_sum` takes both locals along.
 
 ```gdscript title=written_not_read/written_not_read.spite entry error
 var console = Console()
@@ -420,7 +431,7 @@ func WrittenNotRead() {
 'total' is never read: remove it
 ```
 
-An attribute nothing reads is an error the same way, and goes from the file the same way when its value and everything written to it in its class do nothing. A `load` in the entry class of a folder no class outside it names is removed too. A private `_name` attribute is no
+An attribute nothing reads is an error the same way, and goes from the file the same way when its value and everything written to it in its class do nothing. While a `--hot-reload` program runs, a public one is told and the save still goes in, and nothing is removed until the next start, so you can write an attribute, save, and read it from the next file. A `load` in the entry class of a folder no class outside it names is removed too. A private `_name` attribute is no
 exception, since only its own class can read it. Writing an attribute is not reading it, so one that is only
 assigned is still unused. A read is anything that takes the attribute's value: its name in the class's own
 functions, `thing.world` from another class, `x.attributes[attribute].value` in a template or a walk (which is how the JSON
@@ -518,7 +529,8 @@ func Game() {
 ```
 
 The path is resolved from the folder of the file the comment is in, as `load` resolves its folder, and the compiler
-checks that the file exists and has that heading, so a link cannot rot silently. A heading is found the way GitHub
+checks that the file exists and has that heading, so a link cannot rot silently. A file or page the compiler moves takes its links along
+([classes_and_files.md](classes_and_files.md#what-a-moved-file-names-follows-it)). A heading is found the way GitHub
 makes its anchor: lowercase, punctuation dropped, spaces turned into hyphens (`What's new in "version" 2?` is
 `whats-new-in-version-2`), and a heading repeated in the file takes `-1`, `-2` and so on after the first, so the
 second `## Details` is `#details-1`; a `#` line inside a fenced code block is not a heading. Prose in a comment, `//` and `/* */` are errors, and each one asks
@@ -637,6 +649,9 @@ token.spite:3: error: 'get_name' only answers 'owner.name': remove it, and write
 ```
 
 A `get_` function that reads another object's attribute is refused under any name too, so renaming it does not help.
+The attribute is one that is stored: declared with `var`, or answered by a getter that only returns a private
+attribute, as `List`'s `count` returns its length, so `get_mark_count` answering `lefts.count` is refused. A getter
+that works its answer out is a question of its own, so `get_shouted_name` answering `name.upper_case` stays.
 Four things are not an alias, and stay:
 
 - **The attribute is private with no getter**, so there is no other way in: `Tcp.Client.read_line` over `_connection`.

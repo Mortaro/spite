@@ -50,6 +50,9 @@ var generated_texts = Dictionary<String, String>()
 var typed_texts = Dictionary<String, String>()
 var markup_paths = List<String>()
 var live_prepared = List<String>()
+var live_typed = List<String>()
+var live_half_heard = Dictionary<String, String>()
+var live_followed = Dictionary<String, String>()
 var trees_asked_about = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var tokens_asked_about = Dictionary<String, List<AbstractSyntaxTree.Tokens.Token>>()
 var declared_unions = Dictionary<String, String>()
@@ -106,20 +109,19 @@ func read_one_class(class_file: Mapping.ClassFile) {
     }
     var tree = parsed_once(parsing, class_file, is_generated)
     fallback not gathering.has_failed(reading_check)
-    var first_parsing = parsing
     if may_rewrite(class_file.path, is_generated) {
         var doubled = Fixes.AbstractSyntaxTree.DoubledPath.Fix(this, tree, class_file.simple_name)
         var undoubled = doubled.shortened(parsing.tokens, text)
         if not doubled.found_problems.is_empty {
             parsing = parsing.again(undoubled)
-            tree = file_reading.tree_of(parsing, false)
+            tree = file_reading.tree_of(parsing)
             doubled.found_problems.each(parsing.token_fixes.append)
         }
         var own_namespace = Fixes.AbstractSyntaxTree.OwnNamespace.Fix(this, tree, class_file.simple_name)
         var plain = own_namespace.shortened(parsing.tokens, undoubled)
         if not own_namespace.found_problems.is_empty {
             parsing = parsing.again(plain)
-            tree = file_reading.tree_of(parsing, false)
+            tree = file_reading.tree_of(parsing)
             doubled.found_problems.each(parsing.token_fixes.append)
             own_namespace.found_problems.each(parsing.token_fixes.append)
         }
@@ -137,8 +139,7 @@ func read_one_class(class_file: Mapping.ClassFile) {
     }
     fallback not gathering.has_failed(reading_check)
     var tokens = parsing.tokens
-    var is_read_from_disk = parsing === first_parsing and not is_generated and not typed_texts.contains(class_file.path)
-    tree = file_reading.desugared(parsing, tree, is_read_from_disk, this)
+    tree = file_reading.desugared(parsing, tree, this)
     var desugared_key = file_reading.desugared_key
     if tree.held_markup {
         var forward = class_file.path.replace("\\", "/")
@@ -157,7 +158,7 @@ func read_one_class(class_file: Mapping.ClassFile) {
         note_the_asserts(class_file.path, tokens)
     }
     note_a_wrapping(class_file, text)
-    var members = WrittenMembers()
+    var members = Written.Members()
     members.write_into(tree)
     files[class_file.path] = tree
     trees_asked_about.remove_at(class_file.path)
@@ -192,8 +193,7 @@ func parsed_once(
         parsing.check_the_budget_of(asked)
         return asked
     }
-    var is_on_disk = not is_generated and not typed_texts.contains(class_file.path)
-    return file_reading.tree_of(parsing, is_on_disk)
+    return file_reading.tree_of(parsing)
 }
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -389,7 +389,7 @@ func tree_to_ask_about(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes
     if may_rewrite(class_file.path, is_generated) {
         parsing.fixes_as_class = class_file.simple_name
     }
-    var tree = file_reading.tree_of(parsing, true)
+    var tree = file_reading.tree_of(parsing)
     fallback not gathering.has_failed(reading_check)
     parsing.fix_the_asked(tree)
     trees_asked_about[class_file.path] = tree
@@ -745,6 +745,22 @@ func read_the_standard_library() {
     follow_the_root(folder, true)
 }
 
+# ../../../documentation/compiler.md#checking-the-standard-library
+func read_the_whole_library() {
+    fallback standard_library.is_the_program
+    var library = Mapping.LibraryFile()
+    var every = map.every_class()
+    var index = 0
+    while index < every.count {
+        var class_file = every[index]
+        var is_unread = not files[class_file.path] and not class_file.is_implicit and not is_unchosen(class_file.path)
+        if is_unread and library.holds(class_file.path) {
+            read_every_part(class_file.namespace)
+        }
+        index = index + 1
+    }
+}
+
 # ../../../documentation/programs.md#the-standard-library-needs-no-load
 func loads_the_standard_library(written: String, loading_folder: String, path: String, line: Integer): Boolean {
     fallback not written.contains("@")
@@ -1094,7 +1110,7 @@ func merge_the_class(written_files: List<Mapping.ClassFile>) {
         var merged = AbstractSyntaxTree.Shapes.SourceFile(winner.path, winner.namespace)
         merged.declarations = merged_declarations
         if class_files.count > 1 {
-            var members = WrittenMembers()
+            var members = Written.Members()
             members.write_into(merged)
         }
         index = 0
@@ -1260,7 +1276,7 @@ func keep_the_declaration(declaration: Compiler.Declaration) {
     } else {
         merged_places[name] = merged_declarations.count
         merged_declarations.append(declaration)
-        var written = WrittenMembers()
+        var written = Written.Members()
         if not written.is_a_written_member(declaration) {
             note_an_added_function(declaration)
         }
@@ -1269,7 +1285,7 @@ func keep_the_declaration(declaration: Compiler.Declaration) {
 
 # ../../../documentation/classes_and_files.md#reopening-a-class
 func keep_the_later(place: Integer, replaced: Compiler.Declaration, declaration: Compiler.Declaration) {
-    var written = WrittenMembers()
+    var written = Written.Members()
     var replaces_a_written = written.is_a_written_member(replaced)
     var is_written = written.is_a_written_member(declaration)
     fallback not is_written or replaces_a_written

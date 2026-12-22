@@ -30,7 +30,7 @@ func built_then_branch(
     if tests.count > 1 {
         return block_per_class(statement.then_branch, tests, 0, check)
     }
-    return statements.narrowed_block_of(statement.then_branch, paths, types, check)
+    return statements.narrowed_branch_of(statement.then_branch, paths, types, check)
 }
 
 # ../../../../documentation/control_flow.md#valueclass--class
@@ -102,14 +102,14 @@ func block_per_class(
     var types = state.facts_types
     var is_the_last = index == tests.count - 1
     if is_the_last {
-        return statements.narrowed_block_of(written, paths, types, check)
+        return statements.narrowed_branch_of(written, paths, types, check)
     }
     var condition = operators.condition_of(test)
     var printer = Printers.Spite.ExpressionPrinter(test)
     var written_condition = printer.text()
     state.context.scope.hold_the_narrowings()
     var then_start = state.context.logged_calls.count
-    var first = statements.narrowed_block_of(written, paths, types, check)
+    var first = statements.narrowed_branch_of(written, paths, types, check)
     state.context.scope.start_the_other_branch()
     state.context.enter_the_other_branch(then_start)
     var rest = block_per_class(written, tests, index + 1, check)

@@ -163,8 +163,13 @@ Inside a compiler's tree:
     temporary/<session>-<n>         files being written (a random name per session)
     last_used                       touched once per session; the sweep reads it
 
-The program's own folder keeps only small session state in `.spite/`: a list of `path, size, modified time, digest`
-so an unchanged file is not hashed again, and the last session's start profile (section 3).
+The program's own folder keeps only small session state in `.spite/`: a list of `digest, length, fast hash, path`, and
+the last session's start profile (section 3). A file's digest comes from the bytes just read, on every read: when
+their length and a 64-bit hash over every byte match the kept ones, the kept SHA-256 is taken (about 13 ms for the
+compiler's 11 MB of source in a release build), else it is made anew. A size and a modified time never stand for the
+bytes, since a copy, a restored backup, `git checkout` or an unpacked archive gives other bytes the same size and
+time; a kept list that does not read whole is dropped
+(`tests/a_file_swapped_with_the_same_size_and_time_is_read_again`).
 
 ### Many sessions at once
 
@@ -191,7 +196,7 @@ scope for now.
 
 ### Before the entry runs
 
-1. Map the folders. Find each file's digest (size and modified time first, then hashing only what changed).
+1. Map the folders. Find each file's digest from the bytes read (a fast hash over every byte first, the SHA-256 only for what changed).
 2. For each reached file: take its tree from the cache, or read it.
 3. Resolve names: take each class's interface from the cache, or resolve it.
 4. Build and check the typed body of **every function the release build would build** (every program function, and
@@ -221,8 +226,13 @@ with `--writes-the-start`, its error stream into `<name>.development_start_said`
    refused it. A fix that never settles ends after the same restarts as any compile's
    (`tests/a_start_runs_the_fixed_file`).
 2. It writes the executable with every other function's body left to its first call and the functions and crash
-   maps, writes the port file (it already listens) and writes `<name>.development_start`, so the program starts at
-   once (D4662).
+   maps, and what the run's settings ask a compile to write, as a `--build` writes it (`--high-ir`, `--low-ir`,
+   `--optimization-report`, `--final-classes` with `--desugar`). The run hands the start every setting it was given
+   by one walk over `Environment`'s settings, leaving out only the few the start is told otherwise (`--build`,
+   `--executable-path`, `--reload-at`, `--compile-server`, `--writes-the-start`), so a setting added later reaches
+   it too; the reloads after it leave the outputs out. It writes the port file (it already listens) and writes
+   `<name>.development_start` holding its port, so the program starts at once (D4662;
+   `tests/a_run_writes_what_its_flags_ask`).
 3. The run prints what the server said and runs the executable attached, as before. Meanwhile the server digests
    every lowered function, on every thread (each digest is the function's own), and writes `<name>.reload_host`
    and the kept build, with each source's digest taken from the bytes the build read (`SymbolTable.read_digests`),
@@ -404,7 +414,7 @@ The cases that are genuinely hard:
 - **The compile server** stops holding a whole program in memory. It holds summaries and the session's index
   (function key to entry). It loads bodies from the cache when it needs them. So a rested server and a fresh one
   answer the same, and #855 (a rested server forgot the typed functions) cannot happen.
-- The quick path's checks (`QuickReload.skeleton_of`, `keeps_the_program_facts`, `changed_once_built`) become the
+- The quick path's checks (`ClassSkeletons.skeleton_of`, `QuickReload.keeps_the_program_facts`, `changed_once_built`) become the
   cache's own comparisons: interface digests, recorded answers, typed-body digests. The quick and full paths can
   no longer disagree (#827: a reordered enum changes the interface digest, so it is never quick).
 
@@ -551,7 +561,7 @@ The read also found inconsistencies the plan removes by construction: `split_cla
 | `symbols/symbol_table.spite:106-123`, `:143`, `:188` | fixes and validators of one file get the whole symbol table | the file entry is the parse alone; the file rules ask through `Symbols.FileQuestions`, recorded in the checked entry (D4888); the fixes still get the table |
 | `symbols/desugaring.spite:10-18`, `singleton_attributes.spite:51-55` | desugaring asks whether other classes are singletons and which tags take children | recorded answers in the file's entry |
 | `symbols/desugaring.spite:13` | the mode | gone (E above) |
-| `symbols/live_watches.spite:30` | rewrites declarations after every class is read | a stage after interfaces, from summaries |
+| `symbols/live/watches.spite:30` | rewrites declarations after every class is read | a stage after interfaces, from summaries |
 | `symbols/symbol_table.spite:1032-1082` | reopenings merge several files | the class's interface key lists every reopening file's digest |
 | `symbols/build_condition.spite:117-135` | flags, environment, `.env` | settings the plan reads once and hands to reading |
 | `symbols/files_on_disk.spite:18-27` | `SPITE_MOVE_BEFORE_READING` | moved to command_line |
@@ -634,9 +644,10 @@ two named a crash report's hidden locals from a count the whole program shared, 
 another identity when built a second time. The hidden locals are now numbered by each function from 1
 (architecture.md, "A refusal names what the program wrote"). The four sites were the body's own tree: a `crash`,
 `if` or `fallback` on a path through a `T?` is built with each link tested first (`crash found.statement` as
-`crash found and found.statement`, `operators.spite`: `with_its_links`), and that linked condition was left in the
-tree, so a second build hashed the linked text. The linked condition is marked (`joins_the_links`), and each build
-of such a statement starts from what was written (`written_form`), as the first did (D4892). The same holds for a
+`crash found and found.statement`, `condition_links.spite`: `with_its_links`), and that linked condition was left in the
+tree, so a second build hashed the linked text. A linked condition keeps what was written (`written`), and each build
+of such a statement starts from what was written (`written_form`), as the first did (D4892), and a fix saves it
+(`Fixes.text_to_save`). The same holds for a
 late asker, which a normal build already builds twice. So what a typed-body entry still needs is mostly the
 record of what its body read (its needs and the answers, the second and third groups), not a new order of work.
 

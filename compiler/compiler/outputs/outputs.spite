@@ -62,6 +62,17 @@ func run(
     low: LowIntermediaryRepresentation.LoweredProgram?,
     generator: Generator?,
 ) {
+    write_what_the_settings_ask(high, low)
+    fallback low and generator
+    var writing = command_line.plan.program_writing
+    writing.write(this, high, low, generator)
+}
+
+# ../../documentation/development_builds.md#how-a-start-runs-today-step-4
+func write_what_the_settings_ask(
+    high: HighIntermediaryRepresentation.HighProgram,
+    low: LowIntermediaryRepresentation.LoweredProgram?,
+) {
     if command_line.writes_high_ir {
         write_high_ir(high)
         write_the_generated()
@@ -71,12 +82,10 @@ func run(
         write_the_optimization_report(high, low, report_path)
     }
     write_the_final_classes()
-    fallback low and generator
+    fallback low
     if command_line.writes_low_ir {
         write_low_ir(low)
     }
-    var writing = command_line.plan.program_writing
-    writing.write(this, high, low, generator)
 }
 
 # ../../documentation/development_builds.md#before-the-entry-runs
@@ -95,7 +104,7 @@ func write_the_started_program(
     low: LowIntermediaryRepresentation.LoweredProgram,
     generator: Generator,
 ) {
-    write_the_final_classes()
+    write_what_the_settings_ask(high, low)
     write_the_crash_map(high.crash_sites)
     write_the_executable(generator)
     write_the_class_names(low)
@@ -250,7 +259,10 @@ func write_the_class_names(low: LowIntermediaryRepresentation.LoweredProgram) {
 }
 
 # ../../../documentation/repl.md#how-it-works
-func answer_unchanged() {
+func answer_unchanged(high: HighIntermediaryRepresentation.HighProgram) {
+    var wiring = command_line.plan.session()
+    var session = wiring.told(high)
+    session.each(say)
     console.print("unchanged")
 }
 

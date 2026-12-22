@@ -1,3 +1,5 @@
+var replacements = Printers.Spite.Replacements()
+
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
 var whole_number_names = [
@@ -140,11 +142,17 @@ func check_a_test_used_as_a_value(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ): Validators.Answer {
-    var tree = sites.tree_of(context)
+    var answered = HighIntermediaryRepresentation.Building.AnsweredTest(site)
+    if not answered.part {
+        return mistake_of(context, site)
+    }
+    if replacements.twin_of(answered.part) {
+        return Validators.Answer()
+    }
+    var tree = sites.tree_of_a_value(context, answered.part)
     if tree and sites.is_fixed_already(context, site.line) {
         return Validators.Answer()
     }
-    var answered = HighIntermediaryRepresentation.Building.AnsweredTest(site)
     if tree and answered.can_be_written() {
         var writable = Validators.Answer()
         writable.fix = "write what the test answers"

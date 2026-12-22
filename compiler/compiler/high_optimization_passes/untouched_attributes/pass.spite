@@ -46,6 +46,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     program.packs_layouts = true
     context.program.order.each(shrink_a_class)
     program.shared_members = uses.shared
+    program.attributes_through_shapes = uses.through_shapes
 }
 
 # ../../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
@@ -190,8 +191,6 @@ func is_a_constant(value: Compiler.Value?): Boolean {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return false
         HighIntermediaryRepresentation.Values.NumberRoom: return false
         HighIntermediaryRepresentation.Values.ShapeCall: return false
-        HighIntermediaryRepresentation.Values.EnumText: return false
-        HighIntermediaryRepresentation.Values.EnumFromText: return false
         HighIntermediaryRepresentation.Values.Class.Object: return false
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Function.Fact: return false
@@ -299,8 +298,6 @@ func is_pure_value(value: Compiler.Value?): Boolean {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return false
         HighIntermediaryRepresentation.Values.NumberRoom: return false
         HighIntermediaryRepresentation.Values.ShapeCall: return false
-        HighIntermediaryRepresentation.Values.EnumText: return false
-        HighIntermediaryRepresentation.Values.EnumFromText: return false
         HighIntermediaryRepresentation.Values.Class.Object: return false
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Function.Fact: return false
@@ -308,6 +305,7 @@ func is_pure_value(value: Compiler.Value?): Boolean {
 }
 
 func the_program_drops(): Boolean {
+    var language_names = Model.LanguageNames()
     if drops_known {
         return program_drops
     }
@@ -316,7 +314,7 @@ func the_program_drops(): Boolean {
     while index < program.built_functions.count {
         var function = program.built_functions[index]
         var declared = function.function
-        if declared.name == "drop" and is_the_programs(declared.owner) {
+        if declared.name == language_names.drop_name and is_the_programs(declared.owner) {
             program_drops = true
         }
         index = index + 1
@@ -343,12 +341,13 @@ func holds_a_quiet_singleton(span: List<Compiler.Statement>): Boolean {
 }
 
 func is_a_quiet_singleton(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
+    var language_names = Model.LanguageNames()
     fallback made.arguments.is_empty and made.value_type.kind == 'object'
     fallback not the_program_drops()
     var model = context.program.class_named(made.value_type.name)
     fallback model
     fallback model.is_singleton
-    fallback not model.function_named("drop")
+    fallback not model.function_named(language_names.drop_name)
     fallback not quiet_on_the_way.contains(model.key)
     var outer_locals = span_locals
     quiet_on_the_way.append(model.key)

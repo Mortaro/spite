@@ -17,7 +17,9 @@ A pass or proof never tests the mode itself.
   asked: the session calls the entry's functions without compiling, which builds every one of them, D4703), `translates_alone` (a lowered build that swaps code) and `starts_a_development_program` (the
   judges run after the start). `proofs()`, `high_passes()` and `low_passes()` answer the plan's lists; `class_layout()`, `call_shape()`, `value_allocation()`, `block_keeping(low)`, `session()`, `program_writing()`, `program_reading()`, `lowering_additions()` and `reloading()` the implementations the layout and the generators are given (below); `windows_generator(low)` is the Windows generator made with them and `crash_rescuing()`; `linux_generator(low)` the Linux one, with `linux_crash_rescuing()` and whether it carries every system routine.
 - `proof_list.spite`: the proofs `Proofs` runs, in order. An inspectable build leaves out `setup_lists`; a
-  reload, and a build `--repl` or `--repl-port` asks for, leave out `every_attribute_is_read` (D5300, D5301).
+  build `--repl` or `--repl-port` asks for leaves out `every_attribute_is_read` (D5301); a reload's compile judges it in
+  a session (`in_a_session`: nothing removed, a public attribute told without stopping, D5287). `proofs_after_a_swap()`
+  leaves it out: the checks after a swap judge the read sets the compile server keeps instead.
 - `high_pass_list.spite`: the high passes and the proofs registered among them, in order
   ([architecture.md](../../documentation/architecture.md#the-high-passes-in-order)). An inspectable build leaves out the passes
   that need the whole program and runs `unsubscribed_observers`' `HeldOwners` and `ToldWhenSubscribed` and `constant_texts`' `MadeEachTime`
@@ -36,9 +38,10 @@ A pass or proof never tests the mode itself.
 | `folds_the_steps` | `high_optimization_passes/folded_lookups` | does not swap code |
 | `shrinks_every_class` | `high_optimization_passes/untouched_attributes` | not inspectable |
 | `trims_each_constructor_alone`, `reads_every_attribute` | `high_optimization_passes/replaced_defaults` | translates alone; inspectable |
-| `lowering_settings()`: `shares_the_empty_room`, `follows_parameters`, `passes_foreign_faults` | `low_intermediary_representation/lowering` | does not swap code |
-| `lowering_settings()`: `marks_every_suspect`, `frees_every_cycle_at_the_end`, `names_its_state` | `low_intermediary_representation/lowering`, `lowered_program` | swaps code ([architecture.md](../../documentation/architecture.md#the-lowering-is-given-its-settings)) |
+| `lowering_settings()`: `shares_the_empty_room`, `follows_parameters` | `low_intermediary_representation/lowering` | does not swap code |
+| `lowering_settings()`: `marks_every_suspect`, `frees_every_cycle_at_the_end`, `names_its_state`, `runs_swapped_code` | `low_intermediary_representation/lowering`, `lowered_program` | swaps code ([architecture.md](../../documentation/architecture.md#the-lowering-is-given-its-settings)) |
 | `lowering_settings()`: `checks_the_memory` | `low_intermediary_representation/lowering` | `--debug-memory` |
+| `lowering_settings()`: `watches_the_counts`, `forgotten_class`; the two passes that place an object inside its holder left out | `low_intermediary_representation/lowering`; `high_pass_list.spite` | `SPITE_WATCHES_THE_COUNTS` in the environment, for tests alone ([architecture.md](../../documentation/architecture.md#a-test-build-watches-every-count)) |
 | `lowering_settings()`: `settles_after_a_reload` | `low_intermediary_representation/lowering` (intrinsics) | swaps code |
 | `folds_every_build_setting` | `high_intermediary_representation/building` (the build setting reads) | not `--hot-reload`, `--repl` or `--development` (a live build folds only the library's options) |
 | `fallback_trace_streams` | `high_intermediary_representation/building` (crash sites) | 1 with `--trace-fallbacks`, else 0 |

@@ -361,6 +361,11 @@ func type_text_in(class_file: Mapping.ClassFile, prop: String): String {
             var written = written_type_of(declaration)
             fallback written
             fallback reads_alike(written, class_file.namespace)
+            if not declaration.declared_type {
+                var questions = Symbols.FileQuestions(symbols, file.path)
+                var nearest = Symbols.NearestNames(questions)
+                nearest.shorten(written, file.namespace)
+            }
             var printer = Printers.Spite.TypePrinter(written)
             return printer.text()
         }
@@ -380,9 +385,7 @@ func written_type_of(attribute: AbstractSyntaxTree.Shapes.Declarations.Attribute
     }
     var literal = inference.literal_type_of(attribute.value)
     fallback not literal.is_empty
-    var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
-    var path = [literal]
-    return AbstractSyntaxTree.Shapes.Types.NamedType(path, no_arguments)
+    return inference.library_type(literal)
 }
 
 # ../../../../../documentation/markup.md#branches-that-make-the-same-tag-become-one

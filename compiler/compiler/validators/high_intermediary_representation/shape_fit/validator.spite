@@ -82,6 +82,32 @@ func check_an_assigned_attribute_type(
     )
 }
 
+# ../../../../documentation/proofs.md#a-value-written-through-a-type-fits-the-attribute
+func check_an_assigned_setter_type(
+    context: HighIntermediaryRepresentation.Building.Context,
+    shown: String,
+    shape: String,
+    member: String,
+    setter: Model.FunctionModel,
+    written: Model.Type,
+    fitting: HighIntermediaryRepresentation.Building.Fitting,
+): Validators.Answer {
+    var parameter = setter.parameters[0]
+    crash parameter
+    var found = parameter.parameter_type
+    var takes_what_is_written = fitting.fits_the_needed_type(written, found)
+    var takes_null = found.is_nullable or not written.is_nullable
+    fallback not takes_what_is_written or not takes_null
+    var found_shown = shown_with_an_article(context, found)
+    var written_shown = shown_with_an_article(context, written)
+    return mistyped(
+        context,
+        shown,
+        shape,
+        "this program assigns '{member}' through the type, which can hand over {written_shown}, but '{setter.name}' takes {found_shown}",
+    )
+}
+
 func check_a_held_function(
     context: HighIntermediaryRepresentation.Building.Context,
     shown: String,

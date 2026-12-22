@@ -445,7 +445,10 @@ Every class of the standard library is nested in the class `Spite`: `String` is 
 `Spite.Class`, since the library keeps every class in a `spite/` folder (`common/spite/string.spite`). `Spite` is the
 namespace every name reaches last, so nobody writes the `Spite.` part: `Class`, `String` and `Color` mean the
 library's wherever nothing nearer has that name. A class of the program wins over the library's: inside `game/`, with the program's `game/color.spite`, `Color` is `Game.Color`, and the library's
-is written `Spite.Color`.
+is written `Spite.Color`. What the compiler writes means the library's class whatever the program's classes are
+called: the `equals` of a class named `Boolean` answers `Spite.Boolean`, `[1, 2]` inside a class named `Integer` is a
+list of the library's numbers, and a type the fixer writes there is `Spite.Boolean`. An `equals` you write in a class
+named `Boolean` is declared `func equals(other: Boolean): Spite.Boolean`.
 
 ```gdscript title=nearest_class_wins/color.spite
 var red = 200

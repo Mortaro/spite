@@ -701,6 +701,8 @@ a written one: `Point.functions["equals"]` and `List<Integer>.functions["equals"
 
 - A back reference (an attribute pointing at an object that holds this one, such as a child's `parent`) is compared
   by value like any attribute, so a `deep_copy()` of a tree equals the tree.
+- Who listens is not compared: an attribute holding an `Observer`, or the brace that reads an object, never makes it
+  differ from an equal one. A class that wants its subscribers compared writes its own `equals`.
 - A cycle (a ring of nodes, a tree whose children point back at their parent) never loops: a comparison already
   under way between the same two objects on the same thread answers `true`, so two rings are equal when every node
   of one equals the node at the same place in the other. This guard is the one part plain Spite cannot write, so the
@@ -964,6 +966,47 @@ runs, and runs no setter. `Spite.Class` and `Spite.Type`, whose own `attributes`
 class they describe, get none of these written members, since `attributes["age"]` inside them would read those
 declarations instead of their own storage.
 
+A write through a `type` or a union runs the setter of the class the value really is, as a read asks that class's
+getter ([a member is read as each class answers it](values_and_types.md#a-member-is-read-as-each-class-answers-it)):
+
+```gdscript title=setters_through_a_type/cat.spite
+var lives = 9
+
+func set_lives(value: Integer) {
+    attributes["lives"].value = value.clamp(0, 9)
+}
+```
+```gdscript title=setters_through_a_type/dog.spite
+var lives = 1
+```
+```gdscript title=setters_through_a_type/setters_through_a_type.spite entry
+type Lived {
+    lives: Integer
+}
+
+var console = Console()
+
+func SettersThroughAType() {
+    var tom = Cat()
+    var rex = Dog()
+    var lived = List<Lived>()
+    lived.append(tom)
+    lived.append(rex)
+    lived.each(revive)
+    console.print(tom.lives, rex.lives)
+}
+
+func revive(one: Lived) {
+    one.lives = one.lives + 10
+}
+```
+```output
+9 11
+```
+
+Through a union the value written is one every class takes. Where a class has no such attribute, or two take types no
+value fits both of, the write is refused naming them, and each case of a `switch` writes it instead.
+
 The ones the compiler writes are functions like written ones, as if the class were reopened with them (D4185).
 Reflection sees them: `has_function("set_age")` and `argument_count("set_age")` answer for them (`_set_` and `_get_`
 of a private attribute too), and a class's `functions` lists `get_age` and `set_age` after the functions it writes
@@ -1015,6 +1058,23 @@ Every write outside its own setter runs the setter, so a setter that writes anot
 one back is [a function that always calls itself](#a-function-that-always-calls-itself), a compile error. A getter may compute and hand back
 a fresh `String` or `List` as safely as it returns a field. An intercepted access is a direct call, which the compiler
 inlines like any small function.
+
+### A setter takes what its attribute holds
+
+A function with one parameter, named `set_age` in a class with an attribute `age` (`_set_age` for `_age`), is that
+attribute's setter. It takes the attribute's type and answers nothing. Its parameter may be written with another type
+where a value of one goes into the other, as a `Float` for an `Integer`, a `type` the attribute's class fits, or
+the type without its `?`. A function of that name with one parameter and any other shape is one error at its line, and
+its calls and the attribute's writes say nothing more:
+
+```
+machine.spite:10: error: '_set_tier' is the name of the setter of '_tier', and this function takes 'Gear?' and answers 'Integer': give it another name, or make it 'func _set_tier(leaving: Integer)'
+```
+
+With no parameter or with several, it is an ordinary function that shares the name: `lamp.tint = "red"` beside
+`func set_tint(value: String, reason: String)` stores the value and never calls it, and only `lamp.set_tint("red",
+"at dusk")` does. The same holds for `get_age` with a parameter: `person.age` reads the storage. In a class with tags
+the write still runs what reads the attribute.
 
 ### A setter as a function value
 

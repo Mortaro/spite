@@ -55,7 +55,8 @@ func run_once(step: String) {
     var lines = printed.replace("\r", "").split("\n")
     var shown = lines.filter(is_shown)
     var printed_lines = shown.join("\n").trimmed
-    var said = read_a_text("{child}/.spite/build/quick.build_kept").trimmed
+    var told = read_a_text("{child}/.spite/build/quick.build_kept").trimmed
+    var said = without_the_wait(told)
     var forward = said.replace("\\", "/")
     var hidden = with_folders_hidden(forward)
     console.print("{step} printed: {printed_lines}")
@@ -76,6 +77,17 @@ func show_the_server_log() {
     var text = log.read_as_string()
     crash text.class == String
     console.print("the compile server's log: {text}")
+}
+
+# ../../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func without_the_wait(told: String): String {
+    var at = told.index_of(" (after waiting ")
+    if at.class == Integer {
+        var cut = told.slice(0, at)
+        crash cut.class == String
+        return cut
+    }
+    return told
 }
 
 func is_shown(line: String): Boolean {

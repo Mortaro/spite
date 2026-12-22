@@ -19,7 +19,8 @@ That is all of it: `if`, `while` and `switch` (over a union, a `T?`, an enum or 
 ## `if`
 
 Conditions are `Boolean`s, joined with `and`, `or` and `not`, which short-circuit. An `if` on a `T?` narrows it in
-place: inside the block it is a plain value, and the `else` runs exactly when it is null
+place: inside the block it is a plain value, and the `else` runs exactly when it is null. An `if not value` narrows its
+`else` the same way
 ([failure.md](failure.md#narrowing)). `else if` is written on one line, and an `else` holding nothing but an `if` with no `else` of
 its own is rewritten into one (`} else { if other { } }` becomes `} else if other { }`). A chain of `else if`s, like a `switch`, can be as
 long as the file's statement budget allows ([style.md](style.md#the-file-content-budget)): the compiler takes one link
@@ -225,7 +226,7 @@ other way is left alone. The function in such a loop may be one of your class (`
 named `names.each(say_hello)`), a function of an attribute or a local (`evaluator.process_line(item)`, named
 `lines.each(evaluator.process_line)`), or a local or attribute holding a function value; the loop over a list of
 numbers or text is caught the same way. A call whose parameter casts the element, `show(index)` with
-`show(text: String)` and whole numbers, hands over the text of `index` rather than the number, so that loop is left
+`show(text: String)` and whole numbers, hands over `String(from: index)` rather than the number, so that loop is left
 alone too: `(0..count - 1).each(show)` would hand `show` the number itself. To call one of your own functions with each element, pass it:
 `items.each(restock)`
 ([Passing a function for each element](collections.md#passing-a-function-for-each-element)).
@@ -280,7 +281,8 @@ stopped at 2
 ```
 
 `while value` on a `T?`, or any side of its `and`, narrows the body the way `if value` does, which is how a linked chain is walked
-([failure.md](failure.md#narrowing-a-path)).
+([failure.md](failure.md#narrowing-a-path)). A class test does too, so a union is walked down the same way:
+`while tree.class == Branch and tree.inner { tree = tree.inner }`.
 
 A loop states the condition it runs under, so `while true` is an error, like any condition the compiler knows
 ([failure.md](failure.md#a-condition-known-while-compiling-is-fixed-or-refused)): `'while true' is decided while compiling
@@ -488,11 +490,11 @@ this switch over 'light' has no case for 'amber'
 When every case of a switch but one does the same thing, and the cases name every value or member, the switch is an
 `if` on that one value with the shared case in its `else`, and the compiler writes it (`fixed: every case of this
 switch but 'Fish' did the same thing, and the cases named every value; wrote 'if creature.class == Fish' with the
-shared case in its 'else'`); in a file it does not rewrite, that `if` is the error. A switch over an enum that leaves
-values out stays a switch: a value it leaves out goes on after the switch, where an `else` would run the shared case
-for it.
+shared case in its 'else'`); in a file it does not rewrite, that `if` is the error. A switch that leaves a value of
+its enum out is not rewritten: it is the missing value's error above, since an `else` would run the shared case for
+the value nobody thought of.
 
-```gdscript title=switch_leaving_values_out/switch_leaving_values_out.spite entry
+```gdscript title=one_exception_and_a_value_left_out/one_exception_and_a_value_left_out.spite entry error
 enum Kind {
     'sword'
     'bow'
@@ -502,11 +504,10 @@ enum Kind {
 
 var console = Console()
 
-func SwitchLeavingValuesOut() {
+func OneExceptionAndAValueLeftOut() {
     var blade = family('sword')
-    var arrow = family('bow')
     var drink = family('potion')
-    console.print(blade, arrow, drink)
+    console.print(blade, drink)
 }
 
 func family(kind: Kind): Integer {
@@ -515,11 +516,10 @@ func family(kind: Kind): Integer {
         'bow': return 2
         'staff': return 2
     }
-    return 3
 }
 ```
-```output
-1 2 3
+```diagnostic
+this switch over 'kind' has no case for 'potion'
 ```
 
 **Three `if`s that only compare one value with its enum values and return are a `switch`.** When they name every

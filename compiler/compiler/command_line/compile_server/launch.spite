@@ -11,6 +11,7 @@ var started_id = ""
 var _start_pause_milliseconds = 50
 var _program_patience = 25
 var _writing_patience = 600
+var _writing_pause = 200
 
 func Launch(starting_command_line: CommandLine) {
     command_line = starting_command_line
@@ -142,8 +143,12 @@ func start_hidden(file: String, arguments: String) {
 }
 
 func arguments_text(): String {
+    return arguments_for(false)
+}
+
+func arguments_for(a_start: Boolean): String {
     var words = List<String>()
-    var handed = handed_flags()
+    var handed = handed_flags(a_start)
     var index = 0
     while index < handed.count {
         var pair = handed[index]
@@ -168,8 +173,11 @@ func arguments_text(): String {
 }
 
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
-func handed_flags(): List<String> {
+func handed_flags(a_start: Boolean): List<String> {
     var handed = environment.handed_settings()
+    if a_start {
+        handed = environment.start_settings()
+    }
     var names = command_line.build_values.keys
     var index = 0
     while index < names.count {
@@ -190,7 +198,7 @@ func handed_flags(): List<String> {
 
 # ../../../documentation/development_builds.md#how-a-start-runs-today-step-4
 func arguments_of_the_run(): String {
-    var arguments = arguments_text()
+    var arguments = arguments_for(true)
     var words = arguments.split(" ")
     var kept = words.filter(is_not_the_build_flag)
     return kept.join(" ")
@@ -203,7 +211,7 @@ func is_not_the_build_flag(word: String): Boolean {
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
 func argument_words(): List<String> {
     var words = List<String>()
-    var handed = handed_flags()
+    var handed = handed_flags(false)
     var index = 0
     while index < handed.count {
         var pair = handed[index]
@@ -318,6 +326,40 @@ func write_the_wait_for_the_start(lines: List<String>) {
         "while (-not (Test-Path '{ready}') -and -not (Test-Path '{ended}')) \{ Start-Sleep -Milliseconds 200 \}",
     )
     lines.append("if (-not (Test-Path '{ready}')) \{ exit \}")
+}
+
+# ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func waited_for_the_last_start(): Long {
+    var started = clock.now()
+    var pause = Duration(_writing_pause, 'milliseconds')
+    var tries = 0
+    while tries < _writing_patience and still_writes_the_start() {
+        program.sleep(pause)
+        tries = tries + 1
+    }
+    fallback tries != 0
+    var waited = clock.now() - started
+    return waited.total('milliseconds')
+}
+
+# ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func still_writes_the_start(): Boolean {
+    var ready_path = command_line.beside_the_executable("development_start")
+    var kept_path = command_line.beside_the_executable("development_start_kept")
+    var ended_path = command_line.beside_the_executable("development_start_ended")
+    fallback not is_a_file(kept_path) and not is_a_file(ended_path)
+    var ready = text_of(ready_path)
+    var parts = ready.split(" ")
+    fallback parts.count == 2
+    var port_part = parts[1]
+    var port: Integer? = port_part
+    fallback port.class == Integer
+    var probe = Tcp.Server()
+    if probe.listen_locally(port) {
+        probe.close()
+        return false
+    }
+    return true
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program

@@ -15,8 +15,7 @@ whether its output came from here. No stage tests the build mode to use it, and 
   no system. Programs that name the same folder share its entries.
 - `compiler_digest.spite`: what names the running compiler's tree, so a new compiler starts a new tree and never
   reads an entry another compiler wrote: the digest of its source when its `.functions` names one (below), else the
-  SHA-256 of its executable, hashed once per compiler file and remembered in `<root>/compilers/` under its path, size
-  and modified time.
+  SHA-256 of its executable's bytes, hashed on every compile (never remembered under its size and time).
 - `source_digest.spite`: the digest of every text a build read, which `outputs` writes into the executable's
   `.functions` (below).
 - `key.spite`: a key is the SHA-256 of the stage's name, its output format's version and every input it declares,
@@ -28,12 +27,14 @@ whether its output came from here. No stage tests the build mode to use it, and 
   named by their place, a flag per optional value.
 - `record.spite`: the questions an entry asked about other units and the digest of each answer, kept under the early
   key (the key without the answers). The format lands with the store; step 6 is the first to write records.
-- `file_digests.spite`: `.spite/file_digests` in the program's folder, `digest, size, modified time, path` per file
-  read from disk, so an unchanged file is not hashed again. Only a file last written over two seconds before the store
-  opened is remembered: its text was read after that write and no later write happened (it would have moved the
-  time), so the size and time always name the text that was hashed; any other file is hashed on every read.
+- `file_digests.spite`: `.spite/file_digests` in the program's folder, `digest, length, fast hash, path` per file
+  read. Every read goes over the bytes just read: when their length and their 64-bit fast hash (FNV-1a over every
+  byte) are the ones kept for that path, the kept SHA-256 is taken, otherwise the SHA-256 is made anew. A file's size
+  and modified time never stand for its bytes: a copy, a restored backup, `git checkout` or an unpacked archive can
+  give other bytes the same size and time. A kept file with a line that does not read whole (damaged, half written)
+  is dropped, and every file is hashed anew.
 - `sweep.spite` and `stored_entry.spite`: once a day (`<root>/swept`), the trees of compilers unused for 30 days
-  (their `last_used`), memos and temporary files past their age, and, past 8 GB in this compiler's tree, its oldest
+  (their `last_used`), temporary files past their age, and, past 8 GB in this compiler's tree, its oldest
   entries down to 6 GB. Everything is renamed into the `temporary` folder before it is removed, so a reader never meets half a
   file; a session that loses an entry to the sweep builds it again.
 - `folders.spite`: makes a folder, touches a file, removes one.
@@ -48,6 +49,9 @@ entry holds an absolute path or anything of the machine, and the compilers memo 
 compiler's own path, so on another machine the compiler is hashed once. Only a stage whose output differs per system
 (machine code, system calls) will put the target in its key; the file entry and the desugared entry put none, so a
 folder made on Windows is reused on Linux for every file both read (below).
+A stage that ever keeps a lowered or generated unit puts the program's answer to whether threads can enter in its key
+([`optimizations.md`](../documentation/optimizations.md#whether-threads-can-enter-is-asked-before-lowering)): a count
+is plain or locked by it, so a unit kept from a program with no thread must never be reused in one with threads.
 `scripts/cache_moves_with_its_folder.sh` checks a moved folder; the store's root is chosen in
 `command_line/cache_root.spite` alone, so a store in the program's `.spite/` would be a change there.
 
@@ -128,8 +132,9 @@ children) and `library <name>` (`Taking` or `Spite.Taking`, as the namespace see
   asked the same questions with the same answers, asks the next question the same way. When it is not, desugaring
   runs and writes its entry under the questions it asked; a record is written only when there is none.
 - The entry holds the tree and the lines desugaring held in `Diagnostics.GeneratedLines` for the file (where a
-  generated line or name was written, `GeneratedLines.rows_of`), which a hit holds again. The live lists that point
-  into the tree (`live_keys`, `live_passed`, which `symbols/live_watches.spite` changes in place) are written as the
+  generated line or name was written, `GeneratedLines.rows_of`), which a hit holds again. An attribute whose value
+  desugaring replaced keeps the one its author wrote too (`AttributeDeclaration.written`), which a fix saves. The live lists that point
+  into the tree (`live_keys`, `live_passed`, which `symbols/live/watches.spite` changes in place) are written as the
   place of the node they point at, so they point into the read tree too.
 - Desugaring tells one thing besides the tree: the notes of a brace whose read the compiler cannot follow
   (`LiveRead.Validator.check`, from the tree's `live_unfollowed`). A hit tells them again from the read tree
@@ -143,7 +148,8 @@ with nothing to tell, so a build that reads the file again does not run them (mo
 rules ask other classes and the file's place only through `Symbols.FileQuestions`, which records each question with
 its answer: `singleton <class> <namespace>`, `find <class> <namespace>` (the class a name finds, by namespace and
 name), `fixes later` and `regroups` (whether the compiler may rewrite or regroup this file), `final classes` (whether
-the file sits in a folder marked `.final-classes`) and `scalar <class>` (whether a union member is a number class).
+the file sits in a folder marked `.final-classes`), `stored <class> <member> <namespace>` (whether a class's member is
+an attribute or a getter answering a private attribute as it is) and `scalar <class>` (whether a union member is a number class).
 
 - Its early key is the stage `checked`, its format's version, the desugared entry's key (the tree and every answer
   desugaring was given), the class name the rules check it as, and four facts of the file's place that the rules read

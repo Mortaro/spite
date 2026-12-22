@@ -73,7 +73,8 @@ monster count 2
 A REPL build is an [inspectable build](compiler.md#development-builds-and-tree-shaking): it builds what a plain
 build builds and accepts every program a release build accepts, and every function can still be called from a line,
 since a line that calls one the program never called compiles it and adds it to the running program. An attribute the program's own code never reads is still an error
-([style.md](style.md#nothing-unused)), which is why `Monster` above has an `is_alive()`.
+([style.md](style.md#nothing-unused)) when the program is built, which is why `Monster` above has an `is_alive()`;
+the lines you type are not judged for it, since they read any attribute.
 
 ## Typing Spite into a running program
 
@@ -130,8 +131,8 @@ spite> console.print(monsters.count)
 console.print(monsters.count): error: 'monsters.count' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name
 ```
 
-- **A line that does not compile** prints the compiler's error, and nothing changes: the session and the program
-  are as they were before the line.
+- **A line that does not compile** prints the compiler's error, without the count of errors that ends a check, and
+  nothing changes: the session and the program are as they were before the line.
 - **A line that only calls a function answers at once.** `shot("intro", 2)`, `step(3)` or `total()`: a call of one of
   the program's own functions, handed only literals (text, whole numbers, decimals, `true` or `false`), whose
   parameters are all `String`, `Integer`, `Long`, `Float`, `Double` or `Boolean`, compiles nothing while no file of
@@ -590,7 +591,9 @@ worked out while compiling, so the check folds away with the branch it guards.
   changed are lowered again. Anything else (a removed or retyped attribute, a changed signature or enum, such a typed
   line, a file that does not compile) is compiled in full by the server itself, which starts the compiler for it
   in its own console and sends its answer back, and the server then builds again what the program runs. The
-  program never starts a compiler: while no server listens yet (the first seconds after a start, or while the
+  program goes on with the code it has meanwhile and says once `spite: the save is compiled in full, and the program
+  goes on with the code it has until it is done`; a newer save made before the answer comes replaces it, so the
+  program never swaps in code older than its last save. The program never starts a compiler: while no server listens yet (the first seconds after a start, or while the
   server builds again after a full answer), a save waits and the program says so once, `spite: the compile server
   is not listening yet, so the save reloads once it listens`, and a typed line waits for it at its check point. A build without `--hot-reload` or a REPL starts no server. The files beside the executable are
   `game.compile_server` (its port), `game.compile_server.cmd` (what starts it), `game.compile_server_watch.ps1`

@@ -72,6 +72,7 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    taken back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran
    before`): fix it and save again, no restart. Another run of the program started meanwhile never takes the code that crashed. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
    says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed).
+   A run started while the last start is still writing its kept build waits for it and says how long.
    Its compile server ends with the program; after a restart a new one reads the program while it runs, and a typed
    line sent before it listens waits for it and says so.
    Each build keeps a cache of what it read in the program's `.spite/cache`; `--cache-path=<folder>` (or `CACHE_PATH`
@@ -139,7 +140,9 @@ the program`, so fix them all before compiling again. A file that does not read 
 its spelling mistakes (a mark, text or number Spite does not read) first, and once it spells right every syntax
 mistake, one for each broken statement. A later stage does not run on a broken input: type errors come
 once every file reads clean, and the errors that need the whole build (unread names, proven checks, a value that may
-be null) once it builds, so a clean list can be followed by a new one. A failure at run time is a `spite: the program stopped at ...` or `spite.fault` line naming the file (from the program's folder, as `shop/orders/cart.spite`), the line
+be null) once it builds, so a clean list can be followed by a new one. In a running `--hot-reload` session a public
+attribute nobody reads yet is told with its line but the save still goes in and nothing is removed, so write it, save,
+and read it from the next file; the next start judges it as a release build does. A failure at run time is a `spite: the program stopped at ...` or `spite.fault` line naming the file (from the program's folder, as `shop/orders/cart.spite`), the line
 and the values there: open that line, and do not add logging. The REPL is in
 [docs/repl.md](https://github.com/mortaro/spite/blob/master/documentation/repl.md).
 
@@ -206,13 +209,14 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   into a file of its own, never cut at the number); every `var` has a default. Its attributes come in three groups,
   one blank line between them: those holding singletons (`var console = Console()`), public, then private (`_name`);
   its functions after the constructor are public, then private. Defaults are given in the order their reads need,
-  so a public default may read a private attribute declared below it.
+  so a public default may read a private attribute declared below it. A making works out its arguments, then the
+  defaults run, then the constructor's body, which sees them.
 - A folder is a class too, and its file named like it is that class's own file: `framework/framework.spite` is
   `Framework`, `framework/component.spite` is `Framework.Component` (never `Framework.Framework.Component`, rewritten
   with a `fixed:` line). A folder with no such file is an empty class. The entry class is the program's root:
   `game/game.spite` is `Game`, `game/ui/ui.spite` is `Game.Ui` (written `Ui` inside the program, never `Game.Ui`),
   and a file named like a library class (`game/string.spite`) is the program's own `Game.String`, which wins over the
-  library's inside `game/` (the library's is then `Spite.String`); the library is reopened only from a loaded `spite/` folder
+  library's inside `game/` (the library's is then `Spite.String`, also as an answer: `func equals(other: Boolean): Spite.Boolean`); the library is reopened only from a loaded `spite/` folder
   beside the program's folder (`repo/game/` and `repo/spite/string.spite`, `repo/spite/build.spite`,
   `repo/spite/environment.spite`), which the entry loads with `load "../spite"`; a `game/spite/` inside the program
   and a root `environment.spite` or `build.spite` are moved to `../spite/` with a `fixed:` line, and the `load` added
@@ -257,13 +261,18 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   them back to the plain field), and every write and read runs them, inside the class and in the constructor too: a
   bare `age = 1` calls `set_age(1)`, a bare `age` calls `get_age()`. The one way past them is the storage,
   `attributes["age"].value`, which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
-  there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`. The ones the compiler
+  there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`. So a function of one
+  parameter named `set_age` beside an attribute `age` is its setter: it takes the attribute's type and answers nothing,
+  anything else is an error; give a function that does more another name. With no parameter or several `set_age` is an
+  ordinary function and `age = 1` only stores; so is a `get_age` with a parameter. The ones the compiler
   writes are functions like written ones: `has_function("set_age")` is true, `.functions` lists `get_age` and `set_age`
   after the written ones (a written private `_spark` included, so a walk and its wrappers reach it; naming it,
   `Seat.functions["_spark"]`, is refused outside `Seat`) and the `equals` the compiler gives, and a call by name (`thing.set_age(3)`, a bare
   `get_age()`) is fixed to the write or read it stands for, as a written one's is. The same holds for the `equals`,
   `copy()` and `deep_copy()` every class is given: the compiler writes them into the class as plain Spite right
   after reading it, so a wrapper on any of them runs, reflection lists them and `--final-classes` prints them.
+  A write or read through a `type` or a union runs the setter or getter of the class the value really is; through a union
+  the value must be one every class takes.
 - A value worked out from the object is a computed attribute: `func get_full_name(): String`, read `hero.full_name`.
   Name it for its value, never a verb (`negated`, `trimmed`, `rounded`), and read the library's the same way:
   `list.count`, `text.length`, `names.is_empty`, `vector.normalized`. Write the getter yourself: the compiler does
@@ -331,7 +340,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   when `clear` may write it; `if clear(rack) and rack.item` does. A proof made before a `while` and read in its
   body is undone by such a call anywhere in the body, since the next pass reads after it: prove it inside the loop.
   A call earlier in the same statement counts too (`clear_count(rack) + rack.item.number` is refused; read first),
-  and a `then` never undoes its `else`. A `[]` proof also falls to a shrink through a local or parameter that may be
+  and a `then` never undoes its `else`. An `else` starts with the opposite of its condition: `if not one or not one.animal { }
+  else { one.animal.name }` needs no second check (the `else` of an `and` proves nothing). A path or `path.class == T` proves every
+  link before it wherever it stands in a condition (`if is_open and node.next.next { node.next.name }`); being false, or one side of an `or`, it proves
+  none, so `if not shelf.items.is_empty { shelf.items[0] }` is refused while `shelf` may be null. A `[]` proof also falls to a shrink through a local or parameter that may be
   the same list (`var alias = items`, `alias.clear()`) and to a count kept in a `var` before a shrinking call.
   A call through a function value reaches only the functions that can flow into it, a function value handed to a
   function that never calls it (an `==` of two function values) counts as nothing, and one handed to a
@@ -343,11 +355,12 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `fallback bunda.cu` after it; `clean(cu)`, and an own `clean()` after copying an own attribute (`this` is not
   counted), are followed like any call.
 - Only a path with no call in it narrows: `if thing.pop().held` proves nothing about a second `thing.pop().held`
-  (it calls again); write `var held = thing.pop().held` and narrow `held`. A getter path (`thing.reading`, running
-  `get_reading()`) narrows while the getter only reads; if it may write anything, a second read after the check is an
+  (it calls again); write `var held = thing.pop().held` and narrow `held`. A getter path (`thing.reading`, or `reading` in its own
+  class, running `get_reading()`) narrows while the getter only reads; if it may write anything, a second read after the check is an
   error: hold it in a `var` the same way. `thing.pop().class == Thing` still calls `pop` once.
 - In `a and b`, `b` treats `a` as proven: `if stall and stall.animal and stall.animal.class == Dog { }` needs no other
   narrowing, whatever the right side reads, calls or asks of the path.
+- `while tree.class == Branch and tree.inner { tree = tree.inner }` walks down a union: a class test narrows in a `while` too.
 - `while given and turns < 2` narrows `given` in the body like an `if`, and each pass tests it again, so the body may
   write it. An `or` narrows nothing inside, except an `or` of class tests of one value: `if value.class == String or
   value.class == Integer { }` compiles the block once per class, each copy narrowed to its class, and a use is refused
@@ -455,7 +468,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - Write the literal, not its type: `var grow = 0.0`, `var count = 0`, `var scale = 1.0` (a `Float`/`Integer` written
   beside a literal that already says it is removed with a `fixed:` line, `var scale: Float = 1` becoming
   `var scale = 1.0`; `Long`, `Double`, `T?`, a `type` or a union stay), and leave out the `<...>` literal arguments
-  decide: `Vector3(1.2, 1.3, 1.8)`, not `Vector3<Float>(...)` (rewritten the same way); `List<Integer>()` and a
+  decide: `Vector3(1.2, 1.3, 1.8)`, not `Vector3<Float>(...)` (rewritten the same way), in a list literal and in
+  markup too; `List<Integer>()` and a
   construction with a non-literal argument keep theirs. A type written beside such a construction goes too:
   `var spot: Vector3<Float> = Vector3(1.0, 2.0, 3.0)` becomes `var spot = Vector3(1.0, 2.0, 3.0)` (`T?`, a `type`,
   a union, a parent class or a non-literal argument keep it). None is fixed in a generic class, a walk's copy or a

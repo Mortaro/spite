@@ -85,6 +85,9 @@ list its first item makes it, and is then converted as a named list is: `var jso
 `func Bag(from: List<Integer>): Bag?`. With no such conversion the error is the one a named list gets:
 `a List<Integer> cannot be used where an Integer is needed`.
 
+The first item can be a construction that leaves its codegen values to its arguments: `[Vector3(4.5, 2.0, 3.0)]` is a
+`List<Vector3<Float>>`.
+
 A [dictionary literal](#dictionarykey-value) follows the same rule: `var json: Json = {"a": 1}` is a
 `Dictionary<String, Integer>` first, and `var number: Integer = {"a": 1}` is the error a named one gets. A brace that
 opens on a name is an object, which takes the class its place wants
@@ -328,7 +331,8 @@ now 18
 A function subscribed while the observer is telling is called from the next `notify` on, and one unsubscribed while
 it is telling is not called again, even by the `notify` under way. `notify` runs every function on the thread that
 calls it, before it returns. A `copy()` or `deep_copy()` of an observer (and so a `deep_copy()` of a class holding one) starts with
-nobody subscribed. A function handed to `subscribe` never keeps its object alive, however the value got there: once the object is
+nobody subscribed, and a given `equals` never compares who is
+([functions_and_operators.md](functions_and_operators.md#every-class-has-equals)). A function handed to `subscribe` never keeps its object alive, however the value got there: once the object is
 freed, `notify` skips it and the observer lets go of its link at its next `notify`, when a `subscribe` or
 `unsubscribe` meets it on its way, or at the walk a `subscribe` makes whenever the links have doubled, so a reader
 may hold what it observes ([memory.md](memory.md#cycles-are-freed)). `subscribe` makes one link (and a value held
@@ -554,8 +558,9 @@ A list of a class answers a family of functions named after the element's member
 passed instead, [below](#passing-a-function-for-each-element)). `chores.count_done()` counts
 the chores whose `done` is true, `items.sum_price()` adds up their prices, and `repositories.map_names()` collects
 their names. A **member** is an attribute or a function that takes no arguments (the two are the same to a
-template, since reading an attribute already goes through its getter), and a template is compiled only for the
-names a program calls. Text has members too: `names.map_upper_cases()` collects every name in capitals,
+template, since reading an attribute already goes through its getter: a `get_done()` the class writes runs for each
+element, as `chore.done` runs it), and a template is compiled only for the names a program calls. A template a
+program adds to `List` itself reads what it writes: `item.attributes[member].value` is the storage, past the getter. Text has members too: `names.map_upper_cases()` collects every name in capitals,
 `names.filter_is_empty()` keeps the empty ones and `names.sort_by_length()` sorts them by length.
 
 | Template | Result | The member must |
@@ -862,7 +867,7 @@ and `filter_files()` keeps the `File` items as a `List<File>` ([metaprogramming.
 Only `filter_`, `count_`, `any_`, `all_` and `remove_where_` take an enum value as their name; the others already
 compare or read a member (`find_by_stage('draft')`, `map_stages()`, `sort_by_stage()`). The compiler never guesses: when two members' enums both list the value, or a member is
 named like a value of another member's enum (a `published` attribute beside `stage`), it is an error saying which
-two it could read. An attribute and its getter are one member, read through the getter when the class writes one.
+two it could read. An attribute and its getter are one member, read through the getter when the class writes one. On a list of a union the members every class has count.
 Write the comparison as a `Boolean` member, pass a function, or rename the member.
 
 ## Passing a function for each element

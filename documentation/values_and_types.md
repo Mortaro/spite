@@ -211,6 +211,14 @@ each answers:
 | a decimal into a whole number | the fraction lost toward zero (`3.75` is `3`, `-3.75` is `-3`, `-128.5` into a `Tiny` is `-128`), or `null` for `nan`, an infinity, and a whole part outside the range |
 | a `Double` into a `Float` | the nearest `Float`; `nan` and the infinities stay what they are, and a finite `Double` beyond the largest `Float` is `null` |
 
+### A short number is read with one operation
+
+A text read as a `Double` answers the `Double` nearest to what is written, however long it is. Where its digits make a
+whole number up to 2^53 and its power of ten is 22 at most either way, that number and that power of ten are both
+`Double`s exactly. One multiplication or division of two exact numbers is rounded once, to the nearest `Double`, so its
+answer is already the right one, and reading `7`, `1.5` or `-2.25e3` makes no object. Every other text is worked out
+digit by digit with whole numbers of any length, and answers the same way.
+
 ### Wider arithmetic goes wider operand first
 
 Arithmetic is done in the left side's type, and the right side is cast to it: `count * total` with an `Integer`
@@ -249,6 +257,9 @@ func ConstantOverflow() {
 ```diagnostic
 '(65536 - 120) * 65536' is 4287102976, which does not fit in an Integer, the type its arithmetic is done in, so it would wrap: write the number itself, 4287102976, which is a Long
 ```
+
+That is said of the numbers the file writes. A product that is known only because the compiler made a copy of the
+function for one value it is given (`stage.functions.count * 1000`, once per class of a list) keeps its check and halts.
 
 ### A comparison takes its right side like an argument
 
@@ -1298,6 +1309,14 @@ codegen value bound to a type and code no copy builds alike, or refused where no
 `return`, an assignment and an argument alike: `Monster` fits `Enemy`, and `null` fits the `?`. It fits a plain
 `Enemy` only once narrowed.
 
+#### A name only some classes of a union have
+
+An attribute or a function that not every class of the union has is read where the class is proven: inside a `case`, an
+`if` or a `while` that asks for it, or past a `fallback` or a `crash`. Anywhere else it is an error that names the
+classes that do have it: `only Branch has 'depth', and a Tree may be another class: read it where its class is proven,
+like inside 'if value.class == Branch { }' (a call in the path, or a write or call since the test that may change it,
+undoes the proof)`. A name no class of the union has is told as one that does not exist.
+
 A union may hold any class, `String`, a number class and `Boolean` included: the compiler keeps a number, a
 `Boolean` or an enum value held in a union with its class, so `switch`, class comparisons and narrowing tell `Integer` from
 `Double` and read the value back as it was (`union Field { Double String Boolean }`, then `if field.class == String`).
@@ -1338,6 +1357,72 @@ a text 5
 a flag false
 NORTH
 ```
+
+### A member is read as each class answers it
+
+`animal.mood` on a union, or on a value known only by its `type`, answers what `cat.mood` and `dog.mood` would: a
+class that writes its own getter has it called, and one that does not is read directly. When each class declares its
+own enum for the member, a value is read by its name, whatever number each enum gives it, in a text, a comparison, a
+`switch`, a `Json`, an answer and an argument alike:
+
+```gdscript title=moods_by_name/cat.spite
+enum Mood {
+    'calm'
+    'angry'
+}
+
+var mood: Mood = 'calm'
+```
+```gdscript title=moods_by_name/dog.spite
+enum Mood {
+    'angry'
+    'calm'
+}
+
+var is_barking = false
+var mood: Mood = 'calm'
+
+func get_mood(): Mood {
+    if is_barking {
+        return 'angry'
+    }
+    return attributes["mood"].value
+}
+```
+```gdscript title=moods_by_name/moods_by_name.spite entry
+union Animal {
+    Cat
+    Dog
+}
+
+var console = Console()
+
+func MoodsByName() {
+    var tom = Cat()
+    var rex = Dog()
+    var spot = Dog()
+    spot.is_barking = true
+    var animals = List<Animal>()
+    animals.append(tom)
+    animals.append(rex)
+    animals.append(spot)
+    animals.each(show)
+}
+
+func show(animal: Animal) {
+    var is_calm = animal.mood == 'calm'
+    console.print("{animal.mood}", is_calm)
+}
+```
+```output
+calm true
+calm true
+angry false
+```
+
+The member is typed by the enum that lists every value the others list, and a `T?` when one of the classes answers a
+`T?`. Where no enum lists them all, or the classes hold types no one of them fits, such as an `Integer` and a
+`String`, the read is refused, naming both, and each case of a `switch` reads it instead, where the class is known.
 
 A class written with its codegen values
 (`Bunda<Cu>`, `List<Integer>`) is no generic left open but a class of its own, made with those values, so it is a member
@@ -1574,16 +1659,19 @@ an attribute; a function member needs a function with as many parameters, each o
 type asked, or an attribute holding such a function that cannot be `null`, or a function one of the class's member
 templates makes. An attribute member is also met by a getter with no parameters answering the member's type
 (`func get_part(): Part` beside a private `_part` meets `part: Part`), the way a read of `part` on the class calls
-that getter, as long as nothing in the program writes the member through the `type`: a write through it is refused,
-naming the setter the class lacks. A function held in an attribute member, `on_ring: Function<Integer, Nothing>?`, is
+that getter. Where the program writes the member through the `type`, such a class needs a setter too
+(`func set_part(value: Part)`): without one the write is refused, naming the setter the class lacks. A function held in an attribute member, `on_ring: Function<Integer, Nothing>?`, is
 called through the `type` as through the class, `listener.on_ring(3)` after `fallback listener.on_ring`. A parameter is matched exactly because a caller through the `type` may hand it anything the member
 takes: a `greet(friend: Cat)` does not meet `greet: Function<Named, String>` though `Cat` fits `Named`, since
 a `Dog` may be handed to it, and a `scaled(factor: Integer?)` does not meet `Function<Integer, Integer>`
-either. A parameter typed by the `type`'s own name is met by that `type` or by the class itself: `Integer`'s
+either. An attribute member typed by an enum is also met by a class's own enum whose values it all lists, read by name
+([a member is read as each class answers it](#a-member-is-read-as-each-class-answers-it)).
+A parameter typed by the `type`'s own name is met by that `type` or by the class itself: `Integer`'s
 `sum(other: Integer)` meets `Number`'s `sum`. Elsewhere the `type`'s own name in a member means the `type`, any value
 that fits it, never only the class being checked: in `type Component { render: Function<Component?> }`, a `Card` whose `render(): Component?`
 answers a `Leaf` fits, and so does a `render(): Card?` or a `render(): Leaf?`, since `Card` and `Leaf` fit
-`Component`. A `type` naming itself is settled: a class already being checked against it counts as fitting.
+`Component`. What a class's function answers through the `type` is then a value of the answer's `type` like one handed
+to it: a `Leaf`, a number or `null` answered through `render` keeps its class wherever it is read. A `type` naming itself is settled: a class already being checked against it counts as fitting.
 
 Number classes fit by the same rule as any class: `Integer` has the getter `absolute`, so it fits a `type` asking only for
 `absolute: Integer`, and `var shown: Measured = 5`, a class whose `amount: Integer` meets a member
