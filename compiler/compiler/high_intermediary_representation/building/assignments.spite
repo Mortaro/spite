@@ -125,7 +125,8 @@ func own_setter_of(name: String, attribute: Model.AttributeModel?): Model.Functi
     if not setter {
         setter = templates.member_template_of(state.context.current_class, setter_name)
     }
-    return setter
+    var accessors = Accessors()
+    return accessors.setter_to_run(state.context, state.context.current_class, setter, attribute)
 }
 
 func assign_a_member(
@@ -161,9 +162,10 @@ func assign_a_member(
     if not setter and attribute or not setter and is_outside {
         setter = templates.member_template_of(owner, setter_name)
     }
+    var accessors = Accessors()
+    setter = accessors.setter_to_run(state.context, owner, setter, attribute)
     var writes_through_a_setter = is_outside or not attribute
     if setter and attribute {
-        var accessors = Accessors()
         if not writes_through_a_setter or not setter.is_synthetic {
             writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
         }

@@ -729,6 +729,14 @@ func build_function(function: Model.FunctionModel) {
     var owner = context.program.class_named(function.owner)
     crash owner
     start(owner, function)
+    var setter_shape = Validators.HighIntermediaryRepresentation.SetterShape.Validator()
+    var setter_shape_answer = setter_shape.check(context, owner, function)
+    if setter_shape_answer.is_a_mistake {
+        context.tell(setter_shape_answer)
+        var nothing_run = Statements.Block(0)
+        finish(function, nothing_run)
+        return
+    }
     function.parameters.each(declare_parameter)
     var known_names = function.known_parameter_functions.keys
     var known_index = 0
