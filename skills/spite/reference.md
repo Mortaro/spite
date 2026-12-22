@@ -1697,9 +1697,10 @@ A socket's or a file's bytes are a `Buffer` already, read the same way; single n
 own reads. Splitting a stream into messages and checking both ends' classes match are the protocol's job. Attributes
 named `_...` and attributes holding a singleton are left out of both. A function value anywhere in what they convert,
 a `type` for JSON and a `type` asking for a function for bytes, and a union for reading either or for bytes, is a
-compile error at the line that converts, naming the attribute (`a conversion from Json cannot read 'Owner':
-'Owner.pet' is the union Pet, ...`). An attribute typed `Json.Value` is refused at the attribute: type it `Json`; a `Json`
-attribute of a class that crosses as bytes too: hold its `text`.
+compile error at the attribute, once for each, naming the line that converts (`owner.spite:7: 'Owner.pet' is the union Pet, ...`):
+make it private (`_pet`), which leaves it out, or convert a class without it. An attribute of the library or of a loaded package is
+told at your converting line instead. `Json.Value` as an attribute is refused too: type it `Json`; and a `Json` attribute of a class
+that crosses as bytes: hold its `text`.
 Measure with `clock.elapsed()` (`var clock = Clock()` beside the attributes, a singleton), the monotonic clock: a `Duration`; subtract two readings (`clock.elapsed() - started`). Every wait is a `Duration` too: `var frame_time = Duration(16, 'milliseconds')`, then `program.sleep(frame_time)`.
 To time one function, `var benchmark = Benchmark(work)` calls `work` (no arguments, passed by name) once between two
 readings: `benchmark.answer` is what it answered (a `Benchmark<Nothing>` for one that answers nothing) and

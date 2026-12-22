@@ -259,13 +259,23 @@ func JsonOwn() {
 [{"circle":1.5},{"side":2}]
 ```
 
-### What can't become JSON
+### What has no form is told at the attribute
 
-The compiler refuses it and names the attribute, however deep it is:
+The compiler refuses it and names the attribute, however deep it is, together with your line that converts:
 
-- a function and a `type`;
-- for reading, a union, since the JSON doesn't say which class it is;
-- an attribute of the type `Json.Value`. Use `Json`.
+```
+owner.spite:7: error: 'Owner.pet' is the union Pet, and JSON does not say which member a value is, and a conversion from Json at shop/shop.spite:7 reads it: make it private, '_pet', so it stays out, or convert a class without it
+```
+
+These have no form:
+
+- a function, in JSON and in bytes;
+- in JSON a `type`, and for reading a union, since the JSON doesn't say which class it is;
+- an attribute of the type `Json.Value`. Use `Json`;
+- in bytes a `Json`. Keep its `text`, a `String`.
+
+If the attribute belongs to the library or to a package, you can't change it. The error then stands at your line that converts and names the attribute. A class
+that nothing converts can hold anything.
 
 ## Write and read bytes
 
@@ -506,9 +516,9 @@ public attribute of its own, one line each, in the order of the parameters (`x =
 enum values as the parameters and no setter of the class's own on those attributes. The compiler proves that from the
 constructor, and the object is then made through its constructor with the values the bytes hold, so it is exactly the
 object `Vector3(1.0, 2.0, 3.0)` makes. A constructor that does more (works something out, checks, calls) cannot be
-filled from bytes, and the conversion is refused where it is used: `... 'Order.items' is Item, whose constructor takes
-arguments, so the reader cannot make one to fill: give Item a constructor without parameters, or one that only stores
-each parameter in a public attribute`.
+filled from bytes, and the attribute that holds it is refused: `'Order.items' is Item, whose constructor takes arguments, so
+the reader cannot make one to fill, and a conversion from Buffer at shop/shop.spite:6 reads it: give Item a constructor
+without parameters, or one that only stores each parameter in a public attribute`.
 
 ```gdscript title=vectors_in_a_list/vectors_in_a_list.spite entry
 var console = Console()

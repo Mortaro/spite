@@ -3551,7 +3551,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Checked by**: tests/a_helper_thread_counts_with_a_lock (bytes started work writes are locked, a class it never
   reaches is not), tests/a_helper_locks_only_what_started_work_counts (a path only the program and its helpers count is
   plain; a class counted only in a `drop()` started work runs, and one only in a singleton's constructor it runs, are
-  locked).
+  locked), tests/a_drop_beside_a_helper_loses_no_count (300 writes beside a `drop()` that counts the same file 20,000 times:
+  without the rule every run loses a count).
 
 ### A band counts of its own object only what it reads
 

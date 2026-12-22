@@ -115,7 +115,7 @@ func write_loop_here() {
     var next = machine.loaded(walking, 48)
     machine.copied(walking, next)
     machine.loop_back(top, done)
-    var made = machine.allocated(56)
+    var made = loop_made()
     machine.stored_number(made, 0, 0)
     machine.stored_number(made, 8, 0)
     machine.stored_number(made, 16, -1)
@@ -128,6 +128,16 @@ func write_loop_here() {
     machine.system_primitive("unlock", locking)
     machine.answered(made)
     machine.finish()
+}
+
+# ../../../documentation/architecture.md#a-test-build-watches-every-count
+func loop_made(): Integer {
+    if not lowering.state.program.settings.watches_the_counts {
+        return machine.allocated(56)
+    }
+    var made = machine.allocated(64)
+    machine.stored_number(made, 56, 0)
+    return made
 }
 
 func write_running() {
