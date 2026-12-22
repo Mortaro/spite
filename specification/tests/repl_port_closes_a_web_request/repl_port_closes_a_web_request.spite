@@ -1,0 +1,92 @@
+var console = Console()
+var program = Program()
+
+var _port = 47395
+var _pauses = 20
+var _long_target = 20000
+var _handshake_type = 22
+var _handshake_version = 3
+var _newline = 10
+
+# ../../../documentation/repl.md#remote---repl-port
+func ReplPortClosesAWebRequest() {
+    var body = "console.print(\"a web page's line ran\")\n"
+    var post = "POST / HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: text/plain\r\nContent-Length: 39\r\n\r\n{body}"
+    var whole = sent_closes([post])
+    console.print("a POST with the line in its body is closed: {whole}")
+    var pieces = sent_closes(["PO", "ST / HT", "TP/1.1\r\n", "Host: 127.0.0.1\r\n\r\n", body])
+    console.print("a request line sent in pieces is closed: {pieces}")
+    var target = long_target()
+    var long = sent_closes(["GET /{target} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n{body}"])
+    console.print("a very long request line is closed: {long}")
+    var upgrade = "GET /socket HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n{body}"
+    var socket = sent_closes([upgrade])
+    console.print("a WebSocket handshake is closed: {socket}")
+    var handshake = handshake_closes(body)
+    console.print("a first line holding control bytes is closed: {handshake}")
+    var client = Tcp.Client()
+    crash client.connect_locally(_port)
+    crash client.write_line("console.print(\"a connected line ran\")")
+    wait_a_little()
+    var answer = client.read_line()
+    crash answer.class == String
+    var answered = answer.starts_with("\{\"ok\":true")
+    console.print("the connected line is answered: {answered}")
+    crash client.write_line("Program().exit(0)")
+    wait_a_little()
+    console.print("never reached")
+}
+
+func sent_closes(pieces: List<String>): Boolean {
+    var client = Tcp.Client()
+    crash client.connect_locally(_port)
+    var index = 0
+    while index < pieces.count {
+        var piece = pieces[index]
+        send(client, piece)
+        wait_a_little()
+        index = index + 1
+    }
+    var answer = client.read_line()
+    client.close()
+    wait_a_little()
+    return answer.class != String
+}
+
+func handshake_closes(body: String): Boolean {
+    var bytes = Buffer()
+    bytes.append(_handshake_type)
+    bytes.append(_handshake_version)
+    bytes.append(_handshake_version)
+    bytes.append(_newline)
+    var client = Tcp.Client()
+    crash client.connect_locally(_port)
+    fallback client.write_buffer(bytes)
+    send(client, body)
+    wait_a_little()
+    var answer = client.read_line()
+    client.close()
+    wait_a_little()
+    return answer.class != String
+}
+
+func long_target(): String {
+    var letters = List<String>()
+    while letters.count < _long_target {
+        letters.append("a")
+    }
+    return letters.join("")
+}
+
+func send(client: Tcp.Client, text: String) {
+    fallback client.write_string(text)
+}
+
+func wait_a_little() {
+    var waited = Duration(50, 'milliseconds')
+    var count = 0
+    while count < _pauses {
+        program.sleep(waited)
+        count = count + 1
+    }
+}

@@ -238,8 +238,11 @@ program with them. Every development build listens (a plain `spite`, `--hot-relo
 started together each get their own (D4857), and says so on its error output, `spite: repl
 listening on 127.0.0.1:41000 (pick one with --repl-port=N); send it a line with spite --connect --command="..." in
 this folder`. Before the constructor runs the program listens on `127.0.0.1` **only**, takes one client
-at a time, and there is **no authentication**: anyone who can reach that port on that machine can run any code in
-the program. This is a local development tool, never something to expose past `127.0.0.1`. Each line is run where
+at a time, and there is **no authentication**: any program on that machine can run any code in the program through
+the port. A web page open in a browser there reaches `127.0.0.1` too, so a connection whose first line is a browser's
+request line (`POST / HTTP/1.1`, a WebSocket handshake too) or holds a control byte (a TLS handshake) is closed before
+any line of it runs ([A web page cannot ask](../compiler/documentation/hot_reload.md#a-web-page-cannot-ask)). This is
+a local development tool, never something to expose past `127.0.0.1`. Each line is run where
 a typed one is ([Typing Spite into a running program](#typing-spite-into-a-running-program)), in the same session:
 a `var` declared over the socket is there for the next line, and for the console when the build has both
 (`--repl --repl-port=4000`). When the constructor returns, a program on a port it chose ends as written, unless a

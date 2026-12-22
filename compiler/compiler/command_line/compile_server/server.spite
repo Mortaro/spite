@@ -15,6 +15,9 @@ var changed_now = List<String>()
 
 var _first_port = 47300
 var _ports_tried = 40
+var _space = 32
+var _tab = 9
+var _request_version = "HTTP/"
 
 func Server(starting_command_line: CommandLine) {
     command_line = starting_command_line
@@ -209,6 +212,10 @@ func answers(connection: Tcp.Connection, quick: QuickReload): Boolean {
     if asked.class != String or asked == "stop" {
         connection.close()
         return false
+    }
+    if comes_from_a_browser(asked) {
+        connection.close()
+        return true
     }
     var words = asked.split(" ")
     if not asks_this_server(words) {
@@ -437,6 +444,21 @@ func answered_in_full(connection: Tcp.Connection, address: String, reason: Strin
 }
 
 # ../../../documentation/hot_reload.md#the-program-asks-the-compile-server-itself
+# ../../../documentation/hot_reload.md#a-web-page-cannot-ask
+func comes_from_a_browser(asked: String): Boolean {
+    var index = 0
+    while index < asked.length {
+        var code = asked.byte_at(index)
+        if code < _space and code != _tab {
+            return true
+        }
+        index = index + 1
+    }
+    var words = asked.trimmed.split(" ")
+    fallback words.last
+    return words.last.starts_with(_request_version)
+}
+
 func asks_this_server(words: List<String>): Boolean {
     var id = environment.compile_server
     var index = 0
