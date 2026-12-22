@@ -13,9 +13,7 @@ func of(program: ProgramModel): Dictionary<String, String> {
     var index = 0
     while index < program.order.count {
         var model = program.order[index]
-        if not model.file.path.is_empty and not library.holds(model.file.path) {
-            read_the_class(program, model)
-        }
+        read_the_class(program, model)
         index = index + 1
     }
     return found
@@ -25,19 +23,34 @@ func read_the_class(program: ProgramModel, model: ClassModel) {
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        var bits = bits_of(attribute)
-        if bits.is_empty {
-            bits = enum_bits_of(program, attribute)
-        }
-        if bits.is_empty {
-            bits = text_of(attribute)
-        }
-        if not bits.is_empty {
-            var key = "{model.key}.{attribute.name}"
-            found[key] = bits
-            found_keys.append(key)
+        if is_the_programs(model, attribute) {
+            read_the_attribute(program, model, attribute)
         }
         index = index + 1
+    }
+}
+
+# ../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
+func is_the_programs(model: ClassModel, attribute: AttributeModel): Boolean {
+    var path = model.file.path
+    if attribute.declaration and not attribute.declaration.path.is_empty {
+        path = attribute.declaration.path
+    }
+    return not path.is_empty and not library.holds(path)
+}
+
+func read_the_attribute(program: ProgramModel, model: ClassModel, attribute: AttributeModel) {
+    var bits = bits_of(attribute)
+    if bits.is_empty {
+        bits = enum_bits_of(program, attribute)
+    }
+    if bits.is_empty {
+        bits = text_of(attribute)
+    }
+    if not bits.is_empty {
+        var key = "{model.key}.{attribute.name}"
+        found[key] = bits
+        found_keys.append(key)
     }
 }
 

@@ -20,7 +20,7 @@ func Source(starting_context: Context, starting_session: Development.SessionWiri
 # ../../../../documentation/hot_reload.md#the-parts
 func point_source(): String {
     lines = List<String>()
-    var folder = context.build_flags["program"]
+    var folder = context.build_constants["program"]
     var program_folder = absolute_of(folder)
     var working_folder = literal_of(program_folder)
     var executable = program.executable_path()
@@ -55,7 +55,7 @@ func point_source(): String {
     session.write_the_serving(lines)
     lines.append("}")
     add_the_start_from_the_build()
-    if context.build_flags["target_operating_system"] != "linux" {
+    if environment.target_operating_system != "linux" {
         add_the_first_call()
     }
     return lines.join("\n")
@@ -208,7 +208,7 @@ func add_the_first_call() {
 
 func choose_the_watches() {
     watches = List<String>()
-    var given = context.build_flags["program"]
+    var given = context.build_constants["program"]
     var folder = absolute_of(given)
     add_the_folder(folder)
     var index = 0
@@ -278,11 +278,11 @@ func absolute_of(given: String?): String {
 
 func arguments_text(): String {
     var words = List<String>()
-    var names = context.build_flags.keys
+    var names = context.build_constants.keys
     var index = 0
     while index < names.count {
         var name = names[index]
-        var value = context.build_flags[name]
+        var value = context.build_constants[name]
         crash value.class == String
         if not is_left_out(name) {
             var flag = name.replace("_", "-")

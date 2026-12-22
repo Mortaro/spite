@@ -19,9 +19,9 @@ before a new form is added, check whether something that exists already says it.
 
 ## What the formatter rewrites
 
-Every compile formats the program's own files it reads (a build leaves a file nothing names as it is; `--check` reads and formats every file), printing `formatted <path>` for each one it changed, and then reads
+Every compile formats the program's own files it reads (a build leaves a file nothing names as it is; `--validate-unreached` reads and formats every file), printing `formatted <path>` for each one it changed, and then reads
 the program again, so what it compiles is the formatted file. Nothing turns this off, and there is no command
-that only formats: `--check` formats and checks without building ([compiler.md](compiler.md#formatting)):
+that only formats: `--validate-unreached` formats and checks without building ([compiler.md](compiler.md#formatting)):
 
 - 4 spaces per level, never a tab; no trailing whitespace; one line break at the end of the file.
 - Every line ends with `\n` alone. A line written with `\r\n` or a lone `\r` is read as one line break, and the

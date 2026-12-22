@@ -257,7 +257,7 @@ func answered(address: String): List<String> {
     reflection_grew = false
     refilled = List<HighIntermediaryRepresentation.HighFunction>()
     checks.forget_what_was_found()
-    command_line.flags["reload_at"] = address
+    command_line.environment.reload_at = address
     command_line.decide_the_plan()
     command_line.read_the_reload_host()
     crash command_line.reload_host
@@ -430,7 +430,7 @@ func took_the_typed_line(): Boolean {
 # ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
 func line_meets_a_changed_file(): Boolean {
     fallback takes_the_line and not changed_paths.is_empty
-    return command_line.flags["hot_reload"] != "true"
+    return not command_line.environment.hot_reload
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
@@ -568,7 +568,8 @@ func keep_the_new_digest(path: String) {
 func fresh_model(): Model.ProgramModel? {
     var mapping = Mapping(command_line.program_folder)
     var map = mapping.run()
-    var symbol_stage = Symbols(map, command_line.program_folder, command_line.flags, command_line.plan)
+    var constants = command_line.build_constants()
+    var symbol_stage = Symbols(map, command_line.program_folder, constants, command_line.plan)
     var symbols = symbol_stage.run()
     if symbol_stage.starts_over {
         fixes.start_over()
@@ -576,7 +577,7 @@ func fresh_model(): Model.ProgramModel? {
     var resolution = NameResolution(
         symbols,
         command_line.program_folder,
-        command_line.flags,
+        constants,
         command_line.written_flags,
         command_line.bare_flags,
     )

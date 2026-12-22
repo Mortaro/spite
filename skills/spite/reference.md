@@ -35,13 +35,13 @@ spite --connect --command="..."         send a line to the program a plain spite
 spite --debug-memory                    print the allocation balance at the end; writes <name>.classes (object number, class); a block written after its free stops it (the program wrote memory after freeing it)
 spite --repl                            run with a console of Spite lines (a REPL)
 spite --repl-port=4000                  listen on that port, and stay up after the constructor returns until a line ends it
-spite --check                           format and compile: the errors, if any (builds nothing, keeps an old executable)
+spite --validate-unreached              check the code nothing reaches too: every file and function, called or not (builds nothing, keeps an old executable; with --build it also builds)
 spite --build                           build .spite/build/program.exe without running it (--release --build: the optimised one) (on Linux: .spite/build/program, no ending, already executable)
-spite --check --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lookups that walk their parents), each with its line and why, linked relative to the report (absolute when on another drive); with --check it runs every optimisation but the machine code, so it lists what a build would; a build also lists every drop place (what goes and why)
+spite --validate-unreached --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lookups that walk their parents), each with its line and why, linked relative to the report (absolute when on another drive); with --validate-unreached it runs every optimisation but the machine code, so it lists what a build would; a build also lists every drop place (what goes and why)
 spite --low-ir                          also write .spite/build/program.low_ir.txt; each drop, free and retain ends with | site: the name, line and why (scope end, overwrite, last use, the proof that frees it); threads show as named instructions (a thread running _pool_worker, lock, unlock, wait on the condition, wake, pause), never a system's function
 spite --high-ir                         also write .spite/build/program.high_ir.txt: each function as the compiler holds it; a folded operation reads (6 folded from cut subtract 1), a check it dropped (index add 1, proven to fit)
-spite --final-classes=.spite/final --check   write every class as it ended up, merged, in the project's folder structure (as written, summed: markup kept as written, plus the setters the compiler adds, as they are; a program class where its file sits, a class loaded from outside under its root's folder, the library's classes whole under `library/` and the program's patches to them at the top)
-spite --final-classes=.spite/final --desugar --check   the same with no markup and no sugar: tags as calls, live blocks as `_live_*` members, a choice inside a choice of tags as one `if` per branch with a `chose_<line>` flag, operators as the calls they make (`a.sum(b)`, `not a.equals(b)`, `a.get_at(x)`, `a.set_at(x, v)`, `a.negated`) and each attribute's generated `set_x`/`get_x` printed as functions; without --final-classes, --desugar is an error (both are Build fields: `var desugar = true` beside `var final_classes = ...` in spite/build.spite does the same)
+spite --final-classes=.spite/final --validate-unreached   write every class as it ended up, merged, in the project's folder structure (as written, summed: markup kept as written, plus the setters the compiler adds, as they are; a program class where its file sits, a class loaded from outside under its root's folder, the library's classes whole under `library/` and the program's patches to them at the top)
+spite --final-classes=.spite/final --desugar --validate-unreached   the same with no markup and no sugar: tags as calls, live blocks as `_live_*` members, a choice inside a choice of tags as one `if` per branch with a `chose_<line>` flag, operators as the calls they make (`a.sum(b)`, `not a.equals(b)`, `a.get_at(x)`, `a.set_at(x, v)`, `a.negated`) and each attribute's generated `set_x`/`get_x` printed as functions; without --final-classes, --desugar is an error (both are Build fields: `var desugar = true` beside `var final_classes = ...` in spite/build.spite does the same)
 spite --player-count=2                  a field the program's spite/build.spite declares (kebab-case)
 ```
 
@@ -85,13 +85,13 @@ program a release build accepts and proves what it proves before the program sta
 (its fixes restart the compile as a release build's do, so it tells the same fixes, the ones a first fix exposes included); a save (or a line) that breaks a proof code in another,
 unchanged file rests on is refused the same way, the answer naming that file: change it too, or start again. A
 line or save that calls a function the program never called compiles it then, but a save that first calls `Program().live_allocations()` or `live_bytes()` in a `--hot-reload` build that never counted them is refused: start it again. A `--debug-memory` run still balances
-after reloads: what new code brings in is freed at exit. Use `--check` only for the errors
+after reloads: what new code brings in is freed at exit. Use `--validate-unreached` only for the code nothing reaches yet
 or for a program that cannot stay running, and run the tests before calling the work done. Measure speed only on
 `spite --release` (no `--debug-memory`); `--release` with `--hot-reload`, `--repl` or `--repl-port` is refused, and on
 Linux every build is the optimised one: `--optimized` only sets
 `Build.optimized` and does not make the program faster. A field of the program's `spite/build.spite` that no flag sets is
 read from its variable (`PLAYER_COUNT=2`), then from a `.env` line in the folder. `--target-operating-system=linux`
-writes a static ELF64 Linux executable (System V, threads and fault reports as on Windows, `--build` or `--check`
+writes a static ELF64 Linux executable (System V, threads and fault reports as on Windows, `--build` or `--validate-unreached`
 only); what it does not build yet (a `.dll`, hot reload and the REPL inside the program) is refused while compiling; a self-contained `.so` opens through Spite's own loader and one built on the C library through the system's dynamic linker, both called with the System V convention; files, folders, processes, sockets, time zones, secure random and decimal reading run on raw system calls, no libc; a compiler built for Linux builds for Linux when no target is given, itself included; `--target-operating-system=mac` is refused up front, no Mac executable is written yet
 ([compiler.md](https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds)). Every answer is one JSON line. The
 REPL is in [repl.md](https://github.com/mortaro/spite/blob/master/documentation/repl.md).
@@ -247,7 +247,7 @@ func is_alive(): Boolean {
   is made from its defaults, and `func Monster() { }` is an error (`has an empty constructor: delete it`).
 - The entry class needs one: a program whose entry has functions, no constructor and only idle attributes (literals,
   `Console()`) never runs anything, and building it is an error (`nothing in this program ever runs: ...`). No other
-  name starts a program, `main` and `constructor` included. `--check` does not ask, since a folder others load needs none.
+  name starts a program, `main` and `constructor` included. `--validate-unreached` does not ask, since a folder others load needs none.
 - A constructed object is kept and used: `Report(text)` written as a statement of its own is an error. A class
   whose construction is the whole point is a function instead (`report(text)` on the class that needs it).
 - A program is a folder, and it starts by constructing the class of the file named after the folder
@@ -307,7 +307,7 @@ func is_alive(): Boolean {
   spelling silences it. A parameter the signature needs but the body ignores is named `_name` (`the parameter
   'amount' is never read: remove it, or name it '_amount' if the signature needs it`); a `_name` that is read is
   renamed `name` in the file, with a `fixed:` line. A walked class used only as a type argument (`Box<part>()`) is read. The parameters of an operator function, of a one-parameter
-  `set_<attribute>` and of a template over members need no `_`. An unread parameter of a function that replaces another by reopening is renamed `_name` for you (`fixed:`), since a replacing function keeps its parameters; the `_` does not count when the two are compared. A function nobody calls is never reported as unused; `--check` compiles and checks it, outside a generic class, so a mistake in it is an error there, while `--build`, a run and a development build check and fix only what the program reaches (a mistake in an uncalled function waits until something calls it). A file nothing names is not checked or formatted by `--build` or a run, in the program or a loaded package (a mistake in it waits until something names it), yet the `load`s it writes still apply, so the skip never changes what builds; `--check` reads, checks and formats every file of the program's folder and its packages, and a `--repl` session reads them all, and a reflection walk reads only the classes its next step keeps (`Part.nested_classes["Wheel"]`, `Class.instances["Wheel"]`, `[n]`, `first` and `is_empty` read no further than their answer; `count`, `last`, `map_names()`, `filter` and `each` read them all). A use inside a branch a codegen test rules out (`if $slot_type == Entity { ... }`) still counts, so
+  `set_<attribute>` and of a template over members need no `_`. An unread parameter of a function that replaces another by reopening is renamed `_name` for you (`fixed:`), since a replacing function keeps its parameters; the `_` does not count when the two are compared. A function nobody calls is never reported as unused; `--validate-unreached` compiles and checks it, outside a generic class, so a mistake in it is an error there, while `--build`, a run and a development build check and fix only what the program reaches (a mistake in an uncalled function waits until something calls it). A file nothing names is not checked or formatted by `--build` or a run, in the program or a loaded package (a mistake in it waits until something names it), yet the `load`s it writes still apply, so the skip never changes what builds; `--validate-unreached` reads, checks and formats every file of the program's folder and its packages, and a `--repl` session reads them all, and a reflection walk reads only the classes its next step keeps (`Part.nested_classes["Wheel"]`, `Class.instances["Wheel"]`, `[n]`, `first` and `is_empty` read no further than their answer; `count`, `last`, `map_names()`, `filter` and `each` read them all). A use inside a branch a codegen test rules out (`if $slot_type == Entity { ... }`) still counts, so
   a parameter only that branch reads is not unused in the other instantiations.
 - An attribute nothing reads is an error too (`the attribute 'world' is never read: remove it`). A private `_name` attribute is checked too. A member of a `type` nothing reads is never an error: like a public function, a `type` may be there for other packages. So is an attribute of a class that a `type` the class fits names, whether the program passes the class as that type or only asks `.satisfies_type(Named)`: removing it would change the answer.
   Its name written in `attributes["..."]` (`Tag.attributes["label"]`, `attributes["_open"]` in its own class) counts as a read, so it is kept.
@@ -386,7 +386,7 @@ line is a change it made: two fixes in one statement are both made. It fixes:
 A mistake whose fix is a choice stays an error. Fixes are written only inside the namespace the compile uses as its
 root: the program's folder and the `spite/` beside it. A loaded package's or loaded folder's file, a repository pinned
 to a commit and the standard library are never rewritten, formatted or renamed: a mistake with one fix there is the
-error, naming that file and line, and the package's own compile (`--check` in its folder) fixes it. What the compiler
+error, naming that file and line, and the package's own compile (`--validate-unreached` in its folder) fixes it. What the compiler
 would remove only because of this program's reach (a copy or a check kept across any call, or read through a getter,
 since what a call reaches depends on the program; a check of a value proven present only because this program never
 stores `null` there) stays in the package with no error, since another program loading it may need it; optimising it
@@ -986,7 +986,7 @@ its read is the error everywhere.
   runs one ([testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)).
   A package keeps its own tests in a folder of its own (`pkg/pkg/tests/`); a check program in another folder
   runs them with `Test(Pkg.Tests)` alone: naming a folder's class keeps its `load`; a build checks the package files
-  something names, and `--check` checks every file of the program and its packages.
+  something names, and `--validate-unreached` checks every file of the program and its packages.
 
 ## Metaprogramming
 
@@ -994,7 +994,8 @@ its read is the error everywhere.
   `AttributeDeclaration`, no value); an instance's are bound (`Function`, and `Attribute<Value>` with a typed
   `.value`, `.instance`, the walked object, only in a walk). Members are ordinary lists, so "for every attribute" is a walk:
   `Monster.attributes.each(describe)` with `func describe(attribute: AttributeDeclaration)`, unrolled while compiling into
-  one call per attribute, each copy typed by its attribute (a function of another object handed a constant,
+  one call per attribute, each copy typed by its attribute, a test of a value's class decided in each (`if
+  attributes[attribute].value.class == Boolean` builds its branch only in the `Boolean` copies) (a function of another object handed a constant,
   `helper.describe(attribute)`, is compiled once for it too, however deep the calls go). In the copy for a class
   written at the call (`closest(this, Camera)` with `wanted: Class`), `value.class == wanted` proves `value` a
   `Camera`, and when every non-`null` `return` is a local or parameter so proven (no write between), the call answers
@@ -1220,7 +1221,9 @@ its read is the error everywhere.
   kebab-case like the compiler's flags (`game.exe --player-name=x` sets `environment.player_name`; `spite` itself
   refuses it and runs the program with no flags), else the `SERVE` environment variable, else a `.env`
   file loaded with `environment.load_from_file(".env")` (answers `false` when it cannot be read), else the
-  default. A value not of the setting's type stops the program with an error naming the setting and exit code 1.
+  default. The text is autocast to the setting's type (`Boolean`, `Integer` or any number, `String`, an enum `var mood: Mood =
+  'calm'`, or any class with `func Color(from: String): Color?`); a setting of another type (`var tags = List<String>()`) is a compile error. A value not of the setting's type stops the program
+  with an error naming the setting and exit code 1.
   A setting named like a `Build` field is a compile error naming both. A program given any argument makes
   `Environment()` before its entry starts, so an undeclared flag is refused even where nothing else makes it.
   In a `--hot-reload` build, a save of `spite/environment.spite` that gives a setting a new default reads every setting

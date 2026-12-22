@@ -19,7 +19,7 @@ The classes of the program, read a class at a time as names ask for them.
 - `repetition.spite` and `repeated_declarations.spite`: the unions and types two classes declare alike.
 - `written_class_paths.spite`: for three or more classes of a folder whose names start with one word, which file writes one of them and, for `fixes/symbols/prefixed_classes`, each written name through the new folder (`Backend.HighBlock` as `Backend.High.Block`).
 - `replaced_library_classes.spite`: the classes of the library a loaded folder reopened to replace one of their functions, so no later stage trusts what those functions do by their name alone.
-- `loaded_mentions.spite`: before the unneeded-load fix, scans every file of every loaded folder nothing read yet for the names it writes, so a `load` stays while any file `--check` checks names it (mortaro/spite#808).
+- `loaded_mentions.spite`: before the unneeded-load fix, scans every file of every loaded folder nothing read yet for the names it writes, so a `load` stays while any file `--validate-unreached` checks names it (mortaro/spite#808).
 
 `SymbolTable.read_the_standard_library()` adds the folder of the system compiled for, from the library
 `command_line` chose (`Mapping.StandardLibrary`), as the first root after the program's, before the entry is read.

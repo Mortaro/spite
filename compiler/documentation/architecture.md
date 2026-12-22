@@ -51,7 +51,7 @@ Every stage folder is a class, and its own file named for the folder (`proofs/pr
                                            and the executable with its function map
 
 The outputs stage runs the generator after writing the texts, so a refusal while emitting still leaves the
-representations to read. With `--check` the low stages and the generator do not run, and the outputs stage writes
+representations to read. With `--validate-unreached` the low stages and the generator do not run, and the outputs stage writes
 only what the high representation gives. No stage reaches back into an earlier one.
 
 ### What a stage built is let go once nothing reads it
@@ -101,7 +101,7 @@ clearing a function's facts once it has, so no fact outlives the round that prov
 ### The proofs, in order
 
 0. `proven_present`: first the literal conversions (`literal_conversions`, which evaluates each conversion of a literal
-   the builder recorded over the high representation, so it runs in every build and `--check` agrees with `--build`),
+   the builder recorded over the high representation, so it runs in every build and `--validate-unreached` agrees with `--build`),
    and the lookups every tag placing their class proves (`placed_lookups`);
    then the `T?` locals, attributes and answers every assignment or `return` of which is present
    (`present_assignments` and `present_answers`, run together until neither proves more), recorded as the builder
@@ -265,7 +265,7 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
 6. `untouched_attributes`: attributes nothing reads have no slot, and attributes nothing writes are rebuilt where
    they are read, from the walk `AttributeUses` that `ranges` ran too, run again over what passes built since. It hands each attribute of a class it shrinks, with whether it left it out, to
    `validators/high_intermediary_representation/recursive_default`, which decides whether a kept attribute of
-   `String` makes texts. A `--check` and an inspectable build lay out no class, so there it shrinks only `String`,
+   `String` makes texts. A `--validate-unreached` and an inspectable build lay out no class, so there it shrinks only `String`,
    whose refusal it judges, and asks no facts of the receivers' calls (D4270).
 7. `layouts_by_use`: every class's layout (offsets, sizes, packing, the shared blocks of union members, the room of
    a short text), recorded as `HighProgram.layout`.
@@ -307,7 +307,7 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    It runs on the final representation because identity, unlike equality, is not kept by the passes: a read
    `untouched_attributes` rebuilds, for one, makes its text again.
 
-Passes 2 to 15 run only when the program is lowered (not with `--check`). Passes 7 to 15 make the decisions the
+Passes 2 to 15 run only when the program is lowered (not with `--validate-unreached`). Passes 7 to 15 make the decisions the
 lowering reads, so the lowering only lowers; they read nothing a later high pass changes. The layout and the studies of calls
 they share (`Layout`, `Assignments`, `Waits`, `SingletonForms`, `CoarseLoops`, `QuietValues`, `ListGets`) are
 classes of `high_intermediary_representation/`, beside the representation they describe.
@@ -336,12 +336,12 @@ identical bytes.
 ### Checking the functions nobody calls
 
 Every function of the program's own classes outside a generic class is built in a build that checks everything
-(`--check`), called or not, so a mistake in it is refused the way one in a reached function is. Every other build
+(`--validate-unreached`), called or not, so a mistake in it is refused the way one in a reached function is. Every other build
 refuses only in what the program reaches (D4540, mortaro/spite#872): the plan hands the builder its
-`UnreachedChecking` (`BuildPlan.unreached_checking()`), `EveryFunctionChecked` for `--check`, else
-`ReachedFunctionsChecked`, which builds none of them. Until #872 part 4 names the flag that asks a build for both, the
-spec runner sets `SPITE_CHECKS_EVERY_FUNCTION=true` for conformance and docs tests, which `command_line` reads
-([development_builds.md](development_builds.md#a-test-asks-for-every-function-to-be-checked)). One that takes a member a walk hands it (as
+`UnreachedChecking` (`BuildPlan.unreached_checking()`), `EveryFunctionChecked` for `--validate-unreached`, else
+`ReachedFunctionsChecked`, which builds none of them. `--validate-unreached` with `--build` asks for both: every
+function is checked and the program is still lowered and built, which is how the spec runner compiles conformance and
+docs tests ([development_builds.md](development_builds.md#a-test-asks-for-every-function-to-be-checked)). One that takes a member a walk hands it (as
 `check_the_unreached` says) is built per member walked, never on its own, and so is a wrapper, whose answer is its
 wrapped function's (`: wrapped.returns`): it is built per function it wraps. A build that checks them, inspectable or not
 (D3740), does so once the reached program is built (`Builder.check_the_unreached`), in the same
@@ -434,7 +434,7 @@ to the generator, so it starts fast and a reload can tell a function unchanged f
 One layout for each kind of folder, so opening one says where its entry is. `folder_layout/` walks the compiler's own
 folder classes with `crash`es decided while compiling, so a stage without its entry, a pass or proof folder without its
 class, a low pass without the entry named for its folder (D1923), a rule folder without `Validator` or holding anything
-else, a fix layer without `EveryFix` or a printer without `Printer` refuses the build, under `--check` too (D1885,
+else, a fix layer without `EveryFix` or a printer without `Printer` refuses the build, under `--validate-unreached` too (D1885,
 `spite_spec`'s `compiler_folder_layout_broken`). A `Validator` holds a `check*`, the entry that is handed content and
 finds the mistakes in it (D1975, which replaces D1886). `compiler_contracts_are_true` holds that every stage has a `contract.md`, and that every `contract.md` names only files,
 folders and flags that exist. The size of every file is held by `validators/abstract_syntax_tree/file_content_budget`
@@ -579,9 +579,9 @@ a mention found, merges those files once all are read, moves to the next token, 
 classes are read and merged in the order nested calls took. Every step moves an index forward or empties the found
 files, and a reading is added only for a file not yet read, so the steps end without a cap.
 
-Only what a reading names is read (#694), unless `--check` asks for everything (#702). `read_the_program` and
+Only what a reading names is read (#694), unless `--validate-unreached` asks for everything (#702). `read_the_program` and
 `read_the_packages` go through the plan's reading's `read_or_note`: a file of the program's folder, of a folder it loads
-or of a package is read when the reading is `EveryFile` (`--check`, or a session without hot reload) or when it reopens
+or of a package is read when the reading is `EveryFile` (`--validate-unreached`, or a session without hot reload) or when it reopens
 a class declared outside its root; any
 other one is left unread, and when the entry's loads are judged its tokens are lexed for the mentions alone, so the
 judgement stays the one a reading would give. `follow_the_root` lexes a root's files and
@@ -932,7 +932,7 @@ kept under them.
 Which of the program's files the symbols stage reads is a `Symbols.ProgramReading` the plan hands it
 (`BuildPlan.program_reading()`, D4531, mortaro/spite#864). `symbols/reached_files.spite` starts from the program's
 root, follows the loads, and reads a file only once something names it or it reopens a class from outside; the
-rest is only noted for its mentions. `symbols/every_file.spite`, for `--check` and for a session without hot reload
+rest is only noted for its mentions. `symbols/every_file.spite`, for `--validate-unreached` and for a session without hot reload
 (`--repl --hot-reload=false`, whose lines are compiled against the files as the program loaded them), reads every file
 of the program; a hot-reload build, a session included, reads as a release build does (D4855, #926).
 
@@ -1114,7 +1114,7 @@ handle writes none of it, and a program that never starts calls in a row has no 
 
 The rest is Spite code. What does not vary with the program is library code: the fault and crash reports
 `Spite.Fault`, the program's settings check `Spite.Settings`, the fallback ring `Spite.Asserts` and the deep copy
-table `Spite.CopyTable` (`spite_standard_library/common/spite/`), read like any library class the first time a program needs one, so a program that never needs one reads none of it. These four and `Spite.Tree` are `Symbols.MachineryNames`: a program that names one, reopens one from a `spite/` folder of
+table `Spite.CopyTable` (`standard_library/common/spite/`), read like any library class the first time a program needs one, so a program that never needs one reads none of it. These four and `Spite.Tree` are `Symbols.MachineryNames`: a program that names one, reopens one from a `spite/` folder of
 its own, or names any `Spite.Internal` name is refused, a crash inside one names no values, and the `Spite`
 class's reflected `nested_classes` leave them out. The reloader
 `Spite.HotReload` and the REPL's console `Spite.ReadEvaluatePrintLoop` are library code too (hot_reload.md), and so
@@ -1376,7 +1376,7 @@ check stay with no error and a shared file is judged the same whoever loads it.
 
 A `load` nothing names is removed (`validators/mapping/unneeded_load`) by the mentions in `SymbolTable.mentioned_from`;
 `Symbols.LoadedMentions` scans every file of every loaded folder nothing read yet before the fix runs, so a name in a
-file the program never reaches keeps the load `--check` needs for it (#808).
+file the program never reaches keeps the load `--validate-unreached` needs for it (#808).
 
 A bare name resolves in the file's own namespace, then `Spite`, then the other roots (#720, `SymbolTable.files_named`);
 the program's root is reached only from its own files (`may_reach_into`), so a package's `Function` is never the
@@ -1404,9 +1404,8 @@ and `tell()` stops with each
 (D2006). A validator never applies a fix and never does IO: a step that writes, removes, moves, connects or runs git
 records what the system answered as a fact (`CommandLine.Attempt`, `Mapping.GitRun`) and hands that, and a file is
 read elsewhere and its content handed in: the symbol table reads the markdown each comment links and whether each
-linked `.spite` file exists into a `Symbols.LinkedFiles` before a file's rules run, `ForeignConstants` reads what a C
-header declares a function to answer into a `HeaderAnswer`, and the settings record what the environment handed into a
-`CommandLine.HandedSetting` (D2055). A rule that needs what a step can answer (whether two signatures are the same, a
+linked `.spite` file exists into a `Symbols.LinkedFiles` before a file's rules run, and `ForeignConstants` reads what a C
+header declares a function to answer into a `HeaderAnswer` (D2055). A rule that needs what a step can answer (whether two signatures are the same, a
 literal, a member kept inline, whether a walk drops an answer) is handed that step (`Values`, `Operators`, `Fitting`,
 `Constraints`, `Keys`, `DroppingWalks`, a proof, a pass) or the site it recorded, and asks it itself (D2055).
 Every rule answers through `Validators.Answer`, those a fixer asks and those it does not: its `check...` returns the

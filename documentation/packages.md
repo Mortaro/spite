@@ -591,7 +591,7 @@ declare it, unless the package gives a default behind `Build.functions["base_fol
 A build, and running, read a file of a package the program loads only once something names it, like the program's
 own files ([compiler.md](compiler.md#every-function-is-checked)): a file of the package nothing names, its `tests/`
 included, is only looked through for the `load`s it writes, which still apply, and is not checked, so a mistake in it
-waits until something names it. `--check` reads and checks every file of the program's folder and of every
+waits until something names it. `--validate-unreached` reads and checks every file of the program's folder and of every
 package it loads, named or not, so it reports that mistake, and formats the program's own
 ([below](#a-package-is-fixed-by-its-own-compile)). A function
 nothing calls, in a file something names, is checked by every build. The standard library is never read whole: it is
@@ -601,7 +601,7 @@ A `load` nothing in the program names is removed with a `fixed:` line ([style.md
 Naming a class of the package, an enum through its class, or one of its folders (`Test(Pkg.Tests)`) is a use,
 and so is a name that starts inside the package and does not resolve (`Pkg.Missing`): the load stays and the
 error names that name. A name counts in any file of the program's folder or of a folder it loads, whether the program
-reaches that file or not, since `--check` checks every one of them: a check that loads `monster` and `effect` and names
+reaches that file or not, since `--validate-unreached` checks every one of them: a check that loads `monster` and `effect` and names
 only monsters keeps `load "../game/effect"` while a monster file it never places names `Effect.Sparks`.
 
 ## A package declares its own `Build` fields
@@ -626,7 +626,7 @@ A compile writes fixes only inside the namespace it uses as its root: the progra
 beside it, which holds the program's reopenings of the library). A loaded package, a loaded folder, a repository
 pinned to a commit and the standard library are past that boundary: their files are never rewritten, formatted or
 renamed by another program's compile. What has one fix there is told as the error it is, naming the package's file
-and line, as a mistake in the standard library always was; the package's own compile (`--check` run in its folder,
+and line, as a mistake in the standard library always was; the package's own compile (`--validate-unreached` run in its folder,
 where it is the root) fixes it with the usual `fixed:` line ([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
 So compiling one program never changes a file another program loads, and a package is not shipped needing a fix.
 
@@ -640,7 +640,7 @@ func pump(): Integer {
 ```
 
 A program loading `kit` stops on `kit/kit/pipe.spite:4: error: the variable 'streamCount' must be written in
-snake_case: ...` and leaves the file as written; `--check` in `kit/kit/` renames the local `stream_count` with a
+snake_case: ...` and leaves the file as written; `--validate-unreached` in `kit/kit/` renames the local `stream_count` with a
 `fixed:` line, and the program then builds.
 
 A `union` or `type` two classes of a package repeat is moved by the package's own compile; a program that still

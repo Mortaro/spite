@@ -5,7 +5,7 @@
 #
 # Runs `spite --hot-reload` (or the flags after --) in the program's folder twice, the second run giving the warm
 # number, and prints for each run the time from the command to the program's first output line (when it prints
-# nothing: to its end, or to when it listens for typed lines; for --check: to the compiler's end), when the program's
+# nothing: to its end, or to when it listens for typed lines; for --validate-unreached: to the compiler's end), when the program's
 # process ran, and the peak private bytes of the compiler, of the compile server and of the program.
 # Each run is stopped once the program has answered (and
 # SETTLE seconds more, default 10, so the server's peak is seen): the program is closed, so its compile server rests for

@@ -623,7 +623,7 @@ func satisfaction_of_a_value(
 }
 
 func constant_class_type_of(target: Compiler.Expression?): Model.Type? {
-    var walked = walked_class_type_of(target)
+    var walked = values.walked_class_type_of(target)
     if walked {
         return walked
     }
@@ -633,19 +633,6 @@ func constant_class_type_of(target: Compiler.Expression?): Model.Type? {
         return Model.Type('scalar', key)
     }
     return Model.Type('object', key)
-}
-
-func walked_class_type_of(target: Compiler.Expression?): Model.Type? {
-    var function = context.current_function
-    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    var binding = function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
-    fallback target.name == "class" and not function.bound_parameter().is_empty
-    fallback not bound_pattern.binds_a_function_declaration and binding.member_type
-    var walked = target.target
-    fallback walked.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    fallback walked.name == function.bound_parameter()
-    return binding.member_type
 }
 
 func written_type_of(written: Compiler.Expression): Model.Type? {

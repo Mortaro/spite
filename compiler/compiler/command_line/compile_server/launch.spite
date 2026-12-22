@@ -143,26 +143,49 @@ func start_hidden(file: String, arguments: String) {
 
 func arguments_text(): String {
     var words = List<String>()
-    var names = command_line.flags.keys
+    var handed = handed_flags()
     var index = 0
-    while index < names.count {
-        var name = names[index]
-        var value = command_line.flags[name]
-        crash value.class == String
-        var is_left_out = name == "program" or environment.is_left_out_of_a_reload(name)
-        if not is_left_out {
+    while index < handed.count {
+        var pair = handed[index]
+        var equals = pair.index_of("=")
+        if equals.class == Integer {
+            var name = pair.slice(0, equals)
+            var length = pair.length
+            var value = pair.slice(equals + 1, length)
+            crash name.class == String
+            crash value.class == String
             var flag = name.replace("_", "-")
-            if value == "true" {
-                words.append("--{flag}")
-            } else {
-                var forward = value.replace("\\", "/")
-                words.append("--{flag}=\"{forward}\"")
-            }
+            var forward = value.replace("\\", "/")
+            words.append("--{flag}=\"{forward}\"")
+        } else {
+            var bare = pair.replace("_", "-")
+            words.append("--{bare}")
         }
         index = index + 1
     }
     words.append("--build")
     return words.join(" ")
+}
+
+# ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
+func handed_flags(): List<String> {
+    var handed = environment.handed_settings()
+    var names = command_line.build_values.keys
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var value = command_line.build_values[name]
+        crash value.class == String
+        if name != "program" {
+            if value == "true" {
+                handed.append(name)
+            } else {
+                handed.append("{name}={value}")
+            }
+        }
+        index = index + 1
+    }
+    return handed
 }
 
 # ../../../documentation/development_builds.md#how-a-start-runs-today-step-4
@@ -180,22 +203,23 @@ func is_not_the_build_flag(word: String): Boolean {
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
 func argument_words(): List<String> {
     var words = List<String>()
-    var names = command_line.flags.keys
+    var handed = handed_flags()
     var index = 0
-    while index < names.count {
-        var name = names[index]
-        var value = command_line.flags[name]
-        crash value.class == String
-        var is_left_out = name == "program" or environment.is_left_out_of_a_reload(name)
-        if not is_left_out {
-            var flag = name.replace("_", "-")
-            if value == "true" {
-                words.append("--{flag}")
-            } else {
-                var forward = value.replace("\\", "/")
-                words.append("--{flag}={forward}")
-            }
+    while index < handed.count {
+        var pair = handed[index]
+        var flag = pair.replace("_", "-")
+        var equals = pair.index_of("=")
+        if equals.class == Integer {
+            var name = pair.slice(0, equals)
+            var length = pair.length
+            var value = pair.slice(equals + 1, length)
+            crash name.class == String
+            crash value.class == String
+            var named = name.replace("_", "-")
+            var forward = value.replace("\\", "/")
+            flag = "{named}={forward}"
         }
+        words.append("--{flag}")
         index = index + 1
     }
     words.append("--build")
