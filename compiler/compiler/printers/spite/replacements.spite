@@ -118,16 +118,20 @@ func met_in_the_file(path: String): List<Diagnostics.Rewriting> {
         index = index + 1
     }
     met = List<Integer>()
+    var counted = List<Integer>()
     while not waiting.is_empty {
         var place = waiting.remove_last()
         crash place.class == Integer
-        var written_text = written_texts[place]
-        var replacing_text = replacing_texts[place]
-        var inside = met_inside[place]
-        crash written_text.class == String and replacing_text.class == String and inside.class == List<Integer>
-        var rewriting = Diagnostics.Rewriting(path, written_text, replacing_text)
-        rewritings.append(rewriting)
-        inside.each(waiting.append)
+        if not counted.contains(place) {
+            counted.append(place)
+            var written_text = written_texts[place]
+            var replacing_text = replacing_texts[place]
+            var inside = met_inside[place]
+            crash written_text.class == String and replacing_text.class == String and inside.class == List<Integer>
+            var rewriting = Diagnostics.Rewriting(path, written_text, replacing_text)
+            rewritings.append(rewriting)
+            inside.each(waiting.append)
+        }
     }
     return rewritings
 }
