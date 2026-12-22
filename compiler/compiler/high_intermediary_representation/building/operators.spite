@@ -1571,9 +1571,9 @@ func note_an_answered_class_test(
 ) {
     var tested_type = tested.value_type
     var present_type = tested_type.present()
-    var is_one_class = tested_type.kind == 'object' and context.has_a_class(present_type)
-    fallback binary.operator == 'equal_equal' and is_one_class
-    fallback not tested_type.is_nullable or is_an_unrelated_class(present_type, member)
+    var is_unrelated = is_an_unrelated_class(present_type, member)
+    var is_one_class = tested_type.kind == 'object' and not tested_type.is_nullable and context.has_a_class(present_type)
+    fallback is_unrelated or is_one_class and binary.operator == 'equal_equal'
     var function = context.current_function
     var binding = function.binding_or_empty
     var is_a_walk = not function.bound_parameter().is_empty or not binding.member.is_empty
@@ -1605,6 +1605,8 @@ func note_an_answered_class_test(
     site.source = context.shown(member)
     var whole = Printers.Spite.ExpressionPrinter(binary)
     site.whole_test = whole.text()
+    var is_the_same = context.shown(tested_type) == site.source
+    site.holds = is_the_same == (binary.operator == 'equal_equal')
     if context.narrowed_reads.last and context.narrowed_reads.last.shown == fact_path and context.narrowed_reads.last.watched_lists.is_empty {
         site.kept_read = context.narrowed_reads.last
     }
@@ -1613,7 +1615,8 @@ func note_an_answered_class_test(
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
 func is_an_unrelated_class(present_type: Model.Type, member: Model.Type): Boolean {
-    fallback member.kind == 'object' and not member.is_nullable and context.has_a_class(member)
+    fallback present_type.kind == 'enumeration' or context.has_a_class(present_type)
+    fallback not member.is_nullable and context.has_a_class(member)
     return context.shown(member) != context.shown(present_type)
 }
 

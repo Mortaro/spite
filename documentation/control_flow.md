@@ -700,7 +700,9 @@ is not (`0` is false, [Conditions](#a-condition-is-the-cast-to-boolean)). The sa
 held as: `value.class == Console.Shown`, on a `Console.Shown?`, asks presence, in every copy of a function, since whatever
 class a copy holds fits it, and the narrowed value keeps that class: an `Integer` stays an `Integer`. It narrows in
 an `if`, a `fallback`, a `crash` and a `while`, whether it asks a name, a member such as `names.first` or a keyed
-read such as `scores[name]`. It is the one way to ask for presence in generic code, where `$value_type` may be a
+read such as `scores[name]`. Asked for a class the value can never hold, `letter.class == String` on a `Rune?`, it is
+refused like the same test on a `Rune`, with `!=` too: `'letter' is a Rune? here, so it is never String and this test is
+decided while compiling: remove it`. It is the one way to ask for presence in generic code, where `$value_type` may be a
 `Boolean` or a number:
 
 ```gdscript title=is_doc/is_doc.spite entry
