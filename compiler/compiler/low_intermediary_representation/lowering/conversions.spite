@@ -711,6 +711,7 @@ func call_a_filler(
     if filling_class and call.member.is_an_attribute {
         member_name = "get_{member_name}"
     }
+    member_name = answered_as_a_value(filling_class, call, member_name)
     var key = "{filler.name}.{member_name}"
     var answer_type = filling_answer(filling_class, member_name)
     if answer_type and presence < 0 and is_boxed_when_read(answer_type, call.value_type) {
@@ -730,6 +731,20 @@ func call_a_filler(
     lowering.emit(called)
     lowering.jump_to(after)
     lowering.switch_to(next)
+}
+
+# ../../../../documentation/reflection.md#a-function-value-is-a-spitefunction
+func answered_as_a_value(
+    filling_class: Model.ClassModel?,
+    call: HighIntermediaryRepresentation.Values.ShapeCall,
+    member_name: String,
+): String {
+    var names = Model.AccessorNames()
+    var answered_through = names.answered_through(call.member.name, call.shape.key)
+    if filling_class and filling_class.function_named(answered_through) {
+        return answered_through
+    }
+    return member_name
 }
 
 func filling_answer(filling_class: Model.ClassModel?, member_name: String): Model.Type? {
