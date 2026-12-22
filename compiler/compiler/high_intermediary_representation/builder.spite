@@ -49,8 +49,12 @@ func build(): HighProgram {
         follow_the_shape_links()
         settle_the_late_answers()
         var is_built = context.waiting.is_empty and defaults_built >= context.made_classes.count
-        var is_quiet = is_built and context.late_askers.is_empty
+        var is_settled = is_built and context.late_askers.is_empty
         var found_something = gathering.has_found_something
+        if is_settled and not found_something {
+            write_the_copies()
+        }
+        var is_quiet = is_settled and context.waiting.is_empty and defaults_built >= context.made_classes.count
         if is_quiet and not found_something {
             fill_the_reflection()
             add_the_reloader()
@@ -62,7 +66,7 @@ func build(): HighProgram {
         var has_more = not context.waiting.is_empty or is_unfilled or not context.late_askers.is_empty
         keeps_going = has_more or defaults_built < context.made_classes.count
         if not keeps_going and not found_something {
-            keeps_going = comparisons_flowed_further()
+            keeps_going = copies_are_behind() or comparisons_flowed_further()
         }
     }
     context.follows_the_comparisons = false
@@ -88,6 +92,30 @@ func build(): HighProgram {
     program.replaced_library_classes = replaced_classes.names(context.resolver.state.symbols)
     program.context = context
     return program
+}
+
+# ../../documentation/proofs.md#a-deep-copy-is-written-when-every-class-is-known
+func copies_are_behind(): Boolean {
+    fallback not context.late_copies.is_empty
+    return context.late_copies_written < context.late_copies.count or context.program.study_is_behind()
+}
+
+# ../../documentation/proofs.md#a-deep-copy-is-written-when-every-class-is-known
+func write_the_copies() {
+    fallback copies_are_behind()
+    context.program.renew_the_study()
+    context.late_copies_written = 0
+    write_the_new_copies()
+}
+
+func write_the_new_copies() {
+    var values = Building.Values(context)
+    var copying = Building.Copying(context, values)
+    while context.late_copies_written < context.late_copies.count {
+        var late = context.late_copies[context.late_copies_written]
+        context.late_copies_written = context.late_copies_written + 1
+        copying.write_a_late_copy(late)
+    }
 }
 
 # ../../../documentation/reflection.md#a-fingerprint-names-a-declaration-for-good
@@ -138,6 +166,7 @@ func check_the_unreached() {
         build_the_waiting_defaults()
         follow_the_shape_links()
         settle_the_late_answers()
+        write_the_new_copies()
         var has_more = not context.waiting.is_empty or defaults_built < context.made_classes.count
         var has_askers = not context.late_askers.is_empty
         keeps_going = has_more or has_askers or checked_classes < context.program.order.count
@@ -145,6 +174,7 @@ func check_the_unreached() {
     default_order.judge(program)
     keep_the_checked(before.built_count)
     before.put_back()
+    context.program.renew_the_study()
     context.checks_the_unreached = false
     defaults_built = context.made_classes.count
 }
@@ -251,6 +281,7 @@ func build_the_needed(): List<HighFunction> {
         build_the_waiting_defaults()
         follow_the_shape_links()
         settle_the_late_answers()
+        write_the_new_copies()
         var has_more = not context.waiting.is_empty or defaults_built < context.made_classes.count
         keeps_going = has_more or not context.late_askers.is_empty
     }

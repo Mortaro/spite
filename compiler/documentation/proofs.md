@@ -2150,6 +2150,26 @@ are walked, and only the program's own functions are told of. It runs in every b
   tests/back_reference_made_together_other_way, tests/back_reference_made_together_leaving,
   tests/back_reference_made_together_linked_elsewhere, tests/back_reference_constructor_keeps_this.
 
+### A deep copy is written when every class is known
+
+- **Status**: built (mortaro/spite#1207).
+- **Rule**: whether an attribute holds a count is one answer for the whole program, and it is asked once the build has
+  read every class. A deep copy asks it for each attribute of the class it copies: a back reference is stored as it is
+  and settled later, any other object is copied.
+- **How**: a class may be read while the program is built (a class in a folder only a `Test` names, one a template
+  makes), so a deep copy asked for early would answer without that class's links. While functions are built, the copy of
+  a class gets its name and its defaults, and an empty body. When nothing waits to be built, the builder writes the
+  bodies (`write_the_copies`). A body may need functions, and they may bring classes: the study counts the classes and
+  the written functions it read (`links_learned`), and when that count has changed it is made again and every body is
+  written again. A program holds finitely many of both, so the rounds end.
+- **The functions nobody calls** are checked after the build with the study the program has, and their copies go with
+  them; a study first made there is forgotten, since it read functions the program does not have.
+- **What a program can observe**: nothing. Before, one unrelated `deep_copy()` could change which attribute points back,
+  and an object the program still held was freed.
+- **Lives in**: `high_intermediary_representation/builder.spite`, `building/late_copy.spite`, `building/copying.spite`,
+  `model/program_model.spite` (`renew_the_study`).
+- **Checked by**: tests/a_deep_copy_elsewhere_frees_nothing_early.
+
 ### The back-reference study finds a store by its ends
 
 - **Status**: built (D4240 to confirm).
