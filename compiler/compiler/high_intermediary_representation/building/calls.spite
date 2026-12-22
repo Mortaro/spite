@@ -896,9 +896,6 @@ func member_call(
             return folded_count
         }
     }
-    var cast_by_name = Validators.HighIntermediaryRepresentation.CastByName.Validator()
-    var cast_by_name_answer = cast_by_name.check(context, callee)
-    context.tell(cast_by_name_answer)
     var removal_from_a_chain = Validators.HighIntermediaryRepresentation.RemovalFromAChain.Validator()
     var removal_from_a_chain_answer = removal_from_a_chain.check(context, callee)
     context.tell(removal_from_a_chain_answer)
@@ -907,8 +904,8 @@ func member_call(
         var class_path = values.class_path_of(callee.target)
         var number_class = Validators.HighIntermediaryRepresentation.NumberClass.Validator()
         var number_class_answer = number_class.check_a_call(context, class_path, class_receiver.value_type, callee.name)
-        var called_name = Rewriting(context).rewrite_a_number_preset(callee, class_path, number_class_answer)
-        return called_on_a_class(class_receiver, called_name, call.arguments)
+        context.tell(number_class_answer)
+        return called_on_a_class(class_receiver, callee.name, call.arguments)
     }
     var written_receiver = walked_lists.walked_receiver(call, callee)
     if written_receiver.value_type.kind == 'handle' and callee.name == "finished_value" {
@@ -1065,8 +1062,6 @@ func member_call(
     if not function and owner.key == "DynamicLibrary" {
         return collections.foreign_call(receiver, callee.name, call.arguments, call)
     }
-    cast_by_name_answer = cast_by_name.check_a_function(context, function, callee)
-    context.tell(cast_by_name_answer)
     if not function {
         var walked_on = templates.walk_on(owner, receiver, callee.name, call.arguments)
         if walked_on {

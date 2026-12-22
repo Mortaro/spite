@@ -472,7 +472,7 @@ its read is the error everywhere.
   `angle.sine()`); vectors, matrices and quaternions take their angles as numbers in radians. `square_root()` is one instruction and
   the rest are the standard library's own Spite code, the same bits on every system (no C runtime); do not write your own `sine` or square root from a series. Constants are presets, called on the
   class: `Float.Pi()`, `Float.Tau()`, `EulerNumber()`, `Infinity()`, `NotANumber()`, `Largest()`, `Smallest()` (the most
-  negative), and `Integer.Largest()`, `Long.Smallest()` and so on (`angle.pi` and `Float.pi` are rewritten to `Float.Pi()`,
+  negative), and `Integer.Largest()`, `Long.Smallest()` and so on (`angle.Pi` and `Float.Pi` are rewritten to `Float.Pi()`,
   `fixed:`, while a value's function called on the class, `Float.square_root()`, is an error). Nothing halts: `(-1.0).square_root()` is
   `nan`, and `nan` passes on through `minimum`, `maximum` and `clamp` (`nan.minimum(0.0)` is `nan`).
 - Everything that is not a number, a `Boolean` or an enum value is a reference: passing, assigning and storing share
@@ -1762,8 +1762,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `Math.sqrt(x)`, `Math.PI` | `'Math' is not a local, an attribute or a function of ...` | `x.square_root()`, `Float.Pi()` |
 | `sqrt(x)`, `sqrtf(x)`, `pow(x, y)` | `this class has no function 'sqrt'` | `x.square_root()`, `x.power(y)` |
 | `M_PI`, `f32::consts::PI`, `FLT_MAX`, `INT_MAX`, `INFINITY`, `NAN` | `'M_PI' is not a local, an attribute or a function of ...` | `Float.Pi()` (`Double.Pi()` for the 64-bit one), `Float.Largest()`, `Integer.Largest()`, `Float.Infinity()`, `Float.NotANumber()` |
-| `angle.pi` | fixed for you on a plain name (`fixed: ... wrote it`); otherwise `'Pi' is a preset of the class Float, not of a value: write 'Float.Pi()'` | `Float.Pi()` |
-| `Float.pi`, `Float.pi()` | fixed for you (`fixed:`); where it cannot be rewritten `'Float.pi' is the preset 'Float.Pi()': a special value of a class is a preset, named in PascalCase and called on the class` | `Float.Pi()` |
+| `Float.pi`, `Float.pi()` | `the class Float answers only its presets, Pi(), Tau(), ..., and 'pi' is not one of them` | `Float.Pi()` |
 | `count++`, `count += 1` | fixed for you on a plain name or path (`fixed: Spite has no '++'; wrote 'count = count + 1'`); on anything else `Spite has no '+=': write 'count = count + value'` | `count = count + 1` |
 | `condition ? a : b` | written as an `if` for you (`fixed:`) when `a` and `b` are plain values making the whole value of a `var`, an assignment or a `return`; elsewhere `'?' is left over after the end of the statement: a statement is one line` | an `if` with an `else`, or a function that returns one or the other |
 | `int`, `Int`, `bool`, `Bool` | `unknown type 'Int'`; `'int' abbreviates 'int', which could mean 'integer' or 'internal'` | `Integer`, `Boolean`: no name is abbreviated, the language's own included |

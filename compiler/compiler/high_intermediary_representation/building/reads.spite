@@ -141,10 +141,10 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
     }
     if identifier.name.starts_with("$") {
         var bound = context.current_class.bound_types[identifier.name]
-        var undeclared_generic = Validators.HighIntermediaryRepresentation.UndeclaredGeneric.Validator()
-        var undeclared_generic_answer = undeclared_generic.check(context, bound, identifier.name)
-        context.tell(undeclared_generic_answer)
         if not bound {
+            var unknown_generic = Validators.HighIntermediaryRepresentation.UnknownName.Validator()
+            var unknown_generic_answer = unknown_generic.refuse(context, identifier.name)
+            context.tell(unknown_generic_answer)
             return values.unbuilt()
         }
         return reflection.class_objects.class_object(bound.name)
@@ -166,7 +166,8 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
     context.tell(known_call_value_answer)
     var unknown_name = Validators.HighIntermediaryRepresentation.UnknownName.Validator()
     var unknown_name_answer = unknown_name.check_a_read(context, identifier.name)
-    return Rewriting(context).memory_read_or_unbuilt(identifier, unknown_name_answer, values)
+    context.tell(unknown_name_answer)
+    return values.unbuilt()
 }
 
 # ../../../../documentation/reflection.md#an-instance-indexed-by-a-declaration
@@ -725,11 +726,10 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var names = Model.AccessorNames()
     var getter_name = names.getter_of(member.name)
     var getter = owner.function_named(getter_name)
-    var spelled_preset = member.name.pascal_case()
-    var preset = owner.preset_named(spelled_preset)
+    var preset = owner.preset_named(member.name)
     var constant_on_value = Validators.HighIntermediaryRepresentation.ConstantOnValue.Validator()
-    var constant_on_value_answer = constant_on_value.check(context, preset, owner.shown, spelled_preset)
-    Rewriting(context).rewrite_a_preset_read(member, owner.shown, spelled_preset, constant_on_value_answer)
+    var constant_on_value_answer = constant_on_value.check(context, preset, owner.shown, member.name)
+    Rewriting(context).rewrite_a_preset_read(member, owner.shown, member.name, constant_on_value_answer)
     var is_outside = owner.key != context.current_class.key
     if not getter and attribute or not getter and is_outside {
         getter = templates.member_template_of(owner, getter_name)
@@ -1184,12 +1184,11 @@ func judge_a_preset_read(
     var described = context.resolver.types.class_type_in(path, type_arguments, context.current_class, context.line)
     fallback described.kind == 'scalar' or described.kind == 'object'
     var model = context.class_of(described)
-    var spelled = name.pascal_case()
-    var preset = model.preset_named(spelled)
+    var preset = model.preset_named(name)
     var written = path.join(".")
     var called_constant = Validators.HighIntermediaryRepresentation.CalledConstant.Validator()
     var called_constant_answer = called_constant.check(context, preset, written, name)
-    Rewriting(context).rewrite_a_preset_read(member, written, spelled, called_constant_answer)
+    Rewriting(context).rewrite_a_preset_read(member, written, name, called_constant_answer)
 }
 
 func judge_a_class_function_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {

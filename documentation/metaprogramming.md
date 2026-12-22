@@ -878,9 +878,8 @@ an argument template gets one copy per function it fills.
 
 `$name` means "replaced at code generation", and it is for generics only. A class declares each one on a
 `generic` line of its own at the top of the file, and a caller gives the values positionally, in the order of
-those lines: `Pair<String, Long>(...)`. A `$name` with no `generic` line is an error; used as a value, as in
-`if $verbose { }`, the error points at [`Environment`](programs.md#run-time-settings-environment), which is where
-a program's settings live.
+those lines: `Pair<String, Long>(...)`. A `$name` with no `generic` line is an error, as a type and as a
+value (`if $verbose { }`): a program's settings live in [`Environment`](programs.md#run-time-settings-environment).
 
 ```gdscript title=generics_basics/pair.spite
 generic $left_type

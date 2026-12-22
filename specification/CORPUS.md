@@ -452,7 +452,6 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/byte_reads | covered | conformance/byte_reads |  |
 | diagnostics/call_as_argument | covered | conformance/call_as_argument |  |
 | diagnostics/call_undoes_proof | covered | conformance/call_undoes_proof |  |
-| diagnostics/cast_by_name | covered | conformance/cast_by_name |  |
 | diagnostics/chain_outside_comparison | covered | conformance/type_mistakes |  |
 | diagnostics/check_proves_nothing | covered | conformance/check_proves_nothing |  |
 | diagnostics/class_and_namespace | covered | conformance/class_and_namespace |  |
@@ -509,7 +508,6 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/foreign_call_mistakes | covered | conformance/foreign_call_mistakes |  |
 | diagnostics/foreign_callback_mistakes | covered | conformance/foreign_callback_mistakes |  |
 | diagnostics/found_item_borrows | removed (D1707) | - |  |
-| diagnostics/from_conversion | covered | conformance/from_conversion |  |
 | diagnostics/function_owner | covered | tests/function_instance | `.owner` is `.instance` (D1903) |
 | diagnostics/function_reflection | covered | conformance/function_reflection |  |
 | diagnostics/function_shape_default | covered | conformance/function_shape_default |  |
@@ -574,7 +572,6 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/null_default_locals | covered | conformance/null_default_locals |  |
 | diagnostics/null_defaults | covered | conformance/null_defaults |  |
 | diagnostics/number_memory | not applicable (D662) | removed | removed; last at 56e86911 (D665) |
-| diagnostics/number_memory_read | covered | conformance/number_memory_read |  |
 | diagnostics/number_memory_spelling | not applicable (D662) | removed | removed; last at 56e86911 (D665) |
 | diagnostics/number_type_mistakes | covered | conformance/number_type_mistakes |  |
 | diagnostics/old_ampersand | covered | conformance/ampersand_operator |  |

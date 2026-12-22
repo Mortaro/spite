@@ -232,8 +232,7 @@ What the compiler fixes for you, and what it leaves as an error:
   `shelf[0] = 3`. A getter or setter called by name, written or the compiler's own, becomes the read or the write
   (`get_turns()` becomes `turns`, `set_turns(3)` on a line of its own becomes `turns = 3`, `count.get_this()` becomes
   `count`, `count.set_this(4)` on a line of its own `count = 4`), and so does
-  `person.get_attribute('age')` (`person.age`) and `person.set_attribute('age', 2)` on a line of its own. In a
-  number's own class, `_memory` becomes `this`. `creature ==
+  `person.get_attribute('age')` (`person.age`) and `person.set_attribute('age', 2)` on a line of its own. `creature ==
   Fish` becomes `creature.class == Fish`. A conversion by name where the place already wants that class goes
   (`var age: Integer? = Integer("42")` becomes `= "42"`). `<...>` on a class that is not generic goes, and so does
   `<...>` after a codegen value (`$held<Integer>`), in a generic class too. An empty
