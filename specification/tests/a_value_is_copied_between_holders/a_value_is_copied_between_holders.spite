@@ -1,0 +1,179 @@
+var console = Console()
+var program = Program()
+
+var kept = List<Point>()
+var low_form = ""
+
+func AValueIsCopiedBetweenHolders() {
+    follow()
+    place()
+    prepare()
+    nudge()
+    rename()
+    push()
+    compare()
+    keep()
+    remember()
+    answer()
+    change_late()
+    copy_the_wide()
+    read_the_low_form()
+    console.print("copied:")
+    show_where("Followed.place")
+    show_where("Prepared.place")
+    console.print("shared:")
+    show_where("Placed.place")
+    show_where("Nudged.place")
+    show_where("Renamed.place")
+    show_where("Pushed.place")
+    show_where("Compared.place")
+    show_where("Kept.place")
+    show_where("Remembered.place")
+    show_where("Answered.place")
+    show_where("Late.place")
+    show_where("Roomy.place")
+}
+
+func follow() {
+    var here = Point(1, 2)
+    var there = Point(3, 4)
+    var first = Followed(here)
+    var second = Followed(there)
+    first.place = second.place
+    second.place = Point(5, 6)
+    console.print("follow {first.place.shown()}, {second.place.shown()}")
+}
+
+func place() {
+    var here = Point(1, 2)
+    var there = Point(3, 4)
+    var first = Placed(here)
+    var second = Placed(there)
+    first.move_to(second.place)
+    second.move_to(here)
+    console.print("place {first.place.shown()}, {second.place.shown()}")
+}
+
+func prepare() {
+    var shared = Point(1, 2)
+    shared.x = 7
+    var first = Prepared(shared)
+    var second = Prepared(shared)
+    second.place = first.place
+    console.print("prepare {first.place.shown()}, {second.place.shown()}")
+}
+
+func nudge() {
+    var here = Point(1, 2)
+    var there = Point(3, 4)
+    var first = Nudged(here)
+    var second = Nudged(there)
+    first.place = second.place
+    second.place.x = 9
+    console.print("nudge {first.place.shown()}, {second.place.shown()}")
+}
+
+func rename() {
+    var here = Point(1, 2)
+    var there = Point(3, 4)
+    var first = Renamed(here)
+    var second = Renamed(there)
+    first.place = second.place
+    var named = first.place
+    named.y = 9
+    console.print("rename {first.place.shown()}, {second.place.shown()}")
+}
+
+func push() {
+    var here = Point(1, 2)
+    var there = Point(3, 4)
+    var first = Pushed(here)
+    var second = Pushed(there)
+    first.place = second.place
+    push_it(first.place)
+    console.print("push {first.place.shown()}, {second.place.shown()}")
+}
+
+func push_it(pushed: Point) {
+    pushed.push(6)
+}
+
+func compare() {
+    var here = Point(1, 2)
+    var there = Point(3, 4)
+    var first = Compared(here)
+    var second = Compared(there)
+    var before = first.place === second.place
+    first.place = second.place
+    var after = first.place === second.place
+    console.print("compare {before} {after}")
+}
+
+func keep() {
+    var here = Point(1, 2)
+    var there = Point(3, 4)
+    var first = Kept(here)
+    var second = Kept(there)
+    first.place = second.place
+    kept.append(first.place)
+    kept.each(push_it)
+    console.print("keep {first.place.shown()}, {second.place.shown()}")
+}
+
+func remember() {
+    var here = Point(1, 2)
+    var there = Point(3, 4)
+    var first = Remembered(here)
+    var second = Remembered(there)
+    var before = first.place
+    first.place = second.place
+    console.print("remember {before.shown()}, {first.place.shown()}")
+}
+
+func answer() {
+    var here = Point(1, 2)
+    var there = Point(3, 4)
+    var first = Answered(here)
+    var second = Answered(there)
+    first.place = second.place
+    var whole = first.whole
+    first.place = here
+    console.print("answer {whole.shown()}, {first.place.shown()}")
+}
+
+func change_late() {
+    var shared = Point(1, 2)
+    var first = Late(shared)
+    var second = Late(shared)
+    shared.x = 8
+    second.place = first.place
+    console.print("late {first.place.shown()}, {second.place.shown()}")
+}
+
+func copy_the_wide() {
+    var here = Wide(1)
+    var there = Wide(5)
+    var first = Roomy(here)
+    var second = Roomy(there)
+    first.place = second.place
+    console.print("wide {first.place.first} {first.place.second} {first.place.third} {second.place.fourth}")
+}
+
+func show_where(attribute: String) {
+    var where = "inside"
+    if low_form.contains(".{attribute}\n") {
+        where = "a pointer"
+    }
+    console.print("{attribute}: {where}")
+}
+
+func read_the_low_form() {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = path.replace(".exe", ".low_ir.txt")
+    var written_path: Path? = low_path
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written.class == String
+    low_form = written
+}

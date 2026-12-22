@@ -1,0 +1,152 @@
+var uses = HighIntermediaryRepresentation.Ownership.Uses()
+var known = Dictionary<String, Boolean>()
+var visiting = List<String>()
+var lending: Lending
+var assignments: HighIntermediaryRepresentation.Assignments
+
+func NewValues(starting_lending: Lending, starting_assignments: HighIntermediaryRepresentation.Assignments) {
+    lending = starting_lending
+    assignments = starting_assignments
+}
+
+# ../../../documentation/optimizations.md#what-a-held-object-may-be-written-with
+func is_new(value: Compiler.Value?, held: String): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return is_made_new(value, held)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return is_answered_new(value, held)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return only_changes_the_type(value) and is_new(value.converted, held)
+    }
+    return false
+}
+
+# ../../../documentation/optimizations.md#what-a-held-object-may-be-written-with
+func is_a_finished_local(
+    value: Compiler.Value?,
+    statements: List<Compiler.Statement>,
+    at: Integer,
+    held: String,
+    reassigned: List<String>,
+): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        fallback at >= 0 and not reassigned.contains(value.name)
+        var after = at + 1
+        fallback uses.in_statements_from(statements, after, value.name) == 0
+        var statement = statements[at]
+        crash statement
+        fallback uses.in_statement(statement, value.name) == 1
+        var declared_at = making_of(value.name, statements, at, held)
+        fallback declared_at >= 0
+        var next = declared_at + 1
+        var parts = PartsOfAName(lending)
+        var all = uses.in_statements_from(statements, next, value.name)
+        fallback all < uses.many
+        return parts.counted_from(statements, next, value.name, held) + 1 == all
+    }
+    return false
+}
+
+func making_of(name: String, statements: List<Compiler.Statement>, before: Integer, held: String): Integer {
+    var index = before - 1
+    while index >= 0 {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == name {
+            if statement.hides == "" and is_new(statement.value, held) {
+                return index
+            }
+            return -1
+        }
+        index = index - 1
+    }
+    return -1
+}
+
+func is_made_new(made: HighIntermediaryRepresentation.Values.MakeObject, held: String): Boolean {
+    fallback made.value_type.name == held
+    var defaults = "{held}._attribute_defaults"
+    var keeps_itself = lending.has_a_body(defaults) and not lending.keeps_nothing(defaults, lending.on_the_receiver)
+    fallback not keeps_itself
+    if made.constructor {
+        var key = made.constructor.key()
+        return lending.keeps_nothing(key, lending.on_the_receiver)
+    }
+    return true
+}
+
+func is_answered_new(call: HighIntermediaryRepresentation.Values.Call, held: String): Boolean {
+    fallback call.value_type.kind == 'object' and call.value_type.name == held and not call.literal_answer
+    var key = call.function.key()
+    if known.contains(key) {
+        return known[key] == true
+    }
+    fallback lending.has_a_body(key) and not visiting.contains(key) and not lending.waits(key)
+    visiting.append(key)
+    var answer = answers_only_new_ones(key, held)
+    crash visiting.remove_last()
+    known[key] = answer
+    return answer
+}
+
+func answers_only_new_ones(key: String, held: String): Boolean {
+    var function = lending.bodies[key]
+    crash function
+    var answers = Answers()
+    answers.look_in_a_block(function.body)
+    var reassigned = assignments.names_assigned_in(function.body)
+    var index = 0
+    while index < answers.given.count {
+        var given = answers.given[index]
+        fallback is_a_new_answer(given, answers, held, reassigned)
+        index = index + 1
+    }
+    return true
+}
+
+func is_a_new_answer(given: Compiler.Value, answers: Answers, held: String, reassigned: List<String>): Boolean {
+    if is_new(given, held) {
+        return true
+    }
+    if given.class == HighIntermediaryRepresentation.Values.NullConstant {
+        return true
+    }
+    if given.class == HighIntermediaryRepresentation.Values.Conversion {
+        return only_changes_the_type(given) and is_a_converted_answer(given.converted, answers, held, reassigned)
+    }
+    if given.class == HighIntermediaryRepresentation.Values.LocalRead {
+        fallback not reassigned.contains(given.name)
+        return is_a_new_local_answered(given.name, answers, held)
+    }
+    return false
+}
+
+func is_a_converted_answer(
+    converted: Compiler.Value?,
+    answers: Answers,
+    held: String,
+    reassigned: List<String>,
+): Boolean {
+    fallback converted
+    return is_a_new_answer(converted, answers, held, reassigned)
+}
+
+func is_a_new_local_answered(name: String, answers: Answers, held: String): Boolean {
+    fallback not answers.declared_twice.contains(name)
+    var statements = answers.declared_among[name]
+    var declared_at = answers.declared_at[name]
+    fallback statements and declared_at.class == Integer
+    var after = declared_at + 1
+    var making = making_of(name, statements, after, held)
+    fallback making == declared_at
+    var all = uses.in_statements_from(statements, after, name)
+    fallback all < uses.many
+    var parts = PartsOfAName(lending)
+    var as_parts = parts.counted_from(statements, after, name, held)
+    return as_parts + answers.times_answered(name) == all
+}
+
+func only_changes_the_type(conversion: HighIntermediaryRepresentation.Values.Conversion): Boolean {
+    return conversion.kind == 'proven' or conversion.kind == 'present' or conversion.kind == 'nullable'
+}

@@ -1,0 +1,83 @@
+var given = List<Compiler.Value>()
+var declared_among = Dictionary<String, List<Compiler.Statement>>()
+var declared_at = Dictionary<String, Integer>()
+var declared_twice = List<String>()
+
+# ../../../documentation/optimizations.md#what-a-held-object-may-be-written-with
+func look_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        look_in_a_statement(statement, block.statements, index)
+        index = index + 1
+    }
+}
+
+func look_in_a_statement(statement: Compiler.Statement, statements: List<Compiler.Statement>, at: Integer) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: note_a_declaration(statement, statements, at)
+        HighIntermediaryRepresentation.Statements.Return: note_an_answer(statement.value)
+        HighIntermediaryRepresentation.Statements.Stop: note_an_answer(statement.then)
+        HighIntermediaryRepresentation.Statements.If: look_in_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: look_in_a_block(statement.body)
+        HighIntermediaryRepresentation.Statements.Block: look_in_a_block(statement)
+        HighIntermediaryRepresentation.Statements.Assign: return
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
+        HighIntermediaryRepresentation.Statements.Evaluate: return
+    }
+}
+
+func note_a_declaration(
+    declare: HighIntermediaryRepresentation.Statements.Declare,
+    statements: List<Compiler.Statement>,
+    at: Integer,
+) {
+    if declared_at.contains(declare.name) {
+        declared_twice.append(declare.name)
+    }
+    declared_among[declare.name] = statements
+    declared_at[declare.name] = at
+}
+
+func note_an_answer(value: Compiler.Value?) {
+    fallback value
+    given.append(value)
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func look_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        look_in_a_block(current.then_branch)
+        link = current.else_if()
+        if not link {
+            look_in_a_block(current.else_branch)
+        }
+    }
+}
+
+func times_answered(name: String): Integer {
+    var times = 0
+    var index = 0
+    while index < given.count {
+        var answered = local_in(given[index])
+        if answered == name {
+            times = times + 1
+        }
+        index = index + 1
+    }
+    return times
+}
+
+func local_in(value: Compiler.Value?): String {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return value.name
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return local_in(value.converted)
+    }
+    return ""
+}

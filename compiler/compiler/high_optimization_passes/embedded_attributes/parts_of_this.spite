@@ -1,8 +1,10 @@
 var only_parts = true
 var owner: String
+var lending: Lending
 
-func PartsOfThis(starting_owner: String) {
+func PartsOfThis(starting_owner: String, starting_lending: Lending) {
     owner = starting_owner
+    lending = starting_lending
 }
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
@@ -85,7 +87,7 @@ func look_in(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.ThisRead: only_parts = false
         HighIntermediaryRepresentation.Values.AttributeRead: look_in_an_object(value.object, value.attribute)
         HighIntermediaryRepresentation.Values.Call: look_in_a_call(value)
-        HighIntermediaryRepresentation.Values.MakeObject: value.arguments.each(look_in_present)
+        HighIntermediaryRepresentation.Values.MakeObject: look_in_a_making(value)
         HighIntermediaryRepresentation.Values.MachineOperation: look_in_in_a_chain(value)
         HighIntermediaryRepresentation.Values.Negation: look_in(value.negated)
         HighIntermediaryRepresentation.Values.Conversion: look_in(value.converted)
@@ -136,8 +138,33 @@ func look_in_left_link_of(
 }
 
 func look_in_a_call(call: HighIntermediaryRepresentation.Values.Call) {
-    look_in(call.receiver)
-    call.arguments.each(look_in_present)
+    var key = call.function.key()
+    look_in_the_handed(call.receiver, key, lending.on_the_receiver)
+    look_in_the_arguments_of(call.arguments, key)
+}
+
+func look_in_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    if made.constructor {
+        var key = made.constructor.key()
+        look_in_the_arguments_of(made.arguments, key)
+        return
+    }
+    made.arguments.each(look_in_present)
+}
+
+func look_in_the_arguments_of(arguments: List<Compiler.Value>, key: String) {
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        look_in_the_handed(argument, key, index)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#what-a-held-object-may-be-handed-to
+func look_in_the_handed(value: Compiler.Value?, key: String, place: Integer) {
+    fallback value.class != HighIntermediaryRepresentation.Values.ThisRead or not lending.keeps_nothing(key, place)
+    look_in(value)
 }
 
 func look_in_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {

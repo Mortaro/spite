@@ -42,7 +42,8 @@ Every stage folder is a class, and its own file named for the folder (`proofs/pr
     fixes                                  the fixes found while or after building written, and the compile
                                            restarted on the fixed files (`Fixes.Fixes`'s `run`, below)
     high_optimization_passes               the high passes, in their order (below)
-    low_intermediary_representation        the lowering
+    low_intermediary_representation        the lowering, then uncounted_rooms, which crashes on code that
+                                           counts an object laid inside its holder
     low_optimization_passes                the low passes, in their order (below); then
                                            low_intermediary_representation/written_functions, which crashes on
                                            a call of a function never written

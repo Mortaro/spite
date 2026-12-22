@@ -69,6 +69,7 @@ wrote, and stops if one does, since that is a fault of its own.
 | the instructions, a file each | `instructions/`, `vector/` |
 | a function, a block, the program | `low_function.spite`, `low_block.spite`, `lowered_program.spite` |
 | a function's unit | `lowered_unit.spite`, `lowering/unit_join.spite` |
+| the check that nothing counts an object laid inside its holder, run once every function is lowered ([why](optimizations.md#nothing-counts-a-room)) | `uncounted_rooms.spite` |
 
 ---
 

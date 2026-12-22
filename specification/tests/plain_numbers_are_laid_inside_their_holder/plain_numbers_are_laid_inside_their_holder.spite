@@ -1,0 +1,98 @@
+var console = Console()
+var program = Program()
+
+var items = List<Item>()
+var stocks = List<Stock>()
+var movers = List<Mover>()
+var lenders = List<Lender>()
+var parents = List<Parent>()
+var low_form = ""
+
+var _count = 40
+var _steps = 3
+
+func PlainNumbersAreLaidInsideTheirHolder() {
+    var index = 0
+    while index < _count {
+        fill(index)
+        index = index + 1
+    }
+    var step = 0
+    while step < _steps {
+        movers.each(move)
+        step = step + 1
+    }
+    add_them_up()
+    read_the_low_form()
+    show_where("Item.owner")
+    show_where("Stock.owner")
+    show_where("Mover.position")
+    show_where("Mover.velocity")
+    show_where("Parent.tag")
+    show_where("Lender.owner")
+}
+
+func fill(index: Integer) {
+    var owner = Owner(index)
+    var item = Item(1, owner)
+    items.append(item)
+    var stock_owner = Owner(index)
+    var stock = Stock(2, stock_owner)
+    stocks.append(stock)
+    var speed: Float = index
+    var velocity = Point(speed, 1.0, 0.5)
+    var mover = Mover(velocity)
+    movers.append(mover)
+    var shared = Owner(index)
+    var lender = Lender(shared)
+    var borrower = Lender(shared)
+    lenders.append(lender)
+    lenders.append(borrower)
+    var parent = Parent()
+    var child = Child()
+    parent.adopt(child)
+    parents.append(parent)
+}
+
+func move(mover: Mover) {
+    mover.step()
+}
+
+func add_them_up() {
+    var total = 0
+    var place = 0.0
+    var index = 0
+    while index < _count {
+        var item = items[index]
+        var stock = stocks[index]
+        var mover = movers[index]
+        var lender = lenders[index]
+        var parent = parents[index]
+        crash item and stock and mover and lender and parent
+        lender.owner.age = lender.owner.age + 1
+        total = total + item.owner.age + item.price + stock.owner.age + stock.price
+        total = total + lender.owner.age + mover.health + parent.tag.age + parent.count_through_the_children()
+        place = place + mover.position.x + mover.position.y + mover.velocity.z
+        index = index + 1
+    }
+    console.print("{total} {place}")
+}
+
+func show_where(attribute: String) {
+    var where = "inside"
+    if low_form.contains(".{attribute}\n") {
+        where = "a pointer"
+    }
+    console.print("{attribute}: {where}")
+}
+
+func read_the_low_form() {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = path.replace(".exe", ".low_ir.txt")
+    var written_path: Path? = low_path
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written.class == String
+    low_form = written
+}

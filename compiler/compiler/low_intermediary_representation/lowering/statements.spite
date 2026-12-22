@@ -89,7 +89,7 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
     var register = lowering.new_register()
     state.locals[declare.name] = register
     state.register_names[register] = declare.name
-    var borrowed = is_a_borrowed_local(declare, value)
+    var borrowed = is_a_borrowed_local(declare, value) or counting.is_a_room(declare.value)
     if not borrowed {
         counting.kept(value, declare.declared_type)
     }
@@ -576,7 +576,9 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
     }
     var kept_value = lowered_or_shared(assign)
     if state.layout.is_embedded(assign.attribute) {
-        values.store_the_part_inside(object.value, assign.attribute, kept_value)
+        if assign.value.class != HighIntermediaryRepresentation.Values.NullConstant {
+            values.store_the_part_inside(object.value, assign.attribute, kept_value)
+        }
         counting.discard(object, assign.object.value_type)
         return
     }

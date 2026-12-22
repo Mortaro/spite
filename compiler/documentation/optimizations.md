@@ -7362,42 +7362,152 @@ func Item(new_price: Integer, new_owner: Owner) {
 }
 ```
 
-When an attribute's object can only ever be held by the one object that holds it, its bytes are laid inside the
-holder: `Item` grows by the size of an `Owner` (its header and its numbers), `item.owner` is the address of that room
-instead of a load, and writing it copies the numbers of the new `Owner` into the room and lets the new object go.
+When an attribute's object can only ever be held by the one object that holds it, its numbers are laid inside the
+holder: `Item` holds the numbers of an `Owner` where it held a pointer to one ([only the
+numbers](#a-room-is-only-the-numbers)), `item.owner` is the address of that room instead of a load, and writing it
+copies the numbers of the new `Owner` into the room and lets the new object go.
 An `Owner` made only to be handed to `Item` is then made in registers (see [objects that never leave their function
 live in registers or the frame](#objects-that-never-leave-their-function-live-in-registers-or-the-frame)), so making
-an item is one allocation instead of two, and reading `item.owner.age` is one load from the item
-(`defaults_the_constructor_replaces_are_never_made`: 9.1 ms before, 6.4 ms after, half the allocations;
-`template_chains_run_as_one_loop`: 22.6 ms before, 18.2 ms after). The room's header holds the class and a count no
-release brings to zero, so the code that reads an `Owner` is the code that reads any `Owner`.
+an item is one allocation instead of two, and reading `item.owner.age` is one load from the item. The numbers keep
+the places they have in any `Owner`, so the code that reads an `Owner` is the code that reads any `Owner`.
 
 The decision is made for the whole program while compiling (the high pass
-`high_optimization_passes/embedded_attributes`),
-from the functions the program can reach (a function made from a template only when something calls it):
+`high_optimization_passes/embedded_attributes`), from the functions the program can reach (a function made from a
+template only when something calls it). What is proven is that the holder is the only one: every holder has an object of
+its own, and nothing else ever has it. Then no comparison with `===`, no write to one of its parts and no freeing can
+tell the room from an object of its own.
 
-- the held class is the program's own, holds only plain numbers (no object, text, nullable value or type argument),
-  has no `drop()` and fills no shape; the holder is the program's own, not a singleton, the entry class or generic,
-  and fills no shape;
-- the attribute is written only by the holder's defaults with a new object of the class, or by a constructor,
-  outside any `if` or loop, from a parameter it takes (see [an object handed to the place that keeps it is not
-  counted](#an-object-handed-to-the-place-that-keeps-it-is-not-counted)) and reads nowhere else, when every call of
-  that constructor hands it a new object: made in the call, or a local made in the same block and read only there;
-- every read of the attribute is a part of it (`item.owner.age`, `item.owner.age = 3`, or a call of a function of
-  the class that uses `this` only for its own attributes), or a name declared from it in a block that uses the name
-  only that way and in which nothing can write the attribute, the list slot or any attribute on the path it was
-  read through;
-- no reflection names either class.
+- The held class holds only plain numbers and enums (no object, text or nullable value), has no `drop()` and is not
+  held back by a [back reference](#a-cycle-is-freed-by-a-count-that-knows-it). It may be a class of a library, or one
+  made for a type argument. The holder is any class of the program but a singleton and the entry class.
+- Everything written into the attribute is [new](#what-a-held-object-may-be-written-with).
+- Every read of the attribute is a part of it (`item.owner.age`, `item.owner.age = 3`), is [handed to a function that
+  keeps nothing of it](#what-a-held-object-may-be-handed-to), or is a name declared from it in a block that uses the
+  name only in those two ways and in which nothing can write the attribute, the list slot or any attribute on the path it
+  was read through.
+- No reflection names either class, and no shape reads or writes an attribute of that name.
 
 **When it does not apply:** anything else refuses the attribute, which stays a counted pointer as before: a read of
-it kept anywhere (a list, another attribute, an answer), compared, passed to a function, copied with `copy()`, a
-second holder for one object, a class with objects or texts in it.
+it kept anywhere (a list, another attribute, an answer), compared as an object, turned into another type, a second
+holder for one object, a class with objects or texts in it.
+
+A back reference refuses only the attribute that is one and the class it points at. It once refused the whole program,
+and the library has one in every program (`Function._declaration`, whose owner lists its wrappers), so nothing was
+laid inside anywhere while every answer stayed right. The spec `plain_numbers_are_laid_inside_their_holder` therefore
+reads from the low form where each value lies.
+
+### A room is only the numbers
+
+A room has no class number, no count and no pointer to it. `HighIntermediaryRepresentation.Layout.embed` gives back
+the 8 bytes of the pointer, then puts the room at the first place in the holder where every byte the held object's
+numbers use is free: the bytes its class number and count would take belong to the holder's own attributes and header.
+A holder of one `Integer` and two objects of three `Float`s took 32 bytes and two objects of 24 beside it; it now takes
+48 bytes and nothing beside it.
+
+An attribute with no default is null until the constructor gives it a value, and nothing can read it before that. For a
+room that null is not written.
+
+### Nothing counts a room
+
+The count a room would have is where the holder keeps other numbers, so code that counted a room would change a
+program's numbers. A name declared from a room, and a room handed to a call, are therefore not counted, and a parameter
+that its function counts (one it assigns again, or takes) refuses the attribute, as does a name or a call in a function
+that can wait.
+
+Once every function is lowered, `LowIntermediaryRepresentation.UncountedRooms` follows the address of every room through
+copies and calls, and stops the build at the first place that counts it, asks its class, keeps it or answers it. The
+crash names the function and the attribute: a missed case is a fault of the compiler in a build, never a wrong number in
+a program.
+
+### What a held object may be written with
+
+```spite
+var position = Vector3(0.0, 0.0, 0.0)
+var velocity = Vector3(1.0, 0.0, 0.0)
+
+func step() {
+    position = position.sum(velocity)
+}
+```
+
+A write into the room copies the numbers of the object written and lets that object go, so the object must be one that
+nothing else has. It is when it is:
+
+- made there (`position = Vector3(...)`), by a constructor and defaults that keep nothing of `this`;
+- answered by a function whose every answer is new in the same way (`position.sum(velocity)` above makes a `Vector3`,
+  names it and answers it);
+- a local declared from one of these in the same block, whose last use is the write and whose other uses are its parts or
+  are handed to a function that keeps nothing of them;
+- in a constructor, outside any `if` or loop, a parameter it takes (see [an object handed to the place that keeps it is
+  not counted](#an-object-handed-to-the-place-that-keeps-it-is-not-counted)), read there only by its parts, when every
+  call of that constructor hands it one of the above.
+
+An object that comes from anywhere else (`body.position = other.position`) refuses the attribute in the whole program,
+since both would hold it, unless [a copy cannot be told from sharing](#when-a-copy-cannot-be-told-from-sharing). So does a write outside the holder's own constructor and defaults when several threads can
+reach the holder (a pointer is replaced in one step, a room's numbers one by one), or when the held object's numbers take
+more than 64 bytes, where copying them costs more than counting.
+
+### When a copy cannot be told from sharing
+
+```spite
+first.place = second.place
+```
+
+After this line both holders have one object. If nothing ever writes a part of that object, each may as well have a copy
+of its numbers. `embedded_attributes/origins.spite` follows every object of the held classes through the program, from the place that makes
+it to every name, parameter, answer and attribute it can reach:
+
+- Each place that makes a new object is an origin. So is each class's *anywhere*: list items, function values, values
+  held as a type or a union, and everything else the study cannot follow go into it and come out of it.
+- A write to a part (`second.place.x = 9`, or `x = x + by` in a function of the class) marks every origin that can reach
+  the written place. A write through a type marks *anywhere* for each class that fills the type, and for every held class
+  when no filler is known.
+- A name declared `Point?`, or as a type, holds what comes out of *anywhere*, also where a test has narrowed it to a `Point`.
+- An object just made may have its parts written until the first statement that uses the name whole.
+- A value may be copied when some origin reaches it and no marked origin does.
+
+`a.distance(b)` marks nothing, so handing two values to one function does not tie them together, and one class can be
+copied in one part of a program and shared in another.
+
+Asking whether two holders have the same object (`===`), keeping the value elsewhere, and a name that must keep the old
+numbers after the attribute is written are reads of the attribute, and refuse it as above. A room can only be copied into a room:
+when the attribute written stays a pointer, so does the one it was read from.
+
+**Tests:** `a_value_is_copied_between_holders`, `a_value_is_copied_only_where_nobody_writes_it`.
+
+### A copy never takes more memory than sharing
+
+Many holders can share one object, and each would now have its own numbers. So a value is copied from any other
+place only when its room fits in the 8 bytes its pointer had (two `Float`s, an enum beside a number). A larger one, up
+to 16 bytes of numbers (three or four `Float`s), is copied only between attributes of one holder, both of them rooms
+(`before = place`): then no object is shared by more than one holder.
+
+### What a held object may be handed to
+
+```spite
+func sum(other: Vector3): Vector3 {
+    var made = Vector3(x + other.x, y + other.y, z + other.z)
+    return made
+}
+```
+
+`position.sum(velocity)` hands `sum` two addresses of rooms, one as `this` and one as `other`. It may, since `sum`
+keeps nothing of either: it reads and writes their attributes, and hands them on only to functions of which the same is
+proven. A function that stores one, answers it, puts it in a list, compares it as an object, takes it for a function
+value, hands it through a shape, or waits (its frame outlives the call) keeps it, and refuses the attribute. A function
+that calls itself with it is taken to keep it.
+
+The room must also stay what it is until the call answers: nothing the call can reach may write the attribute, an
+attribute on the path to the holder, or the list slot the holder was read from. The holder itself is held by the name or
+the slot it was read through; a name declared from a room keeps the name of its holder from being handed over while it is
+used.
+
+A list of holders whose rooms are handed whole keeps its holders as objects of their own, not in [one array per
+attribute](#a-lists-objects-sit-in-one-array-per-attribute): a room there has no address of its own.
 
 **What a program can observe:** fewer allocations under `--debug-memory` (the object inside its holder is not one),
 and time. Nothing can tell the room from a separate object: nothing else ever holds it, so nothing can see it outlive
-its holder or be shared. If a write into the room is ever given an object that is not new, the compile stops with
-"'...' holds its object inside it, but a value written into it is held elsewhere too: this is a fault of the
-compiler".
+its holder or be shared.
 
 The vector loop runs while `index` is below both `from.count()` and `into.count()` (the bound of the write's check),
 sixteen items per pass; the loop as written finishes the last fifteen or fewer.

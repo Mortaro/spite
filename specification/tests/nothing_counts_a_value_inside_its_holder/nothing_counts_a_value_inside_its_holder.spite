@@ -1,0 +1,124 @@
+var console = Console()
+var program = Program()
+
+var slotted = List<Slotted>()
+var reassigned = List<Reassigned>()
+var waited = List<Waited>()
+var named = List<Named>()
+var low_form = ""
+
+var _count = 3
+var _passes = 5
+var _nap = Duration(1, 'milliseconds')
+
+func NothingCountsAValueInsideItsHolder() {
+    var index = 0
+    while index < _count {
+        fill(index)
+        index = index + 1
+    }
+    var total = 0
+    var pass = 0
+    while pass < _passes {
+        total = total + sum_of_a_pass(pass % _count)
+        pass = pass + 1
+    }
+    console.print(total)
+    slotted.each(show_a_slotted)
+    reassigned.each(show_a_reassigned)
+    waited.each(show_a_waited)
+    named.each(show_a_named)
+    read_the_low_form()
+    show_where("Slotted.pair")
+    show_where("Named.pair")
+    show_where("Reassigned.pair")
+}
+
+func fill(index: Integer) {
+    var first = Slotted(index)
+    slotted.append(first)
+    var second = Reassigned(index)
+    reassigned.append(second)
+    var third = Waited(index)
+    waited.append(third)
+    var fourth = Named(index)
+    named.append(fourth)
+}
+
+func sum_of_a_pass(index: Integer): Integer {
+    var in_a_slot = slotted[index]
+    var in_a_parameter = reassigned[index]
+    var in_a_wait = waited[index]
+    var in_a_name = named[index]
+    crash in_a_slot and in_a_parameter and in_a_wait and in_a_name
+    var total = width_of(in_a_slot.pair) + width_of_the_first()
+    total = total + widest(in_a_parameter.pair) + named_width(in_a_name)
+    return total + slept_width(in_a_wait)
+}
+
+func width_of(pair: Pair): Integer {
+    return pair.width()
+}
+
+func width_of_the_first(): Integer {
+    var held = slotted[0]
+    crash held
+    held.pair.high = held.pair.high + 1
+    return width_of(held.pair)
+}
+
+func widest(pair: Pair): Integer {
+    var other = Pair(0, 2)
+    if other.width() > pair.width() {
+        pair = other
+    }
+    return pair.width()
+}
+
+func named_width(holder: Named): Integer {
+    var pair = holder.pair
+    pair.low = pair.low - 1
+    return pair.width() + holder.pair.low
+}
+
+func slept_width(holder: Waited): Integer {
+    var pair = holder.pair
+    program.sleep(_nap)
+    pair.high = pair.high + 1
+    return pair.width()
+}
+
+func show_a_slotted(holder: Slotted) {
+    console.print("slotted {holder.shown()}")
+}
+
+func show_a_reassigned(holder: Reassigned) {
+    console.print("reassigned {holder.shown()}")
+}
+
+func show_a_waited(holder: Waited) {
+    console.print("waited {holder.shown()}")
+}
+
+func show_a_named(holder: Named) {
+    console.print("named {holder.shown()}")
+}
+
+func show_where(attribute: String) {
+    var where = "inside"
+    if low_form.contains(".{attribute}\n") {
+        where = "a pointer"
+    }
+    console.print("{attribute}: {where}")
+}
+
+func read_the_low_form() {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = path.replace(".exe", ".low_ir.txt")
+    var written_path: Path? = low_path
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written.class == String
+    low_form = written
+}

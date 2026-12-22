@@ -4,6 +4,8 @@ var assignments: HighIntermediaryRepresentation.Assignments? = null
 var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var uses = HighIntermediaryRepresentation.Ownership.Uses()
 var library = Mapping.LibraryFile()
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
 var gets = HighIntermediaryRepresentation.ListGets(model)
 var candidates = Dictionary<String, String>()
 var refused = List<String>()
@@ -15,6 +17,20 @@ var no_body = HighIntermediaryRepresentation.Statements.Block(0)
 var current = HighIntermediaryRepresentation.HighFunction(no_function, no_body)
 var assigned_here = List<String>()
 var depth = 0
+var waits_here = false
+var shape_members = List<String>()
+var used_whole = List<String>()
+var layout: HighIntermediaryRepresentation.Layout? = null
+var lending = Lending(high, bodies)
+var no_assignments = HighIntermediaryRepresentation.Assignments(high)
+var new_values = NewValues(lending, no_assignments)
+var no_classes = List<String>()
+var handed = HandedParts(no_classes, new_values)
+var origins = Origins(no_classes, bodies, new_values, model)
+var copied_from = Dictionary<String, List<String>>()
+
+var _largest_rewritten_room = 64
+var _largest_copied_room = 16
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
 func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
@@ -26,23 +42,24 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     gets = HighIntermediaryRepresentation.ListGets(starting_high.model)
     crash starting_high.layout
     var embedded = found(starting_high.layout)
-    starting_high.layout.embed(embedded)
+    crash layout
+    layout.embed(embedded)
     if not embedded.is_empty {
         starting_high.embedding_live = live
+        starting_high.rooms_used_whole = used_whole
     }
 }
 
-func found(layout: HighIntermediaryRepresentation.Layout): Dictionary<String, String> {
+func found(starting_layout: HighIntermediaryRepresentation.Layout): Dictionary<String, String> {
     var none_found = Dictionary<String, String>()
-    if layout.has_back_references {
-        return none_found
-    }
+    layout = starting_layout
     model.order.each(note_the_candidates_of)
     if candidates.is_empty {
         return none_found
     }
     high.built_functions.each(note_a_body)
     find_the_live_functions()
+    prepare_the_proofs()
     var index = 0
     while index < live.count {
         var key = live[index]
@@ -51,6 +68,7 @@ func found(layout: HighIntermediaryRepresentation.Layout): Dictionary<String, St
         study_a_function(function)
         index = index + 1
     }
+    refuse_what_a_pointer_copies(starting_layout)
     var kept = Dictionary<String, String>()
     var keys = candidates.keys
     index = 0
@@ -58,12 +76,94 @@ func found(layout: HighIntermediaryRepresentation.Layout): Dictionary<String, St
         var key = keys[index]
         var held = candidates[key]
         crash held.class == String
-        if not refused.contains(key) and layout.has_slot_named(key) {
+        if stays_inside(key, starting_layout) {
             kept[key] = held
         }
         index = index + 1
     }
     return kept
+}
+
+func stays_inside(key: String, starting_layout: HighIntermediaryRepresentation.Layout): Boolean {
+    return not refused.contains(key) and starting_layout.has_slot_named(key) and not is_read_through_a_shape(key)
+}
+
+# ../../../documentation/optimizations.md#when-a-copy-cannot-be-told-from-sharing
+func refuse_what_a_pointer_copies(starting_layout: HighIntermediaryRepresentation.Layout) {
+    var into = copied_from.keys
+    var has_changed = true
+    while has_changed {
+        has_changed = false
+        var index = 0
+        while index < into.count {
+            var target = into[index]
+            var sources = copied_from[target]
+            crash sources.class == List<String>
+            if refuse_both_ways(target, sources, starting_layout) {
+                has_changed = true
+            }
+            index = index + 1
+        }
+    }
+}
+
+func refuse_both_ways(
+    target: String,
+    sources: List<String>,
+    starting_layout: HighIntermediaryRepresentation.Layout,
+): Boolean {
+    var held = candidates[target]
+    crash held.class == String
+    var needs_a_room = not starting_layout.fits_where_its_pointer_is(target, held)
+    var has_changed = false
+    var index = 0
+    while index < sources.count {
+        var source = sources[index]
+        var target_stays = stays_inside(target, starting_layout)
+        var source_stays = candidates.contains(source) and stays_inside(source, starting_layout)
+        if source_stays and not target_stays {
+            refused.append(source)
+            has_changed = true
+        }
+        if target_stays and needs_a_room and not source_stays {
+            refused.append(target)
+            has_changed = true
+        }
+        index = index + 1
+    }
+    return has_changed
+}
+
+func prepare_the_proofs() {
+    crash assignments
+    lending = Lending(high, bodies)
+    new_values = NewValues(lending, assignments)
+    var held_classes = candidates.values
+    handed = HandedParts(held_classes, new_values)
+    var index = 0
+    while index < live.count {
+        var key = live[index]
+        var function = bodies[key]
+        crash function
+        var reassigned = assignments.names_assigned_in(function.body)
+        handed.look_in_a_function(function, reassigned)
+        index = index + 1
+    }
+    origins = Origins(held_classes, bodies, new_values, model)
+    origins.study(live)
+}
+
+# ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
+func is_read_through_a_shape(key: String): Boolean {
+    var index = 0
+    while index < shape_members.count {
+        var member = shape_members[index]
+        if key.ends_with(".{member}") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func note_the_candidates_of(holder: Model.ClassModel) {
@@ -72,58 +172,40 @@ func note_the_candidates_of(holder: Model.ClassModel) {
     while index < holder.declared_attributes.count {
         var attribute = holder.declared_attributes[index]
         var held = attribute.attribute_type
-        if held.kind == 'object' and not held.is_nullable and is_a_plain_class(held.name, holder.key) {
+        var is_present = held.kind == 'object' and not held.is_nullable and not is_never_inside(attribute)
+        if is_present and is_a_plain_class(held.name, holder.key) {
             candidates["{holder.key}.{attribute.name}"] = held.name
         }
         index = index + 1
     }
 }
 
+func is_never_inside(attribute: Model.AttributeModel): Boolean {
+    crash layout
+    return layout.is_back(attribute)
+}
+
 func is_an_ordinary_holder(holder: Model.ClassModel): Boolean {
-    fallback not holder.is_singleton and not holder.key.starts_with("Spite.") and holder.bound_types.is_empty
+    fallback not holder.is_singleton and not holder.key.starts_with("Spite.")
     fallback not library.holds(holder.file.path)
-    fallback not high.entry or high.entry.owner != holder.key
-    return not fills_a_shape(holder.key)
-}
-
-func fills_a_shape(class_key: String): Boolean {
-    var shapes = model.shape_fillers.values
-    var index = 0
-    while index < shapes.count {
-        var fillers = shapes[index]
-        if names_the_class(fillers, class_key) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-func names_the_class(fillers: List<Model.Type>, class_key: String): Boolean {
-    var index = 0
-    while index < fillers.count {
-        var filler = fillers[index]
-        if filler.name == class_key {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+    return not high.entry or high.entry.owner != holder.key
 }
 
 func is_a_plain_class(class_key: String, holder_key: String): Boolean {
-    var language_names = Model.LanguageNames()
-    fallback class_key != holder_key and not class_key.starts_with("Spite.") and not fills_a_shape(class_key)
+    fallback class_key != holder_key and not class_key.starts_with("Spite.")
+    crash layout
+    fallback not layout.is_back_held(class_key)
     var held = model.class_named(class_key)
-    fallback held and not held.is_singleton and not held.function_named(language_names.drop_name) and held.bound_types.is_empty
-    fallback not library.holds(held.file.path)
+    fallback held and not held.is_singleton and not held.function_named(language_names.drop_name)
     fallback not held.declared_attributes.is_empty
     return held.declared_attributes.all(is_a_plain_number)
 }
 
 func is_a_plain_number(attribute: Model.AttributeModel): Boolean {
+    crash layout
     var of_type = attribute.attribute_type
-    return of_type.kind == 'scalar' and not of_type.is_nullable
+    fallback not of_type.is_nullable and not layout.protected_names.contains(attribute.name)
+    return of_type.kind == 'scalar' or of_type.kind == 'enumeration'
 }
 
 func note_a_body(function: HighIntermediaryRepresentation.HighFunction) {
@@ -183,6 +265,7 @@ func reference_an_attribute_write(written: HighIntermediaryRepresentation.Statem
 }
 
 func reference_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
+    shape_members.append(written.member)
     reference_both(written.object, written.value)
 }
 
@@ -316,6 +399,7 @@ func reference_a_value_call(call: HighIntermediaryRepresentation.Values.Function
 
 func reference_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     var name = call.member.name
+    shape_members.append(name)
     var keys = bodies.keys
     var index = 0
     while index < keys.count {
@@ -350,6 +434,8 @@ func study_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     current = function
     crash assignments
     assigned_here = assignments.names_assigned_in(function.body)
+    var key = function.function.key()
+    waits_here = lending.waits(key)
     depth = 0
     study_a_block(function.body)
 }
@@ -369,7 +455,7 @@ func study_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
 func study_a_statement(statement: Compiler.Statement, statements: List<Compiler.Statement>, at: Integer) {
     switch statement {
         HighIntermediaryRepresentation.Statements.Declare: study_a_declare(statement, statements, at)
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: study_an_attribute_write(statement, statements)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: study_an_attribute_write(statement, statements, at)
         HighIntermediaryRepresentation.Statements.Assign.ThroughShape: study_a_shape_write(statement, statements)
         HighIntermediaryRepresentation.Statements.Evaluate: study_an_evaluation(statement, statements)
         HighIntermediaryRepresentation.Statements.If: study_an_if(statement, statements)
@@ -408,7 +494,7 @@ func study_a_named_part(
     var held = candidates[key]
     crash held.class == String
     var name = declare.name
-    if assigned_here.contains(name) or declare.hides != "" {
+    if waits_here or assigned_here.contains(name) or declare.hides != "" {
         refused.append(key)
         return
     }
@@ -424,13 +510,12 @@ func study_a_named_part(
         refused.append(key)
         return
     }
-    var index = after
-    while index < statements.count {
-        var statement = statements[index]
-        if not uses_only_parts(statement, name, held) {
-            refused.append(key)
-        }
-        index = index + 1
+    var parts = PartsOfAName(lending)
+    if not parts.are_all_uses(statements, after, name, held) {
+        refused.append(key)
+    }
+    if parts.is_handed_on {
+        used_whole.append(key)
     }
 }
 
@@ -468,244 +553,172 @@ func gather_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conve
 }
 
 func gather_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead, watched: List<String>): Boolean {
+    crash layout
+    fallback not layout.is_back(read.attribute)
     var key = key_of(read.attribute)
     watched.append(key)
     return gather(read.object, watched)
 }
 
 func gather_a_slot(call: HighIntermediaryRepresentation.Values.Call, watched: List<String>): Boolean {
-    var library_members = Symbols.LibraryMembers()
-    var is_a_read = call.function.name == library_members.list_read_value and not call.function.is_synthetic
-    fallback is_a_read or gets.is_a_plain_get(call)
-    watched.append("[]{call.function.owner}")
-    watched.append("[+]{call.function.owner}")
-    watched.append("{call.function.owner}._length")
+    fallback is_a_slot_read(call)
+    watch_the_slots_of(call, watched)
     return gather(call.receiver, watched)
 }
 
-func uses_only_parts(statement: Compiler.Statement, name: String, held: String): Boolean {
-    var all = uses.in_statement(statement, name)
-    if all == 0 {
-        return true
-    }
-    fallback all < uses.many
-    var as_parts = parts_in_statement(statement, name, held)
-    return as_parts == all
+func is_a_slot_read(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var is_a_read = call.function.name == library_members.list_read_value and not call.function.is_synthetic
+    return is_a_read or gets.is_a_plain_get(call)
 }
 
-func parts_in_statement(statement: Compiler.Statement, name: String, held: String): Integer {
-    switch statement {
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: return parts_in_a_write(statement, name, held)
-        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return parts_in_a_shape_write(statement)
-        HighIntermediaryRepresentation.Statements.If: return parts_in_an_if(statement, name, held)
-        HighIntermediaryRepresentation.Statements.While: return parts_in_a_while(statement, name, held)
-        HighIntermediaryRepresentation.Statements.Block: return parts_in_statements(statement.statements, name, held)
-        HighIntermediaryRepresentation.Statements.Stop: return parts_in_a_stop(statement)
-        HighIntermediaryRepresentation.Statements.Declare: return parts_in(statement.value, name, held)
-        HighIntermediaryRepresentation.Statements.Assign: return parts_in(statement.value, name, held)
-        HighIntermediaryRepresentation.Statements.Evaluate: return parts_in(statement.value, name, held)
-        HighIntermediaryRepresentation.Statements.Return: return parts_in(statement.value, name, held)
-    }
-}
-
-func parts_in_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape): Integer {
-    return uses.many + written.line
-}
-
-func parts_in_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop): Integer {
-    return uses.many + stop.line
-}
-
-func parts_in_a_write(
-    written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
-    name: String,
-    held: String,
-): Integer {
-    var in_the_value = parts_in(written.value, name, held)
-    var on_the_object = parts_in_object(written.object, written.attribute.owner, name, held)
-    return in_the_value + on_the_object
-}
-
-# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
-func parts_in_an_if(branch: HighIntermediaryRepresentation.Statements.If, name: String, held: String): Integer {
-    var counted = 0
-    var link: HighIntermediaryRepresentation.Statements.If? = branch
-    while link {
-        var current = link
-        counted = counted + parts_in(current.condition, name, held)
-        counted = counted + parts_in(current.decided_condition, name, held)
-        counted = counted + parts_in_statements(current.then_branch.statements, name, held)
-        link = current.else_if()
-        if not link {
-            counted = counted + parts_in_a_block(current.else_branch, name, held)
-        }
-    }
-    return counted
-}
-
-func parts_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?, name: String, held: String): Integer {
-    fallback block
-    return parts_in_statements(block.statements, name, held)
-}
-
-func parts_in_a_while(loop: HighIntermediaryRepresentation.Statements.While, name: String, held: String): Integer {
-    var in_the_condition = parts_in(loop.condition, name, held)
-    var in_the_body = parts_in_statements(loop.body.statements, name, held)
-    return in_the_condition + in_the_body
-}
-
-func parts_in_statements(statements: List<Compiler.Statement>, name: String, held: String): Integer {
-    var counted = 0
-    var index = 0
-    while index < statements.count {
-        var statement = statements[index]
-        counted = counted + parts_in_statement(statement, name, held)
-        index = index + 1
-    }
-    return counted
-}
-
-func parts_in_object(object: Compiler.Value?, part_owner: String, name: String, held: String): Integer {
-    if part_owner == held and uses.is_the_local(object, name) {
-        return 1
-    }
-    return parts_in(object, name, held)
-}
-
-func parts_in(value: Compiler.Value?, name: String, held: String): Integer {
-    fallback value
-    switch value {
-        HighIntermediaryRepresentation.Values.AttributeRead: return parts_in_object(value.object, value.attribute.owner, name, held)
-        HighIntermediaryRepresentation.Values.Call: return parts_in_a_call(value, name, held)
-        HighIntermediaryRepresentation.Values.MakeObject: return parts_in_values(value.arguments, name, held)
-        HighIntermediaryRepresentation.Values.MachineOperation: return parts_in_in_a_chain(value, name, held)
-        HighIntermediaryRepresentation.Values.Negation: return parts_in(value.negated, name, held)
-        HighIntermediaryRepresentation.Values.Conversion: return parts_in(value.converted, name, held)
-        HighIntermediaryRepresentation.Values.WholeNumber: return 0
-        HighIntermediaryRepresentation.Values.DecimalNumber: return 0
-        HighIntermediaryRepresentation.Values.TextConstant: return 0
-        HighIntermediaryRepresentation.Values.NullConstant: return 0
-        HighIntermediaryRepresentation.Values.LocalRead: return 0
-        HighIntermediaryRepresentation.Values.ThisRead: return 0
-        HighIntermediaryRepresentation.Values.ForeignCall: return 0
-        HighIntermediaryRepresentation.Values.Class.Membership: return 0
-        HighIntermediaryRepresentation.Values.PresenceTest: return 0
-        HighIntermediaryRepresentation.Values.Function.Value: return 0
-        HighIntermediaryRepresentation.Values.Function.ValueCall: return 0
-        HighIntermediaryRepresentation.Values.NumberRoom: return 0
-        HighIntermediaryRepresentation.Values.ShapeCall: return 0
-        HighIntermediaryRepresentation.Values.Class.Object: return 0
-        HighIntermediaryRepresentation.Values.Class.OfValue: return 0
-        HighIntermediaryRepresentation.Values.Function.Fact: return 0
-    }
-}
-
-# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
-func parts_in_in_a_chain(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-    name: String,
-    held: String,
-): Integer {
-    var links = [operation]
-    var lowest = operation
-    var next = parts_in_left_link_of(lowest)
-    while next {
-        links.append(next)
-        lowest = next
-        next = parts_in_left_link_of(lowest)
-    }
-    var total = parts_in(lowest.left, name, held)
-    var index = links.count - 1
-    while index >= 0 {
-        var link = links[index]
-        crash link
-        var on_the_right = parts_in(link.right, name, held)
-        total = total + on_the_right
-        index = index - 1
-    }
-    return total
-}
-
-func parts_in_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
-}
-
-func parts_in_a_call(call: HighIntermediaryRepresentation.Values.Call, name: String, held: String): Integer {
-    var part_owner = ""
-    if keeps_nothing_of_this(call.function) {
-        part_owner = call.function.owner
-    }
-    var on_the_receiver = parts_in_object(call.receiver, part_owner, name, held)
-    var in_the_arguments = parts_in_values(call.arguments, name, held)
-    return on_the_receiver + in_the_arguments
-}
-
-func parts_in_values(values: List<Compiler.Value>, name: String, held: String): Integer {
-    var counted = 0
-    var index = 0
-    while index < values.count {
-        var value = values[index]
-        counted = counted + parts_in(value, name, held)
-        index = index + 1
-    }
-    return counted
+func watch_the_slots_of(call: HighIntermediaryRepresentation.Values.Call, watched: List<String>) {
+    watched.append("[]{call.function.owner}")
+    watched.append("[+]{call.function.owner}")
+    watched.append("{call.function.owner}._length")
 }
 
 func study_an_attribute_write(
     written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
     statements: List<Compiler.Statement>,
+    at: Integer,
 ) {
     study_value(written.object, written.attribute.owner, statements)
     var key = key_of(written.attribute)
     if candidates.contains(key) {
-        study_a_kept_write(written, key, statements)
+        study_a_kept_write(written, key, statements, at)
         return
     }
     study_value(written.value, "", statements)
 }
 
+# ../../../documentation/optimizations.md#what-a-held-object-may-be-written-with
 func study_a_kept_write(
     written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
     key: String,
     statements: List<Compiler.Statement>,
+    at: Integer,
 ) {
     var held = candidates[key]
     crash held.class == String
+    var given = written.value
+    var is_given_later = given.class == HighIntermediaryRepresentation.Values.NullConstant
+    fallback not is_given_later or current.function.name != "_attribute_defaults"
+    var is_new = new_values.is_new(given, held)
+    if not is_new {
+        is_new = new_values.is_a_finished_local(given, statements, at, held, assigned_here)
+    }
     var function = current.function
     var on_this = written.object.class == HighIntermediaryRepresentation.Values.ThisRead
-    var at_the_top = depth == 1 and function.owner == written.attribute.owner
-    if not on_this or not at_the_top {
-        refused.append(key)
-        study_value(written.value, "", statements)
+    var is_being_made = function.name == "_attribute_defaults" or function.is_a_constructor()
+    var fills_a_new_holder = on_this and is_being_made and function.owner == written.attribute.owner
+    if not is_new and fills_a_new_holder {
+        is_new = is_a_handed_part(given, held)
+    }
+    if not is_new and may_be_copied(written, key, held) {
+        study_a_copy(written, key, statements)
         return
     }
-    var given = written.value
-    if function.name == "_attribute_defaults" and is_a_making_of(given, held) {
+    if fills_a_new_holder {
+        if not is_new {
+            refused.append(key)
+        }
         study_value(given, "", statements)
         return
     }
-    if function.is_a_constructor() and given.class == HighIntermediaryRepresentation.Values.LocalRead {
-        study_a_handed_part(given.name, key, held)
-        return
+    if not is_new or not may_be_rewritten(written.attribute, held) {
+        refused.append(key)
     }
-    refused.append(key)
+    used_whole.append(key)
     study_value(given, "", statements)
 }
 
-func is_a_making_of(value: Compiler.Value?, held: String): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
-        return value.value_type.name == held
+# ../../../documentation/optimizations.md#when-a-copy-cannot-be-told-from-sharing
+func may_be_copied(
+    written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+    key: String,
+    held: String,
+): Boolean {
+    crash layout
+    var given = without_its_proof(written.value)
+    fallback may_be_rewritten(written.attribute, held)
+    fallback layout.has_slot_named(key)
+    if not layout.fits_where_its_pointer_is(key, held) {
+        fallback layout.number_bytes_of(held) <= _largest_copied_room
+        fallback is_from_the_same_holder(written.object, given)
+    }
+    var function_key = current.function.key()
+    return origins.is_never_written(given, function_key)
+}
+
+func without_its_proof(value: Compiler.Value?): Compiler.Value? {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion and new_values.only_changes_the_type(value) {
+        return without_its_proof(value.converted)
+    }
+    return value
+}
+
+# ../../../documentation/optimizations.md#a-copy-never-takes-more-memory-than-sharing
+func is_from_the_same_holder(holder: Compiler.Value?, given: Compiler.Value?): Boolean {
+    fallback given.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var from = given.object
+    if holder.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return from.class == HighIntermediaryRepresentation.Values.ThisRead
+    }
+    fallback holder.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback from.class == HighIntermediaryRepresentation.Values.LocalRead
+    return holder.name == from.name
+}
+
+# ../../../documentation/optimizations.md#when-a-copy-cannot-be-told-from-sharing
+func study_a_copy(
+    written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+    key: String,
+    statements: List<Compiler.Statement>,
+) {
+    used_whole.append(key)
+    var given = without_its_proof(written.value)
+    if given.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var source = key_of(given.attribute)
+        used_whole.append(source)
+        note_a_copy(key, source)
+        study_value(given.object, given.attribute.owner, statements)
+        return
+    }
+    study_value(given, "", statements)
+}
+
+func note_a_copy(target: String, source: String) {
+    var sources = copied_from[target]
+    if sources.class == List<String> {
+        sources.append(source)
+        return
+    }
+    var first_sources = List<String>()
+    first_sources.append(source)
+    copied_from[target] = first_sources
+}
+
+# ../../../documentation/optimizations.md#what-a-held-object-may-be-written-with
+func may_be_rewritten(attribute: Model.AttributeModel, held: String): Boolean {
+    crash layout
+    if high.waits {
+        var shared = high.waits.shared_owners()
+        fallback not shared.contains(attribute.owner)
+    }
+    return layout.size_of(held) - layout.header_size <= _largest_rewritten_room
+}
+
+func is_a_handed_part(value: Compiler.Value?, held: String): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return is_a_handed_parameter(value.name, held)
     }
     return false
 }
 
-func study_a_handed_part(name: String, key: String, held: String) {
+func is_a_handed_parameter(name: String, held: String): Boolean {
     crash taken
     var function = current.function
+    fallback depth == 1 and not assigned_here.contains(name)
     var index = 0
     var position = -1
     while index < function.parameters.count {
@@ -715,28 +728,11 @@ func study_a_handed_part(name: String, key: String, held: String) {
         }
         index = index + 1
     }
-    var constructor_key = function.key()
-    var read_once = uses.in_block(current.body, name) == 1
-    if position < 0 or not read_once or not taken.is_taken(constructor_key, position) {
-        refused.append(key)
-        return
-    }
-    if not every_call_hands_a_new_one(constructor_key, position, held) {
-        refused.append(key)
-    }
-}
-
-func every_call_hands_a_new_one(constructor_key: String, position: Integer, held: String): Boolean {
-    var finding = HandedParts(constructor_key, position, held)
-    var index = 0
-    while index < live.count {
-        var key = live[index]
-        var function = bodies[key]
-        crash function
-        fallback finding.hands_only_new_ones(function.body)
-        index = index + 1
-    }
-    return true
+    var key = function.key()
+    fallback position >= 0 and taken.is_taken(key, position) and handed.hands_only_new_ones(key, position)
+    var parts = PartsOfAName(lending)
+    var all = uses.in_block(current.body, name)
+    return all < uses.many and parts.counted_from(current.body.statements, 0, name, held) + 1 == all
 }
 
 func study_a_shape_write(
@@ -798,7 +794,7 @@ func study_value(value: Compiler.Value?, part_owner: String, statements: List<Co
     switch value {
         HighIntermediaryRepresentation.Values.AttributeRead: study_a_read(value, part_owner, statements)
         HighIntermediaryRepresentation.Values.Call: study_a_call(value, statements)
-        HighIntermediaryRepresentation.Values.MakeObject: study_values(value.arguments, statements)
+        HighIntermediaryRepresentation.Values.MakeObject: study_a_making(value, statements)
         HighIntermediaryRepresentation.Values.MachineOperation: study_value_in_a_chain(value, statements)
         HighIntermediaryRepresentation.Values.Negation: study_value(value.negated, "", statements)
         HighIntermediaryRepresentation.Values.ForeignCall: study_a_foreign_call(value, statements)
@@ -866,25 +862,100 @@ func study_a_read(
 }
 
 func study_a_call(call: HighIntermediaryRepresentation.Values.Call, statements: List<Compiler.Statement>) {
-    var part_owner = ""
-    if keeps_nothing_of_this(call.function) {
-        part_owner = call.function.owner
+    var key = call.function.key()
+    study_a_handed(call.receiver, key, lending.on_the_receiver, call, statements)
+    study_the_arguments_of(call.arguments, key, call, statements)
+}
+
+func study_a_making(made: HighIntermediaryRepresentation.Values.MakeObject, statements: List<Compiler.Statement>) {
+    if made.constructor {
+        var key = made.constructor.key()
+        study_the_arguments_of(made.arguments, key, made, statements)
+        return
     }
-    study_value(call.receiver, part_owner, statements)
-    study_values(call.arguments, statements)
+    study_values(made.arguments, statements)
 }
 
-func keeps_nothing_of_this(function: Model.FunctionModel): Boolean {
-    var key = function.key()
-    var body = bodies[key]
-    fallback body and candidates_hold(function.owner)
-    var looking = PartsOfThis(function.owner)
-    return looking.uses_only_parts(body.body)
+func study_the_arguments_of(
+    arguments: List<Compiler.Value>,
+    key: String,
+    handed_by: Compiler.Value,
+    statements: List<Compiler.Statement>,
+) {
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        study_a_handed(argument, key, index, handed_by, statements)
+        index = index + 1
+    }
 }
 
-func candidates_hold(class_key: String): Boolean {
-    var held = candidates.values
-    return held.contains(class_key)
+# ../../../documentation/optimizations.md#what-a-held-object-may-be-handed-to
+func study_a_handed(
+    value: Compiler.Value?,
+    called: String,
+    place: Integer,
+    handed_by: Compiler.Value,
+    statements: List<Compiler.Statement>,
+) {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var key = key_of(value.attribute)
+        var is_lent = not waits_here and candidates.contains(key) and lending.keeps_nothing(called, place)
+        if is_lent and stays_until_the_answer(value, key, handed_by) {
+            used_whole.append(key)
+            study_value(value.object, value.attribute.owner, statements)
+            return
+        }
+    }
+    study_value(value, "", statements)
+}
+
+# ../../../documentation/optimizations.md#what-a-held-object-may-be-handed-to
+func stays_until_the_answer(
+    read: HighIntermediaryRepresentation.Values.AttributeRead,
+    key: String,
+    handed_by: Compiler.Value,
+): Boolean {
+    crash assignments
+    var watched = List<String>()
+    watched.append(key)
+    fallback is_held_for_the_call(read.object, watched)
+    var called = HighIntermediaryRepresentation.Statements.Evaluate(handed_by, 0)
+    var statements = List<Compiler.Statement>()
+    statements.append(called)
+    return assignments.leaves_alone(statements, 0, watched)
+}
+
+func is_held_for_the_call(object: Compiler.Value?, watched: List<String>): Boolean {
+    fallback object
+    if object.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return true
+    }
+    if object.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return true
+    }
+    if object.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        crash layout
+        fallback not layout.is_back(object.attribute)
+        var key = key_of(object.attribute)
+        watched.append(key)
+        return is_held_for_the_call(object.object, watched)
+    }
+    if object.class == HighIntermediaryRepresentation.Values.Conversion {
+        return object.kind == 'proven' and is_held_for_the_call(object.converted, watched)
+    }
+    if object.class == HighIntermediaryRepresentation.Values.Call {
+        return is_a_held_slot(object, watched)
+    }
+    return false
+}
+
+# ../../../documentation/optimizations.md#what-a-held-object-may-be-handed-to
+func is_a_held_slot(call: HighIntermediaryRepresentation.Values.Call, watched: List<String>): Boolean {
+    fallback is_a_slot_read(call)
+    watch_the_slots_of(call, watched)
+    return is_held_for_the_call(call.receiver, watched)
 }
 
 func study_values(values: List<Compiler.Value>, statements: List<Compiler.Statement>) {
