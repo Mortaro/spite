@@ -1,0 +1,64 @@
+var console = Console()
+var program = Program()
+
+var _count = 4000
+var _jump = 1237
+
+# ../../../compiler/documentation/optimizations.md#a-list-read-out-of-order-keeps-its-items-whole
+func AListReadOutOfOrderKeepsItsItemsWhole() {
+    jump_through_records()
+    walk_the_steps()
+    read_the_low_form()
+}
+
+func jump_through_records() {
+    var records = List<Record>()
+    var index = 0
+    while index < _count {
+        var record = Record(index)
+        records.append(record)
+        index = index + 1
+    }
+    var total: Long = 0
+    var round = 0
+    while round < _count {
+        var place = round * _jump % _count
+        if place >= 0 and place < records.count {
+            var record = records[place]
+            total = total + record.worth(round)
+        }
+        round = round + 1
+    }
+    console.print("records {total}")
+}
+
+func walk_the_steps() {
+    var steps = List<Step>()
+    var index = 0
+    while index < _count {
+        var step = Step(index)
+        steps.append(step)
+        index = index + 1
+    }
+    var total: Long = 0
+    index = 0
+    while index < steps.count {
+        var step = steps[index]
+        total = total + step.length(index)
+        index = index + 1
+    }
+    console.print("steps {total}")
+}
+
+func read_the_low_form() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text.class == String
+    var records_whole = not text.contains("Record.worth$item")
+    var steps_in_columns = text.contains("Step.length$item")
+    console.print("records whole {records_whole}, steps in columns {steps_in_columns}")
+}

@@ -1,7 +1,5 @@
 # ../../../documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
 
-var scalars = Model.ScalarAnswers()
-
 var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
 
@@ -49,11 +47,20 @@ func declares_a_read(name: String, read: Compiler.Value?, shown: String): Boolea
 
 # ../../../documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
 func declares_a_part(name: String, read: HighIntermediaryRepresentation.Values.AttributeRead): Boolean {
-    var held_by = read.object
-    if held_by.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return declares_a_part_of(name, held_by.name, read.attribute)
+    var held_by = name_of(read.object)
+    fallback not held_by.is_empty
+    return declares_a_part_of(name, held_by, read.attribute)
+}
+
+# ../../../documentation/optimizations.md#an-items-own-functions-take-its-place
+func name_of(object: Compiler.Value?): String {
+    if object.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return object.name
     }
-    return false
+    if object.class == HighIntermediaryRepresentation.Values.ThisRead and lowering.state.runs_on_an_item {
+        return "this"
+    }
+    return ""
 }
 
 func declares_a_part_of(name: String, item: String, room: Model.AttributeModel): Boolean {
@@ -106,11 +113,15 @@ func note_an_item(name: String, call: HighIntermediaryRepresentation.Values.Call
     crash storage.class == Integer
     crash capacity.class == Integer
     crash index.class == Integer
-    lowering.state.column_items[name] = list_key
+    note_a_place(name, element_of(list_key), storage, capacity, index)
+}
+
+func note_a_place(name: String, element_key: String, storage: Integer, capacity: Integer, index: Integer) {
+    lowering.state.column_items[name] = element_key
     lowering.state.column_storages[name] = storage
     lowering.state.column_capacities[name] = capacity
     lowering.state.column_indices[name] = index
-    var element_key = element_of(list_key)
+    var place = [storage, capacity, index]
     var ordered = ordered_attributes(element_key)
     var attribute_index = 0
     while attribute_index < ordered.count {
@@ -148,24 +159,21 @@ func address_of(object: Compiler.Value?, attribute: Model.AttributeModel): Integ
 }
 
 func column_key_of(object: Compiler.Value?, attribute: Model.AttributeModel): String {
-    if object.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return "{object.name}.{attribute.name}"
-    }
     if object.class == HighIntermediaryRepresentation.Values.AttributeRead {
         return column_key_of_a_part(object, attribute)
     }
-    return ""
+    var name = name_of(object)
+    fallback not name.is_empty
+    return "{name}.{attribute.name}"
 }
 
 func column_key_of_a_part(
     room: HighIntermediaryRepresentation.Values.AttributeRead,
     attribute: Model.AttributeModel,
 ): String {
-    var item = room.object
-    if item.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return "{item.name}.{room.attribute.name}.{attribute.name}"
-    }
-    return ""
+    var item = name_of(room.object)
+    fallback not item.is_empty
+    return "{item}.{room.attribute.name}.{attribute.name}"
 }
 
 func region_of(object: Compiler.Value?, attribute: Model.AttributeModel): String {
@@ -178,10 +186,8 @@ func region_of(object: Compiler.Value?, attribute: Model.AttributeModel): String
 }
 
 func is_a_room_of_an_item(object: Compiler.Value?, attribute: Model.AttributeModel): Boolean {
-    if object.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return lowering.state.column_items.contains(object.name) and lowering.state.layout.is_embedded(attribute)
-    }
-    return false
+    var name = name_of(object)
+    return lowering.state.column_items.contains(name) and lowering.state.layout.is_embedded(attribute)
 }
 
 func place_of(call: HighIntermediaryRepresentation.Values.Call, checks: Boolean, shown: String): List<Integer> {
@@ -238,8 +244,9 @@ func load_a_field(
 
 func place_of_the_object(object: Compiler.Value?): List<Integer> {
     var nowhere = List<Integer>()
-    if object.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return place_of_a_name(object.name)
+    var name = name_of(object)
+    if not name.is_empty {
+        return place_of_a_name(name)
     }
     if object.class == HighIntermediaryRepresentation.Values.Conversion and object.kind == 'proven' {
         return place_of_a_read(object.converted, object.shown)
@@ -315,11 +322,7 @@ func column_address(element_key: String, attribute: Model.AttributeModel, place:
 }
 
 func size_of(attribute: Model.AttributeModel): Integer {
-    var scalar = scalars.of(attribute.attribute_type.name)
-    if scalar {
-        return scalar.size
-    }
-    return 4
+    return lowering.state.layout.width_in_bytes(attribute.attribute_type)
 }
 
 func ordered_attributes(element_key: String): List<Model.AttributeModel> {
@@ -639,4 +642,32 @@ func move_a_column(
     lowering.emit(counting)
     var copied = LowIntermediaryRepresentation.Instructions.CopyBytes(destination, source, bytes, false)
     lowering.emit(copied)
+}
+
+# ../../../documentation/optimizations.md#an-items-own-functions-take-its-place
+func take_the_place(): List<Integer> {
+    var storage = lowering.new_register()
+    var capacity = lowering.new_register()
+    var index = lowering.new_register()
+    return [storage, capacity, index]
+}
+
+# ../../../documentation/optimizations.md#an-items-own-functions-take-its-place
+func be_an_item(element_key: String, place: List<Integer>) {
+    var storage = place[0]
+    var capacity = place[1]
+    var index = place[2]
+    crash storage.class == Integer
+    crash capacity.class == Integer
+    crash index.class == Integer
+    note_a_place("this", element_key, storage, capacity, index)
+}
+
+# ../../../documentation/optimizations.md#an-items-own-functions-take-its-place
+func place_of_a_receiver(call: HighIntermediaryRepresentation.Values.Call): List<Integer> {
+    var nowhere = List<Integer>()
+    if not lowering.state.layout.item_functions.contains(call.function.key()) {
+        return nowhere
+    }
+    return place_of_the_object(call.receiver)
 }

@@ -159,6 +159,8 @@ places memory, removes what is unused (a branch only a constant no call passes w
 memory back to the system on its own (never pool or reuse objects by hand to save memory; an empty `List()` costs
 only the list until its first item, so make lists freely;
 numbers most objects of a class leave at their default take no room in each object, so keep one wide class whole;
+a list of objects of numbers, `Boolean`s and enums is kept as one array per attribute, also when you call the
+class's functions on its items, so write `particles.each_step()` and plain classes;
 an object of a class no union or `type` holds and no `.class` test names carries no class word, only its count and
 attributes).
 

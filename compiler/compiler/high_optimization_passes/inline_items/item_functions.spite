@@ -1,0 +1,119 @@
+# ../../../documentation/optimizations.md#an-items-own-functions-take-its-place
+
+var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var known_calls = Dictionary<String, List<String>>()
+var known_answers = Dictionary<String, Boolean>()
+var called = List<String>()
+var needs_the_object = false
+var language_names = Model.LanguageNames()
+var high: HighIntermediaryRepresentation.HighProgram
+var layout: HighIntermediaryRepresentation.Layout
+
+func ItemFunctions(
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+    starting_layout: HighIntermediaryRepresentation.Layout,
+) {
+    high = starting_high
+    layout = starting_layout
+    starting_high.built_functions.each(note_the_body)
+}
+
+func note_the_body(function: HighIntermediaryRepresentation.HighFunction) {
+    var key = function.function.key()
+    bodies[key] = function
+}
+
+func take_a_place(key: String): Boolean {
+    var reached = reached_from(key)
+    return reached.all(takes_a_place_itself)
+}
+
+func reached_from(key: String): List<String> {
+    var reached = [key]
+    var index = 0
+    while index < reached.count {
+        var next = calls_of(reached[index])
+        var place = 0
+        while place < next.count {
+            var callee = next[place]
+            if not reached.contains(callee) {
+                reached.append(callee)
+            }
+            place = place + 1
+        }
+        index = index + 1
+    }
+    return reached
+}
+
+func calls_of(key: String?): List<String> {
+    crash key.class == String
+    study(key)
+    var calls = known_calls[key]
+    crash calls
+    return calls
+}
+
+func takes_a_place_itself(key: String): Boolean {
+    study(key)
+    return known_answers[key] == true
+}
+
+func study(key: String) {
+    fallback not known_calls.contains(key)
+    called = List<String>()
+    needs_the_object = false
+    var function = bodies[key]
+    if function {
+        read(function)
+    } else {
+        needs_the_object = true
+    }
+    known_calls[key] = called
+    known_answers[key] = not needs_the_object
+}
+
+func read(function: HighIntermediaryRepresentation.HighFunction) {
+    var key = function.function.key()
+    if function.function.is_a_constructor() or function.function.name == "_attribute_defaults" {
+        needs_the_object = true
+    }
+    if high.waits and waits_in(key) {
+        needs_the_object = true
+    }
+    var reading = HighOptimizationPasses.Rewriting(this)
+    reading.rewrite_block(function.body)
+}
+
+func waits_in(key: String): Boolean {
+    fallback high.waits
+    return high.waits.is_resumable(key) or high.waits.is_a_wait(key)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        note_a_call(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'into_handle' {
+        needs_the_object = true
+    }
+    return value
+}
+
+func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    var receiver = call.receiver
+    fallback receiver
+    if receiver.class == HighIntermediaryRepresentation.Values.ThisRead {
+        var key = call.function.key()
+        called.append(key)
+    } else if is_a_value_inside(receiver) {
+        needs_the_object = true
+    }
+}
+
+func is_a_value_inside(receiver: Compiler.Value): Boolean {
+    var insides = layout.embedded.values
+    fallback insides.contains(receiver.value_type.name)
+    var is_a_name = receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+    return is_a_name or receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
+}

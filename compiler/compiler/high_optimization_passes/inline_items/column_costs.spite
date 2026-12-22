@@ -1,0 +1,205 @@
+# ../../../documentation/optimizations.md#a-list-read-out-of-order-keeps-its-items-whole
+
+var sites = List<ItemSite>()
+var named = Dictionary<String, ItemSite>()
+var own_touches = Dictionary<String, List<String>>()
+var stepped = List<List<String>>()
+var function_key = ""
+var item_functions: ItemFunctions
+var layout: HighIntermediaryRepresentation.Layout
+
+var _line_bytes = 64
+var _missed_line = 100
+var _following_line = 10
+var _loop_weight = 8
+var _deepest = 5
+var _clearly = 2
+
+func ColumnCosts(starting_item_functions: ItemFunctions, starting_layout: HighIntermediaryRepresentation.Layout) {
+    item_functions = starting_item_functions
+    layout = starting_layout
+}
+
+func begin(key: String) {
+    function_key = key
+    named = Dictionary<String, ItemSite>()
+    stepped = List<List<String>>()
+}
+
+func enter(loop: HighIntermediaryRepresentation.Statements.While) {
+    var names = List<String>()
+    var index = 0
+    while index < loop.body.statements.count {
+        var name = stepped_by(loop.body.statements[index])
+        if not name.is_empty {
+            names.append(name)
+        }
+        index = index + 1
+    }
+    stepped.append(names)
+}
+
+func leave() {
+    stepped.remove_last()
+}
+
+func stepped_by(statement: Compiler.Statement?): String {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign
+    var given = statement.value
+    fallback given.class == HighIntermediaryRepresentation.Values.MachineOperation
+    var is_a_step = given.operator == 'add' or given.operator == 'subtract'
+    var from = given.left
+    var by = given.right
+    fallback is_a_step and by.class == HighIntermediaryRepresentation.Values.WholeNumber
+    if from.class == HighIntermediaryRepresentation.Values.LocalRead and from.name == statement.name {
+        return statement.name
+    }
+    return ""
+}
+
+func name_an_item(name: String, list_key: String, position: Compiler.Value?) {
+    var known = named[name]
+    if known {
+        fallback known.list_key != list_key or known.weight != weight_here()
+    }
+    var made = ItemSite(list_key, weight_here(), follows_a_loop(position))
+    named[name] = made
+    sites.append(made)
+}
+
+func weight_here(): Integer {
+    var weight = 1
+    var depth = 0
+    while depth < stepped.count and depth < _deepest {
+        weight = weight * _loop_weight
+        depth = depth + 1
+    }
+    return weight
+}
+
+func follows_a_loop(position: Compiler.Value?): Boolean {
+    var innermost = stepped.last
+    fallback innermost
+    fallback position.class == HighIntermediaryRepresentation.Values.LocalRead
+    return innermost.contains(position.name)
+}
+
+func touch(object: Compiler.Value?, attribute: String) {
+    if object.class == HighIntermediaryRepresentation.Values.ThisRead {
+        touch_its_own(attribute)
+    } else if object.class == HighIntermediaryRepresentation.Values.LocalRead {
+        touch_a_named(object.name, attribute)
+    } else if object.class == HighIntermediaryRepresentation.Values.Conversion {
+        touch_a_named(object.shown, attribute)
+    } else if object.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        touch(object.object, "{object.attribute.name}.{attribute}")
+    }
+}
+
+func touch_its_own(attribute: String) {
+    var known = own_touches[function_key]
+    if known {
+        if not known.contains(attribute) {
+            known.append(attribute)
+        }
+        return
+    }
+    own_touches[function_key] = [attribute]
+}
+
+func touch_a_named(name: String, attribute: String) {
+    var site = named[name]
+    if site {
+        site.touch(attribute)
+    }
+}
+
+func call_on(name: String, key: String) {
+    var site = named[name]
+    if site {
+        site.called.append(key)
+    }
+}
+
+# ../../../documentation/optimizations.md#a-list-read-out-of-order-keeps-its-items-whole
+func columns_cost_more(list_key: String, element: Model.ClassModel, stride: Integer): Boolean {
+    var in_columns: Long = 0
+    var whole: Long = 0
+    var index = 0
+    while index < sites.count {
+        var site = sites[index]
+        if site.list_key == list_key {
+            var touched = everything_touched_at(site)
+            in_columns = in_columns + site.weight * cost_in_columns(site, touched, element)
+            whole = whole + site.weight * cost_of_whole(site, stride)
+        }
+        index = index + 1
+    }
+    return in_columns > whole * _clearly
+}
+
+func everything_touched_at(site: ItemSite): List<String> {
+    var touched = site.touched.copy()
+    var index = 0
+    while index < site.called.count {
+        var reached = item_functions.reached_from(site.called[index])
+        var place = 0
+        while place < reached.count {
+            var own = own_touches[reached[place]]
+            if own {
+                add_the_new(own, touched)
+            }
+            place = place + 1
+        }
+        index = index + 1
+    }
+    return touched
+}
+
+func add_the_new(own: List<String>, touched: List<String>) {
+    var index = 0
+    while index < own.count {
+        var name = own[index]
+        if not touched.contains(name) {
+            touched.append(name)
+        }
+        index = index + 1
+    }
+}
+
+func cost_in_columns(site: ItemSite, touched: List<String>, element: Model.ClassModel): Integer {
+    if not site.is_in_order {
+        return touched.count * _missed_line
+    }
+    var bytes = 0
+    var index = 0
+    while index < touched.count {
+        bytes = bytes + width_of(touched[index], element)
+        index = index + 1
+    }
+    return bytes * _following_line / _line_bytes
+}
+
+func cost_of_whole(site: ItemSite, stride: Integer): Integer {
+    if site.is_in_order {
+        return stride * _following_line / _line_bytes
+    }
+    return _missed_line + stride * _missed_line / _line_bytes
+}
+
+func width_of(touched: String, element: Model.ClassModel): Integer {
+    var names = touched.split(".")
+    var first = names[0]
+    crash first.class == String
+    var attribute = element.attribute_named(first)
+    fallback attribute
+    if names.count == 1 {
+        return layout.width_in_bytes(attribute.attribute_type)
+    }
+    var held = layout.program.class_named(attribute.attribute_type.name)
+    var second = names[1]
+    fallback held and second.class == String
+    var part = held.attribute_named(second)
+    fallback part
+    return layout.width_in_bytes(part.attribute_type)
+}

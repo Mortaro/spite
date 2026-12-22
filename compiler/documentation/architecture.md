@@ -299,7 +299,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
 12. `taken_parameters`: the parameters a function keeps, which its callers hand over without counting
    (`HighProgram.taken_parameters`).
 13. `embedded_attributes`: an object only its holder holds lives inside it (into `HighProgram.layout`).
-14. `inline_items`: a list's objects sit inside its storage, or in one array per attribute (into the layout).
+14. `inline_items`: a list's objects sit inside its storage, or in one array per attribute (into the layout,
+   with the class's functions that then run on an item's place).
 15. `lent_attributes`: an attribute that only holds an item of its holder's list is not counted (into the layout).
    After it, `attribute_parts` takes the numbers few objects of a class set out of each object (into the layout, with
    their defaults out of the constructors), since only then is every other place of the object settled.

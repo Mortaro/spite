@@ -1,0 +1,145 @@
+var console = Console()
+var program = Program()
+var selection = Selection()
+
+var _few = 40
+var _more = 5000
+var _third = 3
+
+# ../../../compiler/documentation/optimizations.md#an-item-held-elsewhere-keeps-its-own-place
+func AnItemHeldElsewhereHasItsOwnPlace() {
+    try_kept()
+    try_listed()
+    try_named()
+    try_returned()
+    try_worked()
+    read_the_low_form()
+}
+
+func try_kept() {
+    var items = List<Kept>()
+    fill_kept(items, _few)
+    selection.kept = items[_third]
+    fill_kept(items, _more)
+    items.each_step()
+    crash selection.kept
+    selection.kept.move(100)
+    crash items[_third]
+    console.print("kept {selection.kept.place} {items[_third].place} {items.sum_place()}")
+}
+
+func fill_kept(items: List<Kept>, count: Integer) {
+    var index = 0
+    while index < count {
+        var item = Kept(index)
+        items.append(item)
+        index = index + 1
+    }
+}
+
+func try_listed() {
+    var items = List<Listed>()
+    fill_listed(items, _few)
+    var others = List<Listed>()
+    if items[_third] {
+        others.append(items[_third])
+    }
+    fill_listed(items, _more)
+    items.each_step()
+    crash others[0]
+    others[0].move(100)
+    crash items[_third]
+    console.print("listed {others[0].place} {items[_third].place} {items.sum_place()}")
+}
+
+func fill_listed(items: List<Listed>, count: Integer) {
+    var index = 0
+    while index < count {
+        var item = Listed(index)
+        items.append(item)
+        index = index + 1
+    }
+}
+
+func try_named() {
+    var items = List<Named>()
+    fill_named(items, _few)
+    crash items[_third]
+    var item = items[_third]
+    selection.named = item
+    fill_named(items, _more)
+    items.each_step()
+    crash selection.named
+    selection.named.move(100)
+    crash items[_third]
+    console.print("named {selection.named.place} {items[_third].place} {items.sum_place()}")
+}
+
+func fill_named(items: List<Named>, count: Integer) {
+    var index = 0
+    while index < count {
+        var item = Named(index)
+        items.append(item)
+        index = index + 1
+    }
+}
+
+func try_returned() {
+    var items = List<Returned>()
+    fill_returned(items, _few)
+    var item = third_of(items)
+    crash item
+    fill_returned(items, _more)
+    items.each_step()
+    item.move(100)
+    crash items[_third]
+    console.print("returned {item.place} {items[_third].place} {items.sum_place()}")
+}
+
+func fill_returned(items: List<Returned>, count: Integer) {
+    var index = 0
+    while index < count {
+        var item = Returned(index)
+        items.append(item)
+        index = index + 1
+    }
+}
+
+func try_worked() {
+    var items = List<Worked>()
+    fill_worked(items, _few)
+    var errand = Errand()
+    if items[_third] {
+        errand.found = items[_third].carry(100)
+    }
+    fill_worked(items, _more)
+    items.each_step()
+    console.print("answer {errand.answered()}")
+    crash items[_third]
+    console.print("worked {items[_third].place} {items.sum_place()}")
+}
+
+func fill_worked(items: List<Worked>, count: Integer) {
+    var index = 0
+    while index < count {
+        var item = Worked(index)
+        items.append(item)
+        index = index + 1
+    }
+}
+
+func third_of(items: List<Returned>): Returned? {
+    return items[_third]
+}
+
+func read_the_low_form() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text.class == String
+    var takes_a_place = text.contains("step$item") or text.contains("carry$item")
+    console.print("in arrays {takes_a_place}")
+}
