@@ -4,6 +4,8 @@ var _position = 0
 var _source: Buffer? = null
 var _at = 0
 var _failed = false
+var _depth = 0
+var _deepest = 1000
 var _largest_tiny = 127
 var _largest_byte = 255
 var _largest_unsigned_short = 65535
@@ -23,7 +25,7 @@ func read_attribute(attribute: Spite.AttributeDeclaration, created: $value_type)
     fallback not attribute.class.is_singleton
     var reader = BinaryReader<attribute.class>()
     var held = _buffer()
-    created.attributes[attribute].value = reader._continue(held, _at, _failed)
+    created.attributes[attribute].value = reader._continue(held, _at, _failed, _depth + 1)
     _at = reader._at
     _failed = reader._failed
 }
@@ -31,16 +33,21 @@ func read_attribute(attribute: Spite.AttributeDeclaration, created: $value_type)
 func _read_from(bytes: Buffer, start: Integer): $value_type? {
     crash start >= 0
     crash start <= bytes.filled_bytes
-    var read_value = _continue(bytes, start, false)
+    var read_value = _continue(bytes, start, false, 0)
     fallback not _failed
     _position = _at
     return read_value
 }
 
-func _continue(bytes: Buffer, start: Integer, failed: Boolean): $value_type {
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#write-and-read-bytes
+func _continue(bytes: Buffer, start: Integer, failed: Boolean, depth: Integer): $value_type {
     _source = bytes
     _at = start
     _failed = failed
+    _depth = depth
+    if depth > _deepest {
+        _fail()
+    }
     return _read()
 }
 
@@ -116,7 +123,7 @@ func _read_present(): $value_type {
     }
     var inner = BinaryReader<$value_type.value_type>()
     var held = _buffer()
-    var item = inner._continue(held, _at, _failed)
+    var item = inner._continue(held, _at, _failed, _depth)
     _at = inner._at
     _failed = inner._failed
     return item
@@ -194,7 +201,7 @@ func _read_list(): $value_type {
     var index = 0
     while index < count and not _failed {
         var held = _buffer()
-        var item = element._continue(held, _at, _failed)
+        var item = element._continue(held, _at, _failed, _depth + 1)
         _at = element._at
         _failed = element._failed
         list.append(item)
@@ -211,10 +218,10 @@ func _read_dictionary(): $value_type {
     var index = 0
     while index < count and not _failed {
         var held = _buffer()
-        var key = key_reader._continue(held, _at, _failed)
+        var key = key_reader._continue(held, _at, _failed, _depth + 1)
         _at = key_reader._at
         _failed = key_reader._failed
-        var item = entry._continue(held, _at, _failed)
+        var item = entry._continue(held, _at, _failed, _depth + 1)
         _at = entry._at
         _failed = entry._failed
         dictionary[key] = item

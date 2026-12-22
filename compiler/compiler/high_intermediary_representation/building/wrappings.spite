@@ -481,7 +481,7 @@ func handed_a_call(
 ): Compiler.Value? {
     fallback written.count == function.parameters.count
     var place = place_of_a_known_call(written)
-    fallback place
+    fallback place.class == Integer
     var at: Integer = place
     var call_written = written[at]
     var parameter = function.parameters[at]
@@ -508,7 +508,7 @@ func handed_a_call(
         index = index + 1
     }
     var target = context.known_call_instances[call_name]
-    crash target
+    crash target.class == String
     var target_value = HighIntermediaryRepresentation.Values.LocalRead(made.wrapping.target_type, target)
     arguments.append(target_value)
     var known = KnownCalls(context, values)
@@ -518,7 +518,7 @@ func handed_a_call(
         var passed = signature.parameters[argument_index]
         var key = "{call_name}.{passed.name}"
         var filled = context.known_call_arguments[key]
-        crash filled
+        crash filled.class == String
         var value = known.filled_value(key, passed.parameter_type, filled)
         arguments.append(value)
         argument_index = argument_index + 1
@@ -555,13 +555,13 @@ func copy_handed(function: Model.FunctionModel, parameter_name: String, call_nam
     fallback every_argument_is_filled(signature, call_name)
     var next_holder = ""
     var holder = context.known_call_holders[call_name]
-    if holder {
+    if holder.class == String {
         next_holder = holder
     }
     var owner = context.program.class_named(function.owner)
     crash owner
-    var function_key = function.key
-    var declared_key = declared.key
+    var function_key = function.key()
+    var declared_key = declared.key()
     var copy_key = "handed|{function_key}|{parameter_name}|{declared_key}|{next_holder}"
     var known = owner.function_copied_for(copy_key)
     if known {

@@ -2102,6 +2102,24 @@ what they call, so it runs in every build.
   comparison was false for it; a store it finds is compared as before; and the stores of one key are visited in the
   order the old pass met them, so every link, slot and summary entry is noted in the same order.
 
+### The back-reference study ends
+
+- **Status**: built.
+- **Rule**: the rounds of the back-reference study above end on every program: a key can only grow a bounded number
+  of parts, and a summary only grows, so the rounds reach a fixed point.
+- **How**: two things make that so. First, every call the study follows is in the cycles it folds around: a call is
+  noted as an edge whenever it is followed, in any round, not only in the first one, and the cycles are worked out
+  again after a round that found a new edge. Before, a call found only in a later round (on an object made in
+  another function, whose class is known only once that function's summary is placed) was followed without being
+  in any cycle, so a recursion through it deepened its keys every round without end, and `--check` of the
+  compiler's own source ran out of memory in `keep_in_a_summary`. Second, a function's summary is kept with what
+  its earlier rounds found, so it never shrinks and the count it is compared by only grows.
+- **Why it ends**: a key grows only when a call places it under an argument, and an argument's key is a path
+  written in the calling function. Along calls that form no cycle, a key can grow only as many times as the chain of
+  calls is long, which the program bounds. Along a cycle, a key that would grow is folded to its first part. An edge
+  found late can make one round deepen through it before the cycles are worked out again, and the program has
+  finitely many edges. So the keys a summary can hold are a finite set, and a summary that only grows reaches it.
+
 ### Children that never outlive their owner point back without a count
 
 - **Status**: built (#26, Mortaro 2026-11-18, D2598; reach D2601 to D2604 to confirm).
@@ -3234,9 +3252,11 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Rule**: a pass may append to a list held by a local of the function around the loop when that local is declared
   once, made there with no arguments and never assigned again, every read of it in the function is the receiver of
   one of the list's own functions other than `subscribe` (so it is never handed anywhere), and every read of it in
-  the loop is the receiver of `append`. Nothing but the loop can reach the list, and the loop only appends. Each
-  chunk a band takes appends to a list of its own, kept by the chunk's place in a table; after the join the chunks'
-  lists are appended in place order, which is the order running in order appends in. A loop run in order (one band,
+  the loop is the receiver of `append`. Nothing but the loop can reach the list, and the loop only appends. An
+  append excused this way stands in the loop's own body: a function a pass calls may have a name of its own spelled
+  the same, and its append is studied like any other write. Each chunk a band takes appends to a list of its own,
+  kept by the chunk's place in a table; after the join the chunks' lists are appended in place order, which is the
+  order running in order appends in. A loop run in order (one band,
   chunks of no size) is handed the list itself. A list given as a parameter, or held by a local the function did not
   make, may be appended to the same way when the loop only appends to it and the function never assigns the local;
   then any list of its type the passes read could be it, so every such read must be of a list a pass made, or of a
@@ -3248,7 +3268,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: the append is studied as any write into a list the pass does not own, and refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/parted_lists.spite`, `chunked_appends.spite`,
   `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
-- **Checked by**: tests/band_passes_append_to_a_list_their_function_made.
+- **Checked by**: tests/band_passes_append_to_a_list_their_function_made,
+  tests/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
+  the list's name, and it holds a list every pass shares).
 
 ### A call that only changes a singleton waits for the join
 

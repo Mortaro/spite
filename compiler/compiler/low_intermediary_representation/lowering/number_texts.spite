@@ -18,10 +18,18 @@ func is_a_number_text(call: HighIntermediaryRepresentation.Values.Call): Boolean
     } else {
         fallback key == "Integer.to_string"
     }
-    fallback call.arguments.is_empty and call.function.declaration
-    var written = call.function.declaration.path.replace("\\", "/")
-    fallback library.holds(written) and written.ends_with("/common/spite/{file_name}")
+    fallback call.arguments.is_empty and is_the_librarys_text(call.function, file_name)
     return is_held_as_a_value(call.receiver)
+}
+
+# ../../../documentation/optimizations.md#a-number-joined-into-text-is-written-in-place
+func is_the_librarys_text(function: Model.FunctionModel, file_name: String): Boolean {
+    var declaration = function.declaration
+    if not declaration {
+        return function.is_synthetic
+    }
+    var written = declaration.path.replace("\\", "/")
+    return library.holds(written) and written.ends_with("/common/spite/{file_name}")
 }
 
 func is_held_as_a_value(receiver: Compiler.Value?): Boolean {

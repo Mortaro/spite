@@ -1,0 +1,118 @@
+var console = Console()
+var seed = 12345
+
+func HostileBytesAndJsonNeverCrash() {
+    console.print("10 deep", nested(10).class == Node)
+    console.print("a million deep", nested(1000000).class == Null)
+    var claims_more = Buffer(0)
+    add(claims_more, 0)
+    add(claims_more, 127)
+    var too_many: Node? = claims_more
+    console.print("count past the end", too_many.class == Null)
+    var cut = Buffer(0)
+    add(cut, 5)
+    add(cut, 97)
+    var cut_off: Node? = cut
+    console.print("cut off text", cut_off.class == Null)
+    var order = Order()
+    order.customer = "Ada"
+    order.tags.append("tea")
+    var written: Buffer = order
+    var unknown_status = written.copy()
+    unknown_status.set_at(12, 9)
+    var refused: Order? = unknown_status
+    console.print("unknown enum number", refused.class == Null)
+    var good: Order? = written
+    console.print("whole order", good.class == Order)
+    damage_many(written)
+    var order_json: Json? = order
+    crash order_json.class == Json
+    damage_many_texts(order_json.text)
+    console.print("still running")
+}
+
+func add(bytes: Buffer, number: Integer) {
+    var byte: Byte? = number
+    crash byte.class == Byte
+    bytes.append(byte)
+}
+
+func nested(depth: Integer): Node? {
+    var bytes = Buffer(0)
+    var index = 0
+    while index < depth {
+        add(bytes, 0)
+        add(bytes, 1)
+        index = index + 1
+    }
+    add(bytes, 0)
+    add(bytes, 0)
+    var read: Node? = bytes
+    return read
+}
+
+func next_number(below: Integer): Integer {
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    return seed % below
+}
+
+func damage_many(written: Buffer) {
+    var round = 0
+    var read_well = 0
+    while round < 20000 {
+        var damaged = written.copy()
+        var changes = next_number(4) + 1
+        var change = 0
+        while change < changes {
+            var at = next_number(damaged.filled_bytes)
+            var byte: Byte? = next_number(256)
+            crash byte.class == Byte
+            damaged.set_at(at, byte)
+            change = change + 1
+        }
+        if round % 3 == 0 {
+            damaged.truncate(next_number(damaged.filled_bytes))
+        }
+        var read: Order? = damaged
+        if read.class == Order {
+            read_well = read_well + 1
+        }
+        var random = Buffer(0)
+        var length = next_number(40)
+        while random.filled_bytes < length {
+            add(random, next_number(256))
+        }
+        var random_node: Node? = random
+        var random_order: Order? = random
+        if random_node.class == Node or random_order.class == Order {
+            read_well = read_well + 1
+        }
+        round = round + 1
+    }
+    console.print("damaged bytes read", read_well > 0, round)
+}
+
+func damage_many_texts(text: String) {
+    var survived = 0
+    var pieces = ["\{", "}", "[", "]", "\"", ",", ":", "1e999", "-", "null", "\\", "tru", "9"]
+    var round = 0
+    while round < 20000 {
+        var at = next_number(text.length)
+        var before = text.slice(0, at)
+        var after = text.slice(at, text.length)
+        crash before.class == String and after.class == String
+        var piece = pieces[next_number(pieces.count)]
+        crash piece.class == String
+        var damaged = "{before}{piece}{after}"
+        var read_json: Json? = damaged
+        if read_json.class == Json {
+            var read: Order? = read_json
+            var again = read_json.text
+            if read.class == Order or not again.is_empty {
+                survived = survived + 1
+            }
+        }
+        round = round + 1
+    }
+    console.print("damaged texts read", survived > 0, round)
+}

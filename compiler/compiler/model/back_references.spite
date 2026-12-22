@@ -64,6 +64,7 @@ var left_out_holders = List<String>()
 var left_out_values = List<String>()
 var callers = Dictionary<String, List<String>>()
 var cycles: CallCycles? = null
+var callers_grew = false
 var changed_names = List<String>()
 var summarized_functions = Dictionary<String, FunctionModel>()
 var summarizing_name = ""
@@ -105,8 +106,12 @@ func learn(program: ProgramModel) {
     var waiting = summarized_functions.keys
     while not waiting.is_empty {
         changed_names = List<String>()
+        callers_grew = false
         waiting.each(summarize_a_named_function)
         waiting = callers_of_the_changed()
+        if callers_grew {
+            cycles = CallCycles(callers)
+        }
     }
     is_summarizing = false
     program.order.each(read_the_class)
@@ -144,8 +149,9 @@ func summarize_a_named_function(name: String) {
     summarize_a_function(function)
 }
 
+# ../../documentation/proofs.md#the-back-reference-study-ends
 func note_a_caller(name: String) {
-    fallback not summarizing_name.is_empty and not expands_while_summarizing
+    fallback not summarizing_name.is_empty
     var calling = callers[name]
     if calling.class != List<String> {
         var made = List<String>()
@@ -155,6 +161,7 @@ func note_a_caller(name: String) {
     crash calling.class == List<String>
     fallback not calling.contains(summarizing_name)
     calling.append(summarizing_name)
+    callers_grew = true
 }
 
 func note_the_unique_constructors() {
@@ -207,13 +214,14 @@ func summarize_a_function(function: FunctionModel) {
     }
     var summary = List<BackReferenceStore>()
     var summary_by_ends = Dictionary<String, List<BackReferenceStore>>()
-    keep_the_summarized(summary, summary_by_ends, stores, names)
-    keep_the_summarized(summary, summary_by_ends, folded_stores, names)
     var known_count = 0
     var known = summaries[summary_key]
     if known.class == List<BackReferenceStore> {
         known_count = known.count
+        keep_what_was_known(summary, summary_by_ends, known)
     }
+    keep_the_summarized(summary, summary_by_ends, stores, names)
+    keep_the_summarized(summary, summary_by_ends, folded_stores, names)
     if summary.count != known_count {
         changed_names.append(summary_key)
     }
@@ -299,6 +307,20 @@ func keep_the_summarized(
         if holder.class == String and value.class == String {
             keep_in_a_summary(summary, summary_by_ends, store, holder, value)
         }
+        index = index + 1
+    }
+}
+
+# ../../documentation/proofs.md#the-back-reference-study-ends
+func keep_what_was_known(
+    summary: List<BackReferenceStore>,
+    summary_by_ends: Dictionary<String, List<BackReferenceStore>>,
+    known: List<BackReferenceStore>,
+) {
+    var index = 0
+    while index < known.count {
+        var store = known[index]
+        keep_in_a_summary(summary, summary_by_ends, store, store.holder, store.value)
         index = index + 1
     }
 }

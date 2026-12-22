@@ -645,11 +645,13 @@ func label(index: Integer, round: Integer): String {
 }
 ```
 
-The digits are the ones the library's `to_string()` writes: a `-` for a number below 0, and `0` for zero. It
-applies inside an [append in place](#text-appended-to-itself-grows-in-place) too (`log = "{log}{index},"`). When it
-does not apply: a number that is the whole text (`"{index}"`), which calls `to_string()`, a number of another type,
-and a program that replaces `Integer.to_string()` or `Long.to_string()` by reopening the class, which keeps calling
-its own. What a user can observe: fewer texts made, and the time.
+The digits are the ones the library's `String(from: Integer)` writes: a `-` for a number below 0, and `0` for zero.
+A hole is turned into text through a `to_string` the compiler writes for every class with a conversion to `String`
+(`text_bridges.spite`); for `Integer` and `Long` that written `to_string` is recognised as the library's conversion,
+since a program cannot declare a second `String(from: Integer)`. It applies inside an
+[append in place](#text-appended-to-itself-grows-in-place) too (`log = "{log}{index},"`). When it does not apply: a
+number that is the whole text (`"{index}"`), which calls the conversion, and a number of another type. What a user
+can observe: fewer texts made, and the time.
 
 ## Text appended to itself grows in place
 
