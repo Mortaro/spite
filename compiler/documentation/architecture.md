@@ -327,6 +327,9 @@ makes its dictionary. A high pass that replaces such a call with a cheaper one u
   function whose call the pass replaced, where the builder would have built them, so the order of the others stays
   as it was. `replaced` records the function a call reached before a pass
   replaced it, for `unreached_functions`.
+  A function whose body a pass writes itself through a building form goes to the context's `synthetic_functions`, like
+  one the builder writes. `synthetics_in_the_program` counts those the program has, so `build_the_needed` adds each
+  one since then exactly once, whether it was made before that call or during it.
 
 A pass that builds functions runs after the proofs that decide what a program may say, so what a program may say
 never depends on these passes. Moving a function to the end of the order changes the executable, so such a pass is
