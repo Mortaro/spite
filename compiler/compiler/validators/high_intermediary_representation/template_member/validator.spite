@@ -41,12 +41,24 @@ func check_a_member_and_a_value(
     var questions = HighIntermediaryRepresentation.Building.Questions(context, templates.values)
     fallback questions.asks_a_question(template) and element_type
     var element_shown = element_class.shown
-    var holders = templates.enum_members_listing(element_class, member)
+    var read_member = name_as_read(member)
+    var holders = templates.enum_members_listing(element_class, read_member)
     fallback holders.first.class == String
+    var compared = name_as_read(holders.first)
     return mistake(
         context,
-        "'{called}' could read the member '{member}' of '{element_shown}' or compare '{holders.first}' with '{member}', a value of its enum: rename the member '{member}'",
+        "'{called}' could read the member '{read_member}' of '{element_shown}' or compare '{compared}' with '{read_member}', a value of its enum: rename the member '{read_member}'",
     )
+}
+
+# ../../../../../documentation/functions_and_operators.md#settergetter-interception
+func name_as_read(member: String): String {
+    var accessors = Model.AccessorNames()
+    var read_name = accessors.read_by(member)
+    if read_name.is_empty {
+        return member
+    }
+    return read_name
 }
 
 func check_an_enum_value(
@@ -58,8 +70,8 @@ func check_an_enum_value(
     element_shown: String,
 ): Validators.Answer {
     if holders.count > 1 {
-        var first = holders[0]
-        var second = holders[1]
+        var first = name_as_read(holders[0])
+        var second = name_as_read(holders[1])
         return mistake(
             context,
             "'{called}' could read '{first}' or '{second}', whose enums both list '{written}': write the comparison as a Boolean member of {element_shown}, or pass a function",

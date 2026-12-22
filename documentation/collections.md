@@ -862,7 +862,8 @@ and `filter_files()` keeps the `File` items as a `List<File>` ([metaprogramming.
 Only `filter_`, `count_`, `any_`, `all_` and `remove_where_` take an enum value as their name; the others already
 compare or read a member (`find_by_stage('draft')`, `map_stages()`, `sort_by_stage()`). The compiler never guesses: when two members' enums both list the value, or a member is
 named like a value of another member's enum (a `published` attribute beside `stage`), it is an error saying which
-two it could read. Write the comparison as a `Boolean` member, pass a function, or rename the member.
+two it could read. An attribute and its getter are one member, read through the getter when the class writes one.
+Write the comparison as a `Boolean` member, pass a function, or rename the member.
 
 ## Passing a function for each element
 
