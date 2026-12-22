@@ -7,6 +7,21 @@ var found = List<Diagnostics.Problem>()
 var class_name = ""
 var function_name = ""
 var line = 0
+var no_places = List<String>()
+var built = BuiltHoles(no_places)
+var table: Symbols.SymbolTable? = null
+
+# ../../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
+func fixed_after_building(
+    walk: AbstractSyntaxTree.Walk,
+    starting_class_name: String,
+    built_holes: BuiltHoles,
+    starting_table: Symbols.SymbolTable,
+): List<Diagnostics.Problem> {
+    built = built_holes
+    table = starting_table
+    return fixed(walk, starting_class_name)
+}
 
 # ../../../../../documentation/values_and_types.md#values-in-text
 func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
@@ -167,6 +182,10 @@ func fix_the_holes(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpressio
 func holds_a_present_value(literal: Compiler.Expression?): Boolean {
     crash literal
     var hole = hole_in(literal)
+    if table {
+        var as_written = Symbols.FixesAsWritten(table)
+        return built.is_built_present(walked.file.path, literal) and as_written.may_fix_at(walked.file.path, line)
+    }
     var present = SurelyPresent()
     return present.is_surely_present(walked, function_name, hole)
 }

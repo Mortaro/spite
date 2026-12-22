@@ -308,16 +308,24 @@ func note_the_asserts(path: String, tokens: List<AbstractSyntaxTree.Tokens.Token
     }
 }
 
-func check_after_building(text_holes: List<String>, other_holes: List<String>, decimal_places: List<String>) {
+func check_after_building(
+    text_holes: List<String>,
+    other_holes: List<String>,
+    lone_holes: List<String>,
+    decimal_places: List<String>,
+) {
     var number_rules = Validators.AbstractSyntaxTree.EveryRule()
     number_rules.check_the_numbers(walks, walked_classes, decimal_places, this)
+    var built_holes = Fixes.AbstractSyntaxTree.LoneHole.BuiltHoles(lone_holes)
     var index = 0
     while index < walks.count {
         var walk = walks[index]
         var class_name = walked_classes[index]
         crash class_name.class == String
+        var writing = Fixes.AfterBuilding.EveryFix()
+        writing.fixed_the_lone_holes(walk, class_name, built_holes, this)
         var rules = Validators.AbstractSyntaxTree.EveryRule()
-        rules.check_the_lone_holes(walk, class_name, text_holes, other_holes)
+        rules.check_the_lone_holes(walk, class_name, text_holes, other_holes, built_holes)
         index = index + 1
     }
     index = 0
