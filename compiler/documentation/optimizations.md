@@ -6430,7 +6430,11 @@ is eight bytes of state named `crash.gate` and the compiler-written function `_c
 to the calling thread's identity, returns when it won or already holds it, and otherwise sleeps for good. Every way
 a program halts enters it first: the shared stop routine, a stop with values, a library that cannot be opened, a
 halt the compiler writes (`MachineWriting.halted`), and `Spite.Fault.crashed`, the first line of every crash report,
-before any of the report is written. A program with no thread writes no gate and pays nothing.
+before any of the report is written. A function is lowered alone, before the program knows whether a foreign
+callback starts a thread, so `MachineWriting.halted` enters the gate only when the program makes work; a report that
+only another thread can bring about, a thread waiting forever for a singleton's lock, always enters it
+(`MachineWriting.halted_among_threads`), and a program that watches its waits writes the gate. A program with no
+thread writes no gate and pays nothing.
 
 ## A singleton the entry class makes is never tested again
 
