@@ -100,6 +100,9 @@ func read_one_class(class_file: Mapping.ClassFile) {
     var is_generated = class_file.is_implicit or generated_texts.contains(class_file.path)
     fallback is_generated or typed_texts.contains(class_file.path) or on_disk.holds(class_file.path)
     var text = text_of_the_class(class_file.path)
+    if not is_standard_library_path(class_file.path) {
+        pinned_copies.read_a_source(text)
+    }
     var parsing = AbstractSyntaxTree(class_file.path, class_file.namespace, text)
     parsing.keeps_the_comments = keeps_the_comments(class_file.path, is_generated)
     if may_rewrite(class_file.path, is_generated) {
@@ -616,6 +619,7 @@ func read_one_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, c
         folder = beside(loading_folder, written)
     }
     var libraries = Mapping.LibraryFile()
+    var stays_inside = pinned_copies.bring(folder, class_file.path)
     var exists = false
     var folder_path: Path? = folder
     if folder_path {
@@ -625,6 +629,8 @@ func read_one_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, c
     var finding = CommandLine.Attempt(folder, exists)
     var pins = Validators.Mapping.GitLoad.Validator()
     var pins_answer = pins.check(written, finding, class_file.path, loaded.line)
+    pins_answer.tell()
+    pins_answer = pins.check_a_load_from_a_copy(stays_inside)
     pins_answer.tell()
     var place = load_reader.place_of(written)
     switch place {
@@ -655,11 +661,14 @@ func read_one_preload(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement
     relative_answer.tell()
     var loading_folder = folder_of(class_file.path)
     var written_place = "{loading_folder}/{written}"
+    var stays_inside = pinned_copies.bring(written_place, class_file.path)
     var written_exists = is_on_the_disk(written_place)
     var finding = CommandLine.Attempt(written_place, written_exists)
     var pins = Validators.Mapping.GitLoad.Validator()
     pins.keyword = loaded.keyword
     var pins_answer = pins.check(written, finding, class_file.path, loaded.line)
+    pins_answer.tell()
+    pins_answer = pins.check_a_load_from_a_copy(stays_inside)
     pins_answer.tell()
     var disk_place = preloaded_place(written, pins, class_file)
     var exists = is_on_the_disk(disk_place)
@@ -720,6 +729,7 @@ func preloaded_copy(
     var loading_folder = folder_of(class_file.path)
     var pinning_folder = origin_folder(class_file.path, loading_folder, pinned, pins)
     var copy = pinned_copies.copy_of(pins, pinned, pinning_folder)
+    copy.bring(pinned.folder)
     if pinned.folder.is_empty {
         return copy.copy_folder
     }
@@ -821,6 +831,7 @@ func pinned_folder(
     var loading_folder = folder_of(class_file.path)
     var pinning_folder = origin_folder(class_file.path, loading_folder, pinned, pins)
     var copy = pinned_copies.copy_of(pins, pinned, pinning_folder)
+    copy.bring(pinned.folder)
     if pinned.folder.is_empty {
         return copy.copy_folder
     }

@@ -87,13 +87,23 @@ A `load` with a commit reads from a copy under `.spite/git/<repository>_<number>
 questions, and before anything is read from it the copy is compared with the record beside it, `<commit>.files`. A build does both once for each
 commit, however many of its folders are loaded: `mapping/pinned_copies.spite` keeps the copies the build has met.
 
+Only the folder a `load` names is written. Before a `load` or `preload` inside a copy is looked at, `bring` writes what it names too, and refuses one that leaves the
+copy. `copy_links.spite` adds the files that comments of the written files link to. Once any file outside the library reads
+`source_file`, `source_files` or `source_directories`, every copy is made whole: the program may then open a neighbour while it
+runs, and a file missing there would show no error.
+
+`copy_record.spite` is the record: the folders asked for, and each written file with its size and its SHA-256. A file that differs
+or is gone, or a `.spite` file that isn't listed, is an error. The record is removed before anything is written and saved last, so a compile
+stopped in between leaves none, and the next one starts the copy afresh. Files are checked out of an index of the whole
+commit, because the line endings come from `.gitattributes` files that may lie above the folder. The repository's hooks are turned off for it.
+
 ## Where to look
 
 | What | In `compiler/compiler/` |
 |---|---|
 | the map | `mapping/folder_map.spite`, `mapping/names.spite`, `mapping/packages.spite` |
 | the library | `mapping/standard_library.spite` |
-| a pinned commit | `mapping/pinned_copies.spite`, `mapping/pinned_copy.spite` |
+| a pinned commit | `mapping/pinned_copies.spite`, `mapping/pinned_copy.spite`, `mapping/copy_record.spite`, `mapping/copy_links.spite` |
 | one file, all steps | `abstract_syntax_tree/abstract_syntax_tree.spite`, `symbols/symbol_table.spite` (`read_class`) |
 | the lexer and parser | `abstract_syntax_tree/lexer/`, `abstract_syntax_tree/parser/` |
 | the words of a text, counted to compare a fixed file with the file it was | `abstract_syntax_tree/words.spite` |

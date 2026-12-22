@@ -172,7 +172,8 @@ package's declaration stays, a flag setting it either way, so a package names it
 (`assets_cooked`, never `production`). A repository pinned with
 `load "../engine@6c7dca9/core"` is the root class `Core`, and two commits of one repository are that one root: where
 both declare one name the commit loaded last wins (the program settles it another way by loading a folder of its own
-named like the root after both, `load "patches/core"`; a file at its root is its own root's class). A package opens the files
+named like the root after both, `load "patches/core"`; a file at its root is its own root's class). A pin writes only the folder it
+names into `.spite/git/`, with what its files load or link to in that commit; a program that asks for `.source_files` gets whole commits. A package opens the files
 beside its own source through `class.source_files` (or `$item_type.source_files`, or `Recipe.source_files` for a
 class by name), a `List<File>` of every file that declares or reopens the class, and a folder's class's
 `.source_directories` a `List<Directory>` (empty for a file's class): absolute paths on the machine that built it, never a path relative to where
