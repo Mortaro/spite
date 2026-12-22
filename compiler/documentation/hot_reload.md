@@ -597,7 +597,7 @@ as before. Other builds write none of this: their code is unchanged (identity).
   A native fault (a division by zero) is rescued the same way; its report is printed but not kept for the answer.
   A stack overflow uses up the stack's guard page, so both resumptions call `_rearm_the_stack_guard`
   (`StackGuardWriting`) once the stack is back where the record was armed: it calls the C library's `_resetstkoflw`,
-  which puts the guard page back under the committed stack, above the thread's 64 KB stack guarantee, so the next
+  which puts the guard page back under the committed stack, above the 64 KB [the thread keeps for a report](../../documentation/failure.md#every-thread-keeps-room-for-the-report), so the next
   overflow in the same run is reported and rescued too.
 - **A swap.** The check point that ends a pass of a loop of the program's own code calls the routine
   `_rescued_check_point` instead of the check point (a resumable function's does not; `Statements.call_the_reload_check_point`
@@ -1009,7 +1009,8 @@ always has: no register allocation, no live sets, no shared slots (D4439, mortar
 of register and block pairs, and an unoptimised generated body of a big program (a slice of 69 pods) grew one past
 268 million entries. Each instruction now reads its operands from the frame and writes its answer back, so
 development code runs slower than before; a release build allocates registers as it did. The frame holds one slot per
-value, so a very long function takes a big frame: the prologue still touches each page as it lowers the stack.
+value, so a very long function takes a big frame: the prologue still touches each page as it lowers the stack, and
+each thread [reserves 1 GiB of stack](architecture.md#a-thread-reserves-the-stack-its-frames-need) for them.
 
 ## Not built yet
 

@@ -639,6 +639,32 @@ func _write_value(index: Integer, value: $element_type)
 
 func _forget_value(index: Integer)
 
+func _item_size(): Integer
+
+# https://github.com/mortaro/spite/blob/master/documentation/memory.md#the-list
+func _takes_off_the_front(index: Integer): Boolean {
+    fallback index == 0 and _length > 1
+    _forget_value(0)
+    var size = _item_size()
+    _buffer._skip_bytes(size)
+    _length = _length - 1
+    _capacity = _capacity - 1
+    return true
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/memory.md#the-list
+func _has_room_again(wanted: Integer): Boolean {
+    var size = _item_size()
+    var skipped = _buffer._start_over() / size
+    fallback skipped > 0
+    var held = _length
+    _capacity = _capacity + skipped
+    _move_values(skipped, 0, held)
+    _length = skipped + held
+    _shrink_to(held)
+    return wanted <= _capacity / 2
+}
+
 func _shrink_to(kept_count: Integer) {
     var index = kept_count
     while index < _length {

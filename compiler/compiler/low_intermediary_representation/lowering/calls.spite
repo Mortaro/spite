@@ -1,3 +1,5 @@
+var generated_lines = Diagnostics.GeneratedLines()
+
 var state = FunctionLoweringState()
 
 var _address_hash_multiplier: Long = 6364136223846793005
@@ -460,6 +462,15 @@ func is_plain_reading_of(object: Compiler.Value?): Boolean {
     return is_plain_reading(object)
 }
 
+# ../../../../documentation/failure.md#a-report-leaves-out-what-only-a-development-build-calls
+func goes_on_in(called: Model.FunctionModel): Boolean {
+    fallback called.declaration and generated_lines.is_written_after_the_file(called.declaration)
+    var owner_model = state.layout.program.class_named(called.owner)
+    fallback owner_model
+    var reported = generated_lines.reported_at(owner_model.file.path, called.name)
+    return reported != called.name and not reported.is_empty
+}
+
 func finished_call(call: HighIntermediaryRepresentation.Values.Call, arguments: List<Integer>): Lowered {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
@@ -477,6 +488,10 @@ func finished_call(call: HighIntermediaryRepresentation.Values.Call, arguments: 
     called.known_positions = call.known_positions
     called.known_regions = call.known_regions
     called.known_values = call.known_values
+    if goes_on_in(call.function) {
+        var call_frames = LowIntermediaryRepresentation.CallFrames()
+        called.place = call_frames.no_place
+    }
     lowering.emit(called)
     if presence >= 0 {
         return Lowered(target, presence)

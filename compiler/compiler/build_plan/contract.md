@@ -38,8 +38,8 @@ A pass or proof never tests the mode itself.
 | `folds_the_steps` | `high_optimization_passes/folded_lookups` | does not swap code |
 | `shrinks_every_class` | `high_optimization_passes/untouched_attributes` | not inspectable |
 | `trims_each_constructor_alone`, `reads_every_attribute` | `high_optimization_passes/replaced_defaults` | translates alone; inspectable |
-| `lowering_settings()`: `shares_the_empty_room`, `follows_parameters`, `passes_foreign_faults` | `low_intermediary_representation/lowering` | does not swap code |
-| `lowering_settings()`: `marks_every_suspect`, `frees_every_cycle_at_the_end`, `names_its_state` | `low_intermediary_representation/lowering`, `lowered_program` | swaps code ([architecture.md](../../documentation/architecture.md#the-lowering-is-given-its-settings)) |
+| `lowering_settings()`: `shares_the_empty_room`, `follows_parameters` | `low_intermediary_representation/lowering` | does not swap code |
+| `lowering_settings()`: `marks_every_suspect`, `frees_every_cycle_at_the_end`, `names_its_state`, `runs_swapped_code` | `low_intermediary_representation/lowering`, `lowered_program` | swaps code ([architecture.md](../../documentation/architecture.md#the-lowering-is-given-its-settings)) |
 | `lowering_settings()`: `checks_the_memory` | `low_intermediary_representation/lowering` | `--debug-memory` |
 | `lowering_settings()`: `watches_the_counts`, `forgotten_class`; the two passes that place an object inside its holder left out | `low_intermediary_representation/lowering`; `high_pass_list.spite` | `SPITE_WATCHES_THE_COUNTS` in the environment, for tests alone ([architecture.md](../../documentation/architecture.md#a-test-build-watches-every-count)) |
 | `lowering_settings()`: `settles_after_a_reload` | `low_intermediary_representation/lowering` (intrinsics) | swaps code |

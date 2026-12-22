@@ -1292,6 +1292,21 @@ says so: it names the line of the brace it was written for, says it is an error 
 program, and keeps the rule's own words in parentheses, since no line the program could add would prove what the
 compiler's code reads.
 
+### A report leaves out what only a development build calls
+
+A development build may differ from a release build in speed, never in what it says, so a report never lists a
+function that only `--hot-reload` or `--repl` adds: the ones that pass a written attribute on to the pieces that read
+it, keep a tag's object for the next reload, or answer a reload. The part of a constructor that such a build keeps
+apart, to run it again when the tags change, is named as the constructor it was written in, at its own line. Both
+builds write this for a tag whose constructor crashes:
+
+```
+spite: the program stopped at a_crash_making_a_tag_in_a_development_build_names_its_place/box.spite:5 in ACrashMakingATagInADevelopmentBuildNamesItsPlace.Box.Box, site da737e48 (size=0)
+spite.frame	a_crash_making_a_tag_in_a_development_build_names_its_place/box.spite:5	ACrashMakingATagInADevelopmentBuildNamesItsPlace.Box	Box
+spite.frame	a_crash_making_a_tag_in_a_development_build_names_its_place/slot.spite:5	ACrashMakingATagInADevelopmentBuildNamesItsPlace.Slot	Slot
+spite.frame	a_crash_making_a_tag_in_a_development_build_names_its_place/a_crash_making_a_tag_in_a_development_build_names_its_place.spite:4	ACrashMakingATagInADevelopmentBuildNamesItsPlace	ACrashMakingATagInADevelopmentBuildNamesItsPlace
+```
+
 ### A crash names the same file on every machine
 
 The `<path>` of a crash line, of a `spite.fallback` and `spite.frame` line, of a native fault and of the `.crashes` map
@@ -1369,6 +1384,17 @@ is damaged, a machine that is out of memory and a stack that is full all give th
 the report itself faults, because what it reads is damaged too, what it has written so far is printed and the program
 ends.
 
+### Every thread keeps room for the report
+
+A recursion that never ends uses up its thread's stack, and the report is written on what is left of it. So each thread
+sets 64 KB aside for it before it runs any of the program's code: the first thread at the start, a thread the program
+makes for its own work when it starts, and a thread a foreign library made each time it calls the program back. An
+overflow is reported on any of them, in every build.
+
+A thread has 64 MiB of stack, and 1 GiB in a development build, whose frames are bigger because every value has a
+place of its own there: a recursion that a release build finishes finishes in a development build too. Only the part a
+thread has used takes memory.
+
 ### A fault a foreign library catches itself
 
 Some C libraries fault on purpose and catch it: a graphics driver probes memory inside a `__try`/`__except`, or
@@ -1377,8 +1403,8 @@ call and outside the program's own code, goes to the library's handlers first; t
 none of them takes it, with the same `spite.fault` line. A fault in the program's own code, a fault on a
 thread that is in no foreign call, and a corrupted heap are reported at once, as before, whatever a library has registered.
 An exception that would unwind the stack through Spite functions (a C++ `throw` or a `longjmp` crossing a callback)
-is reported too, since unwinding would skip what those functions still owe. A
-`--hot-reload` build reports every fault at once.
+is reported too, since unwinding would skip what those functions still owe. A development build does the same, also
+when the foreign call is made by code a reload swapped in.
 
 ### A C++ exception through a Spite frame
 

@@ -37,6 +37,10 @@ change is checked by the tests it touches and not by one long run of everything.
     tests/<name>/expected_output_on_linux.txt what it prints on Linux, where that differs (optional)
     tests/<name>/same_bytes_in_another_folder.txt   built again in a deeper folder, and its .exe, .crashes and
                                               .functions must be the same bytes (optional, empty)
+    tests/<name>/measures_the_build.txt       why the program answers differently in a development build, and in
+                                              which lines (optional, read by `--both` only)
+    tests/<name>/runs_in_one_build.txt        why there is nothing to compare between two builds (optional, read by
+                                              `--both` only)
     conformance/<name>/<name>.spite           a program that must fail to compile
     conformance/<name>/expected_errors.txt    the errors it must fail with, word for word
 
@@ -69,10 +73,19 @@ same name with `_on_linux` (or `linux_namespace` for `windows_namespace`), with 
 ### Every run starts fresh
 
 The runner removes a test's copy, `.copies/<name>`, and copies the test's own files into it again before it compiles
-it, so a run never finds what the run before left there (a source the compiler already fixed, a build it kept). A test
+it, so a run never finds what the run before left there (a source the compiler already fixed, a build it kept). A copy
+something still holds is asked for again for ten seconds, after its compile server was told to stop, since a server
+outlives the program it served, and so does the server of a program that the test itself started inside its copy. A test
 that writes files writes them inside that copy, under `Build().program`, never beside it: the runner removes any
-folder in `.copies` that is no test's before it starts, and fails when a run leaves one. A test that uses this folder's
+folder in `.copies` that is no test's before it starts, and fails when a run leaves one: a `LEFT BEHIND` line names the
+folder, and it is counted apart, so the tests that passed and failed add up to the tests that ran. A test that uses this folder's
 `.spite/` names its files there after itself, since the tests run beside each other, and removes them first.
+
+### Output that is no text
+
+A program may print bytes that are no text, such as a message of a system in another language. The runner shows each
+such byte as a question mark and says so under the output. The test fails by its name when that is not what was
+expected, and the run goes on.
 
 ### A test on Windows listens only on loopback
 
@@ -154,16 +167,47 @@ it, as a program is.
 
 A development build may be slower or faster than a release build, never answer differently (D4530,
 [development_builds.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/development_builds.md)).
-`runner.exe --both` checks it: each test of `tests/` is built twice in a fresh copy, with its `flags.txt` plus `--build`
-(and `--release`, [Which build a test is](#which-build-a-test-is)) and then plus `--hot-reload --build`, and both executables are run alone as the runner runs any test. A test with no
-`arguments.txt` that compiles is then started a third time as a `--hot-reload` run (no `--build`), whose executable
+`runner.exe --both` checks it: each test of `tests/` is built twice in a fresh copy, once as the release build and once
+with `--hot-reload`, and both executables are run as the runner runs any test. The test's own `flags.txt` is kept but for
+the flags that say which build it is (`--release`, `--development`, `--hot-reload`), so a test of a development build is
+compared too; a `--repl` test's release side is `--hot-reload=false`. A test built for another system (`runs_on.txt`) must
+compile both ways, its development side without the reload. A test with no
+`arguments.txt` that compiles is then started a third time as a `--hot-reload` run (no `--build`), in a copy of its own
+(`.copies_started/<name>`), whose executable
 compiles each function at its first call through its compile server (mortaro/spite#866), and what that run prints
-is compared too (the compiler's `fixed:`, `formatted`, progress and listening lines left out). It fails when the exit codes or what they print differ, or when only one of them compiles; the
-expected files are not read. Each
+is compared too (what the compiler prints left out: its `fixed:`, `note:`, `formatted`, progress and listening lines). A
+started program runs in its own folder, not in this one, so when it answers differently the release build is built and
+run once more from its copy, and that answer is the one compared. It fails when the exit codes or what they print differ, or when only one of them compiles; the
+expected output is read only for its `...` ([below](#what-a-test-may-answer-differently)). Each
 `conformance/` program is compiled both ways and must be refused with the same words. With no `--tests`, it runs the
 list in `runner/same_in_both_builds.txt`: programs that print reflection, `Class.instances`, walks over attributes and
 classes, singletons and the order they are made in, crash reports, and refusals, which every build tells before a
 program starts, the judging proofs' included (D4671).
+
+### What a test may answer differently
+
+`--both` compares every line but for three things:
+
+- `allocations: 12 frees: 12`: how many there are is the build's business, so only whether both numbers are the same is
+  compared.
+- A line that `expected_output.txt` writes with `...`: any text is accepted there, in both builds.
+- What `measures_the_build.txt` declares, for a program that asks about its own build: whether a class was left out, how
+  long a list took, how many objects live. Its first line says why. Each line after it is a line of the output that
+  measures, with `...` for any text, and every such line is left out of the comparison:
+
+      a development build keeps every function
+      the shout is compiled ...
+
+  Everything else the program prints is still compared, so write each line as narrow as it can be. With the reason
+  alone, only the exit codes are compared: use that only where no line can be named.
+
+A program that answers differently for any other reason has found a bug in the compiler, never a test to declare.
+
+### A test about one build
+
+A program that waits for its own reload, or that prints which build it is, has no second build to compare with. Its
+`runs_in_one_build.txt` says why, and `--both` passes over it and prints how many it passed over. A program that only
+runs with `--hot-reload` in its `flags.txt` is still compared, since a release build must answer the same.
 
 ### A fixed program is compiled again
 
