@@ -43,6 +43,7 @@ var started_count = 0
 var _refused_mark = "refused for Linux:"
 var _ran_mark = "exit code"
 var _listening_mark = "spite: repl listening on 127.0.0.1:"
+var _most_removals = 500
 
 func Runner() {
     load "../spite"
@@ -58,6 +59,7 @@ func Runner() {
         return
     }
     make_the_runner_folder()
+    remove_what_is_beside_the_copies()
     if environment.linux {
         start_the_linux_folder()
     }
@@ -82,6 +84,7 @@ func Runner() {
         waiting = likely_failures_first(named)
     }
     run_in_parallel()
+    refuse_what_is_beside_the_copies()
     remove_the_runner_folder()
     keep_the_failures()
     if is_the_whole_suite {
@@ -219,11 +222,63 @@ func make_the_runner_folder() {
     make_a_folder(runner_folder)
 }
 
+# ../README.md#every-run-starts-fresh
 func remove_the_runner_folder() {
+    var twenty_milliseconds = Duration(20, 'milliseconds')
     var folder = folder_at(runner_folder)
-    if folder.exists() {
-        crash folder.remove_all()
+    var tries = 0
+    while tries < _most_removals and folder.exists() {
+        if not folder.remove_all() {
+            program.sleep(twenty_milliseconds)
+        }
+        tries = tries + 1
     }
+}
+
+# ../README.md#every-run-starts-fresh
+func remove_what_is_beside_the_copies() {
+    var beside = beside_the_copies()
+    beside.each(remove_one_beside_the_copies)
+}
+
+func remove_one_beside_the_copies(name: String) {
+    var folder = folder_at("{copies_folder}/{name}")
+    fallback folder.remove_all()
+}
+
+# ../README.md#every-run-starts-fresh
+func refuse_what_is_beside_the_copies() {
+    var beside = beside_the_copies()
+    var index = 0
+    while index < beside.count() {
+        var name = beside[index]
+        fail(
+            "{copies_folder}/{name}",
+            "it is no test's copy, so the next run would find it: a test writes inside its own copy (Build().program)",
+        )
+        index = index + 1
+    }
+}
+
+func beside_the_copies(): List<String> {
+    var names = List<String>()
+    var copies = folder_at(copies_folder)
+    fallback copies.exists()
+    var entries = copies.entries()
+    fallback entries
+    var index = 0
+    while index < entries.count() {
+        var entry = entries[index]
+        if entry.class == Directory {
+            var name = entry.folder_name
+            var test = folder_at("tests/{name}")
+            if not test.exists() {
+                names.append(name)
+            }
+        }
+        index = index + 1
+    }
+    return names
 }
 
 func file_at(text: String): File {
