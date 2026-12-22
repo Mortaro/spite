@@ -189,10 +189,10 @@ missing true
 own conversion from `Json` decides what it takes, answering its `?`. A text that holds a number is a number where one
 is wanted, and a number is a text where a text is wanted:
 
-```gdscript title=json_casts/json_casts.spite entry
+```gdscript title=json_each_class_casts/json_each_class_casts.spite entry
 var console = Console()
 
-func JsonCasts() {
+func JsonEachClassCasts() {
     var json: Json? = "\{\"age\": 3, \"level\": \"12\", \"name\": \"Ada\"}"
     crash json.class == Json
     var shown: String? = json["age"]
