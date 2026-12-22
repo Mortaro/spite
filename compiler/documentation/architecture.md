@@ -330,6 +330,9 @@ makes its dictionary. A high pass that replaces such a call with a cheaper one u
   A function whose body a pass writes itself through a building form goes to the context's `synthetic_functions`, like
   one the builder writes. `synthetics_in_the_program` counts those the program has, so `build_the_needed` adds each
   one since then exactly once, whether it was made before that call or during it.
+  In a build that holds the program for a reload, it leaves no observer out of what it builds: the whole-program
+  pass that leaves out the observers nothing subscribes to does not run there either, so the attributes of a class
+  stay the same in the running program and in every line or reload built for it, whatever the pass happened to build.
 
 A pass that builds functions runs after the proofs that decide what a program may say, so what a program may say
 never depends on these passes. Moving a function to the end of the order changes the executable, so such a pass is
