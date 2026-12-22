@@ -131,8 +131,11 @@ func add(wrapped: Model.FunctionModel, holder: Model.ClassModel, wrapper: Model.
 
 # ../../../../compiler/documentation/architecture.md#a-getter-with-a-wrapper-is-called
 func note_a_late_wrapper(wrapped: Model.FunctionModel) {
-    fallback context.wrappers_are_found and wrapped.may_be_wrapped and not wrapped.has_a_wrapper
+    fallback not wrapped.has_a_wrapper and not context.checks_the_unreached
     fallback context.program.is_an_accessor_its_attribute_calls(wrapped)
+    if context.builds_whole {
+        fallback context.wrappers_are_found and wrapped.may_be_wrapped
+    }
     if context.late_wrappers_start_again {
         context.wrapped_late.append(wrapped.key())
         return
