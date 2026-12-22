@@ -653,11 +653,12 @@ func may_be_copied(
 }
 
 func without_its_proof(value: Compiler.Value?): Compiler.Value? {
-    var given = value
-    while given.class == HighIntermediaryRepresentation.Values.Conversion and new_values.only_changes_the_type(given) {
-        given = given.converted
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        if new_values.only_changes_the_type(value) {
+            return without_its_proof(value.converted)
+        }
     }
-    return given
+    return value
 }
 
 # ../../../documentation/optimizations.md#a-copy-never-takes-more-memory-than-sharing
