@@ -410,7 +410,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   name the inner choice in a function. A live piece
   only reads: a brace or live block that assigns an attribute, writes through one or changes a list it holds is
   refused (write in a handler). The fixer reaches props, braces and statements among tags like any other code
-  (`text={"hello " + name}` is written `text="hello {name}"`). See the markup section of [reference.md](reference.md).
+  (`text={"hello " + name}` is written `text="hello {name}"`, `size={_count.sum(1)}` is written `size={_count + 1}`, the
+  tag kept as written). See the markup section of [reference.md](reference.md).
 - A comment is one line outside functions and nothing but a link to a markdown heading, relative or
   `https://github.com/<owner>/<repository>/blob/master/<page>.md#<anchor>`. Function bodies hold no
   blank lines: name the part and call it. A `# ` after a tag or on its own line among a tag's children is a comment
@@ -523,6 +524,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   instances (`reader.changed == other_reader.changed` asks `reader == other_reader`; another function is never equal),
   so `handlers.index_of(screen.show)`, `contains` and `handlers.remove(screen.show)` find and remove a handler in a
   `List<Function<...>>`, generic code too; `===` on them asks for the same function on the very same instance.
+  A function named without `()` where a value is wanted (`item.key.length`, a hole, an argument, a comparison
+  with a value, a condition) is refused with `'key' is a function of Item: write 'key()'`.
   `==` always means `equals`. To ask whether two names hold the very same object write `a === b` (`a !== b` for
   not), and only where that is truly meant (a copy is a new object, a back reference points at this very node): it
   pins the object, so the compiler can no longer share a copy with its original. `===` works on objects of one class,

@@ -298,6 +298,9 @@ func finished_binary(
     given_left: Compiler.Value,
     given_right: Compiler.Value,
 ): Compiler.Value {
+    var uncalled = Validators.HighIntermediaryRepresentation.UncalledFunction.Validator()
+    var uncalled_answer = uncalled.check_a_comparison(context, given_left, given_right)
+    context.tell(uncalled_answer)
     var left = given_left
     var right = given_right
     var asks_if_equal = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
@@ -1574,9 +1577,9 @@ func class_tested_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     var tested = values.value_of(binary.left, null)
     var rule = Validators.HighIntermediaryRepresentation.ClassTestOnAValue.Validator()
     var rule_answer = rule.check(context, binary, tested.value_type)
-    var asking_answer = rule.check_a_rewrite(context, rule_answer)
+    crash binary.left
+    var asking_answer = rule.check_a_rewrite(context, binary.left, rule_answer)
     if asking_answer.is_fixable {
-        crash binary.left
         var asked = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(binary.left, "class")
         var fixing = Fixes.AfterBuilding.EveryFix()
         fixing.fixed_a_class_test_on_a_value(context, binary, rule_answer, asked)
@@ -1954,7 +1957,7 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
         return HighIntermediaryRepresentation.Values.WholeNumber(boolean, 1, false)
     }
     var condition_rule = Validators.HighIntermediaryRepresentation.NotACondition.Validator()
-    var condition_rule_answer = condition_rule.check(context, value.value_type)
+    var condition_rule_answer = condition_rule.check(context, value)
     context.tell(condition_rule_answer)
     return value
 }

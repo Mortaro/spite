@@ -7,7 +7,7 @@ func fixed(table: Symbols.SymbolTable, rule: Validators.AbstractSyntaxTree.Esote
     while index < rule.exact_literals.count {
         var answer = rule.check_a_rewrite(table, index)
         if answer.is_fixable {
-            rewrite(rule, index)
+            rewrite(table, rule, index)
         } else {
             answer.tell()
         }
@@ -15,7 +15,11 @@ func fixed(table: Symbols.SymbolTable, rule: Validators.AbstractSyntaxTree.Esote
     }
 }
 
-func rewrite(rule: Validators.AbstractSyntaxTree.EsotericNumbers.Validator, index: Integer) {
+func rewrite(
+    table: Symbols.SymbolTable,
+    rule: Validators.AbstractSyntaxTree.EsotericNumbers.Validator,
+    index: Integer,
+) {
     var walk = rule.exact_walks[index]
     var literal = rule.exact_literals[index]
     var preset = rule.exact_presets[index]
@@ -27,6 +31,11 @@ func rewrite(rule: Validators.AbstractSyntaxTree.EsotericNumbers.Validator, inde
     var tokens = lexer.tokens_of()
     var parser = AbstractSyntaxTree.Parser(path, "", tokens)
     var call = parser.expression()
+    var as_written = Symbols.FixesAsWritten(table)
+    var twin = as_written.twin_of(path, literal)
+    if twin {
+        replacements.add_a_twin(literal, twin)
+    }
     replacements.add(literal, call)
     var problem = Diagnostics.Problem(
         path,
