@@ -24,6 +24,9 @@ func added_by(
     fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and listed.name == "wrappers"
     crash listed.target
     var wrapped = wrapped_named_by(listed.target)
+    if not wrapped {
+        fallback is_a_function_declaration(listed.target)
+    }
     var rule_answer = rule.check_the_wrapped(context, wrapped, listed.target)
     context.tell(rule_answer)
     if not wrapped {
@@ -56,6 +59,16 @@ func added_by(
     }
     var nothing = Model.Type('nothing', "")
     return HighIntermediaryRepresentation.Values.NullConstant(nothing)
+}
+
+# ../../../../documentation/metaprogramming.md#adding-a-wrapper
+func is_a_function_declaration(target: Compiler.Expression): Boolean {
+    var collections = Collections(context, values)
+    var told = collections.type_told_by(target)
+    var path = ["Spite", "FunctionDeclaration"]
+    var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var declaration = context.resolver.types.class_type_in(path, no_arguments, context.current_class, context.line)
+    return told.kind == declaration.kind and told.name == declaration.name
 }
 
 func wrapped_named_by(written: Compiler.Expression?): Model.FunctionModel? {

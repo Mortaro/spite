@@ -1424,6 +1424,8 @@ for every append:
   that is not decided would be taken as true for every function the walk reaches, so it is refused.
 
 An append in code nothing reaches adds nothing, and appending a wrapper a function already has adds nothing either.
+Only a function declaration's `wrappers` is read this way: a list of your own named `wrappers`, as in
+`box.wrappers.append(3)` on a `Box`, is an ordinary list and appends when the program runs.
 Reflection stays read-only everywhere else ([reflection.md](reflection.md#reflection-is-read-only)).
 
 ### The wrapper's signature
